@@ -16,6 +16,7 @@ struct CTasRLTrainerConfig
 	float m_GoalRadius;
 	int m_MaxDecisionSteps;
 	int m_TrainUpdatesPerStep;
+	int m_TrainEverySteps;
 	int m_HindsightGoals;
 	int m_MinGoalDistance;
 	int m_MaxGoalDistance;
@@ -91,6 +92,8 @@ struct CTasRLTrainingStats
 	int m_ReplaySize;
 	float m_LastEvalSuccessRate;
 	float m_BestEvalSuccessRate;
+	bool m_LastEpisodeSuccess;
+	std::vector<vec2> m_vLastEpisodePath;
 
 	CTasRLTrainingStats();
 };
@@ -122,6 +125,8 @@ class CTasRLTrainer
 	float m_BestEvalSuccessRate;
 	float m_LastEvalSuccessRate;
 	int m_TrainStepCounter;
+	bool m_MapCacheBuilt;
+	bool m_EvalTasksBuilt;
 
 	std::vector<unsigned char> m_vSubPassable;
 	std::vector<unsigned char> m_vSubGrounded;
@@ -157,6 +162,8 @@ class CTasRLTrainer
 
 	void BuildMapCache();
 	void BuildEvalTasks();
+	bool EnsureMapCacheBuilt();
+	bool EnsureEvalTasksBuilt();
 	vec2 FindNearestSafeSubCell(const vec2 &Pos, int MaxRadiusTiles) const;
 	void CollectGoalSubCells(const vec2 &Goal, std::vector<int> &vGoals) const;
 	bool BuildDistanceField(const vec2 &Goal);
@@ -178,7 +185,6 @@ class CTasRLTrainer
 	bool HasProgress(const CTasState &Before, const CTasState &After, const vec2 &Goal, const std::vector<vec2> *pPath = nullptr) const;
 	float ComputeReward(const CTasState &Before, const CTasState &After, const vec2 &Goal, int TicksUsed, bool Done, bool Success, const std::vector<vec2> *pPath = nullptr) const;
 
-	bool BuildBootstrapFeatures(const CTasState &State, const vec2 &Goal, std::vector<float> &OutFeatures, vec2 PathDir = vec2(0.0f, 0.0f), vec2 Waypoint1 = vec2(0.0f, 0.0f), vec2 Waypoint2 = vec2(0.0f, 0.0f)) const;
 	bool ChooseMacro(const CTasState &State, const vec2 &Goal, bool Explore, CTasRLMacroAction &OutMacro, vec2 PathDir = vec2(0.0f, 0.0f), vec2 Waypoint1 = vec2(0.0f, 0.0f), vec2 Waypoint2 = vec2(0.0f, 0.0f));
 	void ApplyHindsight(const CTasRLEpisodeResult &Episode);
 

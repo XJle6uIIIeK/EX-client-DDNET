@@ -108,8 +108,8 @@ option(CLIENT "Compile client" ON)
 option(SERVER "Compile server" ON)
 option(TOOLS "Compile tools" ON)
 option(DOWNLOAD_GTEST "Download and compile GTest" ${AUTO_DEPENDENCIES_DEFAULT})
-option(STEAM "Build the Steam release version" OFF)
-option(DISCORD "Enable Discord rich presence support" OFF)
+option(STEAM "Build the Steam release version" ON)
+option(DISCORD "Enable Discord rich presence support" ON)
 option(DISCORD_DYNAMIC "Enable discovering Discord rich presence libraries at runtime (Linux only)" OFF)
 option(PREFER_BUNDLED_LIBS "Prefer bundled libraries over system libraries" ${AUTO_DEPENDENCIES_DEFAULT})
 option(DEV "Don't generate stuff necessary for packaging" OFF)
@@ -2601,16 +2601,14 @@ if(CLIENT)
     components/tas/tasnet.h
     components/tas/tasnet_debug_path.cpp
     components/tas/tasnet_debug_path.h
-    components/tas/tasnet_simulator.cpp
-    components/tas/tasnet_simulator.h
+    components/tas/tasnet_pathfinder.cpp
+    components/tas/tasnet_pathfinder.h
     components/tas/tasnet_rl.cpp
     components/tas/tasnet_rl.h
     components/tas/tasnet_rl_trainer.cpp
     components/tas/tasnet_rl_trainer.h
-    components/tas/tasnet_training_worker.cpp
-    components/tas/tasnet_training_worker.h
-    components/tas/tasnet_pathfinder.cpp
-    components/tas/tasnet_pathfinder.h
+    components/tas/tasnet_simulator.cpp
+    components/tas/tasnet_simulator.h
     gameclient.cpp
     gameclient.h
     laser_data.cpp

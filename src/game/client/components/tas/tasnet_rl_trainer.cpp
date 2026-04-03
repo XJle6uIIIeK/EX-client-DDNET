@@ -11,11 +11,58 @@
 #include <limits>
 #include <queue>
 
+namespace
+{
+	void BuildEpisodePreviewPath(const CTasRLEpisodeResult &Episode, std::vector<vec2> &vOut)
+	{
+		vOut.clear();
+		if(!Episode.m_StartState.m_Alive)
+			return;
+
+		size_t TotalPoints = 1;
+		for(const auto &Step : Episode.m_vSteps)
+			TotalPoints += std::max<size_t>(1, Step.m_vStates.size());
+
+		const size_t MaxPoints = 96;
+		const size_t Stride = std::max<size_t>(1, (TotalPoints + MaxPoints - 1) / MaxPoints);
+
+		auto PushPoint = [&](const vec2 &Pos) {
+			if(vOut.empty() || distance(vOut.back(), Pos) >= 3.0f)
+				vOut.push_back(Pos);
+		};
+
+		size_t PointIndex = 0;
+		PushPoint(Episode.m_StartState.m_Pos);
+
+		for(const auto &Step : Episode.m_vSteps)
+		{
+			if(Step.m_vStates.empty())
+			{
+				PointIndex++;
+				if(PointIndex % Stride == 0)
+					PushPoint(Step.m_NextState.m_Pos);
+				continue;
+			}
+
+			for(const auto &State : Step.m_vStates)
+			{
+				PointIndex++;
+				if(PointIndex % Stride == 0)
+					PushPoint(State.m_Pos);
+			}
+		}
+
+		if(vOut.empty() || distance(vOut.back(), Episode.m_EndState.m_Pos) >= 3.0f)
+			vOut.push_back(Episode.m_EndState.m_Pos);
+	}
+}
+
 CTasRLTrainerConfig::CTasRLTrainerConfig() :
 	m_SubDiv(2),
 	m_GoalRadius(28.0f),
 	m_MaxDecisionSteps(64),
 	m_TrainUpdatesPerStep(1),
+	m_TrainEverySteps(8),
 	m_HindsightGoals(4),
 	m_MinGoalDistance(32),
 	m_MaxGoalDistance(256),
@@ -76,7 +123,8 @@ CTasRLTrainingStats::CTasRLTrainingStats() :
 	m_CurrentEpsilon(0.0f),
 	m_ReplaySize(0),
 	m_LastEvalSuccessRate(0.0f),
-	m_BestEvalSuccessRate(0.0f)
+	m_BestEvalSuccessRate(0.0f),
+	m_LastEpisodeSuccess(false)
 {
 }
 
@@ -98,7 +146,9 @@ CTasRLTrainer::CTasRLTrainer() :
 	m_EvalsWithoutImprovement(0),
 	m_BestEvalSuccessRate(0.0f),
 	m_LastEvalSuccessRate(0.0f),
-	m_TrainStepCounter(0)
+	m_TrainStepCounter(0),
+	m_MapCacheBuilt(false),
+	m_EvalTasksBuilt(false)
 {
 }
 
@@ -134,15 +184,12 @@ void CTasRLTrainer::Init(CTasSimulator *pSimulator, CCollision *pCollision, CTas
 
 	m_DebugPath.Init(m_pCollision, m_Config.m_SubDiv);
 
-	if(!m_pSimulator || !m_pCollision || !m_pAgent || !m_pSimulator->IsInitialized() || !m_pAgent->IsInitialized() || m_Width <= 0 || m_Height <= 0)
-	{
-		m_Initialized = false;
-		return;
-	}
+	m_MapCacheBuilt = false;
+	m_EvalTasksBuilt = false;
 
-	BuildMapCache();
-	BuildEvalTasks();
-	m_Initialized = !m_vGoalPoints.empty() && !m_vSpawnPoints.empty() && m_DebugPath.IsInitialized();
+	m_Initialized = m_pSimulator && m_pCollision &&
+		m_pSimulator->IsInitialized() &&
+		m_Width > 0 && m_Height > 0 && m_DebugPath.IsInitialized();
 }
 
 void CTasRLTrainer::MaybeTrainAgent(int UpdatesPerCall, int TrainEverySteps)
@@ -186,6 +233,39 @@ void CTasRLTrainer::BuildEvalTasks()
 		Task.m_Goal = Goal;
 		m_vEvalTasks.push_back(Task);
 	}
+}
+
+bool CTasRLTrainer::EnsureMapCacheBuilt()
+{
+	if(!m_Initialized)
+		return false;
+	if(m_MapCacheBuilt)
+		return true;
+
+	BuildMapCache();
+	m_MapCacheBuilt = !m_vGoalPoints.empty() && !m_vSpawnPoints.empty();
+	return m_MapCacheBuilt;
+}
+
+bool CTasRLTrainer::EnsureEvalTasksBuilt()
+{
+	if(!m_Initialized)
+		return false;
+	if(m_EvalTasksBuilt)
+		return true;
+
+	if(!m_Config.m_EvalEnabled)
+	{
+		m_EvalTasksBuilt = true;
+		return true;
+	}
+
+	if(!EnsureMapCacheBuilt())
+		return false;
+
+	BuildEvalTasks();
+	m_EvalTasksBuilt = true;
+	return true;
 }
 
 void CTasRLTrainer::SelectPolicyContext(const vec2 &Pos, const vec2 &FinalGoal, vec2 &OutGoal, vec2 &OutWaypoint1, vec2 &OutWaypoint2, vec2 &OutPathDir) const
@@ -812,6 +892,8 @@ CTasState CTasRLTrainer::MakeStartState(const vec2 &Pos) const
 
 bool CTasRLTrainer::SampleRandomTask(CTasState &OutStart, vec2 &OutGoal)
 {
+	if(!EnsureMapCacheBuilt())
+		return false;
 	if(m_vSpawnPoints.empty() || m_vGoalPoints.empty())
 		return false;
 
@@ -1003,26 +1085,6 @@ float CTasRLTrainer::ComputeReward(const CTasState &Before, const CTasState &Aft
 	return Reward;
 }
 
-bool CTasRLTrainer::BuildBootstrapFeatures(const CTasState &State, const vec2 &Goal, std::vector<float> &OutFeatures, vec2 PathDir, vec2 Waypoint1, vec2 Waypoint2) const
-{
-	OutFeatures.clear();
-
-	if(!m_pAgent || !State.m_Alive || FrozenState(State) || GoalReached(State, Goal))
-		return false;
-
-	std::vector<CTasRLMacroAction> vCandidates;
-	m_pAgent->BuildMacroActions(State, Goal, vCandidates);
-	if(vCandidates.empty())
-		return false;
-
-	CTasRLMacroAction Best;
-	if(!m_pAgent->SelectMacro(State, Goal, vCandidates, Best, false, PathDir, Waypoint1, Waypoint2))
-		return false;
-
-	m_pAgent->Encoder().EncodeStateGoalMacro(State, Goal, Best, OutFeatures, PathDir, Waypoint1, Waypoint2);
-	return !OutFeatures.empty();
-}
-
 bool CTasRLTrainer::ChooseMacro(const CTasState &State, const vec2 &Goal, bool Explore, CTasRLMacroAction &OutMacro, vec2 PathDir, vec2 Waypoint1, vec2 Waypoint2)
 {
 	if(!m_pAgent)
@@ -1038,6 +1100,9 @@ bool CTasRLTrainer::ChooseMacro(const CTasState &State, const vec2 &Goal, bool E
 
 bool CTasRLTrainer::RunEvalTask(const CTasState &Start, const vec2 &Goal, CTasRLEpisodeResult &OutEpisode)
 {
+	if(!m_pAgent)
+		return false;
+
 	OutEpisode = CTasRLEpisodeResult();
 	OutEpisode.m_StartState = Start;
 	OutEpisode.m_Goal = Goal;
@@ -1332,6 +1397,9 @@ bool CTasRLTrainer::MatchTeacherMacro(
 
 bool CTasRLTrainer::RunTeacherEpisode(CTasRLEpisodeResult &OutEpisode)
 {
+	if(!m_pAgent)
+		return false;
+
 	OutEpisode = CTasRLEpisodeResult();
 
 	if(!m_Initialized || !m_pTeacher || !m_pAgent || !m_pSimulator)
@@ -1461,7 +1529,7 @@ bool CTasRLTrainer::RunTeacherEpisode(CTasRLEpisodeResult &OutEpisode)
 			NextWaypoint1,
 			NextWaypoint2);
 
-		MaybeTrainAgent(std::max(1, m_Config.m_TeacherTrainUpdatesPerStep), 4);
+		MaybeTrainAgent(std::max(1, m_Config.m_TeacherTrainUpdatesPerStep), std::max(1, m_Config.m_TrainEverySteps));
 
 		OutEpisode.m_vSteps.push_back(Step);
 		OutEpisode.m_TotalReward += Step.m_Reward;
@@ -1504,6 +1572,9 @@ bool CTasRLTrainer::RunTeacherEpisode(CTasRLEpisodeResult &OutEpisode)
 
 bool CTasRLTrainer::RunEpisode(CTasRLEpisodeResult &OutEpisode, bool Explore)
 {
+	if(!m_pAgent)
+		return false;
+
 	OutEpisode = CTasRLEpisodeResult();
 
 	if(!m_Initialized)
@@ -1612,7 +1683,7 @@ bool CTasRLTrainer::RunEpisode(CTasRLEpisodeResult &OutEpisode, bool Explore)
 			NextWaypoint1,
 			NextWaypoint2);
 
-		MaybeTrainAgent(m_Config.m_TrainUpdatesPerStep, 4);
+		MaybeTrainAgent(m_Config.m_TrainUpdatesPerStep, std::max(1, m_Config.m_TrainEverySteps));
 
 		OutEpisode.m_vSteps.push_back(Step);
 		OutEpisode.m_TotalReward += Step.m_Reward;
@@ -1655,8 +1726,11 @@ bool CTasRLTrainer::TrainEpisodes(int EpisodeCount, CTasRLTrainingStats &OutStat
 {
 	OutStats = CTasRLTrainingStats();
 
-	if(!m_Initialized || EpisodeCount <= 0)
+	if(!m_Initialized || !m_pAgent || EpisodeCount <= 0)
 		return false;
+
+	if(m_Config.m_EvalEnabled)
+		EnsureEvalTasksBuilt();
 
 	float RewardSum = 0.0f;
 	std::uniform_real_distribution<float> Prob01(0.0f, 1.0f);
@@ -1697,6 +1771,8 @@ bool CTasRLTrainer::TrainEpisodes(int EpisodeCount, CTasRLTrainingStats &OutStat
 		OutStats.m_TotalDecisionSteps += Episode.m_DecisionSteps;
 		OutStats.m_TotalTicks += Episode.m_TotalTicks;
 		OutStats.m_LastEpisodeReward = Episode.m_TotalReward;
+		OutStats.m_LastEpisodeSuccess = Episode.m_Success;
+		BuildEpisodePreviewPath(Episode, OutStats.m_vLastEpisodePath);
 		RewardSum += Episode.m_TotalReward;
 
 		if(UsedTeacher)
@@ -1756,6 +1832,12 @@ bool CTasRLTrainer::TrainEpisodes(int EpisodeCount, CTasRLTrainingStats &OutStat
 bool CTasRLTrainer::BuildDebugPath(const vec2 &Start, const vec2 &Goal, std::vector<vec2> &vOutPath)
 {
 	if(!m_Initialized)
+	{
+		vOutPath.clear();
+		return false;
+	}
+
+	if(!EnsureMapCacheBuilt())
 	{
 		vOutPath.clear();
 		return false;

@@ -14,6 +14,7 @@
 #include <game/mapitems.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <sstream>
@@ -21,6 +22,16 @@
 
 namespace
 {
+	struct CProceduralScoredMacro
+	{
+		CTasRLMacroAction m_Macro;
+		CTasState m_EndState;
+		std::vector<CTasAction> m_vActions;
+		std::vector<CTasState> m_vStates;
+		float m_ImmediateScore = 0.0f;
+		float m_TotalScore = 0.0f;
+	};
+
 	std::vector<std::string> SplitArgs(const char *pText)
 	{
 		std::vector<std::string> vOut;
@@ -59,8 +70,6 @@ CTasNet::CTasNet() :
 	m_Debug(0),
 	m_ExecuteTick(0),
 	m_FireCounter(0),
-	m_TrainEpisodesRemaining(0),
-	m_TrainEpisodesPerSnapshot(32),
 	m_TargetPos(0.0f, 0.0f)
 {
 	InitConfigs();
@@ -69,52 +78,32 @@ CTasNet::CTasNet() :
 CTasNet::~CTasNet()
 {
 	ShutdownRuntimePlanner();
-	m_TrainingWorker.Shutdown();
 }
 
 void CTasNet::InitConfigs()
 {
-	m_AgentConfig = CTasRLConfig();
-	m_AgentConfig.m_WindowRadius = 5;
-	m_AgentConfig.m_HookRayCount = 90;
-	m_AgentConfig.m_HookRayLength = 380.0f;
-	m_AgentConfig.m_Hidden1 = 512;
-	m_AgentConfig.m_Hidden2 = 64;
-	m_AgentConfig.m_LearningRate = 0.00025f;
-	m_AgentConfig.m_Gamma = 0.99f;
-	m_AgentConfig.m_TargetBlend = 0.005f;
-	m_AgentConfig.m_ReplayCapacity = 50000;
-	m_AgentConfig.m_BatchSize = 32;
-	m_AgentConfig.m_WarmupTransitions = 5000;
-	m_AgentConfig.m_EpsilonStart = 1.0f;
-	m_AgentConfig.m_EpsilonEnd = 0.05f;
-	m_AgentConfig.m_EpsilonDecaySteps = 200000;
-	m_AgentConfig.m_TargetSyncInterval = 0;
-	m_AgentConfig.m_Seed = 1337;
-	m_AgentConfig.m_MaxMacroCount = 32;
-	m_AgentConfig.m_ActionSampleCount = 8;
-
 	m_TrainerConfig = CTasRLTrainerConfig();
-	m_TrainerConfig.m_SubDiv = 2;
+	m_TrainerConfig.m_SubDiv = 5;
 	m_TrainerConfig.m_GoalRadius = 28.0f;
 	m_TrainerConfig.m_MaxDecisionSteps = 64;
-	m_TrainerConfig.m_TrainUpdatesPerStep = 1;
+	m_TrainerConfig.m_TrainUpdatesPerStep = 2;
+	m_TrainerConfig.m_TrainEverySteps = 8;
 	m_TrainerConfig.m_HindsightGoals = 4;
 	m_TrainerConfig.m_MinGoalDistance = 32;
 	m_TrainerConfig.m_MaxGoalDistance = 256;
-	m_TrainerConfig.m_FieldProgressReward = 0.0f;
+	m_TrainerConfig.m_FieldProgressReward = 0.01f;
 	m_TrainerConfig.m_DistProgressReward = 0.015f;
 	m_TrainerConfig.m_PathProgressReward = 1.0f;
-	m_TrainerConfig.m_GoalReward = 80.0f;
-	m_TrainerConfig.m_DeathPenalty = 1000.0f;
+	m_TrainerConfig.m_GoalReward = 35.0f;
+	m_TrainerConfig.m_DeathPenalty = 30.0f;
 	m_TrainerConfig.m_FreezePenalty = 20.0f;
-	m_TrainerConfig.m_TimePenalty = 0.02f;
+	m_TrainerConfig.m_TimePenalty = 0.2f;
 	m_TrainerConfig.m_StallPenalty = 0.5f;
 	m_TrainerConfig.m_MaxStallSteps = 8;
 	m_TrainerConfig.m_NoProgressPenalty = 0.25f;
 	m_TrainerConfig.m_IdlePenalty = 0.35f;
 	m_TrainerConfig.m_Seed = 7331;
-	m_TrainerConfig.m_TeacherEpisodeProbability = 0.1f;
+	m_TrainerConfig.m_TeacherEpisodeProbability = 0.4f;
 	m_TrainerConfig.m_TeacherTrainUpdatesPerStep = 2;
 	m_TrainerConfig.m_TeacherMatchMaxError = 24.0f;
 	m_TrainerConfig.m_CurriculumEnabled = true;
@@ -134,17 +123,23 @@ void CTasNet::ResetRuntime()
 	m_Enabled = false;
 	m_ExecuteTick = 0;
 	m_FireCounter = 0;
-	m_TrainEpisodesRemaining = 0;
+	m_LastIssuedAction = CTasAction();
+	m_HasLastIssuedAction = false;
+	m_StarvedTicks = 0;
+	m_LastPlanningMs = 0;
+	m_LastPlannerLogTick = -100000;
+	m_aLastPlannerIssue[0] = '\0';
 	m_vActions.clear();
 	m_vPredictedStates.clear();
 	m_vDebugPath.clear();
-	m_LastTrainingStats = CTasRLTrainingStats();
+	m_LastPathBuildTick = -1;
+	m_LastPathStart = vec2(0.0f, 0.0f);
+	m_LastPathGoal = vec2(0.0f, 0.0f);
 	ResetRuntimePlannerState();
 }
 
 void CTasNet::InitRuntime()
 {
-	m_TrainingWorker.Shutdown();
 	ShutdownRuntimePlanner();
 
 	CCollision *pCollision = GameClient()->Collision();
@@ -156,11 +151,9 @@ void CTasNet::InitRuntime()
 
 	auto Tuning = GameClient()->m_aTuning[g_Config.m_ClDummy];
 	m_Simulator.Init(pCollision, Tuning);
-
-	if(!m_Agent.IsInitialized())
-		m_Agent.Init(pCollision, m_AgentConfig);
-	else
-		m_Agent.RebindMap(pCollision, true);
+	CTasRLConfig AgentConfig;
+	AgentConfig.m_Seed = m_TrainerConfig.m_Seed;
+	m_Agent.Init(pCollision, AgentConfig);
 
 	m_Teacher.SetSubDiv(m_TrainerConfig.m_SubDiv);
 	m_Teacher.Init(&m_Simulator, pCollision);
@@ -169,8 +162,6 @@ void CTasNet::InitRuntime()
 	m_Trainer.SetTeacher(&m_Teacher);
 
 	InitRuntimePlanner();
-
-	m_TrainingWorker.Init(&m_Trainer, std::max(1, m_TrainEpisodesPerSnapshot));
 
 	ResetRuntime();
 }
@@ -235,6 +226,7 @@ void CTasNet::RuntimePlannerThreadMain()
 		Result.m_StartState = Job.m_StartState;
 
 		m_RuntimePlannerSimulator.SetTuning(Job.m_Tuning);
+		const auto PlanStart = std::chrono::steady_clock::now();
 
 		if(Job.m_StartState.m_Alive)
 			Result.m_Success = BuildMacroWithSimulator(
@@ -244,8 +236,11 @@ void CTasNet::RuntimePlannerThreadMain()
 				Job.m_Waypoint1,
 				Job.m_Waypoint2,
 				Job.m_PathDir,
+				Job.m_Search,
 				Result.m_vActions,
-				Result.m_vStates);
+				Result.m_vStates,
+				&Result.m_Diagnostics);
+		Result.m_PlanningMs = (int)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - PlanStart).count();
 
 		{
 			std::lock_guard<std::mutex> Lock(m_RuntimePlannerMutex);
@@ -268,8 +263,7 @@ void CTasNet::ResetRuntimePlannerState()
 	m_RuntimePlannerHasResult = false;
 	m_RuntimePlannerJob = CPlannerJob();
 	m_RuntimePlannerResult = CPlannerResult();
-	m_BufferedNextMacro = CPlannerResult();
-	m_HasBufferedNextMacro = false;
+	m_vBufferedMacros.clear();
 }
 
 void CTasNet::ResolvePolicyContext(const CTasState &State, vec2 &OutGoal, vec2 &OutWaypoint1, vec2 &OutWaypoint2, vec2 &OutPathDir, std::vector<vec2> *pOutPath)
@@ -292,19 +286,39 @@ void CTasNet::ResolvePolicyContext(const CTasState &State, vec2 &OutGoal, vec2 &
 	}
 
 	std::vector<vec2> vLocalPath;
-	if(!m_Trainer.BuildDebugPath(State.m_Pos, FinalGoal, vLocalPath))
+
+	const int NowTick = Client() ? Client()->GameTick(g_Config.m_ClDummy) : 0;
+	const bool PathEmpty = m_Trainer.LastDebugPath().empty();
+	const bool GoalChanged = distance(FinalGoal, m_LastPathGoal) > 1.0f;
+	const bool MovedFar = distance(State.m_Pos, m_LastPathStart) > m_PathRebuildMoveThreshold;
+	const bool TimeExpired = m_LastPathBuildTick < 0 || (NowTick - m_LastPathBuildTick) >= m_PathRebuildInterval;
+	const bool AllowRebuild = pOutPath != nullptr;
+	const bool NeedRebuild = AllowRebuild && (PathEmpty || GoalChanged || MovedFar || TimeExpired);
+
+	if(NeedRebuild)
 	{
-		OutGoal = FinalGoal;
-		OutWaypoint1 = FinalGoal;
-		OutWaypoint2 = FinalGoal;
+		if(!m_Trainer.BuildDebugPath(State.m_Pos, FinalGoal, vLocalPath))
+		{
+			OutGoal = FinalGoal;
+			OutWaypoint1 = FinalGoal;
+			OutWaypoint2 = FinalGoal;
 
-		const vec2 ToGoal = FinalGoal - State.m_Pos;
-		const float Len = length(ToGoal);
-		OutPathDir = Len > 0.0001f ? ToGoal / Len : vec2(0.0f, 0.0f);
+			const vec2 ToGoal = FinalGoal - State.m_Pos;
+			const float Len = length(ToGoal);
+			OutPathDir = Len > 0.0001f ? ToGoal / Len : vec2(0.0f, 0.0f);
 
-		if(pOutPath)
-			pOutPath->clear();
-		return;
+			if(pOutPath)
+				pOutPath->clear();
+			return;
+		}
+
+		m_LastPathBuildTick = NowTick;
+		m_LastPathStart = State.m_Pos;
+		m_LastPathGoal = FinalGoal;
+	}
+	else
+	{
+		vLocalPath = m_Trainer.LastDebugPath();
 	}
 
 	m_Trainer.SelectPolicyContext(State.m_Pos, FinalGoal, OutGoal, OutWaypoint1, OutWaypoint2, OutPathDir);
@@ -315,29 +329,28 @@ void CTasNet::ResolvePolicyContext(const CTasState &State, vec2 &OutGoal, vec2 &
 
 void CTasNet::PrefetchNextMacro()
 {
-	if(m_TrainingWorker.IsActive() || !m_HasTarget || m_State != TAS_STATE_EXECUTING)
-		return;
-	if(m_vPredictedStates.empty())
-		return;
-	if(m_HasBufferedNextMacro)
+	if(!m_HasTarget || m_State != TAS_STATE_EXECUTING)
 		return;
 
-	CTasState PredictedEnd = m_vPredictedStates.back();
+	if((int)m_vBufferedMacros.size() >= m_PlannerBufferMax)
+		return;
+
+	CTasState PredictedEnd;
+	if(!m_vBufferedMacros.empty() && !m_vBufferedMacros.back().m_vStates.empty())
+		PredictedEnd = m_vBufferedMacros.back().m_vStates.back();
+	else if(!m_vPredictedStates.empty())
+		PredictedEnd = m_vPredictedStates.back();
+	else
+		PredictedEnd = GetCurrentState();
+
 	if(!PredictedEnd.m_Alive)
+		return;
+	if(HasReachedTarget(PredictedEnd))
 		return;
 
 	vec2 PolicyGoal, Waypoint1, Waypoint2, PathDir;
 	ResolvePolicyContext(PredictedEnd, PolicyGoal, Waypoint1, Waypoint2, PathDir, nullptr);
 	QueuePlannerJob(PredictedEnd, PolicyGoal, Waypoint1, Waypoint2, PathDir);
-}
-
-void CTasNet::SyncTrainingStats()
-{
-	CTasRLTrainingStats Stats;
-	while(m_TrainingWorker.FetchLatestStats(Stats))
-		m_LastTrainingStats = Stats;
-
-	m_TrainEpisodesRemaining = m_TrainingWorker.PendingEpisodes();
 }
 
 
@@ -385,145 +398,15 @@ void CTasNet::ConTasDebug(IConsole::IResult *pResult, void *pUserData)
 	static_cast<CTasNet *>(pUserData)->SetDebug(pResult->GetInteger(0));
 }
 
-void CTasNet::ConTasTrain(IConsole::IResult *pResult, void *pUserData)
-{
-	CTasNet *pSelf = static_cast<CTasNet *>(pUserData);
-
-	if(!pSelf->m_TrainingWorker.IsInitialized())
-	{
-		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "tas", "training worker is not initialized");
-		return;
-	}
-
-	const char *pLine = pResult->NumArguments() > 0 ? pResult->GetString(0) : "";
-	const std::vector<std::string> vArgs = SplitArgs(pLine);
-
-	if(vArgs.empty())
-	{
-		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "tas", "usage: tas_train <episodes> | tas_train rate <n> | tas_train stop");
-		return;
-	}
-
-	if(vArgs.size() == 1)
-	{
-		if(str_comp_nocase(vArgs[0].c_str(), "stop") == 0)
-		{
-			pSelf->m_TrainingWorker.ClearQueue();
-			pSelf->SyncTrainingStats();
-
-			if(pSelf->m_TrainingWorker.IsActive())
-			{
-				pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "tas", "training queue cleared, waiting current batch to finish");
-			}
-			else
-			{
-				if(pSelf->m_State == TAS_STATE_TRAINING)
-				{
-					pSelf->m_State = TAS_STATE_IDLE;
-					pSelf->m_Enabled = false;
-				}
-				pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "tas", "training stopped");
-			}
-			return;
-		}
-
-		int Episodes = 0;
-		if(TryParseInt(vArgs[0], Episodes))
-		{
-			Episodes = std::max(1, Episodes);
-
-			pSelf->m_State = TAS_STATE_TRAINING;
-			pSelf->m_Enabled = true;
-			pSelf->m_vActions.clear();
-			pSelf->m_vPredictedStates.clear();
-			pSelf->m_ExecuteTick = 0;
-			pSelf->m_FireCounter = 0;
-
-			pSelf->m_TrainingWorker.SetBatchSize(std::max(1, pSelf->m_TrainEpisodesPerSnapshot));
-			pSelf->m_TrainingWorker.QueueEpisodes(Episodes);
-			pSelf->SyncTrainingStats();
-
-			char aBuf[128];
-			str_format(aBuf, sizeof(aBuf), "tas training queued: %d", pSelf->m_TrainingWorker.PendingEpisodes());
-			pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "tas", aBuf);
-			return;
-		}
-	}
-
-	if(vArgs.size() == 2 && str_comp_nocase(vArgs[0].c_str(), "rate") == 0)
-	{
-		int Rate = 0;
-		if(TryParseInt(vArgs[1], Rate))
-		{
-			pSelf->m_TrainEpisodesPerSnapshot = std::clamp(Rate, 1, 1000);
-			pSelf->m_TrainingWorker.SetBatchSize(pSelf->m_TrainEpisodesPerSnapshot);
-
-			char aBuf[128];
-			str_format(aBuf, sizeof(aBuf), "tas train rate = %d", pSelf->m_TrainEpisodesPerSnapshot);
-			pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "tas", aBuf);
-			return;
-		}
-	}
-
-	pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "tas", "usage: tas_train <episodes> | tas_train rate <n> | tas_train stop");
-}
-
-void CTasNet::ConTasEpsilon(IConsole::IResult *pResult, void *pUserData)
-{
-	CTasNet *pSelf = static_cast<CTasNet *>(pUserData);
-	if(pSelf->m_TrainingWorker.IsActive())
-	{
-		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "tas", "cannot change epsilon while training is active");
-		return;
-	}
-
-	pSelf->m_Agent.SetEpsilon(pResult->GetFloat(0));
-
-	char aBuf[128];
-	str_format(aBuf, sizeof(aBuf), "tas epsilon = %.3f", pSelf->m_Agent.Epsilon());
-	pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "tas", aBuf);
-}
-
-void CTasNet::ConTasLoad(IConsole::IResult *pResult, void *pUserData)
-{
-	CTasNet *pSelf = static_cast<CTasNet *>(pUserData);
-	if(pSelf->m_TrainingWorker.IsActive())
-	{
-		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "tas", "cannot load model while training is active");
-		return;
-	}
-
-	const bool Ok = pSelf->m_Agent.LoadModel(pResult->GetString(0));
-	pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "tas", Ok ? "tas model loaded" : "tas model load failed");
-}
-
-void CTasNet::ConTasSave(IConsole::IResult *pResult, void *pUserData)
-{
-	CTasNet *pSelf = static_cast<CTasNet *>(pUserData);
-	if(pSelf->m_TrainingWorker.IsActive())
-	{
-		pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "tas", "cannot save model while training is active");
-		return;
-	}
-
-	const bool Ok = pSelf->m_Agent.SaveModel(pResult->GetString(0));
-	pSelf->Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "tas", Ok ? "tas model saved" : "tas model save failed");
-}
-
 void CTasNet::OnConsoleInit()
 {
-	Console()->Register("tas_toggle", "", CFGFLAG_CLIENT, ConTasToggle, this, "Toggle RL TAS");
+	Console()->Register("tas_toggle", "", CFGFLAG_CLIENT, ConTasToggle, this, "Toggle procedural TAS");
 	Console()->Register("tas_point", "?r", CFGFLAG_CLIENT, ConTasPoint, this, "tas_point | tas_point <x> <y> | tas_point clear");
 	Console()->Register("tas_debug", "i", CFGFLAG_CLIENT, ConTasDebug, this, "Set TAS debug level");
-	Console()->Register("tas_train", "?r", CFGFLAG_CLIENT, ConTasTrain, this, "tas_train <episodes> | tas_train rate <n> | tas_train stop");
-	Console()->Register("tas_epsilon", "f", CFGFLAG_CLIENT, ConTasEpsilon, this, "Set exploration epsilon");
-	Console()->Register("tas_load", "s", CFGFLAG_CLIENT, ConTasLoad, this, "Load RL model");
-	Console()->Register("tas_save", "s", CFGFLAG_CLIENT, ConTasSave, this, "Save RL model");
 }
 
 void CTasNet::OnReset()
 {
-	m_TrainingWorker.ClearQueue();
 	ResetRuntime();
 }
 
@@ -590,23 +473,274 @@ bool CTasNet::HasReachedTarget(const CTasState &State) const
 	return false;
 }
 
-bool CTasNet::AdoptBufferedMacro(const CTasState &Current)
+void CTasNet::CollectTouchedIndices(const vec2 &Pos, int (&aIndices)[5]) const
 {
-	if(!m_HasBufferedNextMacro)
+	CCollision *pCollision = GameClient()->Collision();
+	if(!pCollision)
+	{
+		for(int &Index : aIndices)
+			Index = -1;
+		return;
+	}
+
+	const float Hs = CCharacterCore::PhysicalSize() / 2.0f;
+	aIndices[0] = pCollision->GetPureMapIndex(Pos);
+	aIndices[1] = pCollision->GetPureMapIndex(vec2(Pos.x - Hs, Pos.y));
+	aIndices[2] = pCollision->GetPureMapIndex(vec2(Pos.x + Hs, Pos.y));
+	aIndices[3] = pCollision->GetPureMapIndex(vec2(Pos.x, Pos.y - Hs));
+	aIndices[4] = pCollision->GetPureMapIndex(vec2(Pos.x, Pos.y + Hs));
+}
+
+bool CTasNet::MapIndexDeath(int Index) const
+{
+	CCollision *pCollision = GameClient()->Collision();
+	if(!pCollision || Index < 0)
 		return false;
 
-	if(!PlannerStartStateCompatible(Current, m_BufferedNextMacro.m_StartState))
+	const int Tile = pCollision->GetTileIndex(Index);
+	const int Front = pCollision->GetFrontTileIndex(Index);
+	return Tile == TILE_DEATH || Front == TILE_DEATH;
+}
+
+bool CTasNet::MapIndexFreeze(int Index) const
+{
+	CCollision *pCollision = GameClient()->Collision();
+	if(!pCollision || Index < 0)
+		return false;
+
+	const int Tile = pCollision->GetTileIndex(Index);
+	const int Front = pCollision->GetFrontTileIndex(Index);
+	return Tile == TILE_FREEZE || Front == TILE_FREEZE ||
+	       Tile == TILE_DFREEZE || Front == TILE_DFREEZE ||
+	       Tile == TILE_LFREEZE || Front == TILE_LFREEZE;
+}
+
+float CTasNet::StateHazardPenalty(const CTasState &State, bool &OutNearFreeze, bool &OutNearDeath) const
+{
+	OutNearFreeze = false;
+	OutNearDeath = false;
+
+	CCollision *pCollision = GameClient()->Collision();
+	if(!pCollision)
+		return 0.0f;
+
+	if(!State.m_Alive)
 	{
-		m_BufferedNextMacro = CPlannerResult();
-		m_HasBufferedNextMacro = false;
+		OutNearDeath = true;
+		return 2400.0f;
+	}
+
+	float Penalty = 0.0f;
+
+	if(State.m_DeepFrozen || State.m_LiveFrozen || (State.m_IsInFreeze && State.m_FreezeTime > 0))
+	{
+		OutNearFreeze = true;
+		Penalty += 1200.0f;
+	}
+
+	if(pCollision->TestBox(State.m_Pos, CCharacterCore::PhysicalSizeVec2()))
+		Penalty += 55.0f;
+
+	int aTouched[5];
+	CollectTouchedIndices(State.m_Pos, aTouched);
+
+	std::vector<int> vBase;
+	vBase.reserve(5);
+	auto AddUnique = [](std::vector<int> &vIndices, int Index) {
+		if(Index < 0)
+			return;
+		for(int Existing : vIndices)
+		{
+			if(Existing == Index)
+				return;
+		}
+		vIndices.push_back(Index);
+	};
+
+	for(int Index : aTouched)
+		AddUnique(vBase, Index);
+
+	for(int Index : vBase)
+	{
+		if(MapIndexDeath(Index))
+		{
+			OutNearDeath = true;
+			Penalty += 1800.0f;
+		}
+		if(MapIndexFreeze(Index))
+		{
+			OutNearFreeze = true;
+			Penalty += 900.0f;
+		}
+	}
+
+	const int Width = pCollision->GetWidth();
+	const int Height = pCollision->GetHeight();
+
+	std::vector<int> vRing1;
+	std::vector<int> vRing2;
+	for(int Index : vBase)
+	{
+		const int TileX = Index % Width;
+		const int TileY = Index / Width;
+
+		for(int dy = -2; dy <= 2; dy++)
+		{
+			for(int dx = -2; dx <= 2; dx++)
+			{
+				const int NX = TileX + dx;
+				const int NY = TileY + dy;
+				if(NX < 0 || NX >= Width || NY < 0 || NY >= Height)
+					continue;
+
+				const int Dist = std::max(std::abs(dx), std::abs(dy));
+				if(Dist <= 0)
+					continue;
+
+				const int Neighbor = NY * Width + NX;
+				if(Dist == 1)
+					AddUnique(vRing1, Neighbor);
+				else
+					AddUnique(vRing2, Neighbor);
+			}
+		}
+	}
+
+	for(int Index : vRing1)
+	{
+		if(MapIndexDeath(Index))
+		{
+			OutNearDeath = true;
+			Penalty += 140.0f;
+		}
+		if(MapIndexFreeze(Index))
+		{
+			OutNearFreeze = true;
+			Penalty += 75.0f;
+		}
+	}
+
+	for(int Index : vRing2)
+	{
+		if(MapIndexDeath(Index))
+		{
+			OutNearDeath = true;
+			Penalty += 32.0f;
+		}
+		if(MapIndexFreeze(Index))
+		{
+			OutNearFreeze = true;
+			Penalty += 18.0f;
+		}
+	}
+
+	return Penalty;
+}
+
+void CTasNet::LogPlannerIssue(const char *pReason, const CTasState &State, const vec2 &Goal, const CTasRLMacroAction *pMacro, float Score)
+{
+	if(!pReason || !pReason[0] || !Console())
+		return;
+
+	const int NowTick = Client() ? Client()->GameTick(g_Config.m_ClDummy) : 0;
+	if(m_aLastPlannerIssue[0] != '\0' && str_comp(m_aLastPlannerIssue, pReason) == 0 && NowTick - m_LastPlannerLogTick < 20)
+		return;
+
+	char aBuf[256];
+	if(pMacro)
+	{
+		str_format(aBuf, sizeof(aBuf),
+			"[planner] %s pos=(%.0f %.0f) vel=(%.2f %.2f) goal=(%.0f %.0f) ticks=%d dir=%d->%d jump=%d hook=%d score=%.1f buf=%d wait=%d plan=%dms",
+			pReason,
+			State.m_Pos.x, State.m_Pos.y,
+			State.m_Vel.x, State.m_Vel.y,
+			Goal.x, Goal.y,
+			pMacro->m_Ticks,
+			pMacro->m_DirectionA,
+			pMacro->m_DirectionB,
+			pMacro->m_JumpTick,
+			pMacro->m_HookStartTick,
+			Score,
+			(int)m_vBufferedMacros.size(),
+			m_StarvedTicks,
+			m_LastPlanningMs);
+	}
+	else
+	{
+		str_format(aBuf, sizeof(aBuf),
+			"[planner] %s pos=(%.0f %.0f) vel=(%.2f %.2f) goal=(%.0f %.0f) score=%.1f buf=%d wait=%d plan=%dms",
+			pReason,
+			State.m_Pos.x, State.m_Pos.y,
+			State.m_Vel.x, State.m_Vel.y,
+			Goal.x, Goal.y,
+			Score,
+			(int)m_vBufferedMacros.size(),
+			m_StarvedTicks,
+			m_LastPlanningMs);
+	}
+
+	str_copy(m_aLastPlannerIssue, pReason, sizeof(m_aLastPlannerIssue));
+	m_LastPlannerLogTick = NowTick;
+	Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "tas", aBuf);
+}
+
+int CTasNet::PlannedHorizonTicks() const
+{
+	int Horizon = std::max(0, (int)m_vActions.size() - m_ExecuteTick);
+	for(const CPlannerResult &Buffered : m_vBufferedMacros)
+		Horizon += (int)Buffered.m_vActions.size();
+	return Horizon;
+}
+
+CTasNet::CPlannerSearchConfig CTasNet::BuildPlannerSearchConfig() const
+{
+	CPlannerSearchConfig Search;
+
+	const int Horizon = PlannedHorizonTicks();
+	const bool NoBufferedPlan = m_vBufferedMacros.empty();
+	const bool RunningDry = Horizon <= m_ProceduralUrgentHorizonTicks;
+	const bool Urgent = m_StarvedTicks > 0 || NoBufferedPlan || RunningDry;
+
+	if(Urgent)
+	{
+		Search.m_TopK = m_ProceduralUrgentTopK;
+		Search.m_BeamWidth = m_ProceduralUrgentBeamWidth;
+		Search.m_BeamDepth = m_ProceduralUrgentBeamDepth;
+		Search.m_RolloutDepth = m_ProceduralUrgentRolloutDepth;
+		Search.m_MacroCount = m_ProceduralUrgentMacroCount;
+		Search.m_BeamDiscount = m_ProceduralBeamDiscount;
+		Search.m_Urgent = true;
+	}
+	else
+	{
+		Search.m_TopK = m_ProceduralTopK;
+		Search.m_BeamWidth = m_ProceduralBeamWidth;
+		Search.m_BeamDepth = m_ProceduralBeamDepth;
+		Search.m_RolloutDepth = m_ProceduralRolloutDepth;
+		Search.m_MacroCount = m_ProceduralMacroCount;
+		Search.m_BeamDiscount = m_ProceduralBeamDiscount;
+		Search.m_Urgent = false;
+	}
+
+	return Search;
+}
+
+bool CTasNet::AdoptBufferedMacro(const CTasState &Current)
+{
+	if(m_vBufferedMacros.empty())
+		return false;
+
+	if(!PlannerStartStateCompatible(Current, m_vBufferedMacros.front().m_StartState))
+	{
+		LogPlannerIssue("macro_rejected_desync", Current, ResolveGoal());
+		m_vBufferedMacros.clear();
 		return false;
 	}
 
-	m_vActions = std::move(m_BufferedNextMacro.m_vActions);
-	m_vPredictedStates = std::move(m_BufferedNextMacro.m_vStates);
+	m_vActions = std::move(m_vBufferedMacros.front().m_vActions);
+	m_vPredictedStates = std::move(m_vBufferedMacros.front().m_vStates);
 	m_ExecuteTick = 0;
-	m_BufferedNextMacro = CPlannerResult();
-	m_HasBufferedNextMacro = false;
+	m_vBufferedMacros.pop_front();
 	return true;
 }
 
@@ -615,12 +749,15 @@ bool CTasNet::PlannerStartStateCompatible(const CTasState &Current, const CTasSt
 	if(!Current.m_Alive || !Planned.m_Alive)
 		return false;
 
-	if(distance(Current.m_Pos, Planned.m_Pos) > 48.0f)
+	const float PosTolerance = 48.0f + std::min(96.0f, (float)m_StarvedTicks * 12.0f);
+	const float VelTolerance = 8.0f + std::min(16.0f, (float)m_StarvedTicks * 1.5f);
+
+	if(distance(Current.m_Pos, Planned.m_Pos) > PosTolerance)
 		return false;
-	if(distance(Current.m_Vel, Planned.m_Vel) > 8.0f)
+	if(distance(Current.m_Vel, Planned.m_Vel) > VelTolerance)
 		return false;
 
-	if(Current.m_Grounded != Planned.m_Grounded && distance(Current.m_Pos, Planned.m_Pos) > 16.0f)
+	if(Current.m_Grounded != Planned.m_Grounded && distance(Current.m_Pos, Planned.m_Pos) > std::min(48.0f, PosTolerance * 0.5f))
 		return false;
 
 	if(Current.m_HookState != Planned.m_HookState &&
@@ -646,21 +783,28 @@ void CTasNet::PumpPlannerResult()
 
 	if(Result.m_Generation != m_RuntimePlannerGeneration)
 		return;
+
+	m_LastPlanningMs = Result.m_PlanningMs;
+	if(Result.m_Diagnostics.m_aReason[0] != '\0')
+		LogPlannerIssue(Result.m_Diagnostics.m_aReason, Result.m_StartState, ResolveGoal(), nullptr, Result.m_Diagnostics.m_BestScore);
+
 	if(!Result.m_Success || Result.m_vActions.empty() || Result.m_vStates.empty())
 		return;
 
-	m_BufferedNextMacro = std::move(Result);
-	m_HasBufferedNextMacro = true;
+	if((int)m_vBufferedMacros.size() < m_PlannerBufferMax)
+		m_vBufferedMacros.push_back(std::move(Result));
 }
 
 void CTasNet::QueuePlannerJob(const CTasState &Start, const vec2 &PolicyGoal, const vec2 &Waypoint1, const vec2 &Waypoint2, const vec2 &PathDir)
 {
-	if(m_TrainingWorker.IsActive() || !m_HasTarget || !Start.m_Alive)
+	if(!m_HasTarget || !Start.m_Alive)
 		return;
+
+	const CPlannerSearchConfig Search = BuildPlannerSearchConfig();
 
 	std::lock_guard<std::mutex> Lock(m_RuntimePlannerMutex);
 
-	if(m_RuntimePlannerStop || m_RuntimePlannerHasJob || m_RuntimePlannerBusy || m_HasBufferedNextMacro)
+	if(m_RuntimePlannerStop || m_RuntimePlannerHasJob || m_RuntimePlannerBusy || (int)m_vBufferedMacros.size() >= m_PlannerBufferMax)
 		return;
 
 	m_RuntimePlannerJob = CPlannerJob();
@@ -672,72 +816,338 @@ void CTasNet::QueuePlannerJob(const CTasState &Start, const vec2 &PolicyGoal, co
 	m_RuntimePlannerJob.m_Waypoint2 = Waypoint2;
 	m_RuntimePlannerJob.m_PathDir = PathDir;
 	m_RuntimePlannerJob.m_Tuning = GameClient()->m_aTuning[g_Config.m_ClDummy];
+	m_RuntimePlannerJob.m_Search = Search;
 	m_RuntimePlannerHasJob = true;
 
 	m_RuntimePlannerCv.notify_one();
 }
 
-bool CTasNet::BuildMacroWithSimulator(CTasSimulator &Simulator, const CTasState &Start, const vec2 &PolicyGoal, const vec2 &Waypoint1, const vec2 &Waypoint2, const vec2 &PathDir,
-	std::vector<CTasAction> &vOutActions, std::vector<CTasState> &vOutStates)
+float CTasNet::ScoreProceduralMacro(const CTasState &Start, const CTasState &End, const vec2 &PolicyGoal, const vec2 &Waypoint1, const vec2 &Waypoint2, const vec2 &PathDir,
+	const std::vector<CTasState> &vStates, int DepthRemaining) const
+{
+	const float StartGoalDist = distance(Start.m_Pos, PolicyGoal);
+	const float EndGoalDist = distance(End.m_Pos, PolicyGoal);
+	const float StartWaypoint1Dist = distance(Start.m_Pos, Waypoint1);
+	const float EndWaypoint1Dist = distance(End.m_Pos, Waypoint1);
+	const float StartWaypoint2Dist = distance(Start.m_Pos, Waypoint2);
+	const float EndWaypoint2Dist = distance(End.m_Pos, Waypoint2);
+
+	float Score = 0.0f;
+	Score += (StartGoalDist - EndGoalDist) * 3.0f;
+	Score += (StartWaypoint1Dist - EndWaypoint1Dist) * 1.4f;
+	Score += (StartWaypoint2Dist - EndWaypoint2Dist) * 0.7f;
+
+	const vec2 Displacement = End.m_Pos - Start.m_Pos;
+	const float PathLen = length(PathDir);
+	if(PathLen > 0.0001f)
+	{
+		const vec2 Dir = PathDir / PathLen;
+		Score += dot(Displacement, Dir) * 1.8f;
+		const float Sideways = absolute(Displacement.x * Dir.y - Displacement.y * Dir.x);
+		Score -= Sideways * 0.18f;
+	}
+
+	float BestGoalDist = StartGoalDist;
+	float Travel = 0.0f;
+	int StallTicks = 0;
+	int FrozenTicks = 0;
+	int HazardTicks = 0;
+	float HazardPenalty = 0.0f;
+	vec2 PrevPos = Start.m_Pos;
+
+	for(const CTasState &State : vStates)
+	{
+		BestGoalDist = std::min(BestGoalDist, distance(State.m_Pos, PolicyGoal));
+
+		const float StepTravel = distance(PrevPos, State.m_Pos);
+		Travel += StepTravel;
+		if(StepTravel < 1.5f)
+			StallTicks++;
+		PrevPos = State.m_Pos;
+
+		if(!State.m_Alive)
+		{
+			Score -= 1500.0f;
+			break;
+		}
+
+		if(State.m_DeepFrozen || State.m_LiveFrozen || State.m_IsInFreeze)
+		{
+			FrozenTicks++;
+			Score -= 180.0f;
+		}
+
+		bool NearFreeze = false;
+		bool NearDeath = false;
+		const float StepHazard = StateHazardPenalty(State, NearFreeze, NearDeath);
+		HazardPenalty += StepHazard;
+		if(NearFreeze || NearDeath)
+			HazardTicks++;
+	}
+
+	Score += (StartGoalDist - BestGoalDist) * 1.1f;
+	Score -= (float)StallTicks * 2.5f;
+	Score -= HazardPenalty;
+	if(Travel < 8.0f)
+		Score -= 20.0f;
+
+	if(StartGoalDist > 80.0f)
+	{
+		const float SpeedDelta = std::clamp(length(End.m_Vel) - length(Start.m_Vel), -10.0f, 10.0f);
+		Score += SpeedDelta * 0.35f;
+	}
+
+	if(EndGoalDist > StartGoalDist + 12.0f)
+		Score -= (EndGoalDist - StartGoalDist) * 0.8f;
+
+	if(End.m_Grounded && EndGoalDist <= std::max(24.0f, m_TrainerConfig.m_GoalRadius))
+		Score += 80.0f;
+	else if(EndGoalDist <= std::max(40.0f, m_TrainerConfig.m_GoalRadius * 1.5f))
+		Score += 24.0f;
+
+	if(End.m_HookState == HOOK_FLYING || End.m_HookState == HOOK_GRABBED)
+		Score += 4.0f;
+
+	if(FrozenTicks > 0)
+		Score -= (float)FrozenTicks * 6.0f;
+
+	if(HazardTicks > 0)
+		Score -= (float)HazardTicks * (22.0f + 2.0f * (float)DepthRemaining);
+
+	const vec2 ToGoal = PolicyGoal - End.m_Pos;
+	const float ToGoalLen = length(ToGoal);
+	if(ToGoalLen > 0.001f)
+	{
+		const vec2 GoalDir = ToGoal / ToGoalLen;
+		Score += dot(End.m_Vel, GoalDir) * 0.55f;
+	}
+
+	return Score;
+}
+
+float CTasNet::EvaluateProceduralBeam(CTasSimulator &Simulator, const CTasState &Start, const vec2 &PolicyGoal, const vec2 &Waypoint1, const vec2 &Waypoint2, const vec2 &PathDir,
+	const CPlannerSearchConfig &Search, int DepthRemaining)
+{
+	if(DepthRemaining <= 0 || !Start.m_Alive)
+		return 0.0f;
+
+	std::vector<CTasRLMacroAction> vCandidates;
+	m_Agent.BuildMacroActions(Start, PolicyGoal, vCandidates, Search.m_MacroCount);
+	if(vCandidates.empty())
+		return 0.0f;
+
+	std::vector<CProceduralScoredMacro> vScored;
+	vScored.reserve(vCandidates.size());
+
+	for(const CTasRLMacroAction &Macro : vCandidates)
+	{
+		CProceduralScoredMacro Candidate;
+		Candidate.m_Macro = Macro;
+
+		if(!m_Agent.SimulateMacro(Simulator, Start, Macro, Candidate.m_EndState, nullptr, &Candidate.m_vStates))
+			continue;
+
+		Candidate.m_ImmediateScore = ScoreProceduralMacro(Start, Candidate.m_EndState, PolicyGoal, Waypoint1, Waypoint2, PathDir, Candidate.m_vStates, DepthRemaining);
+		Candidate.m_TotalScore = Candidate.m_ImmediateScore;
+		vScored.push_back(std::move(Candidate));
+	}
+
+	if(vScored.empty())
+		return 0.0f;
+
+	const size_t KeepCount = (size_t)std::max(1, std::min(Search.m_BeamWidth, (int)vScored.size()));
+	std::partial_sort(vScored.begin(), vScored.begin() + KeepCount, vScored.end(),
+		[](const CProceduralScoredMacro &A, const CProceduralScoredMacro &B) {
+			return A.m_ImmediateScore > B.m_ImmediateScore;
+		});
+
+	float BestScore = -std::numeric_limits<float>::infinity();
+	for(size_t i = 0; i < KeepCount; i++)
+	{
+		CProceduralScoredMacro &Candidate = vScored[i];
+		if(DepthRemaining > 1 && Candidate.m_EndState.m_Alive &&
+			!Candidate.m_EndState.m_DeepFrozen && !Candidate.m_EndState.m_LiveFrozen && !Candidate.m_EndState.m_IsInFreeze)
+		{
+			Candidate.m_TotalScore += Search.m_BeamDiscount *
+				EvaluateProceduralBeam(Simulator, Candidate.m_EndState, PolicyGoal, Waypoint1, Waypoint2, PathDir, Search, DepthRemaining - 1);
+		}
+		else if(Search.m_RolloutDepth > 0 && Candidate.m_EndState.m_Alive)
+		{
+			Candidate.m_TotalScore += 0.72f *
+				EvaluateGreedyRollout(Simulator, Candidate.m_EndState, PolicyGoal, Waypoint1, Waypoint2, PathDir, Search, Search.m_RolloutDepth);
+		}
+
+		BestScore = std::max(BestScore, Candidate.m_TotalScore);
+	}
+
+	return std::isfinite(BestScore) ? BestScore : 0.0f;
+}
+
+float CTasNet::EvaluateGreedyRollout(CTasSimulator &Simulator, const CTasState &Start, const vec2 &PolicyGoal, const vec2 &Waypoint1, const vec2 &Waypoint2, const vec2 &PathDir,
+	const CPlannerSearchConfig &Search, int DepthRemaining)
+{
+	if(DepthRemaining <= 0 || !Start.m_Alive)
+		return 0.0f;
+
+	std::vector<CTasRLMacroAction> vCandidates;
+	m_Agent.BuildMacroActions(Start, PolicyGoal, vCandidates, Search.m_MacroCount);
+	if(vCandidates.empty())
+		return 0.0f;
+
+	float BestScore = -std::numeric_limits<float>::infinity();
+	CTasState BestEnd;
+	bool HaveBest = false;
+
+	for(const CTasRLMacroAction &Macro : vCandidates)
+	{
+		CTasState EndState;
+		std::vector<CTasState> vStates;
+		if(!m_Agent.SimulateMacro(Simulator, Start, Macro, EndState, nullptr, &vStates))
+			continue;
+
+		const float Score = ScoreProceduralMacro(Start, EndState, PolicyGoal, Waypoint1, Waypoint2, PathDir, vStates, 0);
+		if(Score > BestScore)
+		{
+			BestScore = Score;
+			BestEnd = EndState;
+			HaveBest = true;
+		}
+	}
+
+	if(!HaveBest || !std::isfinite(BestScore))
+		return 0.0f;
+
+	if(DepthRemaining <= 1 || !BestEnd.m_Alive || BestEnd.m_DeepFrozen || BestEnd.m_LiveFrozen || BestEnd.m_IsInFreeze)
+		return BestScore;
+
+	return BestScore + 0.72f * EvaluateGreedyRollout(Simulator, BestEnd, PolicyGoal, Waypoint1, Waypoint2, PathDir, Search, DepthRemaining - 1);
+}
+
+bool CTasNet::SelectProceduralMacro(CTasSimulator &Simulator, const CTasState &Start, const vec2 &PolicyGoal, const vec2 &Waypoint1, const vec2 &Waypoint2, const vec2 &PathDir,
+	const CPlannerSearchConfig &Search, std::vector<CTasAction> &vOutActions, std::vector<CTasState> &vOutStates, CPlannerDiagnostics *pOutDiagnostics)
 {
 	vOutActions.clear();
 	vOutStates.clear();
-
-	if(!Simulator.IsInitialized() || !m_Agent.IsInitialized() || !Start.m_Alive)
-		return false;
+	if(pOutDiagnostics)
+		*pOutDiagnostics = CPlannerDiagnostics();
 
 	std::vector<CTasRLMacroAction> vCandidates;
-	m_Agent.BuildMacroActions(Start, PolicyGoal, vCandidates);
+	m_Agent.BuildMacroActions(Start, PolicyGoal, vCandidates, Search.m_MacroCount);
 	if(vCandidates.empty())
+	{
+		if(pOutDiagnostics)
+			str_copy(pOutDiagnostics->m_aReason, "no_candidates", sizeof(pOutDiagnostics->m_aReason));
 		return false;
+	}
 
-	CTasRLMacroAction BestMacro;
-	if(!m_Agent.SelectMacro(Start, PolicyGoal, vCandidates, BestMacro, false, PathDir, Waypoint1, Waypoint2))
+	std::vector<CProceduralScoredMacro> vScored;
+	vScored.reserve(vCandidates.size());
+	int SafeCandidates = 0;
+	int HazardousCandidates = 0;
+
+	for(const CTasRLMacroAction &Macro : vCandidates)
+	{
+		CProceduralScoredMacro Candidate;
+		Candidate.m_Macro = Macro;
+
+		if(!m_Agent.SimulateMacro(Simulator, Start, Macro, Candidate.m_EndState, &Candidate.m_vActions, &Candidate.m_vStates))
+			continue;
+
+		Candidate.m_ImmediateScore = ScoreProceduralMacro(Start, Candidate.m_EndState, PolicyGoal, Waypoint1, Waypoint2, PathDir, Candidate.m_vStates, Search.m_BeamDepth);
+		Candidate.m_TotalScore = Candidate.m_ImmediateScore;
+
+		bool NearFreeze = false;
+		bool NearDeath = false;
+		const float Hazard = StateHazardPenalty(Candidate.m_EndState, NearFreeze, NearDeath);
+		if(Hazard >= 220.0f || NearFreeze || NearDeath)
+			HazardousCandidates++;
+		else
+			SafeCandidates++;
+
+		vScored.push_back(std::move(Candidate));
+	}
+
+	if(vScored.empty())
+	{
+		if(pOutDiagnostics)
+			str_copy(pOutDiagnostics->m_aReason, "no_simulated_candidates", sizeof(pOutDiagnostics->m_aReason));
 		return false;
+	}
 
-	CTasState EndState;
-	if(!m_Agent.SimulateMacro(Simulator, Start, BestMacro, EndState, &vOutActions, &vOutStates))
-		return false;
+	const size_t KeepCount = (size_t)std::max(1, std::min(Search.m_TopK, (int)vScored.size()));
+	std::partial_sort(vScored.begin(), vScored.begin() + KeepCount, vScored.end(),
+		[](const CProceduralScoredMacro &A, const CProceduralScoredMacro &B) {
+			return A.m_ImmediateScore > B.m_ImmediateScore;
+		});
 
+	float BestScore = -std::numeric_limits<float>::infinity();
+	size_t BestIndex = 0;
+
+	for(size_t i = 0; i < KeepCount; i++)
+	{
+		CProceduralScoredMacro &Candidate = vScored[i];
+		if(Search.m_BeamDepth > 1 && Candidate.m_EndState.m_Alive &&
+			!Candidate.m_EndState.m_DeepFrozen && !Candidate.m_EndState.m_LiveFrozen && !Candidate.m_EndState.m_IsInFreeze)
+		{
+			Candidate.m_TotalScore += Search.m_BeamDiscount *
+				EvaluateProceduralBeam(Simulator, Candidate.m_EndState, PolicyGoal, Waypoint1, Waypoint2, PathDir, Search, Search.m_BeamDepth - 1);
+		}
+		if(Search.m_RolloutDepth > 0 && Candidate.m_EndState.m_Alive &&
+			!Candidate.m_EndState.m_DeepFrozen && !Candidate.m_EndState.m_LiveFrozen && !Candidate.m_EndState.m_IsInFreeze)
+		{
+			Candidate.m_TotalScore += 0.68f *
+				EvaluateGreedyRollout(Simulator, Candidate.m_EndState, PolicyGoal, Waypoint1, Waypoint2, PathDir, Search, Search.m_RolloutDepth);
+		}
+
+		if(Candidate.m_TotalScore > BestScore)
+		{
+			BestScore = Candidate.m_TotalScore;
+			BestIndex = i;
+		}
+	}
+
+	if(pOutDiagnostics)
+	{
+		pOutDiagnostics->m_BestScore = BestScore;
+		pOutDiagnostics->m_SafeCandidates = SafeCandidates;
+		pOutDiagnostics->m_HazardousCandidates = HazardousCandidates;
+		pOutDiagnostics->m_SelectedDeath = !vScored[BestIndex].m_EndState.m_Alive;
+		pOutDiagnostics->m_SelectedFreeze =
+			vScored[BestIndex].m_EndState.m_DeepFrozen ||
+			vScored[BestIndex].m_EndState.m_LiveFrozen ||
+			(vScored[BestIndex].m_EndState.m_IsInFreeze && vScored[BestIndex].m_EndState.m_FreezeTime > 0);
+		if(pOutDiagnostics->m_SelectedDeath)
+			str_copy(pOutDiagnostics->m_aReason, "selected_macro_dies", sizeof(pOutDiagnostics->m_aReason));
+		else if(pOutDiagnostics->m_SelectedFreeze)
+			str_copy(pOutDiagnostics->m_aReason, "selected_macro_freezes", sizeof(pOutDiagnostics->m_aReason));
+		else if(SafeCandidates == 0 && HazardousCandidates > 0)
+			str_copy(pOutDiagnostics->m_aReason, "all_candidates_hazardous", sizeof(pOutDiagnostics->m_aReason));
+	}
+
+	vOutActions = std::move(vScored[BestIndex].m_vActions);
+	vOutStates = std::move(vScored[BestIndex].m_vStates);
 	return !vOutActions.empty() && !vOutStates.empty();
 }
 
-bool CTasNet::BuildNextMacro()
+bool CTasNet::BuildMacroWithSimulator(CTasSimulator &Simulator, const CTasState &Start, const vec2 &PolicyGoal, const vec2 &Waypoint1, const vec2 &Waypoint2, const vec2 &PathDir,
+	const CPlannerSearchConfig &Search, std::vector<CTasAction> &vOutActions, std::vector<CTasState> &vOutStates, CPlannerDiagnostics *pOutDiagnostics)
 {
-	if(!m_Simulator.IsInitialized() || !m_Agent.IsInitialized() || !m_HasTarget)
-		return false;
-	if(m_TrainingWorker.IsActive())
-		return false;
+	vOutActions.clear();
+	vOutStates.clear();
+	if(pOutDiagnostics)
+		*pOutDiagnostics = CPlannerDiagnostics();
 
-	CTasState Current = GetCurrentState();
-	if(!Current.m_Alive)
-		return false;
-	if(HasReachedTarget(Current))
+	if(!Simulator.IsInitialized() || !Start.m_Alive)
 		return false;
 
-	m_Simulator.SetTuning(GameClient()->m_aTuning[g_Config.m_ClDummy]);
-
-	vec2 PolicyGoal, Waypoint1, Waypoint2, PathDir;
-	ResolvePolicyContext(Current, PolicyGoal, Waypoint1, Waypoint2, PathDir, &m_vDebugPath);
-
-	std::vector<CTasAction> vActions;
-	std::vector<CTasState> vStates;
-	if(!BuildMacroWithSimulator(m_Simulator, Current, PolicyGoal, Waypoint1, Waypoint2, PathDir, vActions, vStates))
-		return false;
-
-	m_vActions = std::move(vActions);
-	m_vPredictedStates = std::move(vStates);
-	m_ExecuteTick = 0;
-
-	PrefetchNextMacro();
-	return true;
+	return SelectProceduralMacro(Simulator, Start, PolicyGoal, Waypoint1, Waypoint2, PathDir, Search, vOutActions, vOutStates, pOutDiagnostics);
 }
 
 void CTasNet::RebuildDebugPath()
 {
 	m_vDebugPath.clear();
 
-	if(!m_HasTarget || !m_Trainer.IsInitialized() || m_TrainingWorker.IsActive())
+	if(!m_HasTarget || !m_Trainer.IsInitialized())
 		return;
 
 	CTasState Current = GetCurrentState();
@@ -750,20 +1160,7 @@ void CTasNet::RebuildDebugPath()
 
 void CTasNet::OnNewSnapshot()
 {
-	SyncTrainingStats();
-
-	if(m_State == TAS_STATE_TRAINING)
-	{
-		if(!m_TrainingWorker.IsActive() && m_TrainingWorker.PendingEpisodes() <= 0)
-		{
-			m_State = TAS_STATE_IDLE;
-			m_Enabled = false;
-			Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "tas", "tas training finished");
-		}
-		return;
-	}
-
-	if(!m_Simulator.IsInitialized() || !m_Agent.IsInitialized())
+	if(!m_Simulator.IsInitialized())
 		return;
 
 	m_Simulator.SetTuning(GameClient()->m_aTuning[g_Config.m_ClDummy]);
@@ -776,10 +1173,14 @@ void CTasNet::OnNewSnapshot()
 	CTasState Current = GetCurrentState();
 	if(!Current.m_Alive)
 	{
+		LogPlannerIssue("death", Current, ResolveGoal());
 		Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "tas", "player not alive");
 		Stop();
 		return;
 	}
+
+	if(Current.m_DeepFrozen || Current.m_LiveFrozen || (Current.m_IsInFreeze && Current.m_FreezeTime > 0))
+		LogPlannerIssue("freeze", Current, ResolveGoal());
 
 	if(HasReachedTarget(Current))
 	{
@@ -790,25 +1191,25 @@ void CTasNet::OnNewSnapshot()
 
 	if(m_ExecuteTick >= (int)m_vActions.size())
 	{
-		if(!AdoptBufferedMacro(Current))
-		{
-			if(!BuildNextMacro())
-			{
-				Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "tas", "no next macro");
-				Stop();
-				return;
-			}
-		}
+		m_vActions.clear();
+		m_vPredictedStates.clear();
+		m_ExecuteTick = 0;
+
+		if(AdoptBufferedMacro(Current))
+			m_StarvedTicks = 0;
 		else
 		{
-			RebuildDebugPath();
-			PrefetchNextMacro();
+			++m_StarvedTicks;
+			if(m_StarvedTicks == 3 || (m_StarvedTicks > 0 && m_StarvedTicks % 8 == 0))
+				LogPlannerIssue("planner_starved", Current, ResolveGoal());
 		}
 	}
-	else if((int)m_vActions.size() - m_ExecuteTick <= 4)
+	else
 	{
-		PrefetchNextMacro();
+		m_StarvedTicks = 0;
 	}
+
+	PrefetchNextMacro();
 }
 
 vec2 CTasNet::CursorWorldPos() const
@@ -851,7 +1252,7 @@ void CTasNet::RenderPath()
 		DrawGoal = GoalPos.x >= 0.0f && GoalPos.y >= 0.0f;
 	}
 
-	if(m_vPredictedStates.empty() && m_vDebugPath.empty() && !DrawGoal && !(m_HasBufferedNextMacro && !m_BufferedNextMacro.m_vStates.empty()))
+	if(m_vPredictedStates.empty() && m_vDebugPath.empty() && !DrawGoal && m_vBufferedMacros.empty())
 		return;
 
 	vec2 ScreenCenter = GameClient()->m_Camera.m_Center;
@@ -924,23 +1325,28 @@ void CTasNet::RenderPath()
 		}
 	}
 
-	if(m_HasBufferedNextMacro && !m_BufferedNextMacro.m_vStates.empty())
+	for(size_t MacroIndex = 0; MacroIndex < m_vBufferedMacros.size(); MacroIndex++)
 	{
-		Graphics()->SetColor(0.7f, 1.0f, 0.7f, 0.35f);
-		for(size_t i = 1; i < m_BufferedNextMacro.m_vStates.size(); i++)
+		const CPlannerResult &Buffered = m_vBufferedMacros[MacroIndex];
+		if(Buffered.m_vStates.empty())
+			continue;
+
+		const float Fade = 1.0f - (float)MacroIndex / (float)std::max((int)m_vBufferedMacros.size(), 1) * 0.55f;
+		Graphics()->SetColor(0.7f, 1.0f, 0.7f, 0.35f * Fade);
+		for(size_t i = 1; i < Buffered.m_vStates.size(); i++)
 		{
-			const vec2 From = m_BufferedNextMacro.m_vStates[i - 1].m_Pos;
-			const vec2 To = m_BufferedNextMacro.m_vStates[i].m_Pos;
+			const vec2 From = Buffered.m_vStates[i - 1].m_Pos;
+			const vec2 To = Buffered.m_vStates[i].m_Pos;
 			IGraphics::CLineItem Line(From.x, From.y, To.x, To.y);
 			Graphics()->LinesDraw(&Line, 1);
 		}
 
-		for(size_t i = 0; i < m_BufferedNextMacro.m_vStates.size(); i++)
+		for(size_t i = 0; i < Buffered.m_vStates.size(); i++)
 		{
-			const CTasState &State = m_BufferedNextMacro.m_vStates[i];
+			const CTasState &State = Buffered.m_vStates[i];
 			if(State.m_HookState == HOOK_FLYING || State.m_HookState == HOOK_GRABBED)
 			{
-				Graphics()->SetColor(1.0f, 0.7f, 0.2f, 0.25f);
+				Graphics()->SetColor(1.0f, 0.7f, 0.2f, 0.25f * Fade);
 				IGraphics::CLineItem Line(State.m_Pos.x, State.m_Pos.y, State.m_HookPos.x, State.m_HookPos.y);
 				Graphics()->LinesDraw(&Line, 1);
 			}
@@ -948,6 +1354,51 @@ void CTasNet::RenderPath()
 	}
 
 	Graphics()->LinesEnd();
+
+	Graphics()->QuadsBegin();
+
+	if(!m_vDebugPath.empty() && m_Debug >= 1)
+	{
+		Graphics()->SetColor(0.55f, 0.75f, 1.0f, 0.45f);
+		for(const vec2 &Node : m_vDebugPath)
+		{
+			const float Size = 7.0f;
+			IGraphics::CQuadItem Quad(Node.x - Size / 2.0f, Node.y - Size / 2.0f, Size, Size);
+			Graphics()->QuadsDrawTL(&Quad, 1);
+		}
+	}
+
+	if(!m_vPredictedStates.empty())
+	{
+		size_t StartIdx = (m_State == TAS_STATE_EXECUTING) ? (size_t)std::min(m_ExecuteTick, (int)m_vPredictedStates.size()) : 0;
+		for(size_t i = StartIdx; i < m_vPredictedStates.size(); i++)
+		{
+			const float Alpha = 0.55f - 0.35f * ((float)(i - StartIdx) / (float)std::max(1, (int)m_vPredictedStates.size() - (int)StartIdx));
+			Graphics()->SetColor(0.25f, 1.0f, 0.35f, Alpha);
+			const float Size = 5.0f;
+			const vec2 Pos = m_vPredictedStates[i].m_Pos;
+			IGraphics::CQuadItem Quad(Pos.x - Size / 2.0f, Pos.y - Size / 2.0f, Size, Size);
+			Graphics()->QuadsDrawTL(&Quad, 1);
+		}
+	}
+
+	for(size_t MacroIndex = 0; MacroIndex < m_vBufferedMacros.size(); MacroIndex++)
+	{
+		const CPlannerResult &Buffered = m_vBufferedMacros[MacroIndex];
+		if(Buffered.m_vStates.empty())
+			continue;
+
+		const float Fade = 1.0f - (float)MacroIndex / (float)std::max((int)m_vBufferedMacros.size(), 1) * 0.55f;
+		Graphics()->SetColor(0.75f, 1.0f, 0.55f, 0.18f * Fade);
+		for(const CTasState &State : Buffered.m_vStates)
+		{
+			const float Size = 4.0f;
+			IGraphics::CQuadItem Quad(State.m_Pos.x - Size / 2.0f, State.m_Pos.y - Size / 2.0f, Size, Size);
+			Graphics()->QuadsDrawTL(&Quad, 1);
+		}
+	}
+
+	Graphics()->QuadsEnd();
 
 	if(DrawGoal)
 	{
@@ -979,9 +1430,9 @@ void CTasNet::RenderPath()
 			MarkerPos = m_vPredictedStates[m_ExecuteTick].m_Pos;
 			DrawMarker = true;
 		}
-		else if(m_HasBufferedNextMacro && !m_BufferedNextMacro.m_vStates.empty())
+		else if(!m_vBufferedMacros.empty() && !m_vBufferedMacros.front().m_vStates.empty())
 		{
-			MarkerPos = m_BufferedNextMacro.m_vStates.front().m_Pos;
+			MarkerPos = m_vBufferedMacros.front().m_vStates.front().m_Pos;
 			DrawMarker = true;
 		}
 	}
@@ -1003,6 +1454,8 @@ void CTasNet::RenderHud()
 	if(m_State == TAS_STATE_IDLE && !m_HasTarget)
 		return;
 
+	Graphics()->MapScreen(0.0f, 0.0f, Graphics()->ScreenWidth(), Graphics()->ScreenHeight());
+
 	char aBuf[256];
 	float FontSize = 12.0f;
 	float X = 10.0f;
@@ -1011,31 +1464,6 @@ void CTasNet::RenderHud()
 	str_format(aBuf, sizeof(aBuf), "[TAS] %s", StateName());
 	TextRender()->Text(X, Y, FontSize, aBuf);
 	Y += FontSize + 2.0f;
-
-	float Epsilon = m_TrainingWorker.IsActive() ? m_LastTrainingStats.m_CurrentEpsilon : m_Agent.Epsilon();
-	int ReplaySize = m_TrainingWorker.IsActive() ? (int)m_LastTrainingStats.m_ReplaySize : (int)m_Agent.ReplaySize();
-
-	str_format(aBuf, sizeof(aBuf), "Replay: %d", ReplaySize);
-	TextRender()->Text(X, Y, FontSize, aBuf);
-	Y += FontSize + 2.0f;
-
-	str_format(aBuf, sizeof(aBuf), "Epsilon: %.3f", Epsilon);
-	TextRender()->Text(X, Y, FontSize, aBuf);
-	Y += FontSize + 2.0f;
-
-	if(m_State == TAS_STATE_TRAINING || m_TrainingWorker.IsActive())
-	{
-		str_format(aBuf, sizeof(aBuf), "Train queue: %d", m_TrainingWorker.PendingEpisodes());
-		TextRender()->Text(X, Y, FontSize, aBuf);
-		Y += FontSize + 2.0f;
-
-		str_format(aBuf, sizeof(aBuf), "Last train: ep=%d succ=%d avg=%.2f",
-			m_LastTrainingStats.m_Episodes,
-			m_LastTrainingStats.m_Successes,
-			m_LastTrainingStats.m_AverageEpisodeReward);
-		TextRender()->Text(X, Y, FontSize, aBuf);
-		Y += FontSize + 2.0f;
-	}
 
 	if(m_State == TAS_STATE_EXECUTING && !m_vActions.empty())
 	{
@@ -1052,16 +1480,13 @@ void CTasNet::RenderHud()
 		TextRender()->Text(X, Y, FontSize, aBuf);
 		Y += FontSize + 2.0f;
 
-		if(!m_TrainingWorker.IsActive())
+		CTasState Current = GetCurrentState();
+		if(Current.m_Alive)
 		{
-			CTasState Current = GetCurrentState();
-			if(Current.m_Alive)
-			{
-				float Dist = distance(Current.m_Pos, Goal);
-				str_format(aBuf, sizeof(aBuf), "Distance: %.0f", Dist);
-				TextRender()->Text(X, Y, FontSize, aBuf);
-				Y += FontSize + 2.0f;
-			}
+			float Dist = distance(Current.m_Pos, Goal);
+			str_format(aBuf, sizeof(aBuf), "Distance: %.0f", Dist);
+			TextRender()->Text(X, Y, FontSize, aBuf);
+			Y += FontSize + 2.0f;
 		}
 	}
 
@@ -1071,17 +1496,36 @@ void CTasNet::RenderHud()
 		TextRender()->Text(X, Y, FontSize, aBuf);
 		Y += FontSize + 2.0f;
 	}
+
+	if(m_State == TAS_STATE_EXECUTING)
+	{
+		str_format(aBuf, sizeof(aBuf), "Planner buffer: %d / %d", (int)m_vBufferedMacros.size(), m_PlannerBufferMax);
+		TextRender()->Text(X, Y, FontSize, aBuf);
+		Y += FontSize + 2.0f;
+
+		str_format(aBuf, sizeof(aBuf), "Planner time: %d ms", m_LastPlanningMs);
+		TextRender()->Text(X, Y, FontSize, aBuf);
+		Y += FontSize + 2.0f;
+
+		if(m_StarvedTicks > 0)
+		{
+			str_format(aBuf, sizeof(aBuf), "Planner wait: %d ticks", m_StarvedTicks);
+			TextRender()->Text(X, Y, FontSize, aBuf);
+			Y += FontSize + 2.0f;
+		}
+	}
+
+	if(m_aLastPlannerIssue[0] != '\0')
+	{
+		str_format(aBuf, sizeof(aBuf), "Issue: %s", m_aLastPlannerIssue);
+		TextRender()->Text(X, Y, FontSize, aBuf);
+		Y += FontSize + 2.0f;
+	}
 }
 
 void CTasNet::Start()
 {
-	if(m_TrainingWorker.IsActive())
-	{
-		Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "tas", "cannot start while training is active");
-		return;
-	}
-
-	if(!m_Simulator.IsInitialized() || !m_Agent.IsInitialized())
+	if(!m_Simulator.IsInitialized())
 	{
 		Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "tas", "tas is not initialized");
 		return;
@@ -1099,18 +1543,17 @@ void CTasNet::Start()
 	m_vPredictedStates.clear();
 	m_ExecuteTick = 0;
 	m_FireCounter = 0;
+	m_LastIssuedAction = CTasAction();
+	m_HasLastIssuedAction = false;
+	m_StarvedTicks = 0;
+	m_LastPlanningMs = 0;
+	m_aLastPlannerIssue[0] = '\0';
 	m_Enabled = true;
 	m_State = TAS_STATE_EXECUTING;
 
-	if(m_Debug >= 1)
-		RebuildDebugPath();
+	RebuildDebugPath();
 
-	if(!BuildNextMacro())
-	{
-		Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "tas", "failed to start");
-		Stop();
-		return;
-	}
+	PrefetchNextMacro();
 
 	vec2 Goal = ResolveGoal();
 	char aBuf[128];
@@ -1120,19 +1563,20 @@ void CTasNet::Start()
 
 void CTasNet::Stop()
 {
-	if(m_State == TAS_STATE_TRAINING || m_TrainingWorker.IsActive())
-		m_TrainingWorker.ClearQueue();
-
 	ResetRuntimePlannerState();
 
 	m_State = TAS_STATE_IDLE;
 	m_Enabled = false;
 	m_ExecuteTick = 0;
 	m_FireCounter = 0;
-	m_TrainEpisodesRemaining = 0;
 	m_vActions.clear();
 	m_vPredictedStates.clear();
 	m_vDebugPath.clear();
+	m_LastIssuedAction = CTasAction();
+	m_HasLastIssuedAction = false;
+	m_StarvedTicks = 0;
+	m_LastPlanningMs = 0;
+	m_aLastPlannerIssue[0] = '\0';
 	Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "tas", "tas stopped");
 }
 
@@ -1168,13 +1612,18 @@ void CTasNet::SetTargetPoint(const vec2 &Pos)
 	m_TargetPos = Pos;
 	m_HasTarget = true;
 	ResetRuntimePlannerState();
+	m_LastPathBuildTick = -1;
+	m_LastPathStart = vec2(0.0f, 0.0f);
+	m_LastPathGoal = m_TargetPos;
+	m_LastPlanningMs = 0;
+	m_aLastPlannerIssue[0] = '\0';
 
 	char aBuf[128];
 	str_format(aBuf, sizeof(aBuf), "tas target set to tile (%d, %d)",
 		(int)(m_TargetPos.x / 32.0f), (int)(m_TargetPos.y / 32.0f));
 	Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "tas", aBuf);
 
-	if(m_Debug >= 1 && !m_TrainingWorker.IsActive())
+	if(m_Debug >= 1)
 		RebuildDebugPath();
 
 	if(m_State == TAS_STATE_SELECTING_POINT)
@@ -1189,6 +1638,14 @@ void CTasNet::ClearTargetPoint()
 	m_vPredictedStates.clear();
 	m_vDebugPath.clear();
 	m_ExecuteTick = 0;
+	m_LastPathBuildTick = -1;
+	m_LastPathStart = vec2(0.0f, 0.0f);
+	m_LastPathGoal = vec2(0.0f, 0.0f);
+	m_LastIssuedAction = CTasAction();
+	m_HasLastIssuedAction = false;
+	m_StarvedTicks = 0;
+	m_LastPlanningMs = 0;
+	m_aLastPlannerIssue[0] = '\0';
 	ResetRuntimePlannerState();
 	Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "tas", "tas target point cleared");
 }
@@ -1197,7 +1654,7 @@ void CTasNet::SetDebug(int Debug)
 {
 	m_Debug = std::clamp(Debug, 0, 2);
 
-	if(m_Debug >= 1 && !m_TrainingWorker.IsActive())
+	if(m_Debug >= 1)
 		RebuildDebugPath();
 	else
 		m_vDebugPath.clear();
@@ -1209,14 +1666,16 @@ void CTasNet::SetDebug(int Debug)
 
 void CTasNet::SetComputedPath(const std::vector<CTasAction> &vActions)
 {
-	if(m_TrainingWorker.IsActive())
-		return;
-
 	m_vActions = vActions;
 	m_ExecuteTick = 0;
 	m_FireCounter = 0;
 	m_vPredictedStates.clear();
 	m_vDebugPath.clear();
+	m_LastIssuedAction = CTasAction();
+	m_HasLastIssuedAction = false;
+	m_StarvedTicks = 0;
+	m_LastPlanningMs = 0;
+	m_aLastPlannerIssue[0] = '\0';
 
 	if(m_vActions.empty())
 	{
@@ -1249,7 +1708,7 @@ void CTasNet::OnInputConsumed()
 	++m_ExecuteTick;
 	if(m_ExecuteTick >= (int)m_vActions.size())
 		m_ExecuteTick = (int)m_vActions.size();
-	else if((int)m_vActions.size() - m_ExecuteTick <= 4)
+	else if((int)m_vActions.size() - m_ExecuteTick <= 8)
 		PrefetchNextMacro();
 }
 
@@ -1259,14 +1718,59 @@ bool CTasNet::FillInput(CNetObj_PlayerInput *pInput)
 		return false;
 	if(m_State != TAS_STATE_EXECUTING)
 		return false;
-	if(m_TrainingWorker.IsActive())
-		return false;
 	if(m_ExecuteTick < 0 || m_ExecuteTick >= (int)m_vActions.size())
-		return false;
+	{
+		if(!m_HasLastIssuedAction)
+		{
+			if(!m_HasTarget)
+				return false;
+
+			const CTasState Current = GetCurrentState();
+			if(!Current.m_Alive)
+				return false;
+
+			const vec2 ToGoal = ResolveGoal() - Current.m_Pos;
+			CTasAction Fallback;
+			Fallback.m_Direction = ToGoal.x > 12.0f ? 1 : (ToGoal.x < -12.0f ? -1 : 0);
+			Fallback.m_Jump = (Current.m_Grounded || Current.m_EndlessJump || !(Current.m_Jumped & 2)) && ToGoal.y < -24.0f;
+			Fallback.m_Hook = false;
+			Fallback.m_Fire = false;
+			Fallback.m_WantedWeapon = Current.m_ActiveWeapon;
+			Fallback.m_TargetAngle = std::atan2(ToGoal.y, ToGoal.x);
+			m_LastIssuedAction = Fallback;
+			m_HasLastIssuedAction = true;
+		}
+
+		mem_zero(pInput, sizeof(*pInput));
+
+		const CTasAction &Action = m_LastIssuedAction;
+
+		pInput->m_Direction = Action.m_Direction;
+		pInput->m_Jump = Action.m_Jump ? 1 : 0;
+		pInput->m_Hook = Action.m_Hook ? 1 : 0;
+		pInput->m_WantedWeapon = Action.m_WantedWeapon;
+		pInput->m_NextWeapon = 0;
+		pInput->m_PrevWeapon = 0;
+		pInput->m_PlayerFlags = PLAYERFLAG_PLAYING;
+
+		if(Action.m_Fire)
+			++m_FireCounter;
+
+		pInput->m_Fire = m_FireCounter;
+		pInput->m_TargetX = (int)(std::cos(Action.m_TargetAngle) * 100.0f);
+		pInput->m_TargetY = (int)(std::sin(Action.m_TargetAngle) * 100.0f);
+
+		if(!pInput->m_TargetX && !pInput->m_TargetY)
+			pInput->m_TargetX = 1;
+
+		return true;
+	}
 
 	mem_zero(pInput, sizeof(*pInput));
 
 	const CTasAction &Action = m_vActions[m_ExecuteTick];
+	m_LastIssuedAction = Action;
+	m_HasLastIssuedAction = true;
 
 	pInput->m_Direction = Action.m_Direction;
 	pInput->m_Jump = Action.m_Jump ? 1 : 0;
@@ -1302,14 +1806,13 @@ const char *CTasNet::StateName() const
 	case TAS_STATE_SELECTING_POINT: return "SELECTING";
 	case TAS_STATE_EXECUTING: return "EXECUTING";
 	case TAS_STATE_PAUSED: return "PAUSED";
-	case TAS_STATE_TRAINING: return "TRAINING";
 	default: return "UNKNOWN";
 	}
 }
 
 bool CTasNet::IsActive() const
 {
-	return m_State != TAS_STATE_IDLE || m_TrainingWorker.IsActive();
+	return m_State != TAS_STATE_IDLE;
 }
 
 bool CTasNet::IsExecuting() const
@@ -1360,7 +1863,6 @@ CTasState CTasNet::GetCurrentState() const
 	}
 
 	State.m_Alive = true;
-	if(!m_TrainingWorker.IsActive())
-		State.m_Grounded = m_Simulator.IsGrounded(State);
+	State.m_Grounded = m_Simulator.IsGrounded(State);
 	return State;
 }
