@@ -31,10 +31,13 @@ if(CURL_FOUND)
       "${EXTRA_CURL_LIBDIR}/libcurl-4.dll"
     )
   elseif(CURL_BUNDLED AND TARGET_OS STREQUAL "windows")
-    set(CURL_COPY_FILES
-      "${EXTRA_CURL_LIBDIR}/libcurl.dll"
-      "${EXTRA_CURL_LIBDIR}/zlib1.dll"
-    )
+    set(CURL_COPY_FILES)
+    if(EXISTS "${EXTRA_CURL_LIBDIR}/libcurl.dll")
+      list(APPEND CURL_COPY_FILES "${EXTRA_CURL_LIBDIR}/libcurl.dll")
+    endif()
+    if(EXISTS "${EXTRA_CURL_LIBDIR}/zlib1.dll")
+      list(APPEND CURL_COPY_FILES "${EXTRA_CURL_LIBDIR}/zlib1.dll")
+    endif()
   else()
     set(CURL_COPY_FILES)
   endif()

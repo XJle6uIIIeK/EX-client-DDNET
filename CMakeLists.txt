@@ -1946,7 +1946,18 @@ set(COPY_FILES
 if(TARGET_OS STREQUAL "emscripten")
   list(APPEND COPY_FILES other/emscripten/index.html)
 endif()
-file(COPY ${COPY_FILES} DESTINATION .)
+
+# Filter COPY_FILES to only include existing files (workaround for missing DLLs in bundled libs)
+set(FILTERED_COPY_FILES)
+foreach(CF IN LISTS COPY_FILES)
+  if(EXISTS "${CF}")
+    list(APPEND FILTERED_COPY_FILES "${CF}")
+  else()
+    message(WARNING "Skipping missing copy file: ${CF}")
+  endif()
+endforeach()
+
+file(COPY ${FILTERED_COPY_FILES} DESTINATION .)
 
 set(COPY_DIRS ${SDL2_COPY_DIRS})
 file(COPY ${COPY_DIRS} DESTINATION .)
@@ -2599,16 +2610,21 @@ if(CLIENT)
     components/voting.h
     components/tas/tasnet.cpp
     components/tas/tasnet.h
-    components/tas/tasnet_debug_path.cpp
-    components/tas/tasnet_debug_path.h
-    components/tas/tasnet_pathfinder.cpp
-    components/tas/tasnet_pathfinder.h
-    components/tas/tasnet_rl.cpp
-    components/tas/tasnet_rl.h
-    components/tas/tasnet_rl_trainer.cpp
-    components/tas/tasnet_rl_trainer.h
-    components/tas/tasnet_simulator.cpp
-    components/tas/tasnet_simulator.h
+    components/tas/agent.cpp
+    components/tas/agent.h
+    components/tas/config.h
+    components/tas/debug_render.cpp
+    components/tas/debug_render.h
+    components/tas/pathfinder.cpp
+    components/tas/pathfinder.h
+    components/tas/planner.cpp
+    components/tas/planner.h
+    components/tas/simulator.cpp
+    components/tas/simulator.h
+    components/tas/thread_pool.h
+    components/tas/trainer.cpp
+    components/tas/trainer.h
+    components/tas/types.h
     gameclient.cpp
     gameclient.h
     laser_data.cpp
