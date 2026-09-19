@@ -83,7 +83,7 @@ const float CornerRoundness = 15.0f;
 
 const float HeaderSize = 20.0f;
 const int HeaderAlignment = TEXTALIGN_MC;
-const ColorRGBA BackgroundColor = ColorRGBA(0.0f, 0.0f, 0.0f, 0.25f);
+const ColorRGBA BackgroundColor = ColorRGBA(0.10f, 0.13f, 0.22f, 0.72f);
 
 void CMenus::RenderSettingsEntity(CUIRect MainView)
 {
@@ -109,7 +109,9 @@ void CMenus::RenderSettingsEntity(CUIRect MainView)
 		}
 	}
 
-	MainView.HSplitTop(LineSize * 1.1f, &TabBar, &MainView);
+	MainView.HSplitTop(LineSize * 1.35f, &TabBar, &MainView);
+	DrawLiquidGlassPanel(TabBar, ColorRGBA(0.12f, 0.15f, 0.25f, 0.74f), 0.12f, IGraphics::CORNER_ALL, 11.0f);
+	TabBar.Margin(2.0f, &TabBar);
 	const float TabWidth = TabBar.w / TabCount;
 	static CButtonContainer s_aPageTabs[NUMBER_OF_ENTITY_TABS] = {};
 	const char *apTabNames[NUMBER_OF_ENTITY_TABS] = {
@@ -124,31 +126,12 @@ void CMenus::RenderSettingsEntity(CUIRect MainView)
 
 	for(int Tab = 0; Tab < NUMBER_OF_ENTITY_TABS; ++Tab)
 	{
-		int LeftTab = 0;
-		int RightTab = NUMBER_OF_ENTITY_TABS - 1;
-
 		if(IsFlagSet(g_Config.m_ClEClientSettingsTabs, Tab))
 			continue;
 
-		for(int i = 0; i < Tab; ++i)
-		{
-			if(IsFlagSet(g_Config.m_ClEClientSettingsTabs, i) && IsFlagSet(g_Config.m_ClEClientSettingsTabs, LeftTab))
-				LeftTab++;
-		}
-		for(int i = NUMBER_OF_ENTITY_TABS - 1; i > 0; --i)
-		{
-			if(IsFlagSet(g_Config.m_ClEClientSettingsTabs, i) && IsFlagSet(g_Config.m_ClEClientSettingsTabs, RightTab))
-				RightTab--;
-		}
-
 		TabBar.VSplitLeft(TabWidth, &Button, &TabBar);
-
-		int Corners = Tab == LeftTab ? IGraphics::CORNER_L : Tab == RightTab ? IGraphics::CORNER_R :
-										       IGraphics::CORNER_NONE;
-		if(LeftTab == RightTab)
-			Corners = IGraphics::CORNER_ALL;
-
-		if(DoButton_MenuTab(&s_aPageTabs[Tab], apTabNames[Tab], s_CurTab == Tab, &Button, Corners, nullptr, nullptr, nullptr, nullptr, 4.0f))
+		Button.Margin(1.5f, &Button);
+		if(DoButton_MenuTab(&s_aPageTabs[Tab], apTabNames[Tab], s_CurTab == Tab, &Button, IGraphics::CORNER_ALL, nullptr, nullptr, nullptr, nullptr, 8.0f))
 		{
 			s_CurTab = Tab;
 		}
@@ -1383,6 +1366,17 @@ void CMenus::RenderSettingsWarList(CUIRect MainView)
 	LeftView.VSplitMid(&Column1, &Column2, Margin);
 	RightView.VSplitMid(&Column3, &Column4, Margin);
 
+	// Preserve the original four-column information architecture while giving
+	// each section its own floating glass sheet.
+	DrawLiquidGlassPanel(Column1, ColorRGBA(0.10f, 0.13f, 0.22f, 0.76f), 0.08f, IGraphics::CORNER_ALL, 12.0f);
+	DrawLiquidGlassPanel(Column2, ColorRGBA(0.10f, 0.13f, 0.22f, 0.76f), 0.08f, IGraphics::CORNER_ALL, 12.0f);
+	DrawLiquidGlassPanel(Column3, ColorRGBA(0.10f, 0.13f, 0.22f, 0.76f), 0.08f, IGraphics::CORNER_ALL, 12.0f);
+	DrawLiquidGlassPanel(Column4, ColorRGBA(0.10f, 0.13f, 0.22f, 0.76f), 0.08f, IGraphics::CORNER_ALL, 12.0f);
+	Column1.Margin(7.0f, &Column1);
+	Column2.Margin(7.0f, &Column2);
+	Column3.Margin(7.0f, &Column3);
+	Column4.Margin(7.0f, &Column4);
+
 	// ======WAR ENTRIES======
 	Column1.HSplitTop(HeadlineHeight, &Label, &Column1);
 	Label.VSplitRight(25.0f, &Label, &Button);
@@ -1550,7 +1544,7 @@ void CMenus::RenderSettingsWarList(CUIRect MainView)
 		Ui()->DoEditBox(&s_NameInput, &ButtonL, EditBoxFontSize);
 	else
 	{
-		ButtonL.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.25f), 15, 3.0f);
+		DrawLiquidGlassPanel(ButtonL, ColorRGBA(0.12f, 0.15f, 0.24f, 0.66f), 0.0f, IGraphics::CORNER_ALL, 6.0f);
 		Ui()->ClipEnable(&ButtonL);
 		ButtonL.VMargin(2.0f, &ButtonL);
 		s_NameInput.Render(&ButtonL, 12.0f, TEXTALIGN_ML, false, -1.0f, 0.0f);
@@ -1564,7 +1558,7 @@ void CMenus::RenderSettingsWarList(CUIRect MainView)
 		Ui()->DoEditBox(&s_ClanInput, &ButtonR, EditBoxFontSize);
 	else
 	{
-		ButtonR.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.25f), 15, 3.0f);
+		DrawLiquidGlassPanel(ButtonR, ColorRGBA(0.12f, 0.15f, 0.24f, 0.66f), 0.0f, IGraphics::CORNER_ALL, 6.0f);
 		Ui()->ClipEnable(&ButtonR);
 		ButtonR.VMargin(2.0f, &ButtonR);
 		s_ClanInput.Render(&ButtonR, 12.0f, TEXTALIGN_ML, false, -1.0f, 0.0f);
@@ -1623,7 +1617,7 @@ void CMenus::RenderSettingsWarList(CUIRect MainView)
 	if(pSelectedType)
 	{
 		float Shade = 0.0f;
-		Button.Draw(ColorRGBA(Shade, Shade, Shade, 0.25f), 15, 3.0f);
+		DrawLiquidGlassPanel(Button, ColorRGBA(0.14f + Shade, 0.16f + Shade, 0.25f + Shade, 0.72f), 0.18f, IGraphics::CORNER_ALL, 7.0f);
 		TextRender()->TextColor(pSelectedType->m_Color);
 		Ui()->DoLabel(&Button, pSelectedType->m_aWarName, HeadlineFontSize, TEXTALIGN_MC);
 		TextRender()->TextColor(TextRender()->DefaultTextColor());
@@ -2200,7 +2194,7 @@ void CMenus::RenderSettingsEClient(CUIRect MainView)
 		{
 			Offset = 0.0f;
 
-			Automation.Draw(BackgroundColor, IGraphics::CORNER_ALL, CornerRoundness);
+			DrawLiquidGlassPanel(Automation, BackgroundColor, 0.06f, IGraphics::CORNER_ALL, CornerRoundness);
 			Automation.VMargin(Margin, &Automation);
 
 			Automation.HSplitTop(HeaderHeight, &Button, &Automation);
@@ -2404,7 +2398,7 @@ void CMenus::RenderSettingsEClient(CUIRect MainView)
 		ChatSettings.HSplitTop(395.0f, &ChatSettings, &GhostTools);
 		if(s_ScrollRegion.AddRect(ChatSettings))
 		{
-			ChatSettings.Draw(BackgroundColor, IGraphics::CORNER_ALL, CornerRoundness);
+			DrawLiquidGlassPanel(ChatSettings, BackgroundColor, 0.06f, IGraphics::CORNER_ALL, CornerRoundness);
 			ChatSettings.VMargin(Margin, &ChatSettings);
 
 			ChatSettings.HSplitTop(HeaderHeight, &Button, &ChatSettings);
@@ -2534,7 +2528,7 @@ void CMenus::RenderSettingsEClient(CUIRect MainView)
 		GhostTools.HSplitTop(180.0f, &GhostTools, nullptr);
 		if(s_ScrollRegion.AddRect(GhostTools))
 		{
-			GhostTools.Draw(BackgroundColor, IGraphics::CORNER_ALL, CornerRoundness);
+			DrawLiquidGlassPanel(GhostTools, BackgroundColor, 0.06f, IGraphics::CORNER_ALL, CornerRoundness);
 			GhostTools.VMargin(Margin, &GhostTools);
 
 			GhostTools.HSplitTop(HeaderHeight, &Button, &GhostTools);
@@ -2562,7 +2556,7 @@ void CMenus::RenderSettingsEClient(CUIRect MainView)
 		GoresMode.HSplitTop(120.0f, &GoresMode, &MenuSettings);
 		if(s_ScrollRegion.AddRect(GoresMode))
 		{
-			GoresMode.Draw(BackgroundColor, IGraphics::CORNER_ALL, CornerRoundness);
+			DrawLiquidGlassPanel(GoresMode, BackgroundColor, 0.06f, IGraphics::CORNER_ALL, CornerRoundness);
 			GoresMode.VMargin(Margin, &GoresMode);
 
 			GoresMode.HSplitTop(HeaderHeight, &Button, &GoresMode);
@@ -2614,7 +2608,7 @@ void CMenus::RenderSettingsEClient(CUIRect MainView)
 		MenuSettings.HSplitTop(100.0f, &MenuSettings, &FreezeKill);
 		if(s_ScrollRegion.AddRect(MenuSettings))
 		{
-			MenuSettings.Draw(BackgroundColor, IGraphics::CORNER_ALL, CornerRoundness);
+			DrawLiquidGlassPanel(MenuSettings, BackgroundColor, 0.06f, IGraphics::CORNER_ALL, CornerRoundness);
 			MenuSettings.VMargin(Margin, &MenuSettings);
 
 			MenuSettings.HSplitTop(HeaderHeight, &Button, &MenuSettings);
@@ -2638,7 +2632,7 @@ void CMenus::RenderSettingsEClient(CUIRect MainView)
 		{
 			Offset = 0.0f;
 
-			FreezeKill.Draw(BackgroundColor, IGraphics::CORNER_ALL, CornerRoundness);
+			DrawLiquidGlassPanel(FreezeKill, BackgroundColor, 0.06f, IGraphics::CORNER_ALL, CornerRoundness);
 			FreezeKill.VMargin(Margin, &FreezeKill);
 
 			FreezeKill.HSplitTop(HeaderHeight, &Button, &FreezeKill);
@@ -2680,7 +2674,7 @@ void CMenus::RenderSettingsEClient(CUIRect MainView)
 		if(s_ScrollRegion.AddRect(FrozenTeeHud))
 		{
 			s_Offset = 0;
-			FrozenTeeHud.Draw(BackgroundColor, IGraphics::CORNER_ALL, CornerRoundness);
+			DrawLiquidGlassPanel(FrozenTeeHud, BackgroundColor, 0.06f, IGraphics::CORNER_ALL, CornerRoundness);
 			FrozenTeeHud.VMargin(Margin, &FrozenTeeHud);
 
 			FrozenTeeHud.HSplitTop(HeaderHeight, &Button, &FrozenTeeHud);
@@ -2764,7 +2758,7 @@ void CMenus::RenderSettingsEClient(CUIRect MainView)
 		if(s_ScrollRegion.AddRect(AntiLatency))
 		{
 			Offset = 0.0f;
-			AntiLatency.Draw(BackgroundColor, IGraphics::CORNER_ALL, CornerRoundness);
+			DrawLiquidGlassPanel(AntiLatency, BackgroundColor, 0.06f, IGraphics::CORNER_ALL, CornerRoundness);
 			AntiLatency.VMargin(Margin, &AntiLatency);
 
 			AntiLatency.HSplitTop(HeaderHeight, &Button, &AntiLatency);
@@ -2801,7 +2795,7 @@ void CMenus::RenderSettingsEClient(CUIRect MainView)
 		AntiPingSmoothing.HSplitTop(120.0f, &AntiPingSmoothing, &FastInput);
 		if(s_ScrollRegion.AddRect(AntiPingSmoothing))
 		{
-			AntiPingSmoothing.Draw(BackgroundColor, IGraphics::CORNER_ALL, CornerRoundness);
+			DrawLiquidGlassPanel(AntiPingSmoothing, BackgroundColor, 0.06f, IGraphics::CORNER_ALL, CornerRoundness);
 			AntiPingSmoothing.VMargin(Margin, &AntiPingSmoothing);
 
 			AntiPingSmoothing.HSplitTop(HeaderHeight, &Button, &AntiPingSmoothing);
@@ -2822,7 +2816,7 @@ void CMenus::RenderSettingsEClient(CUIRect MainView)
 		FastInput.HSplitTop(g_Config.m_TcFastInput ? 125.0f : 80.0f, &FastInput, nullptr);
 		if(s_ScrollRegion.AddRect(FastInput))
 		{
-			FastInput.Draw(BackgroundColor, IGraphics::CORNER_ALL, CornerRoundness);
+			DrawLiquidGlassPanel(FastInput, BackgroundColor, 0.06f, IGraphics::CORNER_ALL, CornerRoundness);
 			FastInput.VMargin(Margin, &FastInput);
 
 			FastInput.HSplitTop(HeaderHeight, &Button, &FastInput);
@@ -2869,7 +2863,7 @@ void CMenus::RenderSettingsVisual(CUIRect MainView)
 		if(s_ScrollRegion.AddRect(Cosmetics))
 		{
 			Offset = 0.0f;
-			Cosmetics.Draw(BackgroundColor, IGraphics::CORNER_ALL, CornerRoundness);
+			DrawLiquidGlassPanel(Cosmetics, BackgroundColor, 0.06f, IGraphics::CORNER_ALL, CornerRoundness);
 			Cosmetics.VMargin(Margin, &Cosmetics);
 
 			Cosmetics.HSplitTop(HeaderHeight, &Button, &Cosmetics);
@@ -2982,7 +2976,7 @@ void CMenus::RenderSettingsVisual(CUIRect MainView)
 		if(s_ScrollRegion.AddRect(Trails))
 		{
 			Offset = 0.0f;
-			Trails.Draw(BackgroundColor, IGraphics::CORNER_ALL, CornerRoundness);
+			DrawLiquidGlassPanel(Trails, BackgroundColor, 0.06f, IGraphics::CORNER_ALL, CornerRoundness);
 			Trails.VMargin(Margin, &Trails);
 
 			Trails.HSplitTop(HeaderHeight, &Button, &Trails);
@@ -3042,7 +3036,7 @@ void CMenus::RenderSettingsVisual(CUIRect MainView)
 		ServerRainbow.HSplitTop(260.0f, &ServerRainbow, &PlayerIndicator);
 		if(s_ScrollRegion.AddRect(ServerRainbow))
 		{
-			ServerRainbow.Draw(BackgroundColor, IGraphics::CORNER_ALL, CornerRoundness);
+			DrawLiquidGlassPanel(ServerRainbow, BackgroundColor, 0.06f, IGraphics::CORNER_ALL, CornerRoundness);
 			ServerRainbow.VMargin(Margin, &ServerRainbow);
 
 			ServerRainbow.HSplitTop(HeaderHeight, &Button, &ServerRainbow);
@@ -3324,7 +3318,7 @@ void CMenus::RenderSettingsVisual(CUIRect MainView)
 		if(s_ScrollRegion.AddRect(PlayerIndicator))
 		{
 			Offset = 0.0f;
-			PlayerIndicator.Draw(BackgroundColor, IGraphics::CORNER_ALL, CornerRoundness);
+			DrawLiquidGlassPanel(PlayerIndicator, BackgroundColor, 0.06f, IGraphics::CORNER_ALL, CornerRoundness);
 			PlayerIndicator.VMargin(Margin, &PlayerIndicator);
 
 			PlayerIndicator.HSplitTop(HeaderHeight, &Button, &PlayerIndicator);
@@ -3395,7 +3389,7 @@ void CMenus::RenderSettingsVisual(CUIRect MainView)
 		Miscellaneous.HSplitTop(Size, &Miscellaneous, &DiscordRpc);
 		if(s_ScrollRegion.AddRect(Miscellaneous))
 		{
-			Miscellaneous.Draw(BackgroundColor, IGraphics::CORNER_ALL, CornerRoundness);
+			DrawLiquidGlassPanel(Miscellaneous, BackgroundColor, 0.06f, IGraphics::CORNER_ALL, CornerRoundness);
 			Miscellaneous.VMargin(Margin, &Miscellaneous);
 
 			Miscellaneous.HSplitTop(HeaderHeight, &Button, &Miscellaneous);
@@ -3497,7 +3491,7 @@ void CMenus::RenderSettingsVisual(CUIRect MainView)
 		DiscordRpc.HSplitTop(125.0f, &DiscordRpc, &ChatBubbles);
 		if(s_ScrollRegion.AddRect(DiscordRpc))
 		{
-			DiscordRpc.Draw(BackgroundColor, IGraphics::CORNER_ALL, CornerRoundness);
+			DrawLiquidGlassPanel(DiscordRpc, BackgroundColor, 0.06f, IGraphics::CORNER_ALL, CornerRoundness);
 			DiscordRpc.VMargin(Margin, &DiscordRpc);
 
 			DiscordRpc.HSplitTop(HeaderHeight, &Button, &DiscordRpc);
@@ -3556,7 +3550,7 @@ void CMenus::RenderSettingsVisual(CUIRect MainView)
 		DiscordRpc.HSplitTop(85.0f, &DiscordRpc, &ChatBubbles);
 		if(s_ScrollRegion.AddRect(DiscordRpc))
 		{
-			DiscordRpc.Draw(BackgroundColor, IGraphics::CORNER_ALL, CornerRoundness);
+			DrawLiquidGlassPanel(DiscordRpc, BackgroundColor, 0.06f, IGraphics::CORNER_ALL, CornerRoundness);
 			DiscordRpc.VMargin(Margin, &DiscordRpc);
 
 			DiscordRpc.HSplitTop(HeaderHeight, &Button, &DiscordRpc);
@@ -3575,7 +3569,7 @@ void CMenus::RenderSettingsVisual(CUIRect MainView)
 		ChatBubbles.HSplitTop(145.0f, &ChatBubbles, &TileOutlines);
 		if(s_ScrollRegion.AddRect(ChatBubbles))
 		{
-			ChatBubbles.Draw(BackgroundColor, IGraphics::CORNER_ALL, CornerRoundness);
+			DrawLiquidGlassPanel(ChatBubbles, BackgroundColor, 0.06f, IGraphics::CORNER_ALL, CornerRoundness);
 			ChatBubbles.VMargin(Margin, &ChatBubbles);
 
 			ChatBubbles.HSplitTop(HeaderHeight, &Button, &ChatBubbles);
@@ -3603,7 +3597,7 @@ void CMenus::RenderSettingsVisual(CUIRect MainView)
 		if(s_ScrollRegion.AddRect(TileOutlines))
 		{
 			Offset = 0.0f;
-			TileOutlines.Draw(BackgroundColor, IGraphics::CORNER_ALL, CornerRoundness);
+			DrawLiquidGlassPanel(TileOutlines, BackgroundColor, 0.06f, IGraphics::CORNER_ALL, CornerRoundness);
 			TileOutlines.VMargin(Margin, &TileOutlines);
 
 			TileOutlines.HSplitTop(HeaderHeight, &Button, &TileOutlines);
@@ -3691,7 +3685,7 @@ void CMenus::RenderSettingsVisual(CUIRect MainView)
 		BgDraw.HSplitTop(180.0f, &BgDraw, &SweatMode);
 		if(s_ScrollRegion.AddRect(BgDraw))
 		{
-			BgDraw.Draw(BackgroundColor, IGraphics::CORNER_ALL, CornerRoundness);
+			DrawLiquidGlassPanel(BgDraw, BackgroundColor, 0.06f, IGraphics::CORNER_ALL, CornerRoundness);
 			BgDraw.VMargin(Margin, &BgDraw);
 
 			BgDraw.HSplitTop(HeaderHeight, &Button, &BgDraw);
@@ -3723,7 +3717,7 @@ void CMenus::RenderSettingsVisual(CUIRect MainView)
 		SweatMode.HSplitTop(130.0f, &SweatMode, nullptr);
 		if(s_ScrollRegion.AddRect(SweatMode))
 		{
-			SweatMode.Draw(BackgroundColor, IGraphics::CORNER_ALL, CornerRoundness);
+			DrawLiquidGlassPanel(SweatMode, BackgroundColor, 0.06f, IGraphics::CORNER_ALL, CornerRoundness);
 			SweatMode.VMargin(Margin, &SweatMode);
 
 			SweatMode.HSplitTop(HeaderHeight, &Button, &SweatMode);
