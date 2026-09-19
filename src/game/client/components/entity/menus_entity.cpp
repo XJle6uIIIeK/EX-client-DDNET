@@ -1347,6 +1347,14 @@ void CMenus::RenderSettingsWarList(CUIRect MainView)
 {
 	CUIRect RightView, LeftView, Column1, Column2, Column3, Column4, Button, ButtonL, ButtonR, Label;
 
+	// Shared edit state. Keep this above the geometry block so the four visual
+	// cards can be rearranged without changing warlist behavior.
+	static char s_aEntryName[MAX_NAME_LENGTH];
+	static char s_aEntryClan[MAX_CLAN_LENGTH];
+	static char s_aEntryReason[MAX_WARLIST_REASON_LENGTH];
+	static int s_IsClan = 0;
+	static int s_IsName = 1;
+
 	MainView.HSplitTop(MarginSmall, nullptr, &MainView);
 	MainView.VMargin(1.0f, &MainView);
 
