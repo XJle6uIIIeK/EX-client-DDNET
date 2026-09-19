@@ -1417,8 +1417,10 @@ float CUi::DoScrollbarV(const void *pId, const CUIRect *pRect, float Current)
 	}
 
 	// render
-	Rail.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.25f), IGraphics::CORNER_ALL, Rail.w / 2.0f);
-	Handle.Draw(ms_ScrollBarColorFunction.GetColor(CheckActiveItem(pId), HotItem() == pId), IGraphics::CORNER_ALL, Handle.w / 2.0f);
+	Rail.Draw(ColorRGBA(0.16f, 0.20f, 0.32f, 0.48f), IGraphics::CORNER_ALL, Rail.w / 2.0f);
+	const ColorRGBA VHandleColor = CheckActiveItem(pId) ? ColorRGBA(0.52f, 0.50f, 0.94f, 0.86f) : (HotItem() == pId ? ColorRGBA(0.42f, 0.46f, 0.74f, 0.80f) : ColorRGBA(0.31f, 0.35f, 0.55f, 0.72f));
+	Handle.Draw(VHandleColor, IGraphics::CORNER_ALL, Handle.w / 2.0f);
+	Handle.DrawOutline(ColorRGBA(0.84f, 0.88f, 1.0f, 0.18f), IGraphics::CORNER_ALL, Handle.w / 2.0f);
 
 	return ReturnValue;
 }
@@ -1521,8 +1523,10 @@ float CUi::DoScrollbarH(const void *pId, const CUIRect *pRect, float Current, co
 		}
 		else
 		{
-			Rail.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.25f), IGraphics::CORNER_ALL, Rail.h / 2.0f);
-			Handle.Draw(HandleColor, IGraphics::CORNER_ALL, Rail.h / 2.0f);
+			Rail.Draw(ColorRGBA(0.16f, 0.20f, 0.32f, 0.48f), IGraphics::CORNER_ALL, Rail.h / 2.0f);
+			const ColorRGBA GlassHandleColor = CheckActiveItem(pId) ? ColorRGBA(0.52f, 0.50f, 0.94f, 0.86f) : (HotItem() == pId ? ColorRGBA(0.42f, 0.46f, 0.74f, 0.80f) : ColorRGBA(0.31f, 0.35f, 0.55f, 0.72f));
+			Handle.Draw(GlassHandleColor, IGraphics::CORNER_ALL, Rail.h / 2.0f);
+			Handle.DrawOutline(ColorRGBA(0.84f, 0.88f, 1.0f, 0.18f), IGraphics::CORNER_ALL, Rail.h / 2.0f);
 		}
 	}
 
@@ -1812,9 +1816,10 @@ bool CUi::DoFloatScrollBar(const void *pId, int *pOption, const CUIRect *pRect, 
 void CUi::RenderProgressBar(CUIRect ProgressBar, float Progress)
 {
 	const float Rounding = minimum(5.0f, ProgressBar.h / 2.0f);
-	ProgressBar.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.25f), IGraphics::CORNER_ALL, Rounding);
+	ProgressBar.Draw(ColorRGBA(0.10f, 0.13f, 0.22f, 0.72f), IGraphics::CORNER_ALL, Rounding);
+	ProgressBar.DrawOutline(ColorRGBA(0.80f, 0.85f, 1.0f, 0.12f), IGraphics::CORNER_ALL, Rounding);
 	ProgressBar.w = maximum(ProgressBar.w * Progress, 2 * Rounding);
-	ProgressBar.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.5f), IGraphics::CORNER_ALL, Rounding);
+	ProgressBar.Draw4(ColorRGBA(0.49f, 0.52f, 0.96f, 0.92f), ColorRGBA(0.65f, 0.48f, 0.96f, 0.88f), ColorRGBA(0.34f, 0.39f, 0.74f, 0.90f), ColorRGBA(0.45f, 0.36f, 0.74f, 0.86f), IGraphics::CORNER_ALL, Rounding);
 }
 
 void CUi::RenderTime(CUIRect TimeRect, float FontSize, int Seconds, bool NotFinished, int Millis, bool TrueMilliseconds) const
