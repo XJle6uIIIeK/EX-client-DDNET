@@ -84,6 +84,11 @@ void CMenusStart::RenderStartMenu(CUIRect MainView)
 	MainView.VMargin(VMargin, &Menu);
 	Menu.HSplitBottom(25.0f, &Menu, nullptr);
 
+	// A single low-contrast glass sheet anchors the existing start-menu stack
+	// without changing its geometry or keyboard/mouse behavior.
+	CUIRect MenuGlass = Menu;
+	GameClient()->m_Menus.DrawLiquidGlassPanel(MenuGlass, ColorRGBA(0.08f, 0.11f, 0.19f, 0.56f), 0.08f, IGraphics::CORNER_ALL, 18.0f);
+
 	Menu.HSplitBottom(40.0f, &Menu, &Button);
 	static CButtonContainer s_QuitButton;
 	bool UsedEscape = false;
