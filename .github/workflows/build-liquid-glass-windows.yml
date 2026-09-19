@@ -19,7 +19,7 @@ jobs:
       - name: Configure
         shell: pwsh
         run: |
-          cmake -S . -B build -A x64 -DEXCEPTION_HANDLING=OFF -DVULKAN=ON -DDISCORD=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_RUNTIME_OUTPUT_DIRECTORY_RELEASE="$PWD/build"
+          cmake -S . -B build -A x64 -DEXCEPTION_HANDLING=OFF -DVULKAN=OFF -DDISCORD=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_RUNTIME_OUTPUT_DIRECTORY_RELEASE="$PWD/build"
 
       - name: Build game-client
         shell: pwsh
