@@ -1183,7 +1183,11 @@ int CUi::DoButton_Menu(CUIElement &UIElement, const CButtonContainer *pId, const
 
 int CUi::DoButton_FontIcon(CButtonContainer *pButtonContainer, const char *pText, int Checked, const CUIRect *pRect, const unsigned Flags, int Corners, bool Enabled, const std::optional<ColorRGBA> ButtonColor)
 {
-	pRect->Draw(ButtonColor.value_or(ColorRGBA(1.0f, 1.0f, 1.0f, (Checked ? 0.1f : 0.5f) * ButtonColorMul(pButtonContainer))), Corners, 5.0f);
+	const float ButtonMul = ButtonColorMul(pButtonContainer);
+	const ColorRGBA SurfaceColor = ButtonColor.value_or(
+		Checked ? ColorRGBA(0.37f, 0.39f, 0.68f, 0.76f * ButtonMul) : ColorRGBA(0.18f, 0.22f, 0.34f, 0.68f * ButtonMul));
+	pRect->Draw(SurfaceColor, Corners, 6.0f);
+	pRect->DrawOutline(ColorRGBA(0.82f, 0.86f, 1.0f, (Checked ? 0.24f : 0.13f) * ButtonMul), Corners, 6.0f);
 
 	TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
 	TextRender()->SetRenderFlags(ETextRenderFlags::TEXT_RENDER_FLAG_ONLY_ADVANCE_WIDTH | ETextRenderFlags::TEXT_RENDER_FLAG_NO_X_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_Y_BEARING);
@@ -1212,7 +1216,12 @@ int CUi::DoButton_FontIcon(CButtonContainer *pButtonContainer, const char *pText
 int CUi::DoButton_PopupMenu(CButtonContainer *pButtonContainer, const char *pText, const CUIRect *pRect, float Size, int Align, float Padding, bool TransparentInactive, bool Enabled, const std::optional<ColorRGBA> ButtonColor)
 {
 	if(!TransparentInactive || CheckActiveItem(pButtonContainer) || HotItem() == pButtonContainer)
-		pRect->Draw(ButtonColor.value_or(Enabled ? ColorRGBA(1.0f, 1.0f, 1.0f, 0.5f * ButtonColorMul(pButtonContainer)) : ColorRGBA(0.0f, 0.0f, 0.0f, 0.4f)), IGraphics::CORNER_ALL, 3.0f);
+	{
+		const float ButtonMul = ButtonColorMul(pButtonContainer);
+		const ColorRGBA SurfaceColor = ButtonColor.value_or(Enabled ? ColorRGBA(0.18f, 0.22f, 0.34f, 0.72f * ButtonMul) : ColorRGBA(0.07f, 0.09f, 0.15f, 0.58f));
+		pRect->Draw(SurfaceColor, IGraphics::CORNER_ALL, 6.0f);
+		pRect->DrawOutline(ColorRGBA(0.82f, 0.86f, 1.0f, Enabled ? 0.14f * ButtonMul : 0.06f), IGraphics::CORNER_ALL, 6.0f);
+	}
 
 	CUIRect Label;
 	pRect->Margin(Padding, &Label);
