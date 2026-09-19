@@ -173,7 +173,7 @@ void CMenus::RenderEClientNewsPage(CUIRect MainView)
 {
 	GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_NEWS);
 
-	MainView.Draw(ms_ColorTabbarActive, IGraphics::CORNER_B, 10.0f);
+	DrawLiquidGlassPanel(MainView, ms_ColorTabbarActive, 0.10f, IGraphics::CORNER_B, 12.0f);
 
 	MainView.HSplitTop(10.0f, nullptr, &MainView);
 	MainView.VSplitLeft(15.0f, nullptr, &MainView);
