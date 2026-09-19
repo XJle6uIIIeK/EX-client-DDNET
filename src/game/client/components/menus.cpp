@@ -120,15 +120,52 @@ int CMenus::DoButton_Toggle(const void *pId, int Checked, const CUIRect *pRect, 
 	return Active ? Ui()->DoButtonLogic(pId, Checked, pRect, Flags) : 0;
 }
 
+
+void CMenus::DrawLiquidGlassPanel(const CUIRect &Rect, ColorRGBA Tint, float Glow, int Corners, float Rounding)
+{
+	CUIRect Shadow = Rect;
+	Shadow.x += 0.9f;
+	Shadow.y += 1.3f;
+	Shadow.Draw(ColorRGBA(0.01f, 0.015f, 0.035f, 0.28f), Corners, Rounding + 1.0f);
+
+	ColorRGBA Base = color_lerp(ColorRGBA(0.055f, 0.07f, 0.12f, 0.76f), Tint, 0.28f);
+	Base.a = std::clamp(0.48f + Tint.a * 0.28f, 0.46f, 0.84f);
+	Rect.Draw(Base, Corners, Rounding);
+
+	CUIRect Highlight;
+	Rect.HSplitTop(std::min(9.0f, Rect.h * 0.42f), &Highlight, nullptr);
+	const float HighlightAlpha = 0.08f + 0.04f * std::clamp(Glow, 0.0f, 1.0f);
+	Highlight.Draw4(
+		ColorRGBA(1.0f, 1.0f, 1.0f, HighlightAlpha),
+		ColorRGBA(0.82f, 0.88f, 1.0f, HighlightAlpha * 0.8f),
+		ColorRGBA(0.72f, 0.8f, 1.0f, 0.01f),
+		ColorRGBA(0.72f, 0.8f, 1.0f, 0.0f),
+		Corners, Rounding);
+
+	const ColorRGBA Border = color_lerp(
+		ColorRGBA(0.78f, 0.84f, 1.0f, 0.14f),
+		ms_GuiColor.WithAlpha(0.42f),
+		std::clamp(Glow, 0.0f, 1.0f));
+	Rect.DrawOutline(Border, Corners, Rounding);
+
+	if(Glow > 0.01f)
+	{
+		CUIRect Inner = Rect;
+		Inner.Margin(1.0f, &Inner);
+		Inner.DrawOutline(ms_GuiColor.WithAlpha(0.10f + 0.16f * Glow), Corners, std::max(0.0f, Rounding - 1.0f));
+	}
+}
+
 int CMenus::DoButton_Menu(CButtonContainer *pButtonContainer, const char *pText, int Checked, const CUIRect *pRect, const unsigned Flags, const char *pImageName, int Corners, float Rounding, float FontFactor, ColorRGBA Color)
 {
 	CUIRect Text = *pRect;
 
+	const bool Hovered = Ui()->HotItem() == pButtonContainer;
 	if(Checked)
-		Color = ColorRGBA(0.6f, 0.6f, 0.6f, 0.5f);
+		Color = color_lerp(Color, ms_GuiColor.WithAlpha(std::max(Color.a, 0.78f)), 0.45f);
 	Color.a *= Ui()->ButtonColorMul(pButtonContainer);
 
-	pRect->Draw(Color, Corners, Rounding);
+	DrawLiquidGlassPanel(*pRect, Color, Checked ? 1.0f : (Hovered ? 0.55f : 0.0f), Corners, std::max(Rounding, 6.0f));
 
 	if(pImageName)
 	{
@@ -161,11 +198,12 @@ int CMenus::DoButton_Menu(CButtonContainer *pButtonContainer, const char *pText,
 {
 	CUIRect Text = *pRect;
 
+	const bool Hovered = Ui()->HotItem() == pButtonContainer;
 	if(Checked)
-		Color = ColorRGBA(0.6f, 0.6f, 0.6f, 0.5f);
+		Color = color_lerp(Color, ms_GuiColor.WithAlpha(std::max(Color.a, 0.78f)), 0.45f);
 	Color.a *= Ui()->ButtonColorMul(pButtonContainer);
 
-	pRect->Draw(Color, Corners, Rounding);
+	DrawLiquidGlassPanel(*pRect, Color, Checked ? 1.0f : (Hovered ? 0.55f : 0.0f), Corners, std::max(Rounding, 6.0f));
 
 	if(pImageName)
 	{
@@ -227,33 +265,24 @@ int CMenus::DoButton_MenuTab(CButtonContainer *pButtonContainer, const char *pTe
 		pAnimator->m_Time = Time;
 	}
 
+	ColorRGBA TabTint = ms_ColorTabbarInactive;
+	float TabGlow = 0.0f;
 	if(Checked)
 	{
-		ColorRGBA ColorMenuTab = ms_ColorTabbarActive;
-		if(pActiveColor)
-			ColorMenuTab = *pActiveColor;
-
-		Rect.Draw(ColorMenuTab, Corners, EdgeRounding);
+		TabTint = pActiveColor ? *pActiveColor : ms_ColorTabbarActive;
+		TabTint = color_lerp(TabTint, ms_GuiColor.WithAlpha(std::max(TabTint.a, 0.82f)), 0.24f);
+		TabGlow = 1.0f;
 	}
-	else
+	else if(MouseInside)
 	{
-		if(MouseInside)
-		{
-			ColorRGBA HoverColorMenuTab = ms_ColorTabbarHover;
-			if(pHoverColor)
-				HoverColorMenuTab = *pHoverColor;
-
-			Rect.Draw(HoverColorMenuTab, Corners, EdgeRounding);
-		}
-		else
-		{
-			ColorRGBA ColorMenuTab = ms_ColorTabbarInactive;
-			if(pDefaultColor)
-				ColorMenuTab = *pDefaultColor;
-
-			Rect.Draw(ColorMenuTab, Corners, EdgeRounding);
-		}
+		TabTint = pHoverColor ? *pHoverColor : ms_ColorTabbarHover;
+		TabGlow = 0.55f;
 	}
+	else if(pDefaultColor)
+	{
+		TabTint = *pDefaultColor;
+	}
+	DrawLiquidGlassPanel(Rect, TabTint, TabGlow, Corners, std::max(EdgeRounding, 8.0f));
 
 	if(pAnimator != nullptr)
 	{
@@ -324,9 +353,13 @@ int CMenus::DoButton_CheckBox_Common(const void *pId, const char *pText, const c
 	Label.VSplitLeft(5.0f, nullptr, &Label);
 
 	Box.Margin(2.0f, &Box);
-	Box.Draw(ColorRGBA(1, 1, 1, 0.25f * Ui()->ButtonColorMul(pId)), IGraphics::CORNER_ALL, 3.0f);
-
 	const bool Checkable = *pBoxText == 'X';
+	const bool Hovered = HotItem() == pId;
+	ColorRGBA CheckTint = Checkable ?
+		color_lerp(ColorRGBA(0.24f, 0.28f, 0.42f, 0.82f), ms_GuiColor.WithAlpha(0.88f), 0.38f) :
+		ColorRGBA(0.19f, 0.22f, 0.31f, 0.68f);
+	CheckTint.a *= Ui()->ButtonColorMul(pId);
+	DrawLiquidGlassPanel(Box, CheckTint, Checkable ? 0.9f : (Hovered ? 0.35f : 0.0f), IGraphics::CORNER_ALL, 5.0f);
 	if(Checkable)
 	{
 		TextRender()->SetRenderFlags(ETextRenderFlags::TEXT_RENDER_FLAG_ONLY_ADVANCE_WIDTH | ETextRenderFlags::TEXT_RENDER_FLAG_NO_X_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_Y_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_OVERSIZE | ETextRenderFlags::TEXT_RENDER_FLAG_NO_PIXEL_ALIGNMENT);
@@ -862,7 +895,7 @@ void CMenus::RenderLoading(const char *pCaption, const char *pContent, int Incre
 
 	Graphics()->BlendNormal();
 	Graphics()->TextureClear();
-	Box.Draw(ColorRGBA(0.0f, 0.0f, 0.0f, 0.5f), IGraphics::CORNER_ALL, 15.0f);
+	DrawLiquidGlassPanel(Box, ColorRGBA(0.12f, 0.15f, 0.24f, 0.82f), 0.35f, IGraphics::CORNER_ALL, 15.0f);
 	Box.Margin(20.0f, &Box);
 
 	CUIRect Label;
@@ -899,7 +932,7 @@ void CMenus::RenderNews(CUIRect MainView)
 
 	g_Config.m_UiUnreadNews = false;
 
-	MainView.Draw(ms_ColorTabbarActive, IGraphics::CORNER_B, 10.0f);
+	DrawLiquidGlassPanel(MainView, ms_ColorTabbarActive, 0.2f, IGraphics::CORNER_B, 12.0f);
 
 	MainView.HSplitTop(10.0f, nullptr, &MainView);
 	MainView.VSplitLeft(15.0f, nullptr, &MainView);
@@ -2641,26 +2674,15 @@ void CMenus::UpdateColors()
 {
 	ms_GuiColor = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_UiColor, true));
 
-	ms_ColorTabbarInactiveOutgame = ColorRGBA(0.0f, 0.0f, 0.0f, 0.25f);
-	ms_ColorTabbarActiveOutgame = ColorRGBA(0.0f, 0.0f, 0.0f, 0.5f);
-	ms_ColorTabbarHoverOutgame = ColorRGBA(1.0f, 1.0f, 1.0f, 0.25f);
+	// Liquid-glass palette: keep the configured UI hue as an accent, while
+	// surfaces stay cool, translucent and readable over both menu and game backgrounds.
+	ms_ColorTabbarInactiveOutgame = ColorRGBA(0.12f, 0.15f, 0.24f, 0.62f);
+	ms_ColorTabbarActiveOutgame = color_lerp(ColorRGBA(0.18f, 0.22f, 0.34f, 0.86f), ms_GuiColor.WithAlpha(0.86f), 0.22f);
+	ms_ColorTabbarHoverOutgame = ColorRGBA(0.34f, 0.39f, 0.55f, 0.72f);
 
-	const float ColorIngameScaleI = 0.5f;
-	const float ColorIngameScaleA = 0.2f;
-
-	ms_ColorTabbarInactiveIngame = ColorRGBA(
-		ms_GuiColor.r * ColorIngameScaleI,
-		ms_GuiColor.g * ColorIngameScaleI,
-		ms_GuiColor.b * ColorIngameScaleI,
-		ms_GuiColor.a * 0.8f);
-
-	ms_ColorTabbarActiveIngame = ColorRGBA(
-		ms_GuiColor.r * ColorIngameScaleA,
-		ms_GuiColor.g * ColorIngameScaleA,
-		ms_GuiColor.b * ColorIngameScaleA,
-		ms_GuiColor.a);
-
-	ms_ColorTabbarHoverIngame = ColorRGBA(1.0f, 1.0f, 1.0f, 0.75f);
+	ms_ColorTabbarInactiveIngame = ColorRGBA(0.08f, 0.10f, 0.16f, 0.62f);
+	ms_ColorTabbarActiveIngame = color_lerp(ColorRGBA(0.16f, 0.19f, 0.28f, 0.86f), ms_GuiColor.WithAlpha(0.86f), 0.25f);
+	ms_ColorTabbarHoverIngame = ColorRGBA(0.34f, 0.39f, 0.55f, 0.78f);
 }
 
 void CMenus::RenderBackground()
