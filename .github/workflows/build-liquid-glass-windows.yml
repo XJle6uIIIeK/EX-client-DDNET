@@ -1,5 +1,9 @@
 name: Build Liquid Glass Windows
 
+concurrency:
+  group: liquid-glass-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches:
