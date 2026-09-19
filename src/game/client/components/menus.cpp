@@ -54,6 +54,16 @@ ColorRGBA CMenus::ms_ColorTabbarInactiveIngame;
 ColorRGBA CMenus::ms_ColorTabbarActiveIngame;
 ColorRGBA CMenus::ms_ColorTabbarHoverIngame;
 
+static ColorRGBA GlassColorLerp(const ColorRGBA &A, const ColorRGBA &B, float t)
+{
+	t = std::clamp(t, 0.0f, 1.0f);
+	return ColorRGBA(
+		A.r + (B.r - A.r) * t,
+		A.g + (B.g - A.g) * t,
+		A.b + (B.b - A.b) * t,
+		A.a + (B.a - A.a) * t);
+}
+
 float CMenus::ms_ButtonHeight = 25.0f;
 float CMenus::ms_ListheaderHeight = 18.0f;
 
@@ -128,7 +138,7 @@ void CMenus::DrawLiquidGlassPanel(const CUIRect &Rect, ColorRGBA Tint, float Glo
 	Shadow.y += 1.3f;
 	Shadow.Draw(ColorRGBA(0.01f, 0.015f, 0.035f, 0.28f), Corners, Rounding + 1.0f);
 
-	ColorRGBA Base = color_lerp(ColorRGBA(0.055f, 0.07f, 0.12f, 0.76f), Tint, 0.28f);
+	ColorRGBA Base = GlassColorLerp(ColorRGBA(0.055f, 0.07f, 0.12f, 0.76f), Tint, 0.28f);
 	Base.a = std::clamp(0.48f + Tint.a * 0.28f, 0.46f, 0.84f);
 	Rect.Draw(Base, Corners, Rounding);
 
@@ -142,7 +152,7 @@ void CMenus::DrawLiquidGlassPanel(const CUIRect &Rect, ColorRGBA Tint, float Glo
 		ColorRGBA(0.72f, 0.8f, 1.0f, 0.0f),
 		Corners, Rounding);
 
-	const ColorRGBA Border = color_lerp(
+	const ColorRGBA Border = GlassColorLerp(
 		ColorRGBA(0.78f, 0.84f, 1.0f, 0.14f),
 		ms_GuiColor.WithAlpha(0.42f),
 		std::clamp(Glow, 0.0f, 1.0f));
@@ -162,7 +172,7 @@ int CMenus::DoButton_Menu(CButtonContainer *pButtonContainer, const char *pText,
 
 	const bool Hovered = Ui()->HotItem() == pButtonContainer;
 	if(Checked)
-		Color = color_lerp(Color, ms_GuiColor.WithAlpha(std::max(Color.a, 0.78f)), 0.45f);
+		Color = GlassColorLerp(Color, ms_GuiColor.WithAlpha(std::max(Color.a, 0.78f)), 0.45f);
 	Color.a *= Ui()->ButtonColorMul(pButtonContainer);
 
 	DrawLiquidGlassPanel(*pRect, Color, Checked ? 1.0f : (Hovered ? 0.55f : 0.0f), Corners, std::max(Rounding, 6.0f));
@@ -200,7 +210,7 @@ int CMenus::DoButton_Menu(CButtonContainer *pButtonContainer, const char *pText,
 
 	const bool Hovered = Ui()->HotItem() == pButtonContainer;
 	if(Checked)
-		Color = color_lerp(Color, ms_GuiColor.WithAlpha(std::max(Color.a, 0.78f)), 0.45f);
+		Color = GlassColorLerp(Color, ms_GuiColor.WithAlpha(std::max(Color.a, 0.78f)), 0.45f);
 	Color.a *= Ui()->ButtonColorMul(pButtonContainer);
 
 	DrawLiquidGlassPanel(*pRect, Color, Checked ? 1.0f : (Hovered ? 0.55f : 0.0f), Corners, std::max(Rounding, 6.0f));
@@ -270,7 +280,7 @@ int CMenus::DoButton_MenuTab(CButtonContainer *pButtonContainer, const char *pTe
 	if(Checked)
 	{
 		TabTint = pActiveColor ? *pActiveColor : ms_ColorTabbarActive;
-		TabTint = color_lerp(TabTint, ms_GuiColor.WithAlpha(std::max(TabTint.a, 0.82f)), 0.24f);
+		TabTint = GlassColorLerp(TabTint, ms_GuiColor.WithAlpha(std::max(TabTint.a, 0.82f)), 0.24f);
 		TabGlow = 1.0f;
 	}
 	else if(MouseInside)
@@ -356,7 +366,7 @@ int CMenus::DoButton_CheckBox_Common(const void *pId, const char *pText, const c
 	const bool Checkable = *pBoxText == 'X';
 	const bool Hovered = Ui()->HotItem() == pId;
 	ColorRGBA CheckTint = Checkable ?
-		color_lerp(ColorRGBA(0.24f, 0.28f, 0.42f, 0.82f), ms_GuiColor.WithAlpha(0.88f), 0.38f) :
+		GlassColorLerp(ColorRGBA(0.24f, 0.28f, 0.42f, 0.82f), ms_GuiColor.WithAlpha(0.88f), 0.38f) :
 		ColorRGBA(0.19f, 0.22f, 0.31f, 0.68f);
 	CheckTint.a *= Ui()->ButtonColorMul(pId);
 	DrawLiquidGlassPanel(Box, CheckTint, Checkable ? 0.9f : (Hovered ? 0.35f : 0.0f), IGraphics::CORNER_ALL, 5.0f);
@@ -2677,11 +2687,11 @@ void CMenus::UpdateColors()
 	// Liquid-glass palette: keep the configured UI hue as an accent, while
 	// surfaces stay cool, translucent and readable over both menu and game backgrounds.
 	ms_ColorTabbarInactiveOutgame = ColorRGBA(0.12f, 0.15f, 0.24f, 0.62f);
-	ms_ColorTabbarActiveOutgame = color_lerp(ColorRGBA(0.18f, 0.22f, 0.34f, 0.86f), ms_GuiColor.WithAlpha(0.86f), 0.22f);
+	ms_ColorTabbarActiveOutgame = GlassColorLerp(ColorRGBA(0.18f, 0.22f, 0.34f, 0.86f), ms_GuiColor.WithAlpha(0.86f), 0.22f);
 	ms_ColorTabbarHoverOutgame = ColorRGBA(0.34f, 0.39f, 0.55f, 0.72f);
 
 	ms_ColorTabbarInactiveIngame = ColorRGBA(0.08f, 0.10f, 0.16f, 0.62f);
-	ms_ColorTabbarActiveIngame = color_lerp(ColorRGBA(0.16f, 0.19f, 0.28f, 0.86f), ms_GuiColor.WithAlpha(0.86f), 0.25f);
+	ms_ColorTabbarActiveIngame = GlassColorLerp(ColorRGBA(0.16f, 0.19f, 0.28f, 0.86f), ms_GuiColor.WithAlpha(0.86f), 0.25f);
 	ms_ColorTabbarHoverIngame = ColorRGBA(0.34f, 0.39f, 0.55f, 0.78f);
 }
 

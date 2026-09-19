@@ -119,9 +119,11 @@ class CPathfinder
 
 	std::vector<unsigned char> m_vSubPassable;
 	std::vector<unsigned char> m_vSubGrounded;
+	std::vector<unsigned char> m_vSubFinish;
 	std::vector<unsigned short> m_vSubDanger;
 	std::vector<int> m_vSubDistance;
 
+	bool m_Initialized;
 	bool m_CacheBuilt;
 	int m_SimBudgetUsed;
 
@@ -147,6 +149,10 @@ class CPathfinder
 	bool CellInBounds(int X, int Y) const;
 	int CellIndex(int X, int Y) const;
 	vec2 CellCenter(int X, int Y) const;
+
+	bool SubInBounds(int X, int Y) const;
+	int SubIdx(int X, int Y) const;
+	vec2 SubCenter(int X, int Y) const;
 
 	bool SubCellInBounds(int X, int Y) const;
 	int SubCellIndex(int X, int Y) const;
@@ -255,7 +261,7 @@ public:
 	void SetMaxThreads(int Threads);
 	void SetThreadSimulators(const std::vector<CSimulator *> &vSimulators);
 
-	bool IsInitialized() const { return m_CacheBuilt && m_pSimulator != nullptr; }
+	bool IsInitialized() const { return m_Initialized && m_pSimulator != nullptr; }
 
 	bool FindPath(
 		const CState &Start,
