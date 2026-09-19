@@ -104,9 +104,9 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 
 	CUIRect Headers;
 	View.HSplitTop(ms_ListheaderHeight, &Headers, &View);
-	Headers.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.25f), IGraphics::CORNER_T, 5.0f);
+	DrawLiquidGlassPanel(Headers, ColorRGBA(0.20f, 0.24f, 0.36f, 0.76f), 0.16f, IGraphics::CORNER_T, 8.0f);
 	Headers.VSplitRight(s_ListBox.ScrollbarWidthMax(), &Headers, nullptr);
-	View.Draw(ColorRGBA(0.0f, 0.0f, 0.0f, 0.15f), IGraphics::CORNER_NONE, 0.0f);
+	DrawLiquidGlassPanel(View, ColorRGBA(0.08f, 0.10f, 0.18f, 0.62f), 0.02f, IGraphics::CORNER_NONE, 0.0f);
 
 	struct SColumn
 	{
@@ -832,7 +832,7 @@ void CMenus::RenderServerbrowserFilters(CUIRect View)
 		View.HSplitTop(19.0f, &Button, &View);
 		View.HSplitTop(minimum(4.0f * 22.0f + CScrollRegion::HEIGHT_MAGIC_FIX, View.h), &TabContents, &View);
 		Button.VSplitMid(&CountriesTab, &TypesTab);
-		TabContents.Draw(ColorActive, IGraphics::CORNER_B, 4.0f);
+		DrawLiquidGlassPanel(TabContents, ColorActive, 0.12f, IGraphics::CORNER_B, 8.0f);
 
 		enum EFilterTab
 		{
@@ -1016,7 +1016,7 @@ void CMenus::RenderServerbrowserDDNetFilter(CUIRect View,
 		}
 
 		if(Ui()->HotItem() == pItemId && !ScrollRegion.Animating())
-			Item.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.33f), IGraphics::CORNER_ALL, 2.0f);
+			DrawLiquidGlassPanel(Item, ColorRGBA(0.30f, 0.34f, 0.52f, 0.68f), 0.35f, IGraphics::CORNER_ALL, 6.0f);
 		RenderItem(ItemIndex, Item, pItemId, Active);
 	}
 
@@ -1027,9 +1027,9 @@ void CMenus::RenderServerbrowserCommunitiesFilter(CUIRect View)
 {
 	CUIRect Tab;
 	View.HSplitTop(19.0f, &Tab, &View);
-	Tab.Draw(ColorRGBA(0.0f, 0.0f, 0.0f, 0.3f), IGraphics::CORNER_T, 4.0f);
+	DrawLiquidGlassPanel(Tab, ColorRGBA(0.12f, 0.15f, 0.24f, 0.72f), 0.08f, IGraphics::CORNER_T, 8.0f);
 	Ui()->DoLabel(&Tab, Localize("Communities"), 12.0f, TEXTALIGN_MC);
-	View.Draw(ColorRGBA(0.0f, 0.0f, 0.0f, 0.15f), IGraphics::CORNER_B, 4.0f);
+	DrawLiquidGlassPanel(View, ColorRGBA(0.08f, 0.10f, 0.18f, 0.62f), 0.02f, IGraphics::CORNER_B, 8.0f);
 
 	const int MaxEntries = ServerBrowser()->Communities().size();
 	if(MaxEntries == 0)
@@ -1550,7 +1550,7 @@ void CMenus::RenderServerbrowserFriends(CUIRect View)
 		CUIRect Header, GroupIcon, GroupLabel;
 		List.HSplitTop(ms_ListheaderHeight, &Header, &List);
 		s_ScrollRegion.AddRect(Header);
-		Header.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, Ui()->HotItem() == &s_aListExtended[FriendType] ? 0.4f : 0.25f), IGraphics::CORNER_ALL, 5.0f);
+		DrawLiquidGlassPanel(Header, ColorRGBA(0.20f, 0.24f, 0.36f, Ui()->HotItem() == &s_aListExtended[FriendType] ? 0.82f : 0.68f), Ui()->HotItem() == &s_aListExtended[FriendType] ? 0.45f : 0.08f, IGraphics::CORNER_ALL, 8.0f);
 		Header.VSplitLeft(Header.h, &GroupIcon, &GroupLabel);
 		GroupIcon.Margin(2.0f, &GroupIcon);
 		TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
@@ -1871,7 +1871,7 @@ void CMenus::RenderServerbrowserTabBar(CUIRect TabBar)
 
 void CMenus::RenderServerbrowserToolBox(CUIRect ToolBox)
 {
-	ToolBox.Draw(ColorRGBA(0.0f, 0.0f, 0.0f, 0.3f), IGraphics::CORNER_B, 4.0f);
+	DrawLiquidGlassPanel(ToolBox, ColorRGBA(0.09f, 0.12f, 0.20f, 0.74f), 0.08f, IGraphics::CORNER_B, 10.0f);
 
 	switch(g_Config.m_UiToolboxPage)
 	{
@@ -1934,7 +1934,7 @@ void CMenus::RenderServerbrowser(CUIRect MainView)
 	// clang-format on
 
 	CUIRect ServerList, StatusBox, ToolBox, TabBar;
-	MainView.Draw(ms_ColorTabbarActive, IGraphics::CORNER_B, 10.0f);
+	DrawLiquidGlassPanel(MainView, ms_ColorTabbarActive, 0.12f, IGraphics::CORNER_B, 12.0f);
 	MainView.Margin(10.0f, &MainView);
 	MainView.VSplitRight(205.0f, &ServerList, &ToolBox);
 	ServerList.VSplitRight(5.0f, &ServerList, nullptr);
@@ -2138,7 +2138,7 @@ void CMenus::RenderWarlistPlayers(CUIRect &View, CUIRect &List, CScrollRegion &S
 		CUIRect Header, Icon, Label;
 		List.HSplitTop(ms_ListheaderHeight, &Header, &List);
 		ScrollRegion.AddRect(Header);
-		Header.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, Ui()->HotItem() == &s_aWarListExtended[WarlistType] ? 0.4f : 0.25f), IGraphics::CORNER_ALL, 5.0f);
+		DrawLiquidGlassPanel(Header, ColorRGBA(0.20f, 0.24f, 0.36f, Ui()->HotItem() == &s_aWarListExtended[WarlistType] ? 0.82f : 0.68f), Ui()->HotItem() == &s_aWarListExtended[WarlistType] ? 0.45f : 0.08f, IGraphics::CORNER_ALL, 8.0f);
 		Header.VSplitLeft(Header.h, &Icon, &Label);
 		Icon.Margin(2.0f, &Icon);
 
