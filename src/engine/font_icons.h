@@ -92,6 +92,14 @@ namespace FontIcon
 	inline const char *const VIDEO = "\uF03D";
 	inline const char *const XMARK = "\uF00D";
 	// E-Client
+	inline const char *const DISPLAY = "\uF108";
+	inline const char *const FILE_LINES = "\uF15C";
+	inline const char *const GAMEPAD = "\uF11B";
+	inline const char *const PAINTBRUSH = "\uF1FC";
+	inline const char *const SHARE_NODES = "\uF1E0";
+	inline const char *const SHIRT = "\uF553";
+	inline const char *const VOLUME_HIGH = "\uF028";
+	inline const char *const CUBE = "\uF1B2";
 	inline const char *const USERS = "\xEF\x83\x80";
 }
 

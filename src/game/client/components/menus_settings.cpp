@@ -1468,14 +1468,14 @@ void CMenus::RenderSettings(CUIRect MainView)
 		FontIcon::EARTH_AMERICAS,
 		FontIcon::GEAR,
 		FontIcon::USER,
-		FontIcon::HEART,
-		FontIcon::PENCIL,
-		FontIcon::KEYBOARD,
-		FontIcon::IMAGE,
-		FontIcon::MUSIC,
-		FontIcon::NETWORK_WIRED,
-		FontIcon::FOLDER,
-		FontIcon::FILE,
+		FontIcon::SHIRT,
+		FontIcon::PAINTBRUSH,
+		FontIcon::GAMEPAD,
+		FontIcon::DISPLAY,
+		FontIcon::VOLUME_HIGH,
+		FontIcon::SHARE_NODES,
+		FontIcon::CUBE,
+		FontIcon::FILE_LINES,
 		FontIcon::USER};
 
 	static CButtonContainer s_aTabButtons[SETTINGS_LENGTH];
