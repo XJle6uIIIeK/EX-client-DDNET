@@ -56,15 +56,16 @@ void CScrollRegion::Begin(CUIRect *pClipRect, vec2 *pOutOffset, const CScrollReg
 	if(HasScrollBar)
 	{
 		if(m_Params.m_ScrollbarBgColor.a > 0.0f)
-			ScrollBarBg.Draw(m_Params.m_ScrollbarBgColor, IGraphics::CORNER_R, 4.0f);
+			ScrollBarBg.Draw(ColorRGBA(0.06f, 0.08f, 0.14f, 0.52f), IGraphics::CORNER_R, 6.0f);
+			ScrollBarBg.DrawOutline(ColorRGBA(0.78f, 0.84f, 1.0f, 0.08f), IGraphics::CORNER_R, 6.0f);
 		if(m_Params.m_RailBgColor.a > 0.0f)
-			m_RailRect.Draw(m_Params.m_RailBgColor, IGraphics::CORNER_ALL, m_RailRect.w / 2.0f);
+			m_RailRect.Draw(ColorRGBA(0.18f, 0.22f, 0.34f, 0.42f), IGraphics::CORNER_ALL, m_RailRect.w / 2.0f);
 	}
 	if(!ContentOverflows)
 		m_ContentScrollOff.y = 0.0f;
 
 	if(m_Params.m_ClipBgColor.a > 0.0f)
-		pClipRect->Draw(m_Params.m_ClipBgColor, HasScrollBar ? IGraphics::CORNER_L : IGraphics::CORNER_ALL, 4.0f);
+		pClipRect->Draw(ColorRGBA(0.07f, 0.09f, 0.16f, 0.48f), HasScrollBar ? IGraphics::CORNER_L : IGraphics::CORNER_ALL, 7.0f);
 
 	Ui()->ClipEnable(pClipRect);
 
@@ -199,7 +200,9 @@ void CScrollRegion::End()
 	m_ScrollY = std::clamp(m_ScrollY, 0.0f, MaxScroll);
 	m_ContentScrollOff.y = -m_ScrollY;
 
-	Slider.Draw(m_Params.SliderColor(Grabbed, Ui()->HotItem() == pId), IGraphics::CORNER_ALL, Slider.w / 2.0f);
+	const bool SliderHot = Ui()->HotItem() == pId;
+	Slider.Draw(Grabbed ? ColorRGBA(0.50f, 0.48f, 0.92f, 0.82f) : (SliderHot ? ColorRGBA(0.42f, 0.45f, 0.72f, 0.76f) : ColorRGBA(0.31f, 0.35f, 0.55f, 0.68f)), IGraphics::CORNER_ALL, Slider.w / 2.0f);
+	Slider.DrawOutline(ColorRGBA(0.84f, 0.88f, 1.0f, Grabbed ? 0.30f : 0.16f), IGraphics::CORNER_ALL, Slider.w / 2.0f);
 }
 
 bool CScrollRegion::AddRect(const CUIRect &Rect, bool ShouldScrollHere)
