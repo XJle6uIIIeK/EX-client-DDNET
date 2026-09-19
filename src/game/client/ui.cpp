@@ -1001,8 +1001,21 @@ bool CUi::DoEditBox(CLineInput *pLineInput, const CUIRect *pRect, float FontSize
 		pMouseSelection->m_Offset.x = ScrollOffset;
 	}
 
-	// Render
-	pRect->Draw(ms_LightButtonColorFunction.GetColor(Active, HotItem() == pLineInput), Corners, 3.0f);
+	// Render a compact frosted field. This stays intentionally subtle so dense
+	// settings screens remain readable while matching the liquid-glass shell.
+	const bool Hovered = HotItem() == pLineInput;
+	const ColorRGBA EditBase = Active ? ColorRGBA(0.20f, 0.24f, 0.38f, 0.82f) :
+		(Hovered ? ColorRGBA(0.17f, 0.21f, 0.34f, 0.76f) : ColorRGBA(0.12f, 0.15f, 0.24f, 0.68f));
+	pRect->Draw(EditBase, Corners, 6.0f);
+	CUIRect EditHighlight;
+	pRect->HSplitTop(4.0f, &EditHighlight, nullptr);
+	EditHighlight.Draw4(
+		ColorRGBA(1.0f, 1.0f, 1.0f, Active ? 0.12f : 0.08f),
+		ColorRGBA(0.82f, 0.88f, 1.0f, Active ? 0.10f : 0.06f),
+		ColorRGBA(0.72f, 0.80f, 1.0f, 0.0f),
+		ColorRGBA(0.72f, 0.80f, 1.0f, 0.0f),
+		Corners, 6.0f);
+	pRect->DrawOutline(Active ? ColorRGBA(0.65f, 0.72f, 1.0f, 0.34f) : ColorRGBA(0.78f, 0.84f, 1.0f, Hovered ? 0.22f : 0.14f), Corners, 6.0f);
 	ClipEnable(pRect);
 	Textbox.x -= ScrollOffset;
 	const STextBoundingBox BoundingBox = pLineInput->Render(&Textbox, FontSize, TEXTALIGN_ML, Changed || CursorChanged, -1.0f, 0.0f, vColorSplits);
