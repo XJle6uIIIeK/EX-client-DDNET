@@ -1,0 +1,50 @@
+name: Build Liquid Glass Windows
+
+on:
+  push:
+    branches:
+      - chatgpt/entity-liquid-glass-ui
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Configure
+        shell: pwsh
+        run: |
+          cmake -S . -B build -A x64 -DEXCEPTION_HANDLING=ON -DVULKAN=ON -DDISCORD=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_RUNTIME_OUTPUT_DIRECTORY_RELEASE="$PWD/build"
+
+      - name: Build game-client
+        shell: pwsh
+        run: |
+          cmake --build build --config Release --target game-client --parallel 2
+
+      - name: Collect executable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path artifact | Out-Null
+          $exe = Get-ChildItem -Path build -Recurse -Filter *.exe |
+            Where-Object { $_.Name -match 'DDNet|Entity|Client' -and $_.Name -notmatch 'Server|test' } |
+            Sort-Object Length -Descending |
+            Select-Object -First 1
+          if (-not $exe) {
+            Write-Host "Executables found:"
+            Get-ChildItem -Path build -Recurse -Filter *.exe | ForEach-Object { Write-Host $_.FullName }
+            throw "game-client executable not found"
+          }
+          Copy-Item $exe.FullName "artifact/EntityClient-LiquidGlass.exe"
+          Write-Host "Collected $($exe.FullName)"
+
+      - name: Upload game-client
+        uses: actions/upload-artifact@v4
+        with:
+          name: EntityClient-LiquidGlass-Windows
+          path: artifact/EntityClient-LiquidGlass.exe
+          if-no-files-found: error
