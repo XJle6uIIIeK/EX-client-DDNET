@@ -56,8 +56,10 @@ void CScrollRegion::Begin(CUIRect *pClipRect, vec2 *pOutOffset, const CScrollReg
 	if(HasScrollBar)
 	{
 		if(m_Params.m_ScrollbarBgColor.a > 0.0f)
+		{
 			ScrollBarBg.Draw(ColorRGBA(0.06f, 0.08f, 0.14f, 0.52f), IGraphics::CORNER_R, 6.0f);
 			ScrollBarBg.DrawOutline(ColorRGBA(0.78f, 0.84f, 1.0f, 0.08f), IGraphics::CORNER_R, 6.0f);
+		}
 		if(m_Params.m_RailBgColor.a > 0.0f)
 			m_RailRect.Draw(ColorRGBA(0.18f, 0.22f, 0.34f, 0.42f), IGraphics::CORNER_ALL, m_RailRect.w / 2.0f);
 	}
