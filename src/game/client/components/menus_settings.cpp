@@ -1422,11 +1422,16 @@ bool CMenus::RenderLanguageSelection(CUIRect MainView)
 
 void CMenus::RenderSettings(CUIRect MainView)
 {
-	// render background
+	// Keep the classic two-part settings layout, but separate the content and
+	// navigation into floating glass sheets like the visual reference.
 	CUIRect Button, TabBar, RestartBar;
-	MainView.VSplitRight(120.0f, &MainView, &TabBar);
-	MainView.Draw(ms_ColorTabbarActive, IGraphics::CORNER_B, 10.0f);
-	MainView.Margin(20.0f, &MainView);
+	MainView.VSplitRight(10.0f, &MainView, nullptr);
+	MainView.VSplitRight(126.0f, &MainView, &TabBar);
+
+	DrawLiquidGlassPanel(MainView, ColorRGBA(0.12f, 0.15f, 0.24f, 0.78f), 0.18f, IGraphics::CORNER_ALL, 14.0f);
+	DrawLiquidGlassPanel(TabBar, ColorRGBA(0.13f, 0.16f, 0.27f, 0.76f), 0.12f, IGraphics::CORNER_ALL, 14.0f);
+	MainView.Margin(18.0f, &MainView);
+	TabBar.Margin(7.0f, &TabBar);
 
 	const bool NeedRestart = m_NeedRestartGraphics || m_NeedRestartSound || m_NeedRestartUpdate;
 	if(NeedRestart)
@@ -1435,8 +1440,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		MainView.HSplitBottom(10.0f, &MainView, nullptr);
 	}
 
-	TabBar.HSplitTop(50.0f, &Button, &TabBar);
-	Button.Draw(ms_ColorTabbarActive, IGraphics::CORNER_BR, 10.0f);
+	TabBar.HSplitTop(38.0f, nullptr, &TabBar);
 
 	const char *apTabs[SETTINGS_LENGTH] = {
 		Localize("Language"),
@@ -1456,9 +1460,10 @@ void CMenus::RenderSettings(CUIRect MainView)
 
 	for(int i = 0; i < SETTINGS_LENGTH; i++)
 	{
-		TabBar.HSplitTop(10.0f, nullptr, &TabBar);
-		TabBar.HSplitTop(26.0f, &Button, &TabBar);
-		if(DoButton_MenuTab(&s_aTabButtons[i], apTabs[i], g_Config.m_UiSettingsPage == i, &Button, IGraphics::CORNER_R, &m_aAnimatorsSettingsTab[i]))
+		TabBar.HSplitTop(6.0f, nullptr, &TabBar);
+		TabBar.HSplitTop(28.0f, &Button, &TabBar);
+		Button.Margin(0.5f, &Button);
+		if(DoButton_MenuTab(&s_aTabButtons[i], apTabs[i], g_Config.m_UiSettingsPage == i, &Button, IGraphics::CORNER_ALL, &m_aAnimatorsSettingsTab[i], nullptr, nullptr, nullptr, 9.0f))
 		{
 			g_Config.m_UiSettingsPage = i;
 		}
