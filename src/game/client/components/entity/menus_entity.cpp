@@ -1823,13 +1823,15 @@ void CMenus::RenderSettingsWarList(CUIRect MainView)
 
 	if(vOnlinePlayers.empty())
 	{
-		CUIRect EmptyIcon, EmptyText;
-		PlayerList.HSplitMid(nullptr, &EmptyIcon, -10.0f);
-		EmptyIcon.HSplitTop(42.0f, &EmptyIcon, &EmptyText);
+		CUIRect EmptyIcon = PlayerList;
+		EmptyIcon.y += PlayerList.h * 0.43f;
+		EmptyIcon.h = 42.0f;
+		CUIRect EmptyText = EmptyIcon;
+		EmptyText.y += 48.0f;
+		EmptyText.h = 22.0f;
 		TextRender()->TextColor(ColorRGBA(0.64f, 0.69f, 0.82f, 0.42f));
 		RenderFontIcon(EmptyIcon, FontIcon::USERS, 34.0f, TEXTALIGN_MC);
-		EmptyText.HSplitTop(10.0f, nullptr, &EmptyText);
-		Ui()->DoLabel(&EmptyText, Localize("No players online"), 13.0f, TEXTALIGN_MT);
+		Ui()->DoLabel(&EmptyText, Localize("No players online"), 13.0f, TEXTALIGN_TC);
 		TextRender()->TextColor(TextRender()->DefaultTextColor());
 	}
 
