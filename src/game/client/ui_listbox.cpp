@@ -35,7 +35,8 @@ void CListBox::DoHeader(const CUIRect *pRect, const char *pTitle, float HeaderHe
 
 	// background
 	View.HSplitTop(HeaderHeight + Spacing, &Header, nullptr);
-	Header.Draw(ColorRGBA(0.0f, 0.0f, 0.0f, 0.15f), m_BackgroundCorners & IGraphics::CORNER_T, 5.0f);
+	Header.Draw(ColorRGBA(0.09f, 0.12f, 0.20f, 0.62f), m_BackgroundCorners & IGraphics::CORNER_T, 8.0f);
+	Header.DrawOutline(ColorRGBA(0.78f, 0.84f, 1.0f, 0.12f), m_BackgroundCorners & IGraphics::CORNER_T, 8.0f);
 
 	// draw header
 	View.HSplitTop(HeaderHeight, &Header, &View);
@@ -66,7 +67,8 @@ void CListBox::DoStart(float RowHeight, int NumItems, int ItemsPerRow, int RowsP
 	// background
 	m_BackgroundCorners = BackgroundCorners;
 	if(Background)
-		View.Draw(ColorRGBA(0.0f, 0.0f, 0.0f, 0.15f), m_BackgroundCorners & (m_HasHeader ? IGraphics::CORNER_B : IGraphics::CORNER_ALL), 5.0f);
+		View.Draw(ColorRGBA(0.075f, 0.095f, 0.17f, 0.58f), m_BackgroundCorners & (m_HasHeader ? IGraphics::CORNER_B : IGraphics::CORNER_ALL), 8.0f);
+		View.DrawOutline(ColorRGBA(0.78f, 0.84f, 1.0f, 0.10f), m_BackgroundCorners & (m_HasHeader ? IGraphics::CORNER_B : IGraphics::CORNER_ALL), 8.0f);
 
 	// setup the variables
 	m_ListBoxView = View;
@@ -169,11 +171,18 @@ CListboxItem CListBox::DoNextItem(const void *pId, bool Selected, float CornerRa
 			}
 		}
 
-		Item.m_Rect.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, m_Active ? 0.5f : 0.33f), IGraphics::CORNER_ALL, CornerRadius);
+		Item.m_Rect.Draw4(
+			ColorRGBA(0.47f, 0.50f, 0.95f, m_Active ? 0.62f : 0.44f),
+			ColorRGBA(0.62f, 0.48f, 0.96f, m_Active ? 0.52f : 0.38f),
+			ColorRGBA(0.24f, 0.29f, 0.46f, m_Active ? 0.60f : 0.40f),
+			ColorRGBA(0.20f, 0.24f, 0.40f, m_Active ? 0.58f : 0.38f),
+			IGraphics::CORNER_ALL, std::max(CornerRadius, 6.0f));
+		Item.m_Rect.DrawOutline(ColorRGBA(0.82f, 0.86f, 1.0f, 0.28f), IGraphics::CORNER_ALL, std::max(CornerRadius, 6.0f));
 	}
 	if(Ui()->HotItem() == pId && !m_ScrollRegion.Animating())
 	{
-		Item.m_Rect.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.33f), IGraphics::CORNER_ALL, CornerRadius);
+		Item.m_Rect.Draw(ColorRGBA(0.34f, 0.39f, 0.58f, 0.42f), IGraphics::CORNER_ALL, std::max(CornerRadius, 6.0f));
+		Item.m_Rect.DrawOutline(ColorRGBA(0.82f, 0.86f, 1.0f, 0.16f), IGraphics::CORNER_ALL, std::max(CornerRadius, 6.0f));
 	}
 
 	return Item;
@@ -182,7 +191,7 @@ CListboxItem CListBox::DoNextItem(const void *pId, bool Selected, float CornerRa
 CListboxItem CListBox::DoSubheader()
 {
 	CListboxItem Item = DoNextRow();
-	Item.m_Rect.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.2f), IGraphics::CORNER_NONE, 0.0f);
+	Item.m_Rect.Draw(ColorRGBA(0.16f, 0.19f, 0.29f, 0.68f), IGraphics::CORNER_ALL, 6.0f);
 	return Item;
 }
 
