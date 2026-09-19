@@ -354,7 +354,7 @@ int CMenus::DoButton_CheckBox_Common(const void *pId, const char *pText, const c
 
 	Box.Margin(2.0f, &Box);
 	const bool Checkable = *pBoxText == 'X';
-	const bool Hovered = HotItem() == pId;
+	const bool Hovered = Ui()->HotItem() == pId;
 	ColorRGBA CheckTint = Checkable ?
 		color_lerp(ColorRGBA(0.24f, 0.28f, 0.42f, 0.82f), ms_GuiColor.WithAlpha(0.88f), 0.38f) :
 		ColorRGBA(0.19f, 0.22f, 0.31f, 0.68f);
