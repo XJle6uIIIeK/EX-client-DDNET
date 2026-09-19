@@ -133,37 +133,66 @@ int CMenus::DoButton_Toggle(const void *pId, int Checked, const CUIRect *pRect, 
 
 void CMenus::DrawLiquidGlassPanel(const CUIRect &Rect, ColorRGBA Tint, float Glow, int Corners, float Rounding)
 {
+	const float G = std::clamp(Glow, 0.0f, 1.0f);
+	const ColorRGBA Accent(0.49f, 0.42f, 0.98f, 1.0f);
+
+	// Soft halo. DDNet has no real backdrop blur here, so several translucent
+	// layers approximate the luminous/refractive edge of the reference.
+	if(G > 0.01f)
+	{
+		CUIRect HaloOuter = Rect;
+		HaloOuter.x -= 3.5f;
+		HaloOuter.y -= 3.5f;
+		HaloOuter.w += 7.0f;
+		HaloOuter.h += 7.0f;
+		HaloOuter.Draw(Accent.WithAlpha(0.075f * G), Corners, Rounding + 4.0f);
+
+		CUIRect HaloInner = Rect;
+		HaloInner.x -= 1.7f;
+		HaloInner.y -= 1.7f;
+		HaloInner.w += 3.4f;
+		HaloInner.h += 3.4f;
+		HaloInner.Draw(Accent.WithAlpha(0.105f * G), Corners, Rounding + 2.0f);
+	}
+
 	CUIRect Shadow = Rect;
-	Shadow.x += 0.9f;
-	Shadow.y += 1.3f;
-	Shadow.Draw(ColorRGBA(0.01f, 0.015f, 0.035f, 0.28f), Corners, Rounding + 1.0f);
+	Shadow.x += 1.2f;
+	Shadow.y += 1.8f;
+	Shadow.Draw(ColorRGBA(0.015f, 0.025f, 0.065f, 0.26f), Corners, Rounding + 1.0f);
 
-	ColorRGBA Base = GlassColorLerp(ColorRGBA(0.055f, 0.07f, 0.12f, 0.76f), Tint, 0.28f);
-	Base.a = std::clamp(0.48f + Tint.a * 0.28f, 0.46f, 0.84f);
-	Rect.Draw(Base, Corners, Rounding);
+	ColorRGBA SurfaceTint = Tint;
+	if(Tint.r > 0.90f && Tint.g > 0.90f && Tint.b > 0.90f)
+		SurfaceTint = ColorRGBA(0.30f, 0.37f, 0.56f, Tint.a);
 
-	CUIRect Highlight;
-	Rect.HSplitTop(std::min(9.0f, Rect.h * 0.42f), &Highlight, nullptr);
-	const float HighlightAlpha = 0.08f + 0.04f * std::clamp(Glow, 0.0f, 1.0f);
-	Highlight.Draw4(
-		ColorRGBA(1.0f, 1.0f, 1.0f, HighlightAlpha),
-		ColorRGBA(0.82f, 0.88f, 1.0f, HighlightAlpha * 0.8f),
-		ColorRGBA(0.72f, 0.8f, 1.0f, 0.01f),
-		ColorRGBA(0.72f, 0.8f, 1.0f, 0.0f),
+	const ColorRGBA TopBase = GlassColorLerp(ColorRGBA(0.245f, 0.315f, 0.49f, 0.78f), SurfaceTint, 0.20f);
+	const ColorRGBA BottomBase = GlassColorLerp(ColorRGBA(0.115f, 0.155f, 0.285f, 0.82f), SurfaceTint, 0.12f);
+	Rect.Draw4(
+		ColorRGBA(TopBase.r, TopBase.g, TopBase.b, std::clamp(0.60f + SurfaceTint.a * 0.22f, 0.62f, 0.88f)),
+		ColorRGBA(TopBase.r * 0.97f, TopBase.g * 0.99f, std::min(1.0f, TopBase.b * 1.04f), std::clamp(0.58f + SurfaceTint.a * 0.22f, 0.60f, 0.86f)),
+		ColorRGBA(BottomBase.r, BottomBase.g, BottomBase.b, std::clamp(0.66f + SurfaceTint.a * 0.22f, 0.68f, 0.90f)),
+		ColorRGBA(BottomBase.r * 0.96f, BottomBase.g * 0.98f, BottomBase.b, std::clamp(0.65f + SurfaceTint.a * 0.22f, 0.67f, 0.90f)),
 		Corners, Rounding);
 
-	const ColorRGBA Border = GlassColorLerp(
-		ColorRGBA(0.78f, 0.84f, 1.0f, 0.14f),
-		ms_GuiColor.WithAlpha(0.42f),
-		std::clamp(Glow, 0.0f, 1.0f));
-	Rect.DrawOutline(Border, Corners, Rounding);
+	// Broad upper refraction.
+	CUIRect Highlight;
+	Rect.HSplitTop(std::min(10.0f, Rect.h * 0.42f), &Highlight, nullptr);
+	Highlight.Draw4(
+		ColorRGBA(0.96f, 0.98f, 1.0f, 0.13f + 0.035f * G),
+		ColorRGBA(0.82f, 0.88f, 1.0f, 0.10f + 0.025f * G),
+		ColorRGBA(0.62f, 0.72f, 0.96f, 0.015f),
+		ColorRGBA(0.62f, 0.72f, 0.96f, 0.0f),
+		Corners, Rounding);
 
-	if(Glow > 0.01f)
-	{
-		CUIRect Inner = Rect;
-		Inner.Margin(1.0f, &Inner);
-		Inner.DrawOutline(ms_GuiColor.WithAlpha(0.10f + 0.16f * Glow), Corners, std::max(0.0f, Rounding - 1.0f));
-	}
+	// Crisp glass rim + a faint inner rim.
+	const ColorRGBA Rim = GlassColorLerp(
+		ColorRGBA(0.77f, 0.84f, 1.0f, 0.25f),
+		Accent.WithAlpha(0.55f),
+		G);
+	Rect.DrawOutline(Rim, Corners, Rounding);
+
+	CUIRect Inner = Rect;
+	Inner.Margin(1.0f, &Inner);
+	Inner.DrawOutline(ColorRGBA(0.91f, 0.95f, 1.0f, 0.07f + 0.06f * G), Corners, std::max(0.0f, Rounding - 1.0f));
 }
 
 int CMenus::DoButton_Menu(CButtonContainer *pButtonContainer, const char *pText, int Checked, const CUIRect *pRect, const unsigned Flags, const char *pImageName, int Corners, float Rounding, float FontFactor, ColorRGBA Color)
@@ -171,11 +200,14 @@ int CMenus::DoButton_Menu(CButtonContainer *pButtonContainer, const char *pText,
 	CUIRect Text = *pRect;
 
 	const bool Hovered = Ui()->HotItem() == pButtonContainer;
+	ColorRGBA SurfaceColor = Color;
+	if(Color.r > 0.90f && Color.g > 0.90f && Color.b > 0.90f)
+		SurfaceColor = ColorRGBA(0.27f, 0.34f, 0.52f, 0.72f);
 	if(Checked)
-		Color = GlassColorLerp(Color, ms_GuiColor.WithAlpha(std::max(Color.a, 0.78f)), 0.45f);
-	Color.a *= Ui()->ButtonColorMul(pButtonContainer);
+		SurfaceColor = ColorRGBA(0.43f, 0.37f, 0.94f, 0.86f);
+	SurfaceColor.a *= Ui()->ButtonColorMul(pButtonContainer);
 
-	DrawLiquidGlassPanel(*pRect, Color, Checked ? 1.0f : (Hovered ? 0.55f : 0.0f), Corners, std::max(Rounding, 6.0f));
+	DrawLiquidGlassPanel(*pRect, SurfaceColor, Checked ? 1.0f : (Hovered ? 0.42f : 0.0f), Corners, std::max(Rounding, 7.0f));
 
 	if(pImageName)
 	{
@@ -209,11 +241,14 @@ int CMenus::DoButton_Menu(CButtonContainer *pButtonContainer, const char *pText,
 	CUIRect Text = *pRect;
 
 	const bool Hovered = Ui()->HotItem() == pButtonContainer;
+	ColorRGBA SurfaceColor = Color;
+	if(Color.r > 0.90f && Color.g > 0.90f && Color.b > 0.90f)
+		SurfaceColor = ColorRGBA(0.27f, 0.34f, 0.52f, 0.72f);
 	if(Checked)
-		Color = GlassColorLerp(Color, ms_GuiColor.WithAlpha(std::max(Color.a, 0.78f)), 0.45f);
-	Color.a *= Ui()->ButtonColorMul(pButtonContainer);
+		SurfaceColor = ColorRGBA(0.43f, 0.37f, 0.94f, 0.86f);
+	SurfaceColor.a *= Ui()->ButtonColorMul(pButtonContainer);
 
-	DrawLiquidGlassPanel(*pRect, Color, Checked ? 1.0f : (Hovered ? 0.55f : 0.0f), Corners, std::max(Rounding, 6.0f));
+	DrawLiquidGlassPanel(*pRect, SurfaceColor, Checked ? 1.0f : (Hovered ? 0.42f : 0.0f), Corners, std::max(Rounding, 7.0f));
 
 	if(pImageName)
 	{
@@ -275,24 +310,23 @@ int CMenus::DoButton_MenuTab(CButtonContainer *pButtonContainer, const char *pTe
 		pAnimator->m_Time = Time;
 	}
 
-	ColorRGBA TabTint = ms_ColorTabbarInactive;
+	ColorRGBA TabTint = ColorRGBA(0.22f, 0.28f, 0.44f, 0.68f);
 	float TabGlow = 0.0f;
 	if(Checked)
 	{
-		TabTint = pActiveColor ? *pActiveColor : ms_ColorTabbarActive;
-		TabTint = GlassColorLerp(TabTint, ms_GuiColor.WithAlpha(std::max(TabTint.a, 0.82f)), 0.24f);
+		TabTint = pActiveColor ? *pActiveColor : ColorRGBA(0.43f, 0.37f, 0.94f, 0.86f);
 		TabGlow = 1.0f;
 	}
 	else if(MouseInside)
 	{
-		TabTint = pHoverColor ? *pHoverColor : ms_ColorTabbarHover;
-		TabGlow = 0.55f;
+		TabTint = pHoverColor ? *pHoverColor : ColorRGBA(0.34f, 0.40f, 0.62f, 0.76f);
+		TabGlow = 0.32f;
 	}
 	else if(pDefaultColor)
 	{
 		TabTint = *pDefaultColor;
 	}
-	DrawLiquidGlassPanel(Rect, TabTint, TabGlow, Corners, std::max(EdgeRounding, 8.0f));
+	DrawLiquidGlassPanel(Rect, TabTint, TabGlow, Corners, std::max(EdgeRounding, 9.0f));
 
 	if(pAnimator != nullptr)
 	{
@@ -365,16 +399,14 @@ int CMenus::DoButton_CheckBox_Common(const void *pId, const char *pText, const c
 	Box.Margin(2.0f, &Box);
 	const bool Checkable = *pBoxText == 'X';
 	const bool Hovered = Ui()->HotItem() == pId;
-	ColorRGBA CheckTint = Checkable ?
-		GlassColorLerp(ColorRGBA(0.24f, 0.28f, 0.42f, 0.82f), ms_GuiColor.WithAlpha(0.88f), 0.38f) :
-		ColorRGBA(0.19f, 0.22f, 0.31f, 0.68f);
+	ColorRGBA CheckTint = Checkable ? ColorRGBA(0.43f, 0.37f, 0.94f, 0.90f) : ColorRGBA(0.28f, 0.34f, 0.50f, 0.70f);
 	CheckTint.a *= Ui()->ButtonColorMul(pId);
-	DrawLiquidGlassPanel(Box, CheckTint, Checkable ? 0.9f : (Hovered ? 0.35f : 0.0f), IGraphics::CORNER_ALL, 5.0f);
+	DrawLiquidGlassPanel(Box, CheckTint, Checkable ? 1.0f : (Hovered ? 0.28f : 0.0f), IGraphics::CORNER_ALL, 5.5f);
 	if(Checkable)
 	{
 		TextRender()->SetRenderFlags(ETextRenderFlags::TEXT_RENDER_FLAG_ONLY_ADVANCE_WIDTH | ETextRenderFlags::TEXT_RENDER_FLAG_NO_X_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_Y_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_OVERSIZE | ETextRenderFlags::TEXT_RENDER_FLAG_NO_PIXEL_ALIGNMENT);
 		TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
-		Ui()->DoLabel(&Box, FontIcon::XMARK, Box.h * CUi::ms_FontmodHeight, TEXTALIGN_MC);
+		Ui()->DoLabel(&Box, FontIcon::CHECK, Box.h * CUi::ms_FontmodHeight * 0.80f, TEXTALIGN_MC);
 		TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
 	}
 	else
@@ -591,6 +623,16 @@ void CMenus::RenderMenubar(CUIRect Box, IClient::EClientState ClientState)
 		dbg_assert_failed("Client state %d is invalid for RenderMenubar", ClientState);
 	}
 
+	if(ActivePage == PAGE_SETTINGS)
+	{
+		Box.Draw4(
+			ColorRGBA(0.24f, 0.31f, 0.50f, 0.96f),
+			ColorRGBA(0.20f, 0.27f, 0.45f, 0.96f),
+			ColorRGBA(0.16f, 0.21f, 0.36f, 0.98f),
+			ColorRGBA(0.15f, 0.20f, 0.34f, 0.98f),
+			IGraphics::CORNER_NONE, 0.0f);
+	}
+
 	// First render buttons aligned from right side so remaining
 	// width is known when rendering buttons from left side.
 	TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
@@ -745,27 +787,31 @@ void CMenus::RenderMenubar(CUIRect Box, IClient::EClientState ClientState)
 			}
 		}
 
-		size_t FavoriteCommunityIndex = 0;
-		static CButtonContainer s_aFavoriteCommunityButtons[5];
-		static_assert(std::size(s_aFavoriteCommunityButtons) == (size_t)PAGE_FAVORITE_COMMUNITY_5 - PAGE_FAVORITE_COMMUNITY_1 + 1);
-		static_assert(std::size(s_aFavoriteCommunityButtons) == (size_t)BIT_TAB_FAVORITE_COMMUNITY_5 - BIT_TAB_FAVORITE_COMMUNITY_1 + 1);
-		static_assert(std::size(s_aFavoriteCommunityButtons) == (size_t)IServerBrowser::TYPE_FAVORITE_COMMUNITY_5 - IServerBrowser::TYPE_FAVORITE_COMMUNITY_1 + 1);
-		for(const CCommunity *pCommunity : ServerBrowser()->FavoriteCommunities())
+		if(ActivePage != PAGE_SETTINGS)
 		{
-			if(Box.w < BrowserButtonWidth)
-				break;
-			Box.VSplitLeft(BrowserButtonWidth, &Button, &Box);
-			const int Page = PAGE_FAVORITE_COMMUNITY_1 + FavoriteCommunityIndex;
-			if(DoButton_MenuTab(&s_aFavoriteCommunityButtons[FavoriteCommunityIndex], FontIcon::ELLIPSIS, ActivePage == Page, &Button, IGraphics::CORNER_T, &m_aAnimatorsBigPage[BIT_TAB_FAVORITE_COMMUNITY_1 + FavoriteCommunityIndex], nullptr, nullptr, nullptr, 10.0f, m_CommunityIcons.Find(pCommunity->Id())))
+			size_t FavoriteCommunityIndex = 0;
+			static CButtonContainer s_aFavoriteCommunityButtons[5];
+			static_assert(std::size(s_aFavoriteCommunityButtons) == (size_t)PAGE_FAVORITE_COMMUNITY_5 - PAGE_FAVORITE_COMMUNITY_1 + 1);
+			static_assert(std::size(s_aFavoriteCommunityButtons) == (size_t)BIT_TAB_FAVORITE_COMMUNITY_5 - BIT_TAB_FAVORITE_COMMUNITY_1 + 1);
+			static_assert(std::size(s_aFavoriteCommunityButtons) == (size_t)IServerBrowser::TYPE_FAVORITE_COMMUNITY_5 - IServerBrowser::TYPE_FAVORITE_COMMUNITY_1 + 1);
+			for(const CCommunity *pCommunity : ServerBrowser()->FavoriteCommunities())
 			{
-				NewPage = Page;
+				if(Box.w < BrowserButtonWidth)
+					break;
+				Box.VSplitLeft(BrowserButtonWidth, &Button, &Box);
+				const int Page = PAGE_FAVORITE_COMMUNITY_1 + FavoriteCommunityIndex;
+				if(DoButton_MenuTab(&s_aFavoriteCommunityButtons[FavoriteCommunityIndex], FontIcon::ELLIPSIS, ActivePage == Page, &Button, IGraphics::CORNER_T, &m_aAnimatorsBigPage[BIT_TAB_FAVORITE_COMMUNITY_1 + FavoriteCommunityIndex], nullptr, nullptr, nullptr, 10.0f, m_CommunityIcons.Find(pCommunity->Id())))
+				{
+					NewPage = Page;
+				}
+				GameClient()->m_Tooltips.DoToolTip(&s_aFavoriteCommunityButtons[FavoriteCommunityIndex], &Button, pCommunity->Name());
+	
+				++FavoriteCommunityIndex;
+				if(FavoriteCommunityIndex >= std::size(s_aFavoriteCommunityButtons))
+					break;
 			}
-			GameClient()->m_Tooltips.DoToolTip(&s_aFavoriteCommunityButtons[FavoriteCommunityIndex], &Button, pCommunity->Name());
-
-			++FavoriteCommunityIndex;
-			if(FavoriteCommunityIndex >= std::size(s_aFavoriteCommunityButtons))
-				break;
-		}
+	
+			}
 
 		TextRender()->SetRenderFlags(0);
 		TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
@@ -2684,15 +2730,15 @@ void CMenus::UpdateColors()
 {
 	ms_GuiColor = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_UiColor, true));
 
-	// Liquid-glass palette: keep the configured UI hue as an accent, while
-	// surfaces stay cool, translucent and readable over both menu and game backgrounds.
-	ms_ColorTabbarInactiveOutgame = ColorRGBA(0.12f, 0.15f, 0.24f, 0.62f);
-	ms_ColorTabbarActiveOutgame = GlassColorLerp(ColorRGBA(0.18f, 0.22f, 0.34f, 0.86f), ms_GuiColor.WithAlpha(0.86f), 0.22f);
-	ms_ColorTabbarHoverOutgame = ColorRGBA(0.34f, 0.39f, 0.55f, 0.72f);
+	// Reference-matched slate/lavender liquid-glass palette.
+	ms_ColorTabbarInactiveOutgame = ColorRGBA(0.22f, 0.28f, 0.44f, 0.70f);
+	ms_ColorTabbarActiveOutgame = ColorRGBA(0.43f, 0.37f, 0.94f, 0.86f);
+	ms_ColorTabbarHoverOutgame = ColorRGBA(0.34f, 0.40f, 0.62f, 0.76f);
 
-	ms_ColorTabbarInactiveIngame = ColorRGBA(0.08f, 0.10f, 0.16f, 0.62f);
-	ms_ColorTabbarActiveIngame = GlassColorLerp(ColorRGBA(0.16f, 0.19f, 0.28f, 0.86f), ms_GuiColor.WithAlpha(0.86f), 0.25f);
-	ms_ColorTabbarHoverIngame = ColorRGBA(0.34f, 0.39f, 0.55f, 0.78f);
+	ms_ColorTabbarInactiveIngame = ColorRGBA(0.18f, 0.23f, 0.38f, 0.70f);
+	ms_ColorTabbarActiveIngame = ColorRGBA(0.43f, 0.37f, 0.94f, 0.86f);
+	ms_ColorTabbarHoverIngame = ColorRGBA(0.34f, 0.40f, 0.62f, 0.78f);
+
 }
 
 void CMenus::RenderBackground()

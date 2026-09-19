@@ -67,8 +67,15 @@ void CListBox::DoStart(float RowHeight, int NumItems, int ItemsPerRow, int RowsP
 	// background
 	m_BackgroundCorners = BackgroundCorners;
 	if(Background)
-		View.Draw(ColorRGBA(0.075f, 0.095f, 0.17f, 0.58f), m_BackgroundCorners & (m_HasHeader ? IGraphics::CORNER_B : IGraphics::CORNER_ALL), 8.0f);
-		View.DrawOutline(ColorRGBA(0.78f, 0.84f, 1.0f, 0.10f), m_BackgroundCorners & (m_HasHeader ? IGraphics::CORNER_B : IGraphics::CORNER_ALL), 8.0f);
+	{
+		View.Draw4(
+			ColorRGBA(0.20f, 0.26f, 0.43f, 0.66f),
+			ColorRGBA(0.19f, 0.25f, 0.41f, 0.66f),
+			ColorRGBA(0.11f, 0.15f, 0.28f, 0.72f),
+			ColorRGBA(0.11f, 0.15f, 0.27f, 0.72f),
+			m_BackgroundCorners & (m_HasHeader ? IGraphics::CORNER_B : IGraphics::CORNER_ALL), 8.0f);
+		View.DrawOutline(ColorRGBA(0.78f, 0.84f, 1.0f, 0.16f), m_BackgroundCorners & (m_HasHeader ? IGraphics::CORNER_B : IGraphics::CORNER_ALL), 8.0f);
+	}
 
 	// setup the variables
 	m_ListBoxView = View;
@@ -159,6 +166,20 @@ CListboxItem CListBox::DoNextItem(const void *pId, bool Selected, float CornerRa
 		m_Active = true;
 	}
 
+	// Frosted base card for every visible row.
+	if(Item.m_Visible)
+	{
+		CUIRect Card = Item.m_Rect;
+		Card.Margin(1.0f, &Card);
+		Card.Draw4(
+			ColorRGBA(0.29f, 0.36f, 0.55f, 0.54f),
+			ColorRGBA(0.27f, 0.34f, 0.52f, 0.52f),
+			ColorRGBA(0.16f, 0.21f, 0.37f, 0.58f),
+			ColorRGBA(0.15f, 0.20f, 0.35f, 0.58f),
+			IGraphics::CORNER_ALL, std::max(CornerRadius, 6.0f));
+		Card.DrawOutline(ColorRGBA(0.80f, 0.86f, 1.0f, 0.13f), IGraphics::CORNER_ALL, std::max(CornerRadius, 6.0f));
+	}
+
 	// process input, regard selected index
 	if(m_ListBoxNewSelected == ThisItemIndex)
 	{
@@ -171,18 +192,22 @@ CListboxItem CListBox::DoNextItem(const void *pId, bool Selected, float CornerRa
 			}
 		}
 
-		Item.m_Rect.Draw4(
-			ColorRGBA(0.47f, 0.50f, 0.95f, m_Active ? 0.62f : 0.44f),
-			ColorRGBA(0.62f, 0.48f, 0.96f, m_Active ? 0.52f : 0.38f),
-			ColorRGBA(0.24f, 0.29f, 0.46f, m_Active ? 0.60f : 0.40f),
-			ColorRGBA(0.20f, 0.24f, 0.40f, m_Active ? 0.58f : 0.38f),
+		CUIRect SelectedRect = Item.m_Rect;
+		SelectedRect.Margin(1.0f, &SelectedRect);
+		SelectedRect.Draw4(
+			ColorRGBA(0.55f, 0.49f, 1.0f, m_Active ? 0.78f : 0.58f),
+			ColorRGBA(0.48f, 0.42f, 0.96f, m_Active ? 0.76f : 0.56f),
+			ColorRGBA(0.30f, 0.28f, 0.66f, m_Active ? 0.76f : 0.54f),
+			ColorRGBA(0.25f, 0.25f, 0.58f, m_Active ? 0.74f : 0.52f),
 			IGraphics::CORNER_ALL, std::max(CornerRadius, 6.0f));
-		Item.m_Rect.DrawOutline(ColorRGBA(0.82f, 0.86f, 1.0f, 0.28f), IGraphics::CORNER_ALL, std::max(CornerRadius, 6.0f));
+		SelectedRect.DrawOutline(ColorRGBA(0.82f, 0.77f, 1.0f, 0.68f), IGraphics::CORNER_ALL, std::max(CornerRadius, 6.0f));
 	}
 	if(Ui()->HotItem() == pId && !m_ScrollRegion.Animating())
 	{
-		Item.m_Rect.Draw(ColorRGBA(0.34f, 0.39f, 0.58f, 0.42f), IGraphics::CORNER_ALL, std::max(CornerRadius, 6.0f));
-		Item.m_Rect.DrawOutline(ColorRGBA(0.82f, 0.86f, 1.0f, 0.16f), IGraphics::CORNER_ALL, std::max(CornerRadius, 6.0f));
+		CUIRect HoverRect = Item.m_Rect;
+		HoverRect.Margin(1.0f, &HoverRect);
+		HoverRect.Draw(ColorRGBA(0.40f, 0.47f, 0.70f, 0.28f), IGraphics::CORNER_ALL, std::max(CornerRadius, 6.0f));
+		HoverRect.DrawOutline(ColorRGBA(0.84f, 0.89f, 1.0f, 0.20f), IGraphics::CORNER_ALL, std::max(CornerRadius, 6.0f));
 	}
 
 	return Item;

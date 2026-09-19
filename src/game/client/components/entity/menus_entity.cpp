@@ -83,7 +83,7 @@ const float CornerRoundness = 15.0f;
 
 const float HeaderSize = 20.0f;
 const int HeaderAlignment = TEXTALIGN_MC;
-const ColorRGBA BackgroundColor = ColorRGBA(0.10f, 0.13f, 0.22f, 0.72f);
+const ColorRGBA BackgroundColor = ColorRGBA(0.24f, 0.31f, 0.49f, 0.72f);
 
 void CMenus::RenderSettingsEntity(CUIRect MainView)
 {
@@ -101,7 +101,7 @@ void CMenus::RenderSettingsEntity(CUIRect MainView)
 	int TabCount = NUMBER_OF_ENTITY_TABS;
 	for(int Tab = 0; Tab < NUMBER_OF_ENTITY_TABS; ++Tab)
 	{
-		if(IsFlagSet(g_Config.m_ClEClientSettingsTabs, Tab))
+		if(Tab != ENTITY_TAB_QUICKACTION && IsFlagSet(g_Config.m_ClEClientSettingsTabs, Tab))
 		{
 			TabCount--;
 			if(s_CurTab == Tab)
@@ -109,8 +109,8 @@ void CMenus::RenderSettingsEntity(CUIRect MainView)
 		}
 	}
 
-	MainView.HSplitTop(LineSize * 1.35f, &TabBar, &MainView);
-	DrawLiquidGlassPanel(TabBar, ColorRGBA(0.12f, 0.15f, 0.25f, 0.74f), 0.12f, IGraphics::CORNER_ALL, 11.0f);
+	MainView.HSplitTop(LineSize * 1.55f, &TabBar, &MainView);
+	DrawLiquidGlassPanel(TabBar, ColorRGBA(0.25f, 0.32f, 0.50f, 0.74f), 0.12f, IGraphics::CORNER_ALL, 11.0f);
 	TabBar.Margin(2.0f, &TabBar);
 	const float TabWidth = TabBar.w / TabCount;
 	static CButtonContainer s_aPageTabs[NUMBER_OF_ENTITY_TABS] = {};
@@ -120,13 +120,13 @@ void CMenus::RenderSettingsEntity(CUIRect MainView)
 		Localize("Warlist"),
 		Localize("Status bar"),
 		Localize("Bindwheel"),
-		Localize("Quick actions"),
+		Localize("Player actions"),
 		Localize("Info"),
 	};
 
 	for(int Tab = 0; Tab < NUMBER_OF_ENTITY_TABS; ++Tab)
 	{
-		if(IsFlagSet(g_Config.m_ClEClientSettingsTabs, Tab))
+		if(Tab != ENTITY_TAB_QUICKACTION && IsFlagSet(g_Config.m_ClEClientSettingsTabs, Tab))
 			continue;
 
 		TabBar.VSplitLeft(TabWidth, &Button, &TabBar);
@@ -1368,10 +1368,10 @@ void CMenus::RenderSettingsWarList(CUIRect MainView)
 
 	// Preserve the original four-column information architecture while giving
 	// each section its own floating glass sheet.
-	DrawLiquidGlassPanel(Column1, ColorRGBA(0.10f, 0.13f, 0.22f, 0.76f), 0.08f, IGraphics::CORNER_ALL, 12.0f);
-	DrawLiquidGlassPanel(Column2, ColorRGBA(0.10f, 0.13f, 0.22f, 0.76f), 0.08f, IGraphics::CORNER_ALL, 12.0f);
-	DrawLiquidGlassPanel(Column3, ColorRGBA(0.10f, 0.13f, 0.22f, 0.76f), 0.08f, IGraphics::CORNER_ALL, 12.0f);
-	DrawLiquidGlassPanel(Column4, ColorRGBA(0.10f, 0.13f, 0.22f, 0.76f), 0.08f, IGraphics::CORNER_ALL, 12.0f);
+	DrawLiquidGlassPanel(Column1, ColorRGBA(0.24f, 0.31f, 0.49f, 0.74f), 0.08f, IGraphics::CORNER_ALL, 12.0f);
+	DrawLiquidGlassPanel(Column2, ColorRGBA(0.24f, 0.31f, 0.49f, 0.74f), 0.08f, IGraphics::CORNER_ALL, 12.0f);
+	DrawLiquidGlassPanel(Column3, ColorRGBA(0.24f, 0.31f, 0.49f, 0.74f), 0.08f, IGraphics::CORNER_ALL, 12.0f);
+	DrawLiquidGlassPanel(Column4, ColorRGBA(0.24f, 0.31f, 0.49f, 0.74f), 0.08f, IGraphics::CORNER_ALL, 12.0f);
 	Column1.Margin(7.0f, &Column1);
 	Column2.Margin(7.0f, &Column2);
 	Column3.Margin(7.0f, &Column3);
@@ -1385,6 +1385,7 @@ void CMenus::RenderSettingsWarList(CUIRect MainView)
 
 	static CButtonContainer s_ReverseEntries;
 	static bool s_Reversed = true;
+	DrawLiquidGlassPanel(Button, ColorRGBA(0.30f, 0.38f, 0.58f, 0.74f), Ui()->HotItem() == &s_ReverseEntries ? 0.30f : 0.0f, IGraphics::CORNER_ALL, 7.0f);
 	if(Ui()->DoButton_FontIcon(&s_ReverseEntries, FontIcon::CHEVRON_DOWN, 0, &Button, BUTTONFLAG_LEFT))
 	{
 		s_Reversed = !s_Reversed;
@@ -1420,6 +1421,7 @@ void CMenus::RenderSettingsWarList(CUIRect MainView)
 	}
 	int SelectedOldEntry = -1;
 	static CListBox s_EntriesListBox;
+	s_EntriesListBox.DoAutoSpacing(2.5f);
 	s_EntriesListBox.DoStart(35.0f, vpFilteredEntries.size(), 1, 2, SelectedOldEntry, &Column1);
 
 	static std::vector<unsigned char> s_vItemIds;
@@ -1607,7 +1609,7 @@ void CMenus::RenderSettingsWarList(CUIRect MainView)
 			pSelectedEntry->m_pWarType = pSelectedType;
 		}
 	}
-	if(DoButtonLineSize_Menu(&s_AddButton, Localize("Add Entry"), 0, &ButtonR, LineSize))
+	if(DoButtonLineSize_Menu(&s_AddButton, Localize("Add Entry"), 0, &ButtonR, LineSize, false, nullptr, IGraphics::CORNER_ALL, 7.0f, 0.0f, ColorRGBA(0.43f, 0.37f, 0.94f, 0.86f)))
 	{
 		if(pSelectedType)
 			GameClient()->m_WarList.AddWarEntry(s_aEntryName, s_aEntryClan, s_aEntryReason, pSelectedType->m_aWarName);
@@ -1623,7 +1625,7 @@ void CMenus::RenderSettingsWarList(CUIRect MainView)
 		TextRender()->TextColor(TextRender()->DefaultTextColor());
 	}
 
-	Column2.HSplitBottom(200.0f, nullptr, &Column2);
+	Column2.HSplitTop(Margin * 1.4f, nullptr, &Column2);
 
 	Column2.HSplitTop(HeadlineHeight, &Label, &Column2);
 	Ui()->DoLabel(&Label, Localize("Settings"), HeadlineFontSize, TEXTALIGN_ML);
@@ -1653,6 +1655,7 @@ void CMenus::RenderSettingsWarList(CUIRect MainView)
 	m_pRemoveWarType = nullptr;
 	int SelectedOldType = -1;
 	static CListBox s_WarTypeListBox;
+	s_WarTypeListBox.DoAutoSpacing(1.5f);
 	s_WarTypeListBox.DoStart(25.0f, GameClient()->m_WarList.m_WarTypes.size(), 1, 2, SelectedOldType, &WarTypeList);
 
 	static std::vector<unsigned char> s_vTypeItemIds;
@@ -1783,7 +1786,7 @@ void CMenus::RenderSettingsWarList(CUIRect MainView)
 		}
 	}
 	bool AddDisabled = str_comp(GameClient()->m_WarList.FindWarType(s_aTypeName)->m_aWarName, "none") != 0 || str_comp(s_aTypeName, "none") == 0;
-	if(DoButtonLineSize_Menu(&s_AddGroupButton, Localize("Add Group"), 0, &ButtonR, LineSize, AddDisabled))
+	if(DoButtonLineSize_Menu(&s_AddGroupButton, Localize("Add Group"), 0, &ButtonR, LineSize, AddDisabled, nullptr, IGraphics::CORNER_ALL, 7.0f, 0.0f, ColorRGBA(0.36f, 0.43f, 0.72f, 0.82f)))
 	{
 		GameClient()->m_WarList.AddWarType(s_aTypeName, s_GroupColor);
 	}
@@ -1817,6 +1820,18 @@ void CMenus::RenderSettingsWarList(CUIRect MainView)
 	std::sort(vOnlinePlayers.begin(), vOnlinePlayers.end(), [&](int a, int b) {
 		return str_comp(GameClient()->m_aClients[a].m_aName, GameClient()->m_aClients[b].m_aName) < 0;
 	});
+
+	if(vOnlinePlayers.empty())
+	{
+		CUIRect EmptyIcon, EmptyText;
+		PlayerList.HSplitMid(nullptr, &EmptyIcon, -10.0f);
+		EmptyIcon.HSplitTop(42.0f, &EmptyIcon, &EmptyText);
+		TextRender()->TextColor(ColorRGBA(0.64f, 0.69f, 0.82f, 0.42f));
+		RenderFontIcon(EmptyIcon, FontIcon::USERS, 34.0f, TEXTALIGN_MC);
+		EmptyText.HSplitTop(10.0f, nullptr, &EmptyText);
+		Ui()->DoLabel(&EmptyText, Localize("No players online"), 13.0f, TEXTALIGN_MT);
+		TextRender()->TextColor(TextRender()->DefaultTextColor());
+	}
 
 	for(int ClientId : vOnlinePlayers)
 	{
@@ -3762,15 +3777,19 @@ void CMenus::PopupConfirmRemoveWarType()
 int CMenus::DoButtonLineSize_Menu(CButtonContainer *pButtonContainer, const char *pText, int Checked, const CUIRect *pRect, float Line_Size, bool Fake, const char *pImageName, int Corners, float Rounding, float FontFactor, ColorRGBA Color)
 {
 	CUIRect Text = *pRect;
+	const bool Hovered = Ui()->HotItem() == pButtonContainer;
 
+	ColorRGBA Surface = Color;
+	if(Color.r > 0.90f && Color.g > 0.90f && Color.b > 0.90f)
+		Surface = ColorRGBA(0.29f, 0.36f, 0.55f, 0.76f);
 	if(Checked)
-		Color = ColorRGBA(0.6f, 0.6f, 0.6f, 0.5f);
-	Color.a *= Ui()->ButtonColorMul(pButtonContainer);
-
+		Surface = ColorRGBA(0.43f, 0.37f, 0.94f, 0.86f);
+	Surface.a *= Ui()->ButtonColorMul(pButtonContainer);
 	if(Fake)
-		Color.a *= 0.5f;
+		Surface.a *= 0.55f;
 
-	pRect->Draw(Color, Corners, Rounding);
+	const bool AccentButton = Surface.b > Surface.r + 0.20f || (Surface.r > 0.36f && Surface.b > 0.75f);
+	DrawLiquidGlassPanel(*pRect, Surface, Checked ? 1.0f : (AccentButton ? 0.65f : (Hovered ? 0.30f : 0.0f)), Corners, std::max(Rounding, 7.0f));
 
 	Text.HMargin(Line_Size / 2.0f, &Text);
 	Text.HMargin(pRect->h >= 20.0f ? 2.0f : 1.0f, &Text);
