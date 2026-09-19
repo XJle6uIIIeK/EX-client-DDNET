@@ -134,65 +134,60 @@ int CMenus::DoButton_Toggle(const void *pId, int Checked, const CUIRect *pRect, 
 void CMenus::DrawLiquidGlassPanel(const CUIRect &Rect, ColorRGBA Tint, float Glow, int Corners, float Rounding)
 {
 	const float G = std::clamp(Glow, 0.0f, 1.0f);
-	const ColorRGBA Accent(0.49f, 0.42f, 0.98f, 1.0f);
+	const ColorRGBA Accent(0.49f, 0.43f, 0.98f, 1.0f);
 
-	// Soft halo. DDNet has no real backdrop blur here, so several translucent
-	// layers approximate the luminous/refractive edge of the reference.
-	if(G > 0.01f)
+	// Soft bloom. Multiple low-alpha shells are considerably closer to the
+	// reference than one hard expanded rectangle and work on every DDNet backend.
+	const float aExpand[5] = {8.0f, 5.5f, 3.5f, 2.0f, 1.0f};
+	const float aAlpha[5] = {0.010f, 0.016f, 0.026f, 0.040f, 0.052f};
+	for(int i = 0; i < 5; ++i)
 	{
-		CUIRect HaloOuter = Rect;
-		HaloOuter.x -= 3.5f;
-		HaloOuter.y -= 3.5f;
-		HaloOuter.w += 7.0f;
-		HaloOuter.h += 7.0f;
-		HaloOuter.Draw(Accent.WithAlpha(0.075f * G), Corners, Rounding + 4.0f);
-
-		CUIRect HaloInner = Rect;
-		HaloInner.x -= 1.7f;
-		HaloInner.y -= 1.7f;
-		HaloInner.w += 3.4f;
-		HaloInner.h += 3.4f;
-		HaloInner.Draw(Accent.WithAlpha(0.105f * G), Corners, Rounding + 2.0f);
+		CUIRect Bloom = Rect;
+		Bloom.x -= aExpand[i];
+		Bloom.y -= aExpand[i];
+		Bloom.w += aExpand[i] * 2.0f;
+		Bloom.h += aExpand[i] * 2.0f;
+		const ColorRGBA BloomColor = GlassColorLerp(ColorRGBA(0.66f, 0.75f, 1.0f, aAlpha[i]), Accent.WithAlpha(aAlpha[i] * 1.65f), G);
+		Bloom.Draw(BloomColor, Corners, Rounding + aExpand[i] * 0.65f);
 	}
 
 	CUIRect Shadow = Rect;
-	Shadow.x += 1.2f;
-	Shadow.y += 1.8f;
-	Shadow.Draw(ColorRGBA(0.015f, 0.025f, 0.065f, 0.26f), Corners, Rounding + 1.0f);
+	Shadow.x += 1.0f;
+	Shadow.y += 2.2f;
+	Shadow.Draw(ColorRGBA(0.018f, 0.026f, 0.055f, 0.24f), Corners, Rounding + 1.2f);
 
 	ColorRGBA SurfaceTint = Tint;
 	if(Tint.r > 0.90f && Tint.g > 0.90f && Tint.b > 0.90f)
-		SurfaceTint = ColorRGBA(0.30f, 0.37f, 0.56f, Tint.a);
+		SurfaceTint = ColorRGBA(0.30f, 0.34f, 0.47f, Tint.a);
 
-	const ColorRGBA TopBase = GlassColorLerp(ColorRGBA(0.245f, 0.315f, 0.49f, 0.78f), SurfaceTint, 0.20f);
-	const ColorRGBA BottomBase = GlassColorLerp(ColorRGBA(0.115f, 0.155f, 0.285f, 0.82f), SurfaceTint, 0.12f);
+	const ColorRGBA TopBase = GlassColorLerp(ColorRGBA(0.285f, 0.335f, 0.465f, 0.72f), SurfaceTint, 0.15f);
+	const ColorRGBA BottomBase = GlassColorLerp(ColorRGBA(0.125f, 0.165f, 0.270f, 0.78f), SurfaceTint, 0.10f);
 	Rect.Draw4(
-		ColorRGBA(TopBase.r, TopBase.g, TopBase.b, std::clamp(0.60f + SurfaceTint.a * 0.22f, 0.62f, 0.88f)),
-		ColorRGBA(TopBase.r * 0.97f, TopBase.g * 0.99f, std::min(1.0f, TopBase.b * 1.04f), std::clamp(0.58f + SurfaceTint.a * 0.22f, 0.60f, 0.86f)),
-		ColorRGBA(BottomBase.r, BottomBase.g, BottomBase.b, std::clamp(0.66f + SurfaceTint.a * 0.22f, 0.68f, 0.90f)),
-		ColorRGBA(BottomBase.r * 0.96f, BottomBase.g * 0.98f, BottomBase.b, std::clamp(0.65f + SurfaceTint.a * 0.22f, 0.67f, 0.90f)),
+		ColorRGBA(TopBase.r, TopBase.g, TopBase.b, std::clamp(0.55f + SurfaceTint.a * 0.22f, 0.58f, 0.82f)),
+		ColorRGBA(TopBase.r * 0.985f, TopBase.g * 0.995f, std::min(1.0f, TopBase.b * 1.025f), std::clamp(0.54f + SurfaceTint.a * 0.22f, 0.57f, 0.81f)),
+		ColorRGBA(BottomBase.r, BottomBase.g, BottomBase.b, std::clamp(0.62f + SurfaceTint.a * 0.22f, 0.64f, 0.86f)),
+		ColorRGBA(BottomBase.r * 0.97f, BottomBase.g * 0.985f, BottomBase.b, std::clamp(0.61f + SurfaceTint.a * 0.22f, 0.63f, 0.85f)),
 		Corners, Rounding);
 
-	// Broad upper refraction.
+	// Wide specular highlight, fading into the body.
 	CUIRect Highlight;
-	Rect.HSplitTop(std::min(10.0f, Rect.h * 0.42f), &Highlight, nullptr);
+	Rect.HSplitTop(std::min(12.0f, Rect.h * 0.40f), &Highlight, nullptr);
 	Highlight.Draw4(
-		ColorRGBA(0.96f, 0.98f, 1.0f, 0.13f + 0.035f * G),
-		ColorRGBA(0.82f, 0.88f, 1.0f, 0.10f + 0.025f * G),
-		ColorRGBA(0.62f, 0.72f, 0.96f, 0.015f),
-		ColorRGBA(0.62f, 0.72f, 0.96f, 0.0f),
+		ColorRGBA(0.98f, 0.99f, 1.0f, 0.115f + 0.025f * G),
+		ColorRGBA(0.90f, 0.94f, 1.0f, 0.090f + 0.020f * G),
+		ColorRGBA(0.73f, 0.80f, 0.98f, 0.012f),
+		ColorRGBA(0.73f, 0.80f, 0.98f, 0.0f),
 		Corners, Rounding);
 
-	// Crisp glass rim + a faint inner rim.
 	const ColorRGBA Rim = GlassColorLerp(
-		ColorRGBA(0.77f, 0.84f, 1.0f, 0.25f),
-		Accent.WithAlpha(0.55f),
+		ColorRGBA(0.82f, 0.87f, 1.0f, 0.145f),
+		Accent.WithAlpha(0.62f),
 		G);
 	Rect.DrawOutline(Rim, Corners, Rounding);
 
 	CUIRect Inner = Rect;
 	Inner.Margin(1.0f, &Inner);
-	Inner.DrawOutline(ColorRGBA(0.91f, 0.95f, 1.0f, 0.07f + 0.06f * G), Corners, std::max(0.0f, Rounding - 1.0f));
+	Inner.DrawOutline(ColorRGBA(0.96f, 0.98f, 1.0f, 0.045f + 0.055f * G), Corners, std::max(0.0f, Rounding - 1.0f));
 }
 
 int CMenus::DoButton_Menu(CButtonContainer *pButtonContainer, const char *pText, int Checked, const CUIRect *pRect, const unsigned Flags, const char *pImageName, int Corners, float Rounding, float FontFactor, ColorRGBA Color)
@@ -1255,6 +1250,21 @@ void CMenus::Render()
 	}
 
 	CUIRect Screen = *Ui()->Screen();
+
+	const bool SettingsPageVisible =
+		(ClientState == IClient::STATE_OFFLINE && !m_ShowStart && m_MenuPage == PAGE_SETTINGS) ||
+		(ClientState == IClient::STATE_ONLINE && m_GamePage == PAGE_SETTINGS);
+	if(SettingsPageVisible)
+	{
+		CUIRect SettingsBackdrop = Screen;
+		SettingsBackdrop.Draw4(
+			ColorRGBA(0.37f, 0.43f, 0.58f, 0.97f),
+			ColorRGBA(0.31f, 0.38f, 0.54f, 0.97f),
+			ColorRGBA(0.22f, 0.28f, 0.42f, 0.985f),
+			ColorRGBA(0.20f, 0.26f, 0.40f, 0.985f),
+			IGraphics::CORNER_NONE, 0.0f);
+	}
+
 	if(Client()->State() != IClient::STATE_DEMOPLAYBACK || m_Popup != POPUP_NONE)
 	{
 		Screen.Margin(10.0f, &Screen);

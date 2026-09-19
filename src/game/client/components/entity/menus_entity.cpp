@@ -59,10 +59,10 @@ static bool s_StartedTime = false;
 const float ScrollSpeed = 100.0f;
 
 const float FontSize = 14.0f;
-const float EditBoxFontSize = 12.0f;
-const float LineSize = 20.0f;
-const float HeadlineFontSize = 20.0f;
-const float StandardFontSize = 14.0f;
+const float EditBoxFontSize = 11.5f;
+const float LineSize = 18.0f;
+const float HeadlineFontSize = 18.0f;
+const float StandardFontSize = 12.5f;
 
 const float LineMargin = 20.0f;
 const float Margin = 10.0f;
@@ -83,7 +83,7 @@ const float CornerRoundness = 15.0f;
 
 const float HeaderSize = 20.0f;
 const int HeaderAlignment = TEXTALIGN_MC;
-const ColorRGBA BackgroundColor = ColorRGBA(0.24f, 0.31f, 0.49f, 0.72f);
+const ColorRGBA BackgroundColor = ColorRGBA(0.27f, 0.31f, 0.43f, 0.66f);
 
 void CMenus::RenderSettingsEntity(CUIRect MainView)
 {
@@ -109,8 +109,8 @@ void CMenus::RenderSettingsEntity(CUIRect MainView)
 		}
 	}
 
-	MainView.HSplitTop(LineSize * 1.55f, &TabBar, &MainView);
-	DrawLiquidGlassPanel(TabBar, ColorRGBA(0.25f, 0.32f, 0.50f, 0.74f), 0.12f, IGraphics::CORNER_ALL, 11.0f);
+	MainView.HSplitTop(LineSize * 1.50f, &TabBar, &MainView);
+	DrawLiquidGlassPanel(TabBar, ColorRGBA(0.29f, 0.33f, 0.46f, 0.68f), 0.06f, IGraphics::CORNER_ALL, 11.0f);
 	TabBar.Margin(2.0f, &TabBar);
 	const float TabWidth = TabBar.w / TabCount;
 	static CButtonContainer s_aPageTabs[NUMBER_OF_ENTITY_TABS] = {};
@@ -1348,34 +1348,59 @@ void CMenus::RenderSettingsWarList(CUIRect MainView)
 	CUIRect RightView, LeftView, Column1, Column2, Column3, Column4, Button, ButtonL, ButtonR, Label;
 
 	MainView.HSplitTop(MarginSmall, nullptr, &MainView);
-	MainView.VSplitMid(&LeftView, &RightView, Margin);
-	LeftView.VSplitLeft(MarginSmall, nullptr, &LeftView);
-	RightView.VSplitRight(MarginSmall, &RightView, nullptr);
+	MainView.VMargin(1.0f, &MainView);
 
-	// WAR LIST will have 4 columns
-	//  [War entries] - [Entry Editing] - [Group Types] - [Recent Players]
-	//									 [Group Editing]
+	// Reference-weighted four-column layout. The old equal 25/25/25/25 split
+	// made the sidebar feel huge and compressed the useful content.
+	const float ColumnGap = 7.0f;
+	const float UsableWidth = MainView.w - ColumnGap * 3.0f;
+	const float W1 = UsableWidth * 0.250f;
+	const float W2 = UsableWidth * 0.255f;
+	const float W3 = UsableWidth * 0.225f;
+	const float W4 = UsableWidth - W1 - W2 - W3;
 
-	// putting this here so it can be updated by the entry list
-	static char s_aEntryName[MAX_NAME_LENGTH];
-	static char s_aEntryClan[MAX_CLAN_LENGTH];
-	static char s_aEntryReason[MAX_WARLIST_REASON_LENGTH];
-	static int s_IsClan = 0;
-	static int s_IsName = 1;
+	Column1 = MainView;
+	Column1.w = W1;
+	Column2 = MainView;
+	Column2.x = Column1.x + Column1.w + ColumnGap;
+	Column2.w = W2;
+	Column3 = MainView;
+	Column3.x = Column2.x + Column2.w + ColumnGap;
+	Column3.w = W3;
+	Column4 = MainView;
+	Column4.x = Column3.x + Column3.w + ColumnGap;
+	Column4.w = W4;
 
-	LeftView.VSplitMid(&Column1, &Column2, Margin);
-	RightView.VSplitMid(&Column3, &Column4, Margin);
+	CUIRect Column2Edit = Column2;
+	CUIRect Column2Settings = Column2;
+	const float EditCardHeight = std::min(Column2.h * 0.47f, 216.0f);
+	Column2Edit.h = EditCardHeight;
+	Column2Settings.y = Column2.y + EditCardHeight + ColumnGap;
+	Column2Settings.h = std::max(0.0f, Column2.h - EditCardHeight - ColumnGap);
 
-	// Preserve the original four-column information architecture while giving
-	// each section its own floating glass sheet.
-	DrawLiquidGlassPanel(Column1, ColorRGBA(0.24f, 0.31f, 0.49f, 0.74f), 0.08f, IGraphics::CORNER_ALL, 12.0f);
-	DrawLiquidGlassPanel(Column2, ColorRGBA(0.24f, 0.31f, 0.49f, 0.74f), 0.08f, IGraphics::CORNER_ALL, 12.0f);
-	DrawLiquidGlassPanel(Column3, ColorRGBA(0.24f, 0.31f, 0.49f, 0.74f), 0.08f, IGraphics::CORNER_ALL, 12.0f);
-	DrawLiquidGlassPanel(Column4, ColorRGBA(0.24f, 0.31f, 0.49f, 0.74f), 0.08f, IGraphics::CORNER_ALL, 12.0f);
+	CUIRect Column3Groups = Column3;
+	CUIRect Column3Editor = Column3;
+	const float GroupEditorHeight = std::min(Column3.h * 0.30f, 138.0f);
+	Column3Groups.h = std::max(0.0f, Column3.h - GroupEditorHeight - ColumnGap);
+	Column3Editor.y = Column3Groups.y + Column3Groups.h + ColumnGap;
+	Column3Editor.h = GroupEditorHeight;
+
+	DrawLiquidGlassPanel(Column1, BackgroundColor, 0.02f, IGraphics::CORNER_ALL, 12.0f);
+	DrawLiquidGlassPanel(Column2Edit, BackgroundColor, 0.02f, IGraphics::CORNER_ALL, 12.0f);
+	DrawLiquidGlassPanel(Column2Settings, BackgroundColor, 0.02f, IGraphics::CORNER_ALL, 12.0f);
+	DrawLiquidGlassPanel(Column3Groups, BackgroundColor, 0.02f, IGraphics::CORNER_ALL, 12.0f);
+	DrawLiquidGlassPanel(Column3Editor, BackgroundColor, 0.02f, IGraphics::CORNER_ALL, 12.0f);
+	DrawLiquidGlassPanel(Column4, BackgroundColor, 0.02f, IGraphics::CORNER_ALL, 12.0f);
+
 	Column1.Margin(7.0f, &Column1);
-	Column2.Margin(7.0f, &Column2);
-	Column3.Margin(7.0f, &Column3);
+	Column2Edit.Margin(7.0f, &Column2Edit);
+	Column2Settings.Margin(7.0f, &Column2Settings);
+	Column3Groups.Margin(7.0f, &Column3Groups);
+	Column3Editor.Margin(7.0f, &Column3Editor);
 	Column4.Margin(7.0f, &Column4);
+
+	Column2 = Column2Edit;
+	Column3 = Column3Groups;
 
 	// ======WAR ENTRIES======
 	Column1.HSplitTop(HeadlineHeight, &Label, &Column1);
@@ -1392,7 +1417,7 @@ void CMenus::RenderSettingsWarList(CUIRect MainView)
 	}
 
 	CUIRect EntriesSearch;
-	Column1.HSplitBottom(25.0f, &Column1, &EntriesSearch);
+	Column1.HSplitBottom(29.0f, &Column1, &EntriesSearch);
 	EntriesSearch.HSplitTop(MarginSmall, nullptr, &EntriesSearch);
 
 	static CWarEntry *pSelectedEntry = nullptr;
@@ -1421,8 +1446,8 @@ void CMenus::RenderSettingsWarList(CUIRect MainView)
 	}
 	int SelectedOldEntry = -1;
 	static CListBox s_EntriesListBox;
-	s_EntriesListBox.DoAutoSpacing(2.5f);
-	s_EntriesListBox.DoStart(35.0f, vpFilteredEntries.size(), 1, 2, SelectedOldEntry, &Column1);
+	s_EntriesListBox.DoAutoSpacing(3.0f);
+	s_EntriesListBox.DoStart(37.0f, vpFilteredEntries.size(), 1, 2, SelectedOldEntry, &Column1);
 
 	static std::vector<unsigned char> s_vItemIds;
 	static std::vector<CButtonContainer> s_vDeleteButtons;
@@ -1546,7 +1571,7 @@ void CMenus::RenderSettingsWarList(CUIRect MainView)
 		Ui()->DoEditBox(&s_NameInput, &ButtonL, EditBoxFontSize);
 	else
 	{
-		DrawLiquidGlassPanel(ButtonL, ColorRGBA(0.12f, 0.15f, 0.24f, 0.66f), 0.0f, IGraphics::CORNER_ALL, 6.0f);
+		DrawLiquidGlassPanel(ButtonL, ColorRGBA(0.29f, 0.34f, 0.48f, 0.66f), 0.0f, IGraphics::CORNER_ALL, 6.0f);
 		Ui()->ClipEnable(&ButtonL);
 		ButtonL.VMargin(2.0f, &ButtonL);
 		s_NameInput.Render(&ButtonL, 12.0f, TEXTALIGN_ML, false, -1.0f, 0.0f);
@@ -1560,7 +1585,7 @@ void CMenus::RenderSettingsWarList(CUIRect MainView)
 		Ui()->DoEditBox(&s_ClanInput, &ButtonR, EditBoxFontSize);
 	else
 	{
-		DrawLiquidGlassPanel(ButtonR, ColorRGBA(0.12f, 0.15f, 0.24f, 0.66f), 0.0f, IGraphics::CORNER_ALL, 6.0f);
+		DrawLiquidGlassPanel(ButtonR, ColorRGBA(0.29f, 0.34f, 0.48f, 0.66f), 0.0f, IGraphics::CORNER_ALL, 6.0f);
 		Ui()->ClipEnable(&ButtonR);
 		ButtonR.VMargin(2.0f, &ButtonR);
 		s_ClanInput.Render(&ButtonR, 12.0f, TEXTALIGN_ML, false, -1.0f, 0.0f);
@@ -1625,8 +1650,7 @@ void CMenus::RenderSettingsWarList(CUIRect MainView)
 		TextRender()->TextColor(TextRender()->DefaultTextColor());
 	}
 
-	Column2.HSplitTop(Margin * 1.4f, nullptr, &Column2);
-
+	Column2 = Column2Settings;
 	Column2.HSplitTop(HeadlineHeight, &Label, &Column2);
 	Ui()->DoLabel(&Label, Localize("Settings"), HeadlineFontSize, TEXTALIGN_ML);
 	Column2.HSplitTop(MarginSmall, nullptr, &Column2);
@@ -1651,11 +1675,12 @@ void CMenus::RenderSettingsWarList(CUIRect MainView)
 	static ColorRGBA s_GroupColor = ColorRGBA(1, 1, 1, 1);
 
 	CUIRect WarTypeList;
-	Column3.HSplitBottom(180.0f, &WarTypeList, &Column3);
+	WarTypeList = Column3;
+	Column3 = Column3Editor;
 	m_pRemoveWarType = nullptr;
 	int SelectedOldType = -1;
 	static CListBox s_WarTypeListBox;
-	s_WarTypeListBox.DoAutoSpacing(1.5f);
+	s_WarTypeListBox.DoAutoSpacing(1.0f);
 	s_WarTypeListBox.DoStart(25.0f, GameClient()->m_WarList.m_WarTypes.size(), 1, 2, SelectedOldType, &WarTypeList);
 
 	static std::vector<unsigned char> s_vTypeItemIds;
@@ -1761,7 +1786,6 @@ void CMenus::RenderSettingsWarList(CUIRect MainView)
 	}
 
 	static CLineInput s_TypeNameInput;
-	Column3.HSplitTop(MarginSmall, nullptr, &Column3);
 	Column3.HSplitTop(HeadlineFontSize + MarginSmall, &Button, &Column3);
 	s_TypeNameInput.SetBuffer(s_aTypeName, sizeof(s_aTypeName));
 	s_TypeNameInput.SetEmptyText("Group Name");
@@ -1799,6 +1823,7 @@ void CMenus::RenderSettingsWarList(CUIRect MainView)
 
 	CUIRect PlayerList;
 	Column4.HSplitBottom(0.0f, &PlayerList, &Column4);
+	PlayerList.Margin(1.0f, &PlayerList);
 	static CListBox s_PlayerListBox;
 	s_PlayerListBox.DoStart(30.0f, MAX_CLIENTS, 1, 2, -1, &PlayerList);
 
@@ -1829,7 +1854,7 @@ void CMenus::RenderSettingsWarList(CUIRect MainView)
 		CUIRect EmptyText = EmptyIcon;
 		EmptyText.y += 48.0f;
 		EmptyText.h = 22.0f;
-		TextRender()->TextColor(ColorRGBA(0.64f, 0.69f, 0.82f, 0.42f));
+		TextRender()->TextColor(ColorRGBA(0.63f, 0.67f, 0.78f, 0.30f));
 		RenderFontIcon(EmptyIcon, FontIcon::USERS, 34.0f, TEXTALIGN_MC);
 		Ui()->DoLabel(&EmptyText, Localize("No players online"), 13.0f, TEXTALIGN_TC);
 		TextRender()->TextColor(TextRender()->DefaultTextColor());

@@ -1425,21 +1425,21 @@ void CMenus::RenderSettings(CUIRect MainView)
 	// Reference background: cool blue/lavender wash that suppresses the map behind
 	// the settings UI and lets translucent surfaces read as glass.
 	MainView.Draw4(
-		ColorRGBA(0.32f, 0.40f, 0.60f, 0.94f),
-		ColorRGBA(0.27f, 0.35f, 0.55f, 0.94f),
-		ColorRGBA(0.18f, 0.24f, 0.40f, 0.97f),
-		ColorRGBA(0.17f, 0.22f, 0.38f, 0.97f),
+		ColorRGBA(0.34f, 0.40f, 0.55f, 0.94f),
+		ColorRGBA(0.30f, 0.36f, 0.51f, 0.94f),
+		ColorRGBA(0.21f, 0.27f, 0.41f, 0.97f),
+		ColorRGBA(0.20f, 0.25f, 0.39f, 0.97f),
 		IGraphics::CORNER_NONE, 0.0f);
 
 	CUIRect Button, TabBar, RestartBar;
 	MainView.Margin(6.0f, &MainView);
-	MainView.VSplitRight(12.0f, &MainView, nullptr);
-	MainView.VSplitRight(145.0f, &MainView, &TabBar);
+	MainView.VSplitRight(8.0f, &MainView, nullptr);
+	MainView.VSplitRight(115.0f, &MainView, &TabBar);
 
-	DrawLiquidGlassPanel(MainView, ColorRGBA(0.25f, 0.32f, 0.50f, 0.74f), 0.10f, IGraphics::CORNER_ALL, 15.0f);
-	DrawLiquidGlassPanel(TabBar, ColorRGBA(0.25f, 0.32f, 0.50f, 0.72f), 0.10f, IGraphics::CORNER_ALL, 15.0f);
-	MainView.Margin(12.0f, &MainView);
-	TabBar.Margin(9.0f, &TabBar);
+	DrawLiquidGlassPanel(MainView, ColorRGBA(0.27f, 0.31f, 0.43f, 0.68f), 0.05f, IGraphics::CORNER_ALL, 15.0f);
+	DrawLiquidGlassPanel(TabBar, ColorRGBA(0.27f, 0.31f, 0.43f, 0.68f), 0.05f, IGraphics::CORNER_ALL, 15.0f);
+	MainView.Margin(11.0f, &MainView);
+	TabBar.Margin(7.0f, &TabBar);
 
 	const bool NeedRestart = m_NeedRestartGraphics || m_NeedRestartSound || m_NeedRestartUpdate;
 	if(NeedRestart)
@@ -1448,7 +1448,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		MainView.HSplitBottom(10.0f, &MainView, nullptr);
 	}
 
-	TabBar.HSplitTop(30.0f, nullptr, &TabBar);
+	TabBar.HSplitTop(27.0f, nullptr, &TabBar);
 
 	const char *apTabs[SETTINGS_LENGTH] = {
 		Localize("Language"),
@@ -1483,7 +1483,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 	for(int i = 0; i < SETTINGS_LENGTH; i++)
 	{
 		TabBar.HSplitTop(5.0f, nullptr, &TabBar);
-		TabBar.HSplitTop(31.0f, &Button, &TabBar);
+		TabBar.HSplitTop(29.0f, &Button, &TabBar);
 		const bool Active = g_Config.m_UiSettingsPage == i;
 		if(DoButton_MenuTab(&s_aTabButtons[i], "", Active, &Button, IGraphics::CORNER_ALL, nullptr, nullptr, nullptr, nullptr, 9.0f))
 		{
@@ -1491,11 +1491,11 @@ void CMenus::RenderSettings(CUIRect MainView)
 		}
 
 		CUIRect Icon, Label;
-		Button.VSplitLeft(31.0f, &Icon, &Label);
+		Button.VSplitLeft(26.0f, &Icon, &Label);
 		Icon.VMargin(5.0f, &Icon);
-		RenderFontIcon(Icon, apTabIcons[i], 13.0f, TEXTALIGN_MC);
+		RenderFontIcon(Icon, apTabIcons[i], 11.5f, TEXTALIGN_MC);
 		Label.VSplitRight(5.0f, &Label, nullptr);
-		Ui()->DoLabel(&Label, apTabs[i], 14.0f, TEXTALIGN_ML);
+		Ui()->DoLabel(&Label, apTabs[i], 12.5f, TEXTALIGN_ML);
 	}
 
 	if(g_Config.m_UiSettingsPage == SETTINGS_LANGUAGE)

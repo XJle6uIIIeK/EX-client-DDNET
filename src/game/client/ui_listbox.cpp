@@ -74,7 +74,7 @@ void CListBox::DoStart(float RowHeight, int NumItems, int ItemsPerRow, int RowsP
 			ColorRGBA(0.11f, 0.15f, 0.28f, 0.72f),
 			ColorRGBA(0.11f, 0.15f, 0.27f, 0.72f),
 			m_BackgroundCorners & (m_HasHeader ? IGraphics::CORNER_B : IGraphics::CORNER_ALL), 8.0f);
-		View.DrawOutline(ColorRGBA(0.78f, 0.84f, 1.0f, 0.16f), m_BackgroundCorners & (m_HasHeader ? IGraphics::CORNER_B : IGraphics::CORNER_ALL), 8.0f);
+		View.DrawOutline(ColorRGBA(0.84f, 0.88f, 1.0f, 0.10f), m_BackgroundCorners & (m_HasHeader ? IGraphics::CORNER_B : IGraphics::CORNER_ALL), 8.0f);
 	}
 
 	// setup the variables
@@ -172,12 +172,12 @@ CListboxItem CListBox::DoNextItem(const void *pId, bool Selected, float CornerRa
 		CUIRect Card = Item.m_Rect;
 		Card.Margin(1.0f, &Card);
 		Card.Draw4(
-			ColorRGBA(0.29f, 0.36f, 0.55f, 0.54f),
-			ColorRGBA(0.27f, 0.34f, 0.52f, 0.52f),
-			ColorRGBA(0.16f, 0.21f, 0.37f, 0.58f),
-			ColorRGBA(0.15f, 0.20f, 0.35f, 0.58f),
+			ColorRGBA(0.30f, 0.34f, 0.46f, 0.50f),
+			ColorRGBA(0.28f, 0.33f, 0.45f, 0.49f),
+			ColorRGBA(0.16f, 0.20f, 0.31f, 0.55f),
+			ColorRGBA(0.15f, 0.19f, 0.30f, 0.55f),
 			IGraphics::CORNER_ALL, std::max(CornerRadius, 6.0f));
-		Card.DrawOutline(ColorRGBA(0.80f, 0.86f, 1.0f, 0.13f), IGraphics::CORNER_ALL, std::max(CornerRadius, 6.0f));
+		Card.DrawOutline(ColorRGBA(0.84f, 0.88f, 1.0f, 0.085f), IGraphics::CORNER_ALL, std::max(CornerRadius, 6.0f));
 	}
 
 	// process input, regard selected index

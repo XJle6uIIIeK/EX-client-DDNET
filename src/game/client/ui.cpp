@@ -1004,10 +1004,10 @@ bool CUi::DoEditBox(CLineInput *pLineInput, const CUIRect *pRect, float FontSize
 	// Reference-style glass input: brighter at the top, cool slate at the bottom,
 	// with a violet focus rim.
 	const bool Hovered = HotItem() == pLineInput;
-	const ColorRGBA Top = Active ? ColorRGBA(0.39f, 0.46f, 0.68f, 0.88f) :
-		(Hovered ? ColorRGBA(0.34f, 0.41f, 0.62f, 0.82f) : ColorRGBA(0.29f, 0.36f, 0.55f, 0.78f));
-	const ColorRGBA Bottom = Active ? ColorRGBA(0.24f, 0.29f, 0.49f, 0.90f) :
-		(Hovered ? ColorRGBA(0.22f, 0.28f, 0.47f, 0.86f) : ColorRGBA(0.19f, 0.24f, 0.41f, 0.84f));
+	const ColorRGBA Top = Active ? ColorRGBA(0.38f, 0.42f, 0.56f, 0.82f) :
+		(Hovered ? ColorRGBA(0.34f, 0.39f, 0.53f, 0.78f) : ColorRGBA(0.30f, 0.35f, 0.49f, 0.74f));
+	const ColorRGBA Bottom = Active ? ColorRGBA(0.23f, 0.27f, 0.39f, 0.84f) :
+		(Hovered ? ColorRGBA(0.22f, 0.26f, 0.38f, 0.82f) : ColorRGBA(0.20f, 0.24f, 0.36f, 0.80f));
 	pRect->Draw4(Top, Top, Bottom, Bottom, Corners, 6.5f);
 	CUIRect EditHighlight;
 	pRect->HSplitTop(4.5f, &EditHighlight, nullptr);
@@ -1017,7 +1017,7 @@ bool CUi::DoEditBox(CLineInput *pLineInput, const CUIRect *pRect, float FontSize
 		ColorRGBA(0.72f, 0.80f, 1.0f, 0.0f),
 		ColorRGBA(0.72f, 0.80f, 1.0f, 0.0f),
 		Corners, 6.5f);
-	pRect->DrawOutline(Active ? ColorRGBA(0.64f, 0.56f, 1.0f, 0.62f) : ColorRGBA(0.80f, 0.86f, 1.0f, Hovered ? 0.30f : 0.20f), Corners, 6.5f);
+	pRect->DrawOutline(Active ? ColorRGBA(0.64f, 0.56f, 1.0f, 0.62f) : ColorRGBA(0.84f, 0.88f, 1.0f, Hovered ? 0.24f : 0.13f), Corners, 6.5f);
 	ClipEnable(pRect);
 	Textbox.x -= ScrollOffset;
 	const STextBoundingBox BoundingBox = pLineInput->Render(&Textbox, FontSize, TEXTALIGN_ML, Changed || CursorChanged, -1.0f, 0.0f, vColorSplits);
