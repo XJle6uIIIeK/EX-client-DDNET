@@ -290,9 +290,7 @@ namespace
 namespace
 {
 	constexpr qm_card_registry::SCardSettingSearch s_aQmSearch_tclient_tile_outlines[] = {
-		{Localizable("Gradient"), nullptr, "墙体轮廓渐变"},
-		{Localizable("Colors"), nullptr, "颜色数量"},
-		{nullptr, "qm_outline_color_count_solid", "轮廓色标"},
+		{Localizable("Overlay entities"), "cl_overlay_entities", "实体层透明度"},
 		{Localizable("Deep freeze"), "qm_outline_deep_freeze", "深度冻结 深冻图块轮廓颜色"},
 		{Localizable("Deep unfreeze"), nullptr, "深度解冻"},
 		{Localizable("Freeze"), nullptr, "冻结"},

@@ -496,7 +496,6 @@ TEST(QmCardRegistry, CoversCurrentSettingsDeckIds)
 		"deck:appearance-laser-enhanced",
 		"deck:appearance-laser-colors",
 		"deck:appearance-laser-preview",
-		"deck:appearance-entity-preview",
 		"deck:controls-mouse",
 		"deck:controls-controller",
 		"deck:controls-movement",
@@ -638,26 +637,15 @@ TEST(QmCardRegistry, PageDefaultPlacementSurvivesSerialization)
 }
 
 // 意图：实体层调整卡必须归到外观页「实体层」子页签，可被目录页取到，且具备 deck 渲染器。
-TEST(QmCardRegistry, EntityLayerBelongsToAppearanceEntityPage)
+TEST(QmCardRegistry, RemovedSettingsHaveNoCards)
 {
-	const auto *pCard = qm_card_registry::FindByStableId("qm:entity_overlay");
-	ASSERT_NE(pCard, nullptr);
-	EXPECT_STREQ(pCard->m_pDefaultTab, "appearance-entity");
-	EXPECT_STREQ(pCard->m_pTitle, "Entity layer opacity");
-	const qm_card_order::SEntry *pPlacement = qm_card_registry::FindDefaultPlacement("qm:entity_overlay");
-	ASSERT_NE(pPlacement, nullptr);
-	EXPECT_STREQ(pPlacement->m_pDefaultTab, "appearance-entity");
-	EXPECT_GT(pPlacement->m_Column, 0);
-	const auto &vAppearanceCards = qm_card_catalog::CatalogPageStableIds("appearance-entity");
-	EXPECT_NE(std::find_if(vAppearanceCards.begin(), vAppearanceCards.end(), [](const char *pStableId) { return std::string(pStableId) == "qm:entity_overlay"; }), vAppearanceCards.end());
-	const auto &vDDNetCards = qm_card_catalog::CatalogPageStableIds("ddnet");
-	EXPECT_EQ(std::find_if(vDDNetCards.begin(), vDDNetCards.end(), [](const char *pStableId) { return std::string(pStableId) == "qm:entity_overlay"; }), vDDNetCards.end());
-	const auto &vVisualCards = qm_card_catalog::VisualCardStableIds();
-	EXPECT_EQ(std::find_if(vVisualCards.begin(), vVisualCards.end(), [](const char *pStableId) { return std::string(pStableId) == "qm:entity_overlay"; }), vVisualCards.end());
-	EXPECT_TRUE(qm_card_catalog::HasCardModule("qm:entity_overlay"));
+	for(const char *pId : {"qm:ime", "qm:entity_overlay", "deck:appearance-entity-render", "deck:appearance-entity-preview"})
+	{
+		EXPECT_EQ(qm_card_registry::FindByStableId(pId), nullptr);
+		EXPECT_FALSE(qm_card_catalog::HasCardModule(pId));
+	}
 }
 
-// 意图：墙体轮廓是独立 TClient 卡，但归属外观页「实体层」子页签，且必须与实体层卡同页可见。
 TEST(QmCardRegistry, TileOutlinesBelongsToAppearanceEntityPage)
 {
 	const auto *pCard = qm_card_registry::FindByStableId("tclient:tile-outlines");
@@ -671,49 +659,6 @@ TEST(QmCardRegistry, TileOutlinesBelongsToAppearanceEntityPage)
 	EXPECT_NE(std::find_if(vAppearanceCards.begin(), vAppearanceCards.end(), [](const char *pStableId) { return std::string(pStableId) == "tclient:tile-outlines"; }), vAppearanceCards.end());
 	EXPECT_TRUE(qm_card_catalog::IsTClientCard("tclient:tile-outlines"));
 	EXPECT_FALSE(qm_card_catalog::IsTClientCard("qm:entity_overlay"));
-}
-
-// 意图：自渲染外观与分层不透明度拆成两张卡，且和墙体轮廓同在外观页「实体层」子页签。
-TEST(QmCardRegistry, EntityRenderCardIsSeparateFromOpacity)
-{
-	const auto *pRender = qm_card_registry::FindByStableId("deck:appearance-entity-render");
-	ASSERT_NE(pRender, nullptr);
-	EXPECT_STREQ(pRender->m_pDefaultTab, "appearance-entity");
-	const auto *pOpacity = qm_card_registry::FindByStableId("qm:entity_overlay");
-	ASSERT_NE(pOpacity, nullptr);
-	EXPECT_STRNE(pRender->m_pStableId, pOpacity->m_pStableId);
-	const auto &vAppearanceCards = qm_card_catalog::CatalogPageStableIds("appearance-entity");
-	const auto HasCard = [&vAppearanceCards](const char *pStableId) {
-		return std::any_of(vAppearanceCards.begin(), vAppearanceCards.end(), [pStableId](const char *pCandidate) { return std::string(pCandidate) == pStableId; });
-	};
-	EXPECT_TRUE(HasCard("deck:appearance-entity-render"));
-	EXPECT_TRUE(HasCard("qm:entity_overlay"));
-	EXPECT_TRUE(HasCard("tclient:tile-outlines"));
-}
-
-// 意图：旧存档把实体层卡留在视觉页或 DDNet 页时，加载迁移必须把它放回
-// 外观页「实体层」子页签，否则旧页目录不再构建它、新页又按旧 tab 投影，两页都不显示。
-TEST(QmCardRegistryPlacement, LegacyEntityOverlayIsRestoredToAppearanceEntityPage)
-{
-	qm_card_order::CModel Model;
-	Model.SetEntries(qm_card_registry::BuildDefaultEntries());
-	ASSERT_GE(Model.FindByStableId("qm:entity_overlay"), 0);
-	Model.MoveToTab("qm:entity_overlay", "visual", 1, 2);
-
-	ASSERT_TRUE(qm_card_registry::RepairLegacyEntityOverlayTab(Model));
-	const int Index = Model.FindByStableId("qm:entity_overlay");
-	ASSERT_GE(Index, 0);
-	EXPECT_STREQ(Model.Entry(Index).m_pDefaultTab, "appearance-entity");
-	const qm_card_order::SEntry *pPlacement = qm_card_registry::FindDefaultPlacement("qm:entity_overlay");
-	ASSERT_NE(pPlacement, nullptr);
-	EXPECT_EQ(Model.Entry(Index).m_Column, pPlacement->m_Column);
-
-	Model.MoveToTab("qm:entity_overlay", "ddnet", 1, 2);
-	ASSERT_TRUE(qm_card_registry::RepairLegacyEntityOverlayTab(Model));
-	EXPECT_STREQ(Model.Entry(Model.FindByStableId("qm:entity_overlay")).m_pDefaultTab, "appearance-entity");
-
-	// 已迁到当前默认页的布局不能被重复追加。
-	EXPECT_FALSE(qm_card_registry::RepairLegacyEntityOverlayTab(Model));
 }
 
 // 意图：页面定义只从注册表当前默认 tab 派生。旧存档把卡记在其它合法 tab 上时，
@@ -973,12 +918,10 @@ TEST(QmCardRegistry, AppearanceDeckDefaultsUseSubPagePlacements)
 		{"deck:appearance-hook-collision-main", "appearance-hook-collision"},
 		{"deck:appearance-hook-collision-preview", "appearance-hook-collision"},
 		{"deck:appearance-info-messages", "appearance-hud"},
-		{"qm:entity_overlay", "appearance-entity"},
 		{"tclient:tile-outlines", "appearance-entity"},
 		{"deck:appearance-laser-enhanced", "appearance-laser"},
 		{"deck:appearance-laser-colors", "appearance-laser"},
 		{"deck:appearance-laser-preview", "appearance-laser"},
-		{"deck:appearance-entity-preview", "appearance-entity"},
 	};
 	for(const SExpectedTab &Expected : aExpected)
 	{

@@ -28,4 +28,3 @@
 ## 相关
 
 - [语言](deck:general-language)
-- [中文输入](qm:ime)

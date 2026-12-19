@@ -23,4 +23,4 @@
 
 ## 相关
 
-- [实体层](qm:entity_overlay)
+- [图块轮廓](tclient:tile-outlines)

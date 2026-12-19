@@ -35,16 +35,6 @@ void qm_card_catalog::QmCardRenderHook::RenderQmVisualStreamerContent(CMenus *pM
 	pMenus->RenderQmVisualStreamerContent(Content, LineHeight, LineSpacing);
 }
 
-void qm_card_catalog::QmCardRenderHook::RenderQmVisualEntityOverlayContent(CMenus *pMenus, CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly)
-{
-	pMenus->RenderQmVisualEntityOverlayContent(Content, LineHeight, BodySize, LineSpacing, LabelWidth, ResolvePrewarmOnly(pMenus->Ui(), PrewarmOnly));
-}
-
-void qm_card_catalog::QmCardRenderHook::RenderQmVisualEntityRenderContent(CMenus *pMenus, CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly)
-{
-	pMenus->RenderQmVisualEntityRenderContent(Content, LineHeight, BodySize, LineSpacing, LabelWidth, ResolvePrewarmOnly(pMenus->Ui(), PrewarmOnly));
-}
-
 void qm_card_catalog::QmCardRenderHook::RenderQmVisualWeaponAnimationContent(CMenus *pMenus, CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, float ContentGap, bool PrewarmOnly)
 {
 	pMenus->RenderQmVisualWeaponAnimationContent(Content, LineHeight, BodySize, LineSpacing, LabelWidth, ContentGap, ResolvePrewarmOnly(pMenus->Ui(), PrewarmOnly));

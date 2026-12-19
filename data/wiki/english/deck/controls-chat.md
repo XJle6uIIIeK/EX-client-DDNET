@@ -31,4 +31,3 @@ One slot carries one command; once a chat action takes the key, whatever used th
 ## Related
 
 - [Voice](qm:voice)
-- [IME](qm:ime)

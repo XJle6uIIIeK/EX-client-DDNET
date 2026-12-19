@@ -65,9 +65,6 @@ namespace qm_card_catalog
 			Add(Id, "qm:focus_mode", "Zen Mode", "Hide UI for focused gameplay", [pMenus, LineHeight, BodySize, LineSpacing, LabelWidth](CUIRect &Content) { qm_card_catalog::QmCardRenderHook::RenderQmVisualFocusModeContent(pMenus, Content, LineHeight, BodySize, LineSpacing, LineSpacing, LabelWidth); });
 			return true;
 		}
-		case EQmModuleId::EntityOverlay:
-			Add(Id, "qm:entity_overlay", "Entity layer adjustments", "Adjust opacity of entity layers", [pMenus, LineHeight, BodySize, LineSpacing, LabelWidth, ReadOnly](CUIRect &Content) { qm_card_catalog::QmCardRenderHook::RenderQmVisualEntityOverlayContent(pMenus, Content, LineHeight, BodySize, LineSpacing, LabelWidth, ReadOnly); });
-			return true;
 		case EQmModuleId::WaterHammerHighlight:
 			return QmCardRenderHook::BuildWaterHammerCard(Ctx, Id, Out);
 		case EQmModuleId::AppearancePreset:

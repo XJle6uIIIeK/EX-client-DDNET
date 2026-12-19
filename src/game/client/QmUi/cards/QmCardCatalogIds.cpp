@@ -34,7 +34,6 @@ namespace qm_card_catalog
 			"qm:better_scoreboard",
 			"qm:mini_features",
 			"qm:self_kill_protection",
-			"qm:ime",
 			"qm:friend_notify",
 			"qm:block_words",
 			"qm:translate",
@@ -162,7 +161,7 @@ namespace qm_card_catalog
 
 	bool HasCardModule(const char *pStableId)
 	{
-		return IsTClientCard(pStableId) || IsStandardCard(pStableId) || (pStableId != nullptr && (str_comp(pStableId, "qm:chat_bubble") == 0 || str_comp(pStableId, "qm:entity_overlay") == 0)) || ContainsStableId(s_vVisualCards, pStableId) || ContainsStableId(s_vFunctionCards, pStableId) || ContainsStableId(s_vHudCards, pStableId) || ContainsStableId(s_vBindCards, pStableId) || ContainsStableId(s_vNameplateCards, pStableId) || ContainsStableId(s_vTeeCards, pStableId) || ContainsStableId(s_vTitleCards, pStableId) || ContainsStableId(s_vGeneralCards, pStableId) || ContainsStableId(s_vControlsCards, pStableId);
+		return IsTClientCard(pStableId) || IsStandardCard(pStableId) || (pStableId != nullptr && str_comp(pStableId, "qm:chat_bubble") == 0) || ContainsStableId(s_vVisualCards, pStableId) || ContainsStableId(s_vFunctionCards, pStableId) || ContainsStableId(s_vHudCards, pStableId) || ContainsStableId(s_vBindCards, pStableId) || ContainsStableId(s_vNameplateCards, pStableId) || ContainsStableId(s_vTeeCards, pStableId) || ContainsStableId(s_vTitleCards, pStableId) || ContainsStableId(s_vGeneralCards, pStableId) || ContainsStableId(s_vControlsCards, pStableId);
 	}
 
 	const std::vector<const char *> &ControlsCardStableIds()

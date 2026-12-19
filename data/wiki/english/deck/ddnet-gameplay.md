@@ -34,4 +34,4 @@ Prediction margin starts at 10; raise it when stutter shows, and past the point 
 ## Related
 
 - [Background](deck:ddnet-background)
-- [Entity overlay](qm:entity_overlay)
+- [Tile outlines](tclient:tile-outlines)

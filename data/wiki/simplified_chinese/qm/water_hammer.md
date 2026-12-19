@@ -16,5 +16,5 @@
 
 ## 相关
 
-- [实体层叠加](qm:entity_overlay)
+- [图块轮廓](tclient:tile-outlines)
 - [HJ 大佬辅助](qm:hj_assist)

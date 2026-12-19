@@ -37,18 +37,6 @@ namespace
 			Localizable("Wide chat lines cover the game; keep the width to what you actually read."),
 		},
 		{
-			"deck:appearance-entity-preview",
-			Localizable("Previews the current entity appearance on walls and gameplay tiles."),
-			Localizable("Change the entity style, colors or outline settings, then compare the wall and tile samples in this card."),
-			Localizable("The follow-skin style uses loaded entity textures; procedural styles preview their current fill and outline settings."),
-		},
-		{
-			"deck:appearance-entity-render",
-			Localizable("Replace entity and wall textures with procedural fills and effects"),
-			Localizable("Set \"Entity render style\" to \"Procedural fill\" to replace wall textures. Adjust \"Entity motion\", \"Custom colors\" and \"Custom outline colors\" on the same card."),
-			Localizable("Wall fill opacity controls how much map art shows through. Outline widths use the values in the Tile outlines card."),
-		},
-		{
 			"deck:appearance-hook-collision-main",
 			Localizable("Configures the hook range and collision guide lines drawn around your Tee."),
 			Localizable("Enable the guide line, then set its length, style and colors."),
@@ -493,12 +481,6 @@ namespace
 			Localizable("Emoticon projectile duration"),
 		},
 		{
-			"qm:entity_overlay",
-			Localizable("Opacity of entity layers on the map such as death, freeze, unfreeze, teleport, checkpoint and switch tiles."),
-			Localizable("Drag a slider like \"Death opacity\" or \"Teleport opacity\" from 0 to 100%, or use \"Overlay entities\" to fade the whole entity layer."),
-			Localizable("Fading death and freeze tiles helps you see tees and weapons behind them, but the exact tile edge gets harder to judge."),
-		},
-		{
 			"qm:focus_mode",
 			Localizable("A calm-play mode that hides the HUD, names, effects, chat and sounds you pick, so only the game stays on screen."),
 			Localizable("Turn on \"Enable Zen mode\", pick what to hide under \"Interface\", \"Players\", \"Visuals\", \"Audio\" and \"Chat\", then set the \"Zen mode key\" for quick switching."),
@@ -533,12 +515,6 @@ namespace
 			Localizable("Turns important server prompts and Echo messages into short popups instead of plain lines in the chat box."),
 			Localizable("Turn on \"Show important server prompts as notifications\" or \"Route Echo messages to notifications\", then set \"Notification hold time\" and \"Notification text size\"."),
 			Localizable("\"Advanced options\" adds category filters and colors; join, version, rules and help texts still stay in chat."),
-		},
-		{
-			"qm:ime",
-			Localizable("The look and behavior of the IME candidate bar that appears when you type Chinese, Japanese or Korean in chat."),
-			Localizable("Turn on \"New IME\" for the new bar and \"Auto manage IME while typing\" to switch input mode with the chat box; edit colors under \"Edit color\"."),
-			Localizable("If the bar covers your chat, lower \"Opacity\" or \"IME font size\" first; \"Reset IME appearance\" brings back the defaults."),
 		},
 		{
 			"qm:input_overlay",

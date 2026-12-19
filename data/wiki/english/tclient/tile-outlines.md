@@ -11,10 +11,11 @@ Outlines the outer edges of hazardous tiles in the map: hookable and unhookable 
 ## How to tune it
 
 - "Show all enabled outlines" is the master switch (off by default); each type also needs its own checkbox on its color row before it appears.
-- Five types each get their own color and width (1–16, default 2): Solid, Freeze, Unfreeze, Kill, Tele. "Deep freeze color" and "Deep unfreeze color" only recolor deep freeze/unfreeze; their toggle and width follow Freeze/Unfreeze.
+- "Overlay entities" controls the opacity of the standard DDNet textures. Set it to zero to see the map art alone.
+- Choose a color and width (1–16) for each tile type. Hookable and unhookable walls have separate controls, as do freeze, deep freeze, unfreeze, deep unfreeze, death and teleport tiles.
 - "Outline opacity" multiplies everything once more; walls additionally have their own "Solid tile outline opacity" level.
 - With "Only show outlines in the entities layer" on, outlines only draw while the overlay entities layer is also on.
-- If you only care about hookability, enable Solid alone; start at width 1–2 — thicker lines blur into a mush in dense tile work.
+- To compare walls, give hookable and unhookable tiles different colors. Start with a width of 1 or 2.
 
 ## Watch out
 
@@ -24,4 +25,3 @@ Outlines the outer edges of hazardous tiles in the map: hookable and unhookable 
 ## Related
 
 - [Hook collision guides](deck:appearance-hook-collision-main)
-- [Collision hitboxes](qm:collision_hitbox)

@@ -193,30 +193,6 @@ namespace
 // 声明式搜索索引：文案随所属卡片声明，静态初始化时自动注册。
 namespace
 {
-	constexpr qm_card_registry::SCardSettingSearch s_aQmSearch_qm_ime[] = {
-		{Localizable("Auto manage IME while typing"), nullptr, "输入时自动管理 IME"},
-		{Localizable("IME background color"), nullptr, "IME 背景颜色"},
-		{Localizable("IME font size"), nullptr, "输入法字号"},
-		{Localizable("IME selected text color"), nullptr, "输入法选中文字颜色"},
-		{Localizable("IME selection background color"), nullptr, "输入法选中背景颜色"},
-		{Localizable("IME text color"), nullptr, "输入法文字颜色"},
-		{Localizable("New IME"), nullptr, "新版 IME"},
-		{Localizable("IME appearance"), nullptr, "输入法外观 全屏打字看不到输入法 全屏输入法候选栏"},
-		{nullptr, "qm_ime_auto_manage", nullptr},
-		{nullptr, "qm_ime_bg_color", nullptr},
-		{nullptr, "qm_ime_font_size", nullptr},
-		{nullptr, "qm_ime_opacity", nullptr},
-		{nullptr, "qm_ime_selected_color", nullptr},
-		{nullptr, "qm_ime_selected_text_color", nullptr},
-		{nullptr, "qm_ime_text_color", nullptr},
-		{nullptr, "qm_new_ime", nullptr},
-	};
-	QM_CARD_SEARCH_REGISTER("qm:ime", qm_ime);
-}
-
-// 声明式搜索索引：文案随所属卡片声明，静态初始化时自动注册。
-namespace
-{
 	constexpr qm_card_registry::SCardSettingSearch s_aQmSearch_qm_key_binds[] = {
 		{Localizable("45° Aim"), nullptr, "45°瞄准"},
 		{Localizable("DF"), nullptr, "DF"},

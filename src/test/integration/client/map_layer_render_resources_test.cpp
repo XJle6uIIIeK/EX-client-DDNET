@@ -305,34 +305,17 @@ TEST_F(MapLayerRenderResourcesIntegration, SpeedupNumberBatchCanDrawAgainWhenIts
 	EXPECT_EQ(vDraws[2].m_Texture, m_Images.m_Top.Id());
 }
 
-TEST_F(MapLayerRenderResourcesIntegration, ProceduralSpeedupDrawsInMapDirectionAndKeepsNumberFallback)
+TEST_F(MapLayerRenderResourcesIntegration, SpeedupUsesArrowTextureAndBothNumberAtlases)
 {
-	struct CRestoreStyle
-	{
-		int m_Previous;
-		~CRestoreStyle() { g_Config.m_QmEntityRenderStyle = m_Previous; }
-	};
-	CRestoreStyle Restore{g_Config.m_QmEntityRenderStyle};
-	g_Config.m_QmEntityRenderStyle = 1;
 	m_Images.m_Arrow = m_Graphics.MakeTexture();
 	m_Images.m_Bottom = m_Graphics.MakeTexture();
 	m_Images.m_Top = m_Graphics.MakeTexture();
 	m_pLayer = std::make_unique<CRenderLayerEntitySpeedup>(0, 0, 0, &m_SpeedupItem);
 	ASSERT_NO_FATAL_FAILURE(Prepare());
 	ASSERT_NO_FATAL_FAILURE(Draw());
-
-	ASSERT_EQ(m_Graphics.m_vUntexturedQuads.size(), 2u);
-	const auto &Head = m_Graphics.m_vUntexturedQuads.back();
-	EXPECT_NEAR(Head.m_X1, 16.0f, 0.001f);
-	EXPECT_GT(Head.m_Y1, Head.m_Y0);
-	EXPECT_GT(Head.m_Y1, Head.m_Y2);
-	ASSERT_EQ(m_Graphics.m_vDraws.size(), 2u);
-	EXPECT_EQ(m_Graphics.m_vDraws[0].m_Texture, m_Images.m_Bottom.Id());
-	EXPECT_EQ(m_Graphics.m_vDraws[1].m_Texture, m_Images.m_Top.Id());
-
-	g_Config.m_QmEntityRenderStyle = 0;
-	ASSERT_NO_FATAL_FAILURE(Draw());
 	EXPECT_TRUE(m_Graphics.m_vUntexturedQuads.empty());
 	ASSERT_EQ(m_Graphics.m_vDraws.size(), 3u);
-	EXPECT_EQ(m_Graphics.m_vDraws.front().m_Texture, m_Images.m_Arrow.Id());
+	EXPECT_EQ(m_Graphics.m_vDraws[0].m_Texture, m_Images.m_Arrow.Id());
+	EXPECT_EQ(m_Graphics.m_vDraws[1].m_Texture, m_Images.m_Bottom.Id());
+	EXPECT_EQ(m_Graphics.m_vDraws[2].m_Texture, m_Images.m_Top.Id());
 }

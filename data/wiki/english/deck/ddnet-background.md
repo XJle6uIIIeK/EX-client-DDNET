@@ -25,5 +25,5 @@ Where the in-match "entity layer background" comes from: a map, an image, a vide
 
 ## Related
 
-- [Entity overlay](qm:entity_overlay)
+- [Tile outlines](tclient:tile-outlines)
 - [Gameplay](deck:ddnet-gameplay)

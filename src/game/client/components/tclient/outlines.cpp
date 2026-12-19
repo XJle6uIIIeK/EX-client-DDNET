@@ -10,7 +10,6 @@
 #include <game/client/gameclient.h>
 #include <game/client/render.h>
 #include <game/map/qm_entity_neighbors.h>
-#include <game/map/qm_entity_overlay_build_plan.h>
 #include <game/map/qm_outline_gradient_render.h>
 #include <game/map/qm_outline_palette.h>
 #include <game/mapitems.h>
@@ -138,19 +137,6 @@ public:
 static constexpr COutLineLayer OUTLINE_LAYERS[] = {{OutlineLayer::TELE}, {OutlineLayer::GAME}, {OutlineLayer::FRONT}};
 static constexpr size_t MAX_OUTLINE_MAP_TILES = 4096 * 4096;
 
-static CQmEntityOverlayBuildPlan::ECategory QmOutlineCategory(int Type)
-{
-	switch(Type)
-	{
-	case OUTLINE_FREEZE: return CQmEntityOverlayBuildPlan::FREEZE;
-	case OUTLINE_DEEPUNFREEZE: return CQmEntityOverlayBuildPlan::DEEP_UNFREEZE;
-	case OUTLINE_DEEPFREEZE: return CQmEntityOverlayBuildPlan::DEEP_FREEZE;
-	case OUTLINE_UNFREEZE: return CQmEntityOverlayBuildPlan::UNFREEZE;
-	case OUTLINE_KILL: return CQmEntityOverlayBuildPlan::DEATH;
-	default: return CQmEntityOverlayBuildPlan::NUM_CATEGORIES;
-	}
-}
-
 void COutlines::ClearGeometry()
 {
 	if(m_QuadContainer != -1)
@@ -272,12 +258,9 @@ void COutlines::OnRender()
 	aColors[OUTLINE_NOHOOK].a *= g_Config.m_QmOutlineSolidAlpha / 100.0f;
 
 	std::array<bool, OUTLINE_SOLID + 1> aEnabled{};
-	const bool ProceduralOverlay = g_Config.m_ClOverlayEntities && QmEntityRenderStyleUsesProceduralFill(g_Config.m_QmEntityRenderStyle);
 	for(int Type = OUTLINE_UNFREEZE; Type <= OUTLINE_SOLID; ++Type)
 	{
-		const bool Replaced = QmEntityProceduralFillReplacesCategory(g_Config.m_QmEntityRenderStyle, QmOutlineCategory(Type)) ||
-				      (ProceduralOverlay && (Type == OUTLINE_SOLID || Type == OUTLINE_NOHOOK || Type == OUTLINE_TELE));
-		aEnabled[Type] = !Replaced && aConfigs[Type].m_Enable && aConfigs[Type].m_Width > 0 && aColors[Type].a > 0.0f;
+		aEnabled[Type] = aConfigs[Type].m_Enable && aConfigs[Type].m_Width > 0 && aColors[Type].a > 0.0f;
 	}
 	const auto Enabled = [&](int Type, int X, int Y) {
 		if(Type <= OUTLINE_SOLID)

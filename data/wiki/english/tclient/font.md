@@ -28,4 +28,3 @@ Where UI text gets its glyphs: "English font:", "Chinese font:" and "Icon symbol
 ## Related
 
 - [Language](deck:general-language)
-- [Chinese input](qm:ime)

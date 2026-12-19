@@ -22,10 +22,7 @@ void CMapRenderer::Clear()
 	for(auto &pLayer : m_vpRenderLayers)
 		pLayer->Unload();
 	m_vpRenderLayers.clear();
-	m_pSharedSurfaceTopology.reset();
 	m_pFirstWorldTile = nullptr;
-	m_pSurfaceGame = nullptr;
-	m_pSurfaceFront = nullptr;
 	m_pLoadGroup.reset();
 	m_pLoadEnvelopeManager.reset();
 	m_pLoadLayers = nullptr;
@@ -152,45 +149,18 @@ void CMapRenderer::LoadStep(int MaxLayers, CMapLoadTask::TClock::time_point Dead
 				case LAYER_GAME:
 				{
 					auto pGame = std::make_unique<CRenderLayerEntityGame>(m_LoadGroupId, m_LoadLayerId, pLayer->m_Flags, pTileLayer);
-					if(pTileLayer == m_pLoadLayers->GameLayer() && m_LoadGroupId == m_GameGroupId && m_LoadLayerId == m_GameLayerId)
-					{
-						pGame->SetProceduralSurfaceTele(m_pLoadLayers->TeleLayer());
-						for(int LayerId = m_LoadLayerId + 1; LayerId < pGroup->m_NumLayers; ++LayerId)
-						{
-							const CMapItemLayer *pPeerLayer = m_pLoadLayers->GetLayer(pGroup->m_StartLayer + LayerId);
-							const auto *pFrontItem = m_pLoadLayers->FrontLayer();
-							if(pFrontItem && pPeerLayer == &pFrontItem->m_Layer && GetLayerType(pPeerLayer) == LAYER_FRONT)
-							{
-								pGame->SetProceduralSurfacePeer(m_pLoadLayers->FrontLayer());
-								if(pFrontItem->m_Width == pTileLayer->m_Width && pFrontItem->m_Height == pTileLayer->m_Height)
-								{
-									m_pSharedSurfaceTopology = std::make_shared<CRenderLayerEntityBase::SSharedSurfaceTopology>();
-									pGame->SetSharedSurfaceTopology(m_pSharedSurfaceTopology);
-								}
-								break;
-							}
-						}
-					}
 					pRenderLayer = std::move(pGame);
 					break;
 				}
 				case LAYER_FRONT:
 				{
 					auto pFront = std::make_unique<CRenderLayerEntityFront>(m_LoadGroupId, m_LoadLayerId, pLayer->m_Flags, pTileLayer);
-					if(m_LoadGroupId == m_GameGroupId && m_LoadLayerId > m_GameLayerId && pTileLayer == m_pLoadLayers->FrontLayer())
-					{
-						pFront->SetProceduralSurfaceTele(m_pLoadLayers->TeleLayer());
-						pFront->SetProceduralSurfacePeer(m_pLoadLayers->GameLayer());
-						pFront->SetSharedSurfaceTopology(m_pSharedSurfaceTopology);
-					}
 					pRenderLayer = std::move(pFront);
 					break;
 				}
 				case LAYER_TELE:
 				{
 					auto pTele = std::make_unique<CRenderLayerEntityTele>(m_LoadGroupId, m_LoadLayerId, pLayer->m_Flags, pTileLayer);
-					if(m_LoadGroupId == m_GameGroupId && pTileLayer == m_pLoadLayers->TeleLayer())
-						pTele->SetProceduralSurfacePeers(m_pLoadLayers->GameLayer(), m_pLoadLayers->FrontLayer());
 					pRenderLayer = std::move(pTele);
 					break;
 				}
@@ -249,15 +219,6 @@ void CMapRenderer::LoadStep(int MaxLayers, CMapLoadTask::TClock::time_point Dead
 				return;
 
 			m_LayerTask = {};
-			if(m_pSharedSurfaceTopology && m_LoadGroupId == m_GameGroupId)
-			{
-				const auto *pLayer = m_pLoadLayers->GetLayer(pGroup->m_StartLayer + m_LoadLayerId);
-				if(m_LoadLayerId == m_GameLayerId && GetLayerType(pLayer) == LAYER_GAME)
-					m_pSurfaceGame = static_cast<CRenderLayerEntityGame *>(m_pPreparingLayer.get());
-				const auto *pFront = m_pLoadLayers->FrontLayer();
-				if(m_LoadLayerId > m_GameLayerId && pFront && pLayer == &pFront->m_Layer && GetLayerType(pLayer) == LAYER_FRONT)
-					m_pSurfaceFront = static_cast<CRenderLayerEntityFront *>(m_pPreparingLayer.get());
-			}
 			m_vpRenderLayers.push_back(std::move(m_pPreparingLayer));
 			if(pProfile)
 				pProfile->m_Complete = true;
@@ -293,7 +254,6 @@ void CMapRenderer::Render(const CRenderLayerParams &Params, const std::function<
 	bool DoRenderGroup = true;
 	CRenderLayer *pGroup = nullptr;
 	bool DrewBeforeTiles = false;
-	bool DeferredGameOutlines = false;
 	for(auto &pRenderLayer : m_vpRenderLayers)
 	{
 		if(!MapRenderLayerInPass(Params.m_RenderType, pRenderLayer->GetGroup(), pRenderLayer->IsGroup() ? -1 : pRenderLayer->GetLayer(), m_GameGroupId, m_GameLayerId))
@@ -319,29 +279,7 @@ void CMapRenderer::Render(const CRenderLayerParams &Params, const std::function<
 
 		if(!pRenderLayer->DoRender(Params))
 			continue;
-		if(pRenderLayer.get() == m_pSurfaceGame && m_pSurfaceFront &&
-			MapRenderLayerInPass(Params.m_RenderType, m_pSurfaceFront->GetGroup(), m_pSurfaceFront->GetLayer(), m_GameGroupId, m_GameLayerId) &&
-			m_pSurfaceFront->DoRender(Params))
-		{
-			CRenderLayerParams FillParams = Params;
-			FillParams.m_DeferEntitySurfaceOutlines = true;
-			pRenderLayer->Render(FillParams);
-			DeferredGameOutlines = true;
-		}
-		else
-		{
-			if(DeferredGameOutlines && pRenderLayer.get() == m_pSurfaceFront)
-			{
-				CRenderLayerParams FillParams = Params;
-				FillParams.m_DeferEntitySurfaceOutlines = true;
-				pRenderLayer->Render(FillParams);
-				m_pSurfaceGame->RenderSurfaceOutlines(Params);
-				m_pSurfaceFront->RenderSurfaceOutlines(Params);
-				DeferredGameOutlines = false;
-			}
-			else
-				pRenderLayer->Render(Params);
-		}
+		pRenderLayer->Render(Params);
 	}
 
 	// Reset clip from last group

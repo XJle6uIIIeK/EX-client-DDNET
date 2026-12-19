@@ -61,7 +61,6 @@ TEST(QmSearchAnswers, CommonPhrasingsResolveToTheirAnswer)
 		    SCase{"怎么定时换皮肤？", "skin-queue"},
 		    SCase{"怎么把回放导出成视频？", "demo-video"},
 		    SCase{"冻结卡锤高亮怎么开？", "frozen-input"},
-		    SCase{"全屏打字看不到输入法怎么办？", "ime"},
 		    SCase{"怎么调整控制台字号？", "console-search"}})
 	{
 		SCOPED_TRACE(Case.m_pQuery);

@@ -95,7 +95,6 @@ TEST(QmCatalogSearch, InternalLabelsAliasesAndConfigsResolveWithoutOpeningTheirP
 		{"cl_predict_events", "deck:ddnet-prediction"},
 		{"Axiom dummy password", "qm:axiom_gores"},
 		{"qm_axiom_auto_login", "qm:axiom_gores"},
-		{"qm_ime_auto_manage", "qm:ime"},
 		{"qm_auto_accept_team_invite", "qm:mini_features"},
 		{"Show dummy position in movement info HUD", "deck:appearance-hud-ddrace"},
 		{"qm_showhud_dummy_speed", "deck:appearance-hud-ddrace"},
@@ -241,21 +240,8 @@ TEST(QmCatalogSearch, EntityLayerOptionsResolveToTheAppearanceEntityCard)
 	qm_card_order::CModel Model;
 	Model.SetEntries(qm_card_registry::BuildDefaultEntries());
 	const std::pair<const char *, const char *> aQueries[] = {
-		{"实体层调整", "qm:entity_overlay"},
-		{"Overlay entities", "qm:entity_overlay"},
-		{"冻结颜色", "qm:entity_overlay"},
-		{"cl_overlay_entities", "qm:entity_overlay"},
-		{"qm_entity_overlay_freeze_color", "qm:entity_overlay"},
-		{"qm_entity_overlay_freeze_alpha", "qm:entity_overlay"},
-		{"Show text entities", "deck:appearance-entity-render"},
-		{"cl_text_entities", "deck:appearance-entity-render"},
-		{"cl_text_entities_size", "deck:appearance-entity-render"},
-		{"Entity render style", "deck:appearance-entity-render"},
-		{"qm_entity_render_style", "deck:appearance-entity-render"},
-		{"qm_entity_custom_outline_colors", "deck:appearance-entity-render"},
-		{"qm_entity_tele_color", "deck:appearance-entity-render"},
-		{"qm_entity_tele_exit_color", "deck:appearance-entity-render"},
-		{"qm_entity_freeze_color", "deck:appearance-entity-render"},
+		{"Overlay entities", "tclient:tile-outlines"},
+		{"cl_overlay_entities", "tclient:tile-outlines"},
 	};
 	for(const auto &[pQuery, pExpected] : aQueries)
 	{
@@ -277,7 +263,7 @@ TEST(QmCatalogSearch, TileOutlinesResolveToTheirAppearanceEntityCard)
 {
 	qm_card_order::CModel Model;
 	Model.SetEntries(qm_card_registry::BuildDefaultEntries());
-	for(const char *pQuery : {"墙体轮廓", "Tile outlines", "描边不透明度", "Outline opacity", "可钩方块", "qm_outline", "qm_outline_alpha", "qm_outline_width_solid", "墙体轮廓渐变", "qm_outline_color_count_solid"})
+	for(const char *pQuery : {"墙体轮廓", "Tile outlines", "描边不透明度", "Outline opacity", "可钩方块", "qm_outline", "qm_outline_alpha", "qm_outline_width_solid"})
 	{
 		SCOPED_TRACE(pQuery);
 		const auto Results = qm_card_catalog::SearchResultEntries(pQuery, Model);
@@ -721,7 +707,7 @@ TEST(QmCatalogSearch, ChineseAbbreviationsKeepTheMatchingRows)
 	qm_card_order::CModel Model;
 	Model.SetEntries(qm_card_registry::BuildDefaultEntries());
 	ExpectSearchRow(Model, "深冻轮廓", "tclient:tile-outlines", "Deep freeze");
-	ExpectSearchRow(Model, "实体透明", "qm:entity_overlay", "Overlay entities");
+	ExpectSearchRow(Model, "cl_overlay_entities", "tclient:tile-outlines", "Overlay entities");
 	ExpectSearchRow(Model, "聊天背景", "deck:appearance-chat-settings", "Chat background color");
 	ExpectSearchRow(Model, "显示聊天框滚动条", "deck:appearance-chat-settings", "Show chat scrollbar");
 	ExpectSearchRow(Model, "滚动条位置", "deck:appearance-chat-settings", "Scrollbar position");
