@@ -1,0 +1,1639 @@
+name: Build and Release
+
+on:
+  pull_request:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      target_platform:
+        description: "Build platforms (publishing always builds all)"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - android
+          - ios
+      android_arch:
+        description: "Android architectures (publishing always builds all)"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - arm64
+      build_type:
+        description: "Build type"
+        required: true
+        default: "Release"
+        type: choice
+        options:
+          - Release
+          - Debug
+      skip_tests:
+        description: "Skip tests"
+        required: false
+        default: false
+        type: boolean
+      release_tag:
+        description: "Publish as vX.Y or vX.Y-preview.N; empty only builds artifacts"
+        required: false
+        default: ""
+        type: string
+  workflow_call:
+    inputs:
+      release_tag:
+        required: true
+        type: string
+      # 预览日构建只出包，不跑测试；tag 发布不传这个输入，默认仍然跑。
+      skip_tests:
+        required: false
+        default: false
+        type: boolean
+      # 候选版：用正式 tag（vX.Y）先以预发布状态发出去，只进预览通道；
+      # 正式发布时把同一个 release 改成非预发布即可，资产不用重传。
+      prerelease:
+        required: false
+        default: false
+        type: boolean
+
+env:
+  RELEASE_TAG: ${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || '' }}
+  # 预览批次永远是预发布；候选版用正式 tag，靠输入显式标记。
+  PRERELEASE: ${{ inputs.prerelease == true || contains(inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || '', '-preview.') }}
+  OHOS_SDK_VERSION: v7.0
+  OHOS_BUILD_DIR: build-harmonyos
+  OHOS_ARCH: arm64-v8a
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.release_tag || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  plan:
+    name: Select build matrix
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - name: Choose build legs
+        id: matrix
+        shell: bash
+        # 便携包与常规 Windows 同源同编译器，只差「默认用户目录」开关
+        # （QMCLIENT_PORTABLE）：PR 上重复构建既多占一个并发 runner，也只是把
+        # 同一个「Windows 能否编译」的信号再报一遍，所以在 PR 事件下不排这一格。
+        # 发布（tag 推送、预览日构建走的 workflow_call）与手动派发仍需便携包产物。
+        #
+        # Windows ARM64 是另一套指令集与另一批 ddnet-libs 预编译库
+        # （windows/libarm64），x64 编译通过不代表它通过，所以所有事件都排。
+        # 它在 x64 runner 上交叉编译（VsDevCmd -arch=arm64 -host_arch=x64），
+        # 与常规 Windows 共用 runner 镜像，省掉一台 arm64 机器的排队时间。
+        # ARM64 只出安装器（QmClient-Setup-arm64.exe），不出 zip/7z。
+        #
+        # 为什么不在 build 作业上用 `if: !matrix.release_only` 跳过：按文档
+        # jobs.<job_id>.if 只能看到 github/needs/vars/inputs，matrix 不在其中，
+        # 引用它会整份工作流被判无效（GitHub 会生成一个以文件名为标题的失败 run）。
+        # 所以矩阵在这里算好后由 build 用 fromJSON 接过去。
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'PY'
+          import json
+          import os
+
+          legs = [
+              {"name": "Linux", "os": "ubuntu-24.04", "package_ext": "tar.xz",
+               "output_name": "QmClient-ubuntu-24.04.tar.xz", "artifact_name": "packaged-linux"},
+              {"name": "Windows", "os": "windows-2022", "package_ext": "zip",
+               "output_name": "QmClient-windows.zip", "artifact_name": "packaged-windows"},
+              {"name": "macOS", "os": "macos-26", "package_ext": "dmg",
+               "output_name": "QmClient-macOS.dmg", "artifact_name": "packaged-macos"},
+              {"name": "Windows ARM64", "os": "windows-2022", "package_ext": "zip",
+               "arch": "arm64",
+               "output_name": "QmClient-windows-arm64.zip",
+               "artifact_name": "packaged-windows-arm64"},
+          ]
+          if os.environ["GITHUB_EVENT_NAME"] != "pull_request":
+              legs.insert(2, {"name": "Windows Portable", "os": "windows-2022",
+                              "portable": True, "package_ext": "zip",
+                              "output_name": "QmClient-windows-portable.zip",
+                              "artifact_name": "packaged-windows-portable"})
+          print("matrix=" + json.dumps({"include": legs}, separators=(",", ":")))
+          PY
+
+  build:
+    name: ${{ matrix.name }}
+    needs: plan
+    if: github.event_name != 'workflow_dispatch' || (inputs.target_platform != 'android' && inputs.target_platform != 'ios') || inputs.release_tag != ''
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    env:
+      BUILD_TYPE: ${{ (startsWith(github.ref, 'refs/tags/') || inputs.release_tag != '') && 'Release' || inputs.build_type || 'Release' }}
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+      # cmake-windows.cmd 默认加载 -arch=x64，交叉编译 ARM64 时由这里改写；
+      # 非 Windows 腿不使用该变量。
+      QM_MSVC_ARCH: ${{ matrix.arch == 'arm64' && 'arm64' || 'x64' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+
+    steps:
+      - name: Free disk space (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /usr/local/lib/android
+          sudo rm -rf /opt/ghc
+          sudo rm -rf /opt/hostedtoolcache/CodeQL
+          df -h
+
+      - name: Checkout source
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Setup Python
+        id: setup-python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Setup Inno Setup (Windows)
+        # ARM64 腿在 x64 runner 上交叉编译，同样需要 ISCC 产出安装内核。
+        if: runner.os == 'Windows' && !matrix.portable
+        shell: pwsh
+        run: choco install innosetup --no-progress -y
+
+      - name: Validate and update version from tag
+        if: env.RELEASE_TAG != ''
+        shell: bash
+        run: |
+          python3 qmclient_scripts/bump_version.py --tag "$RELEASE_TAG"
+          echo "Updated version files:"
+          grep -E "QMCLIENT_(BASE_VERSION|PREVIEW_NUMBER)" src/game/version.h
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8  # stable
+
+      - name: Install Rust target (Windows ARM64)
+        # 交叉编译时 cargo 需要显式的 aarch64 target；runner 的 host target 是 x86_64。
+        if: matrix.arch == 'arm64'
+        run: rustup target add aarch64-pc-windows-msvc
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@23869a5bd66c73db3c0ac40331f3206eb23791dc  # v2.9.1
+
+      - name: Cache Homebrew bottles
+        if: runner.os == 'macOS'
+        uses: actions/cache@v5
+        with:
+          # 只缓存下载好的 bottle，绝不缓存整个 Caches/Homebrew：
+          #  - api/ 是公式索引，跨镜像复用会让 brew 以为要把 openssl@3、xz、lz4
+          #    「降级」到旧版本；
+          #  - Backup/ 存的是 brew 重链前的硬链备份，旧镜像的
+          #    Backup/bin/openssl 与 /opt/homebrew/bin/openssl 撞上时
+          #    brew install ccache 直接报 "ccache: same file ..." 退出 1，
+          #    job 连 Configure 都到不了。
+          # 同时换掉 key 前缀，避免 restore-keys 命中旧的中毒缓存。
+          path: ~/Library/Caches/Homebrew/downloads
+          key: homebrew-bottles-v1-${{ runner.os }}-${{ hashFiles('.github/workflows/build.yml') }}
+          restore-keys: homebrew-bottles-v1-${{ runner.os }}-
+
+      # 先自己装一次：装好了 ccache-action 走 detect 分支就不会再碰 brew。
+      # 装不上也只是少一层编译缓存，不该让整条流水线红掉。
+      - name: Install ccache (macOS, best effort)
+        if: runner.os == 'macOS'
+        continue-on-error: true
+        run: |
+          export HOMEBREW_NO_AUTO_UPDATE=1
+          if ! command -v ccache >/dev/null 2>&1; then
+            brew install ccache || brew link --overwrite ccache || true
+          fi
+          command -v ccache && ccache --version || true
+
+      - name: Setup ccache (Linux/macOS)
+        if: runner.os != 'Windows'
+        continue-on-error: true
+        uses: hendrikmuhs/ccache-action@d62db5f07c26379fc4b4e0916f098a92573c3b03  # v1.2.23
+        with:
+          key: ${{ runner.os }}-${{ runner.arch }}
+          max-size: 500M
+          # macOS runner 镜像比索引新时，先刷新一次，免得去重装/降级 openssl。
+          update-package-index: ${{ runner.os == 'macOS' }}
+
+      - name: Setup sccache (Windows)
+        if: runner.os == 'Windows'
+        uses: mozilla-actions/sccache-action@1583d6b38d7be47f593cb472781bbb21cab4321e  # v0.0.10
+
+      - name: Setup MSVC (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          TARGET_ARCH: ${{ matrix.arch == 'arm64' && 'arm64' || 'x64' }}
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vsPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vsPath) {
+            throw "Visual Studio with MSVC tools was not found"
+          }
+          if ($env:TARGET_ARCH -eq "arm64") {
+            $armTools = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.ARM64 -property installationPath
+            if (-not $armTools) {
+              throw "MSVC ARM64 build tools are not installed on this runner"
+            }
+          }
+          $devCmd = Join-Path $vsPath "Common7\Tools\VsDevCmd.bat"
+          cmd /c "`"$devCmd`" -arch=$env:TARGET_ARCH -host_arch=x64 && set" |
+            ForEach-Object {
+              if ($_ -match "^(.*?)=(.*)$") {
+                "$($matches[1])=$($matches[2])" >> $env:GITHUB_ENV
+              }
+            }
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        uses: ./.github/actions/linux-deps
+        with:
+          # GLEW 走源码捆绑实现（不装系统包），dbus/libogg/opus 等发布作业专属包保留在此。
+          extra: libdbus-1-dev libogg-dev libopus-dev libopusfile-dev libwavpack-dev
+
+      - name: Install macOS dependencies
+        if: runner.os == 'macOS'
+        run: |
+          export HOMEBREW_NO_AUTO_UPDATE=1
+          for tap in aws/tap azure/bicep; do
+            brew untap "$tap" 2>/dev/null || true
+          done
+          for pkg in cmake ninja pkg-config python freetype libpng libogg opus opusfile sqlite wavpack ffmpeg; do
+            if brew list --formula "$pkg" &>/dev/null; then
+              brew link --overwrite "$pkg" 2>/dev/null || true
+            else
+              brew install "$pkg"
+            fi
+          done
+
+      - name: Install Python build dependencies
+        shell: bash
+        env:
+          PYTHON_EXECUTABLE: ${{ steps.setup-python.outputs.python-path }}
+        run: |
+          "${PYTHON_EXECUTABLE}" -m pip install --upgrade pip
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            "${PYTHON_EXECUTABLE}" -m pip install dmgbuild==1.6.7 fonttools==4.65.0 Pillow==12.3.0
+          else
+            "${PYTHON_EXECUTABLE}" -m pip install fonttools==4.65.0 Pillow==12.3.0
+          fi
+
+      - name: Configure
+        shell: bash
+        env:
+          PYTHON_EXECUTABLE: ${{ steps.setup-python.outputs.python-path }}
+        run: |
+          ARGS=(-G Ninja -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} -DDOWNLOAD_GTEST=ON -DPython3_EXECUTABLE="${PYTHON_EXECUTABLE}")
+          if [[ "$PRERELEASE" == "true" && "$RELEASE_TAG" != *-preview.* ]]; then
+            ARGS+=(-DQMCLIENT_CANDIDATE_BUILD=ON)
+          fi
+          # ccache 只是加速件：只有确实能跑起来才挂到 CMake launcher 上。
+          # 少了这个判断，macOS 上 brew 装 ccache 失败会让 Configure 因为
+          # 找不到 ccache 可执行文件而中断，把一次缓存抖动放大成整条流水线红。
+          LAUNCHER_ARGS=()
+          if [ "$RUNNER_OS" != "Windows" ]; then
+            if ccache --version >/dev/null 2>&1; then
+              LAUNCHER_ARGS=(-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache)
+            else
+              echo "::warning::ccache 不可用，本次构建不启用编译缓存"
+            fi
+          fi
+          case "$RUNNER_OS" in
+            Linux)
+              # Rust doctests link the C++ bridge through lld. GCC LTO objects
+              # in rust_test are not consumable by that linker.
+              ARGS+=(
+                "${LAUNCHER_ARGS[@]}"
+                -DIPO=OFF
+              )
+              ;;
+            macOS)
+              SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
+              ARGS+=(
+                "${LAUNCHER_ARGS[@]}"
+                # macOS 走 brew 系统库（头库同源）：ddnet-libs 的 mac dylib 无法在非 mac 主机维护，
+                # 旧版本产物与新共享 include 会头/库错位，故不优先 bundled。
+                -DPREFER_BUNDLED_LIBS=OFF -DVULKAN=OFF -DMETAL=ON
+                -DCMAKE_OSX_SYSROOT="${SDKROOT}" -DIPO=OFF
+              )
+              ;;
+            Windows)
+              ARGS+=(
+                -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache
+                -DPREFER_BUNDLED_LIBS=ON -DCMAKE_OBJECT_PATH_MAX=1024
+                -DQM_MSVC_USE_EMBEDDED_DEBUG_INFO=ON
+                -DQMCLIENT_PORTABLE=${{ matrix.portable && 'ON' || 'OFF' }}
+                -DTOOLS=ON
+              )
+              # PR 验证不需要 LTO：/GL 让每个 TU 都带上中间表示，链接期再做全程序
+              # 优化，2300+ 个 TU 的构建里有相当大一块时间花在这上面。发版（带 tag）
+              # 仍按发布配置走，LTO 的正确性由预览通道覆盖。
+              if [ -z "${RELEASE_TAG}" ]; then
+                ARGS+=(-DIPO=OFF)
+              fi
+              # Rust 必须与 C++ 同目标：runner host 是 x86_64，交叉编译时不给
+              # --target 会产出 x64 静态库，链接期报机器类型不匹配。
+              if [ "${{ matrix.arch }}" = "arm64" ]; then
+                ARGS+=(-DCMAKE_RUST_COMPILER_TARGET=aarch64-pc-windows-msvc)
+              fi
+              ;;
+          esac
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            MSYS_NO_PATHCONV=1 cmd.exe /c "qmclient_scripts\cmake-windows.cmd" -S . -B build "${ARGS[@]}"
+          else
+            cmake -S . -B build "${ARGS[@]}"
+          fi
+
+      - name: Build client
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            MSYS_NO_PATHCONV=1 cmd.exe /c "qmclient_scripts\cmake-windows.cmd" --build build --target game-client --parallel
+          else
+            cmake --build build --target game-client --parallel
+          fi
+
+      - name: Verify native Metal client startup and screenshot
+        if: runner.os == 'macOS'
+        timeout-minutes: 5
+        shell: bash
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: |
+          python3 -m unittest qmclient_scripts.tests.test_process_harness
+          python3 qmclient_scripts/integration/startup_presentation_smoke.py build metal_window_presentation
+
+      - name: Upload Metal startup diagnostics
+        if: failure() && runner.os == 'macOS'
+        uses: actions/upload-artifact@v6
+        with:
+          name: metal-startup-diagnostics
+          path: tmp/startup_capture_font_fix
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Build test binaries
+        id: build-tests
+        # 只编译不运行：实际执行由下游 sharded-test 分片 job 下载工件后分片跑。
+        # Windows Portable 仅差默认用户目录开关；Windows ARM64 为 x64 交叉编译，
+        # 宿主机无法原生执行 ARM64 测试二进制，均跳过测试阶段。
+        if: ${{ !inputs.skip_tests && !matrix.portable && matrix.arch != 'arm64' }}
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            MSYS_NO_PATHCONV=1 cmd.exe /c "qmclient_scripts\cmake-windows.cmd" --build build --target build_cxx_test_binaries --parallel
+          else
+            cmake --build build --target build_cxx_test_binaries --parallel
+          fi
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            test -s build/data/shader/metal/qmclient.metallib
+          fi
+
+      - name: Upload test binaries for sharded jobs
+        if: ${{ !inputs.skip_tests && !matrix.portable && matrix.arch != 'arm64' }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-binaries-${{ matrix.name }}
+          # 分片从源码复制 data，另带构建生成的 Metal 库、测试程序及运行时动态库。
+          path: |
+            build/testrunner*
+            build/qm-*-tests*
+            build/*.dll
+            build/*.so
+            build/*.so.*
+            build/*.dylib
+            build/data/shader/metal/qmclient.metallib
+          if-no-files-found: error
+          retention-days: 1
+
+      # 测试二进制被信号打死时 ninja 只留一个退出码，日志里看不出崩在哪个用例。
+      # 这个步骤自己是诊断器，绝不能因为被测进程崩溃就中断：GitHub 的 bash 带 -e，
+      # 一条子命令非零退出会把后面所有证据全吞掉，所以全程 set +e 并逐条 || true。
+      - name: Diagnose macOS test crash
+        if: false && failure() && runner.os == 'macOS' && steps.build-tests.outcome == 'failure'
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set +e
+          echo "::group::limits"
+          echo "main thread stack: $(ulimit -s) KB"
+          sysctl -n hw.memsize 2>/dev/null || true
+          echo "::endgroup::"
+          echo "::group::latest crash report"
+          newest=$(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -1)
+          echo "report: ${newest:-none}"
+          if [ -n "$newest" ]; then
+            head -c 20000 "$newest"
+          fi
+          echo "::endgroup::"
+
+      - name: Package
+        # ARM64 也要走一遍打包：安装载荷（QmClient-Updater.exe 等）由 package_default
+        # 的依赖链产出，跳过它会导致 prepare_setup_source 缺文件。
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            MSYS_NO_PATHCONV=1 cmd.exe /c "qmclient_scripts\cmake-windows.cmd" --build build --target package_default --parallel
+          else
+            cmake --build build --target package_default --parallel
+          fi
+
+      - name: Build complete Windows setup
+        if: runner.os == 'Windows' && !matrix.portable
+        shell: pwsh
+        env:
+          SETUP_OUTPUT_NAME: ${{ matrix.arch == 'arm64' && 'QmClient-Setup-arm64.exe' || 'QmClient-Setup.exe' }}
+        run: |
+          $source = (Resolve-Path build).Path
+          $setupSource = Join-Path (Resolve-Path build).Path 'setup-source'
+          & "${{ steps.setup-python.outputs.python-path }}" qmclient_scripts/prepare_setup_source.py --source $source --data (Resolve-Path data).Path --output $setupSource --steam-appid-file (Resolve-Path steam_appid.txt).Path
+          if ($LASTEXITCODE -ne 0) { throw 'Setup payload preparation failed' }
+          # 安装器与普通 7z 共用完整工具集；在 Inno 压缩前按清单核对，
+          # 防止 Setup 又退回“只有客户端最小集”。
+          & "${{ steps.setup-python.outputs.python-path }}" qmclient_scripts/verify_windows_package.py --setup-source $setupSource --runtime-manifest (Join-Path $source 'qmclient-setup-runtime.txt') --tools-manifest (Join-Path $source 'qmclient-archive-tools.txt')
+          if ($LASTEXITCODE -ne 0) { throw 'Setup payload verification failed' }
+          $versionHeader = Get-Content src/game/version.h -Raw
+          $version = [regex]::Match($versionHeader, '#define QMCLIENT_BASE_VERSION "([^"]+)"').Groups[1].Value
+          $preview = [int][regex]::Match($versionHeader, '#define QMCLIENT_PREVIEW_NUMBER (\d+)').Groups[1].Value
+          if ($preview -gt 0) { $version += "-preview.$preview" }
+          $compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          # 安装器外壳（src/qm/setup）随 QM_MSVC_ARCH 一起交叉编译成 ARM64，
+          # 内层 Inno 内核仍是 x86 stub，靠 Windows 的 x64 模拟运行。
+          & "${{ steps.setup-python.outputs.python-path }}" qmclient_scripts/build_windows_setup.py --source $setupSource --version $version --output $source --build-dir (Join-Path $source 'setup-ui-build') --iscc $compiler --output-name $env:SETUP_OUTPUT_NAME
+          if ($LASTEXITCODE -ne 0) { throw 'Setup compilation failed' }
+
+      - name: Collect package
+        shell: bash
+        env:
+          PACKAGE_BASENAME: ${{ matrix.arch == 'arm64' && 'QmClient-windows-arm64' || (matrix.portable && 'QmClient-windows-portable' || 'QmClient-windows') }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          if [ "${{ matrix.arch }}" = "arm64" ]; then
+            # ARM64 只交付安装器：内层 Inno 内核仍是 x86 stub（靠模拟运行），
+            # 外层安装界面与载荷都是 ARM64，x64 机器上根本起不来。
+            setup_pkg="build/QmClient-Setup-arm64.exe"
+            if [ ! -s "$setup_pkg" ]; then
+              echo "No complete ARM64 installer found at $setup_pkg"
+              exit 1
+            fi
+            cp "$setup_pkg" "dist/QmClient-Setup-arm64.exe"
+            echo "Found: $setup_pkg -> dist/QmClient-Setup-arm64.exe"
+          elif [ "$RUNNER_OS" = "Windows" ]; then
+            found=false
+            for ext in zip 7z; do
+              pkg="$(find build -type f -name "QmClient*.$ext" ! -name "*-src*" 2>/dev/null | head -n 1)"
+              [ -z "$pkg" ] && pkg="$(find build -type f -name "*.$ext" ! -name "*-src*" 2>/dev/null | head -n 1)"
+              if [ -n "$pkg" ]; then
+                cp "$pkg" "dist/${PACKAGE_BASENAME}.$ext"
+                echo "Found: $pkg -> dist/${PACKAGE_BASENAME}.$ext"
+                found=true
+              fi
+            done
+            if [ "${{ matrix.portable }}" != "true" ]; then
+              setup_pkg="build/QmClient-Setup.exe"
+              if [ ! -s "$setup_pkg" ]; then
+                echo "No complete QmClient-Setup.exe found at build/QmClient-Setup.exe"
+                exit 1
+              fi
+              cp "$setup_pkg" "dist/QmClient-Setup.exe"
+              echo "Found: $setup_pkg -> dist/QmClient-Setup.exe"
+            fi
+            if [ "$found" = "false" ]; then
+              echo "No zip or 7z package found under build/"
+              exit 1
+            fi
+          else
+            PKG="$(find build -type f -name "*.${{ matrix.package_ext }}" ! -name "*-src*" | head -n 1)"
+            if [ -z "$PKG" ]; then
+              echo "No package with extension .${{ matrix.package_ext }} found under build/"
+              exit 1
+            fi
+            cp "$PKG" "dist/${{ matrix.output_name }}"
+          fi
+          ls -lah dist
+
+      - name: Verify Windows update package contents
+        # 清单校验针对 x64 安装包的运行时/工具集构成；ARM64 腿只出安装器，没有这套清单。
+        if: runner.os == 'Windows' && matrix.arch != 'arm64'
+        shell: bash
+        env:
+          # Windows 运行器的 stdout 是 cp1252，直接打印非 ASCII 文件名会
+          # 以 UnicodeEncodeError 失败，必须显式用 UTF-8 输出。
+          PYTHONIOENCODING: utf-8
+        run: |
+          python3 qmclient_scripts/verify_windows_package.py \
+            --package "dist/${{ matrix.output_name }}" \
+            --package "dist/${{ matrix.portable && 'QmClient-windows-portable' || 'QmClient-windows' }}.7z" \
+            --runtime-manifest build/qmclient-archive-runtime.txt \
+            --tools-manifest build/qmclient-archive-tools.txt \
+            ${{ matrix.portable && '--portable' || '' }}
+
+      - name: Verify build artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            shopt -s nullglob
+            for file in dist/*; do
+              size=$(stat -c%s "$file")
+              if [ "$size" -lt 1000000 ]; then
+                echo "Artifact too small: $file ($size bytes)"
+                exit 1
+              fi
+              echo "Verified: $file ($size bytes)"
+            done
+          else
+            artifact="dist/${{ matrix.output_name }}"
+            if [ ! -f "$artifact" ]; then
+              echo "Build artifact not found!"
+              exit 1
+            fi
+            if [ "${{ runner.os }}" = "macOS" ]; then
+              size=$(stat -f%z "$artifact")
+            else
+              size=$(stat -c%s "$artifact")
+            fi
+            if [ "$size" -lt 1000000 ]; then
+              echo "Build artifact too small: $size bytes"
+              exit 1
+            fi
+            echo "Build artifact verified: $size bytes"
+          fi
+
+      - name: Verify macOS DMG contents
+        if: runner.os == 'macOS'
+        shell: bash
+        run: qmclient_scripts/verify_macos_dmg.sh "dist/${{ matrix.output_name }}"
+
+      - name: Upload packaged artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Build summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## Build Summary"
+            echo "- **Platform**: ${{ matrix.name }}"
+            echo "- **OS**: ${{ matrix.os }}"
+            echo "- **Build Type**: ${{ env.BUILD_TYPE }}"
+            echo "- **Status**: ${{ job.status }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            echo "- **Artifacts**: ${{ matrix.arch == 'arm64' && 'QmClient-Setup-arm64.exe' || 'zip + 7z' }}${{ !matrix.portable && matrix.arch != 'arm64' && ', QmClient-Setup.exe' || '' }}" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- **Artifact**: ${{ matrix.output_name }}" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Show ccache statistics (Linux/macOS)
+        if: always() && runner.os != 'Windows'
+        # --verbose 会列出不可缓存调用的原因（链接/预处理/不支持的选项），
+        # 这是定位「为什么缓存只命中一小部分 TU」的唯一现场证据。
+        run: ccache --show-stats --verbose || true
+
+      - name: Show sccache statistics (Windows)
+        if: always() && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (Get-Command sccache -ErrorAction SilentlyContinue) { sccache --show-stats } else { "sccache not on PATH" }
+
+  # 从构建工件拆出测试分片：build 只编译一次并上传 test-binaries 工件，
+  # 4 个分片并行下载后只跑自己的 1/4（GTEST_SHARD_INDEX/GTEST_TOTAL_SHARDS 由
+  # run_cxx_tests 生成脚本原生继承），墙钟约降为四分之一。任一分片失败时由下方
+  # verify job 在独立 runner 上串行复跑整套 steering（fallback，单机串行），
+  # 用以区分真实失败与分片环境问题。
+  sharded-test:
+    name: ${{ matrix.name }} (test shard ${{ matrix.shard }})
+    needs: build
+    if: ${{ !inputs.skip_tests }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      QM_GTEST_DURATION_DIR: ${{ github.workspace }}/build/gtest-durations
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022, macos-26]
+        shard: [0, 1, 2, 3]
+        include:
+          - os: ubuntu-24.04
+            artifact: test-binaries-Linux
+          - os: windows-2022
+            artifact: test-binaries-Windows
+          - os: macos-26
+            artifact: test-binaries-macOS
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        uses: ./.github/actions/linux-deps
+
+      - name: Install macOS dependencies
+        if: runner.os == 'macOS'
+        run: |
+          export HOMEBREW_NO_AUTO_UPDATE=1
+          for pkg in cmake ninja pkg-config python freetype libpng libogg opus opusfile sqlite wavpack ffmpeg; do
+            if brew list --formula "$pkg" &>/dev/null; then
+              brew link --overwrite "$pkg" 2>/dev/null || true
+            else
+              brew install "$pkg"
+            fi
+          done
+
+      - name: Download test binaries
+        uses: actions/download-artifact@v6
+        with:
+          name: ${{ matrix.artifact }}
+          path: build
+
+      - name: Prepare test data
+        run: python -c "import shutil; shutil.copytree('data', 'build/data', dirs_exist_ok=True)"
+
+      - name: Make binaries executable
+        if: runner.os != 'Windows'
+        shell: bash
+        run: chmod +x build/testrunner build/qm-*-tests 2>/dev/null || true
+
+      # 直接运行下载的二进制：分片 job 的 build/ 没有 CMakeCache，走 cmake --build 会失败；
+      # GTEST_SHARD_* 与 --gtest_output 由 gtest 原生识别，逐二进制手动带上时长输出即可。
+      - name: Run sharded C++ tests
+        id: run-cxx-shard
+        shell: bash
+        env:
+          GTEST_SHARD_INDEX: ${{ matrix.shard }}
+          GTEST_TOTAL_SHARDS: "4"
+        run: |
+          set +e
+          mkdir -p build/gtest-durations
+          failed=""
+          total_code=0
+          # Git Bash 查找无后缀文件时也会匹配 .exe，按平台只枚举一次。
+          suffix=""
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            suffix=".exe"
+          fi
+          if [ ! -f "build/testrunner$suffix" ]; then
+            echo "::error::Missing build/testrunner$suffix"
+            exit 1
+          fi
+          for bin in "build/testrunner$suffix" build/qm-*-tests"$suffix"; do
+            [ -f "$bin" ] || continue
+            name=$(basename "$bin")
+            echo "=== Running $bin (shard ${{ matrix.shard }}/4) ==="
+            (cd build && "./$name" --gtest_output="json:gtest-durations/${name%.*}.shard${{ matrix.shard }}.json") 2>&1 | tee -a "shard-${{ matrix.shard }}.log"
+            code=${PIPESTATUS[0]}
+            if [ "$code" != "0" ]; then
+              failed="$failed $name($code)"
+              total_code=1
+            fi
+          done
+          if [ -n "$failed" ]; then
+            echo "Failed test binaries:$failed"
+          fi
+          echo "exit_code=$total_code" >> "$GITHUB_OUTPUT"
+
+      - name: Summarize shard durations
+        if: always()
+        shell: bash
+        run: |
+          python3 qmclient_scripts/test_durations.py --duration-dir build/gtest-durations --output-dir shard-${{ matrix.shard }}-report || true
+          if [ -f shard-${{ matrix.shard }}-report/test-durations.md ]; then
+            cat shard-${{ matrix.shard }}-report/test-durations.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload shard report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-durations-shard-${{ matrix.os }}-${{ matrix.shard }}
+          path: |
+            shard-${{ matrix.shard }}.log
+            shard-${{ matrix.shard }}-report/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Fail if sharded tests failed
+        shell: bash
+        if: always()
+        run: |
+          if [ "${{ steps.run-cxx-shard.outputs.exit_code }}" != "0" ]; then
+            echo "::error::shard ${{ matrix.shard }} 失败，退出码 ${{ steps.run-cxx-shard.outputs.exit_code }}"
+            exit 1
+          fi
+
+  # fallback 串行复核：任一分片失败才触发，在独立同平台 runner 上完整串行重跑
+  # 一次整套 C++ 测试。复核通过仅说明分片环境有问题，仍须在失败日志里定位；
+  # 复核再失败则真实失败确认。needs 的失败会传播到本 job 的 if 条件判断。
+  verify-serial:
+    name: Serial fallback verify
+    needs: sharded-test
+    if: ${{ always() && needs.sharded-test.result == 'failure' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install Linux dependencies
+        uses: ./.github/actions/linux-deps
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8  # stable
+
+      - name: Download Linux test binaries
+        uses: actions/download-artifact@v6
+        with:
+          name: test-binaries-Linux
+          path: build
+
+      - name: Prepare test data
+        run: python -c "import shutil; shutil.copytree('data', 'build/data', dirs_exist_ok=True)"
+
+      - name: Re-run full C++ tests serially
+        id: rerun
+        shell: bash
+        run: |
+          chmod +x build/testrunner build/qm-*-tests
+          set +e
+          failed=""
+          total_code=0
+          for bin in build/testrunner build/qm-*-tests; do
+            [ -f "$bin" ] || continue
+            name=$(basename "$bin")
+            echo "=== Running $bin (serial fallback) ==="
+            (cd build && "./$name") 2>&1 | tee -a serial-fallback.log
+            code=${PIPESTATUS[0]}
+            if [ "$code" != "0" ]; then
+              failed="$failed $name($code)"
+              total_code=1
+            fi
+          done
+          if [ -n "$failed" ]; then
+            echo "Failed test binaries:$failed"
+          fi
+          echo "exit_code=$total_code" >> "$GITHUB_OUTPUT"
+
+      - name: Upload serial fallback log
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: serial-fallback-log
+          path: serial-fallback.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Report serial fallback verdict
+        if: always()
+        run: |
+          if [ "${{ steps.rerun.outputs.exit_code }}" = "0" ]; then
+            echo "::warning::分片失败但串行复核通过：更可能是分片 job 环境/工件问题，需在分片日志中定位；分片结论保持失败。"
+          else
+            echo "::error::串行复核同样失败：测试真实失败，退出码 ${{ steps.rerun.outputs.exit_code }}"
+          fi
+
+  build_android:
+    name: Android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    if: github.event_name != 'workflow_dispatch' || inputs.target_platform != 'ios' || inputs.release_tag != ''
+    env:
+      ANDROID_APP_NAME: QmClient
+      # PR 只验证 arm64（真机主流 ABI）：all 会串行编 4 套 ABI，占掉 40+ 分钟，
+      # 而 32 位/x86 的差异面主要在第三方库，交给发版与手动 dispatch 覆盖。
+      ANDROID_BUILD_ARCH: ${{ (startsWith(github.ref, 'refs/tags/') || inputs.release_tag != '') && 'all' || inputs.android_arch || (github.event_name == 'pull_request' && 'arm64' || 'all') }}
+      ANDROID_PACKAGE_NAME: com.qmclient.client
+      ANDROID_BUILD_DIR: build-android-release
+      ANDROID_NDK_VERSION: "27.3.13750724"
+      CARGO_NDK_VERSION: "4.1.2"
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+      SCCACHE_GHA_ENABLED: "true"
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /opt/ghc
+          sudo rm -rf /opt/hostedtoolcache/CodeQL
+          df -h
+
+      - name: Checkout source
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Validate and update version from tag
+        if: env.RELEASE_TAG != ''
+        shell: bash
+        run: |
+          python3 qmclient_scripts/bump_version.py --tag "$RELEASE_TAG"
+          echo "Updated version files:"
+          grep -E "QMCLIENT_(BASE_VERSION|PREVIEW_NUMBER)" src/game/version.h
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8  # stable
+
+      - name: Setup ccache (Android)
+        uses: hendrikmuhs/ccache-action@d62db5f07c26379fc4b4e0916f098a92573c3b03  # v1.2.23
+        with:
+          key: android-${{ runner.os }}
+          max-size: 500M
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@23869a5bd66c73db3c0ac40331f3206eb23791dc  # v2.9.1
+
+      - name: Cache cargo-ndk
+        uses: actions/cache@v5
+        with:
+          path: ~/.cargo/bin/cargo-ndk
+          key: cargo-ndk-${{ runner.os }}-${{ env.CARGO_NDK_VERSION }}
+
+      - name: Setup Android SDK
+        # 先于 NDK 缓存运行，确保 env.ANDROID_HOME 指向实际 SDK 路径
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd  # v4.0.4
+
+      - name: Cache Android NDK
+        id: cache-ndk
+        uses: actions/cache@v5
+        with:
+          path: ${{ env.ANDROID_HOME }}/ndk/${{ env.ANDROID_NDK_VERSION }}
+          key: android-ndk-${{ runner.os }}-${{ env.ANDROID_NDK_VERSION }}
+
+      - name: Install host dependencies
+        uses: ./.github/actions/linux-deps
+
+      - name: Setup cargo-ndk and Rust Android targets
+        run: |
+          if [ ! -f ~/.cargo/bin/cargo-ndk ]; then
+            cargo install cargo-ndk --version "${CARGO_NDK_VERSION}" --locked
+          fi
+          if [ "${ANDROID_BUILD_ARCH}" = "arm64" ]; then
+            rustup target add aarch64-linux-android
+          else
+            rustup target add \
+              armv7-linux-androideabi \
+              i686-linux-android \
+              aarch64-linux-android \
+              x86_64-linux-android
+          fi
+
+      - name: Install Android SDK components
+        run: |
+          PKGS=("platform-tools" "platforms;android-34" "build-tools;34.0.0")
+          if [ "${{ steps.cache-ndk.outputs.cache-hit }}" != "true" ]; then
+            PKGS+=("ndk;${{ env.ANDROID_NDK_VERSION }}")
+          fi
+          sdkmanager --install "${PKGS[@]}"
+          yes | sdkmanager --licenses
+
+      - name: Prepare Android signing keystore
+        shell: bash
+        env:
+          QM_ANDROID_KEYSTORE_BASE64: ${{ secrets.QM_ANDROID_KEYSTORE_BASE64 }}
+          QM_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.QM_ANDROID_KEYSTORE_PASSWORD }}
+          QM_ANDROID_KEY_ALIAS: ${{ secrets.QM_ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          if [ -n "${RELEASE_TAG}" ]; then
+            for variable in QM_ANDROID_KEYSTORE_BASE64 QM_ANDROID_KEYSTORE_PASSWORD QM_ANDROID_KEY_ALIAS; do
+              if [ -z "${!variable}" ]; then
+                echo "Required Android release secret ${variable} is not configured"
+                exit 1
+              fi
+            done
+            TW_KEY_NAME="${RUNNER_TEMP}/qmclient-release.jks"
+            printf '%s' "${QM_ANDROID_KEYSTORE_BASE64}" | base64 --decode > "${TW_KEY_NAME}"
+            TW_KEY_PW="${QM_ANDROID_KEYSTORE_PASSWORD}"
+            TW_KEY_ALIAS="${QM_ANDROID_KEY_ALIAS}"
+          else
+            TW_KEY_NAME="${HOME}/.android/debug.keystore"
+            TW_KEY_PW=android
+            TW_KEY_ALIAS=androiddebugkey
+            mkdir -p "$(dirname "${TW_KEY_NAME}")"
+            if [ ! -f "${TW_KEY_NAME}" ]; then
+              keytool -genkeypair -v \
+                -keystore "${TW_KEY_NAME}" \
+                -storepass "${TW_KEY_PW}" \
+                -keypass "${TW_KEY_PW}" \
+                -alias "${TW_KEY_ALIAS}" \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 10000 \
+                -dname "CN=GitHub Actions, OU=CI, O=QmClient, L=Unknown, ST=Unknown, C=US"
+            fi
+          fi
+          {
+            echo "TW_KEY_NAME=${TW_KEY_NAME}"
+            echo "TW_KEY_PW=${TW_KEY_PW}"
+            echo "TW_KEY_ALIAS=${TW_KEY_ALIAS}"
+          } >> "${GITHUB_ENV}"
+
+      - name: Build Android APK/AAB
+        shell: bash
+        run: |
+          chmod +x qmclient_scripts/android/cmake_android.sh
+          qmclient_scripts/android/cmake_android.sh "${ANDROID_BUILD_ARCH}" "${ANDROID_APP_NAME}" "${ANDROID_PACKAGE_NAME}" Release "${ANDROID_BUILD_DIR}"
+
+      - name: Collect Android package
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp "${ANDROID_BUILD_DIR}/${ANDROID_APP_NAME}.apk" dist/QmClient-android.apk
+          cp "${ANDROID_BUILD_DIR}/${ANDROID_APP_NAME}.aab" dist/QmClient-android.aab
+          for abi in arm64-v8a armeabi-v7a; do
+            split="${ANDROID_BUILD_DIR}/${ANDROID_APP_NAME}-${abi}.apk"
+            if [ -f "${split}" ]; then
+              cp "${split}" "dist/QmClient-android-${abi}.apk"
+            fi
+          done
+          if [ -n "${RELEASE_TAG}" ]; then
+            for abi in arm64-v8a armeabi-v7a; do
+              if [ ! -f "dist/QmClient-android-${abi}.apk" ]; then
+                echo "Release build is missing the ${abi} APK"
+                exit 1
+              fi
+            done
+          fi
+          ls -lah dist
+
+      - name: Verify build artifacts
+        run: |
+          for file in dist/QmClient-android.apk dist/QmClient-android.aab dist/*.apk; do
+            if [ ! -f "$file" ]; then
+              echo "Build artifact not found: $file"
+              exit 1
+            fi
+            FILE_SIZE=$(stat -c%s "$file")
+            if [ "$FILE_SIZE" -lt 1000000 ]; then
+              echo "Build artifact too small: $file ($FILE_SIZE bytes)"
+              exit 1
+            fi
+            echo "Verified: $file ($FILE_SIZE bytes)"
+          done
+
+      - name: Upload Android artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: packaged-android
+          path: |
+            dist/*.apk
+            dist/*.aab
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Android native symbols
+        if: env.RELEASE_TAG != ''
+        uses: actions/upload-artifact@v6
+        with:
+          name: android-symbols
+          path: ${{ env.ANDROID_BUILD_DIR }}/symbols
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Build summary
+        if: always()
+        run: |
+          {
+            echo "## Build Summary"
+            echo "- **Platform**: Android"
+            echo "- **Status**: ${{ job.status }}"
+            echo "- **Artifacts**: QmClient-android.apk, QmClient-android-arm64-v8a.apk, QmClient-android-armeabi-v7a.apk, QmClient-android.aab"
+            echo "- **Native symbols**: android-symbols artifact (release builds only)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Show ccache statistics (Android)
+        if: always()
+        run: ccache --show-stats || true
+
+  build_ios:
+    name: iOS
+    runs-on: macos-15
+    timeout-minutes: 120
+    if: github.event_name != 'workflow_dispatch' || inputs.target_platform != 'android' || inputs.release_tag != ''
+    env:
+      IOS_APP_NAME: QmClient
+      IOS_BUNDLE_ID: org.qmclient.client
+      IOS_BUILD_DIR: build-ios
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Validate and update version from tag
+        if: env.RELEASE_TAG != ''
+        shell: bash
+        run: |
+          python3 qmclient_scripts/bump_version.py --tag "$RELEASE_TAG"
+          echo "Updated version files:"
+          grep -E "QMCLIENT_(BASE_VERSION|PREVIEW_NUMBER)" src/game/version.h
+
+      - name: Setup Python
+        id: setup-python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8  # stable
+
+      - name: Install Rust target (iOS)
+        run: rustup target add aarch64-apple-ios
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@23869a5bd66c73db3c0ac40331f3206eb23791dc  # v2.9.1
+
+      - name: Install iOS build dependencies
+        shell: bash
+        env:
+          PYTHON_EXECUTABLE: ${{ steps.setup-python.outputs.python-path }}
+        run: |
+          set -euo pipefail
+          if ! command -v cmake >/dev/null 2>&1; then
+            brew install cmake
+          fi
+          "${PYTHON_EXECUTABLE}" -m pip install --upgrade pip
+          "${PYTHON_EXECUTABLE}" -m pip install fonttools==4.65.0 Pillow==12.3.0
+
+      - name: Verify Xcode and iOS SDK
+        run: |
+          set -euo pipefail
+          xcode-select -p
+          xcrun --sdk iphoneos --show-sdk-path
+          cmake --version
+
+      - name: Build iOS app
+        shell: bash
+        env:
+          PYTHON_EXECUTABLE: ${{ steps.setup-python.outputs.python-path }}
+        run: |
+          chmod +x scripts/ios/cmake_ios.sh
+          scripts/ios/cmake_ios.sh device "${IOS_APP_NAME}" "${IOS_BUNDLE_ID}" Release "${IOS_BUILD_DIR}"
+
+      - name: Collect and verify iOS package
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP="$(find "${IOS_BUILD_DIR}" -type d -name "${IOS_APP_NAME}.app" | head -n 1)"
+          if [ -z "${APP}" ]; then
+            echo "No ${IOS_APP_NAME}.app found under ${IOS_BUILD_DIR}"
+            find "${IOS_BUILD_DIR}" -maxdepth 4 -type d -name "*.app" || true
+            exit 1
+          fi
+          test -x "${APP}/${IOS_APP_NAME}"
+          # 发布包剥离本地符号，减小 IPA（当前 IPA 未签名，无需重新签名）。
+          strip -x "${APP}/${IOS_APP_NAME}"
+          plutil -p "${APP}/Info.plist" | grep -q "${IOS_BUNDLE_ID}"
+          lipo -info "${APP}/${IOS_APP_NAME}" | grep -q "arm64"
+          test -f "${APP}/data/shader/metal/qmclient.metallib"
+
+          mkdir -p dist/Payload
+          ditto "${APP}" "dist/Payload/${IOS_APP_NAME}.app"
+          (cd dist && ditto -c -k --sequesterRsrc --keepParent Payload "${IOS_APP_NAME}-iOS.ipa")
+          rm -rf dist/Payload
+
+          unzip -l "dist/${IOS_APP_NAME}-iOS.ipa" | grep -q "Payload/${IOS_APP_NAME}.app/${IOS_APP_NAME}"
+          unzip -l "dist/${IOS_APP_NAME}-iOS.ipa" | grep -q "Payload/${IOS_APP_NAME}.app/data/shader/metal/qmclient.metallib"
+          size=$(stat -f%z "dist/${IOS_APP_NAME}-iOS.ipa")
+          if [ "${size}" -lt 1000000 ]; then
+            echo "iOS package too small: ${size} bytes"
+            exit 1
+          fi
+          echo "Verified: dist/${IOS_APP_NAME}-iOS.ipa (${size} bytes)"
+          ls -lah dist
+
+      - name: Upload iOS artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: packaged-ios
+          path: dist/QmClient-iOS.ipa
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Build summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## Build Summary"
+            echo "- **Platform**: iOS"
+            echo "- **Status**: ${{ job.status }}"
+            echo "- **Artifact**: QmClient-iOS.ipa (unsigned; sign before installing on a device)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  build_harmonyos:
+    name: HarmonyOS arm64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    if: github.event_name != 'workflow_dispatch' || (inputs.target_platform != 'android' && inputs.target_platform != 'ios') || inputs.release_tag != ''
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /opt/ghc
+          sudo rm -rf /opt/hostedtoolcache/CodeQL
+          df -h
+
+      - name: Checkout source
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Verify HarmonyOS prebuilts
+        run: |
+          set -euo pipefail
+          missing=0
+          for lib in \
+            ddnet-libs/sdl/harmonyos/libarm64/libSDL3.so \
+            ddnet-libs/curl/harmonyos/libarm64/libcurl.a \
+            ddnet-libs/freetype/harmonyos/libarm64/libfreetype.a \
+            ddnet-libs/opus/harmonyos/libarm64/libopus.a \
+            ddnet-libs/png/harmonyos/libarm64/libpng16.a \
+            ddnet-libs/sqlite3/harmonyos/libarm64/libsqlite3.a \
+            ddnet-libs/wavpack/harmonyos/libarm64/libwavpack.a \
+            ddnet-libs/webp/harmonyos/libarm64/libwebp.a \
+            ddnet-libs/ffmpeg/harmonyos/libarm64/libavcodec.a \
+            ddnet-libs/ffmpeg/harmonyos/libarm64/libavformat.a \
+            ddnet-libs/ffmpeg/harmonyos/libarm64/libavutil.a \
+            ddnet-libs/ffmpeg/harmonyos/libarm64/libswscale.a \
+            ddnet-libs/ffmpeg/harmonyos/libarm64/libswresample.a \
+            ddnet-libs/ffmpeg/harmonyos/libarm64/libx264.a; do
+            if [ ! -f "${lib}" ]; then
+              echo "Missing HarmonyOS prebuilt: ${lib}"
+              missing=1
+            fi
+          done
+          if [ "${missing}" -ne 0 ]; then
+            echo "ddnet-libs is missing HarmonyOS slices; update the submodule first." >&2
+            exit 1
+          fi
+
+      - name: Setup ccache
+        uses: hendrikmuhs/ccache-action@d62db5f07c26379fc4b4e0916f098a92573c3b03  # v1.2.23
+        with:
+          key: harmonyos-${{ runner.os }}
+          max-size: 500M
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8  # stable
+        with:
+          targets: aarch64-unknown-linux-ohos
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@23869a5bd66c73db3c0ac40331f3206eb23791dc  # v2.9.1
+
+      - name: Install host dependencies
+        uses: ./.github/actions/linux-deps
+
+      - name: Restore OpenHarmony SDK
+        id: ohos-sdk
+        run: |
+          set -euo pipefail
+          root="${RUNNER_TEMP}/ohos-sdk"
+          mkdir -p "${root}"
+          base="https://github.com/openharmony-rs/ohos-sdk/releases/download/${OHOS_SDK_VERSION}"
+          for part in aa ab; do
+            curl -fL --retry 3 --retry-delay 5 --retry-all-errors \
+              -o "${root}/sdk.tar.gz.${part}" \
+              "${base}/ohos-sdk-windows_linux-public.tar.gz.${part}"
+          done
+          cat "${root}/sdk.tar.gz.aa" "${root}/sdk.tar.gz.ab" > "${root}/sdk.tar.gz"
+          expected="$(curl -fsSL --retry 3 "${base}/ohos-sdk-windows_linux-public.tar.gz.sha256" | tr -d '[:space:]')"
+          echo "${expected}  ${root}/sdk.tar.gz" | sha256sum -c -
+          tar -xzf "${root}/sdk.tar.gz" -C "${root}"
+          rm -f "${root}/sdk.tar.gz" "${root}/sdk.tar.gz.aa" "${root}/sdk.tar.gz.ab"
+
+          # 官方公开包内是 native-linux-x64-<version>-Release.zip，需要再解一层；
+          # 旧版镜像如果是裸目录结构则直接使用。
+          native=""
+          toolchain="$(find "${root}" -path '*/linux/native/build/cmake/ohos.toolchain.cmake' -print -quit)"
+          if [ -n "${toolchain}" ]; then
+            native="$(cd "$(dirname "${toolchain}")/../.." && pwd)"
+          fi
+          if [ -z "${native}" ] || [ ! -d "${native}" ]; then
+            native_zip="$(find "${root}" -name 'native-linux-x64-*.zip' -print -quit)"
+            if [ -z "${native_zip}" ]; then
+              echo "OpenHarmony Linux native archive not found" >&2
+              find "${root}" -maxdepth 3 >&2
+              exit 1
+            fi
+            mkdir -p "${root}/linux-sdk"
+            unzip -oq "${native_zip}" -d "${root}/linux-sdk"
+            rm -f "${native_zip}"
+            native="${root}/linux-sdk/native"
+          fi
+          test -f "${native}/build/cmake/ohos.toolchain.cmake"
+          echo "native=${native}" >> "${GITHUB_OUTPUT}"
+          "${native}/llvm/bin/clang" --version
+          test -f "${native}/llvm/lib/aarch64-linux-ohos/libc++_shared.so"
+          test -f "${native}/sysroot/usr/lib/aarch64-linux-ohos/libvulkan.so"
+          du -sh "${root}"
+
+      - name: Configure and build
+        run: |
+          set -euo pipefail
+          chmod +x qmclient_scripts/harmonyos/cmake_harmonyos.sh
+          qmclient_scripts/harmonyos/cmake_harmonyos.sh \
+            "${{ steps.ohos-sdk.outputs.native }}" \
+            "${OHOS_BUILD_DIR}" \
+            Release
+
+      - name: Verify native artifacts
+        run: |
+          set -euo pipefail
+          native="${{ steps.ohos-sdk.outputs.native }}"
+          lib_dir="src/harmonyos/qmclient/entry/libs/${OHOS_ARCH}"
+          for artifact in "${lib_dir}/libmain.so" "${lib_dir}/libSDL3.so"; do
+            if [ ! -f "${artifact}" ]; then
+              echo "Missing staged artifact: ${artifact}" >&2
+              exit 1
+            fi
+            size="$(stat -c%s "${artifact}")"
+            if [ "${size}" -lt 1000000 ]; then
+              echo "Staged artifact too small: ${artifact} (${size} bytes)" >&2
+              exit 1
+            fi
+            echo "Verified ${artifact} (${size} bytes)"
+          done
+          if ! file "${lib_dir}/libmain.so" | grep -q 'ELF 64-bit LSB shared object'; then
+            echo "libmain.so is not an ELF64 shared object:" >&2
+            file "${lib_dir}/libmain.so" >&2
+            exit 1
+          fi
+          if ! file "${lib_dir}/libmain.so" | grep -q 'aarch64'; then
+            echo "libmain.so is not AArch64:" >&2
+            file "${lib_dir}/libmain.so" >&2
+            exit 1
+          fi
+          for needed in libSDL3.so libc++_shared.so; do
+            if ! "${native}/llvm/bin/llvm-readelf" -d "${lib_dir}/libmain.so" | grep -q "NEEDED.*${needed}"; then
+              echo "libmain.so is missing DT_NEEDED ${needed}" >&2
+              "${native}/llvm/bin/llvm-readelf" -d "${lib_dir}/libmain.so" >&2
+              exit 1
+            fi
+          done
+          "${native}/llvm/bin/llvm-readelf" -d "${lib_dir}/libmain.so" | grep NEEDED
+
+      - name: Upload HarmonyOS native libs
+        uses: actions/upload-artifact@v6
+        with:
+          name: package-harmonyos-stage
+          path: |
+            src/harmonyos/qmclient/entry/libs/
+            src/harmonyos/qmclient/entry/src/main/resources/rawfile/engine/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Build summary
+        if: always()
+        run: |
+          {
+            echo "## Build Summary"
+            echo "- **Platform**: HarmonyOS (OpenHarmony SDK ${OHOS_SDK_VERSION}, ${OHOS_ARCH})"
+            echo "- **Status**: ${{ job.status }}"
+            echo "- **Libraries**: libmain.so, libSDL3.so, libc++_shared.so"
+            echo "- **HAP packaging**: unsigned package is built in the \`package_harmonyos\` job."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Show ccache statistics (HarmonyOS)
+        if: always()
+        run: ccache --show-stats || true
+
+  package_harmonyos:
+    name: HarmonyOS HAP (unsigned)
+    needs: build_harmonyos
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+      HARMONY_TOOLS_VERSION: 6.1.1.280
+      HARMONY_TOOLS_ARCHIVE: commandline-tools-linux-x64-6.1.1.280.zip
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /opt/ghc
+          df -h
+
+      - name: Checkout source
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Download staged native libs and engine data
+        uses: actions/download-artifact@v6
+        with:
+          name: package-harmonyos-stage
+          path: src/harmonyos/qmclient/entry
+
+      - name: Restore HarmonyOS command line tools
+        id: harmony-tools
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/${{ env.HARMONY_TOOLS_ARCHIVE }}
+          key: harmony-tools-${{ env.HARMONY_TOOLS_VERSION }}-linux-x64
+
+      - name: Download HarmonyOS command line tools
+        if: ${{ !steps.harmony-tools.outputs.cache-hit || steps.harmony-tools.outputs.cache-hit == 'false' }}
+        run: |
+          curl -fL --retry 3 --retry-delay 5 --retry-all-errors \
+            -o "${RUNNER_TEMP}/${HARMONY_TOOLS_ARCHIVE}" \
+            "https://libsdl.org/harmonyos-devtools/${HARMONY_TOOLS_ARCHIVE}"
+
+      - name: Cache HarmonyOS command line tools
+        if: ${{ !steps.harmony-tools.outputs.cache-hit || steps.harmony-tools.outputs.cache-hit == 'false' }}
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ runner.temp }}/${{ env.HARMONY_TOOLS_ARCHIVE }}
+          key: harmony-tools-${{ env.HARMONY_TOOLS_VERSION }}-linux-x64
+
+      - name: Extract command line tools
+        run: |
+          set -euo pipefail
+          unzip -q "${RUNNER_TEMP}/${HARMONY_TOOLS_ARCHIVE}" -d "${RUNNER_TEMP}"
+          tools="${RUNNER_TEMP}/command-line-tools"
+          test -x "${tools}/bin/hvigorw"
+          test -d "${tools}/sdk/default/openharmony/ets"
+          {
+            echo "PATH=${tools}/bin:${tools}/sdk/default/openharmony/toolchains:${PATH}"
+            echo "DEVECO_SDK_HOME=${tools}/sdk"
+          } >> "${GITHUB_ENV}"
+          ls "${tools}/bin"
+
+      - name: Build unsigned HAP
+        working-directory: src/harmonyos/qmclient
+        run: |
+          set -euo pipefail
+          cp build-profile.template.json5 build-profile.json5
+          hvigorw --mode module -p product=default -p module=entry@default assembleHap --no-daemon
+
+      - name: Verify unsigned HAP
+        run: |
+          set -euo pipefail
+          hap="src/harmonyos/qmclient/entry/build/default/outputs/default/entry-default-unsigned.hap"
+          test -f "${hap}"
+          size="$(stat -c%s "${hap}")"
+          echo "HAP size: ${size} bytes"
+          test "${size}" -gt 100000000
+          unzip -l "${hap}" | grep -E 'libs/arm64-v8a/lib(main|SDL3|c\+\+_shared)\.so'
+          unzip -l "${hap}" | grep 'resources/rawfile/engine/data/cacert.pem'
+          unzip -l "${hap}" | grep 'ets/modules.abc'
+          mkdir -p dist
+          cp "${hap}" dist/QmClient-harmonyos-unsigned.hap
+          ls -lah dist
+
+      - name: Upload unsigned HAP
+        uses: actions/upload-artifact@v6
+        with:
+          name: packaged-harmonyos
+          path: dist/QmClient-harmonyos-unsigned.hap
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Build summary
+        if: always()
+        run: |
+          {
+            echo "## HAP Summary"
+            echo "- **Platform**: HarmonyOS (unsigned)"
+            echo "- **Command line tools**: ${HARMONY_TOOLS_VERSION}"
+            echo "- **Status**: ${{ job.status }}"
+            echo "- **Install**: re-sign locally or install through DevEco before flashing."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  release-desktop:
+    name: Publish Complete Release
+    runs-on: ubuntu-24.04
+    needs:
+      - build
+      - build_android
+      - build_ios
+      - package_harmonyos
+    if: (startsWith(github.ref, 'refs/tags/') || inputs.release_tag != '') && github.repository == 'wxj881027/QmClient'
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          # 发布说明要按「上一个预览 tag」算增量；checkout 默认不拉 tag，
+          # 缺了历史预览 tag 就只能退回最近正式版，说明会再次变成全量累积。
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Check release target and preserve published versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 qmclient_scripts/bump_version.py --tag "$RELEASE_TAG" --dry-run
+          python3 - <<'PY'
+          import json
+          import os
+          import subprocess
+          import urllib.error
+          import urllib.request
+
+          tag = os.environ["RELEASE_TAG"]
+          commit = subprocess.run(["git", "rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}"], capture_output=True, text=True)
+          if commit.returncode == 0 and commit.stdout.strip() != os.environ["GITHUB_SHA"]:
+              raise SystemExit("Release tag already points at a different commit")
+          url = f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/releases/tags/{tag}"
+          request = urllib.request.Request(url, headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}", "Accept": "application/vnd.github+json"})
+          try:
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  release = json.load(response)
+          except urllib.error.HTTPError as error:
+              if error.code != 404:
+                  raise
+          else:
+              if not release["draft"]:
+                  raise SystemExit("Published releases cannot be overwritten")
+          PY
+
+      - name: Download packaged artifacts
+        uses: actions/download-artifact@v6
+        with:
+          pattern: packaged-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: List release assets
+        run: ls -lah release-assets
+
+      - name: Prepare Windows update signing environment
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full
+          python3 -m venv .update-signing-venv
+          .update-signing-venv/bin/python -m pip install cryptography==45.0.6
+
+      - name: Sign Windows automatic update assets
+        env:
+          QM_UPDATE_ED25519_PRIVATE_KEY: ${{ secrets.QM_UPDATE_ED25519_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${QM_UPDATE_ED25519_PRIVATE_KEY}" ]; then
+            echo "Required secret QM_UPDATE_ED25519_PRIVATE_KEY is not configured"
+            exit 1
+          fi
+          .update-signing-venv/bin/python qmclient_scripts/sign_update_release.py \
+            --package release-assets/QmClient-windows.zip \
+            --sevenzip-package release-assets/QmClient-windows.7z \
+            --setup release-assets/QmClient-Setup.exe \
+            --setup-arm64 release-assets/QmClient-Setup-arm64.exe \
+            --version "${RELEASE_TAG}" \
+            --private-key-env QM_UPDATE_ED25519_PRIVATE_KEY \
+            --normalize-package \
+            --output-dir release-assets
+          .update-signing-venv/bin/python qmclient_scripts/sign_update_release.py \
+            --package release-assets/QmClient-windows-portable.zip \
+            --sevenzip-package release-assets/QmClient-windows-portable.7z \
+            --version "${RELEASE_TAG}" \
+            --private-key-env QM_UPDATE_ED25519_PRIVATE_KEY \
+            --normalize-package \
+            --output-dir release-assets
+
+      - name: Export short commit hash for the release title
+        shell: bash
+        run: echo "SHORT_SHA=${GITHUB_SHA:0:7}" >> "$GITHUB_ENV"
+
+      - name: Generate release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! git rev-parse --verify --quiet "refs/tags/$RELEASE_TAG"; then
+            git tag "$RELEASE_TAG" "$GITHUB_SHA"
+          fi
+          # 预览版由脚本自己找上一个预览 tag：每个批次只列本批增量。
+          # 用 releases/latest 当起点的话，预览永远停在最近正式版，
+          # 每晚都会把 v3.3 以来的上千个提交重复一遍（preview.171 与 .175 因此几乎一样）。
+          # 正式版仍对齐 releases/latest，不把中间预览批次算进正式版说明。
+          ARGS=(--version "$RELEASE_TAG" --current-tag "$RELEASE_TAG" --output release-assets/release-notes.md)
+          # 候选版用正式 tag 但以 Pre-release 发布，说明必须写「候选版」而不是「正式版」。
+          if [[ "$PRERELEASE" == "true" && "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+$ ]]; then
+            ARGS+=(--channel candidate)
+          fi
+          if [[ "$RELEASE_TAG" != *-preview.* ]]; then
+            ARGS+=(--previous-tag "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)")
+          fi
+          python3 qmclient_scripts/generate_release_notes.py "${ARGS[@]}"
+
+      - name: Show release notes
+        run: cat release-assets/release-notes.md
+
+      - name: Stage all platform assets in a draft release
+        uses: softprops/action-gh-release@2bb465e97f322d3cb2a965294d483e0d26a67aa9  # v3.0.1
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          target_commitish: ${{ github.sha }}
+          name: QmClient ${{ env.RELEASE_TAG }} (${{ env.SHORT_SHA }})
+          draft: true
+          prerelease: ${{ env.PRERELEASE }}
+          make_latest: false
+          fail_on_unmatched_files: true
+          generate_release_notes: false
+          body_path: release-assets/release-notes.md
+          files: |
+            release-assets/QmClient-windows.7z
+            release-assets/QmClient-windows.7z.sig
+            release-assets/QmClient-windows-7z-update.json
+            release-assets/QmClient-windows-7z-update.json.sig
+            release-assets/QmClient-windows-portable.7z
+            release-assets/QmClient-windows-portable.7z.sig
+            release-assets/QmClient-windows-portable-7z-update.json
+            release-assets/QmClient-windows-portable-7z-update.json.sig
+            release-assets/QmClient-Setup.exe
+            release-assets/QmClient-Setup.exe.sig
+            release-assets/QmClient-windows-setup-update.json
+            release-assets/QmClient-windows-setup-update.json.sig
+            release-assets/QmClient-Setup-arm64.exe
+            release-assets/QmClient-Setup-arm64.exe.sig
+            release-assets/QmClient-windows-setup-arm64-update.json
+            release-assets/QmClient-windows-setup-arm64-update.json.sig
+            release-assets/QmClient-ubuntu-24.04.tar.xz
+            release-assets/QmClient-macOS.dmg
+            release-assets/QmClient-iOS.ipa
+            release-assets/QmClient-harmonyos-unsigned.hap
+            release-assets/QmClient-android.apk
+            release-assets/QmClient-android-arm64-v8a.apk
+            release-assets/QmClient-android-armeabi-v7a.apk
+            release-assets/QmClient-android.aab
+
+      - name: Verify every uploaded asset and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$RELEASE_TAG" --json isDraft,isPrerelease,tagName,assets > release-state.json
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          release = json.loads(Path("release-state.json").read_text())
+          expected = {"QmClient-windows-portable.7z", "QmClient-windows-portable.7z.sig", "QmClient-windows-portable-7z-update.json", "QmClient-windows-portable-7z-update.json.sig", "QmClient-windows.7z", "QmClient-windows.7z.sig", "QmClient-windows-7z-update.json", "QmClient-windows-7z-update.json.sig", "QmClient-Setup.exe", "QmClient-Setup.exe.sig", "QmClient-windows-setup-update.json", "QmClient-windows-setup-update.json.sig", "QmClient-Setup-arm64.exe", "QmClient-Setup-arm64.exe.sig", "QmClient-windows-setup-arm64-update.json", "QmClient-windows-setup-arm64-update.json.sig", "QmClient-ubuntu-24.04.tar.xz", "QmClient-macOS.dmg", "QmClient-iOS.ipa", "QmClient-harmonyos-unsigned.hap", "QmClient-android.apk", "QmClient-android-arm64-v8a.apk", "QmClient-android-armeabi-v7a.apk", "QmClient-android.aab"}
+          assert release["isDraft"] and release["tagName"] == os.environ["RELEASE_TAG"]
+          assert release["isPrerelease"] == (os.environ["PRERELEASE"] == "true")
+          assets = {asset["name"]: asset for asset in release["assets"]}
+          assert len(assets) == len(release["assets"]) and set(assets) == expected
+          for name in expected:
+              assert assets[name]["state"] == "uploaded"
+              assert assets[name]["size"] == (Path("release-assets") / name).stat().st_size > 0
+          PY
+          if [[ "$PRERELEASE" == "true" ]]; then
+            gh release edit "$RELEASE_TAG" --draft=false --prerelease --latest=false
+          else
+            gh release edit "$RELEASE_TAG" --draft=false --prerelease=false --latest
+          fi

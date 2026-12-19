@@ -1,0 +1,23 @@
+{
+    "default": "DejaVu Sans",
+    "language variants": {
+        "japanese": "Glow Sans J Compressed Book",
+        "korean": "Source Han Sans K",
+        "simplified_chinese": "Source Han Sans SC",
+        "traditional_chinese": "Source Han Sans TC"
+    },
+    "fallbacks": [
+        "Noto Emoji",
+        "Phosphor",
+        "Source Han Sans K",
+        "Noto Sans Symbols",
+        "Noto Sans Symbols 2",
+        "Noto Sans Math"
+    ],
+    "icon": "Phosphor",
+    "icon bold": "Phosphor-Bold",
+    "icon styles": {
+        "light": "Phosphor-Light",
+        "fill": "Phosphor-Fill"
+    }
+}

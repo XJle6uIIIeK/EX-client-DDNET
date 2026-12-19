@@ -1,0 +1,89 @@
+name: Check style
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  merge_group:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-style:
+    # 26.04 的 ubuntu-latest 已无 ddnet-tools，且下方 apt.llvm.org 源固定为 noble；
+    # 固定 24.04 让两者继续匹配。
+    runs-on: ubuntu-24.04
+    env:
+      CARGO_HTTP_MULTIPLEXING: false
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v6
+      with:
+        submodules: recursive
+        fetch-depth: 0
+
+    - name: Prepare Linux
+      uses: ./.github/actions/linux-deps
+      with:
+        # 风格检查专属工具；LLVM 源与 clang-format-23 仍走下方独立步骤。
+        extra: ddnet-tools shellcheck tidy graphviz python3-clang wget gnupg ca-certificates
+
+    - name: Install clang-format-23
+      run: |
+        wget -qO - https://apt.llvm.org/llvm-snapshot.gpg.key | gpg --dearmor | sudo tee /usr/share/keyrings/apt.llvm.org.gpg >/dev/null
+        echo "deb [signed-by=/usr/share/keyrings/apt.llvm.org.gpg] http://apt.llvm.org/noble/ llvm-toolchain-noble-23 main" | sudo tee /etc/apt/sources.list.d/llvm-toolchain-noble-23.list >/dev/null
+        sudo apt-get update -y
+        sudo apt-get install clang-format-23 -y
+        pip3 install ruff==0.15.12
+
+    - name: Run gate check (quick)
+      run: |
+        python3 qmclient_scripts/gate/check_gate.py --mode quick --ci-mode --report-json-path tmp/check-gate-report.json
+
+    - name: Report card search index gaps
+      continue-on-error: true
+      run: |
+        mkdir -p tmp
+        python3 qmclient_scripts/check_card_search_index.py --format markdown --json tmp/card-search-index.json | tee tmp/card-search-index.md
+        cat tmp/card-search-index.md >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Build map_test tool
+      run: |
+        mkdir release
+        cd release
+        cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DCLIENT=OFF -DDOWNLOAD_GTEST=OFF ..
+        cmake --build . --config Release --target map_test
+
+    - name: Check maps (map_test)
+      run: |
+        set +e
+        python3 scripts/map_test.py data/maps map_test release/map_test
+        map_test_result=$?
+        set -e
+        if [ $map_test_result -ne 0 ]; then
+          echo -e "\033[31mFAILED: Map test exit code $map_test_result\033[m"
+          cat map_test/**.log
+          exit 1
+        fi
+
+    - name: Write CI summary
+      if: always()
+      run: |
+        python3 qmclient_scripts/gate/tools/ci_summary.py \
+          --kind style \
+          --status "${{ job.status }}" \
+          --report tmp/check-gate-report.json \
+          --output "$GITHUB_STEP_SUMMARY"
+      shell: bash
+    - name: Upload gate report
+      if: always()
+      uses: actions/upload-artifact@v6
+      with:
+        name: gate-report-style
+        path: tmp/check-gate-report.json
+        retention-days: 7
+        overwrite: true
+        if-no-files-found: ignore

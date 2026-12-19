@@ -1,0 +1,15 @@
+{
+  "schema_version": 2,
+  "profile": "my-machine",
+  "primary_worktree": "C:/Projects/QmClient",
+  "secondary_worktree": "C:/Projects/QmClient-wt-1",
+  "integration_branch": "your-development-branch",
+  "secondary_branch": "dev1",
+  "build_directory": "cmake-build-fast",
+  "build_jobs_single": 8,
+  "build_jobs_per_worktree_parallel": 4,
+  "max_concurrent_heavy_builds": 2,
+  "total_build_job_budget": 8,
+  "client_smoke_window_mode": "windowed",
+  "client_smoke_start_minimized": true
+}

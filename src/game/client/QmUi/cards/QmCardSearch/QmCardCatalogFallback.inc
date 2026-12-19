@@ -1,0 +1,390 @@
+// 未精确映射到单一渲染函数的卡片：索引只有配置名/绑定命令，集中声明。
+
+namespace
+{
+	constexpr qm_card_registry::SCardSettingSearch s_aQmSearch_deck_appearance_chat_preview[] = {
+		{nullptr, "cl_chat_old", nullptr},
+		{nullptr, "cl_chat_width", nullptr},
+		{nullptr, "cl_message_client_color", nullptr},
+		{nullptr, "cl_message_client_gradient", nullptr},
+		{nullptr, "cl_message_color", nullptr},
+		{nullptr, "cl_message_friend", nullptr},
+		{nullptr, "cl_message_friend_color", nullptr},
+		{nullptr, "cl_message_friend_gradient", nullptr},
+		{nullptr, "cl_message_friend_heart_color", nullptr},
+		{nullptr, "cl_message_gradient", nullptr},
+		{nullptr, "cl_message_highlight_color", nullptr},
+		{nullptr, "cl_message_highlight_gradient", nullptr},
+		{nullptr, "cl_message_system_color", nullptr},
+		{nullptr, "cl_message_system_gradient", nullptr},
+		{nullptr, "cl_message_team_color", nullptr},
+		{nullptr, "cl_message_team_gradient", nullptr},
+		{nullptr, "cl_show_chat_friends", nullptr},
+		{nullptr, "cl_show_chat_system", nullptr},
+		{nullptr, "cl_show_chat_team_members_only", nullptr},
+		{nullptr, "cl_show_ids", nullptr},
+		{nullptr, "qm_chat_hide_system_prefix", nullptr},
+		{nullptr, "qm_show_chat_client", nullptr},
+	};
+	QM_CARD_SEARCH_REGISTER("deck:appearance-chat-preview", deck_appearance_chat_preview);
+}
+
+namespace
+{
+	constexpr qm_card_registry::SCardSettingSearch s_aQmSearch_deck_appearance_name_plate_preview[] = {
+		{Localizable("Free move"), nullptr, "自由移动"},
+		{Localizable("Multi-select move"), nullptr, "多选移动"},
+		{Localizable("Preview dummy nameplate"), nullptr, "预览分身名牌"},
+		{Localizable("Share layout with dummy"), nullptr, "与分身共用布局"},
+		{Localizable("Preview player nameplate"), nullptr, "预览玩家名牌"},
+		{nullptr, "cl_dummy", nullptr},
+		{nullptr, "qm_nameplate_clan_offset_x", nullptr},
+		{nullptr, "qm_nameplate_clan_offset_y", nullptr},
+		{nullptr, "qm_nameplate_coords_offset_x", nullptr},
+		{nullptr, "qm_nameplate_coords_offset_y", nullptr},
+		{nullptr, "qm_nameplate_free_move", nullptr},
+		{nullptr, "qm_nameplate_free_move_x", nullptr},
+		{nullptr, "qm_nameplate_free_move_y", nullptr},
+		{nullptr, "qm_nameplate_hook_offset_x", nullptr},
+		{nullptr, "qm_nameplate_hook_offset_y", nullptr},
+		{nullptr, "qm_nameplate_keys_left_offset_x", nullptr},
+		{nullptr, "qm_nameplate_keys_left_offset_y", nullptr},
+		{nullptr, "qm_nameplate_keys_right_offset_x", nullptr},
+		{nullptr, "qm_nameplate_keys_right_offset_y", nullptr},
+		{nullptr, "qm_nameplate_keys_up_offset_x", nullptr},
+		{nullptr, "qm_nameplate_keys_up_offset_y", nullptr},
+		{nullptr, "qm_nameplate_multi_select", nullptr},
+		{nullptr, "qm_nameplate_offsets_linked", nullptr},
+		{nullptr, "qm_nameplate_water_hammer_offset_x", "卡锤位置"},
+		{nullptr, "qm_nameplate_water_hammer_offset_y", nullptr},
+		{nullptr, "qm_nameplate_water_hook_offset_x", "卡钩位置"},
+		{nullptr, "qm_nameplate_water_hook_offset_y", nullptr},
+		{nullptr, "qm_nameplate_name_offset_x", nullptr},
+		{nullptr, "qm_nameplate_name_offset_y", nullptr},
+		{nullptr, "qm_nameplate_title_offset_x", "头衔位置 头衔偏移"},
+		{nullptr, "qm_nameplate_title_offset_y", nullptr},
+		{nullptr, "qm_nameplate_dummy_title_offset_x", "分身头衔位置"},
+		{nullptr, "qm_nameplate_dummy_title_offset_y", nullptr},
+	};
+	QM_CARD_SEARCH_REGISTER("deck:appearance-name-plate-preview", deck_appearance_name_plate_preview);
+}
+
+namespace
+{
+	constexpr qm_card_registry::SCardSettingSearch s_aQmSearch_deck_appearance_chat_settings[] = {
+		{Localizable("Always show chat"), nullptr, "始终显示聊天框"},
+		{Localizable("Auto save chat log"), nullptr, "自动保存聊天记录"},
+		{Localizable("Chat background color"), "cl_chat_background_color", "聊天背景色"},
+		{Localizable("Chat font size"), nullptr, "聊天字体大小"},
+		{Localizable("Chat line spacing"), nullptr, "聊天行间隔 聊天间隔"},
+		{Localizable("Chat log retention days"), nullptr, "聊天记录保留天数"},
+		{Localizable("Chat width"), nullptr, "聊天框宽度"},
+		{Localizable("Days"), nullptr, "天"},
+		{Localizable("Save unsent chat draft"), nullptr, "保存未发送的聊天草稿"},
+		{Localizable("Show chat"), nullptr, "显示聊天框"},
+		{Localizable("Show client IDs in chat"), "qm_chat_show_ids", "聊天客户端编号 玩家编号"},
+		{Localizable("Show names in chat in team colors"), nullptr, "以队伍颜色显示玩家昵称"},
+		{Localizable("Show only chat messages from friends"), nullptr, "只显示好友聊天消息"},
+		{Localizable("Show only chat messages from team members"), nullptr, "只显示队伍聊天消息"},
+		{Localizable("Only show messages related to me"), "qm_chat_related_only", "只显示与我相关的消息 提及 @ 私聊"},
+		{Localizable("Show chat scrollbar"), "qm_chat_show_scrollbar", "聊天滚动条 聊天框滚动条 显示聊天框滚动条 显示滚动条 隐藏滚动条"},
+		{Localizable("Scrollbar position"), "qm_chat_scrollbar_right", "滚动条位置 左侧 右侧"},
+		{Localizable("Use old chat style"), nullptr, "旧版聊天框"},
+		{nullptr, "cl_chat_background_color", nullptr},
+		{nullptr, "cl_chat_old", nullptr},
+		{nullptr, "cl_chat_size", nullptr},
+		{nullptr, "cl_chat_teamcolors", nullptr},
+		{nullptr, "cl_chat_width", nullptr},
+		{nullptr, "cl_show_chat_friends", nullptr},
+		{nullptr, "cl_show_chat_team_members_only", nullptr},
+		{nullptr, "cl_showchat", nullptr},
+		{nullptr, "qm_chat_line_spacing", nullptr},
+		{nullptr, "qm_chat_log_auto_save", nullptr},
+		{nullptr, "qm_chat_log_keep_days", nullptr},
+		{nullptr, "qm_chat_save_draft", nullptr},
+	};
+	QM_CARD_SEARCH_REGISTER("deck:appearance-chat-settings", deck_appearance_chat_settings);
+}
+
+namespace
+{
+	constexpr qm_card_registry::SCardSettingSearch s_aQmSearch_deck_tee7_editor[] = {
+		{Localizable("Are you sure that you want to delete '%s'?"), nullptr, "你确定要删除'%s'吗？"},
+		{Localizable("Basic"), nullptr, "基本"},
+		{Localizable("Custom"), nullptr, "自定义"},
+		{Localizable("Dummy"), nullptr, "分身"},
+		{Localizable("No"), nullptr, "否"},
+		{Localizable("Player"), nullptr, "玩家"},
+		{Localizable("Yes"), nullptr, "是"},
+		{Localizable("Your skin"), nullptr, "你的皮肤"},
+		{Localizable("Unable to delete skin"), nullptr, "无法删除皮肤"},
+		{nullptr, "cl_dummy", nullptr},
+		{nullptr, "cl_skin_filter_string", nullptr},
+		{nullptr, "qm_ui_motion_level", nullptr},
+		{Localizable("Name"), "player_name", "名称 本体昵称"},
+		{Localizable("Clan"), "player_clan", "战队"},
+		{Localizable("Choose country flag"), "player_country", "国旗"},
+		{Localizable("Name"), "dummy_name", "cl_dummy_name 分身昵称"},
+		{Localizable("Clan"), "dummy_clan", "cl_dummy_clan 分身战队"},
+		{Localizable("Choose country flag"), "dummy_country", "cl_dummy_country 分身国旗"},
+	};
+	QM_CARD_SEARCH_REGISTER("deck:tee7-editor", deck_tee7_editor);
+}
+
+namespace
+{
+	constexpr qm_card_registry::SCardSettingSearch s_aQmSearch_deck_controls_movement[] = {
+		{Localizable("Move left"), "+left", "左移 向左移动"},
+		{Localizable("Move right"), "+right", "右移 向右移动"},
+		{Localizable("Jump"), "+jump", "跳跃"},
+		{Localizable("Fire"), "+fire", "开火"},
+		{Localizable("Hook"), "+hook", "钩索"},
+		{Localizable("Hook collisions"), "+showhookcoll", "钩子辅助线"},
+		{Localizable("Pause"), "say /pause", "暂停"},
+		{Localizable("Kill"), "kill", "自杀"},
+		{Localizable("Zoom in"), "zoom+", "放大视野"},
+		{Localizable("Zoom out"), "zoom-", "缩小视野"},
+		{Localizable("Default zoom"), "zoom", "默认缩放"},
+		{Localizable("Show others"), "say /showothers", "显示其他玩家"},
+		{Localizable("Show all"), "say /showall", "显示所有玩家"},
+		{Localizable("Toggle dyncam"), "toggle cl_dyncam 0 1", "动态视野开关"},
+		{Localizable("Toggle ghost"), "toggle cl_race_show_ghost 0 1", "影子记录开关"},
+	};
+	QM_CARD_SEARCH_REGISTER("deck:controls-movement", deck_controls_movement);
+}
+
+namespace
+{
+	constexpr qm_card_registry::SCardSettingSearch s_aQmSearch_deck_controls_weapon[] = {
+		{Localizable("Hammer"), "+weapon1", "锤子"},
+		{Localizable("Pistol"), "+weapon2", "手枪"},
+		{Localizable("Shotgun"), "+weapon3", "霰弹枪"},
+		{Localizable("Grenade"), "+weapon4", "榴弹枪"},
+		{Localizable("Laser"), "+weapon5", "激光"},
+		{Localizable("Next weapon"), "+nextweapon", "下一个武器"},
+		{Localizable("Prev. weapon"), "+prevweapon", "上一个武器"},
+	};
+	QM_CARD_SEARCH_REGISTER("deck:controls-weapon", deck_controls_weapon);
+}
+
+namespace
+{
+	constexpr qm_card_registry::SCardSettingSearch s_aQmSearch_deck_controls_chat[] = {
+		{Localizable("Chat"), "+show_chat; chat all", "聊天"},
+		{Localizable("Team chat"), "+show_chat; chat team", "队伍聊天"},
+		{Localizable("Converse"), "+show_chat; chat all /c ", "继续私聊"},
+		{Localizable("Chat command"), "+show_chat; chat all /", "聊天框指令（/）"},
+		{Localizable("Show chat"), "+show_chat", "显示聊天框"},
+		{Localizable("Repeat message"), "+qm_repeat", "复读"},
+	};
+	QM_CARD_SEARCH_REGISTER("deck:controls-chat", deck_controls_chat);
+}
+
+namespace
+{
+	constexpr qm_card_registry::SCardSettingSearch s_aQmSearch_deck_controls_dummy[] = {
+		{Localizable("Toggle dummy"), "toggle cl_dummy 0 1", "切换分身"},
+		{Localizable("Dummy jump"), "+toggle_restore cl_dummy_jump 1", "分身跳"},
+		{Localizable("Dummy fire"), "+toggle_restore cl_dummy_fire 1", "分身开火"},
+		{Localizable("Dummy hook"), "+toggle_restore cl_dummy_hook 1", "分身钩"},
+		{Localizable("Dummy copy"), "toggle cl_dummy_copy_moves 0 1", "分身同步"},
+		{Localizable("Dummy hammer fly"), "toggle cl_dummy_hammer 0 1", "分身锤飞"},
+		{Localizable("Dummy Control"), "toggle cl_dummy_control 1 0", "分身控制"},
+	};
+	QM_CARD_SEARCH_REGISTER("deck:controls-dummy", deck_controls_dummy);
+}
+
+namespace
+{
+	constexpr qm_card_registry::SCardSettingSearch s_aQmSearch_deck_controls_miscellaneous[] = {
+		{Localizable("Teleport to cursor"), "tp_to_cursor", "传送到光标"},
+		{Localizable("Teleport dummy to cursor"), "tp_dummy_to_cursor", "将分身传送到光标"},
+		{Localizable("Emoticon"), "+emote", "表情"},
+		{Localizable("Singing"), "+qm_sing", "唱歌 changge 唱歌按键"},
+		{Localizable("Spectate mode"), "+spectate", "观战模式"},
+		{Localizable("Spectate teleport"), "qm_spec_teleport", "观战传送"},
+		{Localizable("Spectate next"), "spectate_next", "旁观下一个"},
+		{Localizable("Spectate previous"), "spectate_previous", "旁观上一个"},
+		{Localizable("Active disconnect"), "qm_timeout_disconnect", "主动断开"},
+		{Localizable("Console"), "toggle_local_console", "控制台"},
+		{Localizable("Remote console"), "toggle_remote_console", "远程控制台"},
+		{Localizable("Screenshot"), "screenshot", "截图"},
+		{Localizable("Scoreboard"), "+scoreboard", "计分板"},
+		{Localizable("Scoreboard cursor"), "toggle_scoreboard_cursor", "计分板光标"},
+		{Localizable("Statboard"), "+statboard", "统计板"},
+		{Localizable("Pie menu"), "+pie_menu", "饼菜单"},
+		{Localizable("Lock team"), "say /lock", "锁定队伍"},
+		{Localizable("Show entities"), "toggle cl_overlay_entities 0 100", "实体层显示开关"},
+		{Localizable("Show HUD"), "toggle cl_showhud 0 1", "HUD 开关"},
+		{Localizable("Vote yes"), "vote yes", "赞成"},
+		{Localizable("Vote no"), "vote no", "反对"},
+	};
+	QM_CARD_SEARCH_REGISTER("deck:controls-miscellaneous", deck_controls_miscellaneous);
+}
+
+namespace
+{
+	constexpr qm_card_registry::SCardSettingSearch s_aQmSearch_qm_self_kill_protection[] = {
+		{Localizable("Client-side self-kill protection"), nullptr, "客户端侧自杀保护 自杀保护 自杀开关"},
+		{Localizable("Enable self-kill protection"), nullptr, "自杀保护开关 拦截自杀 防止误触 K 键"},
+		{Localizable("Toggle: Self-kill protection", "Self-kill protection"), nullptr, "切换：自杀保护 保护开关 整体切换 快捷键 qm_self_kill_toggle"},
+		{Localizable("Protection mode"), nullptr, "保护模式 模式 拦截模式 连按模式"},
+		{Localizable("Block", "Self-kill protection"), nullptr, "拦截 按下允许键 才解除"},
+		{Localizable("Triple press", "Self-kill protection"), nullptr, "连按三次 三连 kill 确认"},
+		{Localizable("Press window"), nullptr, "连按窗口 有效时间 秒"},
+		{Localizable("Press kill 3 times within the window to confirm; the count resets when the window expires.", "Self-kill protection"), nullptr, "连按三次 时间窗 过期重置"},
+		{Localizable("Self-kill off"), nullptr, "关闭自杀 禁止自杀 防误触"},
+		{Localizable("Self-kill on"), nullptr, "开启自杀 允许自杀 解除"},
+		{Localizable("Auto-enable after joining"), nullptr, "进服后自动开启 开局后 自动拦截 延迟 分钟"},
+		{Localizable("0 = never"), nullptr, "0 分钟 永不自动开启"},
+		{Localizable("Only client-initiated K / kill is affected; server commands and map deaths are not.", "Self-kill protection"), nullptr, "跑图 防误触 服务端命令 地图死亡"},
+		{nullptr, "qm_self_kill_auto_delay", nullptr},
+		{nullptr, "qm_self_kill_enabled", nullptr},
+		{nullptr, "qm_self_kill_off", nullptr},
+		{nullptr, "qm_self_kill_on", nullptr},
+	};
+	QM_CARD_SEARCH_REGISTER("qm:self_kill_protection", qm_self_kill_protection);
+}
+
+namespace
+{
+	constexpr qm_card_registry::SCardSettingSearch s_aQmSearch_qm_bind_editor[] = {
+		{Localizable("Active disconnect"), nullptr, "主动断开"},
+		{Localizable("Bind"), nullptr, "绑定"},
+		{Localizable("Chat"), nullptr, "聊天"},
+		{Localizable("Command"), nullptr, "命令"},
+		{Localizable("Console"), nullptr, "控制台"},
+		{Localizable("Converse"), nullptr, "继续私聊"},
+		{Localizable("Custom command"), nullptr, "自定义命令"},
+		{Localizable("Default zoom"), nullptr, "默认缩放"},
+		{Localizable("Dummy control"), nullptr, "分身控制"},
+		{Localizable("Dummy copy"), nullptr, "分身同步"},
+		{Localizable("Dummy fire"), nullptr, "分身开火"},
+		{Localizable("Dummy hook"), nullptr, "分身钩"},
+		{Localizable("Dummy jump"), nullptr, "分身跳"},
+		{Localizable("Emoticon"), nullptr, "表情"},
+		{Localizable("Fire"), nullptr, "开火"},
+		{Localizable("Grenade"), nullptr, "榴弹枪"},
+		{Localizable("Hammer"), nullptr, "锤子"},
+		{Localizable("Hook"), nullptr, "钩索"},
+		{Localizable("Hook collisions"), nullptr, "钩子辅助线"},
+		{Localizable("Invalid command or parameters."), nullptr, "命令或参数无效。"},
+		{Localizable("Jump"), nullptr, "跳跃"},
+		{Localizable("Kill"), nullptr, "自杀"},
+		{Localizable("Laser"), nullptr, "激光"},
+		{Localizable("Next weapon"), nullptr, "下一个武器"},
+		{Localizable("No results"), nullptr, "无结果"},
+		{Localizable("Optional"), nullptr, "可选"},
+		{Localizable("Pause"), nullptr, "暂停"},
+		{Localizable("Pie menu"), nullptr, "饼菜单"},
+		{Localizable("Pistol"), nullptr, "手枪"},
+		{Localizable("Prev. weapon"), nullptr, "上一个武器"},
+		{Localizable("Repeat message"), nullptr, "复读"},
+		{Localizable("Scoreboard"), nullptr, "计分板"},
+		{Localizable("Screenshot"), nullptr, "截图"},
+		{Localizable("Search"), nullptr, "搜索"},
+		{Localizable("Shotgun"), nullptr, "霰弹枪"},
+		{Localizable("Show HUD"), nullptr, "HUD 开关"},
+		{Localizable("Show all"), nullptr, "显示所有玩家"},
+		{Localizable("Show chat"), nullptr, "显示聊天框"},
+		{Localizable("Show entities"), nullptr, "实体层显示开关"},
+		{Localizable("Show others"), nullptr, "显示其他玩家"},
+		{Localizable("Spectate mode"), nullptr, "观战模式"},
+		{Localizable("Spectate next"), nullptr, "旁观下一个"},
+		{Localizable("Spectate previous"), nullptr, "旁观上一个"},
+		{Localizable("Statboard"), nullptr, "统计板"},
+		{Localizable("Team chat"), nullptr, "队伍聊天"},
+		{Localizable("The command is empty, incomplete, or exceeds the local config line limit."), nullptr, "命令为空、不完整或超过本地配置行限制。"},
+		{Localizable("Toggle dummy"), nullptr, "切换分身"},
+		{Localizable("Toggle dyncam"), nullptr, "动态视野开关"},
+		{Localizable("Toggle ghost"), nullptr, "影子记录开关"},
+		{Localizable("Vote no"), nullptr, "反对"},
+		{Localizable("Vote yes"), nullptr, "赞成"},
+		{Localizable("Zoom in"), nullptr, "放大视野"},
+		{Localizable("Zoom out"), nullptr, "缩小视野"},
+		{nullptr, "qm_bind_command_editor", nullptr},
+		{nullptr, "qm_bind_command_picker", nullptr},
+		{nullptr, "qm_timeout_disconnect", nullptr},
+	};
+	QM_CARD_SEARCH_REGISTER("qm:bind_editor", qm_bind_editor);
+}
+
+namespace
+{
+	constexpr qm_card_registry::SCardSettingSearch s_aQmSearch_qm_bind_overview[] = {
+		{Localizable("Bind overview"), nullptr, "绑定一览"},
+		{Localizable("Browse all key bindings grouped by function"), nullptr, "按功能分组查看所有键位绑定"},
+		{Localizable("Movement"), nullptr, "移动"},
+		{Localizable("Weapon"), nullptr, "武器"},
+		{Localizable("Miscellaneous"), nullptr, "其他"},
+
+	};
+	QM_CARD_SEARCH_REGISTER("qm:bind_overview", qm_bind_overview);
+}
+
+namespace
+{
+	constexpr qm_card_registry::SCardSettingSearch s_aQmSearch_deck_qmclient_contributors_title[] = {
+		{Localizable("Bound nickname (leave empty for any name)"), nullptr, "绑定昵称 不限昵称"},
+		{Localizable("Chat message preview"), nullptr, "发言预览"},
+		{Localizable("Chat message style"), nullptr, "发言样式"},
+		{Localizable("Custom title"), nullptr, "自定义头衔"},
+		{Localizable("Developer title"), "qm_developer_title", "开发者头衔 开发者徽章"},
+		{Localizable("Fluid"), nullptr, "流体 液体 蓝青"},
+		{Localizable("Moon"), nullptr, "月亮"},
+		{Localizable("Nameplate title size"), nullptr, "名牌头衔大小"},
+		{Localizable("Normal"), nullptr, "正常"},
+		{Localizable("Permanent access; up to 4 online IP addresses"), nullptr, "永久资格，最多 4 个 IP 同时在线"},
+		{Localizable("Platinum highlight"), nullptr, "铂金高光"},
+		{Localizable("Redeem your sponsor code to unlock a custom title, shown in chat and on your nameplate."), nullptr, "使用赞助兑换码解锁自定义称号，称号会显示在聊天与名牌上。"},
+		{Localizable("Saved with your title and shared with other QmClient players."), nullptr, "随头衔一起保存，并同步给其他 QmClient 玩家。"},
+		{Localizable("See you at the next checkpoint."), nullptr, "下个检查点见。"},
+		{Localizable("Show dummy title locally"), nullptr, "本机显示分身头衔"},
+		{Localizable("Show main tee title locally"), nullptr, "本机显示本体头衔"},
+		{Localizable("Show my titles locally"), nullptr, "在本机显示自己的头衔"},
+		{Localizable("Show per-character title waves locally"), "qm_title_text_wave", "逐字波动 文字波浪 本地头衔动画"},
+		{Localizable("Show sponsor badges in chat"), "qm_chat_sponsor_badges", "显示聊天赞助徽章 赞助图标 头衔 动态 底图"},
+		{Localizable("Show sponsor chat effects locally"), nullptr, "本机显示赞助者发言特效"},
+		{Localizable("Show titles on nameplates"), nullptr, "显示名牌头衔"},
+		{Localizable("Sponsor code"), nullptr, "认证码"},
+		{Localizable("Sponsor title"), nullptr, "赞助头衔"},
+		{Localizable("Sun"), nullptr, "太阳"},
+		{Localizable("Text 1"), "qm_title_text_style", "文字1 文字 1 文字头衔"},
+		{Localizable("Text 2"), nullptr, "文字2 文字 2"},
+		{Localizable("Text 3"), nullptr, "文字3 文字 3"},
+		{Localizable("Text 4"), nullptr, "文字4 文字 4"},
+		{Localizable("Text 5"), nullptr, "文字5 文字 5"},
+		{Localizable("Title color"), nullptr, "头衔颜色"},
+		{Localizable("Title display"), nullptr, "头衔显示 头衔样式"},
+		{Localizable("Title opacity"), nullptr, "头衔不透明度"},
+		{Localizable("Title preview"), nullptr, "头衔成品预览"},
+		{Localizable("Title style"), nullptr, "头衔风格"},
+		{Localizable("Turning this off only changes your display."), nullptr, "关闭后仅影响本机显示。"},
+		{nullptr, "qm_nameplate_title_scale", nullptr},
+		{nullptr, "qm_show_dummy_title", nullptr},
+		{nullptr, "qm_show_main_title", nullptr},
+		{nullptr, "qm_show_nameplate_title", nullptr},
+		{nullptr, "qm_sponsor_chat_effects", nullptr},
+		{nullptr, "qm_sponsor_chat_style", nullptr},
+		{nullptr, "qm_title_badge_color", nullptr},
+		{Localizable("Celestial theme"), "qm_title_badge_style", "天体动态头衔 月亮 太阳 地球 晨星 黑洞"},
+		{Localizable("Show title backdrop"), "qm_title_backdrop_enabled", "底图 胶囊 纯文字"},
+		{Localizable("Title backdrop shape"), "qm_title_backdrop_shape", "圆润胶囊 无框星雾 星轨地平 底图"},
+		{Localizable("Show the QmClient logo on the title"), "qm_title_show_logo", "围巾兔徽记"},
+		{Localizable("Title text color mode"), "qm_title_text_color_mode", "沿用头衔色 渐变 纯色 经典文字"},
+		{Localizable("Custom title text color"), "qm_title_text_color", "自定义文字色"},
+		{Localizable("Show brackets around plain titles"), "qm_title_text_brackets", "纯文字括号"},
+		{Localizable("Subtle title text shimmer"), "qm_title_text_shimmer", "文字掠光 动态"},
+		{nullptr, "qm_title_opacity", nullptr},
+	};
+	QM_CARD_SEARCH_REGISTER("deck:qmclient-contributors-title", deck_qmclient_contributors_title);
+}
+
+namespace
+{
+	constexpr qm_card_registry::SCardSettingSearch s_aQmSearch_deck_controls_custom[] = {
+		{Localizable("Command"), nullptr, "命令"},
+		{Localizable("Custom"), nullptr, "自定义"},
+	};
+	QM_CARD_SEARCH_REGISTER("deck:controls-custom", deck_controls_custom);
+}

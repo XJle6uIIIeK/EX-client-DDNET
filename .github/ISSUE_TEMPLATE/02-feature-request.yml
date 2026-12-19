@@ -1,0 +1,26 @@
+name: Feature 请求
+description: 提出新功能建议
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: 功能描述与使用场景
+      description: 说明你想新增什么功能，以及它能解决什么痛点
+      placeholder: |
+        例如：
+        - 痛点：经常在「国服」和「外服」间切换，目前操作步骤太繁琐
+        - 需求：希望增加快速切换服务器分组的功能
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: 期望方案 / 参考示例（可选）
+      description: 具体的交互设想、快捷键建议，或其他客户端的参考截图/链接
+      placeholder: |
+        例如：
+        - 在服务器列表顶部增加分组下拉菜单，或支持 Ctrl+1 / Ctrl+2 快捷切换
+        - 参考实现：某客户端已有类似功能（可直接粘贴截图）

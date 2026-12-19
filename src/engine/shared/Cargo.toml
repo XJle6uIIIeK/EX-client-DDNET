@@ -1,0 +1,29 @@
+[package]
+name = "ddnet-engine-shared"
+version = "0.0.1"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+license = "Zlib"
+
+[lib]
+crate-type = ["rlib", "staticlib"]
+path = "lib.rs"
+
+[features]
+default = ["zlib-rs"]
+zlib-rs = ["dep:libz-rs-sys"]
+
+[dependencies]
+libz-rs-sys = { version = "=0.6.7", features = ["export-symbols"], optional = true }
+ddnet-base = { path = "../../base" }
+ddnet-engine = { path = ".." }
+
+cxx.workspace = true
+tungstenite = { version = "0.21", default-features = false, features = ["handshake", "rustls-tls-webpki-roots"] }
+
+[target.'cfg(windows)'.dependencies]
+qm-update = { path = "../../qm/update" }
+
+[dev-dependencies]
+ddnet-test = { path = "../../rust-bridge/test", features = ["link-test-libraries"] }

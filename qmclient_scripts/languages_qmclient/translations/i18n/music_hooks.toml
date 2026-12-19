@@ -1,0 +1,15 @@
+[[message]]
+key = "Enable QQ Music hook integration"
+[message.translations]
+simplified_chinese = "启用 QQ 音乐 Hook 集成"
+traditional_chinese = "啟用QQ 音樂 Hook 整合"
+japanese = "QQ Music Hook 統合を有効化"
+korean = "QQ Music Hook 통합 활성화"
+russian = "Включить интеграцию с QQ Music через Hook"
+german = "QQ-Music-Hook-Integration aktivieren"
+spanish = "Habilitar la integración Hook de QQ Music"
+french = "Activer l'intégration Hook de QQ Music"
+brazilian_portuguese = "Ativar a integração Hook do QQ Music"
+portuguese = "Ativar a integração Hook do QQ Music"
+turkish = "QQ Music Hook entegrasyonunu etkinleştir"
+polish = "Włącz integrację QQ Music przez Hook"

@@ -1,0 +1,185 @@
+// Skins 静态源码合同：skins_queue_contract_test.cpp.
+// 源码合同测试：皮肤资源、菜单集成和队列策略。运行时行为保留在 skins_test.cpp.
+// 请抬头享受阳光｜日子很好 我很我---------致咩子
+#include <engine/gfx/image_loader.h>
+
+#include <generated/client_data.h>
+
+#include <game/client/animstate.h>
+#include <game/client/components/skins.h>
+#include <game/client/render.h>
+
+#include <gtest/gtest.h>
+#include <test/test.h>
+
+#include <cstdlib>
+#include <fstream>
+#include <limits>
+#include <list>
+#include <sstream>
+
+extern CDataContainer *g_pData;
+
+static std::string FunctionBody(const std::string &Source, const std::string &Signature)
+{
+	const size_t FunctionStart = Source.find(Signature);
+	EXPECT_NE(FunctionStart, std::string::npos) << Signature;
+	const size_t BodyStart = Source.find("{", FunctionStart);
+	EXPECT_NE(BodyStart, std::string::npos) << Signature;
+	int Depth = 0;
+	for(size_t Index = BodyStart; Index < Source.size(); ++Index)
+	{
+		if(Source[Index] == '{')
+			++Depth;
+		else if(Source[Index] == '}')
+		{
+			--Depth;
+			if(Depth == 0)
+				return Source.substr(BodyStart, Index - BodyStart);
+		}
+	}
+	ADD_FAILURE() << Signature;
+	return {};
+}
+
+TEST(SkinsContract, SkinQueueConfigPreservesMillisecondUnitsAndBounds)
+{
+	const std::string Config = ReadTestSourceFile("src/engine/shared/config_variables_qmclient.h");
+	EXPECT_NE(Config.find("MACRO_CONFIG_INT(QmSkinQueueInterval, qm_skin_queue_interval, 600, 0, 120000"), std::string::npos);
+	EXPECT_NE(Config.find("MACRO_CONFIG_INT(QmDummySkinQueueInterval, qm_dummy_skin_queue_interval, 600, 0, 120000"), std::string::npos);
+	EXPECT_NE(Config.find("MACRO_CONFIG_INT(QmSkinQueueEnabled, qm_skin_queue_enabled, 1, 0, 1"), std::string::npos);
+	EXPECT_NE(Config.find("MACRO_CONFIG_INT(QmDummySkinQueueEnabled, qm_dummy_skin_queue_enabled, 1, 0, 1"), std::string::npos);
+	EXPECT_NE(Config.find("MACRO_CONFIG_INT(QmSkinQueueLength, qm_skin_queue_length, 20, 0, 1024"), std::string::npos);
+	EXPECT_NE(Config.find("MACRO_CONFIG_INT(QmDummySkinQueueLength, qm_dummy_skin_queue_length, 20, 0, 1024"), std::string::npos);
+	const std::string ClientSource = ReadTestSourceFile("src/engine/client/client.cpp");
+	EXPECT_EQ(ClientSource.find("g_Config.m_QmSkinQueueInterval *= 10"), std::string::npos);
+	EXPECT_EQ(ClientSource.find("g_Config.m_QmDummySkinQueueInterval *= 10"), std::string::npos);
+}
+
+TEST(SkinsContract, TeeRenderInfoValidityIncludesSixupBodyTexture)
+{
+	const std::string Header = ReadTestSourceFile("src/game/client/render.h");
+	const size_t ValidPos = Header.find("bool Valid() const");
+	ASSERT_NE(ValidPos, std::string::npos);
+	const size_t ManagedInfoPos = Header.find("class CManagedTeeRenderInfo", ValidPos);
+	ASSERT_NE(ManagedInfoPos, std::string::npos);
+	const std::string ValidBody = Header.substr(ValidPos, ManagedInfoPos - ValidPos);
+
+	EXPECT_NE(ValidBody.find("m_OriginalRenderSkin.m_Body"), std::string::npos);
+	EXPECT_NE(ValidBody.find("IsDrawableTexture("), std::string::npos);
+	EXPECT_NE(ValidBody.find("m_aSixup"), std::string::npos);
+	EXPECT_NE(ValidBody.find("protocol7::SKINPART_BODY"), std::string::npos);
+	EXPECT_NE(ValidBody.find("IsDrawableTexture(Sixup.PartTexture(protocol7::SKINPART_BODY))"), std::string::npos);
+}
+
+TEST(SkinsContract, TeeSourcePathEmitsRequestAndFrameCapPerfLogs)
+{
+	std::ifstream File(TestSourcePath("src/game/client/components/skins.cpp"));
+	ASSERT_TRUE(File.good());
+	std::stringstream Buffer;
+	Buffer << File.rdbuf();
+	const std::string Source = Buffer.str();
+
+	EXPECT_NE(Source.find("event=source_request skin=%s priority=%s state=%s"), std::string::npos);
+	EXPECT_NE(Source.find("event=source_wait skin=%s artifact=source reason=%s remaining_uploads=%d max_uploads=%d"), std::string::npos);
+	EXPECT_NE(Source.find("event=frame_cap gpu_cap=%d finalize_cap=%d loading_visible_cap=%d loading_other_cap=%d"), std::string::npos);
+	EXPECT_NE(Source.find("LogSettingsSkinSourceRequestEvent(pSkinContainer->Name(), Priority, pSkinContainer->m_State);"), std::string::npos);
+	EXPECT_NE(Source.find("LogSettingsSkinFrameCapEvent(GameClient());"), std::string::npos);
+}
+
+TEST(SkinsContract, TeeSourcePathCapsActiveLoadingBeforeQueueFuse)
+{
+	std::ifstream File(TestSourcePath("src/game/client/components/skins.cpp"));
+	ASSERT_TRUE(File.good());
+	std::stringstream Buffer;
+	Buffer << File.rdbuf();
+	const std::string Source = Buffer.str();
+
+	const size_t StartLoadingPos = Source.find("void CSkins::UpdateStartLoading(CSkinLoadingStats &Stats)");
+	ASSERT_NE(StartLoadingPos, std::string::npos);
+	const size_t StartLoadingEnd = Source.find("CSkins::ESkinProcessResult CSkins::ProcessSkinContainer", StartLoadingPos);
+	ASSERT_NE(StartLoadingEnd, std::string::npos);
+	const std::string StartLoading = Source.substr(StartLoadingPos, StartLoadingEnd - StartLoadingPos);
+
+	EXPECT_NE(StartLoading.find("const bool BackgroundDrainActive = TeeSettingsActive ? m_SettingsThroughputControllerOutput.m_BackgroundDrainActive"), std::string::npos);
+	EXPECT_NE(StartLoading.find("const int CountFuseLimit = TeeSettingsActive ? m_SettingsThroughputControllerOutput.m_CountFuseLimit"), std::string::npos);
+	EXPECT_NE(StartLoading.find("const int NormalLoadingWindow = TeeSettingsActive ? m_SettingsThroughputControllerOutput.m_NormalLoadingWindow"), std::string::npos);
+	EXPECT_NE(StartLoading.find("const int VisibleLoadingWindow = TeeSettingsActive ? m_SettingsThroughputControllerOutput.m_VisibleLoadingWindow"), std::string::npos);
+	EXPECT_NE(StartLoading.find("m_SettingsSourceAdmissionTelemetry.m_VisibleReserve = TeeSettingsActive ? m_SettingsThroughputControllerOutput.m_VisibleReserve : 8;"), std::string::npos);
+	EXPECT_NE(StartLoading.find("auto Admission = DetermineAdmission(pSkinContainer, Priority);"), std::string::npos);
+	EXPECT_NE(StartLoading.find("const auto SourceAdmission = SettingsSkinSourceAdmissionDecision({"), std::string::npos);
+	EXPECT_NE(StartLoading.find("Admission.m_pBlockReason = SettingsSkinSourceAdmissionBlockReasonName(SourceAdmission.m_BlockReason);"), std::string::npos);
+	EXPECT_NE(StartLoading.find("const bool CountFuseApplies = Admission.m_CountFuseApplies;"), std::string::npos);
+	EXPECT_NE(StartLoading.find("LogSettingsSkinSourceWaitEvent(pSkinContainer->Name(), Admission.m_pBlockReason"), std::string::npos);
+}
+
+TEST(SkinsContract, TeeBackgroundWindowUsesRealDecodeJobSaturationSignal)
+{
+	std::ifstream File(TestSourcePath("src/game/client/components/skins.cpp"));
+	ASSERT_TRUE(File.good());
+	std::stringstream Buffer;
+	Buffer << File.rdbuf();
+	const std::string Source = Buffer.str();
+
+	const size_t PreparePos = Source.find("void CSkins::PrepareSettingsThroughputForFrame()");
+	ASSERT_NE(PreparePos, std::string::npos);
+	const size_t NextFunctionPos = Source.find("void CSkins::ClampSkinQueueIndex(int Dummy)", PreparePos);
+	ASSERT_NE(NextFunctionPos, std::string::npos);
+	const std::string PrepareBody = Source.substr(PreparePos, NextFunctionPos - PreparePos);
+
+	EXPECT_NE(PrepareBody.find("int LoadingJobsAwaitingResult = 0;"), std::string::npos);
+	EXPECT_NE(PrepareBody.find("int LoadingJobsReadyForMainThread = 0;"), std::string::npos);
+	EXPECT_NE(PrepareBody.find("if(!pSkinContainer->m_pLoadJob->Done())"), std::string::npos);
+	EXPECT_NE(PrepareBody.find("const bool DecodeJobsSaturated ="), std::string::npos);
+	EXPECT_NE(PrepareBody.find("LoadingJobsReadyForMainThread == 0"), std::string::npos);
+	EXPECT_NE(PrepareBody.find("m_SettingsThroughputControllerOutput = SettingsSkinThroughputControllerStep({"), std::string::npos);
+}
+
+TEST(SkinsContract, TeeFinishLoadingKeepsPriorityBeforeBackgroundSweep)
+{
+	std::ifstream File(TestSourcePath("src/game/client/components/skins.cpp"));
+	ASSERT_TRUE(File.good());
+	std::stringstream Buffer;
+	Buffer << File.rdbuf();
+	const std::string Source = Buffer.str();
+
+	const size_t FinishLoadingPos = Source.find("void CSkins::UpdateFinishLoading(");
+	ASSERT_NE(FinishLoadingPos, std::string::npos);
+	const size_t FinishLoadingEnd = Source.find("void CSkins::RefreshEventSkins()", FinishLoadingPos);
+	ASSERT_NE(FinishLoadingEnd, std::string::npos);
+	const std::string FinishLoading = Source.substr(FinishLoadingPos, FinishLoadingEnd - FinishLoadingPos);
+
+	const size_t UsageListPos = FinishLoading.find("for(const std::string &SkinName : vUsageSnapshot)");
+	const size_t DeferBackgroundPos = FinishLoading.find("if(SettingsSkinFinalizeShouldDeferBackgroundSweep(ProcessedHighPrioritySkin, SkinsProcessedThisFrame, MaxSkinsPerFrame))");
+	const size_t BackgroundListPos = FinishLoading.find("for(const std::string &SkinName : vBackgroundSnapshot)");
+	const size_t FallbackSweepPos = FinishLoading.find("for(auto &[_, pSkinContainer] : m_Skins)");
+
+	ASSERT_NE(UsageListPos, std::string::npos);
+	ASSERT_NE(DeferBackgroundPos, std::string::npos);
+	ASSERT_NE(BackgroundListPos, std::string::npos);
+	ASSERT_NE(FallbackSweepPos, std::string::npos);
+	EXPECT_LT(UsageListPos, DeferBackgroundPos);
+	EXPECT_LT(DeferBackgroundPos, BackgroundListPos);
+	EXPECT_LT(BackgroundListPos, FallbackSweepPos);
+}
+
+TEST(SkinsContract, SkinQueueRandomJoinConfigAndCommandAreRegistered)
+{
+	const std::string Config = ReadTestSourceFile("src/engine/shared/config_variables_qmclient.h");
+	const std::string Source = ReadTestSourceFile("src/game/client/components/skins.cpp");
+
+	EXPECT_NE(Config.find("MACRO_CONFIG_INT(QmSkinQueueRandomJoin, qm_skin_queue_random_join, 0, 0, 1"), std::string::npos);
+	EXPECT_NE(Config.find("MACRO_CONFIG_INT(QmDummySkinQueueRandomJoin, qm_dummy_skin_queue_random_join, 0, 0, 1"), std::string::npos);
+	EXPECT_NE(Source.find("Console()->Register(\"random_skin_queue\", \"\", CFGFLAG_CLIENT, ConRandomSkinQueue, this, \"Apply a random skin from the queue\")"), std::string::npos);
+	EXPECT_NE(Source.find("Console()->Register(\"random_dummy_skin_queue\", \"\", CFGFLAG_CLIENT, ConRandomDummySkinQueue, this, \"Apply a random skin from the dummy queue\")"), std::string::npos);
+}
+
+TEST(SkinsContract, RandomSkinQueueIndexAppliesRandomBoundedEntry)
+{
+	const std::string Source = ReadTestSourceFile("src/game/client/components/skins.cpp");
+	const std::string Body = FunctionBody(Source, "bool CSkins::RandomSkinQueueIndex(int Dummy)");
+
+	// 空队列返回 false，非空时复用 ApplySkinQueueIndex 施加越界保护。
+	EXPECT_NE(Body.find("return false;"), std::string::npos);
+	EXPECT_NE(Body.find("ApplySkinQueueIndex(rand() % Queue.size(), Dummy)"), std::string::npos);
+}

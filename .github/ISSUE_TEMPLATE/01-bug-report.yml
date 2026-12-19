@@ -1,0 +1,63 @@
+name: Bug 报告
+description: 报告一个 Bug
+title: "[Bug] "
+labels: ["bug", "triage"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 简述实际遇到的问题，以及你期望的正常表现
+      placeholder: |
+        例如：进入「视频」设置页面时客户端直接崩溃（期望正常打开设置页）
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 重现步骤
+      description: 按顺序列出能稳定触发该 Bug 的操作步骤
+      placeholder: |
+        1. 启动客户端
+        2. 点击「设置」->「视频」
+        3. 客户端崩溃
+    validations:
+      required: true
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 平台
+      multiple: true
+      options:
+        - Windows
+        - Linux
+        - macOS
+        - Android
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: 客户端版本
+      description: 可在客户端标题栏或设置中查看
+      placeholder: "例如：v1.2.3 或 16.0"
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 相关日志（可选）
+      description: '粘贴崩溃或报错相关的日志片段（Windows: `%APPDATA%\QmClient\logs\`，Linux: `~/.qmclient/logs/`）'
+      render: shell
+      placeholder: "在此粘贴日志内容..."
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: 截图 / 录屏 / 补充信息（可选）
+      description: 可直接拖拽上传截图或录屏，或补充特定地图、服务器、配置项等上下文
+      placeholder: "拖拽文件到此处，或补充其他有助于排查的信息"

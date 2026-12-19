@@ -1,0 +1,50 @@
+if(NOT PREFER_BUNDLED_LIBS)
+  set(CMAKE_MODULE_PATH ${ORIGINAL_CMAKE_MODULE_PATH})
+  find_package(ZLIB)
+  set(CMAKE_MODULE_PATH ${OWN_CMAKE_MODULE_PATH})
+  if(ZLIB_FOUND)
+    set(ZLIB_BUNDLED OFF)
+    set(ZLIB_DEP)
+  endif()
+endif()
+
+if(TARGET_OS STREQUAL "emscripten")
+  set_extra_dirs_lib(ZLIB zlib)
+  find_library(ZLIB_LIBRARY
+    NAMES z
+    HINTS ${HINTS_ZLIB_LIBDIR} ${PC_ZLIB_LIBDIR} ${PC_ZLIB_LIBRARY_DIRS}
+    PATHS ${PATHS_ZLIB_LIBDIR}
+    ${CROSSCOMPILING_NO_CMAKE_SYSTEM_PATH}
+  )
+  set_extra_dirs_include(ZLIB zlib "${ZLIB_LIBRARY}")
+  find_path(ZLIB_INCLUDEDIR1 zlib.h
+    PATH_SUFFIXES zlib
+    HINTS ${HINTS_ZLIB_INCLUDEDIR} ${PC_ZLIB_INCLUDE_DIRS}
+    PATHS ${PATHS_ZLIB_INCLUDEDIR}
+    ${CROSSCOMPILING_NO_CMAKE_SYSTEM_PATH}
+  )
+  find_path(ZLIB_INCLUDEDIR2 zconf.h
+    PATH_SUFFIXES zlib
+    HINTS ${HINTS_ZLIB_INCLUDEDIR} ${PC_ZLIB_INCLUDE_DIRS}
+    PATHS ${PATHS_ZLIB_INCLUDEDIR}
+    ${CROSSCOMPILING_NO_CMAKE_SYSTEM_PATH}
+  )
+
+  if(ZLIB_LIBRARY AND ZLIB_INCLUDEDIR1 AND ZLIB_INCLUDEDIR2)
+    set(ZLIB_INCLUDE_DIRS ${ZLIB_INCLUDEDIR1} ${ZLIB_INCLUDEDIR2})
+    set(ZLIB_LIBRARIES ${ZLIB_LIBRARY})
+    set(ZLIB_FOUND TRUE)
+  endif()
+endif()
+
+if(NOT ZLIB_FOUND)
+  set(ZLIB_BUNDLED ON)
+  set(ZLIB_INCLUDEDIR src/engine/external/zlib)
+  set(ZLIB_INCLUDE_DIRS ${ZLIB_INCLUDEDIR})
+  set(ZLIB_LIBRARIES rust_engine_shared)
+  if(WIN32)
+    list(APPEND ZLIB_LIBRARIES ntdll.lib synchronization.lib userenv.lib bcrypt.lib ws2_32.lib)
+  endif()
+  include(FindPackageHandleStandardArgs)
+  find_package_handle_standard_args(ZLIB DEFAULT_MSG ZLIB_INCLUDEDIR)
+endif()

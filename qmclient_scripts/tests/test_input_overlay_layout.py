@@ -1,0 +1,122 @@
+from __future__ import annotations
+
+import json
+import unittest
+from pathlib import Path
+
+from PIL import Image
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+CONFIG_PATH = REPO_ROOT / "data/input_overlay.json"
+KEYBOARD_LAYOUT_PATH = REPO_ROOT / "data/input overlay-Zac/wasd.json"
+KEYBOARD_IMAGE_PATH = REPO_ROOT / "data/input overlay-Zac/wasd.png"
+MOUSE_LAYOUT_PATH = REPO_ROOT / "data/input overlay-Zac/mouse.json"
+MOUSE_IMAGE_PATH = REPO_ROOT / "data/input overlay-Zac/mouse.png"
+
+
+class InputOverlayLayoutTest(unittest.TestCase):
+    def test_keyboard_contains_only_requested_keys_in_physical_rows(self) -> None:
+        expected_rows = ("12345", "qwer", "asdf", "zxcv")
+        layout = json.loads(KEYBOARD_LAYOUT_PATH.read_text(encoding="utf-8"))
+        elements = layout["elements"]
+        heights = sorted({element["pos"][1] for element in elements})
+        actual_rows = [
+            "".join(
+                element["id"]
+                for element in sorted(elements, key=lambda item: item["pos"][0])
+                if element["pos"][1] == height
+            )
+            for height in heights
+        ]
+        self.assertEqual(actual_rows, list(expected_rows))
+        for element in elements:
+            pos_x, pos_y = element["pos"]
+            _, _, width, height = element["mapping"]
+            self.assertGreaterEqual(min(pos_x, pos_y), 0)
+            self.assertLessEqual(pos_x + width, layout["overlay_width"])
+            self.assertLessEqual(pos_y + height, layout["overlay_height"])
+
+    def test_keyboard_sprite_mappings_fit_inside_atlas(self) -> None:
+        layout = json.loads(KEYBOARD_LAYOUT_PATH.read_text(encoding="utf-8"))
+        config = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+        pressed_offset_y = config["layouts"][0]["pressed_offset_y"]
+        with Image.open(KEYBOARD_IMAGE_PATH) as image:
+            atlas = image.convert("RGBA")
+            image_width, image_height = image.size
+            for element in layout["elements"]:
+                map_x, map_y, map_width, map_height = element["mapping"]
+                with self.subTest(key=element["id"]):
+                    self.assertLessEqual(map_x + map_width, image_width)
+                    self.assertLessEqual(
+                        map_y + pressed_offset_y + map_height,
+                        image_height,
+                    )
+                    for state_offset in (0, pressed_offset_y):
+                        sprite = atlas.crop(
+                            (
+                                map_x,
+                                map_y + state_offset,
+                                map_x + map_width,
+                                map_y + state_offset + map_height,
+                            )
+                        )
+                        self.assertIsNotNone(sprite.getchannel("A").getbbox())
+
+    def test_mouse_layout_is_only_shifted_right_of_keyboard(self) -> None:
+        config = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+        keyboard, mouse = config["layouts"]
+
+        self.assertEqual(keyboard["layout"], "input overlay-Zac/wasd.json")
+        self.assertEqual(mouse["layout"], "input overlay-Zac/mouse.json")
+        self.assertEqual(keyboard["pressed_offset_y"], 61)
+        width = json.loads(KEYBOARD_LAYOUT_PATH.read_text(encoding="utf-8"))["overlay_width"]
+        self.assertEqual(mouse["offset"], {"x": width + 35, "y": 0})
+
+    def test_stationary_mouse_shares_button_states_without_an_arrow(self) -> None:
+        layout = json.loads(MOUSE_LAYOUT_PATH.read_text(encoding="utf-8"))
+        stationary = json.loads(
+            MOUSE_LAYOUT_PATH.with_name("mouse-no-movement.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(REPO_ROOT / "data" / stationary["image"], MOUSE_IMAGE_PATH)
+        self.assertEqual(stationary["elements"], [e for e in layout["elements"] if e["type"] != 9])
+
+    def test_mouse_layout_exposes_all_official_states(self) -> None:
+        layout = json.loads(MOUSE_LAYOUT_PATH.read_text(encoding="utf-8"))
+        elements = layout["elements"]
+        self.assertCountEqual(
+            [(e["id"], e["type"], e.get("code"), e.get("active_only", False)) for e in elements],
+            [
+                ("body", 0, None, False),
+                ("lmb", 3, 1, True),
+                ("rmb", 3, 2, True),
+                ("mmb", 3, 3, True),
+                ("smb1", 3, 4, True),
+                ("smb2", 3, 5, True),
+                ("wheel_up", 4, None, True),
+                ("wheel_down", 4, None, True),
+                ("arrow", 9, None, False),
+            ],
+        )
+        self.assertEqual(layout["overlay_width"], 214)
+        self.assertEqual(layout["overlay_height"], 421)
+
+        with Image.open(MOUSE_IMAGE_PATH) as image:
+            atlas = image.convert("RGBA")
+            for element in elements:
+                map_x, map_y, map_width, map_height = element["mapping"]
+                with self.subTest(element=element["id"], mapping=element["mapping"]):
+                    pos_x, pos_y = element["pos"]
+                    self.assertGreaterEqual(min(map_x, map_y, pos_x, pos_y), 0)
+                    self.assertLessEqual(pos_x + map_width, layout["overlay_width"])
+                    self.assertLessEqual(pos_y + map_height, layout["overlay_height"])
+                    self.assertLessEqual(map_x + map_width, image.width)
+                    self.assertLessEqual(map_y + map_height, image.height)
+                    sprite = atlas.crop(
+                        (map_x, map_y, map_x + map_width, map_y + map_height)
+                    )
+                    self.assertIsNotNone(sprite.getchannel("A").getbbox())
+
+
+if __name__ == "__main__":
+    unittest.main()

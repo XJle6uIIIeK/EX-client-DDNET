@@ -1,0 +1,189 @@
+// This file can be included several times.
+#if (!defined(BACKEND_AS_OPENGL_ES) && !defined(ENGINE_CLIENT_BACKEND_OPENGL_BACKEND_OPENGL3_H)) || \
+	(defined(BACKEND_AS_OPENGL_ES) && !defined(ENGINE_CLIENT_BACKEND_OPENGL_BACKEND_OPENGL3_H_AS_ES))
+
+#if !defined(BACKEND_AS_OPENGL_ES) && !defined(ENGINE_CLIENT_BACKEND_OPENGL_BACKEND_OPENGL3_H)
+#define ENGINE_CLIENT_BACKEND_OPENGL_BACKEND_OPENGL3_H
+#endif
+
+#if defined(BACKEND_AS_OPENGL_ES) && !defined(ENGINE_CLIENT_BACKEND_OPENGL_BACKEND_OPENGL3_H_AS_ES)
+#define ENGINE_CLIENT_BACKEND_OPENGL_BACKEND_OPENGL3_H_AS_ES
+#endif
+
+#include "backend_opengl.h"
+
+#include <algorithm>
+
+class CGLSLPrimitiveExProgram;
+class CGLSLQuadProgram;
+class CGLSLSpriteMultipleProgram;
+class CGLSLTextProgram;
+class CGLSLMediaIslandSdfProgram;
+class CGLSLRoundedRectSdfProgram;
+class CGLSLProceduralRingProgram;
+class CGLSLProceduralEntityProgram;
+class CGLSLGaussianBlurProgram;
+class CGLSLRender3DProgram;
+
+#define MAX_STREAM_BUFFER_COUNT 10
+
+// takes care of opengl 3.3+ related rendering
+class CCommandProcessorFragment_OpenGL3_3 : public CCommandProcessorFragment_OpenGL3
+{
+protected:
+	int m_MaxQuadsAtOnce = 0;
+	static constexpr int ms_MaxQuadsPossible = 256;
+
+	static constexpr int QuadBatchCapacity(int VertexUniformComponents)
+	{
+		constexpr int OtherUniformComponents = 20;
+		constexpr int ComponentsPerQuad = 3 * 4;
+		if(VertexUniformComponents < OtherUniformComponents)
+			return 0;
+		return std::min((VertexUniformComponents - OtherUniformComponents) / ComponentsPerQuad, ms_MaxQuadsPossible);
+	}
+
+	CGLSLPrimitiveProgram *m_pPrimitiveProgram = nullptr;
+	CGLSLPrimitiveProgram *m_pPrimitiveProgramTextured = nullptr;
+	CGLSLQuadProgram *m_pQuadProgram = nullptr;
+	CGLSLQuadProgram *m_pQuadProgramTextured = nullptr;
+	CGLSLQuadProgram *m_pQuadProgramGrouped = nullptr;
+	CGLSLQuadProgram *m_pQuadProgramTexturedGrouped = nullptr;
+	CGLSLTextProgram *m_pTextProgram = nullptr;
+	CGLSLPrimitiveExProgram *m_pPrimitiveExProgram = nullptr;
+	CGLSLPrimitiveExProgram *m_pPrimitiveExProgramTextured = nullptr;
+	CGLSLPrimitiveExProgram *m_pPrimitiveExProgramRotationless = nullptr;
+	CGLSLPrimitiveExProgram *m_pPrimitiveExProgramTexturedRotationless = nullptr;
+	CGLSLSpriteMultipleProgram *m_pSpriteProgramMultiple = nullptr;
+	CGLSLMediaIslandSdfProgram *m_pMediaIslandSdfProgram = nullptr;
+	bool m_MediaIslandSdfProgramValid = false;
+	CGLSLRoundedRectSdfProgram *m_pRoundedRectSdfProgram = nullptr;
+	bool m_RoundedRectSdfProgramValid = false;
+	// 圆角容器放图专用变体：唯一区别是片段着色器额外采样一张图片。
+	CGLSLRoundedRectSdfProgram *m_pRoundedRectSdfTexturedProgram = nullptr;
+	bool m_RoundedRectSdfTexturedProgramValid = false;
+	CGLSLProceduralRingProgram *m_pProceduralRingProgram = nullptr;
+	bool m_ProceduralRingProgramValid = false;
+	CGLSLProceduralEntityProgram *m_pProceduralEntityProgram = nullptr;
+	bool m_ProceduralEntityProgramValid = false;
+	CGLSLGaussianBlurProgram *m_pGaussianBlurProgram = nullptr;
+	bool m_GaussianBlurProgramValid = false;
+	CGLSLRender3DProgram *m_pRender3DProgram = nullptr;
+	bool m_Render3DProgramValid = false;
+	bool m_In3DPass = false;
+	bool m_HasActive3DAtlas = false;
+
+	struct SMesh3DGl
+	{
+		TWGLuint m_Vao = 0;
+		TWGLuint m_Vbo = 0;
+		int m_VertexCount = 0;
+	};
+	std::vector<SMesh3DGl> m_vMeshes3D;
+
+	TWGLuint m_LastProgramId = 0;
+
+	TWGLuint m_aPrimitiveDrawVertexId[MAX_STREAM_BUFFER_COUNT] = {};
+	TWGLuint m_PrimitiveDrawVertexIdTex3D = 0;
+	TWGLuint m_aPrimitiveDrawBufferId[MAX_STREAM_BUFFER_COUNT] = {};
+	TWGLuint m_PrimitiveDrawBufferIdTex3D = 0;
+
+	TWGLuint m_aLastIndexBufferBound[MAX_STREAM_BUFFER_COUNT];
+
+	int m_LastStreamBuffer;
+
+	TWGLuint m_QuadDrawIndexBufferId = 0;
+	unsigned int m_CurrentIndicesInBuffer;
+	TWGLuint m_BackbufferCaptureResolveFramebuffer = 0;
+	TWGLuint m_BackbufferCaptureResolveTexture = 0;
+	int m_BackbufferCaptureResolveWidth = 0;
+	int m_BackbufferCaptureResolveHeight = 0;
+	bool m_BackbufferCaptureMultisampleResolveSupported = false;
+
+	void BindRenderTargetTexture(TWGLuint Texture);
+	void DestroyBufferContainer(int Index, bool DeleteBOs = true);
+	void DestroyBackbufferCaptureResolveTarget();
+	bool EnsureBackbufferCaptureResolveTarget(int Width, int Height);
+
+	void AppendIndices(unsigned int NewIndicesCount);
+
+	struct SBufferContainer
+	{
+		SBufferContainer() :
+			m_VertArrayId(0), m_LastIndexBufferBound(0) {}
+		TWGLuint m_VertArrayId;
+		TWGLuint m_LastIndexBufferBound;
+		SBufferContainerInfo m_ContainerInfo;
+	};
+	std::vector<SBufferContainer> m_vBufferContainers;
+
+	std::vector<TWGLuint> m_vBufferObjectIndices;
+
+	CCommandBuffer::SColorf m_ClearColor;
+	float m_MaxTextureAnisotropy = 1.0f;
+
+	void AllocateQmPrograms();
+	void LoadQmPrograms(const SCommand_Init *pCommand, class CGLSLCompiler &ShaderCompiler, int ShaderMajor, int ShaderMinor, int ShaderPatch);
+	void FreeQmPrograms();
+
+	bool InitPrimExProgram(CGLSLPrimitiveExProgram *pProgram, class CGLSLCompiler *pCompiler, class IStorage *pStorage, bool Textured, bool Rotationless);
+
+	bool IsNewApi() override { return true; }
+
+	// OpenGL 3 后端需要用同名 helper 替换基类的非虚实现，避免在热路径里改名扩散。
+	void UseProgram(CGLSLTWProgram *pProgram); // NOLINT(bugprone-derived-method-shadowing-base-method)
+	void UploadStreamBufferData(EPrimitiveType PrimitiveType, const void *pVertices, size_t VertSize, unsigned int PrimitiveCount, bool AsTex3D = false);
+	void RenderText(const CCommandBuffer::SState &State, int DrawNum, int TextTextureIndex, int TextOutlineTextureIndex, int TextureSize, const ColorRGBA &TextColor, const ColorRGBA &TextOutlineColor);
+
+	// These names intentionally match the base API so the OpenGL 3 backend can override the call sites without broader renaming.
+	void TextureUpdate(int Slot, int X, int Y, int Width, int Height, int GLFormat, CGraphicsUploadData<uint8_t> pTexData); // NOLINT(bugprone-derived-method-shadowing-base-method)
+	void TextureCreate(int Slot, int Width, int Height, int GLFormat, int GLStoreFormat, int Flags, CGraphicsUploadData<uint8_t> pTexData); // NOLINT(bugprone-derived-method-shadowing-base-method)
+
+	bool Cmd_Init(const SCommand_Init *pCommand) override;
+	void Cmd_Shutdown(const SCommand_Shutdown *pCommand) override;
+	void Cmd_Texture_Destroy(const CCommandBuffer::SCommand_Texture_Destroy *pCommand) override;
+	void Cmd_Texture_Create(const CCommandBuffer::SCommand_Texture_Create *pCommand) override;
+	void Cmd_Texture_Update(const CCommandBuffer::SCommand_Texture_Update *pCommand) override;
+	void Cmd_TextTexture_Update(const CCommandBuffer::SCommand_TextTexture_Update *pCommand) override;
+	void Cmd_TextTextures_Destroy(const CCommandBuffer::SCommand_TextTextures_Destroy *pCommand) override;
+	void Cmd_TextTextures_Create(const CCommandBuffer::SCommand_TextTextures_Create *pCommand) override;
+	void Cmd_Clear(const CCommandBuffer::SCommand_Clear *pCommand) override;
+	void Cmd_Render(const CCommandBuffer::SCommand_Render *pCommand) override;
+	void Cmd_RenderMediaIslandSdf(const CCommandBuffer::SCommand_RenderMediaIslandSdf *pCommand) override;
+	void Cmd_RenderRoundedRectSdf(const CCommandBuffer::SCommand_RenderRoundedRectSdf *pCommand) override;
+	void Cmd_RenderProceduralRing(const CCommandBuffer::SCommand_RenderProceduralRing *pCommand) override;
+	void Cmd_RenderProceduralEntityBatch(const CCommandBuffer::SCommand_RenderProceduralEntityBatch *pCommand) override;
+	void Cmd_CreateMesh3D(const CCommandBuffer::SCommand_CreateMesh3D *pCommand) override;
+	void Cmd_DeleteMesh3D(const CCommandBuffer::SCommand_DeleteMesh3D *pCommand) override;
+	void Cmd_Begin3D(const CCommandBuffer::SCommand_Begin3D *pCommand) override;
+	void Cmd_DrawMesh3D(const CCommandBuffer::SCommand_DrawMesh3D *pCommand) override;
+	void Cmd_End3D(const CCommandBuffer::SCommand_End3D *pCommand) override;
+	void Cmd_RenderTex3D(const CCommandBuffer::SCommand_RenderTex3D *pCommand) override;
+	void Cmd_RenderTarget_Draw(const CCommandBuffer::SCommand_RenderTarget_Draw *pCommand) override;
+	void Cmd_RenderTarget_CaptureBackbuffer(const CCommandBuffer::SCommand_RenderTarget_CaptureBackbuffer *pCommand) override;
+	void Cmd_RenderTarget_GaussianBlurPass(const CCommandBuffer::SCommand_RenderTarget_GaussianBlurPass *pCommand) override;
+
+	void Cmd_CreateBufferObject(const CCommandBuffer::SCommand_CreateBufferObject *pCommand) override;
+	void Cmd_RecreateBufferObject(const CCommandBuffer::SCommand_RecreateBufferObject *pCommand) override;
+	void Cmd_UpdateBufferObject(const CCommandBuffer::SCommand_UpdateBufferObject *pCommand) override;
+	void Cmd_CopyBufferObject(const CCommandBuffer::SCommand_CopyBufferObject *pCommand) override;
+	void Cmd_DeleteBufferObject(const CCommandBuffer::SCommand_DeleteBufferObject *pCommand) override;
+
+	void Cmd_CreateBufferContainer(const CCommandBuffer::SCommand_CreateBufferContainer *pCommand) override;
+	void Cmd_UpdateBufferContainer(const CCommandBuffer::SCommand_UpdateBufferContainer *pCommand) override;
+	void Cmd_DeleteBufferContainer(const CCommandBuffer::SCommand_DeleteBufferContainer *pCommand) override;
+	void Cmd_IndicesRequiredNumNotify(const CCommandBuffer::SCommand_IndicesRequiredNumNotify *pCommand) override;
+
+	void Cmd_RenderTileLayer(const CCommandBuffer::SCommand_RenderTileLayer *pCommand) override;
+	void Cmd_RenderBorderTile(const CCommandBuffer::SCommand_RenderBorderTile *pCommand) override;
+	void Cmd_RenderQuadLayer(const CCommandBuffer::SCommand_RenderQuadLayer *pCommand, bool Grouped) override;
+	void Cmd_RenderText(const CCommandBuffer::SCommand_RenderText *pCommand) override;
+	void Cmd_RenderQuadContainer(const CCommandBuffer::SCommand_RenderQuadContainer *pCommand) override;
+	void Cmd_RenderQuadContainerEx(const CCommandBuffer::SCommand_RenderQuadContainerEx *pCommand) override;
+	void Cmd_RenderQuadContainerAsSpriteMultiple(const CCommandBuffer::SCommand_RenderQuadContainerAsSpriteMultiple *pCommand) override;
+
+public:
+	CCommandProcessorFragment_OpenGL3_3() = default;
+};
+
+#endif

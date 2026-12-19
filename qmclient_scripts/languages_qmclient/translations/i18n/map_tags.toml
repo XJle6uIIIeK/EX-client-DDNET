@@ -1,0 +1,109 @@
+[[message]]
+key = "Add a tag"
+[message.translations]
+simplified_chinese = "添加标签"
+
+[[message]]
+key = "All my tags are already on the server."
+[message.translations]
+simplified_chinese = "我的标签都已经在服务器上了。"
+
+[[message]]
+key = "Cannot load map tags. Please retry."
+[message.translations]
+simplified_chinese = "无法加载地图标签，请重试。"
+
+[[message]]
+key = "Cannot submit this tag. Please retry later."
+[message.translations]
+simplified_chinese = "无法提交此标签，请稍后重试。"
+
+[[message]]
+key = "Click to manage this tag, drag to reorder"
+[message.translations]
+simplified_chinese = "点击管理该标签，拖动可调整顺序"
+
+[[message]]
+key = "Cloud tags:"
+[message.translations]
+simplified_chinese = "云端标签："
+
+[[message]]
+key = "Completion records unavailable. Try refreshing."
+[message.translations]
+simplified_chinese = "通关记录暂不可用，请尝试刷新。"
+
+[[message]]
+key = "Delete this tag"
+[message.translations]
+simplified_chinese = "删除此标签"
+
+[[message]]
+key = "Finish this map before submitting tags."
+[message.translations]
+simplified_chinese = "通关此地图后才能提交标签。"
+
+[[message]]
+key = "Loading map tags…"
+[message.translations]
+simplified_chinese = "正在加载地图标签…"
+
+[[message]]
+key = "Local tags:"
+[message.translations]
+simplified_chinese = "本地标签："
+
+[[message]]
+key = "Map tags"
+[message.translations]
+simplified_chinese = "地图标签"
+
+[[message]]
+key = "New tag"
+[message.translations]
+simplified_chinese = "新标签"
+
+[[message]]
+key = "None right now."
+[message.translations]
+simplified_chinese = "当前暂无标签"
+
+[[message]]
+key = "Show community map tags"
+[message.translations]
+simplified_chinese = "显示玩家地图标签"
+
+[[message]]
+key = "Show community map tags in server information"
+[message.translations]
+simplified_chinese = "在服务器信息页显示玩家地图标签"
+
+[[message]]
+key = "Submit"
+[message.translations]
+simplified_chinese = "提交"
+
+[[message]]
+key = "Tag examples:"
+[message.translations]
+simplified_chinese = "标签示例："
+
+[[message]]
+key = "Tag submitted for review."
+[message.translations]
+simplified_chinese = "标签已提交审核。"
+
+[[message]]
+key = "This tag is not allowed."
+[message.translations]
+simplified_chinese = "该标签不可使用。"
+
+[[message]]
+key = "Upload local tags for review. Tags stay local until approved."
+[message.translations]
+simplified_chinese = "上传本地标签供审核。通过审核前，标签只保存在本地"
+
+[[message]]
+key = "Your support has been recorded."
+[message.translations]
+simplified_chinese = "已记录你的赞同。"

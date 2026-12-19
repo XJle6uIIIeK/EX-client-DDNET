@@ -1,0 +1,408 @@
+// 图形命令合并的生产接口行为回归测试。
+#include <engine/client/graphics_threaded.h>
+
+#include <gtest/gtest.h>
+
+namespace
+{
+	class CGraphicsCommandBatchTest : public ::testing::Test
+	{
+	protected:
+		CCommandBuffer m_Buffer{8192, CCommandBuffer::MAX_VERTICES * sizeof(CCommandBuffer::SVertex) + 1024};
+
+		CCommandBuffer::SCommand_Render MakeCommand(unsigned PrimCount = 1, EPrimitiveType PrimType = EPrimitiveType::QUADS)
+		{
+			CCommandBuffer::SCommand_Render Command;
+			Command.m_State = {};
+			Command.m_State.m_BlendMode = EBlendMode::ALPHA;
+			Command.m_State.m_Texture = -1;
+			Command.m_State.m_ScreenBR = {1920.0f, 1080.0f};
+			Command.m_PrimType = PrimType;
+			Command.m_PrimCount = PrimCount;
+			const unsigned VerticesPerPrimitive = PrimType == EPrimitiveType::QUADS ? 4 : (PrimType == EPrimitiveType::TRIANGLES ? 3 : 2);
+			Command.m_pVertices = static_cast<CCommandBuffer::SVertex *>(m_Buffer.AllocData(PrimCount * VerticesPerPrimitive * sizeof(CCommandBuffer::SVertex)));
+			return Command;
+		}
+
+		void AddInitial(const CCommandBuffer::SCommand_Render &Command)
+		{
+			ASSERT_NE(Command.m_pVertices, nullptr);
+			ASSERT_TRUE(m_Buffer.AddCommandUnsafe(Command));
+			m_Buffer.AddRenderCalls(1);
+		}
+	};
+}
+
+TEST_F(CGraphicsCommandBatchTest, AdjacentBatchesPreserveVerticesAndDrawOrder)
+{
+	const auto First = MakeCommand();
+	AddInitial(First);
+	const auto Second = MakeCommand();
+	ASSERT_NE(Second.m_pVertices, nullptr);
+	for(unsigned i = 0; i < 4; ++i)
+	{
+		First.m_pVertices[i].m_Pos = {float(i), 1.0f};
+		First.m_pVertices[i].m_Color = {255, 0, 0, 128};
+		Second.m_pVertices[i].m_Pos = {float(i), 2.0f};
+		Second.m_pVertices[i].m_Color = {0, 255, 0, 128};
+	}
+	ASSERT_TRUE(m_Buffer.TryMergeRenderCommand(Second));
+	const auto *pMerged = static_cast<const CCommandBuffer::SCommand_Render *>(m_Buffer.Head());
+	EXPECT_EQ(pMerged->m_PrimCount, 2u);
+	EXPECT_EQ(pMerged->m_pVertices, First.m_pVertices);
+	EXPECT_EQ(pMerged->m_pNext, nullptr);
+	EXPECT_EQ(m_Buffer.m_CommandCount, 1u);
+	EXPECT_EQ(m_Buffer.m_RenderCallCount, 1u);
+	for(unsigned i = 0; i < 8; ++i)
+	{
+		EXPECT_FLOAT_EQ(pMerged->m_pVertices[i].m_Pos.y, i < 4 ? 1.0f : 2.0f);
+		EXPECT_EQ(pMerged->m_pVertices[i].m_Color.r, i < 4 ? 255 : 0);
+		EXPECT_EQ(pMerged->m_pVertices[i].m_Color.a, 128);
+	}
+}
+
+TEST_F(CGraphicsCommandBatchTest, EveryRenderStateDifferenceSeparatesBatches)
+{
+	const auto First = MakeCommand();
+	AddInitial(First);
+	const auto Second = MakeCommand();
+	const auto RejectChange = [&](const auto &Change) {
+		auto Changed = Second;
+		Change(Changed.m_State);
+		EXPECT_FALSE(m_Buffer.TryMergeRenderCommand(Changed));
+	};
+	RejectChange([](auto &State) { State.m_Texture = 5; });
+	RejectChange([](auto &State) { State.m_BlendMode = EBlendMode::ADDITIVE; });
+	RejectChange([](auto &State) { State.m_WrapMode = EWrapMode::CLAMP; });
+	RejectChange([](auto &State) { State.m_ScreenTL.x = 1.0f; });
+	RejectChange([](auto &State) { State.m_ScreenTL.y = 1.0f; });
+	RejectChange([](auto &State) { State.m_ScreenBR.x = 1.0f; });
+	RejectChange([](auto &State) { State.m_ScreenBR.y = 1.0f; });
+	RejectChange([](auto &State) { State.m_ClipEnable = true; });
+	RejectChange([](auto &State) { State.m_ClipX = 1; });
+	RejectChange([](auto &State) { State.m_ClipY = 1; });
+	RejectChange([](auto &State) { State.m_ClipW = 1; });
+	RejectChange([](auto &State) { State.m_ClipH = 1; });
+	EXPECT_TRUE(m_Buffer.TryMergeRenderCommand(Second));
+}
+
+TEST_F(CGraphicsCommandBatchTest, ResourceReadbackAndPassCommandsSeparateBatches)
+{
+	for(const unsigned CommandId : {CCommandBuffer::CMD_TEXTURE_UPDATE, CCommandBuffer::CMD_RENDER_TARGET_BEGIN, CCommandBuffer::CMD_RENDER_TARGET_READBACK, CCommandBuffer::CMD_CLEAR, CCommandBuffer::CMD_SWAP, CCommandBuffer::CMD_SIGNAL})
+	{
+		m_Buffer.Reset();
+		AddInitial(MakeCommand());
+		ASSERT_TRUE(m_Buffer.AddCommandUnsafe(CCommandBuffer::SCommand(CommandId)));
+		EXPECT_FALSE(m_Buffer.TryMergeRenderCommand(MakeCommand()));
+		EXPECT_EQ(m_Buffer.m_CommandCount, 2u);
+	}
+}
+
+TEST_F(CGraphicsCommandBatchTest, DataGapsAndDifferentPrimitivesSeparateBatches)
+{
+	AddInitial(MakeCommand());
+	ASSERT_NE(m_Buffer.AllocData(16), nullptr);
+	EXPECT_FALSE(m_Buffer.TryMergeRenderCommand(MakeCommand()));
+	m_Buffer.Reset();
+	AddInitial(MakeCommand());
+	EXPECT_FALSE(m_Buffer.TryMergeRenderCommand(MakeCommand(2, EPrimitiveType::TRIANGLES)));
+}
+
+TEST_F(CGraphicsCommandBatchTest, TriangleAndLineBatchesRespectVertexLayout)
+{
+	for(const auto Primitive : {EPrimitiveType::TRIANGLES, EPrimitiveType::LINES})
+	{
+		m_Buffer.Reset();
+		// 四个图元使下一次分配无需填充对齐字节。
+		AddInitial(MakeCommand(4, Primitive));
+		EXPECT_TRUE(m_Buffer.TryMergeRenderCommand(MakeCommand(4, Primitive)));
+		EXPECT_EQ(static_cast<const CCommandBuffer::SCommand_Render *>(m_Buffer.Head())->m_PrimCount, 8u);
+	}
+}
+
+TEST_F(CGraphicsCommandBatchTest, VertexLimitAllowsExactFitAndRejectsOverflow)
+{
+	AddInitial(MakeCommand(CCommandBuffer::MAX_VERTICES / 4 - 1));
+	ASSERT_TRUE(m_Buffer.TryMergeRenderCommand(MakeCommand()));
+	EXPECT_FALSE(m_Buffer.TryMergeRenderCommand(MakeCommand()));
+	EXPECT_EQ(static_cast<const CCommandBuffer::SCommand_Render *>(m_Buffer.Head())->m_PrimCount, unsigned(CCommandBuffer::MAX_VERTICES / 4));
+}
+
+TEST_F(CGraphicsCommandBatchTest, ResetDoesNotReuseSubmittedTail)
+{
+	AddInitial(MakeCommand());
+	m_Buffer.Reset();
+	EXPECT_FALSE(m_Buffer.TryMergeRenderCommand(MakeCommand()));
+	EXPECT_EQ(m_Buffer.Head(), nullptr);
+	EXPECT_EQ(m_Buffer.m_CommandCount, 0u);
+}
+
+TEST_F(CGraphicsCommandBatchTest, MergeNeedsNoAdditionalCommandStorage)
+{
+	AddInitial(MakeCommand());
+	const unsigned Remaining = m_Buffer.m_CmdBuffer.DataSize() - m_Buffer.m_CmdBuffer.DataUsed();
+	ASSERT_NE(m_Buffer.m_CmdBuffer.Alloc(Remaining, 1), nullptr);
+	EXPECT_TRUE(m_Buffer.TryMergeRenderCommand(MakeCommand()));
+	EXPECT_EQ(m_Buffer.m_CommandCount, 1u);
+}
+
+namespace
+{
+	class CBackdropPyramidTest : public CGraphicsCommandBatchTest
+	{
+	protected:
+		const CCommandBuffer::SCommand_RenderTarget_CaptureBackbuffer *m_pCapture = nullptr;
+		std::array<CCommandBuffer::SCommand_RenderTarget_GaussianBlurPass *, 6> m_apPasses{};
+
+		void SetUp() override
+		{
+			m_Buffer.BeginBackdropCommands();
+			CCommandBuffer::SCommand_RenderTarget_CaptureBackbuffer Capture;
+			Capture.m_TargetId = 0;
+			ASSERT_TRUE(m_Buffer.AddCommandUnsafe(Capture));
+			m_pCapture = static_cast<const CCommandBuffer::SCommand_RenderTarget_CaptureBackbuffer *>(m_Buffer.Head());
+			const ivec2 aSizes[] = {{961, 541}, {481, 271}, {241, 136}, {121, 68}, {1921, 1081}};
+			const int aPath[] = {0, 1, 2, 3, 2, 1, 4};
+			auto *pPrevious = m_Buffer.Head();
+			for(int i = 0; i < 6; ++i)
+			{
+				CCommandBuffer::SCommand_RenderTarget_Begin Begin;
+				Begin.m_TargetId = aPath[i + 1];
+				CCommandBuffer::SCommand_RenderTarget_GaussianBlurPass Pass;
+				Pass.m_Mode = IGraphics::EBlurMode::NOISE;
+				Pass.m_Pass = i < 3 ? 0 : (i == 5 ? 2 : 1);
+				Pass.m_Upsample = i >= 3;
+				Pass.m_SourceTargetId = aPath[i];
+				Pass.m_SourceSize = aSizes[aPath[i]];
+				Pass.m_DestinationSize = aSizes[aPath[i + 1]];
+				ASSERT_TRUE(m_Buffer.AddCommandUnsafe(Begin));
+				ASSERT_TRUE(m_Buffer.AddCommandUnsafe(Pass));
+				ASSERT_TRUE(m_Buffer.AddCommandUnsafe(CCommandBuffer::SCommand_RenderTarget_End{}));
+				m_apPasses[i] = static_cast<CCommandBuffer::SCommand_RenderTarget_GaussianBlurPass *>(pPrevious->m_pNext->m_pNext);
+				pPrevious = m_apPasses[i]->m_pNext;
+			}
+			m_Buffer.EndBackdropCommands();
+			m_Buffer.UseBackdropRegion({0.0f, 0.0f, 0.1f, 0.1f});
+			m_Buffer.UseBackdropRegion({0.9f, 0.9f, 1.0f, 1.0f});
+		}
+	};
+}
+
+TEST_F(CBackdropPyramidTest, KeepsBothCornersAndExpandsSamplesBackToCaptureAtOddSizes)
+{
+	m_Buffer.DiscardUnusedBackdrop(true);
+	ASSERT_EQ(m_Buffer.m_CommandCount, 19u);
+	ASSERT_EQ(m_pCapture->m_Regions.m_Count, 2);
+	const auto Near = m_pCapture->m_Regions.m_aRects[0].Scissor(961, 541);
+	EXPECT_EQ(Near.m_X0, 0);
+	EXPECT_EQ(Near.m_Y0, 0);
+	EXPECT_GT(Near.m_X1, 100);
+	EXPECT_LT(Near.m_X1, 480);
+	for(const auto *pPass : m_apPasses)
+	{
+		ASSERT_EQ(pPass->m_Regions.m_Count, 2);
+		const auto &Far = pPass->m_Regions.m_aRects[1];
+		EXPECT_LE(Far.m_U0, 0.9f);
+		EXPECT_GT(Far.m_U0, 0.5f);
+		EXPECT_EQ(Far.m_U1, 1.0f);
+		EXPECT_EQ(Far.m_V1, 1.0f);
+	}
+	EXPECT_EQ(m_apPasses.back()->m_Regions.m_aRects[0].m_U1, 0.1f);
+}
+
+TEST_F(CBackdropPyramidTest, DisconnectedSourceLeavesAllInputsUnclipped)
+{
+	m_apPasses[3]->m_SourceTargetId = 8;
+	m_Buffer.DiscardUnusedBackdrop(true);
+	EXPECT_EQ(m_pCapture->m_Regions.m_Count, 0);
+	for(int i = 0; i < 5; ++i)
+		EXPECT_EQ(m_apPasses[i]->m_Regions.m_Count, 0);
+	EXPECT_EQ(m_apPasses.back()->m_Regions.m_Count, 2);
+}
+
+TEST_F(CBackdropPyramidTest, WholeTextureConsumerOverridesEveryPanel)
+{
+	m_Buffer.UseBackdropCommands();
+	m_Buffer.DiscardUnusedBackdrop(true);
+	EXPECT_EQ(m_pCapture->m_Regions.m_Count, 0);
+	for(const auto *pPass : m_apPasses)
+		EXPECT_EQ(pPass->m_Regions.m_Count, 0);
+}
+
+TEST(BackdropRegions, UpsampleCoversNoiseAndBothBilinearNeighbors)
+{
+	SBackdropRegions Regions;
+	ASSERT_TRUE(Regions.Add({0.25f, 0.25f, 0.5f, 0.5f}));
+	const auto Source = Regions.DualKawaseSource({128, 64}, {256, 128}, true);
+	ASSERT_EQ(Source.m_Count, 1);
+	const auto Rect = Source.m_aRects[0].Scissor(128, 64);
+	EXPECT_LE(Rect.m_X0, 29);
+	EXPECT_LE(Rect.m_Y0, 13);
+	EXPECT_GE(Rect.m_X1, 67);
+	EXPECT_GE(Rect.m_Y1, 35);
+	EXPECT_EQ(Regions.DualKawaseSource({0, 64}, {256, 128}, true).m_Count, 0);
+}
+
+TEST_F(CGraphicsCommandBatchTest, OnlyFinalBlurPassUsesCurrentFrameSamples)
+{
+	m_Buffer.BeginBackdropCommands();
+	ASSERT_TRUE(m_Buffer.AddCommandUnsafe(CCommandBuffer::SCommand_RenderTarget_GaussianBlurPass{}));
+	ASSERT_TRUE(m_Buffer.AddCommandUnsafe(CCommandBuffer::SCommand_RenderTarget_GaussianBlurPass{}));
+	m_Buffer.EndBackdropCommands();
+	m_Buffer.UseBackdropRegion({0.8f, 0.9f, 1.0f, 1.0f});
+	m_Buffer.UseBackdropRegion({0.0f, 0.0f, 0.2f, 0.1f});
+	m_Buffer.DiscardUnusedBackdrop();
+	ASSERT_EQ(m_Buffer.m_CommandCount, 2u);
+	const auto *pFirst = static_cast<const CCommandBuffer::SCommand_RenderTarget_GaussianBlurPass *>(m_Buffer.Head());
+	EXPECT_EQ(pFirst->m_Regions.m_Count, 0);
+	const auto &Regions = static_cast<const CCommandBuffer::SCommand_RenderTarget_GaussianBlurPass *>(pFirst->m_pNext)->m_Regions;
+	ASSERT_EQ(Regions.m_Count, 2);
+	const auto Top = Regions.m_aRects[0].Scissor(961, 541);
+	EXPECT_LT(Top.m_X0, 769);
+	EXPECT_GT(Top.m_Y0, 480);
+	EXPECT_EQ(Top.m_X1, 961);
+	EXPECT_EQ(Top.m_Y1, 541);
+	const auto Bottom = Regions.m_aRects[1].Scissor(961, 541);
+	EXPECT_EQ(Bottom.m_X0, 0);
+	EXPECT_EQ(Bottom.m_Y0, 0);
+	EXPECT_GT(Bottom.m_X1, 192);
+	EXPECT_GT(Bottom.m_Y1, 54);
+}
+
+TEST_F(CGraphicsCommandBatchTest, StackedHudPanelsLeaveRoomForChatAndAnotherCorner)
+{
+	using TPass = CCommandBuffer::SCommand_RenderTarget_GaussianBlurPass;
+	m_Buffer.BeginBackdropCommands();
+	ASSERT_TRUE(m_Buffer.AddCommandUnsafe(TPass{}));
+	m_Buffer.EndBackdropCommands();
+
+	// 右下角三块面板有小间距，聊天和右上角需要各自独立的裁剪区域。
+	const SBackdropRegion aPanels[] = {
+		{0.88f, 0.31f, 1.0f, 0.57f},
+		{0.89f, 0.16f, 1.0f, 0.21f},
+		{0.89f, 0.09f, 1.0f, 0.14f},
+		{0.02f, 0.10f, 0.16f, 0.14f},
+		{0.02f, 0.14f, 0.42f, 0.21f},
+		{0.84f, 0.88f, 0.98f, 0.96f},
+	};
+	for(const auto &Panel : aPanels)
+		m_Buffer.UseBackdropRegion(Panel);
+	m_Buffer.DiscardUnusedBackdrop();
+
+	ASSERT_NE(m_Buffer.Head(), nullptr);
+	const auto &Regions = static_cast<const TPass *>(m_Buffer.Head())->m_Regions;
+	ASSERT_EQ(Regions.m_Count, 3);
+	for(const auto &Panel : aPanels)
+	{
+		const auto Required = Panel.Scissor(961, 541);
+		bool Covered = false;
+		for(int i = 0; i < Regions.m_Count; ++i)
+		{
+			const auto Clip = Regions.m_aRects[i].Scissor(961, 541);
+			Covered |= Clip.m_X0 <= Required.m_X0 && Clip.m_X1 >= Required.m_X1 && Clip.m_Y0 <= Required.m_Y0 && Clip.m_Y1 >= Required.m_Y1;
+		}
+		EXPECT_TRUE(Covered);
+	}
+}
+
+TEST_F(CGraphicsCommandBatchTest, RegionOverflowKeepsFullBlurUntilNextFrame)
+{
+	using TPass = CCommandBuffer::SCommand_RenderTarget_GaussianBlurPass;
+	m_Buffer.BeginBackdropCommands();
+	ASSERT_TRUE(m_Buffer.AddCommandUnsafe(TPass{}));
+	m_Buffer.EndBackdropCommands();
+	for(float X : {0.0f, 0.2f, 0.4f, 0.6f, 0.8f})
+		m_Buffer.UseBackdropRegion({X, 0.0f, X + 0.1f, 0.1f});
+	m_Buffer.DiscardUnusedBackdrop();
+	ASSERT_NE(m_Buffer.Head(), nullptr);
+	EXPECT_EQ(static_cast<const TPass *>(m_Buffer.Head())->m_Regions.m_Count, 0);
+
+	m_Buffer.Reset();
+	m_Buffer.BeginBackdropCommands();
+	ASSERT_TRUE(m_Buffer.AddCommandUnsafe(TPass{}));
+	m_Buffer.EndBackdropCommands();
+	m_Buffer.UseBackdropRegion({0.0f, 0.1f, 0.2f, 0.3f});
+	m_Buffer.UseBackdropRegion({0.4f, 0.2f, 0.7f, 0.5f});
+	m_Buffer.UseBackdropRegion({0.1f, 0.2f, 0.5f, 0.4f});
+	m_Buffer.DiscardUnusedBackdrop();
+	ASSERT_NE(m_Buffer.Head(), nullptr);
+	const auto &Regions = static_cast<const TPass *>(m_Buffer.Head())->m_Regions;
+	ASSERT_EQ(Regions.m_Count, 1);
+	EXPECT_FLOAT_EQ(Regions.m_aRects[0].m_U0, 0.0f);
+	EXPECT_FLOAT_EQ(Regions.m_aRects[0].m_V0, 0.1f);
+	EXPECT_FLOAT_EQ(Regions.m_aRects[0].m_U1, 0.7f);
+	EXPECT_FLOAT_EQ(Regions.m_aRects[0].m_V1, 0.5f);
+}
+
+TEST_F(CGraphicsCommandBatchTest, DirectTextureReadForcesFullBlurEvenBetweenPanelDraws)
+{
+	m_Buffer.BeginBackdropCommands();
+	ASSERT_TRUE(m_Buffer.AddCommandUnsafe(CCommandBuffer::SCommand_RenderTarget_GaussianBlurPass{}));
+	m_Buffer.EndBackdropCommands();
+	m_Buffer.UseBackdropRegion({0.1f, 0.2f, 0.3f, 0.4f});
+	m_Buffer.UseBackdropCommands();
+	m_Buffer.UseBackdropRegion({0.7f, 0.8f, 0.9f, 1.0f});
+	m_Buffer.DiscardUnusedBackdrop();
+	ASSERT_NE(m_Buffer.Head(), nullptr);
+	EXPECT_EQ(static_cast<const CCommandBuffer::SCommand_RenderTarget_GaussianBlurPass *>(m_Buffer.Head())->m_Regions.m_Count, 0);
+}
+
+TEST_F(CGraphicsCommandBatchTest, UnusedBackdropLeavesWorldAndHudInOrder)
+{
+	ASSERT_TRUE(m_Buffer.AddCommandUnsafe(CCommandBuffer::SCommand_Clear{}));
+	m_Buffer.BeginBackdropCommands();
+	ASSERT_TRUE(m_Buffer.AddCommandUnsafe(CCommandBuffer::SCommand_RenderTarget_CaptureBackbuffer{}));
+	m_Buffer.EndBackdropCommands();
+	ASSERT_TRUE(m_Buffer.AddCommandUnsafe(CCommandBuffer::SCommand_Swap{}));
+	m_Buffer.DiscardUnusedBackdrop();
+	ASSERT_EQ(m_Buffer.m_CommandCount, 2u);
+	EXPECT_EQ(m_Buffer.Head()->m_Cmd, CCommandBuffer::CMD_CLEAR);
+	EXPECT_EQ(m_Buffer.Head()->m_pNext->m_Cmd, CCommandBuffer::CMD_SWAP);
+	EXPECT_EQ(m_Buffer.Head()->m_pNext->m_pNext, nullptr);
+}
+
+TEST_F(CGraphicsCommandBatchTest, BackdropConsumerKeepsCaptureAtOriginalBoundary)
+{
+	m_Buffer.BeginBackdropCommands();
+	ASSERT_TRUE(m_Buffer.AddCommandUnsafe(CCommandBuffer::SCommand_RenderTarget_CaptureBackbuffer{}));
+	m_Buffer.EndBackdropCommands();
+	ASSERT_TRUE(m_Buffer.AddCommandUnsafe(CCommandBuffer::SCommand_Clear{}));
+	m_Buffer.UseBackdropCommands();
+	m_Buffer.DiscardUnusedBackdrop();
+	ASSERT_EQ(m_Buffer.m_CommandCount, 2u);
+	EXPECT_EQ(m_Buffer.Head()->m_Cmd, CCommandBuffer::CMD_RENDER_TARGET_CAPTURE_BACKBUFFER);
+	EXPECT_EQ(m_Buffer.Head()->m_pNext->m_Cmd, CCommandBuffer::CMD_CLEAR);
+}
+
+TEST_F(CGraphicsCommandBatchTest, BackdropWithResourceCreationKeepsWholeGroup)
+{
+	m_Buffer.BeginBackdropCommands();
+	ASSERT_TRUE(m_Buffer.AddCommandUnsafe(CCommandBuffer::SCommand_RenderTarget_Create{}));
+	ASSERT_TRUE(m_Buffer.AddCommandUnsafe(CCommandBuffer::SCommand_RenderTarget_CaptureBackbuffer{}));
+	m_Buffer.EndBackdropCommands();
+	m_Buffer.DiscardUnusedBackdrop();
+	ASSERT_EQ(m_Buffer.m_CommandCount, 2u);
+	EXPECT_EQ(m_Buffer.Head()->m_Cmd, CCommandBuffer::CMD_RENDER_TARGET_CREATE);
+}
+
+TEST_F(CGraphicsCommandBatchTest, BackdropCrossingSubmissionKeepsBothBuffers)
+{
+	CCommandBuffer NextBuffer{8192, 1024};
+	m_Buffer.BeginBackdropCommands();
+	ASSERT_TRUE(m_Buffer.AddCommandUnsafe(CCommandBuffer::SCommand_RenderTarget_CaptureBackbuffer{}));
+
+	// 捕获已经提交；后半段命令写入另一个缓冲，必须照常执行。
+	ASSERT_TRUE(NextBuffer.AddCommandUnsafe(CCommandBuffer::SCommand_RenderTarget_GaussianBlurPass{}));
+	NextBuffer.EndBackdropCommands();
+	NextBuffer.DiscardUnusedBackdrop();
+	ASSERT_EQ(m_Buffer.m_CommandCount, 1u);
+	ASSERT_EQ(NextBuffer.m_CommandCount, 1u);
+	EXPECT_EQ(NextBuffer.Head()->m_Cmd, CCommandBuffer::CMD_RENDER_TARGET_GAUSSIAN_BLUR_PASS);
+
+	m_Buffer.Reset();
+	ASSERT_TRUE(m_Buffer.AddCommandUnsafe(CCommandBuffer::SCommand_RenderTarget_End{}));
+	m_Buffer.EndBackdropCommands();
+	m_Buffer.DiscardUnusedBackdrop();
+	ASSERT_EQ(m_Buffer.m_CommandCount, 1u);
+	EXPECT_EQ(m_Buffer.Head()->m_Cmd, CCommandBuffer::CMD_RENDER_TARGET_END);
+}

@@ -1,0 +1,4 @@
+6100 RCDATA "@PROJECT_SOURCE_DIR@/data/fonts/Phosphor/Phosphor-Regular.ttf"
+6101 RCDATA "@PROJECT_SOURCE_DIR@/data/fonts/Phosphor/Phosphor-Bold.ttf"
+6102 RCDATA "@PROJECT_SOURCE_DIR@/data/fonts/Phosphor/Phosphor-Light.ttf"
+6103 RCDATA "@PROJECT_SOURCE_DIR@/data/fonts/Phosphor/Phosphor-Fill.ttf"

@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>客户端自渲染实体层 · 两套可选贴图与 Shader 特效（2026-11-30）</title>
+<style>
+  :root {
+    --bg: #f6f8fc;
+    --panel: #ffffff;
+    --panel-2: #f1f5fb;
+    --border: #dbe4f1;
+    --text: #1b2534;
+    --muted: #5c6b80;
+    --accent: #2f6feb;
+    --warn: #a15c00;
+    --danger: #b42318;
+    --ok: #0d7a4f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.78 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 44px 26px 96px; }
+  h1 { font-size: 29px; line-height: 1.32; margin: 0 0 10px; letter-spacing: -0.2px; }
+  h2 { font-size: 20px; margin: 46px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 16px; margin: 26px 0 8px; color: var(--accent); }
+  p { margin: 10px 0; }
+  ul, ol { margin: 10px 0; padding-left: 22px; }
+  li { margin: 4px 0; }
+  .meta { color: var(--muted); font-size: 13px; margin: 0 0 26px; }
+  .badge {
+    display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px;
+    border: 1px solid var(--border); background: var(--panel); color: var(--muted); margin-right: 6px;
+  }
+  .badge.live { color: var(--ok); border-color: #bfe3d2; background: #f2fbf7; }
+  .badge.scope { color: var(--accent); border-color: #c6d8f7; background: #f2f7ff; }
+  nav {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px 22px; margin: 0 0 30px;
+  }
+  nav ol { margin: 0; padding-left: 20px; columns: 2; column-gap: 32px; }
+  nav a { color: var(--accent); text-decoration: none; font-size: 14px; }
+  nav a:hover { text-decoration: underline; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 6px; font-size: 13.5px; }
+  th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--panel-2); color: var(--muted); font-weight: 600; }
+  tbody tr:nth-child(even) { background: #fbfcff; }
+  code { background: #eef3fa; border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; font-size: 12.5px; font-family: "SFMono-Regular", Consolas, monospace; }
+  blockquote {
+    margin: 16px 0; padding: 12px 18px; border-left: 3px solid var(--accent);
+    background: var(--panel); border-radius: 0 8px 8px 0; color: var(--muted);
+  }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px 20px; margin: 14px 0; }
+  .card.hi { border-color: #c6d8f7; background: #f7fbff; }
+  .grid { display: grid; gap: 12px; margin: 14px 0; }
+  .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fig { margin: 20px 0 10px; background: #0f1620; border: 1px solid #263346; border-radius: 12px; padding: 10px; }
+  .fig svg { display: block; width: 100%; height: auto; }
+  .fig figcaption { color: var(--muted); font-size: 12.5px; margin-top: 8px; padding: 0 4px; text-align: center; }
+  .fig svg text { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; }
+  .svg-label { font-size: 14px; fill: #9fb0c6; }
+  .svg-title { font-size: 16px; fill: #dbe6f5; font-weight: 600; }
+  .check { list-style: none; padding-left: 0; }
+  .check li { padding-left: 24px; position: relative; margin: 6px 0; }
+  .check li::before {
+    content: ""; position: absolute; left: 2px; top: 5px; width: 12px; height: 12px;
+    border: 1.5px solid #9fb0c6; border-radius: 3px; background: #fff;
+  }
+  footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12.5px; }
+  @media (max-width: 760px) {
+    .g2, .g3 { grid-template-columns: 1fr; }
+    nav ol { columns: 1; }
+  }
+  @media print {
+    body { background: #fff; }
+    .wrap { max-width: none; padding: 0; }
+    nav { break-inside: avoid; }
+    figure, table, .card { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <pattern id="gGrid" width="44" height="44" patternUnits="userSpaceOnUse">
+      <path d="M44 0H0V44" fill="none" stroke="#1f2a38" stroke-width="1"/>
+    </pattern>
+    <pattern id="pStart16" width="32" height="32" patternUnits="userSpaceOnUse">
+      <rect width="32" height="32" fill="#2F9E63" fill-opacity="0.16"/>
+      <rect width="16" height="16" fill="#2F9E63" fill-opacity="0.55"/>
+      <rect x="16" y="16" width="16" height="16" fill="#2F9E63" fill-opacity="0.55"/>
+    </pattern>
+    <pattern id="pFinish16" width="32" height="32" patternUnits="userSpaceOnUse">
+      <rect width="32" height="32" fill="#C9A227" fill-opacity="0.16"/>
+      <rect width="16" height="16" fill="#C9A227" fill-opacity="0.48"/>
+      <rect x="16" y="16" width="16" height="16" fill="#C9A227" fill-opacity="0.48"/>
+    </pattern>
+    <pattern id="pStartLight" width="32" height="32" patternUnits="userSpaceOnUse">
+      <rect width="32" height="32" fill="#A0B0C0" fill-opacity="0.62"/>
+      <rect width="16" height="16" fill="#FFFFFF" fill-opacity="0.08"/>
+      <rect x="16" y="16" width="16" height="16" fill="#FFFFFF" fill-opacity="0.08"/>
+    </pattern>
+    <pattern id="pStartDark" width="32" height="32" patternUnits="userSpaceOnUse">
+      <rect width="32" height="32" fill="#304060" fill-opacity="0.62"/>
+      <rect width="16" height="16" fill="#000000" fill-opacity="0.12"/>
+      <rect x="16" y="16" width="16" height="16" fill="#000000" fill-opacity="0.12"/>
+    </pattern>
+    <pattern id="pFinishLight" width="32" height="32" patternUnits="userSpaceOnUse">
+      <rect width="32" height="32" fill="#C0A0A0" fill-opacity="0.62"/>
+      <rect width="16" height="16" fill="#FFFFFF" fill-opacity="0.08"/>
+      <rect x="16" y="16" width="16" height="16" fill="#FFFFFF" fill-opacity="0.08"/>
+    </pattern>
+    <pattern id="pFinishDark" width="32" height="32" patternUnits="userSpaceOnUse">
+      <rect width="32" height="32" fill="#603040" fill-opacity="0.62"/>
+      <rect width="16" height="16" fill="#000000" fill-opacity="0.12"/>
+      <rect x="16" y="16" width="16" height="16" fill="#000000" fill-opacity="0.12"/>
+    </pattern>
+    <pattern id="pStartEnamel" width="128" height="128" patternUnits="userSpaceOnUse">
+      <rect width="128" height="128" fill="#A0B0C0" fill-opacity="0.10"/>
+      <rect width="64" height="64" fill="url(#pStartLight)"/>
+      <rect x="64" width="64" height="64" fill="url(#pStartDark)"/>
+      <rect y="64" width="64" height="64" fill="url(#pStartDark)"/>
+      <rect x="64" y="64" width="64" height="64" fill="url(#pStartLight)"/>
+    </pattern>
+    <pattern id="pFinishEnamel" width="128" height="128" patternUnits="userSpaceOnUse">
+      <rect width="128" height="128" fill="#C0A0A0" fill-opacity="0.10"/>
+      <rect width="64" height="64" fill="url(#pFinishLight)"/>
+      <rect x="64" width="64" height="64" fill="url(#pFinishDark)"/>
+      <rect y="64" width="64" height="64" fill="url(#pFinishDark)"/>
+      <rect x="64" y="64" width="64" height="64" fill="url(#pFinishLight)"/>
+    </pattern>
+    <filter id="fBlur6" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+    <filter id="fGlow8" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+    <linearGradient id="gRainbow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FF5A5A"/>
+      <stop offset="0.18" stop-color="#FFB44A"/>
+      <stop offset="0.36" stop-color="#F7E36A"/>
+      <stop offset="0.54" stop-color="#5BE39A"/>
+      <stop offset="0.72" stop-color="#5AD8FF"/>
+      <stop offset="0.88" stop-color="#7A7CFF"/>
+      <stop offset="1" stop-color="#E36AFF"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<div class="wrap">
+
+<h1>客户端自渲染实体层 · 两套可选贴图与 Shader 特效</h1>
+<p class="meta">
+  <span class="badge live">状态：视觉概念稿</span>
+  <span class="badge scope">范围：纯客户端视觉</span>
+  <span class="badge">2026-11-30</span>
+  <span class="badge">不涉及协议 / 物理 / 地图格式</span>
+</p>
+
+<nav>
+  <ol start="0">
+    <li><a href="#s0">看图方式</a></li>
+    <li><a href="#s1">两套可选贴图</a></li>
+    <li><a href="#s2">Shader 高级特效</a></li>
+    <li><a href="#s3">验收</a></li>
+  </ol>
+</nav>
+
+<h2 id="s0">0. 看图方式</h2>
+
+<p>
+  这份文档只保留两套贴图：<b>A 现行纯色</b> 和 <b>B Enamel 重绘</b>。
+  两套是<b>两种可选效果，并列存在</b>，不是“旧版 → 新版”的替代关系；默认不设优劣，玩家自选。
+</p>
+
+<blockquote>
+  A/B 只回答“贴图长什么样”。Shader 只回答“材质和光可以怎么动”。
+  形状、圆角、描边、虚线、数字仍由几何决定；碰撞语义、分类状态由 CPU 参数决定，不由 shader 改。
+</blockquote>
+
+<h2 id="s1">1. 两套可选贴图</h2>
+
+<p>
+  两套共用同一组槽位与范围；CP、Switch、Through 保留贴图，Speedup 不进入图集。
+  两套都必须能独立成立，不要求一套由另一套派生。
+</p>
+
+<table>
+  <thead>
+    <tr><th>选项</th><th>效果</th><th>适合</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><b>A 现行纯色</b></td><td>纯色骨架 + 圆角；Finish 细网格、TeleOut/Solo 用 Enamel 图标、CP/Switch 用贴图。</td><td>保持现状，只修正与贴图不一致的地方。</td></tr>
+    <tr><td><b>B Enamel 重绘</b></td><td>半透明叠加、内边、软图标；Start/Finish 用四色分区 + 细棋盘。</td><td>想和当前 Enamel 实体皮肤统一画风。</td></tr>
+  </tbody>
+</table>
+
+<p><b>结论：A 与 B 是两种效果，不互斥替代；默认不推荐任何一套。</b></p>
+
+<figure class="fig">
+<svg viewBox="0 0 1200 690" role="img" aria-label="自渲染实体层现行图集">
+  <rect width="1200" height="690" fill="#151c26"/>
+  <rect width="1200" height="690" fill="url(#gGrid)"/>
+  <text x="100" y="28" class="svg-title">A · 现行纯色（修正版，可选）</text>
+
+  <rect x="100" y="44" width="1000" height="150" rx="12" fill="#6C7788" fill-opacity="0.45"/>
+  <rect x="100" y="234" width="1000" height="150" rx="12" fill="#6C7788" fill-opacity="0.45"/>
+  <rect x="100" y="424" width="1000" height="150" rx="12" fill="#6C7788" fill-opacity="0.45"/>
+
+  <!-- row 1 -->
+  <g transform="translate(120,58)">
+    <rect width="128" height="128" rx="24" fill="#819FBB" fill-opacity="0.95" stroke="#B9D2E6" stroke-width="4"/>
+  </g>
+  <g transform="translate(272,58)">
+    <rect width="128" height="128" rx="24" fill="#D64545" fill-opacity="0.18" stroke="#E86A6A" stroke-width="4"/>
+  </g>
+  <g transform="translate(424,58)">
+    <rect width="128" height="128" rx="24" fill="#83714D" fill-opacity="0.95" stroke="#C9B08E" stroke-width="4"/>
+  </g>
+  <g transform="translate(576,58)">
+    <rect width="128" height="128" rx="24" fill="#5AA9E6" fill-opacity="0.22" stroke="#8CCFF7" stroke-width="4"/>
+  </g>
+  <g transform="translate(728,58)">
+    <rect width="128" height="128" rx="24" fill="#E08A3C" fill-opacity="0.18" stroke="#F0A45E" stroke-width="4" stroke-dasharray="10 7"/>
+  </g>
+  <g transform="translate(880,58)">
+    <rect width="128" height="128" rx="24" fill="#6B5BD6" fill-opacity="0.26" stroke="#A99CF0" stroke-width="4"/>
+  </g>
+
+  <!-- row 2 -->
+  <g transform="translate(120,248)">
+    <rect width="128" height="128" rx="24" fill="#D89A3C" fill-opacity="0.18" stroke="#E8C07A" stroke-width="4" stroke-dasharray="8 6"/>
+  </g>
+  <g transform="translate(272,248)"><rect width="128" height="128" fill="url(#pStart16)"/></g>
+  <g transform="translate(424,248)"><rect width="128" height="128" fill="url(#pFinish16)"/></g>
+  <g transform="translate(576,248)">
+    <rect width="128" height="128" rx="24" fill="#66D5F4" fill-opacity="0.28" stroke="#66D5F4" stroke-width="4"/>
+    <text x="64" y="84" text-anchor="middle" font-size="44" font-weight="700" fill="#EAF8FF">3</text>
+  </g>
+  <g transform="translate(728,248)">
+    <circle cx="64" cy="64" r="46" fill="#E7B9C2" fill-opacity="0.5"/>
+  </g>
+  <g transform="translate(880,248)">
+    <rect width="128" height="128" rx="24" fill="#242B36" stroke="#3C4755" stroke-width="2"/>
+    <g transform="translate(7,45)">
+      <rect width="36" height="38" rx="8" fill="#3B4350"/>
+      <rect x="40" width="36" height="38" rx="8" fill="#3B4350"/>
+      <rect x="80" width="36" height="38" rx="8" fill="#3B4350"/>
+      <text x="18" y="25" text-anchor="middle" font-size="14" font-weight="700" fill="#E8DFE2">CP</text>
+      <text x="58" y="25" text-anchor="middle" font-size="14" font-weight="700" fill="#E8DFE2">CP</text>
+      <text x="98" y="25" text-anchor="middle" font-size="14" font-weight="700" fill="#E8DFE2">CP</text>
+    </g>
+    <text x="64" y="110" text-anchor="middle" font-size="12" fill="#9FB0C6">贴图条 · 不画点</text>
+  </g>
+
+  <!-- row 3 -->
+  <g transform="translate(120,438)">
+    <rect width="128" height="128" rx="24" fill="#20262F" stroke="#3C4755" stroke-width="2" stroke-dasharray="6 6"/>
+    <text x="64" y="54" text-anchor="middle" font-size="13" fill="#9FB0C6">不自渲染</text>
+    <text x="64" y="76" text-anchor="middle" font-size="11" fill="#6F7F94">保留</text>
+    <text x="64" y="94" text-anchor="middle" font-size="9" fill="#6F7F94">speed_arrow.png</text>
+  </g>
+  <g transform="translate(272,438)">
+    <rect width="128" height="128" rx="24" fill="#242B36" stroke="#3C4755" stroke-width="2"/>
+    <g transform="translate(0,28)">
+      <circle cx="24" cy="24" r="20" fill="#2B2228" stroke="#F0B0C0" stroke-width="5"/>
+      <path d="M24 24V12M24 24L34 30" stroke="#F0B0C0" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="64" cy="24" r="20" fill="#242B36" stroke="#B0D0F0" stroke-width="5"/>
+      <circle cx="104" cy="24" r="20" fill="#242B36" stroke="#F0B0C0" stroke-width="5"/>
+    </g>
+    <text x="64" y="108" text-anchor="middle" font-size="12" fill="#9FB0C6">贴图 #22–25</text>
+  </g>
+  <g transform="translate(424,438)" fill="#9FE6C1">
+    <rect x="-9" y="-9" width="18" height="18" transform="translate(64,34) rotate(45)"/>
+    <rect x="-9" y="-9" width="18" height="18" transform="translate(34,64) rotate(45)"/>
+    <rect x="-9" y="-9" width="18" height="18" transform="translate(64,64) rotate(45)"/>
+    <rect x="-9" y="-9" width="18" height="18" transform="translate(94,64) rotate(45)"/>
+    <rect x="-9" y="-9" width="18" height="18" transform="translate(64,94) rotate(45)"/>
+  </g>
+  <g transform="translate(576,438)">
+    <circle cx="64" cy="64" r="48" fill="none" stroke="#B0D0F0" stroke-width="9"/>
+    <rect x="56" y="42" width="16" height="44" rx="8" fill="#B0D0F0"/>
+  </g>
+  <g transform="translate(728,438)">
+    <circle cx="64" cy="64" r="48" fill="none" stroke="#F0B0C0" stroke-width="9"/>
+    <rect x="56" y="42" width="16" height="44" rx="8" fill="#F0B0C0"/>
+  </g>
+  <g transform="translate(880,438)">
+    <rect width="128" height="128" rx="24" fill="#20262F" stroke="#3C4755" stroke-width="2" stroke-dasharray="8 6"/>
+    <rect x="26" y="34" width="58" height="46" rx="12" fill="#B0D0F0" fill-opacity="0.14" stroke="#8FA8C8" stroke-width="3"/>
+    <rect x="44" y="52" width="58" height="46" rx="12" fill="#B0D0F0" fill-opacity="0.14" stroke="#8FA8C8" stroke-width="3"/>
+    <text x="64" y="116" text-anchor="middle" font-size="12" fill="#9FB0C6">保留叠层</text>
+  </g>
+
+  <g class="svg-label" text-anchor="middle">
+    <text x="184" y="204">Solid</text><text x="184" y="222">#1</text>
+    <text x="336" y="204">Death</text><text x="336" y="222">#2</text>
+    <text x="488" y="204">Nohook</text><text x="488" y="222">#3</text>
+    <text x="640" y="204">Water / Freeze</text><text x="640" y="222">#9</text>
+    <text x="792" y="204">Unfreeze</text><text x="792" y="222">#11</text>
+    <text x="944" y="204">DeepFreeze</text><text x="944" y="222">#12</text>
+
+    <text x="184" y="394">DeepUnfreeze</text><text x="184" y="412">#13</text>
+    <text x="336" y="394">Start</text><text x="336" y="412">#33</text>
+    <text x="488" y="394">Finish</text><text x="488" y="412">#34</text>
+    <text x="640" y="394">TeleIn</text><text x="640" y="412">#26</text>
+    <text x="792" y="394">TeleOut</text><text x="792" y="412">#27</text>
+    <text x="944" y="394">CP（贴图条）</text><text x="944" y="412">#29</text>
+
+    <text x="184" y="584">Speedup（不在图集）</text><text x="184" y="602">保留游戏贴图</text>
+    <text x="336" y="584">Switch（保留贴图）</text><text x="336" y="602">#22–25</text>
+    <text x="488" y="584">Spawn</text><text x="488" y="602">#192–194</text>
+    <text x="640" y="584">Solo</text><text x="640" y="602">#21</text>
+    <text x="792" y="584">SoloOut</text><text x="792" y="602">#22</text>
+    <text x="944" y="584">Through</text><text x="944" y="602">#5 · #6</text>
+  </g>
+
+  <g class="svg-label">
+    <text x="100" y="626">A 已按修正：Finish 细网格、TeleOut/Solo 用 Enamel 图标、CP/Switch 保留贴图；Speedup 不在图集内。</text>
+    <text x="100" y="646">A 与 B 并列可选，不是替代关系；两套都必须能独立成立。</text>
+  </g>
+</svg>
+<figcaption>图 1A　现行纯色修正版：Finish 细网格、TeleOut/Solo 用 Enamel 图标、CP/Switch/Through 直接保留贴图；Speedup 不进入图集，继续用 editor/speed_arrow.png。</figcaption>
+</figure>
+
+<p>下面是对应的 Enamel 重绘版；槽位与 1A 一一对应，两套并列可选。</p>
+
+<figure class="fig">
+<svg viewBox="0 0 1200 690" role="img" aria-label="自渲染实体层 Enamel 重绘图集">
+  <rect width="1200" height="690" fill="#151c26"/>
+  <rect width="1200" height="690" fill="url(#gGrid)"/>
+  <text x="100" y="28" class="svg-title">B · Enamel 重绘（可选）</text>
+
+  <rect x="100" y="44" width="1000" height="150" rx="12" fill="#6C7788" fill-opacity="0.45"/>
+  <rect x="100" y="234" width="1000" height="150" rx="12" fill="#6C7788" fill-opacity="0.45"/>
+  <rect x="100" y="424" width="1000" height="150" rx="12" fill="#6C7788" fill-opacity="0.45"/>
+
+  <!-- row 1 -->
+  <g transform="translate(120,58)">
+    <rect width="128" height="128" rx="24" fill="#8E7B7A" fill-opacity="0.92"/>
+    <rect x="8" y="8" width="112" height="112" rx="18" fill="none" stroke="#B7A6A4" stroke-width="5"/>
+  </g>
+  <g transform="translate(272,58)">
+    <rect width="128" height="128" rx="24" fill="#E8626B" fill-opacity="0.82"/>
+    <path d="M40 40L88 88M88 40L40 88" stroke="#FFC9D4" stroke-width="13" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(424,58)">
+    <rect width="128" height="128" rx="24" fill="#7F8C9E" fill-opacity="0.9"/>
+    <rect x="8" y="8" width="112" height="112" rx="18" fill="none" stroke="#A9B6C7" stroke-width="5"/>
+  </g>
+  <g transform="translate(576,58)">
+    <rect width="128" height="128" rx="24" fill="#12141A" fill-opacity="0.38"/>
+    <rect x="6" y="6" width="116" height="116" rx="20" fill="none" stroke="#000000" stroke-opacity="0.22" stroke-width="14" filter="url(#fBlur6)"/>
+  </g>
+  <g transform="translate(728,58)" fill="#FFC9D4" fill-opacity="0.55">
+    <rect x="20" y="20" width="24" height="24" rx="8"/><rect x="52" y="20" width="24" height="24" rx="8"/><rect x="84" y="20" width="24" height="24" rx="8"/>
+    <rect x="20" y="52" width="24" height="24" rx="8"/><rect x="52" y="52" width="24" height="24" rx="8"/><rect x="84" y="52" width="24" height="24" rx="8"/>
+    <rect x="20" y="84" width="24" height="24" rx="8"/><rect x="52" y="84" width="24" height="24" rx="8"/><rect x="84" y="84" width="24" height="24" rx="8"/>
+  </g>
+  <g transform="translate(880,58)">
+    <rect width="128" height="128" rx="24" fill="#12141A" fill-opacity="0.5"/>
+    <g stroke="#9AA3B2" stroke-width="8" stroke-linecap="round">
+      <line x1="64" y1="28" x2="64" y2="100"/>
+      <line x1="32" y1="44" x2="96" y2="84"/>
+      <line x1="96" y1="44" x2="32" y2="84"/>
+    </g>
+  </g>
+
+  <!-- row 2 -->
+  <g transform="translate(120,248)" fill="#FFF1BF" fill-opacity="0.4">
+    <rect x="20" y="20" width="24" height="24" rx="8"/><rect x="52" y="20" width="24" height="24" rx="8"/><rect x="84" y="20" width="24" height="24" rx="8"/>
+    <rect x="20" y="52" width="24" height="24" rx="8"/><rect x="52" y="52" width="24" height="24" rx="8"/><rect x="84" y="52" width="24" height="24" rx="8"/>
+    <rect x="20" y="84" width="24" height="24" rx="8"/><rect x="52" y="84" width="24" height="24" rx="8"/><rect x="84" y="84" width="24" height="24" rx="8"/>
+  </g>
+  <g transform="translate(272,248)"><rect width="128" height="128" fill="url(#pStartEnamel)"/></g>
+  <g transform="translate(424,248)"><rect width="128" height="128" fill="url(#pFinishEnamel)"/></g>
+  <g transform="translate(576,248)">
+    <rect width="128" height="128" rx="24" fill="#66D5F4" fill-opacity="0.28" stroke="#66D5F4" stroke-width="5"/>
+    <text x="64" y="84" text-anchor="middle" font-size="44" font-weight="700" fill="#EAF8FF">3</text>
+  </g>
+  <g transform="translate(728,248)">
+    <circle cx="64" cy="64" r="46" fill="#E7B9C2" fill-opacity="0.5"/>
+  </g>
+  <g transform="translate(880,248)">
+    <rect width="128" height="128" rx="24" fill="#242B36" stroke="#3C4755" stroke-width="2"/>
+    <g transform="translate(7,45)">
+      <rect width="36" height="38" rx="8" fill="#3B4350"/>
+      <rect x="40" width="36" height="38" rx="8" fill="#3B4350"/>
+      <rect x="80" width="36" height="38" rx="8" fill="#3B4350"/>
+      <text x="18" y="25" text-anchor="middle" font-size="14" font-weight="700" fill="#E8DFE2">CP</text>
+      <text x="58" y="25" text-anchor="middle" font-size="14" font-weight="700" fill="#E8DFE2">CP</text>
+      <text x="98" y="25" text-anchor="middle" font-size="14" font-weight="700" fill="#E8DFE2">CP</text>
+    </g>
+    <text x="64" y="110" text-anchor="middle" font-size="12" fill="#9FB0C6">贴图条 · 不画点</text>
+  </g>
+
+  <!-- row 3 -->
+  <g transform="translate(120,438)">
+    <rect width="128" height="128" rx="24" fill="#20262F" stroke="#3C4755" stroke-width="2" stroke-dasharray="6 6"/>
+    <text x="64" y="54" text-anchor="middle" font-size="13" fill="#9FB0C6">不自渲染</text>
+    <text x="64" y="76" text-anchor="middle" font-size="11" fill="#6F7F94">保留</text>
+    <text x="64" y="94" text-anchor="middle" font-size="9" fill="#6F7F94">speed_arrow.png</text>
+  </g>
+  <g transform="translate(272,438)">
+    <rect width="128" height="128" rx="24" fill="#242B36" stroke="#3C4755" stroke-width="2"/>
+    <g transform="translate(0,28)">
+      <circle cx="24" cy="24" r="20" fill="#2B2228" stroke="#F0B0C0" stroke-width="5"/>
+      <path d="M24 24V12M24 24L34 30" stroke="#F0B0C0" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="64" cy="24" r="20" fill="#242B36" stroke="#B0D0F0" stroke-width="5"/>
+      <circle cx="104" cy="24" r="20" fill="#242B36" stroke="#F0B0C0" stroke-width="5"/>
+    </g>
+    <text x="64" y="108" text-anchor="middle" font-size="12" fill="#9FB0C6">贴图 #22–25</text>
+  </g>
+  <g transform="translate(424,438)">
+    <circle cx="64" cy="64" r="50" fill="#F0E0E0" fill-opacity="0.5"/>
+    <circle cx="64" cy="64" r="22" fill="#FFFFFF" fill-opacity="0.28"/>
+  </g>
+  <g transform="translate(576,438)">
+    <circle cx="64" cy="64" r="48" fill="none" stroke="#B0D0F0" stroke-width="9"/>
+    <rect x="56" y="42" width="16" height="44" rx="8" fill="#B0D0F0"/>
+  </g>
+  <g transform="translate(728,438)">
+    <circle cx="64" cy="64" r="48" fill="none" stroke="#F0B0C0" stroke-width="9"/>
+    <rect x="56" y="42" width="16" height="44" rx="8" fill="#F0B0C0"/>
+  </g>
+  <g transform="translate(880,438)">
+    <rect width="128" height="128" rx="24" fill="#20262F" stroke="#3C4755" stroke-width="2" stroke-dasharray="8 6"/>
+    <rect x="26" y="34" width="58" height="46" rx="12" fill="#B0D0F0" fill-opacity="0.14" stroke="#8FA8C8" stroke-width="3"/>
+    <rect x="44" y="52" width="58" height="46" rx="12" fill="#B0D0F0" fill-opacity="0.14" stroke="#8FA8C8" stroke-width="3"/>
+    <text x="64" y="116" text-anchor="middle" font-size="12" fill="#9FB0C6">保留叠层</text>
+  </g>
+
+  <g class="svg-label" text-anchor="middle">
+    <text x="184" y="204">Solid</text><text x="184" y="222">#1</text>
+    <text x="336" y="204">Death</text><text x="336" y="222">#2</text>
+    <text x="488" y="204">Nohook</text><text x="488" y="222">#3</text>
+    <text x="640" y="204">Water / Freeze</text><text x="640" y="222">#9</text>
+    <text x="792" y="204">Unfreeze</text><text x="792" y="222">#11</text>
+    <text x="944" y="204">DeepFreeze</text><text x="944" y="222">#12</text>
+
+    <text x="184" y="394">DeepUnfreeze</text><text x="184" y="412">#13</text>
+    <text x="336" y="394">Start</text><text x="336" y="412">#33</text>
+    <text x="488" y="394">Finish</text><text x="488" y="412">#34</text>
+    <text x="640" y="394">TeleIn</text><text x="640" y="412">#26</text>
+    <text x="792" y="394">TeleOut</text><text x="792" y="412">#27</text>
+    <text x="944" y="394">CP（贴图条）</text><text x="944" y="412">#29</text>
+
+    <text x="184" y="584">Speedup（不在图集）</text><text x="184" y="602">保留游戏贴图</text>
+    <text x="336" y="584">Switch（保留贴图）</text><text x="336" y="602">#22–25</text>
+    <text x="488" y="584">Spawn</text><text x="488" y="602">#192–194</text>
+    <text x="640" y="584">Solo</text><text x="640" y="602">#21</text>
+    <text x="792" y="584">SoloOut</text><text x="792" y="602">#22</text>
+    <text x="944" y="584">Through（保留贴图）</text><text x="944" y="602">#5 · #6</text>
+  </g>
+
+  <g class="svg-label">
+    <text x="100" y="626">范围：Solid / Nohook / Death / Water / Unfreeze / DeepFreeze / DeepUnfreeze / Start / Finish / TeleIn / TeleOut / Spawn / Solo / SoloOut。</text>
+    <text x="100" y="646">CP、Switch、Through 保留贴图；Speedup 不在图集内。Start/Finish 四色分区 + 细棋盘；Spawn 圆形；Solo 圆环 + 竖条；TeleOut 用 #27 圆点。</text>
+  </g>
+</svg>
+<figcaption>图 1B　Enamel 重绘版：同一组槽位按半透明叠加、内边与软图标重画；起点/终点用 #33/#34 的四色分区 + 细棋盘；CP/Switch/Through 与 1A 一样保留贴图，Speedup 不进入图集。</figcaption>
+</figure>
+
+<p class="meta">
+  不进入图集：CP、Switch、Through 保留贴图；Speedup 用 <code>editor/speed_arrow.png</code>；
+  SPEEDER 64/65 也不在图集。这里只说明边界，不再画它们的自渲染几何。
+</p>
+
+<h2 id="s2">2. Shader 高级特效（发散）</h2>
+
+<p>
+  下面只做效果发散，不是承诺全做。所有效果都是可选开关，默认关闭；先保证边缘和语义可读，再谈材质和光。
+  旧版的整面噪声、全局渐变、内发光、扫描光带不再回滚。
+</p>
+
+<p>
+  <b>分层：</b>形状层（圆角、描边、虚线、数字）仍由 CPU 几何/局部 SDF；材质层（光晕、彩虹、霓虹、冰晶、热浪）
+  才是 shader；状态层（呼吸、Death 近身）由 CPU 每帧参数驱动。Shader 不负责改碰撞语义，也不把整格变成圆。
+</p>
+
+<figure class="fig">
+<svg viewBox="0 0 1200 640" role="img" aria-label="Shader 高级特效候选">
+  <rect width="1200" height="640" fill="#0F1620"/>
+  <rect width="1200" height="640" fill="url(#gGrid)"/>
+  <text x="40" y="34" class="svg-title">Shader 高级特效候选（全部可选，默认关闭）</text>
+
+  <g transform="translate(40,60)">
+    <rect width="260" height="250" rx="16" fill="#111A24" stroke="#263346"/>
+    <text x="18" y="28" font-size="15" fill="#DBE6F5" font-weight="600">边框光晕</text>
+    <text x="18" y="48" font-size="12" fill="#7F93AB">Edge Glow</text>
+    <rect x="190" y="14" width="54" height="20" rx="10" fill="#12352A"/>
+    <text x="217" y="28" text-anchor="middle" font-size="11" fill="#7FE0B0">低</text>
+    <rect x="40" y="70" width="180" height="100" rx="22" fill="#1D2A38" stroke="#78D7FF" stroke-width="3"/>
+    <rect x="40" y="70" width="180" height="100" rx="22" fill="none" stroke="#78D7FF" stroke-width="12" opacity="0.38" filter="url(#fGlow8)"/>
+    <text x="18" y="208" font-size="12" fill="#7F93AB">只沿边界 · 不做整面发光</text>
+  </g>
+
+  <g transform="translate(330,60)">
+    <rect width="260" height="250" rx="16" fill="#111A24" stroke="#263346"/>
+    <text x="18" y="28" font-size="15" fill="#DBE6F5" font-weight="600">彩虹边框</text>
+    <text x="18" y="48" font-size="12" fill="#7F93AB">Rainbow Border</text>
+    <rect x="190" y="14" width="54" height="20" rx="10" fill="#3A2A12"/>
+    <text x="217" y="28" text-anchor="middle" font-size="11" fill="#FFC46B">中</text>
+    <rect x="40" y="70" width="180" height="100" rx="22" fill="#141B24" stroke="url(#gRainbow)" stroke-width="7"/>
+    <rect x="50" y="80" width="160" height="80" rx="16" fill="none" stroke="#FFFFFF" stroke-opacity="0.12"/>
+    <text x="18" y="208" font-size="12" fill="#7F93AB">色相沿周长缓慢变化</text>
+  </g>
+
+  <g transform="translate(620,60)">
+    <rect width="260" height="250" rx="16" fill="#111A24" stroke="#263346"/>
+    <text x="18" y="28" font-size="15" fill="#DBE6F5" font-weight="600">赛博朋克</text>
+    <text x="18" y="48" font-size="12" fill="#7F93AB">Neon Grid</text>
+    <rect x="190" y="14" width="54" height="20" rx="10" fill="#3A1A1A"/>
+    <text x="217" y="28" text-anchor="middle" font-size="11" fill="#FF9A8A">中高</text>
+    <rect x="40" y="70" width="180" height="100" rx="22" fill="#070B12" stroke="#00F0FF" stroke-width="3"/>
+    <g stroke="#FF2BD6" stroke-opacity="0.45" stroke-width="1">
+      <path d="M58 92H202M58 112H202M58 132H202M58 152H202"/>
+      <path d="M80 84V158M120 84V158M160 84V158M200 84V158"/>
+    </g>
+    <path d="M40 120H220" stroke="#00F0FF" stroke-opacity="0.35" stroke-width="2"/>
+    <text x="18" y="208" font-size="12" fill="#7F93AB">霓虹边 + 电路感 · 禁止全屏扫描</text>
+  </g>
+
+  <g transform="translate(910,60)">
+    <rect width="260" height="250" rx="16" fill="#111A24" stroke="#263346"/>
+    <text x="18" y="28" font-size="15" fill="#DBE6F5" font-weight="600">能量流</text>
+    <text x="18" y="48" font-size="12" fill="#7F93AB">Flow Lines</text>
+    <rect x="190" y="14" width="54" height="20" rx="10" fill="#3A2A12"/>
+    <text x="217" y="28" text-anchor="middle" font-size="11" fill="#FFC46B">中</text>
+    <rect x="40" y="70" width="180" height="100" rx="22" fill="#0B1620" stroke="#59E0C8" stroke-width="3"/>
+    <g stroke="#59E0C8" stroke-width="4" stroke-linecap="round" opacity="0.8">
+      <path d="M60 96H100M120 96H160M180 96H200"/>
+      <path d="M60 144H100M120 144H160M180 144H200"/>
+    </g>
+    <path d="M100 96L112 108M160 96L172 108" fill="none" stroke="#59E0C8" stroke-width="3"/>
+    <text x="18" y="208" font-size="12" fill="#7F93AB">沿墙方向流动 · 需要方向数据</text>
+  </g>
+
+  <g transform="translate(40,340)">
+    <rect width="260" height="250" rx="16" fill="#111A24" stroke="#263346"/>
+    <text x="18" y="28" font-size="15" fill="#DBE6F5" font-weight="600">冰晶边缘</text>
+    <text x="18" y="48" font-size="12" fill="#7F93AB">Frost</text>
+    <rect x="190" y="14" width="54" height="20" rx="10" fill="#12352A"/>
+    <text x="217" y="28" text-anchor="middle" font-size="11" fill="#7FE0B0">低</text>
+    <rect x="40" y="70" width="180" height="100" rx="22" fill="#0C1A24" stroke="#BFE9FF" stroke-width="3"/>
+    <g stroke="#BFE9FF" stroke-width="2" opacity="0.8" fill="none">
+      <path d="M60 150L90 120L80 100M90 120L120 130M200 90L170 120L180 140M170 120L140 110"/>
+      <path d="M80 160L110 140M180 160L150 140"/>
+    </g>
+    <text x="18" y="208" font-size="12" fill="#7F93AB">静态分叉 · 不做格子噪声</text>
+  </g>
+
+  <g transform="translate(330,340)">
+    <rect width="260" height="250" rx="16" fill="#111A24" stroke="#263346"/>
+    <text x="18" y="28" font-size="15" fill="#DBE6F5" font-weight="600">热浪</text>
+    <text x="18" y="48" font-size="12" fill="#7F93AB">Heat Shimmer</text>
+    <rect x="190" y="14" width="54" height="20" rx="10" fill="#3A2A12"/>
+    <text x="217" y="28" text-anchor="middle" font-size="11" fill="#FFC46B">中</text>
+    <rect x="40" y="70" width="180" height="100" rx="22" fill="#1C1410" stroke="#F0A45E" stroke-width="3"/>
+    <g stroke="#FFD08A" stroke-width="3" fill="none" opacity="0.75">
+      <path d="M55 105C75 92 95 118 115 105S155 92 175 105S205 118 205 105"/>
+      <path d="M55 135C75 122 95 148 115 135S155 122 175 135S205 148 205 135"/>
+    </g>
+    <text x="18" y="208" font-size="12" fill="#7F93AB">暖色低幅波动 · 边界不糊</text>
+  </g>
+
+  <g transform="translate(620,340)">
+    <rect width="260" height="250" rx="16" fill="#111A24" stroke="#263346"/>
+    <text x="18" y="28" font-size="15" fill="#DBE6F5" font-weight="600">呼吸脉冲</text>
+    <text x="18" y="48" font-size="12" fill="#7F93AB">Pulse</text>
+    <rect x="190" y="14" width="54" height="20" rx="10" fill="#12352A"/>
+    <text x="217" y="28" text-anchor="middle" font-size="11" fill="#7FE0B0">极低</text>
+    <rect x="40" y="70" width="180" height="100" rx="22" fill="#101A24" stroke="#7FD8FF" stroke-width="3"/>
+    <rect x="28" y="58" width="204" height="124" rx="28" fill="none" stroke="#7FD8FF" stroke-width="8" opacity="0.18"/>
+    <rect x="22" y="52" width="216" height="136" rx="32" fill="none" stroke="#7FD8FF" stroke-width="8" opacity="0.08"/>
+    <text x="18" y="208" font-size="12" fill="#7F93AB">边缘亮度呼吸 · 低频低幅</text>
+  </g>
+
+  <g transform="translate(910,340)">
+    <rect width="260" height="250" rx="16" fill="#111A24" stroke="#263346"/>
+    <text x="18" y="28" font-size="15" fill="#DBE6F5" font-weight="600">全息故障</text>
+    <text x="18" y="48" font-size="12" fill="#7F93AB">Glitch</text>
+    <rect x="190" y="14" width="54" height="20" rx="10" fill="#3A1A1A"/>
+    <text x="217" y="28" text-anchor="middle" font-size="11" fill="#FF9A8A">高</text>
+    <rect x="40" y="70" width="180" height="100" rx="22" fill="#0A0E14" stroke="#FF4D6D" stroke-width="3"/>
+    <rect x="44" y="82" width="172" height="12" fill="#00F0FF" opacity="0.35"/>
+    <rect x="44" y="124" width="172" height="8" fill="#FF2BD6" opacity="0.35"/>
+    <rect x="52" y="96" width="156" height="4" fill="#FFFFFF" opacity="0.5"/>
+    <rect x="44" y="144" width="172" height="6" fill="#00F0FF" opacity="0.25"/>
+    <text x="18" y="208" font-size="12" fill="#7F93AB">RGB 分离 + 切片 · 默认关闭</text>
+  </g>
+</svg>
+<figcaption>图 2　Shader 特效方向：边框光晕、彩虹边框、赛博霓虹、能量流、冰晶、热浪、呼吸脉冲、全息故障。图中只是概念，不是实现参数。</figcaption>
+</figure>
+
+<table>
+  <thead>
+    <tr><th>效果</th><th>视觉</th><th>成本</th><th>适合</th><th>边界</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>边框光晕 Edge Glow</td><td>外沿柔光，边界更亮。</td><td>低</td><td>所有类别，首选。</td><td>只沿边界，不做整面发光。</td></tr>
+    <tr><td>彩虹边框 Rainbow</td><td>色相沿周长缓慢变化。</td><td>中</td><td>活动区、强调区。</td><td>低频；不能盖过语义色。</td></tr>
+    <tr><td>赛博朋克 Neon Grid</td><td>霓虹边 + 电路/扫描线。</td><td>中高</td><td>主题化可选。</td><td>禁止全屏扫描，限制在边界。</td></tr>
+    <tr><td>能量流 Flow Lines</td><td>沿墙方向流动的亮纹。</td><td>中</td><td>长直墙、通道。</td><td>需要方向数据；静态区域退化。</td></tr>
+    <tr><td>冰晶 Frost</td><td>冰晶分叉、霜边。</td><td>低</td><td>Freeze / DeepFreeze。</td><td>静态图案，不做格子噪声。</td></tr>
+    <tr><td>热浪 Heat Shimmer</td><td>暖色微波动。</td><td>中</td><td>Unfreeze / DeepUnfreeze。</td><td>低幅；不能糊边。</td></tr>
+    <tr><td>呼吸脉冲 Pulse</td><td>边缘亮度缓慢呼吸。</td><td>极低</td><td>所有类别。</td><td>振幅 ≤18%，周期 ≥2.4s。</td></tr>
+    <tr><td>全息故障 Glitch</td><td>RGB 分离、切片闪烁。</td><td>高</td><td>实验，默认关。</td><td>干扰读图；短促、低频。</td></tr>
+  </tbody>
+</table>
+
+<h3>2.1 组合规则</h3>
+<div class="card hi">
+  <ul>
+    <li>每类最多 2 层：1 个边缘效果 + 1 个材质效果；不做三层以上叠加。</li>
+    <li>彩虹、赛博、故障互斥，都抢边缘颜色；光晕可与任一材质效果叠加。</li>
+    <li>状态优先：Death 近身、Pulse 等状态参数先于材质；材质不能改变碰撞语义。</li>
+    <li>任何效果都不能降低边界对比度；关闭后必须回到 1A/1B 原图。</li>
+  </ul>
+</div>
+
+<h3>2.2 性能门槛</h3>
+<ul>
+  <li>不新增全屏 pass、render target 或帧间反馈纹理；只做边界局部。</li>
+  <li>成本随可见边界长度增长，不随区域面积增长；禁止逐格 draw call。</li>
+  <li>按效果 ID 批处理；shader 变体离线编译，运行期用 uniform/分支上限控制。</li>
+  <li>每个效果都有开关、低配回退、远距 LOD；默认关闭，不能“关不掉”。</li>
+  <li>4K 帧时间回退 ≤3%；三后端截图 + 每效果 GPU timing；不达标不合并。</li>
+</ul>
+
+<h3>2.3 推荐落地顺序</h3>
+<ol>
+  <li><b>第一阶段：</b>边框光晕 + 呼吸脉冲。成本低、收益直接，先验证边缘局部方案。</li>
+  <li><b>第二阶段：</b>彩虹边框 + 冰晶/热浪。中等成本，按类别开关。</li>
+  <li><b>第三阶段：</b>赛博霓虹 + 能量流。主题化，需方向数据和更严格的 LOD。</li>
+  <li><b>实验项：</b>全息故障。默认关闭，只做短促低频版本，不进入常驻效果。</li>
+</ol>
+
+<h2 id="s3">3. 验收</h2>
+<ul class="check">
+  <li>1A 与 1B 是两种可选效果，不是替代关系；两套都能独立成立，切换不需要重进地图。</li>
+  <li>1A/1B 与实现一致：Finish 细网格、TeleOut/Solo 用 Enamel 图标、CP/Switch 保留贴图。</li>
+  <li>每个 shader 效果有开关、低配回退、远距 LOD；关闭后回到 1A/1B 原图。</li>
+  <li>1080p / 1440p / 4K × zoom 0.5 / 1.0 / 2.0 截图；4K 帧时间回退 ≤3%。</li>
+  <li>无全屏 pass、无新增 render target、无逐格 draw call。</li>
+  <li>demo 录制与回放动效相位一致；三后端截图 + GPU timing 齐全。</li>
+</ul>
+
+<p class="meta">
+  修订：2026-11-30 收敛为 A/B 两套可选贴图 + Shader 特效发散；删除配色、形状、TClient、tile 硬编码等设计内容。
+  本文只描述视觉可选效果和 shader 方向，不涉及协议、物理、地图格式或服务器行为；图中参数是视觉比例，不是实现常量。
+</p>
+
+</div>
+</body>
+</html>
