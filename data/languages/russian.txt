@@ -21896,3 +21896,57 @@ Missing title or artist in the media session
 
 Player does not report playback position
 == Плеер не передаёт позицию трека
+
+Override selected
+== Заменить выбранный бинд
+
+Remove bind
+== Удалить бинд
+
+Add bind
+== Добавить бинд
+
+Commands run in the console, not in chat
+== Команды выполняются в консоли
+
+Left click to select and copy
+== ЛКМ — выбрать и скопировать
+
+Right click to swap with the selected bind
+== ПКМ — поменять местами с выбранным биндом
+
+Middle click to select without copying
+== СКМ — выбрать без копирования
+
+Override entry
+== Заменить
+
+Override group
+== Заменить
+
+Add group
+== Добавить
+
+No players online
+== Нет игроков онлайн
+
+Allow duplicates
+== Разрешить повторы
+
+Colors in chat
+== Цвета в чате
+
+Scoreboard colors
+== Цвета в таблице
+
+Spectator colors
+== Цвета наблюдения
+
+Show enemy clans
+== Кланы врагов
+
+Show reasons
+== Показывать причины
+
+Block enemies
+== Блокировать врагов
