@@ -1,7 +1,7 @@
 ## Bind wheel
 
-Choose a trigger key or bind one to '+bindwheel' in the console. Enter a name and a command, then click Add. Both fields are required.
+Enter a name and a console command, then choose Add bind. A blank name is displayed as an asterisk. Set the trigger key here or bind a key to "+bindwheel".
 
-Select an entry from the list or the preview to edit it. Save updates that entry. New entry clears the two fields without changing existing commands.
+Left click a slot to load its name and command. Use Override selected to replace it, or Remove bind to delete it. Click the center to clear the selection.
 
-During play, hold the trigger key and point at a slot. Release to run its command. Release in the center to cancel.
+In game, hold the key, point at a command and release. Release in the center to cancel.

@@ -283,6 +283,16 @@ bool CBindWheel::SetBind(int Index, const char *pName, const char *pCommand)
 	});
 }
 
+bool CBindWheel::SwapBinds(int First, int Second)
+{
+	if(First < 0 || Second < 0 || First >= (int)m_vBinds.size() || Second >= (int)m_vBinds.size() ||
+		First == Second || str_comp(m_vBinds[First].m_aWheel, m_vBinds[Second].m_aWheel) != 0)
+		return false;
+	return m_State.TryChangeBinds([&] {
+		std::swap(m_vBinds[First], m_vBinds[Second]);
+	});
+}
+
 void CBindWheel::RemoveBind(int Index)
 {
 	if(Index >= static_cast<int>(m_vBinds.size()) || Index < 0)
@@ -883,12 +893,19 @@ void CBindWheel::ClampListScroll()
 	m_ListScroll = std::clamp(m_ListScroll, 0, std::max(0, Count - VisibleRows));
 }
 
+static float BindWheelScale(const CUIRect &Screen)
+{
+	return std::min(1.0f, std::min(Screen.w, Screen.h) / 400.0f);
+}
+
 int CBindWheel::CurrentSelection() const
 {
 	if(m_JustOpened)
 		return -1;
 	const CUIRect Screen = *Ui()->Screen();
 	const vec2 Mouse = Screen.Center() + GameClient()->m_Emoticon.m_SelectorMouse;
+	if(m_State.Wheel() == -1 && m_State.Menu() == qm_bind_menu::EMenu::CUSTOM)
+		return CQmBindWheelState::SelectedWheel(Mouse - Screen.Center(), (int)m_vVisibleBindIndices.size(), 110.0f * BindWheelScale(Screen));
 	return qm_bind_menu_preview::HitTest(m_LastLayout, Mouse, (int)m_vVisibleBindIndices.size(), m_ListScroll);
 }
 
@@ -947,6 +964,8 @@ void CBindWheel::OnRender()
 	const qm_bind_menu::ELayout LayoutKind = WheelLayout == EQmBindWheelLayout::LIST ? qm_bind_menu::ELayout::PANEL : qm_bind_menu::ELayout::WHEEL;
 	const float UiScale = std::max(0.75f, ResolveSettingsUiScale(Screen.w));
 	const int OptionCount = (int)m_vVisibleBindIndices.size();
+	const bool Classic = m_State.Wheel() == -1 && Menu == qm_bind_menu::EMenu::CUSTOM;
+	const float Scale = BindWheelScale(Screen);
 
 	const bool WasTouchPressed = GameClient()->m_Emoticon.m_TouchState.m_AnyPressed;
 	Ui()->UpdateTouchState(GameClient()->m_Emoticon.m_TouchState, false);
@@ -966,7 +985,7 @@ void CBindWheel::OnRender()
 		GameClient()->m_Emoticon.m_SelectorMouse = vec2(0, 0);
 	if(WheelLayout == EQmBindWheelLayout::WHEEL)
 	{
-		const float MouseLimit = std::max(1.0f, std::min(Screen.w, Screen.h) * 0.48f);
+		const float MouseLimit = Classic ? 170.0f * Scale : std::max(1.0f, std::min(Screen.w, Screen.h) * 0.48f);
 		if(length(GameClient()->m_Emoticon.m_SelectorMouse) > MouseLimit)
 			GameClient()->m_Emoticon.m_SelectorMouse = normalize(GameClient()->m_Emoticon.m_SelectorMouse) * MouseLimit;
 	}
@@ -979,15 +998,17 @@ void CBindWheel::OnRender()
 		GameClient()->m_Emoticon.m_SelectorMouse.y = std::clamp(GameClient()->m_Emoticon.m_SelectorMouse.y, -Limit.y, Limit.y);
 	}
 
-	m_LastLayout = qm_bind_menu_preview::BuildLayout(Screen, LayoutKind, OptionCount, m_ListScroll, UiScale, true, Menu);
-	ClampListScroll();
-	m_LastLayout = qm_bind_menu_preview::BuildLayout(Screen, LayoutKind, OptionCount, m_ListScroll, UiScale, true, Menu);
+	if(!Classic)
+	{
+		m_LastLayout = qm_bind_menu_preview::BuildLayout(Screen, LayoutKind, OptionCount, m_ListScroll, UiScale, true, Menu);
+		ClampListScroll();
+		m_LastLayout = qm_bind_menu_preview::BuildLayout(Screen, LayoutKind, OptionCount, m_ListScroll, UiScale, true, Menu);
+	}
 	if(IsActive() && m_JustOpened && LayoutKind == qm_bind_menu::ELayout::PANEL)
 		// 打开瞬间把光标放在标题区而不是条目区：直接点按触发键松开只关闭，不会误应用中间条目。
 		GameClient()->m_Emoticon.m_SelectorMouse = m_LastLayout.m_Title.Center() - Screen.Center();
 
-	const vec2 Mouse = Screen.Center() + GameClient()->m_Emoticon.m_SelectorMouse;
-	m_SelectedBind = qm_bind_menu_preview::HitTest(m_LastLayout, Mouse, OptionCount, m_ListScroll);
+	m_SelectedBind = CurrentSelection();
 
 	if(IsActive() && m_JustOpened)
 		m_JustOpened = false;
@@ -997,6 +1018,34 @@ void CBindWheel::OnRender()
 			m_State.ApplyClick(CurrentSourceIndex());
 		else
 			m_State.Cancel();
+	}
+
+	if(Classic)
+	{
+		const vec2 Center = Screen.Center();
+		const float Radius = 190.0f * Scale * Alpha;
+		Graphics()->TextureClear();
+		Graphics()->QuadsBegin();
+		Graphics()->SetColor(0.0f, 0.0f, 0.0f, 0.3f * Alpha);
+		Graphics()->DrawCircle(Center.x, Center.y, Radius, 64);
+		Graphics()->QuadsEnd();
+
+		const float Step = 2.0f * pi / std::max(1, OptionCount);
+		for(int i = 0; i < OptionCount; ++i)
+		{
+			const auto &Bind = m_vBinds[m_vVisibleBindIndices[i]];
+			const vec2 Pos = Center + direction(Step * i) * (140.0f * Scale * Alpha);
+			const float Size = (i == m_SelectedBind ? 18.0f : 12.0f) * Scale;
+			const float Width = std::min(100.0f * Scale, std::max(2.0f * Size, 140.0f * Scale * Step));
+			CUIRect Rect{Pos.x - Width * 0.5f, Pos.y - Size, Width, 2.0f * Size};
+			SLabelProperties Props;
+			Props.m_MaxWidth = Width;
+			Props.m_EllipsisAtEnd = true;
+			Props.SetColor(ColorRGBA(1.0f, 1.0f, 1.0f, Alpha));
+			Ui()->DoLabel(&Rect, Bind.m_aName, Size, TEXTALIGN_MC, Props);
+		}
+		RenderTools()->RenderCursor(Center + GameClient()->m_Emoticon.m_SelectorMouse, 24.0f, Alpha);
+		return;
 	}
 
 	std::vector<qm_bind_menu_preview::SOption> vOptions;

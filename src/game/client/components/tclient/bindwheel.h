@@ -103,6 +103,7 @@ public:
 	bool AddBindToWheel(const char *pWheelId, const char *pName, const char *pCommand);
 	bool SetBindForWheel(const char *pWheelId, int Index, const char *pName, const char *pCommand);
 	void RemoveBind(const char *Name, const char *Command);
+	bool SwapBinds(int First, int Second);
 	void RemoveBind(int Index);
 	void RemoveAllBinds();
 	int FindWheel(const char *pWheelId) const;

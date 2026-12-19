@@ -6,9 +6,9 @@ namespace
 		{Localizable("Center the cursor when opening the wheel"), "qm_reset_bindwheel_mouse", "鼠标归中"},
 		{Localizable("Name"), nullptr, "名称"},
 		{Localizable("Command"), nullptr, "命令 add_bindwheel"},
-		{Localizable("New entry"), nullptr, "新建"},
-		{Localizable("Delete entry"), nullptr, "删除"},
-		{Localizable("Save"), nullptr, "保存"},
+		{Localizable("Add bind"), nullptr, "新建"},
+		{Localizable("Remove bind"), nullptr, "删除"},
+		{Localizable("Override selected"), nullptr, "保存"},
 	};
 	QM_CARD_SEARCH_REGISTER("deck:tclient-bind-wheel-editor", deck_tclient_bind_wheel_editor);
 }

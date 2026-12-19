@@ -9,7 +9,6 @@
 #include <engine/textrender.h>
 
 #include <game/client/QmUi/QmAnimResolve.h>
-#include <game/client/QmUi/QmEntryListEditor.h>
 #include <game/client/QmUi/QmTextSwap.h>
 #include <game/client/QmUi/SecondaryPanel.h>
 #include <game/client/QmUi/SettingsCard.h>
@@ -26,10 +25,7 @@
 #include <game/client/components/assets_resource_registry.h>
 #include <game/client/components/binds.h>
 #include <game/client/components/menus.h>
-#include <game/client/components/qmclient/bind_menu.h>
-#include <game/client/components/qmclient/bind_menu_preview.h>
 #include <game/client/components/qmclient/settings_asset_image_job.h>
-#include <game/client/components/qmclient/wheel_presets.h>
 #include <game/client/components/skins.h>
 #include <game/client/components/tclient/bindwheel.h>
 #include <game/client/components/tclient/skinprofiles.h>
@@ -78,8 +74,7 @@ qm_card_catalog::STClientCardResult CMenus::RunTClientBindWheelCard(const qm_car
 
 	static CLineInputBuffered<BINDWHEEL_MAX_NAME> s_Name;
 	static CLineInputBuffered<BINDWHEEL_MAX_CMD> s_Command;
-	static CButtonContainer s_ReaderButton, s_ClearButton, s_Save, s_New;
-	static qm_entry_list_editor::SState s_List;
+	static CButtonContainer s_ReaderButton, s_ClearButton, s_Save, s_Add, s_Remove;
 	static int s_Selected = -1;
 	static bool s_Error = false;
 	const auto Clear = [&]() {
@@ -104,40 +99,6 @@ qm_card_catalog::STClientCardResult CMenus::RunTClientBindWheelCard(const qm_car
 			Clear();
 		const float Gap = ui_token::settings::RowGap(Metrics.m_LineSpacing);
 		CUIRect Row;
-		if(Flow.Control("bind-wheel-key", Metrics.m_ButtonHeight, Row, Gap))
-			DoLine_KeyReader(Row, s_ReaderButton, s_ClearButton, Localize("Trigger key"), "+bindwheel", Metrics.m_BodySize);
-		if(Flow.Control("bind-wheel-center", Metrics.m_ButtonHeight, Row, Gap))
-			DoSettingsButton_CheckBoxAutoVMarginAndSet(SETTINGS_TCLIENT, TCLIENT_TAB_BINDWHEEL, &g_Config.m_QmResetBindWheelMouse, "bind-wheel-center", Localize("Center the cursor when opening the wheel"), &g_Config.m_QmResetBindWheelMouse, &Row, Metrics.m_ButtonHeight, 0.0f, Metrics.m_BodySize);
-		qm_entry_list_editor::SMetrics ListMetrics{
-			.m_UiScale = UiScale,
-			.m_RowHeight = Metrics.m_ListRowHeight,
-			.m_BodySize = Metrics.m_BodySize,
-			.m_SmallSize = Metrics.m_SmallSize,
-		};
-		qm_entry_list_editor::SOptions Options;
-		Options.m_ShowHeader = false;
-		Options.m_AllowAdd = false;
-		Options.m_AllowDelete = true;
-		Options.m_MaxVisibleRows = ui_token::list::MAX_VISIBLE_ROWS;
-		Options.m_pEmptyText = Localize("No entries yet");
-		Options.m_pDeleteTooltip = Localize("Delete entry");
-		const float Height = qm_entry_list_editor::ResolveHeight(ListMetrics, (int)vVisible.size(), Options);
-		if(Flow.Control("bind-wheel-list", Height, Row, Gap))
-		{
-			std::vector<qm_entry_list_editor::SItem> vItems;
-			for(int Source : vVisible)
-				vItems.push_back({vBinds[Source].m_aName, vBinds[Source].m_aCommand, true});
-			const auto Result = qm_entry_list_editor::Do(InputCtx, s_List, Row, ListMetrics, "", vItems, s_Selected, CanInput, Options);
-			if(CanInput && Result.m_Delete >= 0 && Result.m_Delete < (int)vVisible.size())
-			{
-				Wheel.RemoveBind(vVisible[Result.m_Delete]);
-				Clear();
-			}
-			else if(CanInput && Result.m_ItemClicked && Result.m_Selected >= 0 && Result.m_Selected < (int)vVisible.size())
-			{
-				SelectEntry(Result.m_Selected);
-			}
-		}
 		const auto Field = [&](const char *pId, const char *pLabel, CLineInput *pInput) {
 			if(!Flow.Control(pId, Metrics.m_ButtonHeight, Row, Gap))
 				return;
@@ -152,58 +113,98 @@ qm_card_catalog::STClientCardResult CMenus::RunTClientBindWheelCard(const qm_car
 		};
 		Field("bind-wheel-name", Localize("Name"), &s_Name);
 		Field("bind-wheel-command", Localize("Command"), &s_Command);
+		const bool Selected = s_Selected >= 0 && s_Selected < (int)vVisible.size();
+		const auto Save = [&](int Index) {
+			s_Error = !Wheel.SetBind(Index, s_Name.IsEmpty() ? "*" : s_Name.GetString(), s_Command.GetString());
+			if(!s_Error && Index < 0)
+				Clear();
+		};
+		const auto Button = [&](CButtonContainer &Id, const char *pId, const char *pText, CUIRect Rect, bool Enabled) {
+			return DoSettingsButton_Menu(SETTINGS_TCLIENT, TCLIENT_TAB_BINDWHEEL, TCLIENT_TAB_BINDWHEEL, &Id, pId, pText, Enabled ? 0 : -1, &Rect, Metrics) && CanInput && Enabled;
+		};
+		if(Flow.Control("bind-wheel-override", Metrics.m_ButtonHeight, Row, Gap) &&
+			Button(s_Save, "bind-wheel-save", Localize("Override selected"), Row, Selected))
+			Save(vVisible[s_Selected]);
 		if(Flow.Control("bind-wheel-actions", Metrics.m_ButtonHeight, Row, Gap))
 		{
-			CUIRect New, Save;
-			Row.VSplitMid(&New, &Save, Gap);
-			if(DoSettingsButton_Menu(SETTINGS_TCLIENT, TCLIENT_TAB_BINDWHEEL, TCLIENT_TAB_BINDWHEEL, &s_New, "bind-wheel-new", Localize("New entry"), 0, &New, Metrics) && CanInput)
-				Clear();
-			if(DoSettingsButton_Menu(SETTINGS_TCLIENT, TCLIENT_TAB_BINDWHEEL, TCLIENT_TAB_BINDWHEEL, &s_Save, "bind-wheel-save", s_Selected < 0 ? Localize("Add") : Localize("Save"), 0, &Save, Metrics) && CanInput)
+			CUIRect Remove, Add;
+			Row.VSplitMid(&Remove, &Add, Gap);
+			if(Button(s_Remove, "bind-wheel-remove", Localize("Remove bind"), Remove, Selected))
 			{
-				if(Wheel.SetBind(s_Selected < 0 ? -1 : vVisible[s_Selected], s_Name.GetString(), s_Command.GetString()))
-					Clear();
-				else
-					s_Error = true;
+				Wheel.RemoveBind(vVisible[s_Selected]);
+				Clear();
 			}
+			else if(Button(s_Add, "bind-wheel-add", Localize("Add bind"), Add, true))
+				Save(-1);
 		}
-		if(Flow.Control("bind-wheel-hint", Metrics.m_LineHeight, Row, Gap))
-			Ui()->DoLabel(&Row, s_Error ? Localize("Check the name, command and wheel capacity") : Localize("Hold the key, point at a command and release"), Metrics.m_SmallSize, TEXTALIGN_ML);
+		const auto Hint = [&](const char *pId, const char *pText) {
+			if(Flow.Control(pId, Metrics.m_LineHeight, Row, Gap))
+				Ui()->DoLabel(&Row, pText, Metrics.m_SmallSize, TEXTALIGN_ML);
+		};
+		Hint("bind-wheel-hint", s_Error ? Localize("Check the name, command and wheel capacity") : Localize("Commands run in the console, not in chat"));
+		Hint("bind-wheel-left", Localize("Left click to select and copy"));
+		Hint("bind-wheel-right", Localize("Right click to swap with the selected bind"));
+		Hint("bind-wheel-middle", Localize("Middle click to select without copying"));
+		if(Flow.Control("bind-wheel-key", Metrics.m_ButtonHeight, Row, Gap))
+			DoLine_KeyReader(Row, s_ReaderButton, s_ClearButton, Localize("Trigger key"), "+bindwheel", Metrics.m_BodySize);
+		if(Flow.Control("bind-wheel-center", Metrics.m_ButtonHeight, Row, Gap))
+			DoSettingsButton_CheckBoxAutoVMarginAndSet(SETTINGS_TCLIENT, TCLIENT_TAB_BINDWHEEL, &g_Config.m_QmResetBindWheelMouse, "bind-wheel-center", Localize("Center the cursor when opening the wheel"), &g_Config.m_QmResetBindWheelMouse, &Row, Metrics.m_ButtonHeight, 0.0f, Metrics.m_BodySize);
 		return {Content.y - SavedY, CardRevision};
 	}
-	const auto Menu = qm_bind_menu::EMenu::CUSTOM;
-	const char *pWheelNameDisplay = Localize("Bind wheel");
-	if(str_comp(pStableId, "deck:tclient-bind-wheel-preview") == 0)
-	{
-		CSettingsContentLayoutFlow Flow(Content);
-		CUIRect Preview;
-		const float Height = std::clamp(Content.w * ui_token::bind_menu::PREVIEW_HEIGHT_RATIO,
-			ui_token::bind_menu::PREVIEW_MIN_HEIGHT * UiScale, ui_token::bind_menu::PREVIEW_MAX_HEIGHT * UiScale);
-		if(!Flow.Control("bind-menu-preview", Height, Preview))
-			return {0.0f, CardRevision};
-		if(ReadOnly)
-			return {Height, CardRevision};
-		const auto LayoutKind = qm_bind_menu::ELayout::WHEEL;
-		std::vector<qm_bind_menu_preview::SOption> vOptions;
-		vOptions.reserve(vVisible.size());
-		for(const int SourceIndex : vVisible)
-		{
-			const auto &Bind = vBinds[SourceIndex];
-			const auto *pPreset = Wheel.PresetForBind(SourceIndex);
-			vOptions.push_back({Bind.m_aName, Bind.m_aCommand, pPreset, pPreset == nullptr});
-		}
-		const auto Layout = qm_bind_menu_preview::BuildLayout(Preview, LayoutKind, (int)vOptions.size(), 0, UiScale, false, Menu);
-		const vec2 PreviewMouse = Ui()->MousePos();
-		const int PreviewHovered = Ui()->VisualMouseHovered(&Preview) ?
-						   qm_bind_menu_preview::HitTest(Layout, PreviewMouse, (int)vOptions.size(), 0) :
-						   -1;
-		static CButtonContainer s_Preview;
-		if(Flow.Input() && Ui()->DoButtonLogic(&s_Preview, 0, &Preview, BUTTONFLAG_LEFT) && PreviewHovered >= 0 && PreviewHovered < (int)vVisible.size())
-			SelectEntry(PreviewHovered);
-		const int Highlight = PreviewHovered >= 0 ? PreviewHovered : s_Selected < (int)vVisible.size() ? s_Selected :
-														 -1;
-		qm_bind_menu_preview::Render(Ui(), GameClient(), Layout, Menu, vOptions.data(), (int)vOptions.size(), Highlight, 0,
-			UiScale, 1.0f, pWheelNameDisplay);
+	if(str_comp(pStableId, "deck:tclient-bind-wheel-preview") != 0)
+		return {};
+
+	CSettingsContentLayoutFlow Flow(Content);
+	CUIRect Preview;
+	const float Height = std::min(Content.w, MainView.h * 0.78f);
+	if(!Flow.Control("bind-menu-preview", Height, Preview))
+		return {0.0f, CardRevision};
+	if(ReadOnly)
 		return {Height, CardRevision};
+
+	const vec2 Center = Preview.Center();
+	const float Radius = Height * 0.5f;
+	const int Count = (int)vVisible.size();
+	const float Step = 2.0f * pi / std::max(1, Count);
+	const vec2 Offset = Ui()->MousePos() - Center;
+	const float Distance = length(Offset);
+	int Hovered = -1;
+	if(Ui()->MouseHovered(&Preview) && Distance < Radius && !Ui()->IsPopupOpen())
+	{
+		if(Count && Distance > Radius * 0.25f)
+		{
+			Hovered = CQmBindWheelState::SelectedWheel(Offset, Count, Radius * 0.25f);
+			if(Flow.Input())
+			{
+				if(Ui()->MouseButtonClicked(0))
+					SelectEntry(Hovered);
+				else if(Ui()->MouseButtonClicked(1) && s_Selected >= 0 && s_Selected < Count &&
+					Wheel.SwapBinds(vVisible[s_Selected], vVisible[Hovered]))
+					s_Selected = Hovered;
+				else if(Ui()->MouseButtonClicked(2))
+					s_Selected = Hovered;
+			}
+		}
+		else if(Flow.Input() && Ui()->MouseButtonClicked(0))
+			Clear();
 	}
-	return {0.0f, CardRevision};
+
+	Graphics()->TextureClear();
+	Graphics()->QuadsBegin();
+	Graphics()->SetColor(0.0f, 0.0f, 0.0f, 0.3f);
+	Graphics()->DrawCircle(Center.x, Center.y, Radius, 64);
+	Graphics()->QuadsEnd();
+	for(int i = 0; i < Count; ++i)
+	{
+		const vec2 Pos = Center + direction(Step * i) * (Radius * 0.75f);
+		const float Size = Metrics.m_BodySize * (i == s_Selected ? 1.7f : i == Hovered ? 1.35f : 1.1f);
+		const float Width = std::min(Preview.w - 2.0f * std::abs(Pos.x - Center.x), std::max(Size * 2.0f, Step * Radius * 0.72f));
+		CUIRect Rect{Pos.x - Width * 0.5f, Pos.y - Size, Width, Size * 2.0f};
+		SLabelProperties Props;
+		Props.m_MaxWidth = Width;
+		Props.m_EllipsisAtEnd = true;
+		Props.SetColor(i == s_Selected ? ColorRGBA(0.5f, 1.0f, 0.75f, 1.0f) : TextRender()->DefaultTextColor());
+		Ui()->DoLabel(&Rect, vBinds[vVisible[i]].m_aName, Size, TEXTALIGN_MC, Props);
+	}
+	return {Height, CardRevision};
 }
