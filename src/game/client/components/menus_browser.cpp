@@ -293,8 +293,7 @@ static const char *MapDifficultyCategoryText(const CServerInfo &Server, const CQ
 	return Entry.m_Category.c_str();
 }
 
-// 独立难度列显示「类别 + 星级」（如「简单 ★★☆☆☆」）；
-// 无目录条目返回空串，由调用方显示占位符。
+// The compact caption and hover tooltip include the category. The list column uses stars only.
 static void FormatMapDifficultyText(const CServerInfo &Server, const CQmMapDifficultyCatalog::SEntry *pDifficulty, char *pOut, size_t OutSize)
 {
 	if(pOut == nullptr || OutSize == 0)
@@ -1833,20 +1832,14 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 			}
 			else if(Id == COL_DIFFICULTY)
 			{
-				// 独立难度列显示类别与星级；无目录条目显示占位。
-				const char *pNameDifficulty = CMenus::GetDdnetSandboxKogDifficultyLabel(pItem);
-				const CQmMapDifficultyCatalog::SEntry *pDifficulty = pNameDifficulty == nullptr ? m_MapDifficultyCatalog.FindForServer(*pItem, MapCategoryHintFromServer(pItem)) : nullptr;
-				char aDifficulty[128];
-				if(pNameDifficulty != nullptr)
-					str_copy(aDifficulty, pNameDifficulty, sizeof(aDifficulty));
-				else
-					FormatMapDifficultyText(*pItem, pDifficulty, aDifficulty, sizeof(aDifficulty));
-				MeasureColumn(Id, aDifficulty[0] != '\0' ? aDifficulty : "--", FontSize);
-				if(aDifficulty[0] != '\0')
+				const auto *pDifficulty = m_MapDifficultyCatalog.FindForServer(*pItem, MapCategoryHintFromServer(pItem));
+				const char *pStars = pDifficulty ? pDifficulty->StarLabel() : "";
+				MeasureColumn(Id, pStars[0] != '\0' ? pStars : "--", FontSize);
+				if(pStars[0] != '\0')
 				{
 					char aTooltip[192];
-					str_copy(aTooltip, aDifficulty);
-					if(pDifficulty != nullptr && pDifficulty->m_Points >= 0)
+					FormatMapDifficultyText(*pItem, pDifficulty, aTooltip, sizeof(aTooltip));
+					if(pDifficulty->m_Points >= 0)
 					{
 						char aPoints[64];
 						str_format(aPoints, sizeof(aPoints), "%s: %dpts", Localize("Points"), pDifficulty->m_Points);
@@ -1860,7 +1853,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 					Props.m_EnableWidthCheck = false;
 					Props.m_pTooltipId = pUiElement->Rect(UI_ELEM_DIFFICULTY);
 					Props.m_pTooltipText = aTooltip;
-					Ui()->DoLabelStreamed(*pUiElement->Rect(UI_ELEM_DIFFICULTY), &Button, aDifficulty, FontSize, TEXTALIGN_ML, Props);
+					Ui()->DoLabelStreamed(*pUiElement->Rect(UI_ELEM_DIFFICULTY), &Button, pStars, FontSize, TEXTALIGN_ML, Props);
 					GameClient()->m_Tooltips.DoToolTipDelayed(pUiElement->Rect(UI_ELEM_DIFFICULTY), &Button, aTooltip);
 				}
 				else
