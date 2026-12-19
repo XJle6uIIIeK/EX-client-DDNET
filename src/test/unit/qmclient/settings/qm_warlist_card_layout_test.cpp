@@ -4,6 +4,23 @@
 
 using namespace qm_warlist_card;
 
+TEST(QmWarListCardLayout, DesktopMatchesTClient)
+{
+	const CUIRect Block{10.0f, 20.0f, 980.0f, 0.0f};
+	const auto Columns = ResolveColumns(Block.w, 480.0f, 20.0f);
+	const std::array<float, SECTION_COUNT> aHeights = {80.0f, 30.0f, 40.0f, 50.0f, 25.0f};
+	std::array<CUIRect, SECTION_COUNT> aSections;
+	EXPECT_EQ(Columns.m_Count, 4);
+	EXPECT_FLOAT_EQ(Columns.Place(Block, aHeights, aSections), 90.0f);
+	EXPECT_FLOAT_EQ(aSections[ENTRIES].x, 10.0f);
+	EXPECT_FLOAT_EQ(aSections[EDITOR].x, 260.0f);
+	EXPECT_FLOAT_EQ(aSections[RULES].x, 260.0f);
+	EXPECT_FLOAT_EQ(aSections[RULES].y, 70.0f);
+	EXPECT_FLOAT_EQ(aSections[GROUPS].x, 510.0f);
+	EXPECT_FLOAT_EQ(aSections[ONLINE].x, 760.0f);
+	EXPECT_FLOAT_EQ(aSections[ONLINE].w, 230.0f);
+}
+
 TEST(QmWarListCardLayout, WideViewBalancesWorkflowAcrossTwoColumns)
 {
 	const CUIRect Block{10.0f, 20.0f, 480.0f, 0.0f};
@@ -11,14 +28,14 @@ TEST(QmWarListCardLayout, WideViewBalancesWorkflowAcrossTwoColumns)
 	const std::array<float, SECTION_COUNT> aHeights = {80.0f, 30.0f, 40.0f, 50.0f, 25.0f};
 	std::array<CUIRect, SECTION_COUNT> aSections;
 
-	EXPECT_FLOAT_EQ(Columns.Place(Block, aHeights, aSections), 155.0f);
-	EXPECT_FLOAT_EQ(aSections[QUICK_ADD].w, 230.0f);
+	EXPECT_FLOAT_EQ(Columns.Place(Block, aHeights, aSections), 150.0f);
+	EXPECT_FLOAT_EQ(aSections[ONLINE].w, 230.0f);
 	EXPECT_FLOAT_EQ(aSections[GROUPS].x, 10.0f);
 	EXPECT_FLOAT_EQ(aSections[GROUPS].y, 120.0f);
-	EXPECT_FLOAT_EQ(aSections[ENTRIES].x, 260.0f);
+	EXPECT_FLOAT_EQ(aSections[ENTRIES].x, 10.0f);
 	EXPECT_FLOAT_EQ(aSections[ENTRIES].y, 20.0f);
-	EXPECT_FLOAT_EQ(aSections[EDITOR].y, 80.0f);
-	EXPECT_FLOAT_EQ(aSections[RULES].y, 150.0f);
+	EXPECT_FLOAT_EQ(aSections[EDITOR].y, 20.0f);
+	EXPECT_FLOAT_EQ(aSections[RULES].y, 70.0f);
 }
 
 TEST(QmWarListCardLayout, NarrowViewKeepsSectionOrderAndFullWidth)
@@ -34,8 +51,8 @@ TEST(QmWarListCardLayout, NarrowViewKeepsSectionOrderAndFullWidth)
 		EXPECT_FLOAT_EQ(Section.x, Block.x);
 		EXPECT_FLOAT_EQ(Section.w, Block.w);
 	}
-	EXPECT_FLOAT_EQ(aSections[ENTRIES].y, 170.0f);
-	EXPECT_FLOAT_EQ(aSections[RULES].y, 300.0f);
+	EXPECT_FLOAT_EQ(aSections[RULES].y, 170.0f);
+	EXPECT_FLOAT_EQ(aSections[ONLINE].y, 300.0f);
 }
 
 TEST(QmWarListCardLayout, FriendsShareTheOnlineNameAndClanSearch)

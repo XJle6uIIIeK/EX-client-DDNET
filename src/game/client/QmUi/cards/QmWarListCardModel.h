@@ -191,11 +191,11 @@ namespace qm_warlist_card
 
 	enum ESection
 	{
-		QUICK_ADD,
-		GROUPS,
 		ENTRIES,
 		EDITOR,
 		RULES,
+		GROUPS,
+		ONLINE,
 		SECTION_COUNT,
 	};
 
@@ -205,24 +205,30 @@ namespace qm_warlist_card
 		float m_Width;
 		float m_Gap;
 
-		int Column(ESection Section) const { return m_Count == 2 && Section >= ENTRIES ? 1 : 0; }
+		int Column(ESection Section) const
+		{
+			if(m_Count == 4)
+				return Section == ENTRIES ? 0 : Section == GROUPS ? 2 : Section == ONLINE ? 3 : 1;
+			return m_Count == 2 && (Section == EDITOR || Section == RULES || Section == ONLINE) ? 1 : 0;
+		}
 
 		float Place(const CUIRect &Block, const std::array<float, SECTION_COUNT> &aHeights, std::array<CUIRect, SECTION_COUNT> &aSections) const
 		{
-			std::array<float, 2> aY = {Block.y, Block.y};
+			std::array<float, 4> aY;
+			aY.fill(Block.y);
 			for(int i = 0; i < SECTION_COUNT; ++i)
 			{
 				const int Col = Column(static_cast<ESection>(i));
 				aSections[i] = {Block.x + Col * (m_Width + m_Gap), aY[Col], m_Width, aHeights[i]};
 				aY[Col] += aHeights[i] + m_Gap;
 			}
-			return std::max(0.0f, std::max(aY[0], aY[1]) - Block.y - m_Gap);
+			return std::max(0.0f, *std::max_element(aY.begin(), aY.end()) - Block.y - m_Gap);
 		}
 	};
 
 	inline SColumns ResolveColumns(float Width, float TwoColumnMinWidth, float Gap)
 	{
-		const int Columns = Width >= TwoColumnMinWidth ? 2 : 1;
+		const int Columns = Width >= 2 * TwoColumnMinWidth + Gap ? 4 : Width >= TwoColumnMinWidth ? 2 : 1;
 		return {Columns, std::max(0.0f, (Width - (Columns - 1) * Gap) / Columns), Gap};
 	}
 } // namespace qm_warlist_card

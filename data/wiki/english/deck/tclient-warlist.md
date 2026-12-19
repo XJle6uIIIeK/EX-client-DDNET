@@ -1,40 +1,9 @@
-## What this controls
+## War List
 
-A purely local roster. Register player names or clan names into groups; each group carries a color, matched players appear in that color on your screen, and you can also block them outright.
+Select an entry to edit it. Use the arrow to reverse the list and the search field to find a player, clan, group or reason.
 
-## In game
+Choose Name or Clan, enter the value and an optional reason, then select a group. You can also click a name or clan under Online Players to fill in the editor. Add entry creates a new entry. Override entry updates the selected one.
 
-Four things you can see directly:
+Choose a group to edit its name and color. Use a unique name to add a group. The built-in fallback group cannot be changed or removed.
 
-- Nameplates, scoreboard and chat names switch to the group color. Names in team messages get recolored too.
-- The other player's Tee in the world gets a glow ring in the group color, overriding the team glow.
-- A line with your "Reason" text appears under the nameplate.
-- With "Fully block enemy players" ticked, their name becomes a client number, skin resets to default, chat is hidden. You and your dummy are unaffected.
-
-## How to tune it
-
-| Goal | How |
-| --- | --- |
-| One player | Click their name in the online players list, then "Add Entry" in the entry editor |
-| One whole clan | Click the clan name to their right, or fill it into the "Clan" box yourself |
-| Severity levels | Add a group under war groups, pick a color, then add entries to that group |
-| Color only, no blocking | Untick "Block enemy chat" |
-
-Name and clan are mutually exclusive; the other box becomes read-only. To edit an existing entry, select it in the list above, then press "Override Entry". Entries added without picking a group land in the default none group, colored white.
-
-The search above the entries list filters by name, clan and group name; the arrow on the right flips the order — newest on top by default.
-
-## Watch out
-
-- Matching is exact; a different case is not a hit. A renamed player breaks the name entry, clan entries survive.
-- "Allow Duplicate Entries" is on by default. With several entries for one player, the last one decides the color.
-- "Block enemy chat" only applies to the enemy group; people in your own groups still talk.
-- Deleting a group asks for confirmation. Its entries are not deleted — they fall back to the none group and turn white.
-- The trash can right of an entry deletes immediately, without confirmation or undo.
-- Toggling off "Enable warlist" disables all marks at once; the list itself remains.
-- "Show enemy color in spectator menu" is currently read nowhere; ticking it changes nothing.
-
-## Related
-
-- [Bind menu editor](deck:tclient-bind-wheel-editor)
-- [Tee glow](deck:tee-glow)
+Settings control where colors and reasons appear and whether enemy players or their chat are blocked.
