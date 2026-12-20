@@ -49,6 +49,17 @@ TEST(QmHudMediaIslandSource, OnlyCurrentIslandUsesFrameCacheForRenderingAndAvoid
 	EXPECT_EQ(ReadTestSourceFile("src/engine/shared/config_variables_qmclient.h").find("qm_hud_island_use_original_style"), std::string::npos);
 }
 
+TEST(QmHudMediaIslandSource, CollapsedEventsUseRingsAndUnansweredVoteReplacesHeader)
+{
+	const auto Body = FunctionBody(ReadTestSourceFile("src/game/client/components/hud.cpp"), "void CHud::RenderMediaIsland(bool ShowMessage)");
+	EXPECT_NE(Body.find("VoteOnly = ShowIslandVote && !ScoreboardExpanded && Vote.m_TakenChoice == 0"), std::string::npos);
+	EXPECT_NE(Body.find("VoteOnly ? VoteHeight"), std::string::npos);
+	EXPECT_NE(Body.find("Voting.RemainingFraction()"), std::string::npos);
+	EXPECT_NE(Body.find("Input.m_ShowTime = ScoreboardExpanded"), std::string::npos);
+	EXPECT_LT(Body.find("DrawVote(Bar.y)"), Body.find("DrawHeader(1.0f"));
+	EXPECT_EQ(Body.find("Graphics()->DrawRect(Center.x - 4.8f"), std::string::npos);
+}
+
 TEST(QmHudMediaIslandSource, EventsShareOneEditorTransform)
 {
 	const auto Body = FunctionBody(ReadTestSourceFile("src/game/client/components/hud.cpp"), "void CHud::RenderMediaIsland(bool ShowMessage)");

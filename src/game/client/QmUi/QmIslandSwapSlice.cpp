@@ -89,13 +89,23 @@ namespace
 		if(OverlapsHudSpan(Center - CenterWidth * 0.5f, Center + CenterWidth * 0.5f, ClipX0, ClipX1, Margin))
 		{
 			const ColorRGBA Accent = Input.m_SecondsLeft <= 3 ? ColorRGBA(1.0f, 0.65f, 0.42f, Alpha) : ColorRGBA(0.69f, 0.77f, 1.0f, Alpha);
-			Graphics.DrawRect(Center - CenterWidth * 0.5f, Y - 3.6f, CenterWidth, 7.2f, Accent.WithMultipliedAlpha(0.16f), IGraphics::CORNER_ALL, 3.6f);
-			char aTime[24];
-			str_format(aTime, sizeof(aTime), "%d:%02d", Input.m_SecondsLeft / 60, Input.m_SecondsLeft % 60);
-			const float TimeWidth = TextRender.TextWidth(3.65f, aTime);
-			TextRender.TextColor(Accent);
-			TextRender.Text(Center + 2.4f - TimeWidth * 0.5f, Y - 1.95f, 3.65f, aTime, -1.0f);
-			const float X = Center - 5.2f;
+			if(Input.m_ShowTime)
+			{
+				char aTime[24];
+				str_format(aTime, sizeof(aTime), "%d:%02d", Input.m_SecondsLeft / 60, Input.m_SecondsLeft % 60);
+				const float TimeWidth = TextRender.TextWidth(3.65f, aTime);
+				TextRender.TextColor(Accent);
+				TextRender.Text(Center + 2.4f - TimeWidth * 0.5f, Y - 1.95f, 3.65f, aTime, -1.0f);
+			}
+			else
+			{
+				const vec2 Origin(Center, Y);
+				const float Fraction = std::clamp(1.0f - Input.m_ElapsedSeconds / 10.0f, 0.0f, 1.0f);
+				qm_pie_menu_ui::DrawSector(&Graphics, Origin, 3.5f, 4.15f, -90.0f, 270.0f, 0.0f, Accent.WithMultipliedAlpha(0.18f));
+				if(Fraction > 0.0f)
+					qm_pie_menu_ui::DrawSector(&Graphics, Origin, 3.5f, 4.15f, -90.0f, -90.0f + 360.0f * Fraction, 0.0f, Accent);
+			}
+			const float X = Center + (Input.m_ShowTime ? -5.2f : 2.0f);
 			IGraphics::CLineItem aArrow[] = {{X - 4.0f, Y, X, Y}, {X - 1.6f, Y - 1.6f, X, Y}, {X - 1.6f, Y + 1.6f, X, Y}};
 			Graphics.TextureClear();
 			Graphics.LinesBegin();

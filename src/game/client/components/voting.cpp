@@ -162,7 +162,17 @@ void CVoting::AddvoteOption(const char *pDescription, const char *pCommand)
 void CVoting::Vote(int v)
 {
 	CNetMsg_Cl_Vote Msg = {v};
-	Client()->SendPackMsgActive(&Msg, MSGFLAG_VITAL);
+	// Some servers do not echo SV_YOURVOTE. A later echo still takes precedence.
+	const int Result = Client()->SendPackMsgActive(&Msg, MSGFLAG_VITAL);
+	if(Result >= 0 && IsVoting() && Client()->State() == IClient::STATE_ONLINE)
+		m_Voted = v;
+}
+
+float CVoting::RemainingFraction() const
+{
+	if(m_Closetime <= m_Opentime)
+		return 0.0f;
+	return std::clamp(static_cast<float>(m_Closetime - time()) / (m_Closetime - m_Opentime), 0.0f, 1.0f);
 }
 
 int CVoting::SecondsLeft() const
@@ -716,7 +726,7 @@ void CVoting::RenderMiniVoteHudPanel(const SQmMiniVoteHudLayout &Layout, float A
 
 	float Progress = 0.5f;
 	if(!PreviewVote && m_Closetime > m_Opentime)
-		Progress = std::clamp((time() - m_Opentime) / (float)(m_Closetime - m_Opentime), 0.0f, 1.0f);
+		Progress = 1.0f - RemainingFraction();
 	ui_widget::DrawProgressRing(Ui(), Layout.m_Spinner.Center(), Layout.m_Spinner.h * 0.5f, {.m_Progress = Progress, .m_Color = ui_token::color::NEUTRAL_WHITE.WithMultipliedAlpha(Alpha)});
 
 	RenderBars(Layout.m_Bars, Alpha);

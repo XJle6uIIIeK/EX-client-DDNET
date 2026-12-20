@@ -679,9 +679,9 @@ namespace
 		return Detail;
 	}
 
-	float IslandPanelWidth(bool SwapActive, bool VoteActive, float Compact)
+	float IslandPanelWidth(bool SwapActive, bool VoteActive)
 	{
-		const float VoteWidth = VoteActive ? mix(126.0f, 108.0f, Compact) : 0.0f;
+		const float VoteWidth = VoteActive ? 126.0f : 0.0f;
 		return std::max(SwapActive ? 116.0f : 0.0f, VoteWidth);
 	}
 
@@ -3318,7 +3318,8 @@ bool CHud::HasVisibleMediaIsland() const
 {
 	EnsureMediaIslandFrameCache();
 	const auto &Voting = GameClient()->m_Voting;
-	const bool VoteVisible = (Voting.IsVoting() || m_MediaIslandAnimState.m_VoteActive) && Voting.GetVoteHudSurface() == EVoteHudSurface::ISLAND;
+	const bool VoteVisible = (Voting.IsVoting() || m_MediaIslandAnimState.m_VoteActive) &&
+		Voting.GetVoteHudSurface() == EVoteHudSurface::ISLAND && (Voting.TakenChoice() == 0 || GameClient()->m_Scoreboard.IsActive());
 	return m_MediaIslandFrameCache.m_HasVisible || m_MediaIslandAnimState.m_SwapSlice.m_Active || VoteVisible ||
 	       GameClient()->m_IslandMessages.Current().m_Kind != QmIslandMessages::EKind::NONE;
 }
@@ -3406,7 +3407,8 @@ float CHud::GetTopIslandAvoidanceRight() const
 	const auto LeftPlan = QmHudMediaIslandPlanLeftWing(HasMediaState, ShowTeam, ShowFrozenSummary, ShowRecordingStatus, ShowMapProgress, ShowInfoStack, TimerCapsule.m_Visible);
 	const bool ShowMapProgressRow = ShowMapProgress && !LeftPlan.m_MapProgressOnLeft;
 	const auto &Voting = GameClient()->m_Voting;
-	const bool VoteVisible = (Voting.IsVoting() || m_MediaIslandAnimState.m_VoteActive) && Voting.GetVoteHudSurface() == EVoteHudSurface::ISLAND;
+	const bool VoteVisible = (Voting.IsVoting() || m_MediaIslandAnimState.m_VoteActive) &&
+		Voting.GetVoteHudSurface() == EVoteHudSurface::ISLAND && (Voting.TakenChoice() == 0 || GameClient()->m_Scoreboard.IsActive());
 	const bool SwapSliceActive = m_MediaIslandAnimState.m_SwapSlice.m_Active || HasIncomingSwapSlice();
 	const bool ShowTopRow = HasMediaState || ShowInfoStack || TimerCapsule.m_Visible || ShowRecordingStatus || ShowSpectatorSatellite || LeftPlan.HasNonMediaLeftContent();
 	if(!ShowTopRow && !ShowMapProgress && !VoteVisible && !SwapSliceActive)
@@ -3549,8 +3551,7 @@ float CHud::GetTopIslandAvoidanceRight() const
 	const float TimerBoxRight = TimerBoxX + TimerCapsule.m_BoxW;
 
 	const float StatusAnchorRight = TimerCapsule.m_Visible ? TimerBoxRight : TargetX + TargetWidth;
-	const float Compact = m_MediaIslandAnimState.m_VoteActive ? m_MediaIslandAnimState.m_Vote.m_CompactProgress : 0.0f;
-	const float PanelWidth = std::min(MaxUnifiedWidth, IslandPanelWidth(SwapSliceActive, VoteVisible, Compact));
+	const float PanelWidth = std::min(MaxUnifiedWidth, IslandPanelWidth(SwapSliceActive, VoteVisible));
 	const float UnifiedRight = StatusAnchorRight + RightSlotGap + RightSlotWidth + std::max(0.0f, PanelWidth - PlannedUnifiedWidth) * 0.5f;
 	const float AvoidanceRight = ShowSpectatorSatellite ? UnifiedRight + SpectatorSatelliteRestGap + SpectatorSatelliteWidth : UnifiedRight;
 	m_MediaIslandFrameCache.m_AvoidanceValid = true;
@@ -3730,7 +3731,7 @@ void CHud::RenderMediaIsland(bool ShowMessage)
 	{
 		if(!AnimState.m_VoteActive || str_comp(AnimState.m_aVoteDescription, Voting.VoteDescription()) != 0)
 		{
-			for(const char *pNode : {"vote_alpha", "vote_compact", "vote_yes", "vote_no"})
+			for(const char *pNode : {"vote_alpha", "vote_yes", "vote_no"})
 				SetUiPresentationStateValue(AnimRuntime, HudMediaIslandNodeKey(pNode), EUiAnimProperty::ALPHA, 0.0f);
 		}
 		AnimState.m_VoteActive = true;
@@ -3758,16 +3759,18 @@ void CHud::RenderMediaIsland(bool ShowMessage)
 			return std::clamp(ResolveUiPresentationStateValue(AnimRuntime, HudMediaIslandNodeKey(pName), EUiAnimProperty::ALPHA, Target, {}, 2, 0.001f), 0.0f, 1.0f);
 		};
 		Vote.m_Alpha = ResolveVote("vote_alpha", ShowIslandVote ? 1.0f : 0.0f);
-		Vote.m_CompactProgress = ResolveVote("vote_compact", Vote.m_TakenChoice != 0 ? 1.0f : 0.0f);
+		Vote.m_Expanded = ScoreboardExpanded;
 		const float Total = static_cast<float>(std::max(1, Vote.m_Total));
 		Vote.m_AnimatedYes = ResolveVote("vote_yes", Vote.m_Yes / Total);
 		Vote.m_AnimatedNo = ResolveVote("vote_no", Vote.m_No / Total);
 	}
 
+	const bool VoteOnly = ShowIslandVote && !ScoreboardExpanded && Vote.m_TakenChoice == 0;
+	const bool DrawVotePanel = VoteOnly || (ScoreboardExpanded && AnimState.m_VoteActive);
 	const bool ShowRoster = ShowFrozenRoster(FrozenInfo);
 
 	const bool HasRace = TimerCapsule.m_Visible || ShowRoster || ShowFrozenSummary || ShowTeam || ShowLocalTime || ShowSpectator;
-	if(!ShowMessage && !HasRace && !HasMediaState && !ShowLyricsIslandLine && !CountdownInputCount && !ShowMapProgress && !RenderFinish && !SwapSliceActive && !AnimState.m_VoteActive)
+	if(!ShowMessage && !HasRace && !HasMediaState && !ShowLyricsIslandLine && !CountdownInputCount && !ShowMapProgress && !RenderFinish && !SwapSliceActive && !DrawVotePanel)
 	{
 		RelaxMediaIslandEntranceSprings(GameClient()->UiRuntimeV2()->AnimRuntime());
 		m_MediaIslandAnimState.Reset();
@@ -3829,9 +3832,9 @@ void CHud::RenderMediaIsland(bool ShowMessage)
 		return pText[0] ? TextRender()->TextWidth(SmallFont, pText) + Gap : 0.0f;
 	};
 	const float TeamWidth = ShowRoster ? Columns * IconSize + Gap : 0.0f;
-	const bool InlineCountdown = CountdownInputCount > 0 && CountdownInputCount <= 3;
+	const bool InlineCountdown = CountdownInputCount > 0 && CountdownInputCount <= (ScoreboardExpanded ? 3 : 5);
 	const int CountdownColumns = std::min(CountdownInputCount, 5);
-	constexpr float CountdownStep = 24.0f;
+	const float CountdownStep = ScoreboardExpanded ? 24.0f : 10.0f;
 	const float InlineWidth = InlineCountdown ? CountdownStep * CountdownInputCount + Gap : 0.0f;
 	const float RaceWidth = InlineWidth + TimeWidth + (Recording ? 5.0f : 0.0f) +
 		Slot(aCheckpointBuf) + Slot(aPercent) + TeamWidth + Slot(aExtra) + (ShowTeam ? Slot(aTeamBuf) : 0.0f) +
@@ -3851,29 +3854,29 @@ void CHud::RenderMediaIsland(bool ShowMessage)
 	Fit.m_Damping = 21.0f;
 	Fit.m_RestEpsilon = 0.015f;
 	Fit.m_RestVelocity = 0.12f;
-	const float Open = Motion ? std::clamp(ResolveUiPresentationStateValue(AnimRuntime, HudMediaIslandNodeKey("player_open"), EUiAnimProperty::ALPHA, Expand ? 1.0f : 0.0f, Fit, 3, 0.001f), 0.0f, 1.0f) : (Expand ? 1.0f : 0.0f);
+	const float Open = DrawVotePanel ? 0.0f : Motion ? std::clamp(ResolveUiPresentationStateValue(AnimRuntime, HudMediaIslandNodeKey("player_open"), EUiAnimProperty::ALPHA, Expand ? 1.0f : 0.0f, Fit, 3, 0.001f), 0.0f, 1.0f) : (Expand ? 1.0f : 0.0f);
 
-	// Events reserve rows inside the player. The race and media never switch layouts.
+	// An unanswered vote owns the collapsed header until the player chooses.
 	const int MotionLevel = std::clamp(g_Config.m_QmUiMotionLevel, 0, 2);
-	const float PanelWidth = IslandPanelWidth(SwapSliceActive, AnimState.m_VoteActive, Vote.m_CompactProgress);
+	const float PanelWidth = DrawVotePanel && ScoreboardExpanded ? 157.0f : IslandPanelWidth(SwapSliceActive, DrawVotePanel);
 	const float CountdownWidth = !InlineCountdown && CountdownInputCount ? CountdownStep * CountdownColumns + Pad * 2 : 0.0f;
 	const bool InlineMessage = ShowMessage && !RenderFinish;
 	const float MessageHeight = InlineMessage ? 13.0f : 0.0f;
 	const float EventWidth = std::max({PanelWidth, CountdownWidth, InlineMessage ? 118.0f : 0.0f});
-	const float TargetWidth = std::max(EventWidth, Expand ? std::max(122.0f, RaceWidth + Pad * 2) : CompactWidth);
-	const float MinimumWidth = std::max(EventWidth, RaceWidth + Pad * 2 + (Media ? 28.0f : 0.0f));
+	const float TargetWidth = VoteOnly ? PanelWidth : std::max(EventWidth, Expand ? std::max(122.0f, RaceWidth + Pad * 2) : CompactWidth);
+	const float MinimumWidth = VoteOnly ? PanelWidth : std::max(EventWidth, RaceWidth + Pad * 2 + (Media ? 28.0f : 0.0f));
 	const float Width = Motion ? std::max(MinimumWidth, ResolveUiPresentationStateValue(AnimRuntime, HudMediaIslandNodeKey("player_width"), EUiAnimProperty::WIDTH, TargetWidth, Fit, 3, 0.01f)) : TargetWidth;
 	const float ExtraHeight = Media ? 21.0f : 10.0f;
 	const float CountdownHeight = CountdownWidth > 0 ? 11.0f * ((CountdownInputCount + CountdownColumns - 1) / CountdownColumns) : 0.0f;
-	const float VoteHeight = AnimState.m_VoteActive ? mix(24.0f, 13.0f, Vote.m_CompactProgress) : 0.0f;
+	const float VoteHeight = VoteOnly ? 12.6f : DrawVotePanel ? 14.0f : 0.0f;
 	const bool ShowPlayer = Media || RaceWidth > 0;
-	if(!ShowMessage && !ShowPlayer && !RenderFinish && !SwapSliceActive && !CountdownInputCount && !AnimState.m_VoteActive)
+	if(!ShowMessage && !ShowPlayer && !RenderFinish && !SwapSliceActive && !CountdownInputCount && !DrawVotePanel)
 	{
 		m_MediaIslandLastVisibleRectValid = false;
 		return;
 	}
 	const float PlayerHeight = (ShowPlayer || SwapSliceActive) ? RaceHeight + Open * ExtraHeight : 0;
-	const float H = std::max(12.6f, PlayerHeight + CountdownHeight + VoteHeight + MessageHeight);
+	const float H = VoteOnly ? VoteHeight : std::max(12.6f, PlayerHeight + CountdownHeight + VoteHeight + MessageHeight);
 	const CUIRect Bar{(m_Width - Width) * 0.5f, 3.0f, Width, H};
 	const CUIRect Anchor = QmHudMediaIslandEditorTransformRect(Bar);
 	CUIRect Visible = Bar;
@@ -3988,6 +3991,37 @@ void CHud::RenderMediaIsland(bool ShowMessage)
 	if(!DrawRoundedSurface(Graphics(), Bar, Panel.WithAlpha(Opacity * 0.95f), ColorRGBA(1, 1, 1, 0.18f * Opacity), Shell))
 		DrawSmoothRoundedRect(Graphics(), Bar.x, Bar.y, Width, H, Radius, Panel.WithAlpha(Opacity), Scope.m_Corners);
 
+	const auto DrawVote = [&](float RowY) {
+		qm_island_vote::SVoteRenderInput Input = Vote;
+		const auto &Binds = GameClient()->m_Binds;
+		if(AnimState.m_VoteBindRevision != Binds.Revision())
+		{
+			Binds.GetKey("vote yes", AnimState.m_aVoteYesKey, sizeof(AnimState.m_aVoteYesKey));
+			Binds.GetKey("vote no", AnimState.m_aVoteNoKey, sizeof(AnimState.m_aVoteNoKey));
+			AnimState.m_VoteBindRevision = Binds.Revision();
+		}
+		Input.m_pYesKey = AnimState.m_aVoteYesKey;
+		Input.m_pNoKey = AnimState.m_aVoteNoKey;
+		Input.m_pDescription = AnimState.m_aVoteDescription;
+		Input.m_pReason = AnimState.m_aVoteReason;
+		Input.m_ShowTopDivider = RowY > Bar.y;
+		Input.m_Scale = QmHudMediaIslandDesignScale;
+		qm_island_vote::Render(*Graphics(), *TextRender(), {Bar.x, RowY, Width, VoteHeight}, Input);
+		if(VoteOnly)
+		{
+			const vec2 Center(Bar.x + 8.0f, Bar.y + Bar.h * 0.5f);
+			const auto Color = Vote.m_SecondsLeft <= 5 ? ColorRGBA(1.0f, 0.48f, 0.53f, 1.0f) : Accent;
+			DrawMediaIslandArcGeometry(Graphics(), Center, 3.45f, 0.65f, 1.0f, Color.WithAlpha(0.18f * Vote.m_Alpha));
+			DrawMediaIslandArcGeometry(Graphics(), Center, 3.45f, 0.65f, Voting.RemainingFraction(), Color.WithAlpha(Vote.m_Alpha));
+		}
+	};
+	if(VoteOnly)
+	{
+		DrawVote(Bar.y);
+		m_MessageSurfaceDrawn = true;
+		return;
+	}
+
 	const auto Text = [&](float Left, float Center, float Size, float Available, const char *pValue, ColorRGBA Color) {
 		if(Available < Size || !pValue[0] || Color.a <= 0.001f)
 			return;
@@ -4075,20 +4109,22 @@ void CHud::RenderMediaIsland(bool ShowMessage)
 			const float Start = InlineCountdown ? X + Gap : Bar.x + (Width - Count * CountdownStep) * 0.5f;
 			const vec2 Center(Start + Column * CountdownStep + 5.0f, InlineCountdown ? Y : RowY + 5.5f + 11.0f * (i / CountdownColumns));
 			const auto Color = MediaIslandCountdownColor(Item.m_Type);
-			Graphics()->DrawRect(Center.x - 4.8f, Center.y - 4.8f, CountdownStep - 1.0f, 9.6f, Color.WithAlpha(0.13f), IGraphics::CORNER_ALL, 4.8f);
-			const bool Mute = Item.m_Type == EHudMediaIslandCountdownType::MUTE;
-			const int64_t Current = Mute ? Now : Item.m_Type == EHudMediaIslandCountdownType::SWAP ? Client()->GameTick(SwapDummy) : SwitchNow;
-			const int64_t Rate = Mute ? time_freq() : std::max(1, TickSpeed);
-			const int Seconds = static_cast<int>(std::clamp<int64_t>((Item.m_EndTick - Current + Rate - 1) / Rate, 0, 5999));
-			char aRemaining[16];
-			if(Seconds >= 60)
-				str_format(aRemaining, sizeof(aRemaining), "%d:%02d", Seconds / 60, Seconds % 60);
-			else
-				str_format(aRemaining, sizeof(aRemaining), "%d", Seconds);
-			const float Font = Seconds >= 600 ? 3.2f : 3.8f;
-			TextRender()->TextColor(Color);
-			TextRender()->Text(Center.x + 10.6f - TextRender()->TextWidth(Font, aRemaining) * 0.5f, Center.y - Font * 0.5f, Font, aRemaining, -1.0f);
-			TextRender()->TextColor(OldColor);
+			if(ScoreboardExpanded)
+			{
+				const bool Mute = Item.m_Type == EHudMediaIslandCountdownType::MUTE;
+				const int64_t Current = Mute ? Now : Item.m_Type == EHudMediaIslandCountdownType::SWAP ? Client()->GameTick(SwapDummy) : SwitchNow;
+				const int64_t Rate = Mute ? time_freq() : std::max(1, TickSpeed);
+				const int Seconds = static_cast<int>(std::clamp<int64_t>((Item.m_EndTick - Current + Rate - 1) / Rate, 0, 5999));
+				char aRemaining[16];
+				if(Seconds >= 60)
+					str_format(aRemaining, sizeof(aRemaining), "%d:%02d", Seconds / 60, Seconds % 60);
+				else
+					str_format(aRemaining, sizeof(aRemaining), "%d", Seconds);
+				const float Font = Seconds >= 600 ? 3.2f : 3.8f;
+				TextRender()->TextColor(Color);
+				TextRender()->Text(Center.x + 10.6f - TextRender()->TextWidth(Font, aRemaining) * 0.5f, Center.y - Font * 0.5f, Font, aRemaining, -1.0f);
+				TextRender()->TextColor(OldColor);
+			}
 			DrawMediaIslandArcGeometry(Graphics(), Center, 3.95f, 0.65f, 1.0f, Color.WithAlpha(0.2f));
 			DrawMediaIslandArcGeometry(Graphics(), Center, 3.95f, 0.65f, Item.m_Progress, Color);
 			const auto Icon = MediaIslandCountdownIcon(Item.m_Type, Item.m_Completed, Item.m_SwapOutgoing);
@@ -4173,6 +4209,7 @@ void CHud::RenderMediaIsland(bool ShowMessage)
 		Input.m_pRequesterTee = Tee(Slice.m_FromClientId, Slice.m_aFromName);
 		Input.m_pTargetTee = Tee(Slice.m_ToClientId, Slice.m_aToName);
 		Input.m_SecondsLeft = Request.m_Lifecycle.m_SecondsLeft;
+		Input.m_ShowTime = ScoreboardExpanded;
 		Input.m_ElapsedSeconds = Slice.m_Elapsed;
 		Input.m_Closing = Slice.m_CloseStart != 0;
 		Input.m_CloseProgress = CloseProgress;
@@ -4189,30 +4226,15 @@ void CHud::RenderMediaIsland(bool ShowMessage)
 		DrawCountdowns(0.0f);
 		RowY += CountdownHeight;
 	}
-	if(AnimState.m_VoteActive)
+	if(DrawVotePanel)
 	{
-		qm_island_vote::SVoteRenderInput Input = Vote;
-		const auto &Binds = GameClient()->m_Binds;
-		if(AnimState.m_VoteBindRevision != Binds.Revision())
-		{
-			Binds.GetKey("vote yes", AnimState.m_aVoteYesKey, sizeof(AnimState.m_aVoteYesKey));
-			Binds.GetKey("vote no", AnimState.m_aVoteNoKey, sizeof(AnimState.m_aVoteNoKey));
-			AnimState.m_VoteBindRevision = Binds.Revision();
-		}
-		Input.m_pYesKey = AnimState.m_aVoteYesKey;
-		Input.m_pNoKey = AnimState.m_aVoteNoKey;
-		Input.m_pDescription = AnimState.m_aVoteDescription;
-		Input.m_pReason = AnimState.m_aVoteReason;
-		Input.m_ShowTopDivider = RowY > Bar.y;
-		Input.m_Scale = QmHudMediaIslandDesignScale;
-		qm_island_vote::Render(*Graphics(), *TextRender(), {Bar.x, RowY, Width, VoteHeight}, Input);
+		DrawVote(RowY);
 		RowY += VoteHeight;
 	}
 	if(InlineMessage)
 	{
 		const CUIRect Row{Bar.x + 2.0f, RowY + 0.5f, Width - 4.0f, MessageHeight - 2.0f};
 		const float Alpha = m_MessageMotion.Layout(Bar, m_Height).m_ContentAlpha;
-		Graphics()->DrawRect(Row.x, Row.y, Row.w, Row.h, Accent.WithAlpha(0.11f * Alpha), IGraphics::CORNER_ALL, 5.0f);
 		QmRenderIslandMessage(*Graphics(), *TextRender(), *Ui(), {Row, 5.0f, 0.0f, Alpha}, true, GameClient()->m_IslandMessages.Current(), m_QqIcon);
 		m_MessageSurfaceDrawn = true;
 	}

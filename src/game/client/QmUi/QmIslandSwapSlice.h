@@ -183,6 +183,7 @@ namespace qm_island_swap
 		const CTeeRenderInfo *m_pRequesterTee = nullptr;
 		const CTeeRenderInfo *m_pTargetTee = nullptr;
 		int m_SecondsLeft = 0;
+		bool m_ShowTime = false;
 		float m_ElapsedSeconds = 0.0f;
 		bool m_Closing = false;
 		float m_CloseProgress = 0.0f;

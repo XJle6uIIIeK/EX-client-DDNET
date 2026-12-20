@@ -117,6 +117,7 @@ public:
 	void Vote(int v); // -1 = no, 1 = yes
 
 	int SecondsLeft() const;
+	float RemainingFraction() const;
 	bool IsVoting() const { return m_Closetime != 0; }
 	// 手机端顶部投票条要自己画进度条，这里只暴露计数。
 	int YesCount() const { return m_Yes; }
