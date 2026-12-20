@@ -6470,9 +6470,6 @@ Follow graphics setting
 Follow list
 == 關注清單
 
-Follow main island width
-== 歌詞島跟隨主島寬度
-
 Follow option color
 == 跟隨顏色
 
@@ -9328,9 +9325,6 @@ Match by
 
 Match ghost by map version instead of map name
 == 按地圖版本而不是僅按地圖名稱匹配鬼魂
-
-Match lyrics island width to the main Dynamic Island, excluding satellites
-== 讓歌詞島始終與靈動島主島等寬，不包含眼睛等附島
 
 Matched personal best
 == 追平個人最佳
@@ -14156,9 +14150,6 @@ Sends a command to the antibot
 Sends a saved .map file from your client to the public test server and reports progress and errors.
 == 把客戶端裡已儲存的 .map 檔案傳送到公用測圖伺服器，並顯示進度與錯誤。
 
-Separate Dynamic Island
-== 靈動島分離
-
 Separate enter and leave keys
 == 雙按鍵切換
 
@@ -15025,9 +15016,6 @@ Show local time seconds
 
 Show logs of the last i seconds
 == 顯示最後 i 秒的日誌
-
-Show lyrics in a separate island below Dynamic Island
-== 將歌詞顯示在靈動島下方的獨立附島
 
 Show lyrics in Dynamic Island
 == 在靈動島顯示歌詞
@@ -18667,12 +18655,6 @@ Use one custom outline color for all procedural entity types
 
 Use one outline color
 == 統一邊框顏色
-
-Use original style
-== 使用原始樣式
-
-Use original style for Dynamic Island
-== 靈動島使用原版樣式
 
 Use pre-input to predict other players for more accurate input prediction
 == 使用預輸入預測其他玩家以獲得更精確的輸入預測

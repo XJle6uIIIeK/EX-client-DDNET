@@ -31,4 +31,3 @@ Position and speed are interpolated snapshots, slightly behind the Tee you see â
 ## Related
 
 - [HUD](deck:appearance-hud-main)
-- [DDRace HUD Pro](qm:bind_status_hud)

@@ -6470,9 +6470,6 @@ Follow graphics setting
 Follow list
 == フォロー一覧
 
-Follow main island width
-== 歌詞アイランドをメインと同じ幅にする
-
 Follow option color
 == 追跡の色
 
@@ -9328,9 +9325,6 @@ Match by
 
 Match ghost by map version instead of map name
 == マップ名ではなくマップバージョンでゴーストを一致させる
-
-Match lyrics island width to the main Dynamic Island, excluding satellites
-== 歌詞アイランドをダイナミックアイランド本体と同じ幅にし、サブアイランドは含めない
 
 Matched personal best
 == 自己ベストに並ぶ
@@ -14156,9 +14150,6 @@ Sends a command to the antibot
 Sends a saved .map file from your client to the public test server and reports progress and errors.
 == 保存した .map ファイルをクライアントから公開テストサーバーへ送り、進行状況とエラーを表示します。
 
-Separate Dynamic Island
-== Dynamic Island から分離
-
 Separate enter and leave keys
 == 参加と退出に別々のキーを使用
 
@@ -15025,9 +15016,6 @@ Show local time seconds
 
 Show logs of the last i seconds
 == 最後の i 秒間のログを表示
-
-Show lyrics in a separate island below Dynamic Island
-== Dynamic Island の下に独立した島で歌詞を表示
 
 Show lyrics in Dynamic Island
 == Dynamic Island に歌詞を表示
@@ -18667,12 +18655,6 @@ Use one custom outline color for all procedural entity types
 
 Use one outline color
 == 輪郭色を統一
-
-Use original style
-== オリジナルスタイルを使用
-
-Use original style for Dynamic Island
-== ダイナミックアイランドでオリジナルスタイルを使用
 
 Use pre-input to predict other players for more accurate input prediction
 == プリ入力を使用して他のプレイヤーを予測し、より正確な入力予測を実現

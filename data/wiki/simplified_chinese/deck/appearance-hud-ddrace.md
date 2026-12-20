@@ -31,4 +31,3 @@ DDRace 主体要同时满足三条：服务器声明了这一块、角色带扩�
 ## 相关
 
 - [HUD](deck:appearance-hud-main)
-- [DDRace HUD Pro](qm:bind_status_hud)

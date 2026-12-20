@@ -11,7 +11,7 @@ A radial menu that opens at screen center while the bind key is held; the item u
 
 ## How to tune it
 
-1. Tick "Enable pie menu", then give the "Pie Menu" bind (`+pie_menu`, hold to open, release to execute) an unused key in the "Bind" card.
+1. Turn on "Enable pie menu" and set "Player wheel key" in this card (+pie_menu).
 2. Keep three to five common options; fewer sectors make hits steadier. Each option's color swatch on the right tunes its own color, and "Pie menu highlight tint" controls the hover highlight.
 3. "UI scale" (50–200%) and "Opacity" tune the look, "Pie menu effects" handles the animation; if it gets messy, use "Reset pie menu appearance".
 4. Keep "Detection distance" small for close-range actions and larger for finding players across teams; while spectating it does not apply — the nearest player on the whole server is picked, which may not be the one on camera.

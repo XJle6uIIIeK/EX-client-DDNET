@@ -35,4 +35,3 @@
 
 - [绑定](qm:bind_editor)
 - [按键绑定](qm:key_binds)
-- [绑定状态 HUD](qm:bind_status_hud)

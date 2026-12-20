@@ -16,4 +16,3 @@ An automatic rename before finishing: tick the switch and fill in "Finish Name:"
 ## Related
 
 - [Map finishing](qm:qiafen)
-- [Player stats](qm:player_stats)

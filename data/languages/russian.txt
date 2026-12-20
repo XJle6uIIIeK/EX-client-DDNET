@@ -6470,9 +6470,6 @@ Follow graphics setting
 Follow list
 == Список подписок
 
-Follow main island width
-== Ширина текста по основному острову
-
 Follow option color
 == Цвет следования
 
@@ -9328,9 +9325,6 @@ Match by
 
 Match ghost by map version instead of map name
 == Сопоставлять ghost по версии карты, а не по имени карты
-
-Match lyrics island width to the main Dynamic Island, excluding satellites
-== Сохранять ширину текста равной основной части динамического острова без дополнительных островков
 
 Matched personal best
 == Повторён личный рекорд
@@ -14153,9 +14147,6 @@ Sends a command to the antibot
 Sends a saved .map file from your client to the public test server and reports progress and errors.
 == Отправляет сохранённый файл .map из клиента на публичный тестовый сервер и показывает прогресс и ошибки.
 
-Separate Dynamic Island
-== Отделить от Dynamic Island
-
 Separate enter and leave keys
 == Разные клавиши для входа и выхода
 
@@ -15022,9 +15013,6 @@ Show local time seconds
 
 Show logs of the last i seconds
 == Показать логи за последние i секунд
-
-Show lyrics in a separate island below Dynamic Island
-== Показывать текст песни на отдельном островке под Dynamic Island
 
 Show lyrics in Dynamic Island
 == Показывать текст песни в Dynamic Island
@@ -18662,12 +18650,6 @@ Use one custom outline color for all procedural entity types
 Use one outline color
 == Единый цвет контура
 
-Use original style
-== Использовать оригинальный стиль
-
-Use original style for Dynamic Island
-== Использовать оригинальный стиль Dynamic Island
-
 Use pre-input to predict other players for more accurate input prediction
 == Использовать предварительный ввод для прогнозирования других игроков для более точного прогнозирования ввода
 
@@ -21906,18 +21888,6 @@ Remove bind
 Add bind
 == Добавить бинд
 
-Commands run in the console, not in chat
-== Команды выполняются в консоли
-
-Left click to select and copy
-== ЛКМ — выбрать и скопировать
-
-Right click to swap with the selected bind
-== ПКМ — поменять местами с выбранным биндом
-
-Middle click to select without copying
-== СКМ — выбрать без копирования
-
 Override entry
 == Заменить
 
@@ -21950,3 +21920,51 @@ Show reasons
 
 Block enemies
 == Блокировать врагов
+
+Player wheel key
+== Клавиша меню игроков
+
+Tile rounding
+== Скругление тайлов
+
+Outer corners
+== Внешние
+
+Inner corners
+== Внутренние
+
+All corners
+== Все углы
+
+Reset scale
+== Сбросить масштаб
+
+Reset position
+== Сбросить положение
+
+Reset element
+== Сбросить элемент
+
+Reset all
+== Сбросить всё
+
+Leave pause, switch tees or close chat on unfreeze. Hammer hits can also trigger a wake-up alert.
+== При разморозке можно выйти из паузы, переключить персонажа или закрыть чат. Удар молотком также может вызвать уведомление.
+
+Show map progress on the HUD.
+== Показывать прогресс карты на экране.
+
+Choose a standalone bar or Dynamic Island.
+== Выберите отдельную полоску или динамический остров.
+
+Progress depends on map support.
+== Показ прогресса зависит от карты.
+
+Center element
+== По центру экрана
+
+Show teammates in Dynamic Island or on the standalone HUD.
+== Показывать команду в динамическом острове или отдельной панелью.
+
+Choose whether to show position, speed and aim angle for your Tee and dummy.
+== Выберите, показывать ли координаты, скорость и угол прицела для персонажа и дамми.

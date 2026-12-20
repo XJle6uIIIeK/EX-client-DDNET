@@ -6470,9 +6470,6 @@ Follow graphics setting
 Follow list
 == 팔로우 목록
 
-Follow main island width
-== 가사 섬 너비를 메인 섬에 맞춤
-
 Follow option color
 == 따라가기 색상
 
@@ -9328,9 +9325,6 @@ Match by
 
 Match ghost by map version instead of map name
 == 맵 이름 대신 맵 버전으로 고스트 일치
-
-Match lyrics island width to the main Dynamic Island, excluding satellites
-== 가사 섬 너비를 다이내믹 아일랜드 본체에 맞추고 보조 섬은 제외
 
 Matched personal best
 == 개인 최고 기록과 동일
@@ -14156,9 +14150,6 @@ Sends a command to the antibot
 Sends a saved .map file from your client to the public test server and reports progress and errors.
 == 저장한 .map 파일을 클라이언트에서 공개 테스트 서버로 보내고 진행 상황과 오류를 표시합니다.
 
-Separate Dynamic Island
-== 다이나믹 아일랜드 분리
-
 Separate enter and leave keys
 == 입장 키와 퇴장 키 분리
 
@@ -15025,9 +15016,6 @@ Show local time seconds
 
 Show logs of the last i seconds
 == 마지막 i 초의 로그 표시
-
-Show lyrics in a separate island below Dynamic Island
-== 다이나믹 아일랜드 아래의 별도 아일랜드에 가사 표시
 
 Show lyrics in Dynamic Island
 == 다이나믹 아일랜드에 가사 표시
@@ -18667,12 +18655,6 @@ Use one custom outline color for all procedural entity types
 
 Use one outline color
 == 윤곽선 색상 통일
-
-Use original style
-== 원본 스타일 사용
-
-Use original style for Dynamic Island
-== 다이나믹 아일랜드 오리지널 스타일 사용
 
 Use pre-input to predict other players for more accurate input prediction
 == 사전 입력을 사용하여 다른 플레이어를 예측해 더 정확한 입력 예측

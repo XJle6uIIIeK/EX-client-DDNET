@@ -1,3 +1,5 @@
+Open the translation popup in chat to configure languages, services and diagnostics.
+
 ## What this controls
 
 The chat translation layer: incoming chat goes to a translation service and the result is attached to that message; your own messages can be translated before sending, so only the translation goes out. It only changes the text you see and what you actually send.

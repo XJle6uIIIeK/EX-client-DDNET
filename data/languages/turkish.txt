@@ -6470,9 +6470,6 @@ Follow graphics setting
 Follow list
 == Takip listesi
 
-Follow main island width
-== Ana adanın genişliğini izle
-
 Follow option color
 == Takip rengi
 
@@ -9328,9 +9325,6 @@ Match by
 
 Match ghost by map version instead of map name
 == Ghost'u harita adı yerine harita sürümüyle eşle
-
-Match lyrics island width to the main Dynamic Island, excluding satellites
-== Şarkı sözü adasının genişliğini yardımcı adalar hariç ana Dynamic Island ile eşleştir
 
 Matched personal best
 == Kişisel en iyiye eşit
@@ -14156,9 +14150,6 @@ Sends a command to the antibot
 Sends a saved .map file from your client to the public test server and reports progress and errors.
 == Kaydedilmiş bir .map dosyasını istemcinizden herkese açık test sunucusuna gönderir ve ilerlemeyi, hataları bildirir.
 
-Separate Dynamic Island
-== Dynamic Island ayır
-
 Separate enter and leave keys
 == Giriş ve çıkış için ayrı tuşlar
 
@@ -15025,9 +15016,6 @@ Show local time seconds
 
 Show logs of the last i seconds
 == Son i saniyenin günlüklerini göster
-
-Show lyrics in a separate island below Dynamic Island
-== Şarkı sözlerini Dynamic Island altında ayrı bir adada göster
 
 Show lyrics in Dynamic Island
 == Şarkı sözlerini Dynamic Island içinde göster
@@ -18667,12 +18655,6 @@ Use one custom outline color for all procedural entity types
 
 Use one outline color
 == Tek tip dış çizgi rengi
-
-Use original style
-== Orijinal stili kullan
-
-Use original style for Dynamic Island
-== Dinamik Ada orijinal stili kullan
 
 Use pre-input to predict other players for more accurate input prediction
 == Daha doğru girdi tahmini için diğer oyuncuları tahmin etmek üzere ön girdi kullan

@@ -1,6 +1,8 @@
+Use “Toggle scoreboard cursor” to assign a key that switches mouse control while the scoreboard is open.
+
 ## What this controls
 
-Adds a column to the vanilla scoreboard (points or accumulated playtime), opens the scoreboard automatically after death, adds wheel paging on crowded servers, and filters by name or clan. The five sub-settings take effect independently.
+Adds a column to the vanilla scoreboard (points or accumulated playtime), opens the scoreboard automatically after death, adds wheel paging on crowded servers, and filters by name or clan. The settings take effect independently.
 
 ## In game
 
@@ -26,5 +28,4 @@ Adds a column to the vanilla scoreboard (points or accumulated playtime), opens 
 
 ## Related
 
-- [Player statistics](qm:player_stats)
 - [DDRace HUD](deck:appearance-hud-ddrace)

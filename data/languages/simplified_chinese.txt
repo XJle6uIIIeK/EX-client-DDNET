@@ -6632,9 +6632,6 @@ Follow graphics setting
 Follow list
 == 关注列表
 
-Follow main island width
-== 歌词岛跟随主岛宽度
-
 Follow option color
 == 跟随颜色
 
@@ -9562,9 +9559,6 @@ Match by
 
 Match ghost by map version instead of map name
 == 按地图版本而不是地图名称匹配幽灵
-
-Match lyrics island width to the main Dynamic Island, excluding satellites
-== 让歌词岛始终与灵动岛主岛等宽，不包含眼睛等附岛
 
 Matched personal best
 == 追平个人最佳
@@ -14501,9 +14495,6 @@ Sends a saved .map file from your client to the public test server and reports p
 Sensitivity only
 == 仅灵敏度
 
-Separate Dynamic Island
-== 灵动岛分离
-
 Separate enter and leave keys
 == 双按键切换
 
@@ -15376,9 +15367,6 @@ Show local time seconds
 
 Show logs of the last i seconds
 == 显示最后 i 秒的日志
-
-Show lyrics in a separate island below Dynamic Island
-== 将歌词显示在灵动岛下方的独立附岛
 
 Show lyrics in Dynamic Island
 == 在灵动岛显示歌词
@@ -19093,12 +19081,6 @@ Use one custom outline color for all procedural entity types
 
 Use one outline color
 == 统一边框颜色
-
-Use original style
-== 使用原始样式
-
-Use original style for Dynamic Island
-== 灵动岛使用原版样式
 
 Use pre-input to predict other players for more accurate input prediction
 == 使用预输入预测其他玩家以获得更精确的输入预测

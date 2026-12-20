@@ -1,3 +1,7 @@
+## Tile rounding
+
+Set Tile rounding above 0% to round entity tiles and their outlines together. Choose outer corners, inner corners or both. The slider also works with outlines turned off. This only changes how the map looks. Collision stays the same.
+
 ## What this controls
 
 Outlines the outer edges of hazardous tiles in the map: hookable and unhookable walls, freeze, unfreeze, death and teleport tiles. Only the outer contour is drawn — adjacent tiles of the same kind have no line between them. Rendered locally only.

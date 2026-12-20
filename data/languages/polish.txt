@@ -6470,9 +6470,6 @@ Follow graphics setting
 Follow list
 == Lista obserwowanych
 
-Follow main island width
-== Dopasuj szerokość wyspy tekstu do głównej
-
 Follow option color
 == Kolor podążania
 
@@ -9328,9 +9325,6 @@ Match by
 
 Match ghost by map version instead of map name
 == Dopasuj ducha według wersji mapy zamiast nazwy mapy
-
-Match lyrics island width to the main Dynamic Island, excluding satellites
-== Dopasuj szerokość wyspy tekstu do głównej części Dynamic Island, bez wysp pomocniczych
 
 Matched personal best
 == Wyrównano rekord osobisty
@@ -14156,9 +14150,6 @@ Sends a command to the antibot
 Sends a saved .map file from your client to the public test server and reports progress and errors.
 == Wysyła zapisany plik .map z klienta na publiczny serwer testowy i pokazuje postęp oraz błędy.
 
-Separate Dynamic Island
-== Oddziel Dynamic Island
-
 Separate enter and leave keys
 == Osobne klawisze dołączania i opuszczania
 
@@ -15025,9 +15016,6 @@ Show local time seconds
 
 Show logs of the last i seconds
 == Pokaż logi z ostatnich i sekund
-
-Show lyrics in a separate island below Dynamic Island
-== Pokaż tekst na oddzielnej wyspie pod Dynamic Island
 
 Show lyrics in Dynamic Island
 == Pokaż tekst w Dynamic Island
@@ -18667,12 +18655,6 @@ Use one custom outline color for all procedural entity types
 
 Use one outline color
 == Jeden kolor obrysu
-
-Use original style
-== Użyj oryginalnego stylu
-
-Use original style for Dynamic Island
-== Dynamic Island używa oryginalnego stylu
 
 Use pre-input to predict other players for more accurate input prediction
 == Użyj pre-input do przewidywania innych graczy dla dokładniejszego przewidywania wejścia

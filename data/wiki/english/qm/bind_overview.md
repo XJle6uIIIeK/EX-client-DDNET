@@ -35,4 +35,3 @@ Nothing here writes. All edits happen in the "Bind" card, so there is exactly on
 
 - [Bind](qm:bind_editor)
 - [Key Bindings](qm:key_binds)
-- [DDRace HUD Pro](qm:bind_status_hud)
