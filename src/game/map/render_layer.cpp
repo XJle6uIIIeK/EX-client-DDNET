@@ -373,6 +373,11 @@ CRenderLayerTile::CRenderLayerTile(int GroupId, int LayerId, int Flags, const CM
 
 void CRenderLayerTile::RenderTileLayer(const ColorRGBA &Color, const CRenderLayerParams &Params, CTileLayerVisuals *pTileLayerVisuals)
 {
+	if(!pTileLayerVisuals && m_RoundingPercent > 0 && m_RoundingSteps > BufferedRoundingSteps)
+	{
+		RenderRoundedTiles(Color, Params);
+		return;
+	}
 	CTileLayerVisuals &Visuals = pTileLayerVisuals ? *pTileLayerVisuals : QmCheckedOptional(m_VisualTiles);
 	if(Visuals.m_BufferContainerIndex == -1)
 		return; // no visuals were created
@@ -621,10 +626,139 @@ ColorRGBA CRenderLayerTile::GetRenderColor(const CRenderLayerParams &Params) con
 	return Color;
 }
 
+void CRenderLayerTile::UpdateRounding()
+{
+	if(!m_pEntityRegions)
+		return;
+	const CScreenRect ScreenRect = Graphics()->GetScreen();
+	const int Percent = m_pEntityRegions->m_vTypes.empty() ? 0 : g_Config.m_BcEntitiesRounding;
+	const int Mode = g_Config.m_BcEntitiesRoundingMode;
+	const int Steps = RoundedTiles::Detail(Percent * 0.16f, Graphics()->ScreenWidth() / std::max(1.0f, ScreenRect.Width()));
+	const bool GeometryChanged = Percent != m_RoundingPercent || Mode != m_RoundingMode;
+	if(!GeometryChanged && Steps == m_RoundingSteps)
+		return;
+	const bool WasRounded = m_RoundingPercent > 0;
+	m_RoundingPercent = Percent;
+	m_RoundingMode = Mode;
+	m_RoundingSteps = Steps;
+	// Detail is part of the shape key. Keep previously visited zoom levels.
+	if(GeometryChanged)
+		m_RoundedShapes.clear();
+	// The map-wide buffer uses a fixed sufficient detail for ordinary zoom.
+	// Zoom-only LOD changes must not synchronously re-upload every map tile.
+	if(GeometryChanged && m_TileAndQuadBuffering && Graphics()->IsTileBufferingEnabled() && (WasRounded || Percent > 0))
+	{
+		Unload();
+		m_BuildingRoundingBuffer = true;
+		Init().Finish();
+		m_BuildingRoundingBuffer = false;
+	}
+}
+
+const RoundedTiles::CShape *CRenderLayerTile::RoundedShape(int X, int Y, int Index)
+{
+	if(!m_pEntityRegions || m_RoundingPercent <= 0 || !Index)
+		return nullptr;
+	// A front-layer through tile and the game tile beneath it share a mesh.
+	if(!m_pEntityRegions->ShouldRoundTile(X, Y, m_RoundingLayer, Index))
+		return nullptr;
+	const int Type = m_pEntityRegions->Get(X, Y);
+	if(!Type)
+		return nullptr;
+	const unsigned Mask = m_pEntityRegions->Mask(X, Y, Type);
+	const unsigned Blockers = m_pEntityRegions->BlockerMask(X, Y, Type);
+	const unsigned Transition = m_pEntityRegions->TransitionCorners(X, Y);
+	if(Mask == 255)
+		return nullptr;
+	const int Steps = m_BuildingRoundingBuffer ? BufferedRoundingSteps : m_RoundingSteps;
+	const uint64_t Key = uint64_t(Mask) | (uint64_t(Blockers) << 8) | (uint64_t(Steps) << 16) | (uint64_t(Transition) << 23);
+	auto It = m_RoundedShapes.find(Key);
+	if(It == m_RoundedShapes.end())
+		It = m_RoundedShapes.emplace(Key, RoundedTiles::Build(Mask, m_RoundingPercent * 0.16f, m_RoundingMode, Steps, Blockers, Transition)).first;
+	return &It->second;
+}
+
+float CRenderLayerTile::RoundedOverlayScale(int X, int Y) const
+{
+	if(!m_pEntityRegions || m_RoundingPercent <= 0 || m_RoundingMode == 1)
+		return 1.0f;
+	const int Type = m_pEntityRegions->Get(X, Y);
+	if(Type != CEntityRegions::TELE && Type != CEntityRegions::SWITCH)
+		return 1.0f;
+	// A text size chosen per tile makes a number in the middle of a teleporter
+	// region much larger than the same number on its rounded end. Use one size
+	// for the whole region so labels stay consistent as the contour bends.
+	return 1.0f - (1.0f - std::sqrt(0.5f)) * (m_RoundingPercent / 100.0f);
+}
+
+void CRenderLayerTile::RenderRoundedTiles(const ColorRGBA &Color, const CRenderLayerParams &Params)
+{
+	const CScreenRect ScreenRect = Graphics()->GetScreen();
+	float X0 = ScreenRect.m_TopLeft.x, Y0 = ScreenRect.m_TopLeft.y;
+	float X1 = ScreenRect.m_BottomRight.x, Y1 = ScreenRect.m_BottomRight.y;
+	const int W = m_pLayerTilemap->m_Width, H = m_pLayerTilemap->m_Height;
+	const bool Arrays = Graphics()->HasTextureArraysSupport();
+	const float Pixels = 32.0f * Graphics()->ScreenWidth() / std::max(1.0f, X1 - X0);
+	const float Inset = std::clamp(1.25f / std::max(1.0f, Pixels), 0.0f, 0.49f);
+	const RoundedTiles::CShape Square = RoundedTiles::Build(255, 0, 0, 2);
+	const auto Range = MapRenderScreen::TileRange(X0, Y0, X1, Y1, 32.0f, MapRenderScreen::ETileRangeMode::BUFFERED);
+	if(!Range)
+		return;
+	if(Arrays)
+		Graphics()->QuadsTex3DBegin();
+	else
+		Graphics()->QuadsBegin();
+	Graphics()->SetColor(Color);
+	for(int Y = std::max(-BorderRenderDistance, Range->m_Y0 - 1); Y <= std::min(H + BorderRenderDistance, Range->m_Y1); ++Y)
+		for(int X = std::max(-BorderRenderDistance, Range->m_X0 - 1); X <= std::min(W + BorderRenderDistance, Range->m_X1); ++X)
+		{
+			if(!Params.m_RenderTileBorder && (X < 0 || Y < 0 || X >= W || Y >= H))
+				continue;
+			unsigned char Index = 0, Flags = 0;
+			int Angle = -1;
+			const int MX = std::clamp(X, 0, W - 1), MY = std::clamp(Y, 0, H - 1);
+			GetTileData(&Index, &Flags, &Angle, MX, MY, 0);
+			if(!Index)
+				continue;
+			const auto *pShape = X == MX && Y == MY ? RoundedShape(X, Y, Index) : nullptr;
+			if(!pShape)
+				pShape = &Square;
+			const bool ThroughArtwork = m_RoundingLayer == 1 && CEntityRegions::IsThrough(Index);
+			const unsigned TableFlag = (Flags & (TILEFLAG_XFLIP | TILEFLAG_YFLIP)) + ((Flags & TILEFLAG_ROTATE) >> 1);
+			const auto &T = TEX_COORDS_TABLE[TableFlag];
+			for(const auto &Q : pShape->m_vQuads)
+			{
+				vec2 UV[4];
+				for(int K = 0; K < 4; ++K)
+				{
+					// Array/volume samplers clamp extrapolated corner UVs per fragment.
+					// The atlas fallback cannot do that without sampling adjacent tiles.
+					const vec2 SourceUv = RoundedTiles::SampleUv(Q, K, ThroughArtwork);
+					const vec2 SampleUv = Arrays ? SourceUv : vec2(std::clamp(SourceUv.x, 0.0f, 1.0f), std::clamp(SourceUv.y, 0.0f, 1.0f));
+					UV[K] = RoundedTiles::Bilinear({vec2(T.m_aTexX[0], T.m_aTexY[0]), vec2(T.m_aTexX[1], T.m_aTexY[1]), vec2(T.m_aTexX[2], T.m_aTexY[2]), vec2(T.m_aTexX[3], T.m_aTexY[3])}, SampleUv.x, SampleUv.y);
+					if(!Arrays)
+						UV[K] = (vec2(Index % 16, Index / 16) + vec2(Inset, Inset) + UV[K] * (1 - 2 * Inset)) / 16.0f;
+				}
+				Graphics()->QuadsSetSubsetFree(UV[0].x, UV[0].y, UV[1].x, UV[1].y, UV[3].x, UV[3].y, UV[2].x, UV[2].y, Arrays ? Index : -1);
+				const vec2 Offset(X * 32.0f, Y * 32.0f);
+				const IGraphics::CFreeformItem Item(Q.m_Pos[0] + Offset, Q.m_Pos[1] + Offset, Q.m_Pos[3] + Offset, Q.m_Pos[2] + Offset);
+				if(Arrays)
+					Graphics()->QuadsTex3DDrawFreeform(&Item, 1);
+				else
+					Graphics()->QuadsDrawFreeform(&Item, 1);
+			}
+		}
+	if(Arrays)
+		Graphics()->QuadsTex3DEnd();
+	else
+		Graphics()->QuadsEnd();
+}
+
 void CRenderLayerTile::Render(const CRenderLayerParams &Params)
 {
 	// Tracy GPU 诊断子区：按渲染通道区分背景/前景瓦片层；关闭时接口空转。
 	Graphics()->TracyGpuMarker(Params.m_RenderType == ERenderType::RENDERTYPE_FOREGROUND ? "GpuZoneFgTile" : "GpuZoneBgTile", true);
+	UpdateRounding();
 	UseTexture(GetTexture());
 	const ColorRGBA Color = GetRenderColor(Params);
 	if(Graphics()->IsTileBufferingEnabled() && m_TileAndQuadBuffering)
@@ -665,6 +799,11 @@ void CRenderLayerTile::RenderTileLayerWithTileBuffer(const ColorRGBA &Color, con
 
 void CRenderLayerTile::RenderTileLayerNoTileBuffer(const ColorRGBA &Color, const CRenderLayerParams &Params)
 {
+	if(m_RoundingPercent > 0)
+	{
+		RenderRoundedTiles(Color, Params);
+		return;
+	}
 	const int TileRenderFlags = ImmediateTileRenderFlags(Params, m_TileAndQuadBuffering);
 	Graphics()->BlendNone();
 	RenderMap()->RenderTilemap(m_pTiles, m_pLayerTilemap->m_Width, m_pLayerTilemap->m_Height, 32.0f, Color, TileRenderFlags | LAYERRENDERFLAG_OPAQUE);
@@ -678,7 +817,7 @@ CMapLoadTask CRenderLayerTile::Init()
 		m_TextureHandle = m_pMapImages->Get(m_pLayerTilemap->m_Image);
 	else
 		m_TextureHandle.Invalidate();
-	co_await UploadTileData(m_VisualTiles, 0, false);
+	co_await UploadTileData(m_VisualTiles, 0, false, m_pEntityRegions && m_RoundingLayer == 0);
 
 	// 设计层上传 GPU 后不再需要原始 tile 数据，释放可显著降低大地图内存占用。
 	if(IsDesignLayer() && Graphics()->IsTileBufferingEnabled() && m_TileAndQuadBuffering)
@@ -782,7 +921,9 @@ CMapLoadTask CRenderLayerTile::UploadTileData(std::optional<CTileLayerVisuals> &
 					Index = 0;
 
 				// 仅合并同一行连续、方向相同的普通格。变换格和加速格保留各自的 UV。
-				const bool Repeatable = !AddAsSpeedup && (Flags & (TILEFLAG_XFLIP | TILEFLAG_YFLIP | TILEFLAG_ROTATE)) == 0;
+				const auto *pShape = CurOverlay == 0 ? RoundedShape(x, y, Index) : nullptr;
+				// The repeat shader wraps UVs; rounded wedges require clamped sampling.
+				const bool Repeatable = m_RoundingPercent == 0 && !AddAsSpeedup && (Flags & (TILEFLAG_XFLIP | TILEFLAG_YFLIP | TILEFLAG_ROTATE)) == 0;
 				if(Index != 0)
 				{
 					if(Repeatable && Index == PreviousIndex)
@@ -798,8 +939,44 @@ CMapLoadTask CRenderLayerTile::UploadTileData(std::optional<CTileLayerVisuals> &
 							Visuals.m_HasRepeatedTiles = true;
 						}
 					}
+					else if(pShape)
+					{
+						const bool ThroughArtwork = m_RoundingLayer == 1 && CEntityRegions::IsThrough(Index);
+						CGraphicTile Base;
+						CGraphicTileTextureCoords Tex;
+						FillTmpTile(&Base, &Tex, Flags, Index, x, y, ivec2(0, 0), 32);
+						const vec4 T[] = {Tex.m_TexCoordTopLeft, Tex.m_TexCoordTopRight, Tex.m_TexCoordBottomRight, Tex.m_TexCoordBottomLeft};
+						for(const auto &Q : pShape->m_vQuads)
+						{
+							const vec2 Offset(x * 32.0f, y * 32.0f);
+							vTmpTiles.push_back({Q.m_Pos[0] + Offset, Q.m_Pos[1] + Offset, Q.m_Pos[2] + Offset, Q.m_Pos[3] + Offset});
+							if(DoTextureCoords)
+							{
+								vec4 U[4];
+								for(int K = 0; K < 4; ++K)
+								{
+									const vec2 SourceUv = RoundedTiles::SampleUv(Q, K, ThroughArtwork);
+									U[K] = mix(mix(T[0], T[1], SourceUv.x), mix(T[3], T[2], SourceUv.x), SourceUv.y);
+								}
+								vTmpTileTexCoords.push_back({U[0], U[1], U[2], U[3]});
+							}
+						}
+					}
 					else
 						AddTile(vTmpTiles, vTmpTileTexCoords, Index, Flags, x, y, DoTextureCoords, AddAsSpeedup, AngleRotate);
+					if(CurOverlay != 0 && m_RoundingPercent > 0)
+					{
+						const float OverlayScale = RoundedOverlayScale(x, y);
+						if(OverlayScale < 1.0f)
+						{
+							auto &Tile = vTmpTiles.back();
+							const vec2 Center(x * 32.0f + 16.0f, y * 32.0f + 16.0f);
+							Tile.m_TopLeft = Center + (Tile.m_TopLeft - Center) * OverlayScale;
+							Tile.m_TopRight = Center + (Tile.m_TopRight - Center) * OverlayScale;
+							Tile.m_BottomRight = Center + (Tile.m_BottomRight - Center) * OverlayScale;
+							Tile.m_BottomLeft = Center + (Tile.m_BottomLeft - Center) * OverlayScale;
+						}
+					}
 
 					// calculate clip region boundaries based on draws
 					DrawLeft = std::min(DrawLeft, x);
@@ -881,6 +1058,14 @@ CMapLoadTask CRenderLayerTile::UploadTileData(std::optional<CTileLayerVisuals> &
 			QmCheckedOptional(m_LayerClip).m_Y = DrawTop * 32.0f;
 			QmCheckedOptional(m_LayerClip).m_Width = (DrawRight - DrawLeft + 1) * 32.0f;
 			QmCheckedOptional(m_LayerClip).m_Height = (DrawBottom - DrawTop + 1) * 32.0f;
+			if(m_RoundingPercent > 0)
+			{
+				auto &Clip = QmCheckedOptional(m_LayerClip);
+				Clip.m_X -= 16.0f;
+				Clip.m_Y -= 16.0f;
+				Clip.m_Width += 32.0f;
+				Clip.m_Height += 32.0f;
+			}
 		}
 	}
 
@@ -981,10 +1166,10 @@ CMapLoadTask CRenderLayerTile::UploadTileData(std::optional<CTileLayerVisuals> &
 		{
 		public:
 			vec2 m_Pos;
-			ubvec4 m_Tex;
+			vec4 m_Tex;
 		};
 
-		static_assert(sizeof(CVertex) == sizeof(vec2) + sizeof(ubvec4)); // no padding
+		static_assert(sizeof(CVertex) == sizeof(vec2) + sizeof(vec4)); // no padding
 
 		CVertex *pDst = static_cast<CVertex *>(pUploadData.get());
 		dbg_assert(UploadDataSize == vTmpTiles.size() * sizeof(*pDst) * 4, "invalid upload size");
@@ -1023,7 +1208,7 @@ CMapLoadTask CRenderLayerTile::UploadTileData(std::optional<CTileLayerVisuals> &
 
 	// then create the buffer container
 	SBufferContainerInfo ContainerInfo;
-	ContainerInfo.m_Stride = (DoTextureCoords ? (sizeof(float) * 2 + sizeof(ubvec4)) : 0);
+	ContainerInfo.m_Stride = (DoTextureCoords ? (sizeof(float) * 2 + sizeof(vec4)) : 0);
 	ContainerInfo.m_VertBufferBindingIndex = Visuals.m_BufferObjectIndex;
 	ContainerInfo.m_vAttributes.emplace_back();
 	SBufferContainerInfo::SAttribute *pAttr = &ContainerInfo.m_vAttributes.back();
@@ -1037,10 +1222,10 @@ CMapLoadTask CRenderLayerTile::UploadTileData(std::optional<CTileLayerVisuals> &
 		ContainerInfo.m_vAttributes.emplace_back();
 		pAttr = &ContainerInfo.m_vAttributes.back();
 		pAttr->m_DataTypeCount = 4;
-		pAttr->m_Type = GRAPHICS_TYPE_UNSIGNED_BYTE;
+		pAttr->m_Type = GRAPHICS_TYPE_FLOAT;
 		pAttr->m_Normalized = false;
 		pAttr->m_pOffset = (void *)(sizeof(vec2));
-		pAttr->m_FuncType = 1;
+		pAttr->m_FuncType = 0;
 	}
 
 	Visuals.m_BufferContainerIndex = Graphics()->CreateBufferContainer(&ContainerInfo);
@@ -1131,7 +1316,14 @@ CMapLoadTask CRenderLayerTile::Prepare()
 	{
 		m_LayerClip = CClipRegion(0.0f, 0.0f, m_pLayerTilemap->m_Width * 32.0f, m_pLayerTilemap->m_Height * 32.0f);
 	}
+	if(m_pEntityRegions)
+	{
+		m_RoundingPercent = m_pEntityRegions->m_vTypes.empty() ? 0 : g_Config.m_BcEntitiesRounding;
+		m_RoundingMode = g_Config.m_BcEntitiesRoundingMode;
+		m_BuildingRoundingBuffer = true;
+	}
 	co_await Init();
+	m_BuildingRoundingBuffer = false;
 }
 
 bool CRenderLayerTile::InitTileData()
@@ -1807,9 +1999,12 @@ void CRenderLayerEntityTele::RenderTileLayerWithTileBuffer(const ColorRGBA &Colo
 void CRenderLayerEntityTele::RenderTileLayerNoTileBuffer(const ColorRGBA &Color, const CRenderLayerParams &Params)
 {
 	const int TileRenderFlags = ImmediateTileRenderFlags(Params, m_TileAndQuadBuffering);
-	RenderMap()->RenderTelemap(m_pTeleTiles, m_pLayerTilemap->m_Width, m_pLayerTilemap->m_Height, 32.0f, Color, TileRenderFlags | LAYERRENDERFLAG_TRANSPARENT, nullptr);
+	if(m_RoundingPercent > 0)
+		RenderRoundedTiles(Color, Params);
+	else
+		RenderMap()->RenderTelemap(m_pTeleTiles, m_pLayerTilemap->m_Width, m_pLayerTilemap->m_Height, 32.0f, Color, TileRenderFlags | LAYERRENDERFLAG_TRANSPARENT, nullptr);
 	int OverlayRenderFlags = (Params.m_RenderText ? OVERLAYRENDERFLAG_TEXT : 0) | (Params.m_RenderInvalidTiles ? OVERLAYRENDERFLAG_EDITOR : 0);
-	RenderMap()->RenderTeleOverlay(m_pTeleTiles, m_pLayerTilemap->m_Width, m_pLayerTilemap->m_Height, 32.0f, OverlayRenderFlags, Color.a, nullptr);
+	RenderMap()->RenderTeleOverlay(m_pTeleTiles, m_pLayerTilemap->m_Width, m_pLayerTilemap->m_Height, 32.0f, OverlayRenderFlags, Color.a, nullptr, nullptr, [this](int X, int Y) { return RoundedOverlayScale(X, Y); });
 }
 
 void CRenderLayerEntityTele::GetTileData(unsigned char *pIndex, unsigned char *pFlags, int *pAngleRotate, unsigned int x, unsigned int y, int CurOverlay) const
@@ -2014,11 +2209,14 @@ void CRenderLayerEntitySwitch::RenderTileLayerNoTileBuffer(const ColorRGBA &Colo
 		return;
 
 	const int TileRenderFlags = ImmediateTileRenderFlags(Params, m_TileAndQuadBuffering);
-	RenderMap()->RenderSwitchmap(m_pSwitchTiles, m_pLayerTilemap->m_Width, m_pLayerTilemap->m_Height, 32.0f, Color, TileRenderFlags | LAYERRENDERFLAG_TRANSPARENT, nullptr);
+	if(m_RoundingPercent > 0)
+		RenderRoundedTiles(Color, Params);
+	else
+		RenderMap()->RenderSwitchmap(m_pSwitchTiles, m_pLayerTilemap->m_Width, m_pLayerTilemap->m_Height, 32.0f, Color, TileRenderFlags | LAYERRENDERFLAG_TRANSPARENT, nullptr);
 	if(Params.m_RenderText)
 	{
 		int OverlayRenderFlags = (Params.m_RenderText ? OVERLAYRENDERFLAG_TEXT : 0) | (Params.m_RenderInvalidTiles ? OVERLAYRENDERFLAG_EDITOR : 0);
-		RenderMap()->RenderSwitchOverlay(m_pSwitchTiles, m_pLayerTilemap->m_Width, m_pLayerTilemap->m_Height, 32.0f, OverlayRenderFlags, Color.a);
+		RenderMap()->RenderSwitchOverlay(m_pSwitchTiles, m_pLayerTilemap->m_Width, m_pLayerTilemap->m_Height, 32.0f, OverlayRenderFlags, Color.a, [this](int X, int Y) { return RoundedOverlayScale(X, Y); });
 	}
 }
 

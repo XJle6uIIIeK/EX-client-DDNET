@@ -152,22 +152,21 @@ namespace qm_card_registry
 			{"qm:mini_features", "qm-tools", false, "Mini features", "梦的小功能 meng xiaogongneng 粒子拖尾 lizi tuowei 远程粒子 yuancheng lizi 聊天框淡出 liaotian danchu 聊天指令补全 zhiling buquan 命令补全 mingling buquan command completion autocomplete qm_chat_command_completion 聊天表情补全 liaotian biaoqing buquan emoji completion qm_chat_emoji_completion 行内表情 hangnei biaoqing 词根替换 cigen tihuan 表情建议 biaoqing jianyi Tab inline emoji suggestions qm_chat_inline_emoji 表情选择 biaoqing xuanze 动画优化 donghua youhua 复读 fudu 锤人换皮 chuiren huanpi 随机表情 suiji biaoqing 连击 lianji combo 说话不弹表情 shuo hua biaoqing 本地彩虹名字 caihong mingzi 更新 gengxin 版本 banben 过旧 guojiu 提示 tishi outdated version warning 新版UI xinban ui settings page shezhi yemian 候选栏 houxuanlan 进程优先级 jincheng youxianji 协作制图 xiezuo zhitu 多人制图 duoren zhitu tune zone 区域着色 quyu zhaose 地图着色 ditu zhaose function", "Only what you can't imagine, nothing Dream can't do"},
 			{"qm:self_kill_protection", "qm-gameplay", false, "Client-side self-kill protection", "自杀保护 zisha baohu 客户端侧自杀 kehu duan ce 自杀 kehuduan zisha 自杀开关 关闭自杀 kaiguan 开启自杀 自动开启 zidong kaiqi 自动拦截 开局 jukaishi 延迟 yanchi 分钟 fenzhong 自动 跑图 shuatu fangwuchu 防误触 拦截 lanjie K键 K jian kill 命令 mingling selfkill self kill protection client-side bind qm_self_kill_off qm_self_kill_on qm_self_kill_toggle qm_self_kill_enabled qm_self_kill_auto_delay qm_self_kill_mode qm_self_kill_press_count 连按 自定义次数 起点 怎么防止误按自杀键", "Opt-in protection for client-initiated self-kill, with optional auto-enable after joining a game"},
 			{"qm:coords", "appearance-name-plate", false, "Coordinates", "显示坐标 xianshi zuobiao coords position 自己坐标 ziji 他人坐标 taren 显示x xianshi x 显示y xianshi y 对齐提示 duiqi tishi 严格对齐 yange duiqi hud", "Show coordinates above players"},
-			{"qm:friend_notify", "qm-social", false, "Friend notify", "好友码 haoyouma friend code 导入 daoru 导出 daochu 备份 beifen 好友提醒 haoyou tixing 好友上线 shangxian 最近在线 zuijin zaixian 最后上号 shanghao DDStats 旁观优先 pangguan youxian spectator priority 自动刷新 zidong shuaxin 服务器列表 fuwuqi liebiao 刷新间隔 jiange 进图打招呼 jintu dazhaohu 大字显示 dazi xianshi function", "Friend online and join notifications"},
+			{"qm:friend_notify", "qm-social", false, "Friend notify", "好友提醒 haoyou tixing 好友上线 shangxian 最近在线 zuijin zaixian 最后上号 shanghao DDStats 旁观优先 pangguan youxian spectator priority 自动刷新 zidong shuaxin 服务器列表 fuwuqi liebiao 刷新间隔 jiange 进图打招呼 jintu dazhaohu 大字显示 dazi xianshi function", "Friend online and join notifications"},
 			{"qm:block_words", "qm-social", false, "Block words", "屏蔽词 pingbici block words 公共词库 gonggongciku public word filter 控制台显示 kongzhitai 启用列表 qiyong liebiao 按词长替换 cichang tihuan 多字符替换 duozifu tihuan function", "Chat word filtering"},
 			{"qm:qiafen", "qm-social", false, "Keyword reply", "关键词回复 guanjianci huifu 恰分 整句匹配 正则 自动回复 zidong huifu 冷却 lengque dummy 发言 fayan 规则 guize 改名 gaiming 自动改名 zidong gaiming keyword reply qiafen function", "Configure keyword-based automatic replies"}, // UI 名 keyword_reply，以持久化 key qiafen 为权威
-			{"qm:translate", "qm-social", false, "Translate", "翻译 fanyi translate 腾讯云 tengxunyun 智谱AI zhipuai 大模型 LLM 自动翻译 zidong fanyi 主动翻译 zhudong fanyi [ru] 目标语言 mubiao yuyan 端点 duandian endpoint 地域 diyu region secret id key api key 密钥 秘钥 凭证 glm-4.7-flash glm-4-flash 模型 model 中文跳过 zhongwen tiaoguo 服务器消息跳过 function 聊天翻译", "Chat translation settings"},
 			{"qm:pie_menu", "qm-social", false, "Pie menu", "饼菜单 bingcaidan pie menu 启用 qiyong ui大小 daxiao 不透明度 butouming 检测距离 jiance juli 改名名单 gaiming mingdan 组队邀请 zu dui yao qing 加入队伍 jiaru duiwu 跟随 gensui follow server 查分 chafen points score 复制ID 复制名字 fuzhi mingzi copy name 颜色 yanse function 玩家快捷轮盘 玩家饼菜单", "Quick action menu for players"},
 			{"qm:emoticons", "qm-social", false, "Emoticons", "表情 biaoqing 大表情 dabiaoqing 发射表情 fashe biaoqing 表情发射 launcher launch super emote 按键绑定 anjian bangding 他人显示 taren xianshi function", "Large emoticons and launched emoticons"},
 			{"qm:steam", "general", false, "Steam integration", "Steam 启动 qidong 自动启动 zidong qidong 主窗口 zhuchuangkou 不启动游戏 buqidong youxi 游戏时长 shichang 统计 tongji 检测 jiance 路径 lujing 未安装 weianzhuang 手动 shoudong playtime function", "Automatically launch Steam when the client is started externally, so Steam can track your playtime", nullptr, "deck:general-client"},
 			{"qm:hj_assist", "qm-gameplay", false, "HJ assist", "hj辅助 hj fuzhu 解冻辅助 jiedong fuzhu 自动取消旁观 quxiao pangguan 自动切换 qiehuan tee 自动关闭聊天 guanbi liaotian 水中旁观者 shuizhong pangguanzhe 虚化 xuhua 半透明 bantouming 透明度 toumingdu 暂停 zanting pause function", "Configure HJ unfreeze assistance"},
-			{"qm:player_stats", "hud", false, "Player stats", "玩家统计 wanjia tongji player stats gores hud 显示统计 xianshi tongji 进服重置 jinfu chongzhi 地图进度 ditu jindu 灵动岛进度 lingdongdao jindu dynamic island progress 地图点状调试路径 dian zhuang tiaoshi lujing", "Player stats and info display"},
+			{"qm:map_progress", "hud", false, "Map progress", "Map progress gores hud 地图进度 ditu jindu 灵动岛进度 lingdongdao jindu dynamic island progress 地图点状调试路径 dian zhuang tiaoshi lujing", "Show map progress on the HUD"},
 			{"qm:input_overlay", "hud", false, "Input overlay", "按键显示 anjian xianshi input overlay 按键叠加 anjian diejia 按键计数 anjian jishu 累计次数 leiji cishu 清零 qingling 大小 daxiao 不透明度 butouming 水平位置 shuiping weizhi 垂直位置 chuizhi weizhi hud", "Configure the input overlay display"},
 			{"qm:hud_notifications", "hud", false, "HUD notifications", "通知栏 tongzhi lan notification toast echo 系统提示 xitong tishi 黑名单 heimingdan 右侧 youce 动画 donghua 背景 beijing 文字 wenzi hud", "Show server prompts and Echo messages as popups"},
 			{"qm:dummy_miniview", "hud", false, "Dummy mini view", "分身小窗 fenshen xiaochuang dummy mini view 预览 yulan 缩放 suofang 小窗大小 daxiao 离开视角 offscreen 自动显示 zidong xianshi hud", "Show a small view of the dummy"},
 			{"qm:dynamic_island", "hud", false, "Dynamic island", "灵动岛 lld lingdongdao dynamic island hud 顶部 dingbu 背景 beijing 颜色 yanse 透明度 touming 黑底 heidi 原版 yuanban 默认 moren classic old style 始终显示歌名歌手 shizhong xianshi geming geshou song title artist always show qm_hud_island_always_show_track_details 系统媒体控制 xitong meiti kongzhi smtc media controls 歌曲信息 gequ xinxi 结算卡 通关结算 个人最佳 排名 完成进度 总分 qm_finish_summary", "Configure HUD island appearance"},
 			{"qm:timers", "hud", false, Localizable("Timers"), "倒计时 钩子倒计时 开关倒计时 机关门倒计时 countdown timers", Localizable("Configure hook and switch countdowns")},
 			// 歌词来源、显示与聊天发送开关共用独立歌词卡片。
-			{"qm:lyrics", "hud", false, "Lyrics", "歌词 geci lyrics 哼歌 hengge humming qm_humming 唱歌 changge singing qm_singing qm_sing 双击歌词 shuangji geci 来源 laiyuan source 网易云 wangyi netease 汽水 qishui soda spotify 显示 xianshi 翻译 fanyi 单语 danyu 双语 shuangyu 原文 yuanwen 译文 yiwen 分离 fenli 附岛 fudao qm_lyrics_language qm_lyrics_separate_island qm_lyrics_community amll 社区 shequ 备用 beiyong 缓存 huancun community cache qqmusic hud 灵动岛歌词 世界歌词 逐字 渐显 流光 歌词配色 渐变 景深 星尘 world lyrics karaoke", "Configure the lyrics display"},
+			{"qm:lyrics", "hud", false, "Lyrics", "歌词 geci lyrics 哼歌 hengge humming qm_humming 唱歌 changge singing qm_singing qm_sing 双击歌词 shuangji geci 来源 laiyuan source 网易云 wangyi netease 汽水 qishui soda spotify 显示 xianshi 翻译 fanyi 单语 danyu 双语 shuangyu 原文 yuanwen 译文 yiwen qm_lyrics_language qm_lyrics_community amll 社区 shequ 备用 beiyong 缓存 huancun community cache qqmusic hud 灵动岛歌词 世界歌词 逐字 渐显 流光 歌词配色 渐变 景深 星尘 world lyrics karaoke", "Configure the lyrics display"},
 			{"qm:nameplate_text", "hud", false, "Nameplate text", "nameplate text hud 名字 mingzi 名牌 mingpai 文字 wenzi", "Customize additional nameplate text", "appearance-name-plate", "deck:appearance-name-plate-text"}, // 旧模块入口继续定位到外观页的文字卡片。
 			{"qm:laser", "visual", false, "Laser", "激光设置 jiguang laser 增强特效 zengqiang texiao 激光样式 jiguang yangshi 辉光强度 huiguang qiangdu 激光大小 daxiao 半透明 bantouming 圆角端点 yuanjiao duandian 脉冲速度 maichong sudu 脉冲幅度 maichong fudu visual", "Customize laser shape and effects", "appearance-laser", "deck:appearance-laser-enhanced"}, // 数据债：原无 tab 归属，B1 补 visual；功能由外观页承载
 			{"qm:bind_editor", "controls", true, Localizable("Bind"), "控制 控制页 绑定 bangding bind keyboard 键盘 anjian 按键 mouse 鼠标 wheel 滚轮 modifier 修饰键 command 命令", Localizable("Configure keyboard, mouse, wheel, and modifier bindings"), "bind"},
@@ -187,7 +186,7 @@ namespace qm_card_registry
 			{"tclient:player-indicator", "appearance-hud", false, "Player indicator", "player indicator tclient", "Highlight selected players in the game world"},
 			{"tclient:pet", "tee-effects", false, "Pet", "pet tclient", "Configure the companion appearance and movement"},
 			{"tclient:hud", "appearance-hud", false, "TClient HUD", "hud tclient", "Adjust TClient heads-up display elements"},
-			{"tclient:tee-status-bar", "appearance-hud", false, "Tee status bar", "tee status bar tclient", "Build the status text shown above Tees"},
+			{"tclient:tee-status-bar", "appearance-hud", false, "Tee status bar", "tee status bar tclient", "Show teammates in Dynamic Island or on the standalone HUD."},
 			{"tclient:tile-outlines", "appearance-entity", false, "Tile outlines", "tile outlines tclient 墙体轮廓 qiangti lunkuo 轮廓 lunkuo 描边 miaobian 轮廓宽度 可钩方块 不可钩方块 qm_outline qm_outline_alpha qm_outline_solid_alpha qm_outline_in_entities", "Show configurable outlines around map tiles"},
 			{"tclient:ghost-tools", "ddnet", false, "Ghost tools", "ghost tools tclient", "Configure ghost recording and playback tools"},
 			{"tclient:rainbow", "tee-effects", false, "Rainbow", "rainbow tclient", "Customize animated rainbow colors"},
@@ -250,7 +249,6 @@ namespace qm_card_registry
 			{"deck:appearance-hud-main", "appearance-hud", false, "HUD", "appearance hud main", "Configure health, ammo, timer, and race HUD"},
 			{"deck:appearance-hud-ddrace", "appearance-hud", false, "DDRace HUD", "appearance ddrace hud 客户端ID", "Adjust DDRace-specific HUD indicators"},
 			{"deck:appearance-scoreboard", "appearance-hud", false, "Scoreboard", "appearance scoreboard colors authed same clan friend friends list 计分板 颜色 好友 战队", "Scoreboard row colors"},
-			{"qm:bind_status_hud", "appearance-hud", false, "DDRace HUD Pro", "bind status hud 分身状态 fenshen zhuangtai 卡键 kajian 锤子 chuizi 分身控制 fenshen kongzhi 分身同步 fenshen tongbu 同步 tongbu ddrace hud pro", "Dummy key/hammer/control/copy status switches", nullptr, "deck:appearance-hud-ddrace"},
 			{"deck:appearance-chat-settings", "appearance-chat", false, "Chat", "appearance chat settings", "Configure chat position, size, and visibility"},
 			{"deck:appearance-chat-messages", "appearance-chat", false, "Messages", "appearance chat messages colors gradient linear radial angular reflected diamond 渐变 聊天 配色 jianbian liaotian peise", "Style chat names, text, and message colors"},
 			{"deck:appearance-chat-preview", "appearance-chat", false, "Preview", "appearance chat preview", "Preview the current chat appearance"},
@@ -1109,20 +1107,6 @@ namespace qm_card_registry
 		if(pPlacement == nullptr)
 			return false;
 		// 追加到默认列末尾，保留聊天页现有卡片顺序；已经移入聊天页的自定位置不再改动。
-		Model.MoveToTab(pStableId, pPlacement->m_pDefaultTab, pPlacement->m_Column, static_cast<int>(Model.ColumnIndices(pPlacement->m_pDefaultTab, pPlacement->m_Column).size()));
-		return true;
-	}
-
-	bool RepairLegacyBindStatusHudTab(qm_card_order::CModel &Model)
-	{
-		const char *pStableId = "qm:bind_status_hud";
-		const int Index = Model.FindByStableId(pStableId);
-		if(Index < 0 || Model.Entry(Index).m_pDefaultTab == nullptr || str_comp(Model.Entry(Index).m_pDefaultTab, "hud") != 0)
-			return false;
-		const qm_card_order::SEntry *pPlacement = FindDefaultPlacement(pStableId);
-		if(pPlacement == nullptr)
-			return false;
-		// 追加到默认列末尾，保留 HUD 页已有排序；已经放在目标页的自定义位置不再改动。
 		Model.MoveToTab(pStableId, pPlacement->m_pDefaultTab, pPlacement->m_Column, static_cast<int>(Model.ColumnIndices(pPlacement->m_pDefaultTab, pPlacement->m_Column).size()));
 		return true;
 	}

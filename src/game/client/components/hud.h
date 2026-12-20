@@ -18,7 +18,6 @@
 #include <game/client/QmUi/QmIslandSwapSlice.h>
 #include <game/client/QmUi/QmIslandVotePanel.h>
 #include <game/client/QmUi/QmLayout.h>
-#include <game/client/QmUi/QmLegacyMediaHud.h>
 #include <game/client/QmUi/QmLyricsHud.h>
 #include <game/client/component.h>
 #include <game/client/components/hud_frozen_tee_state.h>
@@ -513,6 +512,8 @@ class CHud : public CComponent
 
 	void RenderTextInfo();
 	void RenderFrozenHud();
+	bool ShowFrozenRoster(const SHudFrozenTeamInfo &Info) const;
+	void RenderFrozenRoster(const SHudFrozenTeamInfo &FrozenInfo, const SHudFrozenTeeLayout &Layout, float Opacity, bool InIsland);
 	void RenderSwapCountdown();
 	void RenderSwitchCountdowns();
 	void UpdateSwitchCountdownTracker();
@@ -539,23 +540,20 @@ class CHud : public CComponent
 	bool HasIncomingSwapSlice() const;
 	float GetTopIslandAvoidanceRight() const;
 	IGraphics::CRenderTargetHandle MediaIslandBlurBackdrop();
-	void RenderMediaIsland(bool HideLyrics);
+	void RenderMediaIsland(bool ShowMessage);
 	void UpdateIslandIdle(bool Unobstructed, bool MediaChanged);
 	qm_finish_summary::CSurface m_FinishSummarySurface;
-	void RenderLyricsIsland(bool HideLyrics);
 	void RenderAttachedIslands(const QmIslandMessages::SMessage &Message);
 	void RenderPracticeIsland(const SHudPracticeIslandText &Text, const CUIRect &Anchor, bool FollowWidth);
 	CQmBadgeGeometry m_QqIcon{EQmBadgeGeometry::QQ};
 	SQmIslandMessageMotion m_MessageMotion;
 	bool m_MessageSurfaceDrawn = false;
-	SQmLyricsIslandVisibility m_LyricsVisibility;
-	CUIRect m_LyricsIslandAnchor{};
-	bool m_LyricsIslandAnchorValid = false;
+	CUIRect m_MainIslandAnchor{};
+	bool m_MainIslandAnchorValid = false;
 
 	int m_LastSpectatorCountTick;
 	void RenderSpectatorCount();
 	void RenderDummyActions();
-	void RenderKeyStatus();
 	void RenderMovementInformation();
 	void RenderMapProgressBar();
 	QmHudMapProgress::ESurface MapProgressSurface() const;
@@ -584,9 +582,6 @@ class CHud : public CComponent
 	void RenderSpectatorHud();
 	void RenderWarmupTimer();
 	void RenderLocalTime(float x);
-	float RenderLegacyMediaInfoAt(float AnchorX, float CenterY);
-	void RenderLegacyMediaInfo();
-	bool GetLegacyMediaInfoAnchor(float &AnchorX, float &CenterY) const;
 
 	static constexpr float MOVEMENT_INFORMATION_LINE_HEIGHT = 8.0f;
 
@@ -661,14 +656,8 @@ private:
 	int m_Team0ModeOffset;
 	int m_LockModeOffset;
 
-	bool m_MovementInfoBoxValid = false;
-	float m_MovementInfoBoxX = 0.0f;
-	float m_MovementInfoBoxY = 0.0f;
-	float m_MovementInfoBoxW = 0.0f;
-	float m_MovementInfoBoxH = 0.0f;
 	CUIRect m_MediaIslandLastVisibleRect{};
 	bool m_MediaIslandLastVisibleRectValid = false;
-	bool m_LegacyMediaInfoRendered = false;
 	std::array<QmHudMapProgress::CProgressState, NUM_DUMMIES> m_aIslandMapProgress;
 	std::array<QmHudMapProgress::CProgressState, NUM_DUMMIES> m_aMapProgress;
 };

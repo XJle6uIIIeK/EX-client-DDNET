@@ -68,7 +68,9 @@ qm_card_catalog::STClientCardResult CMenus::RunTClientBindWheelCard(const qm_car
 	auto &Wheel = GameClient()->m_BindWheel;
 	const auto &vBinds = Wheel.m_vBinds;
 	const auto vVisible = Wheel.VisibleBindIndices(-1);
-	const uint64_t CardRevision = vVisible.size();
+	static bool s_Error = false;
+	const bool ShowError = s_Error;
+	const uint64_t CardRevision = vVisible.size() * 2 + ShowError;
 	if(Pass == qm_card_catalog::ETClientCardPass::REVISION)
 		return {0.0f, CardRevision};
 
@@ -76,7 +78,6 @@ qm_card_catalog::STClientCardResult CMenus::RunTClientBindWheelCard(const qm_car
 	static CLineInputBuffered<BINDWHEEL_MAX_CMD> s_Command;
 	static CButtonContainer s_ReaderButton, s_ClearButton, s_Save, s_Add, s_Remove;
 	static int s_Selected = -1;
-	static bool s_Error = false;
 	const auto Clear = [&]() {
 		s_Selected = -1;
 		s_Name.Clear();
@@ -137,14 +138,8 @@ qm_card_catalog::STClientCardResult CMenus::RunTClientBindWheelCard(const qm_car
 			else if(Button(s_Add, "bind-wheel-add", Localize("Add bind"), Add, true))
 				Save(-1);
 		}
-		const auto Hint = [&](const char *pId, const char *pText) {
-			if(Flow.Control(pId, Metrics.m_LineHeight, Row, Gap))
-				Ui()->DoLabel(&Row, pText, Metrics.m_SmallSize, TEXTALIGN_ML);
-		};
-		Hint("bind-wheel-hint", s_Error ? Localize("Check the name, command and wheel capacity") : Localize("Commands run in the console, not in chat"));
-		Hint("bind-wheel-left", Localize("Left click to select and copy"));
-		Hint("bind-wheel-right", Localize("Right click to swap with the selected bind"));
-		Hint("bind-wheel-middle", Localize("Middle click to select without copying"));
+		if(ShowError && Flow.Control("bind-wheel-error", Metrics.m_LineHeight, Row, Gap))
+			Ui()->DoLabel(&Row, Localize("Check the name, command and wheel capacity"), Metrics.m_SmallSize, TEXTALIGN_ML);
 		if(Flow.Control("bind-wheel-key", Metrics.m_ButtonHeight, Row, Gap))
 			DoLine_KeyReader(Row, s_ReaderButton, s_ClearButton, Localize("Trigger key"), "+bindwheel", Metrics.m_BodySize);
 		if(Flow.Control("bind-wheel-center", Metrics.m_ButtonHeight, Row, Gap))

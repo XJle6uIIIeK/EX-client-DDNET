@@ -91,16 +91,11 @@ void CMenus::RenderQmHudDynamicIslandContent(CUIRect &Content, float LineHeight,
 		CUIRect Row;
 		return Flow.Control(pTextId, Height, Row, Spacing) && RenderQmHudCheckbox(Row, Height, 0.0f, pId, pTextId, pText, pValue);
 	};
-	DeclaredCheckbox(Content, LineHeight, LineSpacing, &g_Config.m_QmHudIslandUseOriginalStyle, "Use original style", Localize("Use original style"), &g_Config.m_QmHudIslandUseOriginalStyle);
 	DeclaredCheckbox(Content, LineHeight, LineSpacing, &g_Config.m_QmHudIslandShowTeam, "Show team", Localize("Show team"), &g_Config.m_QmHudIslandShowTeam);
 	// 来源开关决定是否读取系统媒体会话（Windows SMTC / Linux MPRIS，含网易云、
 	// Spotify、LX Music 等来源）；显示开关只控制 HUD 是否绘制歌曲信息。两者语义不同。
 	DeclaredCheckbox(Content, LineHeight, LineSpacing, &g_Config.m_QmSmtcEnable, "Enable system media control", Localize("Enable system media control"), &g_Config.m_QmSmtcEnable);
 	DeclaredCheckbox(Content, LineHeight, LineSpacing, &g_Config.m_QmSmtcShowHud, "Show system media info on HUD", Localize("Show system media info on HUD"), &g_Config.m_QmSmtcShowHud);
-
-	const auto IslandOptionsRows = SettingsDependentRows::Reveal("island-options", this, Flow, !g_Config.m_QmHudIslandUseOriginalStyle);
-	if(!IslandOptionsRows)
-		return;
 
 	DeclaredCheckbox(Content, LineHeight, LineSpacing, &g_Config.m_QmFinishSummary, "Show finish summary", Localize("Show finish summary"), &g_Config.m_QmFinishSummary);
 	DeclaredCheckbox(Content, LineHeight, LineSpacing, &g_Config.m_QmHudIslandAlwaysShowTrackDetails, "Always show song title and artist", Localize("Always show song title and artist"), &g_Config.m_QmHudIslandAlwaysShowTrackDetails);
@@ -306,8 +301,6 @@ void CMenus::RenderQmHudLyricsContent(CUIRect &Content, float LineHeight, float 
 	{
 		const CSettingsContentRevealScope SectionRevealScope(Ui(), Flow, SectionReveal);
 		DeclaredCheckbox(Content, LineHeight, LineSpacing, &g_Config.m_QmLyricsInMediaIsland, "Show lyrics in Dynamic Island", Localize("Show lyrics in Dynamic Island"), &g_Config.m_QmLyricsInMediaIsland);
-		DeclaredCheckbox(Content, LineHeight, LineSpacing, &g_Config.m_QmLyricsSeparateIsland, "Separate Dynamic Island", Localize("Separate Dynamic Island"), &g_Config.m_QmLyricsSeparateIsland);
-		DeclaredCheckbox(Content, LineHeight, LineSpacing, &g_Config.m_QmLyricsIslandFollowWidth, "Follow main island width", Localize("Follow main island width"), &g_Config.m_QmLyricsIslandFollowWidth);
 		const auto Choice = [&](const char *pId, const char *pLabel, int &Value, CUi::SDropDownState &State, CScrollRegion &Scroll, const auto &aNames) {
 			CUIRect Row;
 			if(!Flow.Control(pId, CurrentSettingsContentMetrics().m_LineHeight, Row, ui_token::settings::RowGap(LineSpacing)))

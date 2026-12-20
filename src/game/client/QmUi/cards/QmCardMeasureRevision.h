@@ -16,7 +16,6 @@ namespace qm_card_catalog
 	{
 		using qm_module::EQmModuleId;
 		const bool DummyMiniViewExpanded = g_Config.m_QmDummyMiniView != 0;
-		const bool DynamicIslandOriginalStyle = g_Config.m_QmHudIslandUseOriginalStyle != 0;
 		switch(Id)
 		{
 		case EQmModuleId::GoresActor:
@@ -85,7 +84,7 @@ namespace qm_card_catalog
 			return Revision;
 		}
 		case EQmModuleId::DynamicIsland:
-			return DynamicIslandOriginalStyle ? 1u : (g_Config.m_QmNotifyWhenLast ? 2u : 0u) | (g_Config.m_QmHudIslandQq ? 4u : 0u);
+			return (g_Config.m_QmNotifyWhenLast ? 2u : 0u) | (g_Config.m_QmHudIslandQq ? 4u : 0u);
 		case EQmModuleId::Timers: return (g_Config.m_QmHookCountdown ? 1u : 0u) | (g_Config.m_QmSwitchCountdown ? 2u : 0u);
 		case EQmModuleId::Lyrics:
 			// 自动切换也会改变来源附加行及 LX Music 设置按钮的高度。

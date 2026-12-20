@@ -5,6 +5,9 @@
 #include <game/map/map_load_task.h>
 #include <game/map/qm_outline_gradient.h>
 
+#include <game/map/entity_regions.h>
+#include <game/map/entity_outline.h>
+#include <game/map/rounded_tiles.h>
 #include <array>
 #include <new>
 #include <stdexcept>
@@ -56,6 +59,7 @@ struct SQmOutlineDrawKey
 
 	ivec2 m_Begin{};
 	ivec2 m_End{};
+	int m_Rounding = 0, m_RoundingMode = 0, m_RoundingSteps = 0;
 	int m_Alpha = 0;
 	int m_SolidAlpha = 0;
 	std::array<SStyle, 8> m_aStyles{};
@@ -70,9 +74,15 @@ private:
 	ivec2 m_MapDataSize;
 	std::vector<int> m_vMapData;
 	qm_outline::CRegions m_GradientRegions;
-	SQmOutlineDrawKey m_LastDraw;
-	int m_QuadContainer = -1;
-	int m_CachedQuads = -1;
+	CEntityRegions m_Regions;
+	CEntityOutlineIndex m_OutlineIndex;
+	struct CView
+	{
+		SQmOutlineDrawKey m_Key;
+		int m_Container = -1;
+		int m_Quads = -1;
+	};
+	std::array<CView, 6> m_aViews{};
 	void ClearGeometry();
 
 public:

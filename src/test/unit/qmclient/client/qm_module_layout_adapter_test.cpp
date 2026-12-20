@@ -78,7 +78,7 @@ static std::vector<SQmModuleEntry> MakeAllDefaults()
 		{EQmModuleId::WeaponAnimation, EQmModuleColumn::Right, 1, "weapon_animation"},
 		{EQmModuleId::EntityOverlay, EQmModuleColumn::Right, 2, "entity_overlay"},
 		{EQmModuleId::Laser, EQmModuleColumn::Right, 3, "laser"},
-		{EQmModuleId::PlayerStats, EQmModuleColumn::Right, 4, "player_stats"},
+		{EQmModuleId::PlayerStats, EQmModuleColumn::Right, 4, "map_progress"},
 		{EQmModuleId::HJAssist, EQmModuleColumn::Right, 7, "hj_assist"},
 		{EQmModuleId::InputOverlay, EQmModuleColumn::Right, 10, "input_overlay"},
 		{EQmModuleId::HudNotifications, EQmModuleColumn::Right, 11, "hud_notifications"},
@@ -86,7 +86,7 @@ static std::vector<SQmModuleEntry> MakeAllDefaults()
 		{EQmModuleId::DynamicIsland, EQmModuleColumn::Right, 14, "dynamic_island"},
 		{EQmModuleId::SystemMediaControls, EQmModuleColumn::Right, 15, "system_media_controls"},
 		{EQmModuleId::Lyrics, EQmModuleColumn::Right, 16, "lyrics"},
-		{EQmModuleId::BindStatusHud, EQmModuleColumn::Right, 20, "bind_status_hud"},
+		{EQmModuleId::RetiredBindStatus, EQmModuleColumn::Right, 20, "bind_status_hud"},
 		// 本地新增卡：模块集合必须覆盖全部 QmModuleCount 项，
 		// 否则 MakeAllDefaults().size() 会少于 QmModuleCount（本测试与 roundtrip 均依赖此不变量）。
 		{EQmModuleId::Emoticons, EQmModuleColumn::Left, 18, "emoticons"},

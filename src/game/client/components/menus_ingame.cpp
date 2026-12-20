@@ -331,8 +331,6 @@ void CMenus::RenderGame(CUIRect MainView)
 	const char *pJoinBlueButtonLabel = Localize("Join blue");
 	const char *pJoinGameButtonLabel = Localize("Join game");
 	const char *pKillButtonLabel = Localize("Kill");
-	const char *pPauseButtonLabel = (!Paused && !Spec) ? Localize("Pause") : Localize("Join game");
-	const char *pPauseButtonTextId = (!Paused && !Spec) ? "ingame-game-pause" : "ingame-game-join-game-pause";
 	const char *pFastPracticeLabel = IngamePracticeLabel(FastPracticeEnabled);
 	const char *pFastPracticeTextId = FastPracticeEnabled ? "ingame-game-stop-practice" : "ingame-game-fast-practice";
 
@@ -341,7 +339,6 @@ void CMenus::RenderGame(CUIRect MainView)
 	const float JoinBlueButtonWidth = CalcMenuButtonWidth(pJoinBlueButtonLabel, MenuButtonPaddingNormal, DynamicButtonMinWidth);
 	const float JoinGameButtonWidth = CalcMenuButtonWidth(pJoinGameButtonLabel, MenuButtonPaddingNormal, DynamicButtonMinWidth);
 	const float KillButtonWidth = CalcMenuButtonWidth(pKillButtonLabel, MenuButtonPaddingNormal, DynamicButtonMinWidth);
-	const float CurrentPauseButtonWidth = CalcMenuButtonWidth(pPauseButtonLabel, MenuButtonPaddingNormal, DynamicButtonMinWidth);
 	const float NormalPracticeButtonWidth = CalcMenuButtonWidth(pFastPracticeLabel, MenuButtonPaddingNormal, DynamicButtonMinWidth);
 	const float CompactPracticeButtonWidth = CalcMenuButtonWidth("fp", MenuButtonPaddingCompact, PracticeButtonMinWidth);
 	const float DisconnectButtonWidthNormal = CalcMenuButtonWidth(pDisconnectButtonLabel, MenuButtonPaddingNormal, DynamicButtonMinWidth);
@@ -363,7 +360,7 @@ void CMenus::RenderGame(CUIRect MainView)
 	const bool ShowJoinBlueButton = ShowGameplayButtons && IsTeamPlay && LocalTeam != TEAM_BLUE;
 	const bool ShowJoinGameButton = ShowGameplayButtons && !IsTeamPlay && LocalTeam != TEAM_GAME;
 	const bool ShowKillButton = ShowGameplayButtons && LocalTeam != TEAM_SPECTATORS;
-	const bool ShowPauseButton = !SpectatorOnly && GameClient()->m_ReceivedDDNetPlayer && HasLocalInfo && (LocalTeam != TEAM_SPECTATORS || Paused || Spec);
+	const bool ShowResumeButton = !SpectatorOnly && GameClient()->m_ReceivedDDNetPlayer && HasLocalInfo && (Paused || Spec);
 	const bool ShowPracticeButton = !SpectatorOnly && GameClient()->m_ReceivedDDNetPlayer && HasLocalInfo && LocalTeam != TEAM_SPECTATORS && !Paused && !Spec;
 	const bool ShowAutoCameraButton = HasLocalInfo && (LocalTeam == TEAM_SPECTATORS || Paused || Spec);
 	// 短时回放总开关（cl_replays）关闭时，隐藏 ESC 菜单的"保存回放"按钮
@@ -393,7 +390,7 @@ void CMenus::RenderGame(CUIRect MainView)
 
 		const bool ShowTeamplayDDRaceButtons = !IsTeamPlay || IncludeTeamplayDDRaceButtons;
 		AddButtonWidth(ShowKillButton && ShowTeamplayDDRaceButtons, KillButtonWidth);
-		AddButtonWidth(ShowPauseButton && ShowTeamplayDDRaceButtons, CurrentPauseButtonWidth);
+		AddButtonWidth(ShowResumeButton && ShowTeamplayDDRaceButtons, JoinGameButtonWidth);
 		AddButtonWidth(ShowPracticeButton && ShowTeamplayDDRaceButtons, NormalPracticeButtonWidth);
 		AddButtonWidth(ShowAutoCameraButton, AutoCameraButtonWidth);
 		return Width;
@@ -411,13 +408,15 @@ void CMenus::RenderGame(CUIRect MainView)
 		const float RequiredUtilityWidthNormal = UtilityButtonWidthNormal + (UseSeparateReplayButtonBar ? 0.0f : UtilityButtonSpacingNormal + ViewReplayButtonWidthNormal);
 		const float RequiredUtilityWidthCompact = UtilityButtonWidthCompact + (UseSeparateReplayButtonBar ? 0.0f : UtilityButtonSpacingCompact + ViewReplayButtonWidthCompact);
 		auto TryUtilityLayout = [&](float RequiredPrimaryWidth) {
-			if(PrimaryButtonBarWidth >= RequiredPrimaryWidth + RequiredUtilityWidthNormal)
+			if(PrimaryButtonBarWidth >= RequiredPrimaryWidth + PrimaryButtonSpacing + RequiredUtilityWidthNormal)
 			{
 				UseCompactUtilityButtons = false;
 				UseSecondaryUtilityButtonBar = false;
 				return true;
 			}
-			if(PrimaryButtonBarWidth >= RequiredPrimaryWidth + RequiredUtilityWidthCompact)
+			// Prefer the existing short practice label before wrapping the utility buttons.
+			const float PracticeSavings = ShowPracticeButton ? std::max(0.0f, NormalPracticeButtonWidth - CompactPracticeButtonWidth) : 0.0f;
+			if(PrimaryButtonBarWidth >= RequiredPrimaryWidth + PrimaryButtonSpacing - PracticeSavings + RequiredUtilityWidthCompact)
 			{
 				UseCompactUtilityButtons = true;
 				UseSecondaryUtilityButtonBar = false;
@@ -649,6 +648,8 @@ void CMenus::RenderGame(CUIRect MainView)
 			GameClient()->Echo(Localize("No demo is being recorded"));
 	}
 
+	if(!UseSecondaryUtilityButtonBar)
+		ButtonBar.w = std::max(0.0f, UtilityButtonBar.w - PrimaryButtonSpacing);
 	LogIngamePerfStage(Client(), "ingame_esc_buttons_utility", UtilityButtonsTimer.ElapsedMs(), false, aButtonColumnPerfExtra);
 	CPerfTimer PrimaryButtonsTimer;
 
@@ -726,13 +727,13 @@ void CMenus::RenderGame(CUIRect MainView)
 
 	if(!SpectatorOnly && GameClient()->m_ReceivedDDNetPlayer && GameClient()->m_Snap.m_pLocalInfo && (ShowDDRaceButtons || !GameClient()->IsTeamPlay()))
 	{
-		if(GameClient()->m_Snap.m_pLocalInfo->m_Team != TEAM_SPECTATORS || Paused || Spec)
+		if(ShowResumeButton)
 		{
-			ButtonBar.VSplitLeft(CurrentPauseButtonWidth, &Button, &ButtonBar);
+			ButtonBar.VSplitLeft(JoinGameButtonWidth, &Button, &ButtonBar);
 			ButtonBar.VSplitLeft(5.0f, nullptr, &ButtonBar);
 
-			static CButtonContainer s_PauseButton;
-			if(DoIngameMenuButton(PAGE_GAME, pPauseButtonTextId, &s_PauseButton, pPauseButtonLabel, 0, &Button))
+			static CButtonContainer s_ResumeButton;
+			if(DoIngameMenuButton(PAGE_GAME, "ingame-game-join-game-pause", &s_ResumeButton, pJoinGameButtonLabel, 0, &Button))
 			{
 				Console()->ExecuteLine("say /pause", IConsole::CLIENT_ID_UNSPECIFIED);
 				SetActive(false);

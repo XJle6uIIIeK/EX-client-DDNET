@@ -9,6 +9,7 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <functional>
 
 enum
 {
@@ -121,9 +122,9 @@ public:
 	void RenderTileRectangle(int RectX, int RectY, int RectW, int RectH, unsigned char IndexIn, unsigned char IndexOut, float Scale, ColorRGBA Color, int RenderFlags);
 
 	// DDRace
-	void RenderTeleOverlay(const CTeleTile *pTele, int w, int h, float Scale, int OverlayRenderFlags, float Alpha = 1.0f, FTileRenderFilter pFilter = nullptr, void *pFilterUser = nullptr);
+	void RenderTeleOverlay(const CTeleTile *pTele, int w, int h, float Scale, int OverlayRenderFlags, float Alpha = 1.0f, FTileRenderFilter pFilter = nullptr, void *pFilterUser = nullptr, const std::function<float(int, int)> &ScaleAt = {});
 	void RenderSpeedupOverlay(const CSpeedupTile *pSpeedup, int w, int h, float Scale, int OverlayRenderFlags, float Alpha = 1.0f);
-	void RenderSwitchOverlay(const CSwitchTile *pSwitch, int w, int h, float Scale, int OverlayRenderFlags, float Alpha = 1.0f);
+	void RenderSwitchOverlay(const CSwitchTile *pSwitch, int w, int h, float Scale, int OverlayRenderFlags, float Alpha = 1.0f, const std::function<float(int, int)> &ScaleAt = {});
 	void RenderTuneOverlay(const CTuneTile *pTune, int w, int h, float Scale, int OverlayRenderFlags, float Alpha = 1.0f);
 	void RenderTelemap(const CTeleTile *pTele, int w, int h, float Scale, ColorRGBA Color, int RenderFlags, FTileRenderFilter pFilter = nullptr, void *pFilterUser = nullptr);
 	void RenderSwitchmap(const CSwitchTile *pSwitch, int w, int h, float Scale, ColorRGBA Color, int RenderFlags, FTileRenderFilter pFilter = nullptr, void *pFilterUser = nullptr);

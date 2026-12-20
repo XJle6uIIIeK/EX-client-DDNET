@@ -36,7 +36,6 @@ namespace qm_card_catalog
 			"qm:self_kill_protection",
 			"qm:friend_notify",
 			"qm:block_words",
-			"qm:translate",
 			"qm:qiafen",
 			"qm:pie_menu",
 			"qm:hj_assist",
@@ -46,7 +45,7 @@ namespace qm_card_catalog
 		const std::vector<const char *> s_vHudCards = {
 			"qm:dummy_miniview",
 			"qm:coords",
-			"qm:player_stats",
+			"qm:map_progress",
 			"qm:input_overlay",
 			"qm:hud_notifications",
 			"qm:dynamic_island",

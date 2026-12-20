@@ -41,7 +41,7 @@ namespace qm_module
 		SystemMediaControls,
 		Lyrics,
 		WeaponAnimation,
-		BindStatusHud,
+		RetiredBindStatus,
 		// 本地差异：远程把 Emoticons / MapUpload 插在枚举中段；本地扩展项追加到末尾，
 		// 本地改为**追加到末尾**——严格增量，不重编号任何既有 ID，避免顺序迁移与任何
 		// 以 (int)Id 为下标的既有表被整体位移。持久化走 m_pKey 字符串，与枚举序无关。

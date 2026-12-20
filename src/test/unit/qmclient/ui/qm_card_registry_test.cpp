@@ -63,11 +63,11 @@ TEST(QmCardRegistrySearch, MapRouteSettingFindsItsPlayerStatsCardBeforeOpeningIt
 		SCOPED_TRACE(pQuery);
 		const auto Results = qm_card_registry::SearchCards(pQuery, Model);
 		const auto It = std::find_if(Results.begin(), Results.end(), [](const auto &Result) {
-			return std::string(Result.m_pStableId) == "qm:player_stats";
+			return std::string(Result.m_pStableId) == "qm:map_progress";
 		});
 		ASSERT_NE(It, Results.end());
 		EXPECT_STREQ(It->m_Target.m_pTab, "hud");
-		EXPECT_STREQ(It->m_Target.m_pStableId, "qm:player_stats");
+		EXPECT_STREQ(It->m_Target.m_pStableId, "qm:map_progress");
 	}
 }
 
@@ -668,13 +668,10 @@ TEST(QmCardRegistryPlacement, MisplacedCardTabsAreRestoredToCurrentPages)
 	qm_card_order::CModel Model;
 	Model.SetEntries(qm_card_registry::BuildDefaultEntries());
 	ASSERT_GE(Model.FindByStableId("qm:key_binds"), 0);
-	ASSERT_GE(Model.FindByStableId("qm:bind_status_hud"), 0);
 	Model.MoveToTab("qm:key_binds", "function", 1, 2);
-	Model.MoveToTab("qm:bind_status_hud", "hud", 2, 3);
 
 	ASSERT_TRUE(qm_card_registry::RepairMisplacedCardTabs(Model));
 	EXPECT_STREQ(Model.Entry(Model.FindByStableId("qm:key_binds")).m_pDefaultTab, "controls");
-	EXPECT_STREQ(Model.Entry(Model.FindByStableId("qm:bind_status_hud")).m_pDefaultTab, "appearance-hud");
 
 	const auto Contains = [](const std::vector<const char *> &vIds, const char *pStableId) {
 		return std::any_of(vIds.begin(), vIds.end(), [pStableId](const char *pId) { return str_comp(pId, pStableId) == 0; });

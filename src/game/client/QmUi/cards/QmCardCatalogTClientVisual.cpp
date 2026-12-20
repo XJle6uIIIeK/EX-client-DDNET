@@ -340,6 +340,16 @@ float CMenus::LayoutTClientTileOutlinesCard(const qm_card_catalog::SQmCardBuildC
 	CUIRect Row;
 	if(Flow.Control("overlay-entities", RowHeight, Row, ui_token::settings::RowGap(RowGapPx)))
 		DoSettingsScrollbarOption(SETTINGS_APPEARANCE, APPEARANCE_TAB_ENTITY, "overlay-entities", &g_Config.m_ClOverlayEntities, &g_Config.m_ClOverlayEntities, &Row, Localize("Overlay entities"), 0, 100, &CUi::ms_LinearScrollbarScale, 0, "%");
+	if(Flow.Control("entity-rounding", RowHeight, Row, ui_token::settings::RowGap(RowGapPx)))
+		DoSettingsScrollbarOption(SETTINGS_APPEARANCE, APPEARANCE_TAB_ENTITY, "entity-rounding", &g_Config.m_BcEntitiesRounding, &g_Config.m_BcEntitiesRounding, &Row, Localize("Tile rounding"), 0, 100, &CUi::ms_LinearScrollbarScale, 0, "%");
+	if(Flow.Control("entity-rounding-mode", Metrics.m_ButtonHeight, Row, ui_token::settings::RowGap(RowGapPx)))
+	{
+		static CButtonContainer s_aModes[3];
+		const char *apModes[] = {Localize("Outer corners"), Localize("Inner corners"), Localize("All corners")};
+		const int Mode = DoSegmentedChoice(s_aModes, apModes, 3, g_Config.m_BcEntitiesRoundingMode, Row, ui_token::radius::BASE, nullptr, BodySize);
+		if(Flow.Input() && !Ctx.m_ReadOnly && Mode >= 0 && Mode < 3)
+			g_Config.m_BcEntitiesRoundingMode = Mode;
+	}
 	if(Flow.Control("outline-enabled", RowHeight, Row, ui_token::settings::RowGap(RowGapPx)))
 	{
 		DoSettingsButton_CheckBoxAutoVMarginAndSet(SETTINGS_APPEARANCE, APPEARANCE_TAB_ENTITY, &g_Config.m_QmOutline, "tclient-outline-enabled", Localize("Show all enabled outlines"), &g_Config.m_QmOutline, &Row, RowHeight, 0.0f, BodySize);
@@ -580,7 +590,7 @@ float CMenus::LayoutTClientTeeTrailsCard(const qm_card_catalog::SQmCardBuildCont
 		}
 		if(Flow.Control("color-mode", LineSize, Row, RowSpacing))
 		{
-			const char *apNames[] = {Localize("Solid"), Localize("Tee"), Localize("Rainbow"), Localize("Speed")};
+			const char *apNames[] = {Localize("Solid"), Localize("Tee"), Localize("Rainbow"), Localize("Speed"), Localize("Random")};
 			s_TrailDropDownState.m_SelectionPopupContext.m_pScrollRegion = &s_TrailDropDownScrollRegion;
 			const int Old = g_Config.m_QmTeeTrailColorMode - 1;
 			const int New = DoSettingsDropDown(&Row, Old, apNames, std::size(apNames), s_TrailDropDownState, {}, &g_Config.m_QmTeeTrailColorMode);
@@ -590,7 +600,7 @@ float CMenus::LayoutTClientTeeTrailsCard(const qm_card_catalog::SQmCardBuildCont
 		if(Flow.Control("trail-style", LineSize, Row, RowSpacing))
 		{
 			const char *apNames[] = {
-				Localize("Original"),
+			Localize("Original"),
 				Localize("Manga: Ink Slash"),
 				Localize("Magic: Spirit Script"),
 				Localize("Pixel: Layer Shift"),

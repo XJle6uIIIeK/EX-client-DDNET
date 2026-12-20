@@ -51,7 +51,7 @@ namespace
 		{
 			"deck:appearance-hud-ddrace",
 			Localizable("Adjusts DDRace-specific HUD parts such as team state, freeze bars and race time."),
-			Localizable("Tick any of \"Show key stuck status\", \"Show hammer status\", \"Show dummy control status\" or \"Show dummy copy status\"."),
+			Localizable("Choose whether to show position, speed and aim angle for your Tee and dummy."),
 			Localizable("DDRace HUD is driven by server messages, so it stays empty on servers without DDRace."),
 		},
 		{
@@ -506,7 +506,7 @@ namespace
 		},
 		{
 			"qm:hj_assist",
-			Localizable("Automates what happens right after a hammer wakes your frozen tee: unspec, tee switch, chat close and a hint."),
+			Localizable("Leave pause, switch tees or close chat on unfreeze. Hammer hits can also trigger a wake-up alert."),
 			Localizable("Tick the actions you want, such as \"Auto unspec on unfreeze\" or \"Auto team lock\"; \"Lock delay\" and \"Spectator opacity\" appear below."),
 			Localizable("Turn on one option at a time: switching tee or closing chat can throw away a message you are still typing."),
 		},
@@ -555,10 +555,10 @@ namespace
 			Localizable("Click a slice in the preview to change that option's color; options only exist within \"Detection distance\", so keep the wheel short."),
 		},
 		{
-			"qm:player_stats",
-			Localizable("Adds HUD lines for alive time, rescue and freeze counts and hook left/right ratio, plus a map progress bar."),
-			Localizable("Enable \"Map progress bar\" and choose its location: Standalone, Player stats or Dynamic Island. Enable \"Show player stats HUD\" for the Player stats location."),
-			Localizable("The map progress bar only fills on Gores maps; the other three lines work on any server."),
+			"qm:map_progress",
+			Localizable("Show map progress on the HUD."),
+			Localizable("Choose a standalone bar or Dynamic Island."),
+			Localizable("Progress depends on map support."),
 		},
 		{
 			"qm:qiafen",
@@ -607,12 +607,6 @@ namespace
 			Localizable("Configure hook and switch countdowns"),
 			Localizable("Enable the hook countdown to customize its size, colors, and endless-hook indicator."),
 			Localizable("Choose Follow Tee, Dynamic Island, or both for the switch countdown."),
-		},
-		{
-			"qm:translate",
-			Localizable("Shows a translated copy of received chat lines and can translate your own messages before they are sent."),
-			Localizable("Turn on \"Auto translate received messages\", pick a \"Translation service\", set \"Translate received messages to\", then press \"Test translation\"."),
-			Localizable("Each service needs its own API key and network access; run \"Test translation\" after changing keys."),
 		},
 		{
 			"qm:water_hammer",

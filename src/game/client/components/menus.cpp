@@ -1080,7 +1080,6 @@ qm_card_order::CModel &CMenus::SettingsCardOrderModelForRenderPass()
 		qm_card_registry::RepairLegacyCreditsTabs(m_SettingsCardRenderOnlyOrderModel);
 		qm_card_registry::RepairLegacyTeeLayout(m_SettingsCardRenderOnlyOrderModel);
 		qm_card_registry::RepairLegacyChatBubbleTab(m_SettingsCardRenderOnlyOrderModel);
-		qm_card_registry::RepairLegacyBindStatusHudTab(m_SettingsCardRenderOnlyOrderModel);
 		qm_card_registry::RepairLegacyPredictionCardTabs(m_SettingsCardRenderOnlyOrderModel);
 		qm_card_registry::RepairLegacyEntityOverlayTab(m_SettingsCardRenderOnlyOrderModel);
 		qm_card_registry::RepairMisplacedCardTabs(m_SettingsCardRenderOnlyOrderModel);
@@ -1148,11 +1147,10 @@ void CMenus::LoadSettingsCardOrderModel()
 	const bool CreditsLayoutChanged = qm_card_registry::RepairLegacyCreditsTabs(m_SettingsCardOrderModel);
 	const bool TeeLayoutChanged = qm_card_registry::RepairLegacyTeeLayout(m_SettingsCardOrderModel);
 	const bool ChatBubbleTabChanged = qm_card_registry::RepairLegacyChatBubbleTab(m_SettingsCardOrderModel);
-	const bool BindStatusHudTabChanged = qm_card_registry::RepairLegacyBindStatusHudTab(m_SettingsCardOrderModel);
 	const bool PredictionCardTabsChanged = qm_card_registry::RepairLegacyPredictionCardTabs(m_SettingsCardOrderModel);
 	const bool EntityOverlayTabChanged = qm_card_registry::RepairLegacyEntityOverlayTab(m_SettingsCardOrderModel);
 	const bool MisplacedCardTabsChanged = qm_card_registry::RepairMisplacedCardTabs(m_SettingsCardOrderModel);
-	if((ModernTabsChanged || LegacyBindTabChanged || KeyBindsTabChanged || CreditsLayoutChanged || TeeLayoutChanged || ChatBubbleTabChanged || BindStatusHudTabChanged || PredictionCardTabsChanged || EntityOverlayTabChanged || MisplacedCardTabsChanged) && !PersistCurrentLayout())
+	if((ModernTabsChanged || LegacyBindTabChanged || KeyBindsTabChanged || CreditsLayoutChanged || TeeLayoutChanged || ChatBubbleTabChanged || PredictionCardTabsChanged || EntityOverlayTabChanged || MisplacedCardTabsChanged) && !PersistCurrentLayout())
 	{
 		m_SettingsCardOrderLoaded = true;
 		return;

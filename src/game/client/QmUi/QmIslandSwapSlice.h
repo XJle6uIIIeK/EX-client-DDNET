@@ -182,12 +182,10 @@ namespace qm_island_swap
 		const char *m_pTargetName = "";
 		const CTeeRenderInfo *m_pRequesterTee = nullptr;
 		const CTeeRenderInfo *m_pTargetTee = nullptr;
-		IGraphics::CTextureHandle m_HookChainTexture;
-		IGraphics::CTextureHandle m_HookHeadTexture;
+		int m_SecondsLeft = 0;
 		float m_ElapsedSeconds = 0.0f;
 		bool m_Closing = false;
 		float m_CloseProgress = 0.0f;
-		double m_ClockSeconds = 0.0;
 		float m_Alpha = 1.0f;
 		int m_MotionLevel = 2;
 	};

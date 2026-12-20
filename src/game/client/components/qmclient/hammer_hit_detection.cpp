@@ -316,20 +316,20 @@ SQmHammerWakeupDecision QmDecideHammerWakeupActions(const SQmHammerWakeupDecisio
 		Result.m_aShowPopup[Connection] = Input.m_ShowPopup && aExternalWakeup[Connection];
 	}
 
-	const bool ActiveExternalWakeup = aExternalWakeup[Active];
+	const bool ActiveUnfrozen = Input.m_aWasInFreeze[Active] && !Input.m_aInFreeze[Active];
 	const bool UnspecBoth = Input.m_AutoUnspecBoth && (aExternalWakeup[0] || aExternalWakeup[1]);
 	for(int Connection = 0; Connection < 2; ++Connection)
 	{
 		Result.m_aUnspec[Connection] = Input.m_aSpectating[Connection] &&
-					       (UnspecBoth || (Input.m_AutoUnspec && Connection == Active && ActiveExternalWakeup));
+					       (UnspecBoth || (Input.m_AutoUnspec && Connection == Active && ActiveUnfrozen));
 	}
-	Result.m_CloseChat = Input.m_AutoCloseChat && Input.m_ChatActive && ActiveExternalWakeup;
+	Result.m_CloseChat = Input.m_AutoCloseChat && Input.m_ChatActive && ActiveUnfrozen;
 
 	if(Input.m_AutoSwitch && Input.m_aWasInFreeze[0] && Input.m_aWasInFreeze[1])
 	{
-		if(Active == 1 && aExternalWakeup[0] && Input.m_aInFreeze[1])
+		if(Active == 1 && !Input.m_aInFreeze[0] && Input.m_aInFreeze[1])
 			Result.m_SwitchToConnection = 0;
-		else if(Active == 0 && aExternalWakeup[1] && Input.m_aInFreeze[0])
+		else if(Active == 0 && !Input.m_aInFreeze[1] && Input.m_aInFreeze[0])
 			Result.m_SwitchToConnection = 1;
 	}
 	return Result;
@@ -348,7 +348,7 @@ SQmHammerWakeupDecision CQmHammerWakeupActionTracker::Decide(const SQmHammerWake
 	{
 		if(!Result.m_aUnspec[Connection])
 			continue;
-		// 切换主副 Tee 会重载观察连接的快照，/spec 不能对同一帧重复切换。
+		// 切换主副 Tee 会重载观察连接的快照，/pause 不能对同一帧重复切换。
 		if(SnapshotTick <= m_aLastUnspecSnapshotTick[Connection])
 			Result.m_aUnspec[Connection] = false;
 		else

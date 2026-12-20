@@ -8,13 +8,11 @@
 
 namespace QmSpotify
 {
-	inline int64_t ExtrapolatePositionMs(int64_t PositionMs, int64_t UpdatedTick, int64_t NowTick, int64_t TickFrequency, double PlaybackRate)
+	inline int64_t AdvancePositionMs(int64_t PositionMs, int64_t ElapsedTicks, int64_t TickFrequency, double PlaybackRate)
 	{
 		const int64_t Position = std::max<int64_t>(0, PositionMs);
-		if(UpdatedTick <= 0 || NowTick <= UpdatedTick || TickFrequency <= 0)
+		if(ElapsedTicks <= 0 || TickFrequency <= 0)
 			return Position;
-		// 两个时刻此时均为正且已排序，相减不会越过有符号范围。
-		const int64_t ElapsedTicks = NowTick - UpdatedTick;
 		const double Rate = std::isfinite(PlaybackRate) && PlaybackRate > 0.0 ? PlaybackRate : 1.0;
 		const double ElapsedMs = ElapsedTicks * Rate * 1000.0 / static_cast<double>(TickFrequency);
 		constexpr int64_t Maximum = std::numeric_limits<int64_t>::max();
@@ -23,6 +21,11 @@ namespace QmSpotify
 			return Maximum;
 		const int64_t Increment = static_cast<int64_t>(ElapsedMs);
 		return Position > Maximum - Increment ? Maximum : Position + Increment;
+	}
+	inline int64_t ExtrapolatePositionMs(int64_t PositionMs, int64_t UpdatedTick, int64_t NowTick, int64_t TickFrequency, double PlaybackRate)
+	{
+		const int64_t ElapsedTicks = UpdatedTick > 0 && NowTick > UpdatedTick ? NowTick - UpdatedTick : 0;
+		return AdvancePositionMs(PositionMs, ElapsedTicks, TickFrequency, PlaybackRate);
 	}
 }
 

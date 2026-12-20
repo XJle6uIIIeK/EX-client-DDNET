@@ -37,18 +37,15 @@ namespace QmHudMapProgress
 	{
 		HIDDEN,
 		STANDALONE,
-		PLAYER_STATS,
 		ISLAND,
 	};
 
-	inline ESurface ResolveSurface(bool Enabled, int Style, bool PlayerStatsEnabled, bool IslandEnabled)
+	inline ESurface ResolveSurface(bool Enabled, int Style, bool IslandEnabled)
 	{
 		if(!Enabled)
 			return ESurface::HIDDEN;
 		if(Style == 2 && IslandEnabled)
 			return ESurface::ISLAND;
-		if(Style == 1 && PlayerStatsEnabled)
-			return ESurface::PLAYER_STATS;
 		return ESurface::STANDALONE;
 	}
 

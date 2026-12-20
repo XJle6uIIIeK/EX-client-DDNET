@@ -367,7 +367,7 @@ TEST(QmHammerWakeupDecision, InactiveExternalWakeupSwitchesOnlyAfterBothWereFroz
 	EXPECT_EQ(QmDecideHammerWakeupActions(Input).m_SwitchToConnection, -1);
 }
 
-TEST(QmHammerWakeupDecision, NaturalCounterpartAndSimultaneousUnfreezeDoNotTrigger)
+TEST(QmHammerWakeupDecision, NaturalUnfreezeLeavesPauseAndClosesChatWithoutHammerPopup)
 {
 	SQmHammerWakeupDecisionInput Input;
 	Input.m_aWasInFreeze[0] = true;
@@ -383,8 +383,8 @@ TEST(QmHammerWakeupDecision, NaturalCounterpartAndSimultaneousUnfreezeDoNotTrigg
 	Input.m_AutoCloseChat = true;
 	const SQmHammerWakeupDecision Decision = QmDecideHammerWakeupActions(Input);
 	EXPECT_FALSE(Decision.m_aShowPopup[0]);
-	EXPECT_FALSE(Decision.m_aUnspec[0]);
-	EXPECT_FALSE(Decision.m_CloseChat);
+	EXPECT_TRUE(Decision.m_aUnspec[0]);
+	EXPECT_TRUE(Decision.m_CloseChat);
 	EXPECT_EQ(Decision.m_SwitchToConnection, -1);
 }
 

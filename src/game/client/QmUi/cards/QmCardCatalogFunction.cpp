@@ -289,9 +289,6 @@ namespace qm_card_catalog
 				if(Flow.Control("spectator-friends-first", LineHeight, Row, ui_token::settings::RowGap(LineSpacing)))
 					QmCardRenderHook::RenderQmFunctionCheckboxRow(pMenus, Row, LineHeight, 0, &g_Config.m_QmSpectatorFriendsFirst, "List friends first in the spectator menu", Localize("List friends first in the spectator menu"), &g_Config.m_QmSpectatorFriendsFirst, PrewarmOnly);
 				QmCardRenderHook::RenderQmFunctionFriendNotifyContent(pMenus, Content, LineHeight, BodySize, LineSpacing, LabelWidth, PrewarmOnly);
-				// 好友码控件仍是「行后补 Space」的写法，这里补一档边界行距。
-				Flow.Space(ui_token::settings::RowGap(LineSpacing));
-				QmCardRenderHook::RenderFriendCodeControls(pMenus, Content, PrewarmOnly);
 			};
 			Add(Id, "qm:friend_notify", "Friend Notifications", "Friend online and join notifications",
 				[RenderFriendNotify, ReadOnly](CUIRect &Content) { RenderFriendNotify(Content, ReadOnly); });
@@ -300,11 +297,6 @@ namespace qm_card_catalog
 		case EQmModuleId::BlockWords:
 			Add(Id, "qm:block_words", "Word Filter", "Chat word filtering", [pMenus, UiScale, LineHeight, BodySize, LineSpacing, LabelWidth, ReadOnly](CUIRect &Content) { qm_card_catalog::QmCardRenderHook::RenderQmFunctionBlockWordsContent(pMenus, Content, UiScale, LineHeight, BodySize, LineSpacing, LabelWidth, ReadOnly); });
 			return true;
-		case EQmModuleId::Translate:
-		{
-			Add(Id, "qm:translate", "Translate", "Chat translation settings", [pMenus, LineHeight, BodySize, LineSpacing, LabelWidth, ReadOnly](CUIRect &Content) { qm_card_catalog::QmCardRenderHook::RenderQmFunctionTranslateContent(pMenus, Content, LineHeight, BodySize, LineSpacing, LabelWidth, ReadOnly); });
-			return true;
-		}
 		case EQmModuleId::QiaFen:
 			Add(Id, "qm:qiafen", "Keyword Reply", "I am a robot", [pMenus, UiScale, LineHeight, BodySize, LineSpacing, LabelWidth, ReadOnly](CUIRect &Content) { qm_card_catalog::QmCardRenderHook::RenderQmFunctionKeywordReplyContent(pMenus, Content, UiScale, LineHeight, BodySize, LineSpacing, LabelWidth, ReadOnly); });
 			return true;

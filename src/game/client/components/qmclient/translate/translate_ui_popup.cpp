@@ -9,24 +9,19 @@
 #include <game/client/gameclient.h>
 #include <game/localization.h>
 
-namespace
-{
-	const char *BackendWarning()
-	{
-		if(TranslateBackendNeedsConfiguration())
-			return Localize("Translation service is not configured correctly.");
-		return nullptr;
-	}
-}
+#include <game/client/QmUi/cards/QmCardCatalog.h>
+#include <game/client/QmUi/SettingsPageLayout.h>
+#include <game/client/ui_scrollregion.h>
 
 void CTranslateSettingsPopup::Open(CUi *pUi, vec2 BottomRight, CGameClient *pGameClient)
 {
 	m_pUi = pUi;
 	m_pGameClient = pGameClient;
-	const ui_widget::SSecondaryPanelMetrics Metrics = ui_widget::ResolveSecondaryPanelMetrics(pUi->Screen()->w);
-	const float Width = std::min(240.0f, pUi->Screen()->w);
-	// 保留提示行，切换后端时出现的配置提示不改变弹层尺寸。
-	const float Height = std::min(Metrics.ContentHeight(2, 3, 1) + CUi::PopupMenuContentInset(), pUi->Screen()->h);
+	if(!pGameClient)
+		return;
+	const auto Layout = pGameClient->m_Menus.QmCurrentSettingsContentMetrics();
+	const float Width = std::min(std::max(350.0f, Layout.m_BodySize * 40.0f), pUi->Screen()->w);
+	const float Height = std::min(16.0f * (Layout.m_LineHeight + Layout.m_LineSpacing) + 52.0f, pUi->Screen()->h * 0.88f);
 	const SPopupMenuProperties Props = ui_widget::SecondaryPanelProperties();
 	const float X = std::clamp(BottomRight.x - Width, 0.0f, std::max(0.0f, pUi->Screen()->w - Width));
 	const float Y = std::clamp(BottomRight.y - Height, 0.0f, std::max(0.0f, pUi->Screen()->h - Height));
@@ -51,24 +46,26 @@ CUi::EPopupMenuFunctionResult CTranslateSettingsPopup::Render(void *pContext, CU
 	if(Panel.Header(State.m_Title, State.m_CloseButton, Localize("Translation Settings")))
 		return CUi::POPUP_CLOSE_CURRENT_AND_DESCENDANTS;
 
-	Panel.ToggleRow(State.m_InboundToggle, Localize("Auto-translate incoming messages"), g_Config.m_QmTranslateAuto);
-	Panel.ToggleRow(State.m_OutboundToggle, Localize("Auto-translate outgoing messages"), g_Config.m_QmTranslateAutoOutgoing);
-	const auto Languages = NTranslateUi::NamesWithCustom(NTranslateUi::LanguageNames());
-	const int Inbound = NTranslateUi::LanguageIndexForDisplay(g_Config.m_QmTranslateTarget);
-	const int NewInbound = Panel.DropdownRow(State.m_InboundLabel, Localize("Incoming language"), Inbound, Languages.data(), Languages.size(), State.m_InboundDropdown);
-	if(Active && !State.m_pUi->RenderOnly())
-		NTranslateUi::CommitLanguage(g_Config.m_QmTranslateTarget, sizeof(g_Config.m_QmTranslateTarget), Inbound, NewInbound);
-	const int Outbound = NTranslateUi::LanguageIndexForDisplay(g_Config.m_QmTranslateOutgoingTarget);
-	const int NewOutbound = Panel.DropdownRow(State.m_OutboundLabel, Localize("Outgoing language"), Outbound, Languages.data(), Languages.size(), State.m_OutboundDropdown);
-	if(Active && !State.m_pUi->RenderOnly())
-		NTranslateUi::CommitLanguage(g_Config.m_QmTranslateOutgoingTarget, sizeof(g_Config.m_QmTranslateOutgoingTarget), Outbound, NewOutbound);
-	if(Active && !State.m_pUi->RenderOnly())
-		NTranslateUi::NormalizeBackend(g_Config.m_QmTranslateBackend, sizeof(g_Config.m_QmTranslateBackend));
-	const auto Backends = NTranslateUi::BackendNames();
-	const int Backend = NTranslateUi::BackendIndexForDisplay(g_Config.m_QmTranslateBackend);
-	const int NewBackend = Panel.DropdownRow(State.m_BackendLabel, Localize("Translation service"), Backend, Backends.data(), Backends.size(), State.m_BackendDropdown);
-	if(Active && !State.m_pUi->RenderOnly())
-		NTranslateUi::CommitBackend(g_Config.m_QmTranslateBackend, sizeof(g_Config.m_QmTranslateBackend), Backend, NewBackend);
-	Panel.Notice(State.m_Warning, BackendWarning());
+	const auto Header = ui_widget::ResolveSecondaryPanelMetrics(State.m_pUi->Screen()->w);
+	View.Margin(Header.m_Margin, &View);
+	View.HSplitTop(Header.m_TitleHeight + Header.m_DividerHeight + Header.m_Spacing * 2.0f, nullptr, &View);
+	auto &Menus = State.m_pGameClient->m_Menus;
+	const auto Layout = Menus.QmCurrentSettingsContentMetrics();
+	static CScrollRegion s_Scroll;
+	s_Scroll.Begin(&View);
+	const float Top = View.y;
+	CUIRect Content = View;
+	Content.h = 10000.0f;
+	NTranslateUi::NormalizeBackend(g_Config.m_QmTranslateBackend, sizeof(g_Config.m_QmTranslateBackend));
+	qm_card_catalog::QmCardRenderHook::RenderQmFunctionTranslateContent(&Menus, Content,
+		Layout.m_LineHeight, Layout.m_BodySize, Layout.m_LineSpacing, Content.w / 3.0f, false);
+	if(TranslateBackendNeedsConfiguration())
+	{
+		CUIRect Warning;
+		Content.HSplitTop(Layout.m_LineHeight, &Warning, &Content);
+		State.m_pUi->DoLabel(&Warning, Localize("Translation service is not configured correctly."), Layout.m_SmallSize, TEXTALIGN_MC);
+	}
+	s_Scroll.AddRect({View.x, Top, View.w, Content.y - Top});
+	s_Scroll.End();
 	return CUi::POPUP_KEEP_OPEN;
 }

@@ -39,6 +39,7 @@ void CHudEditor::ResetRuntimeState()
 {
 	CancelUndoCapture();
 	m_DraggingElement = -1;
+	m_SelectedElement = m_ContextElement = m_ResizeCorner = -1;
 	m_DragGrabOffset = vec2(0.0f, 0.0f);
 	m_VisibleFrame.BeginFrame();
 	m_InteractionFrameSkipped = false;
@@ -114,7 +115,10 @@ bool CHudEditor::OnInput(const IInput::CEvent &Event)
 
 	if((Event.m_Flags & IInput::FLAG_PRESS) != 0 && Event.m_Key == KEY_ESCAPE)
 	{
-		SetActive(false);
+		if(m_ContextElement >= 0)
+			m_ContextElement = -1;
+		else
+			SetActive(false);
 		return true;
 	}
 
@@ -207,9 +211,6 @@ void CHudEditor::ParseLayoutConfig(const char *pConfig)
 {
 	for(SElementState &State : m_aElementStates)
 		State = SElementState{};
-
-	// 未保存灵动岛布局时采用默认位置和缩放，后续解析仍允许用户覆盖。
-	m_aElementStates[static_cast<int>(EHudEditorElement::MediaIsland)] = {true, 4879, 100, 115};
 
 	if(pConfig == nullptr || pConfig[0] == '\0')
 		return;
@@ -677,36 +678,49 @@ void CHudEditor::OnRender()
 	const bool InteractionFrameSkipped = m_InteractionFrameSkipped;
 	m_InteractionFrameSkipped = false;
 
-	constexpr float ResetButtonWidth = 68.0f;
-	constexpr float ResetButtonHeight = 18.0f;
-	constexpr float ResetButtonMargin = 10.0f;
-	CUIRect ResetButton{
-		pUiScreen->x + pUiScreen->w - ResetButtonWidth - ResetButtonMargin,
-		pUiScreen->y + ResetButtonMargin,
-		ResetButtonWidth,
-		ResetButtonHeight};
-	static CButtonContainer s_ResetDefaultButton;
-	const bool ResetButtonHovered = Ui()->MouseHovered(&ResetButton);
-	const bool ResetDefaultClicked = Ui()->DoButtonLogic(&s_ResetDefaultButton, 0, &ResetButton, BUTTONFLAG_LEFT) != 0;
-	if(ResetDefaultClicked)
+	const vec2 Mouse = Ui()->MousePos();
+	const CUIRect Toolbar{pUiScreen->x + pUiScreen->w * 0.5f - 136, pUiScreen->y + pUiScreen->h - 34, 272, 26};
+	const auto SelectedIndex = [&](int Id) {
+		return Id < 0 ? -1 : FindVisibleElementIndex(static_cast<EHudEditorElement>(Id));
+	};
+	const auto Corner = [](const CUIRect &Rect, int Id) {
+		return vec2(Rect.x + ((Id & 1) ? Rect.w : 0), Rect.y + ((Id & 2) ? Rect.h : 0));
+	};
+	const int SelectedIndexNow = SelectedIndex(m_SelectedElement);
+	if(SelectedIndexNow < 0)
+		m_SelectedElement = m_ContextElement = -1;
+	int HoveredIndex = Toolbar.Inside(Mouse) || m_ContextElement >= 0 ? -1 : FindHoveredVisibleElement();
+	if(!QmUiMobilePlatform() && m_DraggingElement < 0 && m_ContextElement < 0 && !Toolbar.Inside(Mouse))
 	{
-		BeginUndoCapture();
-		ResetLayoutConfig();
-		CommitUndoCapture();
+		if(SelectedIndexNow >= 0 && Ui()->MouseButtonClicked(0))
+		{
+			const auto &Item = m_VisibleFrame.Elements()[SelectedIndexNow];
+			for(int i = 0; Item.m_Scalable && i < 4; ++i)
+			{
+				if(distance(Mouse, Corner(Item.m_Rect, i)) > 5.0f)
+					continue;
+				m_ResizeCorner = i;
+				m_ResizeAnchor = Corner(Item.m_Rect, i ^ 3);
+				m_ResizeStart = Mouse;
+				m_ResizeStartScale = EnsureState(Item.m_Element).Scale(true);
+				m_DraggingElement = m_SelectedElement;
+				BeginUndoCapture();
+				break;
+			}
+		}
+		if(m_DraggingElement < 0 && (Ui()->MouseButtonClicked(0) || Ui()->MouseButtonClicked(1)))
+		{
+			m_SelectedElement = HoveredIndex < 0 ? -1 : static_cast<int>(m_VisibleFrame.Elements()[HoveredIndex].m_Element);
+			if(Ui()->MouseButtonClicked(1))
+			{
+				m_ContextElement = m_SelectedElement;
+				m_ContextPos = {std::clamp(Mouse.x, pUiScreen->x, pUiScreen->x + pUiScreen->w - 144),
+					std::clamp(Mouse.y, pUiScreen->y, pUiScreen->y + pUiScreen->h - 100)};
+			}
+		}
 	}
-
-	// 手机上必须有一个看得见的出口：HUD 编辑器原来只能靠 ESC（手机即返回手势）退出。
-	if(QmUiMobilePlatform())
-	{
-		CUIRect DoneButton{ResetButton.x - ResetButtonWidth - ResetButtonMargin, ResetButton.y, ResetButtonWidth, ResetButtonHeight};
-		static CButtonContainer s_DoneButton;
-		DoneButton.Draw(ColorRGBA(0.25f, 0.62f, 1.0f, 0.85f), IGraphics::CORNER_ALL, 4.0f);
-		Ui()->DoLabel(&DoneButton, Localize("Done"), ResetButtonHeight * 0.6f, TEXTALIGN_MC);
-		if(Ui()->DoButtonLogic(&s_DoneButton, 0, &DoneButton, BUTTONFLAG_LEFT) != 0)
-			SetActive(false);
-	}
-
-	const int HoveredIndex = ResetButtonHovered ? -1 : FindHoveredVisibleElement();
+	if(m_ResizeCorner >= 0 || m_ContextElement >= 0)
+		HoveredIndex = -1;
 
 	// 手机：没有滚轮，元素缩放改为「点一下选中 + 拖右下角把手」。
 	// 选中后右下角画一个把手指示；拖它按中心距比例改 m_ScalePercent。
@@ -726,6 +740,27 @@ void CHudEditor::OnRender()
 		}
 	}
 
+	if(SelectedIndexNow >= 0 && m_DraggingElement < 0 && m_ContextElement < 0 && !Ui()->MouseButton(0))
+	{
+		const int Dx = int(Input()->KeyPress(KEY_RIGHT)) - int(Input()->KeyPress(KEY_LEFT));
+		const int Dy = int(Input()->KeyPress(KEY_DOWN)) - int(Input()->KeyPress(KEY_UP));
+		if(Dx || Dy)
+		{
+			const auto &Item = m_VisibleFrame.Elements()[SelectedIndexNow];
+			auto &State = EnsureState(Item.m_Element);
+			BeginUndoCapture();
+			State.BeginCustomPosition(Item, *pUiScreen);
+			const int Step = Input()->ShiftIsPressed() ? 10 : 1;
+			if(Item.m_HorizontalPlacement != QmHudEditor::EHorizontalPlacement::DefaultPosition)
+				State.m_PosXPermille += Dx * Step;
+			State.m_PosYPermille += Dy * Step;
+			ClampStateToScreen(State, Item.m_BaseWidth, Item.m_BaseHeight, Item.m_StateOffsetX, Item.m_StateOffsetY);
+			m_DirtyLayout = true;
+			CommitUndoCapture();
+			SaveLayoutConfig();
+		}
+	}
+
 	bool ShowDragGuideX = false;
 	bool ShowDragGuideY = false;
 	float DragGuideX = 0.0f;
@@ -735,7 +770,7 @@ void CHudEditor::OnRender()
 		const bool MouseReleased = !Ui()->MouseButton(0) && Ui()->LastMouseButton(0);
 		if(MouseReleased || InteractionFrameSkipped || FindVisibleElementIndex(static_cast<EHudEditorElement>(m_DraggingElement)) < 0)
 		{
-			m_DraggingElement = -1;
+			m_DraggingElement = m_ResizeCorner = -1;
 			m_DragGrabOffset = vec2(0.0f, 0.0f);
 			CommitUndoCapture();
 			if(m_DirtyLayout)
@@ -816,6 +851,17 @@ void CHudEditor::OnRender()
 			const SVisibleElement &Visible = m_VisibleFrame.Elements()[VisibleIndex];
 			SElementState &State = EnsureState(Visible.m_Element);
 			State.BeginCustomPosition(Visible, *pUiScreen);
+			if(m_ResizeCorner >= 0)
+			{
+				const vec2 Axis = m_ResizeStart - m_ResizeAnchor;
+				const float Ratio = dot(Mouse - m_ResizeAnchor, Axis) / std::max(1.0f, dot(Axis, Axis));
+				State.m_ScalePercent = std::clamp(round_to_int(m_ResizeStartScale * Ratio * 100), MIN_SCALE_PERCENT, MAX_SCALE_PERCENT);
+				const float NewScale = State.Scale(true);
+				const float Factor = NewScale / std::max(0.01f, Visible.m_Rect.h / std::max(0.01f, Visible.m_BaseHeight));
+				const float NewWidth = Visible.m_Rect.w * Factor;
+				const float NewHeight = Visible.m_Rect.h * Factor;
+				m_DragGrabOffset = Mouse - m_ResizeAnchor + vec2((m_ResizeCorner & 1) ? 0 : NewWidth, (m_ResizeCorner & 2) ? 0 : NewHeight);
+			}
 			const float Scale = State.Scale(Visible.m_Scalable);
 			const float Width = Visible.m_BaseWidth * Scale;
 			const float Height = Visible.m_BaseHeight * Scale;
@@ -882,7 +928,8 @@ void CHudEditor::OnRender()
 		const bool Hovered = static_cast<int>(i) == HoveredIndex;
 		const bool Dragging = m_DraggingElement >= 0 && static_cast<int>(m_VisibleFrame.Elements()[i].m_Element) == m_DraggingElement;
 		const auto &Item = m_VisibleFrame.Elements()[i];
-		if(Hovered || Dragging)
+		const bool Selected = static_cast<int>(Item.m_Element) == m_SelectedElement;
+		if(Hovered || Dragging || Selected)
 		{
 			const char *const apNames[] = {
 				Localize("Health and weapons"),
@@ -914,18 +961,19 @@ void CHudEditor::OnRender()
 			static_assert(std::size(apNames) == static_cast<size_t>(EHudEditorElement::Count));
 			const int Index = static_cast<int>(Item.m_Element);
 			char aInfo[160];
-			str_format(aInfo, sizeof(aInfo), "%s   %d%%   (%.0f, %.0f)", apNames[Index], Item.m_Scalable ? m_aElementStates[Index].m_ScalePercent : 100, Item.m_Rect.x, Item.m_Rect.y);
-			const float Width = TextRender()->TextWidth(7.0f, aInfo) + 10.0f;
+			str_format(aInfo, sizeof(aInfo), "%s   %d%%", apNames[Index], Item.m_Scalable ? m_aElementStates[Index].m_ScalePercent : 100);
+			const float Width = TextRender()->TextWidth(8.0f, aInfo) + 10.0f;
 			const float Left = std::clamp(Item.m_Rect.x, pUiScreen->x, pUiScreen->x + std::max(0.0f, pUiScreen->w - Width));
 			const float Top = Item.m_Rect.y > pUiScreen->y + 17.0f ? Item.m_Rect.y - 16.0f : Item.m_Rect.y + Item.m_Rect.h + 2.0f;
 			CUIRect Caption{Left, std::min(Top, pUiScreen->y + pUiScreen->h - 14.0f), Width, 14.0f};
 			DrawRoundedSurface(Ui(), Caption, ColorRGBA(0.03f, 0.04f, 0.06f, 0.9f), ColorRGBA(), 4.0f);
-			Ui()->DoLabel(&Caption, aInfo, 7.0f, TEXTALIGN_MC);
+			Ui()->DoLabel(&Caption, aInfo, 8.0f, TEXTALIGN_MC);
 		}
 
-		const ColorRGBA FillColor = Dragging ? ColorRGBA(1.0f, 0.75f, 0.15f, 0.10f) : (Hovered ? ColorRGBA(0.35f, 0.75f, 1.0f, 0.10f) : ColorRGBA(1.0f, 1.0f, 1.0f, 0.04f));
-		const ColorRGBA BorderColor = Dragging ? ColorRGBA(1.0f, 0.82f, 0.20f, 0.95f) : (Hovered ? ColorRGBA(0.35f, 0.80f, 1.0f, 0.90f) : ColorRGBA(1.0f, 1.0f, 1.0f, 0.55f));
-		const float BorderSize = Dragging ? 2.5f : 1.5f;
+		const ColorRGBA FillColor(0.2f, 0.7f, 1.0f, Selected || Hovered ? 0.12f : 0.025f);
+		const ColorRGBA BorderColor = Selected || Dragging ? ColorRGBA(0.32f, 0.95f, 0.79f, 1) :
+			ColorRGBA(0.68f, 0.82f, 1, Hovered ? 0.95f : 0.38f);
+		const float BorderSize = Selected || Hovered ? 1.0f : 0.5f;
 		m_VisibleFrame.Elements()[i].m_Rect.Draw(FillColor, IGraphics::CORNER_ALL, 6.0f);
 
 		CUIRect Line = m_VisibleFrame.Elements()[i].m_Rect;
@@ -940,37 +988,96 @@ void CHudEditor::OnRender()
 		Line = m_VisibleFrame.Elements()[i].m_Rect;
 		Line.VSplitRight(BorderSize, nullptr, &Line);
 		Line.Draw(BorderColor, IGraphics::CORNER_NONE, 0.0f);
+		if(Selected && Item.m_Scalable)
+		{
+			for(int k = 0; k < 4; ++k)
+			{
+				const vec2 Pt = Corner(Item.m_Rect, k);
+				CUIRect{Pt.x - 3, Pt.y - 3, 6, 6}.Draw(BorderColor, IGraphics::CORNER_ALL, 2);
+			}
+		}
 	}
 
-	constexpr float HelpFontSize = 6.0f;
-	constexpr float HelpPaddingX = 8.0f;
-	constexpr float HelpPaddingY = 5.0f;
-	constexpr float HelpLineHeight = 8.0f;
-	const char *apHelpLines[] = {
-		Localize("Drag HUD modules with the left mouse button"),
-		Localize("Modules snap to screen edges, center lines and other HUD modules while dragging"),
-		Localize("Use the mouse wheel on a hovered module to scale it by 5%"),
-		Localize("Double-click a module to reset its position and scale"),
-		Localize("Press Ctrl+Z to undo and Ctrl+Y to redo"),
-		Localize("Press Esc to exit the HUD editor"),
+	const ColorRGBA PanelColor(0.045f, 0.06f, 0.095f, 0.97f);
+	const auto Button = [&](CUIRect Rect, const char *pLabel, bool Accent = false) {
+		const bool Hot = Rect.Inside(Mouse) && m_DraggingElement < 0 && !m_MobileScaling;
+		Rect.Draw(Accent ? ColorRGBA(0.1f, 0.5f, 0.52f, Hot ? 1.0f : 0.8f) :
+			ColorRGBA(1, 1, 1, Hot ? 0.22f : 0.075f), IGraphics::CORNER_ALL, 5);
+		Ui()->DoLabel(&Rect, pLabel, 9.0f, TEXTALIGN_MC);
+		return Hot && Ui()->MouseButtonClicked(0);
 	};
-	float HelpWidth = 0.0f;
-	for(const char *pLine : apHelpLines)
-		HelpWidth = std::max(HelpWidth, TextRender()->TextWidth(HelpFontSize, pLine, -1, -1.0f));
-	const float HelpHeight = HelpPaddingY * 2.0f + HelpLineHeight * (float)std::size(apHelpLines);
-	const float HelpX = pUiScreen->x + (pUiScreen->w - (HelpWidth + HelpPaddingX * 2.0f)) * 0.5f;
-	const float HelpY = pUiScreen->y + pUiScreen->h - HelpHeight - 10.0f;
-	const CUIRect HelpRect{HelpX, HelpY, HelpWidth + HelpPaddingX * 2.0f, HelpHeight};
-	DrawRoundedSurface(Ui(), HelpRect, ColorRGBA(0.03f, 0.04f, 0.06f, 0.78f), ColorRGBA(), 6.0f);
-	for(size_t i = 0; i < std::size(apHelpLines); ++i)
+	Toolbar.Draw(PanelColor, IGraphics::CORNER_ALL, 9);
+	const char *apActions[] = {Localize("Undo"), Localize("Redo"), Localize("Reset all"), Localize("Done")};
+	for(int i = 0; i < 4; ++i)
 	{
-		TextRender()->Text(HelpX + HelpPaddingX, HelpY + HelpPaddingY + HelpLineHeight * i, HelpFontSize, apHelpLines[i], -1.0f);
+		if(!Button({Toolbar.x + 4 + 67.0f * i, Toolbar.y + 4, 63, 18}, apActions[i], i == 3) || m_ContextElement >= 0)
+			continue;
+		if(i == 0)
+			Undo();
+		else if(i == 1)
+			Redo();
+		else if(i == 2)
+		{
+			BeginUndoCapture();
+			ResetLayoutConfig();
+			CommitUndoCapture();
+		}
+		else
+			SetActive(false);
 	}
-
+	const int ContextIndex = SelectedIndex(m_ContextElement);
+	if(ContextIndex >= 0)
 	{
-		CUiScopedGaussianBlurSuppression GaussianBlurSuppression(Ui());
-		ResetButton.Draw(ColorRGBA(0.03f, 0.04f, 0.06f, 0.78f), IGraphics::CORNER_ALL, 6.0f);
-		Ui()->DoLabel(&ResetButton, Localize("Reset default"), 8.0f, TEXTALIGN_MC);
+		const auto &Item = m_VisibleFrame.Elements()[ContextIndex];
+		auto &State = EnsureState(Item.m_Element);
+		const float X = m_ContextPos.x, Y = m_ContextPos.y;
+		CUIRect Panel{X, Y, 144, Item.m_Scalable ? 100.0f : 28.0f};
+		Panel.Draw(PanelColor, IGraphics::CORNER_ALL, 8);
+		int Delta = 0;
+		bool ResetScale = false, CenterElement = false;
+		if(Item.m_Scalable)
+		{
+			char aScale[32];
+			str_format(aScale, sizeof(aScale), "%d%%", State.m_ScalePercent);
+			CUIRect Label{X + 36, Y + 5, 72, 18};
+			Ui()->DoLabel(&Label, aScale, 10, TEXTALIGN_MC);
+			if(Button({X + 5, Y + 5, 30, 18}, "-"))
+				Delta = -5;
+			if(Button({X + 109, Y + 5, 30, 18}, "+"))
+				Delta = 5;
+			ResetScale = Button({X + 5, Y + 29, 134, 18}, Localize("Reset scale"));
+			CenterElement = Button({X + 5, Y + 53, 134, 18}, Localize("Center element"));
+		}
+		const bool Reset = Button({X + 5, Y + Panel.h - 23, 134, 18}, Localize("Reset element"), true);
+		if(Reset || CenterElement || ResetScale || Delta)
+		{
+			BeginUndoCapture();
+			const int Scale = State.m_ScalePercent;
+			if(Reset)
+				State = {};
+			else if(CenterElement)
+			{
+				State.BeginCustomPosition(Item, *pUiScreen);
+				const float Factor = State.Scale(Item.m_Scalable);
+				const float Width = Item.m_BaseWidth * Factor;
+				const float Height = Item.m_BaseHeight * Factor;
+				const float OffsetX = Item.m_StateOffsetX * Factor;
+				const float OffsetY = Item.m_StateOffsetY * Factor;
+				State.m_PosXPermille = round_to_int(QmHudEditor::StoreAxisAnchor(pUiScreen->Center().x - Width * 0.5f - OffsetX, Width, pUiScreen->x, pUiScreen->w, OffsetX) * POSITION_SCALE);
+				State.m_PosYPermille = round_to_int(QmHudEditor::StoreAxisAnchor(pUiScreen->Center().y - Height * 0.5f - OffsetY, Height, pUiScreen->y, pUiScreen->h, OffsetY) * POSITION_SCALE);
+			}
+			else
+			{
+				State.BeginCustomPosition(Item, *pUiScreen);
+				State.m_ScalePercent = ResetScale ? 100 : std::clamp(Scale + Delta, MIN_SCALE_PERCENT, MAX_SCALE_PERCENT);
+				ClampStateToScreen(State, Item.m_BaseWidth, Item.m_BaseHeight, Item.m_StateOffsetX, Item.m_StateOffsetY);
+			}
+			m_DirtyLayout = true;
+			CommitUndoCapture();
+			SaveLayoutConfig();
+		}
+		if(Reset || (!Panel.Inside(Mouse) && Ui()->MouseButtonClicked(0)))
+			m_ContextElement = -1;
 	}
 
 	// 手机：选中的元素右下角画缩放把手，指示这里可以拖。

@@ -642,6 +642,13 @@ private:
 	bool m_DirtyLayout = false;
 	bool m_LayoutLoaded = false;
 	int m_DraggingElement = -1;
+	int m_ContextElement = -1;
+	vec2 m_ContextPos{};
+	int m_ResizeCorner = -1;
+	vec2 m_ResizeAnchor{};
+	vec2 m_ResizeStart{};
+	float m_ResizeStartScale = 1.0f;
+	int m_SelectedElement = -1;
 	vec2 m_DragGrabOffset = vec2(0.0f, 0.0f);
 	// 手机：点选元素后右下角出现缩放把手，拖把手按中心距比例改缩放。
 	int m_MobileSelectedElement = -1;

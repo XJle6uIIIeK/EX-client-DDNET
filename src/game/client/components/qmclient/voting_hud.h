@@ -13,11 +13,11 @@ enum class EVoteHudSurface
 	ISLAND,
 };
 
-inline EVoteHudSurface QmVoteHudSurface(bool UseOriginalStyle, bool MobilePlatform, bool Online, bool HudEditorPreview, bool ScoreboardActive)
+inline EVoteHudSurface QmVoteHudSurface(bool MobilePlatform, bool Online, bool HudEditorPreview, bool ScoreboardActive)
 {
 	if(HudEditorPreview)
 		return EVoteHudSurface::HUD;
-	if(!UseOriginalStyle && !MobilePlatform && Online)
+	if(!MobilePlatform && Online)
 		return EVoteHudSurface::ISLAND;
 	return ScoreboardActive ? EVoteHudSurface::SCOREBOARD : EVoteHudSurface::HUD;
 }

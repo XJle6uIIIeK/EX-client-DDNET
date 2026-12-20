@@ -130,10 +130,6 @@ namespace
 		{nullptr, "qm_showhud_dummy_angle", nullptr},
 		{nullptr, "qm_showhud_dummy_position", nullptr},
 		{nullptr, "qm_showhud_dummy_speed", nullptr},
-		{Localizable("Show dummy control status"), "cl_showhud_key_status_control", "显示分身控制状态"},
-		{Localizable("Show dummy copy status"), "cl_showhud_key_status_sync", "显示分身同步状态"},
-		{Localizable("Show hammer status"), "cl_showhud_key_status_hammer", "显示锤状态"},
-		{Localizable("Show key stuck status"), "cl_showhud_key_status_reset", "显示卡键状态"},
 	};
 	QM_CARD_SEARCH_REGISTER("deck:appearance-hud-ddrace", deck_appearance_hud_ddrace);
 }

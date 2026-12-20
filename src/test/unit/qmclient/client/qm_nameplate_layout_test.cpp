@@ -382,3 +382,16 @@ TEST(QmNameplateKeyLayout, DisabledWaterIconsDoNotMoveOtherRowsOrGrowPreview)
 		EXPECT_EQ(aWithoutIcons[Row], aWithIcons[Row]);
 	EXPECT_FLOAT_EQ(QmNameplatePreviewContentSpan(aHeights), WithIconsSpan);
 }
+
+TEST(QmNameplateKeyLayout, CompactHookSharesKeyCenterWithoutOverlap)
+{
+	auto Sizes = NameplateKeyLayoutSizes();
+	const size_t Hook = static_cast<size_t>(ENameplateCoreRow::HOOK);
+	const size_t Up = static_cast<size_t>(ENameplateCoreRow::KEYS_UP);
+	const size_t Hammer = static_cast<size_t>(ENameplateCoreRow::WATER_HAMMER);
+	EXPECT_FLOAT_EQ(QmCompactNameplatePositions(Sizes)[Up].y, -20.0f);
+	Sizes[Hook].x = 26;
+	const auto Positions = QmCompactNameplatePositions(Sizes);
+	EXPECT_FLOAT_EQ(Positions[Hook].y - Sizes[Hook].y / 2, Positions[Up].y - Sizes[Up].y / 2);
+	EXPECT_LT(Positions[Hook].x + Sizes[Hook].x / 2, Positions[Hammer].x - Sizes[Hammer].x / 2);
+}

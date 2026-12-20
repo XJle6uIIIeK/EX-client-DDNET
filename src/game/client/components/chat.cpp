@@ -1601,6 +1601,11 @@ bool CChat::OnInput(const IInput::CEvent &Event)
 	// 聊天弹层由公共弹层栈绘制，滚轮增量只在 CUi 的滚轮归属帧里从 CUi 热键取；
 	// 聊天组件不向 CUi 转发按键，弹层里的列表因此只能拖动滚动条。只转发滚轮，
 	// 方向键、回车、Esc 仍走聊天原有路径；弹层关闭时滚轮继续滚聊天记录。
+	if(LanguageMenuOpen && Event.m_Key != KEY_ESCAPE)
+	{
+		Ui()->OnInput(Event);
+		return true;
+	}
 	if(AnyChatPopupOpen && (Event.m_Flags & IInput::FLAG_PRESS) && IsWheelEvent)
 		Ui()->OnInput(Event);
 	if(!AnyChatPopupOpen && (Event.m_Flags & IInput::FLAG_PRESS) && IsWheelEvent)
@@ -4260,7 +4265,8 @@ void CChat::OnRender()
 		STextBoundingBox BoundingBox{};
 		if(InputActive)
 		{
-			m_Input.Activate(EInputPriority::CHAT); // Ensure that the input is active
+			if(!m_LanguageMenuOpen && !Ui()->IsPopupOpen(&m_LanguagePopupContext))
+			m_Input.Activate(EInputPriority::CHAT);
 			const bool WasChanged = m_Input.WasChanged();
 			const bool WasCursorChanged = m_Input.WasCursorChanged();
 			const bool Changed = WasChanged || WasCursorChanged;
@@ -5427,6 +5433,7 @@ void CChat::OpenLanguageMenu()
 	Input()->StopTextInput();
 	const SQmChatViewport Viewport{m_ChatInputMapRect, vec2(std::max(1, Graphics()->WindowWidth()), std::max(1, Graphics()->WindowHeight()))};
 	const CUIRect Button = Viewport.ToUi({m_TranslateButton.m_X, m_TranslateButton.m_Y, m_TranslateButton.m_W, m_TranslateButton.m_H}, *Ui()->Screen());
+	m_Input.Deactivate();
 	m_LanguagePopupContext.Open(Ui(), vec2(Button.x + Button.w, Button.y), GameClient());
 }
 

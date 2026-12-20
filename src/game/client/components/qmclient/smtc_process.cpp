@@ -1,5 +1,7 @@
 #include "smtc_process.h"
 
+#include "music_lyrics/qm_spotify_progress.h"
+
 #if defined(CONF_FAMILY_WINDOWS) && defined(_MSC_VER)
 #include <base/log.h>
 #include <base/time.h>
@@ -253,10 +255,24 @@ namespace QmSmtc
 		FILETIME Now;
 		GetSystemTimeAsFileTime(&Now);
 		const int64_t Utc = (static_cast<int64_t>(Now.dwHighDateTime) << 32) | Now.dwLowDateTime;
-		const auto Snapshot = SystemMediaControls::NormalizeTimelineProperties(Timeline, Utc, time_get_impl(), time_freq());
+		const int64_t Observed = time_get_impl();
+		const auto Snapshot = SystemMediaControls::NormalizeTimelineProperties(Timeline, Utc, Observed, time_freq());
 		State.m_PositionMs = Snapshot.m_PositionMs;
 		State.m_DurationMs = Snapshot.m_DurationMs;
 		State.m_PositionUpdatedTick = Snapshot.m_PositionUpdatedTick;
+		// A valid SMTC update can predate the client. Rebase it to a positive
+		// local tick so consumers can still reserve zero for missing timing.
+		if(Snapshot.m_PositionUpdatedTick <= 0 && Timeline.m_LastUpdatedUtc100ns > 0 && Observed > 0)
+		{
+			if(State.m_Playing)
+			{
+				const int64_t Age = Observed - Snapshot.m_PositionUpdatedTick;
+				State.m_PositionMs = QmSpotify::AdvancePositionMs(State.m_PositionMs, Age, time_freq(), State.m_PlaybackRate);
+				if(State.m_DurationMs > 0)
+					State.m_PositionMs = std::min(State.m_PositionMs, State.m_DurationMs);
+			}
+			State.m_PositionUpdatedTick = Observed;
+		}
 	}
 
 	template<size_t N>

@@ -207,7 +207,7 @@ namespace
 		struct SVertex
 		{
 			vec2 m_Pos;
-			ubvec4 m_Uv;
+			vec4 m_Uv;
 		};
 		std::vector<SVertex> m_vVertices;
 		unsigned m_RepeatedQuads = 0;
@@ -215,7 +215,7 @@ namespace
 		CTextureHandle Atlas() { return CreateTextureHandle(1); }
 		int CreateBufferObject(size_t Size, void *pData, int Flags, bool Moved) override
 		{
-			static_assert(sizeof(SVertex) == sizeof(vec2) + sizeof(ubvec4));
+			static_assert(sizeof(SVertex) == sizeof(vec2) + sizeof(vec4));
 			m_vVertices.resize(Size / sizeof(SVertex));
 			std::memcpy(m_vVertices.data(), pData, m_vVertices.size() * sizeof(SVertex));
 			return CScreenGraphics::CreateBufferObject(Size, pData, Flags, Moved);
@@ -241,6 +241,17 @@ namespace
 			CRenderComponent::OnInit(&Graphics, nullptr, nullptr);
 			m_pTiles = pTiles;
 			m_LayerClip = CClipRegion(0, 0, Item.m_Width * 32.0f, Item.m_Height * 32.0f);
+			UploadTileData(m_VisualTiles, 0, false).Finish();
+		}
+		void RoundCenter()
+		{
+			Unload();
+			auto pRegions = std::make_shared<CEntityRegions>();
+			pRegions->m_Width = pRegions->m_Height = 3;
+			pRegions->m_vTypes.resize(9);
+			pRegions->m_vTypes[4] = CEntityRegions::SOLID;
+			SetEntityRegions(pRegions, 0);
+			m_RoundingPercent = 100;
 			UploadTileData(m_VisualTiles, 0, false).Finish();
 		}
 		~CUploadedTileLayer() override { Unload(); }
@@ -300,4 +311,25 @@ TEST(MapRenderScreenIntegration, PartialBlockAtMapEdgeDrawsWithoutResubmittingEa
 	Layer.Draw();
 	EXPECT_EQ(Graphics.m_RepeatedQuads, 1u);
 	EXPECT_EQ(Graphics.m_LastBufferOffset, 3u * 6 * sizeof(uint32_t));
+}
+
+TEST(MapRenderScreenIntegration, RoundedTileUploadRetainsFractionalTextureCoordinates)
+{
+	CMapItemLayerTilemap Item{};
+	Item.m_Width = Item.m_Height = 3;
+	std::vector<CTile> vTiles(9);
+	vTiles[4].m_Index = TILE_SOLID;
+	CTileUploadGraphics Graphics;
+	CUploadedTileLayer Layer(Graphics, Item, vTiles.data());
+	Layer.RoundCenter();
+	ASSERT_GT(Graphics.m_vVertices.size(), 4u);
+	bool Fractional = false;
+	for(const auto &Vertex : Graphics.m_vVertices)
+	{
+		EXPECT_FLOAT_EQ(Vertex.m_Uv.z, TILE_SOLID);
+		Fractional |= Vertex.m_Uv.x > 0.0f && Vertex.m_Uv.x < 1.0f;
+		EXPECT_GE(Vertex.m_Pos.x, 32.0f);
+		EXPECT_LE(Vertex.m_Pos.x, 64.0f);
+	}
+	EXPECT_TRUE(Fractional);
 }

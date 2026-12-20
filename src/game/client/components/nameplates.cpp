@@ -484,7 +484,7 @@ class CNamePlatePart : public CQmNameplatePartLayout
 {
 protected:
 	CNamePlatePart(CGameClient &This) :
-		CQmNameplatePartLayout(vec2(DEFAULT_PADDING, DEFAULT_PADDING)) {}
+		CQmNameplatePartLayout(vec2(DEFAULT_PADDING, 1.0f)) {}
 
 public:
 	virtual void Update(CGameClient &This, const CNamePlateData &Data) {}
@@ -908,7 +908,7 @@ public:
 	void Update(CGameClient &This, const CNamePlateData &Data) override
 	{
 		CNamePlatePartText::Update(This, Data);
-		m_ReserveLineHeight = QmReserveNameplateTitleRow(Data.m_ShowName, g_Config.m_QmShowNameplateTitle != 0, NameplateFreeMoveEnabled());
+		m_ReserveLineHeight = Data.m_ShowName && NameplateFreeMoveEnabled();
 		m_Size = QmNameplateTitleSlot(Data.m_FontSize, g_Config.m_QmNameplateTitleScale,
 			g_Config.m_QmTitleTextWave != 0, m_Visible ? BadgeSize().x : 0.0f);
 	}
@@ -1032,7 +1032,7 @@ protected:
 	}
 	bool UpdateNeeded(CGameClient &This, const CNamePlateData &Data) override
 	{
-		m_Visible = Data.m_ShowClan;
+		m_Visible = Data.m_ShowClan && (Data.m_aClan[0] != '\0' || NameplateFreeMoveEnabled());
 		m_HiddenForPrivacy = Data.m_HideIdentity;
 		if(!m_Visible)
 			return false;
@@ -1118,7 +1118,7 @@ public:
 	void Update(CGameClient &This, const CNamePlateData &Data) override
 	{
 		m_Visible = false;
-		m_ReserveLineHeight = true;
+		m_ReserveLineHeight = NameplateFreeMoveEnabled();
 		m_Size = vec2(0.0f, Data.m_HookStrongWeakRowHeight);
 	}
 };
@@ -1474,7 +1474,9 @@ private:
 			for(const auto Row : s_aDefaultNameplateCoreRowsTopToBottom)
 				aOffsets[static_cast<size_t>(Row)] = NameplateCoreRowOffset(Row, m_Dummy);
 		}
-		return QmNameplateCoreRowPositions(LayoutSizes(pLayoutReference), aOffsets);
+		if(NameplateFreeMoveEnabled())
+			return QmNameplateCoreRowPositions(LayoutSizes(pLayoutReference), aOffsets);
+		return QmCompactNameplatePositions(LayoutSizes(pLayoutReference), aOffsets);
 	}
 
 	void RenderLine(CGameClient &This, vec2 Pos, const CQmNameplateLines::SLine &Line) const

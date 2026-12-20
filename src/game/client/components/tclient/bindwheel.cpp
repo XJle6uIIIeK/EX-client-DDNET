@@ -959,6 +959,9 @@ void CBindWheel::OnRender()
 		return;
 
 	const CUIRect Screen = *Ui()->Screen();
+	float X0, Y0, X1, Y1;
+	Graphics()->GetScreen(&X0, &Y0, &X1, &Y1);
+	Graphics()->MapScreen(Screen.x, Screen.y, Screen.x + Screen.w, Screen.y + Screen.h);
 	const EQmBindWheelLayout WheelLayout = ActiveLayout();
 	const qm_bind_menu::EMenu Menu = ActiveMenu();
 	const qm_bind_menu::ELayout LayoutKind = WheelLayout == EQmBindWheelLayout::LIST ? qm_bind_menu::ELayout::PANEL : qm_bind_menu::ELayout::WHEEL;
@@ -1045,6 +1048,7 @@ void CBindWheel::OnRender()
 			Ui()->DoLabel(&Rect, Bind.m_aName, Size, TEXTALIGN_MC, Props);
 		}
 		RenderTools()->RenderCursor(Center + GameClient()->m_Emoticon.m_SelectorMouse, 24.0f, Alpha);
+		Graphics()->MapScreen(X0, Y0, X1, Y1);
 		return;
 	}
 
@@ -1068,6 +1072,7 @@ void CBindWheel::OnRender()
 	}
 
 	RenderTools()->RenderCursor(Screen.Center() + GameClient()->m_Emoticon.m_SelectorMouse, 24.0f, Alpha);
+	Graphics()->MapScreen(X0, Y0, X1, Y1);
 }
 
 void CBindWheel::ExecuteBind(int Bind)

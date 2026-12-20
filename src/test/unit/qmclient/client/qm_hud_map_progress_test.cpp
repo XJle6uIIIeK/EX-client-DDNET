@@ -12,23 +12,20 @@ TEST(QmHudMapProgressSurface, DisabledProgressDoesNotReserveAnySurface)
 	for(int Style = 0; Style <= 2; ++Style)
 	{
 		SCOPED_TRACE(Style);
-		EXPECT_EQ(QmHudMapProgress::ResolveSurface(false, Style, true, true), ESurface::HIDDEN);
+		EXPECT_EQ(QmHudMapProgress::ResolveSurface(false, Style, true), ESurface::HIDDEN);
 	}
 }
 
 TEST(QmHudMapProgressSurface, IslandSelectionIsIndependentOfPlayerStatistics)
 {
-	EXPECT_EQ(QmHudMapProgress::ResolveSurface(true, 2, false, true), ESurface::ISLAND);
-	EXPECT_EQ(QmHudMapProgress::ResolveSurface(true, 2, true, true), ESurface::ISLAND);
-	EXPECT_EQ(QmHudMapProgress::ResolveSurface(true, 0, true, true), ESurface::STANDALONE);
-	EXPECT_EQ(QmHudMapProgress::ResolveSurface(true, 1, true, true), ESurface::PLAYER_STATS);
+	EXPECT_EQ(QmHudMapProgress::ResolveSurface(true, 2, true), ESurface::ISLAND);
+	EXPECT_EQ(QmHudMapProgress::ResolveSurface(true, 0, true), ESurface::STANDALONE);
+	EXPECT_EQ(QmHudMapProgress::ResolveSurface(true, 1, true), ESurface::STANDALONE);
 }
 
 TEST(QmHudMapProgressSurface, UnavailableSelectedContainerFallsBackToStandalone)
 {
-	EXPECT_EQ(QmHudMapProgress::ResolveSurface(true, 2, true, false), ESurface::STANDALONE);
-	EXPECT_EQ(QmHudMapProgress::ResolveSurface(true, 1, false, true), ESurface::STANDALONE);
-	EXPECT_EQ(QmHudMapProgress::ResolveSurface(true, 2, true, true), ESurface::ISLAND);
+	EXPECT_EQ(QmHudMapProgress::ResolveSurface(true, 2, false), ESurface::STANDALONE);
 }
 
 TEST(QmHudMapProgressRows, LyricsExpansionKeepsProgressAtTheSameHeight)

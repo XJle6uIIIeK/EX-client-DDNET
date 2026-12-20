@@ -39,6 +39,11 @@ void CMenus::RenderQmFunctionPieMenuContent(CUIRect &Content, float UiScale, flo
 	CUIRect Row, LabelColumn, ControlColumn;
 	if(Flow.Control("pie-enabled", LineHeight, Row))
 		RenderQmFunctionCheckbox(&g_Config.m_QmPieMenuEnabled, "Enable pie menu", Localize("Enable pie menu"), &g_Config.m_QmPieMenuEnabled, &Row, !CanCommit);
+	if(Flow.Control("pie-menu-key", ButtonHeight, Row, RowGap))
+	{
+		static CButtonContainer s_PieReader, s_PieClear;
+		DoLine_KeyReader(Row, s_PieReader, s_PieClear, Localize("Player wheel key"), "+pie_menu", BodySize);
+	}
 	if(GameClient()->m_CrossServerFollow.IsActive())
 	{
 		if(Flow.Control("pie-follow-status", LineHeight, Row, RowGap))

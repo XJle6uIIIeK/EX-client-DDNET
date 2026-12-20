@@ -110,7 +110,7 @@ namespace qm_module
 		case EQmModuleId::PieMenu: return "qm:pie_menu";
 		case EQmModuleId::EntityOverlay: return "qm:entity_overlay";
 		case EQmModuleId::Laser: return "qm:laser";
-		case EQmModuleId::PlayerStats: return "qm:player_stats";
+		case EQmModuleId::PlayerStats: return "qm:map_progress";
 		case EQmModuleId::HJAssist: return "qm:hj_assist";
 		case EQmModuleId::InputOverlay: return "qm:input_overlay";
 		case EQmModuleId::HudNotifications: return "qm:hud_notifications";
@@ -119,7 +119,7 @@ namespace qm_module
 		case EQmModuleId::SystemMediaControls: return "qm:system_media_controls";
 		case EQmModuleId::Lyrics: return "qm:lyrics";
 		case EQmModuleId::WeaponAnimation: return "qm:weapon_animation";
-		case EQmModuleId::BindStatusHud: return "qm:bind_status_hud";
+		case EQmModuleId::RetiredBindStatus: return "qm:bind_status_hud";
 		// 本地新增卡片（本地专属/新卡）：枚举已扩展，映射必须同步，
 		// 否则 QmModuleStableId 返回 nullptr——会打断「全部模块有唯一可逆 stableId」，
 		// 并使 MakeAllDefaults() 与 QmModuleCount 不一致。

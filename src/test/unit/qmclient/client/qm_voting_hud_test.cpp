@@ -9,21 +9,21 @@ static_assert(ui_token::vote_hud::RADIUS == ui_token::radius::CARD,
 
 TEST(QmVotingHud, IslandKeepsVoteWhenScoreboardOpens)
 {
-	EXPECT_EQ(QmVoteHudSurface(false, false, true, false, false), EVoteHudSurface::ISLAND);
-	EXPECT_EQ(QmVoteHudSurface(false, false, true, false, true), EVoteHudSurface::ISLAND);
+	EXPECT_EQ(QmVoteHudSurface(false, true, false, false), EVoteHudSurface::ISLAND);
+	EXPECT_EQ(QmVoteHudSurface(false, true, false, true), EVoteHudSurface::ISLAND);
 }
 
-TEST(QmVotingHud, OriginalStyleRestoresVoteToScoreboardOrHud)
+TEST(QmVotingHud, OfflineVoteUsesScoreboardOrHud)
 {
-	EXPECT_EQ(QmVoteHudSurface(true, false, true, false, true), EVoteHudSurface::SCOREBOARD);
-	EXPECT_EQ(QmVoteHudSurface(true, false, true, false, false), EVoteHudSurface::HUD);
+	EXPECT_EQ(QmVoteHudSurface(false, false, false, true), EVoteHudSurface::SCOREBOARD);
+	EXPECT_EQ(QmVoteHudSurface(false, false, false, false), EVoteHudSurface::HUD);
 }
 
 TEST(QmVotingHud, IslandTakesOverOnlyDesktopOnlineOutsideEditor)
 {
-	EXPECT_EQ(QmVoteHudSurface(false, true, true, false, false), EVoteHudSurface::HUD);
-	EXPECT_EQ(QmVoteHudSurface(false, false, false, false, false), EVoteHudSurface::HUD);
-	EXPECT_EQ(QmVoteHudSurface(false, false, true, true, true), EVoteHudSurface::HUD);
+	EXPECT_EQ(QmVoteHudSurface(true, true, false, false), EVoteHudSurface::HUD);
+	EXPECT_EQ(QmVoteHudSurface(false, false, false, false), EVoteHudSurface::HUD);
+	EXPECT_EQ(QmVoteHudSurface(false, true, true, true), EVoteHudSurface::HUD);
 }
 
 TEST(QmVotingHud, CompactPanelKeepsCardCornerRatio)

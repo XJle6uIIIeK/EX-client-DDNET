@@ -1,7 +1,6 @@
 // 请抬头享受阳光｜日子很好 我很我---------致咩子
 #include "modes.h"
 
-#include "hud_map_progress.h"
 
 #include <base/str.h>
 
@@ -403,11 +402,6 @@ bool ShouldRenderFocusSpectatorHud(bool SpectatorActive, bool SpectatorHudEnable
 {
 	// 禅模式隐藏主 HUD 时旁观者 HUD 仍然保留：调用方传入已合并总开关的判定。
 	return SpectatorActive && SpectatorHudEnabled && HideHud;
-}
-
-bool ShouldRenderMapProgressBar(bool MapProgressEnabled, int MapProgressStyle, bool PlayerStatsHudEnabled, bool GoresMapProgressEnabled, bool IslandEnabled)
-{
-	return QmHudMapProgress::ResolveSurface(MapProgressEnabled && GoresMapProgressEnabled, MapProgressStyle, PlayerStatsHudEnabled, IslandEnabled) == QmHudMapProgress::ESurface::STANDALONE;
 }
 
 bool ShouldHideFocusGuideLines(bool FocusActive, bool HideGuideLines)

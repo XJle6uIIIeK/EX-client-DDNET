@@ -28,6 +28,14 @@ public:
 	};
 
 private:
+	struct CTrailSample
+	{
+		vec2 m_Pos{};
+		int m_Tick = -1;
+	};
+	std::vector<std::array<CTrailSample, 200>> m_vHistory;
+	void RenderTClientTrails();
+	bool ShouldPredictPlayer(int ClientId);
 	qm_tee_trail::CTrailState m_aTrailStates[MAX_CLIENTS];
 	qm_tee_trail::CTrailClock m_Clock;
 	int m_aPositionSources[MAX_CLIENTS] = {};

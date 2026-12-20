@@ -89,7 +89,7 @@ namespace qm_card_catalog
 			Add(Id, "qm:coords", "Show Coordinates", "Show coordinates above players", [pMenus, Metrics, LabelWidth, ReadOnly](CUIRect &Content) { qm_card_catalog::QmCardRenderHook::RenderQmHudCoordsContent(pMenus, Content, Metrics, LabelWidth, ReadOnly); });
 			return true;
 		case EQmModuleId::PlayerStats:
-			Add(Id, "qm:player_stats", "Player data", "Player stats and info display", [pMenus, LineHeight, BodySize, LineSpacing, LabelWidth, ReadOnly](CUIRect &Content) { qm_card_catalog::QmCardRenderHook::RenderQmHudPlayerStatsContent(pMenus, Content, LineHeight, BodySize, LineSpacing, LabelWidth, ReadOnly); });
+			Add(Id, "qm:map_progress", "Map progress", "Show map progress on the HUD", [pMenus, LineHeight, BodySize, LineSpacing, LabelWidth, ReadOnly](CUIRect &Content) { qm_card_catalog::QmCardRenderHook::RenderQmHudPlayerStatsContent(pMenus, Content, LineHeight, BodySize, LineSpacing, LabelWidth, ReadOnly); });
 			return true;
 		case EQmModuleId::InputOverlay:
 			Add(Id, "qm:input_overlay", "Input overlay", "Input overlay display", [pMenus, Metrics, LabelWidth, ReadOnly](CUIRect &Content) { qm_card_catalog::QmCardRenderHook::RenderQmHudInputOverlayContent(pMenus, Content, Metrics, LabelWidth, ReadOnly); });
@@ -227,9 +227,7 @@ void CMenus::RenderQmHudPlayerStatsContent(CUIRect &Content, float LineHeight, f
 		const bool Changed = Flow.Control(pTextId, Height, Row, Spacing) && RenderQmHudCheckbox(Row, Height, 0.0f, pId, pTextId, pText, pValue);
 		return Changed;
 	};
-	DeclaredCheckbox(Content, LineHeight, LineSpacing, &g_Config.m_QmPlayerStatsHud, "Show player stats HUD", Localize("Show player stats HUD"), &g_Config.m_QmPlayerStatsHud);
 	DeclaredCheckbox(Content, LineHeight, LineSpacing, &g_Config.m_QmPlayerStatsMapProgress, "Map progress bar", Localize("Map progress bar"), &g_Config.m_QmPlayerStatsMapProgress);
-	DeclaredCheckbox(Content, LineHeight, LineSpacing, &g_Config.m_QmPlayerStatsResetOnJoin, "Reset stats when joining a server", Localize("Reset stats when joining a server"), &g_Config.m_QmPlayerStatsResetOnJoin);
 	if(const auto PlayerStatsMapProgressRevealScope = SettingsDependentRows::Reveal("player-stats-map-progress", this, Flow, g_Config.m_QmPlayerStatsMapProgress))
 	{
 		CUIRect LocationRow, LocationLabel, LocationControl;
@@ -239,12 +237,12 @@ void CMenus::RenderQmHudPlayerStatsContent(CUIRect &Content, float LineHeight, f
 			RenderQmHudLabel("qmclient-map-progress-location", &LocationLabel, Localize("Progress bar location"), BodySize);
 			static CUi::SDropDownState s_MapProgressLocation;
 			static CScrollRegion s_MapProgressLocationScroll;
-			const char *apLocations[] = {Localize("Standalone"), Localize("Player stats"), Localize("Dynamic Island")};
+			const char *apLocations[] = {Localize("Standalone"), Localize("Dynamic Island")};
 			s_MapProgressLocation.m_SelectionPopupContext.m_pScrollRegion = &s_MapProgressLocationScroll;
-			const int Selection = DoSettingsDropDown(&LocationControl, std::clamp(g_Config.m_QmPlayerStatsMapProgressStyle, 0, 2),
+			const int Selection = DoSettingsDropDown(&LocationControl, g_Config.m_QmPlayerStatsMapProgressStyle == 2 ? 1 : 0,
 				apLocations, std::size(apLocations), s_MapProgressLocation, {}, &g_Config.m_QmPlayerStatsMapProgressStyle, nullptr, &LocationRow);
 			if(!PrewarmOnly && !Ui()->RenderOnly())
-				g_Config.m_QmPlayerStatsMapProgressStyle = Selection;
+				g_Config.m_QmPlayerStatsMapProgressStyle = Selection == 1 ? 2 : 0;
 		}
 		Flow.Space(ui_token::settings::RowGap(LineSpacing));
 

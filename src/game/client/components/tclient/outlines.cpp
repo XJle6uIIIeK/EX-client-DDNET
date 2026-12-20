@@ -12,11 +12,13 @@
 #include <game/map/qm_entity_neighbors.h>
 #include <game/map/qm_outline_gradient_render.h>
 #include <game/map/qm_outline_palette.h>
+#include <game/map/render_screen.h>
 #include <game/mapitems.h>
 
 #include <array>
 #include <iterator>
 #include <limits>
+#include <unordered_map>
 
 // The order of this is the order of priority for outlines
 enum
@@ -139,16 +141,20 @@ static constexpr size_t MAX_OUTLINE_MAP_TILES = 4096 * 4096;
 
 void COutlines::ClearGeometry()
 {
-	if(m_QuadContainer != -1)
-		Graphics()->DeleteQuadContainer(m_QuadContainer);
-	m_CachedQuads = -1;
-	m_LastDraw = {};
+	for(auto &View : m_aViews)
+	{
+		if(View.m_Container != -1)
+			Graphics()->DeleteQuadContainer(View.m_Container);
+		View = {};
+	}
 }
 
 void COutlines::OnMapLoad()
 {
 	ClearGeometry();
 	m_MapPreparation.Reset();
+	m_Regions = {};
+	m_OutlineIndex = {};
 	m_MapDataSize = {0, 0};
 	std::vector<int>().swap(m_vMapData);
 }
@@ -208,7 +214,7 @@ void COutlines::OnRender()
 {
 	if(!g_Config.m_QmOutline || (Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK))
 	{
-		if(m_MapPreparation.HasWork() || m_QuadContainer != -1)
+		if(m_MapPreparation.HasWork() || m_aViews.front().m_Container != -1)
 			OnMapLoad();
 		return;
 	}
@@ -221,7 +227,19 @@ void COutlines::OnRender()
 
 	float ScreenX0, ScreenY0, ScreenX1, ScreenY1;
 	Graphics()->GetScreen(&ScreenX0, &ScreenY0, &ScreenX1, &ScreenY1);
-	const auto Range = QmCalcOutlineTileRange(vec2(ScreenX0, ScreenY0), vec2(ScreenX1, ScreenY1), ivec2(Graphics()->ScreenWidth(), Graphics()->ScreenHeight()));
+	auto Range = QmCalcOutlineTileRange(vec2(ScreenX0, ScreenY0), vec2(ScreenX1, ScreenY1), ivec2(Graphics()->ScreenWidth(), Graphics()->ScreenHeight()));
+	if(g_Config.m_BcEntitiesRounding > 0)
+	{
+		if(m_Regions.m_vTypes.empty())
+		{
+			m_Regions.Load(Layers());
+			m_OutlineIndex.Build(m_Regions);
+		}
+		// Indexed contours visit only boundaries, so distant zoom can use the full viewport.
+		const auto Full = MapRenderScreen::TileRange(ScreenX0, ScreenY0, ScreenX1, ScreenY1, Scale, MapRenderScreen::ETileRangeMode::IMMEDIATE);
+		if(Full && !m_Regions.m_vTypes.empty())
+			Range = SQmOutlineTileRange{{Full->m_X0, Full->m_Y0}, {Full->m_X1, Full->m_Y1}};
+	}
 	if(!Range)
 		return;
 
@@ -276,6 +294,14 @@ void COutlines::OnRender()
 
 	SQmOutlineDrawKey Key;
 	static_assert(OUTLINE_SOLID == std::tuple_size_v<decltype(Key.m_aStyles)>);
+	Key.m_Rounding = g_Config.m_BcEntitiesRounding;
+	if(Key.m_Rounding > 0)
+	{
+		Key.m_RoundingMode = g_Config.m_BcEntitiesRoundingMode;
+		const float PixelsPerUnit = Graphics()->ScreenWidth() / std::max(1.0f, ScreenX1 - ScreenX0);
+		// Detail normally starts at 2. Level 1 keeps the same arcs with coarser interior sampling.
+		Key.m_RoundingSteps = Scale * PixelsPerUnit < 12.0f ? 1 : RoundedTiles::Detail(Key.m_Rounding * 0.16f, PixelsPerUnit);
+	}
 	Key.m_Begin = Range->m_Begin;
 	Key.m_End = Range->m_End;
 	Key.m_Alpha = g_Config.m_QmOutlineAlpha;
@@ -293,26 +319,130 @@ void COutlines::OnRender()
 	}
 
 	Graphics()->TextureClear();
-	// 顶点使用世界坐标。只有可见格范围或配色改变时才需要重算，不按浮点镜头位置失效。
-	const bool SameView = Key == m_LastDraw;
-	if(!SameView)
+	// Retain the last few world-space windows across zoom transitions. A
+	// smaller viewport may reuse a larger one only at matching detail/style.
+	const bool Buffered = Graphics()->IsQuadContainerBufferingEnabled();
+	const ivec2 Size = Key.m_End - Key.m_Begin;
+	const int Margin = std::clamp(Size.x / 5, 8, 4096);
+	const auto Matches = [&](const CView &View) {
+		if(View.m_Quads < 0)
+			return false;
+		if(Key.m_Rounding == 0)
+			return View.m_Key == Key;
+		const auto &Cached = View.m_Key;
+		if(Cached.m_Begin.x > Key.m_Begin.x || Cached.m_Begin.y > Key.m_Begin.y ||
+			Cached.m_End.x < Key.m_End.x || Cached.m_End.y < Key.m_End.y)
+			return false;
+		const ivec2 Extra = Cached.m_End - Cached.m_Begin - Size;
+		if((Extra.x > 5 * Margin || Extra.y > 5 * Margin) &&
+			!(Key.m_RoundingSteps == 1 && Size.x >= m_MapDataSize.x / 2 && Size.y >= m_MapDataSize.y / 2))
+			return false;
+		auto Candidate = Key;
+		Candidate.m_Begin = Cached.m_Begin;
+		Candidate.m_End = Cached.m_End;
+		return Candidate == Cached;
+	};
+	if(Buffered)
 	{
-		m_LastDraw = Key;
-		m_CachedQuads = -1;
+		const auto It = std::find_if(m_aViews.begin(), m_aViews.end(), Matches);
+		if(It != m_aViews.end())
+		{
+			std::rotate(m_aViews.begin(), It, It + 1);
+			const auto &View = m_aViews.front();
+			if(View.m_Quads > 0)
+				Graphics()->RenderQuadContainer(View.m_Container, 0, View.m_Quads, false);
+			return;
+		}
 	}
-	else if(m_CachedQuads >= 0)
+	// Reuse world-space geometry during pans and shrink the window after zooming in.
+	if(Key.m_Rounding > 0 && !m_Regions.m_vTypes.empty() && Buffered)
 	{
-		if(m_CachedQuads > 0)
-			Graphics()->RenderQuadContainer(m_QuadContainer, 0, m_CachedQuads, false);
-		return;
+		// Once most of the map is visible, the same indexed boundary cells
+		// cover the whole zoom range. Outside strips cost one stretched cell.
+		constexpr int Border = 16384;
+		if(Key.m_RoundingSteps == 1 && Size.x >= m_MapDataSize.x / 2 && Size.y >= m_MapDataSize.y / 2 &&
+			m_MapDataSize.x < std::numeric_limits<int>::max() - 2 * Border && m_MapDataSize.y < std::numeric_limits<int>::max() - 2 * Border &&
+			Key.m_Begin.x >= -Border && Key.m_Begin.y >= -Border &&
+			Key.m_End.x <= m_MapDataSize.x + Border && Key.m_End.y <= m_MapDataSize.y + Border)
+		{
+			Key.m_Begin = ivec2(-Border, -Border);
+			Key.m_End = m_MapDataSize + ivec2(Border, Border);
+		}
+		else
+		{
+			const int Limit = std::numeric_limits<int>::max() - Margin;
+			if(Key.m_Begin.x >= -Limit && Key.m_Begin.y >= -Limit && Key.m_End.x <= Limit && Key.m_End.y <= Limit &&
+				Size.x <= Limit - Margin && Size.y <= Limit - Margin)
+			{
+				Key.m_Begin -= ivec2(Margin, Margin);
+				Key.m_End += ivec2(Margin, Margin);
+			}
+		}
 	}
+
+	const bool SameView = Key == m_aViews.front().m_Key;
+	if(Buffered && Key.m_Rounding > 0 && m_aViews.front().m_Quads >= 0)
+		std::rotate(m_aViews.begin(), m_aViews.end() - 1, m_aViews.end());
+	auto &Current = m_aViews.front();
+	Current.m_Key = Key;
+	Current.m_Quads = -1;
 
 	const auto Draw = [&](bool Cache) {
 		int Quads = 0;
 		const auto Append = [&](const auto *pItems, int Count) {
 			if(Quads >= 0)
-				Quads = Graphics()->QuadContainerAddQuads(m_QuadContainer, pItems, Count) < 0 ? -1 : Quads + Count;
+				Quads = Graphics()->QuadContainerAddQuads(Current.m_Container, pItems, Count) < 0 ? -1 : Quads + Count;
 		};
+		if(Key.m_Rounding > 0 && !m_Regions.m_vTypes.empty())
+		{
+			// Share the fill silhouette, but retain EXclient's separate nohook and deep-freeze styles.
+			// Meshes depend only on topology, width and rounding, never on map or camera.
+			static thread_local std::unordered_map<uint64_t, std::vector<std::array<vec2, 4>>> s_Shapes;
+			static thread_local std::array<int, 2> s_Rounding{};
+			const std::array<int, 2> Rounding{Key.m_Rounding, Key.m_RoundingMode};
+			if(s_Rounding != Rounding || s_Shapes.size() > 4096)
+			{
+				s_Shapes.clear();
+				s_Rounding = Rounding;
+			}
+			std::vector<IGraphics::CFreeformItem> vItems;
+			m_OutlineIndex.Visit(Key.m_Begin.x, Key.m_Begin.y, Key.m_End.x, Key.m_End.y,
+				[&](const CEntityOutlineIndex::CCell &Cell, vec2 Position, vec2 Stretch) {
+					const int X = std::clamp(Cell.m_Position.x, 0, m_MapDataSize.x - 1);
+					const int Y = std::clamp(Cell.m_Position.y, 0, m_MapDataSize.y - 1);
+					const int Type = m_vMapData[Y * m_MapDataSize.x + X];
+					if(!Enabled(Type, X, Y))
+						return;
+					const int Width = aConfigs[Type].m_Width;
+					auto [It, Inserted] = s_Shapes.try_emplace(Cell.Key() | (uint64_t(Width) << 24) | (uint64_t(Key.m_RoundingSteps) << 32));
+					if(Inserted)
+					{
+						auto Shape = RoundedTiles::Build(Cell.m_Mask, Key.m_Rounding * 0.16f, Key.m_RoundingMode, Key.m_RoundingSteps, Cell.m_Blockers, Cell.m_Transition);
+						RoundedTiles::RemoveLowerPriorityEdges(Shape, Cell.m_HigherMask);
+						const auto Triangles = RoundedTiles::Outline(Shape, Width, Key.m_RoundingSteps);
+						// Pack consecutive triangles sharing a diagonal into a single freeform quad.
+						for(size_t i = 0; i < Triangles.size(); ++i)
+						{
+							const auto &T = Triangles[i];
+							vec2 Fourth = T[2];
+							if(i + 1 < Triangles.size() && T[0] == Triangles[i + 1][0] && T[2] == Triangles[i + 1][1])
+								Fourth = Triangles[++i][2];
+							It->second.push_back({T[0], T[1], Fourth, T[2]});
+						}
+					}
+					vItems.clear();
+					for(const auto &Q : It->second)
+						vItems.emplace_back(Position + Q[0] * Stretch, Position + Q[1] * Stretch, Position + Q[2] * Stretch, Position + Q[3] * Stretch);
+					if(vItems.empty())
+						return;
+					Graphics()->SetColor(aColors[Type]);
+					if(Cache)
+						Append(vItems.data(), (int)vItems.size());
+					else
+						Graphics()->QuadsDrawFreeform(vItems.data(), (int)vItems.size());
+				});
+			return Quads;
+		}
 		for(int y = Range->m_Begin.y; y < Range->m_End.y; y++)
 		{
 			QmVisitOutlineRow(m_vMapData, m_MapDataSize.x, m_MapDataSize.y, y, Range->m_Begin.x, Range->m_End.x, Enabled, [&](int x, int Type, int Neighbors) {
@@ -377,21 +507,39 @@ void COutlines::OnRender()
 		return Quads;
 	};
 
-	// 连续两帧取景相同再上传。快速平移和持续缩放时保持即时绘制。
+	// Upload padded rounded geometry once, even when the camera is moving.
 	Graphics()->QuadsBegin();
-	if(SameView && Graphics()->IsQuadContainerBufferingEnabled())
+	if((SameView || Key.m_Rounding > 0) && Buffered)
 	{
 		try
 		{
-			if(m_QuadContainer == -1)
-				m_QuadContainer = Graphics()->CreateQuadContainer(false);
+			if(Current.m_Container == -1)
+				Current.m_Container = Graphics()->CreateQuadContainer(false);
 			else
-				Graphics()->QuadContainerReset(m_QuadContainer);
-			if(m_QuadContainer >= 0)
+				Graphics()->QuadContainerReset(Current.m_Container);
+			if(Current.m_Container >= 0)
 			{
-				m_CachedQuads = Draw(true);
-				if(m_CachedQuads > 0)
-					Graphics()->QuadContainerUpload(m_QuadContainer);
+				Current.m_Quads = Draw(true);
+				if(Current.m_Quads > 0)
+					Graphics()->QuadContainerUpload(Current.m_Container);
+			}
+			// Keep at most 200k extra quads besides the active view. Release
+			// obsolete styles as well, including when rounding is disabled.
+			int Remaining = 200000;
+			for(size_t i = 1; i < m_aViews.size(); ++i)
+			{
+				auto &Old = m_aViews[i];
+				if(Old.m_Container < 0)
+					continue;
+				if(Old.m_Quads > Remaining || Old.m_Key.m_Rounding != Key.m_Rounding ||
+					Old.m_Key.m_RoundingMode != Key.m_RoundingMode || Old.m_Key.m_aStyles != Key.m_aStyles ||
+					Old.m_Key.m_Alpha != Key.m_Alpha || Old.m_Key.m_SolidAlpha != Key.m_SolidAlpha)
+				{
+					Graphics()->DeleteQuadContainer(Old.m_Container);
+					Old = {};
+				}
+				else
+					Remaining -= Old.m_Quads;
 			}
 		}
 		catch(const std::bad_alloc &)
@@ -403,9 +551,9 @@ void COutlines::OnRender()
 			ClearGeometry();
 		}
 	}
-	if(m_CachedQuads < 0)
+	if(Current.m_Quads < 0)
 		Draw(false);
 	Graphics()->QuadsEnd();
-	if(m_CachedQuads > 0)
-		Graphics()->RenderQuadContainer(m_QuadContainer, 0, m_CachedQuads, false);
+	if(Current.m_Quads > 0)
+		Graphics()->RenderQuadContainer(Current.m_Container, 0, Current.m_Quads, false);
 }

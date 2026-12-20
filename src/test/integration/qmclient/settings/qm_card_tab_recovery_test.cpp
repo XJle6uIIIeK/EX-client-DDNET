@@ -366,88 +366,6 @@ TEST(QmCardTabRecovery, KeyBindsInControlsKeepsPlacementAndRepairSurvivesReload)
 	EXPECT_STREQ(It->m_Target.m_pTab, "controls");
 }
 
-TEST(QmCardTabRecovery, BindStatusHudSearchResolvesTheDdraceHudCard)
-{
-	qm_card_order::CModel Model;
-	Model.LoadMerged("", qm_card_registry::BuildDefaultEntries());
-	const auto &vHudPageIds = qm_card_catalog::CatalogPageStableIds("appearance-hud");
-	const auto Columns = DeckColumns(Model, "appearance-hud", vHudPageIds);
-	// 默认列由瀑布分配：HUD 页卡片必须铺满两列（不再出现"左列空一半、右列溢出"），
-	// 并且每张卡都恰好出现一次。
-	EXPECT_TRUE(Columns[0].empty());
-	EXPECT_EQ(Columns[1].size() + Columns[2].size(), vHudPageIds.size());
-	EXPECT_FALSE(Columns[1].empty());
-	EXPECT_FALSE(Columns[2].empty());
-	for(const char *pStableId : vHudPageIds)
-	{
-		int Occurrences = 0;
-		for(const auto &Column : Columns)
-			Occurrences += static_cast<int>(std::count(Column.begin(), Column.end(), std::string(pStableId)));
-		EXPECT_EQ(Occurrences, 1) << pStableId;
-	}
-	EXPECT_FALSE(qm_card_catalog::HasCardModule("qm:bind_status_hud"));
-	const auto &HudIds = qm_card_catalog::HudCardStableIds();
-	EXPECT_TRUE(std::none_of(HudIds.begin(), HudIds.end(), [](const char *pId) { return std::string(pId) == "qm:bind_status_hud"; }));
-	for(const char *pQuery : {"DDRace HUD Pro", "Show key stuck status", "cl_showhud_key_status_sync"})
-	{
-		SCOPED_TRACE(pQuery);
-		const auto Results = qm_card_registry::SearchCards(pQuery, Model);
-		const auto It = std::find_if(Results.begin(), Results.end(), [](const auto &Result) {
-			return std::string(Result.m_pStableId) == "deck:appearance-hud-ddrace";
-		});
-		ASSERT_NE(It, Results.end());
-		EXPECT_STREQ(It->m_Target.m_pTab, "appearance-hud");
-		EXPECT_STREQ(It->m_Target.m_pStableId, "deck:appearance-hud-ddrace");
-	}
-}
-
-TEST(QmCardTabRecovery, BindStatusHudSavedInQmHudKeepsTheHostPlacement)
-{
-	const auto Defaults = qm_card_registry::BuildDefaultEntries();
-	qm_card_order::CModel Model;
-	ASSERT_TRUE(Model.LoadMerged(
-		"qm:bind_status_hud|hud|left|0;qm:debug_graph|hud|left|1;"
-		"deck:appearance-hud-main|appearance-hud|right|0;"
-		"deck:appearance-hud-ddrace|appearance-hud|right|1;",
-		Defaults));
-	const auto BeforeSource = DeckColumns(Model, "hud", qm_card_catalog::HudCardStableIds());
-	const auto BeforeTarget = DeckColumns(Model, "appearance-hud", qm_card_catalog::CatalogPageStableIds("appearance-hud"));
-	ASSERT_TRUE(qm_card_registry::RepairLegacyBindStatusHudTab(Model));
-	const int AliasIndex = Model.FindByStableId("qm:bind_status_hud");
-	ASSERT_GE(AliasIndex, 0);
-	EXPECT_STREQ(Model.Entry(AliasIndex).m_pDefaultTab, "appearance-hud");
-	EXPECT_EQ(DeckColumns(Model, "appearance-hud", qm_card_catalog::CatalogPageStableIds("appearance-hud")), BeforeTarget);
-	EXPECT_EQ(DeckColumns(Model, "hud", qm_card_catalog::HudCardStableIds()), BeforeSource);
-	const uint64_t Revision = Model.LayoutRevision();
-	EXPECT_FALSE(qm_card_registry::RepairLegacyBindStatusHudTab(Model));
-	EXPECT_EQ(Model.LayoutRevision(), Revision);
-	char aSaved[32768];
-	ASSERT_TRUE(Model.Serialize(aSaved, sizeof(aSaved)));
-	qm_card_order::CModel Reloaded;
-	ASSERT_TRUE(Reloaded.LoadMerged(aSaved, Defaults));
-	EXPECT_FALSE(qm_card_registry::RepairLegacyBindStatusHudTab(Reloaded));
-	EXPECT_EQ(DeckColumns(Reloaded, "appearance-hud", qm_card_catalog::CatalogPageStableIds("appearance-hud")), BeforeTarget);
-	const auto *pDefault = qm_card_registry::FindByStableId("qm:bind_status_hud");
-	ASSERT_NE(pDefault, nullptr);
-	const auto Target = qm_card_registry::ResolveCardNavigationTarget(*pDefault, Reloaded);
-	EXPECT_STREQ(Target.m_pTab, "appearance-hud");
-	EXPECT_STREQ(Target.m_pStableId, "deck:appearance-hud-ddrace");
-}
-
-TEST(QmCardTabRecovery, BindStatusHudAlreadyInAppearanceHudKeepsUserPlacement)
-{
-	qm_card_order::CModel Model;
-	ASSERT_TRUE(Model.LoadMerged("qm:bind_status_hud|appearance-hud|left|0;", qm_card_registry::BuildDefaultEntries()));
-	char aBefore[32768];
-	ASSERT_TRUE(Model.Serialize(aBefore, sizeof(aBefore)));
-	const uint64_t Revision = Model.LayoutRevision();
-	EXPECT_FALSE(qm_card_registry::RepairLegacyBindStatusHudTab(Model));
-	EXPECT_EQ(Model.LayoutRevision(), Revision);
-	char aAfter[32768];
-	ASSERT_TRUE(Model.Serialize(aAfter, sizeof(aAfter)));
-	EXPECT_STREQ(aAfter, aBefore);
-}
-
 TEST(QmCardTabRecovery, RetiredCardsFollowTheSavedHostWithoutRenderingAnotherCard)
 {
 	qm_card_order::CModel Model;
@@ -473,7 +391,6 @@ TEST(QmCardTabRecovery, RetiredCardsFollowTheSavedHostWithoutRenderingAnotherCar
 		{"deck:tclient-chat-binds-kaomoji", "deck:tclient-bind-wheel-editor", "tclient-bind-wheel"},
 		{"deck:tclient-chat-binds-warlist", "deck:tclient-bind-wheel-editor", "tclient-bind-wheel"},
 		{"deck:tclient-chat-binds-other", "deck:tclient-bind-wheel-editor", "tclient-bind-wheel"},
-		{"qm:bind_status_hud", "deck:appearance-hud-ddrace", "appearance-hud"},
 		{"deck:controls-voting", "deck:controls-miscellaneous", "controls"},
 		{"tclient:auto-reply", "qm:qiafen", "qm-social"},
 	};

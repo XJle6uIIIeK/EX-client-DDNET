@@ -158,6 +158,39 @@ inline std::array<vec2, kNameplateCoreRowCount> QmNameplateCoreRowPositions(
 	return aPositions;
 }
 
+// Keep the hook and movement indicators on one line unless the user arranged them manually.
+inline std::array<vec2, kNameplateCoreRowCount> QmCompactNameplatePositions(
+	std::array<vec2, kNameplateCoreRowCount> aSizes,
+	const std::array<vec2, kNameplateCoreRowCount> &aOffsets = {})
+{
+	const size_t Hook = static_cast<size_t>(ENameplateCoreRow::HOOK);
+	const size_t Up = static_cast<size_t>(ENameplateCoreRow::KEYS_UP);
+	const vec2 HookSize = aSizes[Hook];
+	if(HookSize.x > 0 && aSizes[Up].x == 0)
+		return QmNameplateCoreRowPositions(aSizes, aOffsets);
+
+	aSizes[Hook] = vec2(0, 0);
+	auto Positions = QmNameplateCoreRowPositions(aSizes);
+	if(HookSize.x > 0)
+	{
+		float HalfWidth = 0;
+		float Height = HookSize.y;
+		for(size_t i = kNameplateStackedRowCount; i < aSizes.size(); ++i)
+		{
+			if(aSizes[i].x > 0)
+				HalfWidth = std::max(HalfWidth, std::abs(Positions[i].x) + aSizes[i].x * 0.5f);
+			Height = std::max(Height, aSizes[i].y);
+		}
+		const float CenterY = Positions[Up].y - Height * 0.5f;
+		Positions[Hook] = vec2(-HalfWidth - 1.0f, CenterY + HookSize.y * 0.5f);
+		for(size_t i = kNameplateStackedRowCount; i < aSizes.size(); ++i)
+			Positions[i] += vec2(HookSize.x * 0.5f + 1.0f, (aSizes[Up].y - Height) * 0.5f);
+	}
+	for(size_t i = 0; i < aSizes.size(); ++i)
+		Positions[i] += aOffsets[i];
+	return Positions;
+}
+
 inline std::array<float, kNameplateCoreRowCount> QmNameplateCoreRowBaselines(const std::array<float, kNameplateCoreRowCount> &aHeights)
 {
 	std::array<float, kNameplateCoreRowCount> aBaselines{};

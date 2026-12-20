@@ -71,3 +71,13 @@ TEST(QmSpotifyProgress, ExactFinalRepresentablePositionIsKept)
 {
 	EXPECT_EQ(QmSpotify::ExtrapolatePositionMs(Maximum - 10, 1000, 1010, 1000, 1.0), Maximum);
 }
+
+TEST(QmSpotifyProgress, PlaybackStartedBeforeClient)
+{
+	// The song started 30 seconds before the client observed its first snapshot.
+	const int64_t Base = QmSpotify::AdvancePositionMs(0, 30000, 1000, 1.0);
+	EXPECT_EQ(Base, 30000);
+	EXPECT_EQ(QmSpotify::ExtrapolatePositionMs(Base, 5000, 6500, 1000, 1.0), 31500);
+	EXPECT_EQ(QmSpotify::AdvancePositionMs(8000, 4000, 1000, 1.5), 14000);
+	EXPECT_EQ(QmSpotify::AdvancePositionMs(8000, 0, 1000, 1.5), 8000);
+}

@@ -60,14 +60,6 @@ namespace
 			"deck:qmclient-contributors-title",
 		},
 		{
-			Localizable("DDRace HUD Pro"),
-			Localizable("Adds dummy key, hammer, control and copy status to the HUD, plus your own bind status list."),
-			Localizable("Switch on the status rows you need, then list the binds you want to watch."),
-			Localizable("HUD"),
-			"hud",
-			"qm:bind_status_hud",
-		},
-		{
 			Localizable("Lyrics"),
 			Localizable("Shows lyrics from NetEase Cloud Music, Soda Music, Kugou and QQ Music on the dynamic island."),
 			Localizable("Pick the source that matches your music app and keep it playing; the lyrics follow automatically."),

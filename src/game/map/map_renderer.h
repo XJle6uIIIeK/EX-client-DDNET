@@ -47,6 +47,7 @@ private:
 	std::vector<std::unique_ptr<CRenderLayer>> m_vpRenderLayers;
 	const CRenderLayer *m_pFirstWorldTile = nullptr;
 	ERenderType m_LoadType = ERenderType::RENDERTYPE_FULL_DESIGN;
+	std::shared_ptr<CEntityRegions> m_pEntityRegions;
 	CLayers *m_pLoadLayers = nullptr;
 	IMapImages *m_pLoadImages = nullptr;
 	bool m_TileAndQuadBuffering = true;

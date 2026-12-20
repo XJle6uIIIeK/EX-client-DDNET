@@ -99,10 +99,10 @@ public:
 class CGraphicTileTextureCoords
 {
 public:
-	ubvec4 m_TexCoordTopLeft;
-	ubvec4 m_TexCoordTopRight;
-	ubvec4 m_TexCoordBottomRight;
-	ubvec4 m_TexCoordBottomLeft;
+	vec4 m_TexCoordTopLeft;
+	vec4 m_TexCoordTopRight;
+	vec4 m_TexCoordBottomRight;
+	vec4 m_TexCoordBottomLeft;
 };
 
 /*
@@ -1151,6 +1151,7 @@ public:
 
 	virtual void RenderQuadContainerAsSpriteMultiple(int ContainerIndex, int QuadOffset, int DrawCount, SRenderSpriteInfo *pRenderInfo) = 0;
 
+	virtual void QuadsTex3DDrawFreeform(const CFreeformItem *pArray, int Num) { QuadsDrawFreeform(pArray, Num); }
 	virtual void QuadsDrawFreeform(const CFreeformItem *pArray, int Num) = 0;
 	// 每组沿轮廓依次给出四个完整顶点。颜色和纹理坐标随顶点提交，保留当前绘制状态。
 	using TQuadVertices = std::array<GL_SVertex, 4>;

@@ -95,8 +95,4 @@ inline bool QmLyricsIslandTextIsAnimating(float Presence)
 	return Presence != 1.0f;
 }
 
-void QmRenderLyricsIsland(IGraphics &Graphics, ITextRender &TextRender, CHudEditor &Editor,
-	const CUIRect &Anchor, float ScreenWidth, float ScreenHeight, const char *const *ppRows, int RowCount,
-	float Progress, IGraphics::CRenderTargetHandle Backdrop, float Presence = 1.0f);
-
 #endif

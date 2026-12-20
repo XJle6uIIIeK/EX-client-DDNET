@@ -3,6 +3,7 @@
 #include "render_screen.h"
 
 #include <base/log.h>
+#include <engine/shared/config.h>
 
 #include <game/map/envelope_manager.h>
 #include <game/map/map_render_items.h>
@@ -24,6 +25,7 @@ void CMapRenderer::Clear()
 	m_vpRenderLayers.clear();
 	m_pFirstWorldTile = nullptr;
 	m_pLoadGroup.reset();
+	m_pEntityRegions.reset();
 	m_pLoadEnvelopeManager.reset();
 	m_pLoadLayers = nullptr;
 	m_pLoadImages = nullptr;
@@ -178,6 +180,17 @@ void CMapRenderer::LoadStep(int MaxLayers, CMapLoadTask::TClock::time_point Dead
 			}
 			if(pRenderLayer)
 			{
+				if(LayerType == LAYER_GAME || LayerType == LAYER_FRONT || LayerType == LAYER_TELE || LayerType == LAYER_SWITCH)
+				{
+					if(!m_pEntityRegions)
+					{
+						m_pEntityRegions = std::make_shared<CEntityRegions>();
+						if(g_Config.m_BcEntitiesRounding > 0)
+							m_pEntityRegions->Load(m_pLoadLayers);
+					}
+					const int RegionLayer = LayerType == LAYER_GAME ? 0 : LayerType == LAYER_FRONT ? 1 : LayerType == LAYER_TELE ? 2 : 3;
+					static_cast<CRenderLayerTile *>(pRenderLayer.get())->SetEntityRegions(m_pEntityRegions, RegionLayer);
+				}
 				pRenderLayer->OnInit(Graphics(), TextRender(), RenderMap(), m_pLoadEnvelopeManager, m_pLoadLayers->Map(), m_pLoadImages, m_TileAndQuadBuffering);
 				if(pRenderLayer->IsValid())
 				{
@@ -248,6 +261,9 @@ void CMapRenderer::Load(ERenderType Type, CLayers *pLayers, IMapImages *pMapImag
 
 void CMapRenderer::Render(const CRenderLayerParams &Params, const std::function<void()> &BeforeWorldTiles)
 {
+	if(Params.m_EntityOverlayVal && g_Config.m_BcEntitiesRounding > 0 && m_pEntityRegions && m_pEntityRegions->m_vTypes.empty() && m_pLoadLayers && m_pLoadLayers->Map())
+		m_pEntityRegions->Load(m_pLoadLayers);
+
 	std::array<float, 4> aRestoreScreen;
 	Graphics()->GetScreen(&aRestoreScreen[0], &aRestoreScreen[1], &aRestoreScreen[2], &aRestoreScreen[3]);
 

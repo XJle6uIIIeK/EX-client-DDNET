@@ -12,7 +12,10 @@ using offset_ptr32 = unsigned int;
 
 #include <engine/graphics.h>
 
+#include <game/map/entity_regions.h>
 #include <game/map/envelope_manager.h>
+#include <game/map/rounded_tiles.h>
+#include <unordered_map>
 #include <game/map/map_load_task.h>
 #include <game/map/qm_entity_procedural.h>
 #include <game/map/qm_outline_gradient.h>
@@ -181,6 +184,11 @@ class CRenderLayerTile : public CRenderLayer
 {
 public:
 	CRenderLayerTile(int GroupId, int LayerId, int Flags, const CMapItemLayerTilemap *pLayerTilemap);
+	void SetEntityRegions(std::shared_ptr<CEntityRegions> pRegions, int Layer)
+	{
+		m_pEntityRegions = std::move(pRegions);
+		m_RoundingLayer = Layer;
+	}
 	~CRenderLayerTile() override = default;
 	void Render(const CRenderLayerParams &Params) override;
 	bool DoRender(const CRenderLayerParams &Params) override;
@@ -207,6 +215,16 @@ protected:
 	virtual void GetTileData(unsigned char *pIndex, unsigned char *pFlags, int *pAngleRotate, unsigned int x, unsigned int y, int CurOverlay) const;
 	IGraphics::CTextureHandle GetTexture() const override { return m_TextureHandle; }
 	const CTile *m_pTiles = nullptr;
+	std::shared_ptr<CEntityRegions> m_pEntityRegions;
+	int m_RoundingLayer = 0;
+	int m_RoundingPercent = 0, m_RoundingMode = 2, m_RoundingSteps = 2;
+	bool m_BuildingRoundingBuffer = false;
+	static constexpr int BufferedRoundingSteps = 4;
+	std::unordered_map<uint64_t, RoundedTiles::CShape> m_RoundedShapes;
+	void UpdateRounding();
+	const RoundedTiles::CShape *RoundedShape(int X, int Y, int Index);
+	float RoundedOverlayScale(int X, int Y) const;
+	void RenderRoundedTiles(const ColorRGBA &Color, const CRenderLayerParams &Params);
 
 private:
 	IGraphics::CTextureHandle m_TextureHandle;

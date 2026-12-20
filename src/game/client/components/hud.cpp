@@ -5,6 +5,7 @@
 #include "binds.h"
 #include "camera.h"
 #include "controls.h"
+#include "qmclient/music_lyrics/qm_spotify_progress.h"
 #include "voting.h"
 
 #include <base/color.h>
@@ -70,25 +71,6 @@ namespace
 	constexpr float MEDIA_ISLAND_OUTER_SHADOW_PIXELS = 5.0f;
 	constexpr float MEDIA_ISLAND_OUTER_SHADOW_OPACITY = 0.35f;
 
-	bool IsVulkanBackend(IGraphics *pGraphics)
-	{
-		if(pGraphics != nullptr)
-		{
-			int Major = 0;
-			int Minor = 0;
-			int Patch = 0;
-			const char *pBackendName = "";
-			if(pGraphics->GetDetectedContextVersion(Major, Minor, Patch, pBackendName))
-				return str_comp_nocase(pBackendName, "Vulkan") == 0;
-		}
-		return str_comp_nocase(g_Config.m_GfxBackend, "Vulkan") == 0;
-	}
-
-	bool IsOpenGlBackend()
-	{
-		return str_comp_nocase(g_Config.m_GfxBackend, "OpenGL") == 0;
-	}
-
 	ColorRGBA GetPredictionNetworkColor(float PacketLoss, bool ConnectionProblems)
 	{
 		if(ConnectionProblems || PacketLoss >= 5.0f)
@@ -114,12 +96,6 @@ namespace
 	{
 		// 隐藏即打断：入场弹簧目标回落到 0，以当前速度回落；重现时继承速度继续（可中断 + 速度继承）。
 		QmHudMediaIslandResolveEntranceSprings(AnimRuntime, HudMediaIslandNodeKey("entrance_drop"), HudMediaIslandNodeKey("entrance_expand"), false);
-	}
-
-	uint64_t HudMediaIslandSatelliteNodeKey(EHudMediaIslandCountdownType Type, int Id)
-	{
-		static const uint64_t s_BaseKey = static_cast<uint64_t>(str_quickhash("hud_media_island_satellite_item"));
-		return (s_BaseKey << 32) | (static_cast<uint64_t>(static_cast<int>(Type) & 0xff) << 24) | static_cast<uint64_t>(Id & 0x00ffffff);
 	}
 
 	uint64_t HudRecordingStatusNodeKey(const char *pScope)
@@ -579,13 +555,6 @@ namespace
 				Transparent, DummyMiniViewRimColor(), Frame.m_RimWidth, ScreenPixelSize));
 	}
 
-	vec2 RotatePoint(vec2 Point, float Angle)
-	{
-		const float Sin = std::sin(Angle);
-		const float Cos = std::cos(Angle);
-		return vec2(Point.x * Cos - Point.y * Sin, Point.x * Sin + Point.y * Cos);
-	}
-
 	void DrawSmoothCircle(IGraphics *pGraphics, vec2 Center, float Radius, ColorRGBA Color)
 	{
 		if(pGraphics == nullptr || Radius <= 0.0f)
@@ -621,8 +590,8 @@ namespace
 			aSegments[i] = IGraphics::CFreeformItem(
 				Center + Direction0 * OuterRadius,
 				Center + Direction1 * OuterRadius,
-				Center + Direction1 * InnerRadius,
-				Center + Direction0 * InnerRadius);
+				Center + Direction0 * InnerRadius,
+				Center + Direction1 * InnerRadius);
 		}
 
 		pGraphics->TextureClear();
@@ -712,41 +681,8 @@ namespace
 
 	float IslandPanelWidth(bool SwapActive, bool VoteActive, float Compact)
 	{
-		const float VoteWidth = VoteActive ? QmHudMediaIslandScaled(mix(ui_token::island_vote::EXPANDED_WIDTH, ui_token::island_vote::COMPACT_WIDTH, Compact)) : 0.0f;
-		return std::max(SwapActive ? QmHudMediaIslandScaled(132.0f) : 0.0f, VoteWidth);
-	}
-
-	EQmIcon HudConnectionQualityIcon(EHudConnectionQuality Quality)
-	{
-		switch(Quality)
-		{
-		case EHudConnectionQuality::HIGH: return EQmIcon::CELL_SIGNAL_HIGH;
-		case EHudConnectionQuality::MEDIUM: return EQmIcon::CELL_SIGNAL_MEDIUM;
-		case EHudConnectionQuality::LOW: return EQmIcon::CELL_SIGNAL_LOW;
-		default: return EQmIcon::CELL_SIGNAL_NONE;
-		}
-	}
-	const char *HudConnectionQualityFontIcon(EHudConnectionQuality Quality)
-	{
-		switch(Quality)
-		{
-		case EHudConnectionQuality::HIGH: return FontIcons::FONT_ICON_CELL_SIGNAL_HIGH;
-		case EHudConnectionQuality::MEDIUM: return FontIcons::FONT_ICON_CELL_SIGNAL_MEDIUM;
-		case EHudConnectionQuality::LOW: return FontIcons::FONT_ICON_CELL_SIGNAL_LOW;
-		default: return FontIcons::FONT_ICON_CELL_SIGNAL_NONE;
-		}
-	}
-	// 档位强调色：优/中用中性白，弱档琥珀；空档（未连接/延迟未知）用暗灰——
-	// 图标常驻，空档是常态显示而非报警，不能抢注意力。
-	ColorRGBA HudConnectionQualityColor(EHudConnectionQuality Quality)
-	{
-		switch(Quality)
-		{
-		case EHudConnectionQuality::HIGH: return ColorRGBA(0.98f, 0.99f, 1.0f, 1.0f);
-		case EHudConnectionQuality::MEDIUM: return ColorRGBA(0.98f, 0.99f, 1.0f, 1.0f);
-		case EHudConnectionQuality::LOW: return ColorRGBA(1.0f, 0.72f, 0.30f, 1.0f);
-		default: return ColorRGBA(0.60f, 0.64f, 0.70f, 1.0f);
-		}
+		const float VoteWidth = VoteActive ? mix(126.0f, 108.0f, Compact) : 0.0f;
+		return std::max(SwapActive ? 116.0f : 0.0f, VoteWidth);
 	}
 
 	void DrawMediaIslandOuterShadowFallback(IGraphics *pGraphics, const SHudMediaIslandSdfRenderState &State)
@@ -835,28 +771,6 @@ namespace
 		}
 	}
 
-	// 两处录制状态共用同一个 SDF 圆点；不支持 SDF 时保留几何圆。
-	void DrawHudRecordingStatusDot(IGraphics *pGraphics, vec2 Center, float DotSize, float Alpha, float ScreenPixelSize)
-	{
-		if(pGraphics == nullptr || DotSize <= 0.0f || Alpha <= 0.0f)
-			return;
-
-		if(!pGraphics->HasMediaIslandSdf())
-		{
-			DrawSmoothCircle(pGraphics, Center, DotSize * 0.5f, ColorRGBA(1.0f, 0.15f, 0.15f, Alpha));
-			return;
-		}
-
-		const SHudMediaIslandSdfRenderState State = QmHudRecordingDotSdfState(Center, DotSize, Alpha, ScreenPixelSize);
-		IGraphics::SMediaIslandSdfParams GpuSdfParams;
-		if(QmHudMediaIslandBuildGpuSdfParams(State, GpuSdfParams))
-		{
-			pGraphics->RenderMediaIslandSdf(GpuSdfParams);
-			return;
-		}
-		DrawSmoothCircle(pGraphics, Center, DotSize * 0.5f, ColorRGBA(1.0f, 0.15f, 0.15f, Alpha));
-	}
-
 	void DrawMediaIslandCountdownSatellite(
 		IGraphics *pGraphics,
 		vec2 Center,
@@ -929,20 +843,69 @@ namespace
 
 	// Rotation 为弧度，绕四边形中心旋转（QuadsSetRotation 的中心就是 quad 中心）；
 	// 封面是圆形贴图，转起来只是图案在转，轮廓不变。
-	bool DrawTexturedQuad(IGraphics *pGraphics, IGraphics::CTextureHandle Texture, vec2 Center, float Radius, float Alpha = 1.0f, float Rotation = 0.0f)
+	void DrawIslandLyric(IGraphics &Graphics, ITextRender &TextRender, const CUIRect &Row, const char *pLine, float Size, ColorRGBA Color, float Progress)
 	{
-		if(pGraphics == nullptr || !Texture.IsValid() || Texture.IsNullTexture() || Radius <= 0.0f || !pGraphics->IsTextureHandleAllocated(Texture))
-			return false;
+		if(Row.w <= 0 || !pLine[0])
+			return;
+		const float Width = TextRender.TextWidth(Size, pLine);
+		const float X = Row.x - QmLyricsScrollOffset(Width, Row.w, Progress);
+		const float Y = Row.y + (Row.h - Size) * 0.5f;
+		float X0, Y0, X1, Y1;
+		Graphics.GetScreen(&X0, &Y0, &X1, &Y1);
+		if(X1 <= X0 || Y1 <= Y0)
+			return;
+		const float ScaleX = Graphics.ScreenWidth() / (X1 - X0);
+		const float ScaleY = Graphics.ScreenHeight() / (Y1 - Y0);
+		const int Left = std::max(0, (int)std::floor((Row.x - X0) * ScaleX));
+		const int Top = std::max(0, (int)std::floor((Row.y - Y0) * ScaleY));
+		const int Bottom = std::min(Graphics.ScreenHeight(), (int)std::ceil((Row.y + Row.h - Y0) * ScaleY));
+		const auto Draw = [&](float End, float Alpha) {
+			const int Right = std::min(Graphics.ScreenWidth(), (int)std::ceil((std::min(Row.x + Row.w, End) - X0) * ScaleX));
+			if(Right <= Left || Bottom <= Top)
+				return;
+			Graphics.ClipEnable(Left, Top, Right - Left, Bottom - Top);
+			TextRender.TextColor(Color.WithMultipliedAlpha(Alpha));
+			TextRender.Text(X, Y, Size, pLine, -1.0f);
+			Graphics.ClipDisable();
+		};
+		const bool Timed = std::isfinite(Progress) && Progress >= 0.0f && Progress < 1.0f;
+		Draw(Row.x + Row.w, Timed ? 0.48f : 1.0f);
+		if(Timed)
+			Draw(X + Width * Progress, 1.0f);
+	}
 
+	// Keep cover UVs in HUD space, including when the editor scales the island.
+	bool DrawIslandArt(IGraphics *pGraphics, IGraphics::CTextureHandle Texture, const CUIRect &Art)
+	{
+		if(!Texture.IsValid() || Texture.IsNullTexture() || !pGraphics->IsTextureHandleAllocated(Texture))
+			return false;
 		pGraphics->WrapClamp();
 		pGraphics->TextureSet(Texture);
 		pGraphics->QuadsBegin();
-		pGraphics->QuadsSetRotation(Rotation);
-		pGraphics->SetColor(1.0f, 1.0f, 1.0f, Alpha);
-		const IGraphics::CQuadItem CoverQuad(Center.x - Radius, Center.y - Radius, Radius * 2.0f, Radius * 2.0f);
-		pGraphics->QuadsDrawTL(&CoverQuad, 1);
+		pGraphics->SetColor(1, 1, 1, 1);
+		const auto Band = [&](float Top, float Bottom, float A, float B) {
+			pGraphics->QuadsSetSubsetFree(A, Top, 1 - A, Top, B, Bottom, 1 - B, Bottom);
+			const float L = Art.x, R = Art.x + Art.w;
+			const float Y0 = Art.y + Top * Art.h, Y1 = Art.y + Bottom * Art.h;
+			const IGraphics::CFreeformItem Quad(L + A * Art.w, Y0, R - A * Art.w, Y0,
+				L + B * Art.w, Y1, R - B * Art.w, Y1);
+			pGraphics->QuadsDrawFreeform(&Quad, 1);
+		};
+		constexpr float Radius = 0.27f;
+		Band(Radius, 1 - Radius, 0, 0);
+		float Top = 0, Inset = Radius;
+		for(int i = 1; i <= 6; ++i)
+		{
+			const float Angle = i * (pi / 12.0f);
+			const float Bottom = Radius * (1 - std::cos(Angle));
+			const float Next = Radius * (1 - std::sin(Angle));
+			Band(Top, Bottom, Inset, Next);
+			Band(1 - Bottom, 1 - Top, Next, Inset);
+			Top = Bottom;
+			Inset = Next;
+		}
+		pGraphics->QuadsSetSubset(0, 0, 1, 1);
 		pGraphics->QuadsEnd();
-		pGraphics->QuadsSetRotation(0.0f);
 		pGraphics->WrapNormal();
 		pGraphics->TextureClear();
 		return true;
@@ -1174,10 +1137,9 @@ void CHud::OnWindowResize()
 void CHud::OnReset()
 {
 	m_FinishSummarySurface.Reset(*Graphics());
-	m_LyricsIslandAnchorValid = false;
-	m_LyricsIslandAnchor = {};
+	m_MainIslandAnchorValid = false;
+	m_MainIslandAnchor = {};
 	m_MessageMotion = {};
-	m_LyricsVisibility = {};
 	m_TimeCpDiff = 0.0f;
 	m_DDRaceTime = 0;
 	m_FinishTimeLastReceivedTick = 0;
@@ -1278,24 +1240,6 @@ void CHud::RenderGameTimer()
 		TimerInfo.m_Visible = true;
 		TimerInfo.m_Alpha = 1.0f;
 		TimerInfo.m_IsCritical = false;
-	}
-
-	if(g_Config.m_QmHudIslandUseOriginalStyle)
-	{
-		m_RecordingStatusAnimState.Reset();
-		const float TimerWidth = TextRender()->TextWidth(TimerInfo.m_FontSize, TimerInfo.m_aText, -1, -1.0f);
-		const CUIRect TimerRect = {TimerInfo.m_X - 4.0f, TimerInfo.m_Y - 2.0f, TimerWidth + 8.0f, TimerInfo.m_FontSize + 6.0f};
-		const auto HudEditorScope = GameClient()->m_HudEditor.BeginTransform(EHudEditorElement::GameTimer, TimerRect);
-
-		const ColorRGBA PrevTextColor = TextRender()->GetTextColor();
-		if(TimerInfo.m_IsCritical)
-			TextRender()->TextColor(1.0f, 0.25f, 0.25f, TimerInfo.m_Alpha);
-		else
-			TextRender()->TextColor(1.0f, 1.0f, 1.0f, TimerInfo.m_Alpha);
-		TextRender()->Text(TimerInfo.m_X, TimerInfo.m_Y, TimerInfo.m_FontSize, TimerInfo.m_aText, -1.0f);
-		TextRender()->TextColor(PrevTextColor);
-		GameClient()->m_HudEditor.EndTransform(HudEditorScope);
-		return;
 	}
 
 	const SHudTopTimerCapsuleInfo TimerCapsule = BuildHudTopTimerCapsuleInfo(TimerInfo);
@@ -2286,18 +2230,24 @@ void CHud::RenderTextInfo()
 	}
 }
 
+bool CHud::ShowFrozenRoster(const SHudFrozenTeamInfo &Info) const
+{
+	return g_Config.m_QmShowFrozenHud && Info.m_NumInTeam > 0 && !GameClient()->m_Scoreboard.IsActive() &&
+		(Info.m_LocalTeamId != 0 || !g_Config.m_QmFrozenHudTeamOnly);
+}
+
 void CHud::RenderFrozenHud()
 {
 	if((!g_Config.m_QmShowFrozenText && !g_Config.m_QmShowFrozenHud) || !GameClient()->m_GameInfo.m_EntitiesDDRace)
 		return;
 
 	const bool IslandVisible = HasVisibleMediaIsland();
-	const auto FrozenInfo = g_Config.m_QmHudIslandUseOriginalStyle ? BuildHudFrozenTeamInfo(*GameClient()) : m_MediaIslandFrameCache.m_FrozenTeam;
+	const auto FrozenInfo = m_MediaIslandFrameCache.m_FrozenTeam;
 	char aBuf[64];
 	if(!IslandVisible && BuildHudFrozenSummaryText(FrozenInfo, aBuf, sizeof(aBuf)))
 		TextRender()->Text(m_Width / 2.0f - TextRender()->TextWidth(10.0f, aBuf) / 2.0f, 12.0f, 10.0f, aBuf);
 
-	if(!g_Config.m_QmShowFrozenHud || FrozenInfo.m_NumInTeam <= 0 || GameClient()->m_Scoreboard.IsActive() || (FrozenInfo.m_LocalTeamId == 0 && g_Config.m_QmFrozenHudTeamOnly))
+	if(IslandVisible || !ShowFrozenRoster(FrozenInfo))
 		return;
 
 	CHudEditor &Editor = GameClient()->m_HudEditor;
@@ -2312,6 +2262,19 @@ void CHud::RenderFrozenHud()
 	if(State.m_HasCustom && Layout.m_Rows > 1 && (g_Config.m_ClShowKillMessages || g_Config.m_ClShowFinishMessages) && !GetQmFocusModeDecisions().m_HideInfoMessages)
 		Layout.LimitHeight(QmInfoMessages::MaxFrozenHudHeight(State.AnchorY(m_Height), GameClient()->m_InfoMessages.StartY()) / Scale);
 
+	const auto Scope = Editor.BeginTransform(EHudEditorElement::FrozenTees, Layout.m_Rect);
+	const SRestoreHudTransform RestoreTransform{Editor, Scope};
+	m_FrozenHudRect = Scope.m_VisibleRect.w > 0.0f ? Scope.m_VisibleRect : Layout.m_Rect;
+	{
+		const CUiScopedGaussianBlur Blur(Ui());
+		Layout.m_Rect.Draw(ui_token::color::SURFACE_GLASS, Scope.m_Corners, ui_token::radius::BASE);
+	}
+
+	RenderFrozenRoster(FrozenInfo, Layout, 1.0f, false);
+}
+
+void CHud::RenderFrozenRoster(const SHudFrozenTeamInfo &FrozenInfo, const SHudFrozenTeeLayout &Layout, float Opacity, bool InIsland)
+{
 	CTeeRenderInfo FreezeInfo;
 	if(!g_Config.m_QmShowFrozenHudSkins)
 	{
@@ -2323,14 +2286,6 @@ void CHud::RenderFrozenHud()
 		FreezeInfo.m_ColorBody = ColorRGBA(1.0f, 1.0f, 1.0f);
 		FreezeInfo.m_ColorFeet = ColorRGBA(1.0f, 1.0f, 1.0f);
 		FreezeInfo.m_CustomColoredSkin = false;
-	}
-
-	const auto Scope = Editor.BeginTransform(EHudEditorElement::FrozenTees, Layout.m_Rect);
-	const SRestoreHudTransform RestoreTransform{Editor, Scope};
-	m_FrozenHudRect = Scope.m_VisibleRect.w > 0.0f ? Scope.m_VisibleRect : Layout.m_Rect;
-	{
-		const CUiScopedGaussianBlur Blur(Ui());
-		Layout.m_Rect.Draw(ui_token::color::SURFACE_GLASS, Scope.m_Corners, ui_token::radius::BASE);
 	}
 
 	// 空间不足时先显示未冻结的队员，再用剩余位置显示冻结的队员。
@@ -2348,6 +2303,15 @@ void CHud::RenderFrozenHud()
 			if(Overflow && Frozen != (Pass == 1))
 				continue;
 
+			vec2 Pos = Layout.TeePosition(NumDisplayed);
+			if(InIsland)
+			{
+				const int LastRowCount = FrozenInfo.m_NumInTeam % Layout.m_Columns;
+				if(!Overflow && LastRowCount > 0 && NumDisplayed >= FrozenInfo.m_NumInTeam - LastRowCount)
+					Pos.x += (Layout.m_Columns - LastRowCount) * Layout.m_TeeSize * 0.5f;
+				DrawSmoothCircle(Graphics(), Pos - vec2(0, Layout.m_TeeSize * 0.16f), Layout.m_TeeSize * 0.47f,
+					Frozen ? ColorRGBA(0.48f, 0.68f, 1.0f, 0.10f * Opacity) : ColorRGBA(0.27f, 0.96f, 0.75f, 0.18f * Opacity));
+			}
 			CTeeRenderInfo TeeInfo = Frozen && !g_Config.m_QmShowFrozenHudSkins ? FreezeInfo : Player.m_RenderInfo;
 			TeeInfo.m_Size = Layout.m_TeeSize;
 			float Alpha = 1.0f;
@@ -2361,7 +2325,7 @@ void CHud::RenderFrozenHud()
 				TeeInfo.m_ColorFeet.g *= 0.4f;
 				TeeInfo.m_ColorFeet.b *= 0.4f;
 			}
-			RenderTools()->RenderTee(CAnimState::GetIdle(), &TeeInfo, Frozen ? EMOTE_PAIN : Player.m_RenderCur.m_Emote, vec2(1.0f, 0.0f), Layout.TeePosition(NumDisplayed), Alpha);
+			RenderTools()->RenderTee(CAnimState::GetIdle(), &TeeInfo, Frozen ? EMOTE_PAIN : Player.m_RenderCur.m_Emote, vec2(1.0f, 0.0f), Pos, Alpha * Opacity);
 			++NumDisplayed;
 		}
 	}
@@ -3253,8 +3217,7 @@ QmHudMapProgress::ESurface CHud::MapProgressSurface() const
 {
 	const bool Enabled = GameClient()->m_HudEditor.IsActive() ||
 			     (GameClient()->m_TClient.IsGoresMapProgressEnabled() && !GetQmFocusModeDecisions().m_HideMapProgress);
-	return QmHudMapProgress::ResolveSurface(Enabled, g_Config.m_QmPlayerStatsMapProgressStyle,
-		g_Config.m_QmPlayerStatsHud != 0, g_Config.m_QmHudIslandUseOriginalStyle == 0);
+	return QmHudMapProgress::ResolveSurface(Enabled, g_Config.m_QmPlayerStatsMapProgressStyle, true);
 }
 
 void CHud::EnsureMediaIslandFrameCache() const
@@ -3269,8 +3232,7 @@ void CHud::EnsureMediaIslandFrameCache() const
 	Cache.m_Valid = true;
 	const bool MusicLyricsEnabled = GameClient()->m_MusicAppWatcher.ActiveSource() != EQmMusicSource::NONE;
 	const bool MediaHudEnabled = g_Config.m_QmSmtcShowHud && SystemMediaControls::AnyMediaSourceEnabled(g_Config.m_QmSmtcEnable != 0, MusicLyricsEnabled);
-	const bool DetachedLyrics = g_Config.m_QmLyricsEnable && g_Config.m_QmLyricsSeparateIsland && g_Config.m_QmLyricsInMediaIsland;
-	const bool HasSession = (MediaHudEnabled || DetachedLyrics) && GameClient()->m_SystemMediaControls.GetStateSnapshot(Cache.m_MediaState);
+	const bool HasSession = MediaHudEnabled && GameClient()->m_SystemMediaControls.GetStateSnapshot(Cache.m_MediaState);
 	Cache.m_HasMediaState = MediaHudEnabled && HasSession;
 
 	const auto &Lyrics = GameClient()->m_LyricsPresentation.Frame();
@@ -3279,8 +3241,6 @@ void CHud::EnsureMediaIslandFrameCache() const
 	Cache.m_LyricsRowCount = Lyrics.m_RowCount;
 	str_copy(Cache.m_aLyrics, Lyrics.m_aaRows[0], sizeof(Cache.m_aLyrics));
 	str_copy(Cache.m_aLyricsTranslation, Lyrics.m_aaRows[1], sizeof(Cache.m_aLyricsTranslation));
-	if(g_Config.m_QmHudIslandUseOriginalStyle)
-		return;
 	if(g_Config.m_QmShowFrozenText || g_Config.m_QmShowFrozenHud)
 		Cache.m_FrozenTeam = BuildHudFrozenTeamInfo(*GameClient());
 	Cache.m_SpectatorCount = GetMediaIslandSpectatorCount(*GameClient(), *Client());
@@ -3295,11 +3255,6 @@ void CHud::EnsureMediaIslandFrameCache() const
 		return;
 	}
 
-	if(m_MediaIslandAnimState.HasVisibleSatellite())
-	{
-		Cache.m_HasVisible = true;
-		return;
-	}
 	if(m_MediaIslandMuteState.m_Confirmed && time_get() < m_MediaIslandMuteState.m_EndTick)
 	{
 		Cache.m_HasVisible = true;
@@ -3356,17 +3311,16 @@ void CHud::EnsureMediaIslandFrameCache() const
 		}
 	}
 
-	Cache.m_HasVisible = (!g_Config.m_QmLyricsSeparateIsland && (Cache.m_ShowLyrics || Cache.m_LyricsActive)) || Cache.m_HasMediaState;
+	Cache.m_HasVisible = ShowFrozenRoster(Cache.m_FrozenTeam) || Cache.m_ShowLyrics || Cache.m_LyricsActive || Cache.m_HasMediaState;
 }
 
 bool CHud::HasVisibleMediaIsland() const
 {
-	if(g_Config.m_QmHudIslandUseOriginalStyle)
-		return false;
 	EnsureMediaIslandFrameCache();
 	const auto &Voting = GameClient()->m_Voting;
 	const bool VoteVisible = (Voting.IsVoting() || m_MediaIslandAnimState.m_VoteActive) && Voting.GetVoteHudSurface() == EVoteHudSurface::ISLAND;
-	return m_MediaIslandFrameCache.m_HasVisible || m_MediaIslandAnimState.m_SwapSlice.m_Active || VoteVisible;
+	return m_MediaIslandFrameCache.m_HasVisible || m_MediaIslandAnimState.m_SwapSlice.m_Active || VoteVisible ||
+	       GameClient()->m_IslandMessages.Current().m_Kind != QmIslandMessages::EKind::NONE;
 }
 
 bool CHud::HasIncomingSwapSlice() const
@@ -3417,15 +3371,13 @@ namespace
 
 float CHud::GetTopIslandAvoidanceRight() const
 {
-	if(g_Config.m_QmHudIslandUseOriginalStyle)
-		return 0.0f;
+	if(m_MediaIslandLastVisibleRectValid)
+		return m_MediaIslandLastVisibleRect.x + m_MediaIslandLastVisibleRect.w;
 	EnsureMediaIslandFrameCache();
 	if(m_MediaIslandFrameCache.m_AvoidanceValid)
 		return m_MediaIslandFrameCache.m_AvoidanceRight;
 	if(GameClient()->m_FinishSummary.Visible() || m_MediaIslandAnimState.m_FinishSummaryProgress > 0.001f || m_MediaIslandAnimState.m_FinishSummaryMorph.Active())
 	{
-		if(m_MediaIslandLastVisibleRectValid)
-			return m_MediaIslandLastVisibleRect.x + m_MediaIslandLastVisibleRect.w;
 		const CUIRect Expanded = qm_finish_summary::ExpandedRect(m_Width, m_Height, 0.0f);
 		return Expanded.x + Expanded.w;
 	}
@@ -3637,7 +3589,7 @@ void CHud::UpdateIslandIdle(bool Unobstructed, bool MediaChanged)
 	State.m_IdleEgg.Update(Eligible, Active, ServerAfk, Dt, g_Config.m_QmUiMotionLevel, RandomRoll, RandomChoice);
 }
 
-void CHud::RenderMediaIsland(bool HideLyrics)
+void CHud::RenderMediaIsland(bool ShowMessage)
 {
 	EnsureMediaIslandFrameCache();
 	auto &AnimState = m_MediaIslandAnimState;
@@ -3654,27 +3606,13 @@ void CHud::RenderMediaIsland(bool HideLyrics)
 	const int64_t Now = time_get();
 	const CSystemMediaControls::SState &MediaState = m_MediaIslandFrameCache.m_MediaState;
 	const bool HasMediaState = m_MediaIslandFrameCache.m_HasMediaState;
-	const bool LyricsActive = !g_Config.m_QmLyricsSeparateIsland && m_MediaIslandFrameCache.m_LyricsActive;
+	const bool LyricsActive = m_MediaIslandFrameCache.m_LyricsActive;
 	const bool ShowMapProgress = MapProgressSurface() == QmHudMapProgress::ESurface::ISLAND;
 	if(!ShowMapProgress)
 	{
 		for(auto &Progress : m_aIslandMapProgress)
 			Progress.Reset();
 	}
-	const bool AlwaysShowTrackDetails = g_Config.m_QmHudIslandAlwaysShowTrackDetails != 0;
-	if(!HasMediaState)
-	{
-		AnimState.m_WaveformClock.Reset();
-		AnimState.m_WaveformWasPlaying = false;
-		AnimState.m_WaveformSettling = false;
-		AnimState.m_WaveformSettleStartTick = 0;
-		AnimState.m_WaveformSettleSampleTime = 0.0f;
-	}
-	// 封面自转：播放时匀速转（QM_MEDIA_COVER_SPIN_PERIOD_SECONDS 一圈），暂停就定格；
-	// 动效等级 0 不转。每帧只推进一次，进出场交叉淡化的两张封面共用同一个角度。
-	// time_get() 是大整数，先折成 double 再转 float 秒，避免低 20 位被浮点吃掉。
-	const float CoverSpinAngle = AnimState.m_CoverSpin.Advance(HasMediaState && MediaState.m_Playing, g_Config.m_QmUiMotionLevel > 0,
-		static_cast<float>(static_cast<double>(Now) / static_cast<double>(time_freq())));
 	const int TickSpeed = Client()->GameTickSpeed();
 	const int SwapDummy = g_Config.m_ClDummy;
 	const auto &vSwaps = GameClient()->m_TClient.GetSwapCountdowns(SwapDummy);
@@ -3686,23 +3624,38 @@ void CHud::RenderMediaIsland(bool HideLyrics)
 
 	auto &Slice = AnimState.m_SwapSlice;
 	float CloseProgress = 0.0f;
-	SSwapCountdownInfo Incoming;
-	if(Swaps.m_IncomingIndex >= 0 && BuildSwapCountdownInfo(*GameClient(), *Client(), SwapDummy, vSwaps[Swaps.m_IncomingIndex], Incoming))
+	// Only roll the first row during the last ten seconds of either direction.
+	SSwapCountdownInfo Request{};
+	int RequestIndex = Swaps.m_IncomingIndex;
+	if(RequestIndex < 0 && TickSpeed > 0)
+	{
+		const int Tick = Client()->GameTick(SwapDummy);
+		for(size_t i = 0; i < vSwaps.size(); ++i)
+		{
+			if(!vSwaps[i].m_Outgoing)
+				continue;
+			const auto Candidate = QmHudMediaIslandVisibleSwap(vSwaps[i], SwapDummy, Tick, TickSpeed);
+			if(Candidate && !Candidate->m_Completed && Candidate->m_EndTick - Tick <= 10 * TickSpeed &&
+				(RequestIndex < 0 || vSwaps[i].m_StartTick < vSwaps[RequestIndex].m_StartTick))
+				RequestIndex = static_cast<int>(i);
+		}
+	}
+	if(RequestIndex >= 0 && BuildSwapCountdownInfo(*GameClient(), *Client(), SwapDummy, vSwaps[RequestIndex], Request))
 	{
 		Slice.m_Active = true;
 		Slice.m_CloseStart = 0;
 		Slice.m_Elapsed = Slice.m_WallClock.Advance(
-			Incoming.m_InstanceId,
-			Incoming.m_Lifecycle.m_EndTick,
-			Client()->GameTick(Incoming.m_Dummy),
-			Client()->IntraGameTick(Incoming.m_Dummy),
+			Request.m_InstanceId,
+			Request.m_Lifecycle.m_EndTick,
+			Client()->GameTick(Request.m_Dummy),
+			Client()->IntraGameTick(Request.m_Dummy),
 			TickSpeed,
 			Now,
 			time_freq());
-		str_copy(Slice.m_aFromName, Incoming.m_aFromName);
-		str_copy(Slice.m_aToName, Incoming.m_aToName);
-		Slice.m_FromClientId = Incoming.m_FromClientId;
-		Slice.m_ToClientId = Incoming.m_ToClientId;
+		str_copy(Slice.m_aFromName, Request.m_aFromName);
+		str_copy(Slice.m_aToName, Request.m_aToName);
+		Slice.m_FromClientId = Request.m_FromClientId;
+		Slice.m_ToClientId = Request.m_ToClientId;
 	}
 	else if(Slice.m_Active)
 	{
@@ -3713,7 +3666,6 @@ void CHud::RenderMediaIsland(bool HideLyrics)
 			Slice = {};
 	}
 	const bool SwapSliceActive = Slice.m_Active && !RenderFinish;
-	const bool SwapNeedsPanelWidth = SwapSliceActive && (!Slice.m_CloseStart || CloseProgress < 0.65f);
 
 	const int Team = GameClient()->SwitchStateTeam();
 	const int SwitchNow = Client()->GameTick(g_Config.m_ClDummy);
@@ -3753,71 +3705,6 @@ void CHud::RenderMediaIsland(bool HideLyrics)
 	}
 	QmHudSortMediaIslandCountdowns(aCountdownInputs.data(), CountdownInputCount);
 
-	for(auto &Item : AnimState.m_aSatelliteItems)
-		Item.m_Seen = false;
-	for(int i = 0; i < CountdownInputCount; ++i)
-	{
-		const SHudMediaIslandCountdownInput &Input = aCountdownInputs[i];
-		auto *pItem = static_cast<SHudMediaIslandAnimState::SSatelliteItem *>(nullptr);
-		for(auto &Item : AnimState.m_aSatelliteItems)
-		{
-			if(Item.m_Used && Item.m_Type == Input.m_Type && Item.m_Id == Input.m_Id)
-			{
-				pItem = &Item;
-				break;
-			}
-		}
-		if(pItem == nullptr)
-		{
-			for(auto &Item : AnimState.m_aSatelliteItems)
-			{
-				if(!Item.m_Used)
-				{
-					pItem = &Item;
-					break;
-				}
-			}
-		}
-		if(pItem == nullptr)
-		{
-			for(auto &Item : AnimState.m_aSatelliteItems)
-			{
-				if(!Item.m_Active)
-				{
-					Item.Reset();
-					pItem = &Item;
-					break;
-				}
-			}
-		}
-		if(pItem == nullptr)
-			continue;
-
-		if(!pItem->m_Used)
-		{
-			pItem->Reset();
-			pItem->m_Used = true;
-			pItem->m_Type = Input.m_Type;
-			pItem->m_Id = Input.m_Id;
-			pItem->m_TriggerTick = Input.m_TriggerTick;
-		}
-		pItem->m_Active = true;
-		pItem->m_Seen = true;
-		pItem->m_ExitStartTick = 0;
-		pItem->m_Progress = Input.m_Progress;
-		pItem->m_Completed = Input.m_Completed;
-		pItem->m_SwapOutgoing = Input.m_SwapOutgoing;
-	}
-
-	for(auto &Item : AnimState.m_aSatelliteItems)
-	{
-		if(Item.m_Used && Item.m_Active && !Item.m_Seen)
-		{
-			Item.m_Active = false;
-			Item.m_ExitStartTick = Now;
-		}
-	}
-	const bool HadSatellitePresentation = AnimState.HasVisibleSatellite();
 	const auto &FrozenInfo = m_MediaIslandFrameCache.m_FrozenTeam;
 	char aFrozenSummaryBuf[64];
 	const bool ShowFrozenSummary = BuildHudFrozenSummaryText(FrozenInfo, aFrozenSummaryBuf, sizeof(aFrozenSummaryBuf));
@@ -3825,66 +3712,14 @@ void CHud::RenderMediaIsland(bool HideLyrics)
 	const bool ShowLocalTime = ShouldRenderHudLocalTime(*GameClient());
 	const SHudGameTimerInfo TimerInfo = g_Config.m_ClShowhudTimer ? BuildHudGameTimerInfo(*GameClient(), *Client(), TextRender(), m_Width) : SHudGameTimerInfo{};
 	SHudTopTimerCapsuleInfo TimerCapsule = BuildHudTopTimerCapsuleInfo(TimerInfo);
-	char aRecordingBuf[512];
-	const bool ShowRecordingStatus = TimerCapsule.m_Visible && BuildHudRecordingStatusText(*GameClient(), aRecordingBuf, sizeof(aRecordingBuf));
 	const bool ScoreboardExpanded = GameClient()->m_Scoreboard.IsActive();
-	const SHudRecordingPresentation RecordingPresentation = QmHudRecordingPresentation(ShowRecordingStatus, ScoreboardExpanded, ShowLocalTime, ShowFrozenSummary);
-	const bool ShowInfoStack = RecordingPresentation.m_ShowInfoStack;
 	const int SpectatorCount = m_MediaIslandFrameCache.m_SpectatorCount;
 	const bool ShowSpectator = SpectatorCount > 0;
-	const float SpectatorLiquidProgressBeforeUpdate = QmHudMediaIslandBlobProgress(AnimState.m_SpectatorLiquidSpring);
-	const bool AnimateSpectatorEyeOpen = QmHudMediaIslandShouldAnimateSpectatorEyeOpen(ShowSpectator, AnimState.m_SpectatorHadWatchers, SpectatorLiquidProgressBeforeUpdate);
-	if(ShowSpectator)
-		AnimState.m_SpectatorDisplayCount = SpectatorCount;
-	if(!ShowSpectator && AnimState.m_SpectatorHadWatchers)
-	{
-		AnimState.m_SpectatorExitLiquidStart = SpectatorLiquidProgressBeforeUpdate;
-		AnimState.m_SpectatorExitIconStart = AnimState.m_SpectatorIconProgress;
-	}
-	QmHudAdvanceMediaIslandLiquidProgress(
-		AnimState.m_SpectatorLiquidSpring,
-		AnimState.m_SpectatorLiquidLastTick,
-		Now,
-		ShowSpectator,
-		g_Config.m_QmUiMotionLevel > 0);
-	if(!ShowSpectator && QmHudMediaIslandBlobProgress(AnimState.m_SpectatorLiquidSpring) <= 0.0f)
-		AnimState.m_SpectatorLiquidLastTick = 0;
-	if(!ShowSpectator)
-	{
-		AnimState.m_SpectatorIconProgress = QmHudMediaIslandSpectatorIconProgressDuringExit(AnimState.m_SpectatorExitIconStart, AnimState.m_SpectatorExitLiquidStart, QmHudMediaIslandBlobProgress(AnimState.m_SpectatorLiquidSpring));
-		AnimState.m_SpectatorIconLastTick = 0;
-	}
-	else if(AnimateSpectatorEyeOpen)
-	{
-		AnimState.m_SpectatorIconLastTick = Now;
-	}
-	else if(!AnimState.m_SpectatorHadWatchers)
-	{
-		AnimState.m_SpectatorIconProgress = 1.0f;
-		AnimState.m_SpectatorIconLastTick = 0;
-	}
-	if(ShowSpectator && AnimState.m_SpectatorIconProgress < 1.0f)
-	{
-		float SpectatorIconDeltaSeconds = 0.0f;
-		if(AnimState.m_SpectatorIconLastTick > 0 && Now >= AnimState.m_SpectatorIconLastTick)
-			SpectatorIconDeltaSeconds = std::min((Now - AnimState.m_SpectatorIconLastTick) / (float)time_freq(), 0.10f);
-		AnimState.m_SpectatorIconLastTick = Now;
-		AnimState.m_SpectatorIconProgress = QmHudAdvanceMediaIslandSpectatorIconProgress(AnimState.m_SpectatorIconProgress, SpectatorIconDeltaSeconds, g_Config.m_QmUiMotionLevel);
-		if(AnimState.m_SpectatorIconProgress >= 1.0f)
-			AnimState.m_SpectatorIconLastTick = 0;
-	}
-	AnimState.m_SpectatorHadWatchers = ShowSpectator;
-	const bool HasSpectatorSatellitePresentation = ShowSpectator || QmHudMediaIslandBlobProgressOf(AnimState.m_SpectatorLiquidSpring.m_Progress) > 0.0f;
-	const bool HasSatellitePresentation = HadSatellitePresentation || HasSpectatorSatellitePresentation;
 	char aTeamBuf[32];
 	const bool ShowTeam = BuildHudTeamText(*GameClient(), aTeamBuf, sizeof(aTeamBuf));
 	const char *pLyricsIslandBuf = m_MediaIslandFrameCache.m_aLyrics;
 	const ColorRGBA &LyricsIslandColor = m_MediaIslandFrameCache.m_LyricsColor;
-	const bool ShowLyricsIslandLine = !HideLyrics && !g_Config.m_QmLyricsSeparateIsland && (m_MediaIslandFrameCache.m_ShowLyrics || LyricsActive);
-	const SHudMediaIslandSwapRows SwapRows = QmHudMediaIslandSwapRows(0, TimerCapsule.m_Visible, ShowLyricsIslandLine, m_MediaIslandFrameCache.m_LyricsRowCount);
-	const auto LeftPlan = QmHudMediaIslandPlanLeftWing(HasMediaState, ShowTeam, ShowFrozenSummary, ShowRecordingStatus, ShowMapProgress, ShowInfoStack, TimerCapsule.m_Visible);
-	const bool ShowMapProgressRow = ShowMapProgress && !LeftPlan.m_MapProgressOnLeft;
-	const bool ShowTopRow = HasMediaState || ShowInfoStack || TimerCapsule.m_Visible || ShowRecordingStatus || ShowSpectator || LeftPlan.HasNonMediaLeftContent();
+	const bool ShowLyricsIslandLine = m_MediaIslandFrameCache.m_ShowLyrics || LyricsActive;
 
 	const auto &Voting = GameClient()->m_Voting;
 	const bool IslandTakesVote = Voting.GetVoteHudSurface() == EVoteHudSurface::ISLAND;
@@ -3929,7 +3764,10 @@ void CHud::RenderMediaIsland(bool HideLyrics)
 		Vote.m_AnimatedNo = ResolveVote("vote_no", Vote.m_No / Total);
 	}
 
-	if(!ShowTopRow && !ShowLyricsIslandLine && !HasSatellitePresentation && !ShowMapProgress && !ShowFinish && !RenderFinish && !SwapSliceActive && !AnimState.m_VoteActive)
+	const bool ShowRoster = ShowFrozenRoster(FrozenInfo);
+
+	const bool HasRace = TimerCapsule.m_Visible || ShowRoster || ShowFrozenSummary || ShowTeam || ShowLocalTime || ShowSpectator;
+	if(!ShowMessage && !HasRace && !HasMediaState && !ShowLyricsIslandLine && !CountdownInputCount && !ShowMapProgress && !RenderFinish && !SwapSliceActive && !AnimState.m_VoteActive)
 	{
 		RelaxMediaIslandEntranceSprings(GameClient()->UiRuntimeV2()->AnimRuntime());
 		m_MediaIslandAnimState.Reset();
@@ -3937,104 +3775,19 @@ void CHud::RenderMediaIsland(bool HideLyrics)
 		return;
 	}
 
-	const int64_t AutoCollapseTicks = std::max<int64_t>(1, (int64_t)3000 * time_freq() / 1000);
-	const bool WasLyricsActive = AnimState.m_LyricsActive;
-	// bool MediaChanged = HasMediaState != AnimState.m_HasTrackIdentity;
-	EHudMediaIslandTrackUpdate TrackUpdate = EHudMediaIslandTrackUpdate::NONE;
-
-	if(HasMediaState)
-	{
-		const bool HadMeaningfulTrackIdentity = AnimState.m_HasTrackIdentity && AnimState.m_CurrentTrack.HasMeaningfulIdentity();
-		SHudMediaIslandTrackInput TrackInput;
-		TrackInput.m_pTitle = MediaState.m_aTitle;
-		TrackInput.m_pArtist = MediaState.m_aArtist;
-		TrackInput.m_pAlbum = MediaState.m_aAlbum;
-		TrackInput.m_aBarColors = MediaState.m_AlbumArtGradient.m_aBarColors;
-		TrackInput.m_HasBarColors = MediaState.m_AlbumArtGradient.m_HasBarColors;
-		TrackInput.m_aCoverGradient = MediaState.m_AlbumArtGradient.m_aStops;
-		TrackInput.m_HasCoverGradient = MediaState.m_AlbumArtGradient.m_Valid;
-		TrackInput.m_SessionGeneration = MediaState.m_SessionGeneration;
-		TrackInput.m_AlbumArtGeneration = MediaState.m_AlbumArtGeneration;
-		TrackInput.m_Cover = MediaState.m_AlbumArtCircular;
-		TrackInput.m_HasCover = MediaState.m_AlbumArtCircular.IsValid() && !MediaState.m_AlbumArtCircular.IsNullTexture();
-		TrackInput.m_DurationMs = MediaState.m_DurationMs;
-		TrackUpdate = QmHudMediaIslandUpdateTrackSnapshots(
-			AnimState.m_CurrentTrack,
-			AnimState.m_OutgoingTrack,
-			AnimState.m_HasTrackIdentity,
-			AnimState.m_TrackTransitionActive,
-			AnimState.m_TrackTransitionNeedsNodeReset,
-			AnimState.m_TrackTransitionStartTick,
-			Now,
-			TrackInput);
-
-		// MediaChanged |= TrackUpdate == EHudMediaIslandTrackUpdate::TRACK_CHANGED;
-		if(QmHudMediaIslandShouldRevealTrackDetails(
-			   TrackUpdate,
-			   HadMeaningfulTrackIdentity,
-			   AnimState.m_CurrentTrack.HasMeaningfulIdentity()))
-		{
-			AnimState.m_VisualState = SHudMediaIslandAnimState::EVisualState::EXPANDED;
-			AnimState.m_ExpandUntilTick = Now + AutoCollapseTicks;
-			AnimState.m_TrackDetailsUntilTick = Now + AutoCollapseTicks;
-			AnimState.StartCapsuleMorph();
-		}
-	}
-	else if(AnimState.m_HasTrackIdentity && !LyricsActive)
-	{
-		AnimState.m_VisualState = SHudMediaIslandAnimState::EVisualState::MINIMIZED;
-		AnimState.m_ExpandUntilTick = 0;
-		AnimState.m_HasTrackIdentity = false;
-		AnimState.m_CurrentTrack.Reset();
-		AnimState.m_OutgoingTrack.Reset();
-		AnimState.m_TrackTransitionActive = false;
-		AnimState.m_TrackTransitionNeedsNodeReset = false;
-		AnimState.m_TrackTransitionStartTick = 0;
-		AnimState.m_OldTrackExitProgress = 1.0f;
-		AnimState.m_NewTrackEnterProgress = 1.0f;
-		AnimState.m_TrackDetailsUntilTick = 0;
-	}
-
-	// 暂停灵动岛待机动作。恢复时一并取消上方两处 MediaChanged 的注释。
-	// UpdateIslandIdle(Swaps.m_Count == 0 && !SwapSliceActive && !GameClient()->m_Voting.IsVoting() &&
-	// 			 !AnimState.m_VoteActive && !RenderFinish,
-	// 	MediaChanged);
-
-	if(LyricsActive || (HasMediaState && AlwaysShowTrackDetails))
-	{
-		if(AnimState.m_VisualState != SHudMediaIslandAnimState::EVisualState::EXPANDED)
-		{
-			AnimState.m_VisualState = SHudMediaIslandAnimState::EVisualState::EXPANDED;
-			AnimState.StartCapsuleMorph();
-		}
-	}
-	else
-	{
-		if(WasLyricsActive && HasMediaState && AnimState.m_VisualState == SHudMediaIslandAnimState::EVisualState::EXPANDED)
-			AnimState.m_ExpandUntilTick = Now + AutoCollapseTicks;
-		if(AnimState.m_VisualState == SHudMediaIslandAnimState::EVisualState::EXPANDED && AnimState.m_ExpandUntilTick > 0 && Now >= AnimState.m_ExpandUntilTick)
-		{
-			AnimState.m_VisualState = SHudMediaIslandAnimState::EVisualState::MINIMIZED;
-			AnimState.m_ExpandUntilTick = 0;
-			AnimState.m_TrackDetailsUntilTick = 0;
-			AnimState.StartCapsuleMorph();
-		}
-	}
-	AnimState.m_LyricsActive = LyricsActive;
-	const bool TrackDetailsExpanded = HasMediaState && QmHudMediaIslandShouldShowTrackDetails(Now, AnimState.m_TrackDetailsUntilTick, AlwaysShowTrackDetails);
 	const char *pDisplayTitle = "";
 	if(HasMediaState)
 	{
-		if(AnimState.m_CurrentTrack.m_aTitle[0] != '\0')
-			pDisplayTitle = AnimState.m_CurrentTrack.m_aTitle;
-		else if(AnimState.m_CurrentTrack.m_aArtist[0] != '\0')
-			pDisplayTitle = AnimState.m_CurrentTrack.m_aArtist;
-		else if(AnimState.m_CurrentTrack.m_aAlbum[0] != '\0')
-			pDisplayTitle = AnimState.m_CurrentTrack.m_aAlbum;
+		if(MediaState.m_aTitle[0] != '\0')
+			pDisplayTitle = MediaState.m_aTitle;
+		else if(MediaState.m_aArtist[0] != '\0')
+			pDisplayTitle = MediaState.m_aArtist;
+		else if(MediaState.m_aAlbum[0] != '\0')
+			pDisplayTitle = MediaState.m_aAlbum;
 	}
 
 	char aSpectatorBuf[16];
-	str_format(aSpectatorBuf, sizeof(aSpectatorBuf), "%d", std::max(0, AnimState.m_SpectatorDisplayCount));
+	str_format(aSpectatorBuf, sizeof(aSpectatorBuf), "%d", std::max(0, SpectatorCount));
 
 	char aTimeBuf[16];
 	QmFormatLocalTime(aTimeBuf, sizeof(aTimeBuf), g_Config.m_QmShowLocalTimeSeconds != 0);
@@ -4047,1293 +3800,423 @@ void CHud::RenderMediaIsland(bool HideLyrics)
 	if(Checkpoint > 0)
 		str_format(aCheckpointBuf, sizeof(aCheckpointBuf), "CP%d", Checkpoint);
 
-	constexpr float BaseIslandHeight = QmHudMediaIslandScaled(QmHudMediaIslandBaseHeight);
-	const float IslandY = 0.0f;
-	constexpr float CoverSize = QmHudMediaIslandScaled(12.0f);
-	constexpr float PaddingX = QmHudMediaIslandScaled(2.0f);
-	constexpr float Gap = QmHudMediaIslandScaled(2.0f);
-	constexpr float SpectatorGap = QmHudMediaIslandScaled(1.0f);
-	constexpr float SpectatorSatelliteIconSize = QmHudMediaIslandScaled(6.4f);
-	constexpr float SpectatorSatelliteRestGap = QmHudMediaIslandScaled(3.0f);
-	constexpr float TitleFontSize = QmHudMediaIslandScaled(5.8f);
-	constexpr float MetaFontSize = QmHudMediaIslandScaled(5.3f);
-	constexpr float ScreenPadding = 5.0f;
-	constexpr float GapToTimer = QmHudMediaIslandScaled(3.0f);
-	constexpr float TimerToStatusGap = QmHudMediaIslandScaled(3.0f);
-	constexpr float StatusPaddingLeft = QmHudMediaIslandScaled(4.0f);
-	constexpr float StatusPaddingRight = QmHudMediaIslandScaled(5.0f);
-	constexpr float StatusDotSize = QmHudMediaIslandScaled(5.0f);
-	constexpr float StatusFontSize = QmHudMediaIslandScaled(5.3f);
-	constexpr float StackedStatusFontSize = QmHudMediaIslandScaled(4.4f);
-	constexpr float InfoStackGap = QmHudMediaIslandScaled(0.8f);
-	constexpr float WaveformSlotWidth = QmHudMediaIslandScaled(12.0f);
-	constexpr float BottomFontSize = QmHudMediaIslandScaled(5.2f);
-	constexpr float LyricsFontSize = BottomFontSize * 1.2f;
-	constexpr float BottomRowPaddingX = QmHudMediaIslandScaled(7.0f);
-	constexpr float BottomRowLineHeight = QmHudMediaIslandScaled(7.0f);
-	constexpr float BottomRowPaddingY = QmHudMediaIslandScaled(2.5f);
-	constexpr float BottomRowDividerInset = QmHudMediaIslandScaled(7.0f);
-	const float MaxUnifiedWidth = std::max(0.0f, m_Width - ScreenPadding * 2.0f);
-	const float MaxTitleWidth = std::clamp(m_Width * 0.18f * QmHudMediaIslandDesignScale, QmHudMediaIslandScaled(42.0f), QmHudMediaIslandScaled(88.0f));
-	const int Latency = LeftPlan.m_SignalSplitLeft ? HudConnectionLatency(Client(), GameClient()) : -1;
-	const auto Detail = BuildLeftWingDetail(LeftPlan, *TextRender(), MetaFontSize, Latency, aFrozenSummaryBuf, RecordingPresentation.m_ShowRecordingText ? aRecordingBuf : "REC");
-	const bool ShowWaveform = HasMediaState;
-	const float TeamIconWidth = MetaFontSize;
-	const float PlaceholderWidth = MetaFontSize;
-	const auto SpectatorInk = HasSpectatorSatellitePresentation ? MeasureSpectatorInk(*TextRender(), SpectatorSatelliteIconSize, MetaFontSize, aSpectatorBuf) : SSpectatorInk{};
-	const float SpectatorSatelliteWidth = QmHudMediaIslandSpectatorContentLayout(0, 0, BaseIslandHeight, SpectatorSatellitePaddingX,
-		SpectatorInk.m_EyeWidth, SpectatorGap, SpectatorInk.m_CountWidth, 1.0f)
-						      .m_CapsuleWidth;
-	const float TeamTextWidth = ShowTeam ? TextRender()->TextWidth(MetaFontSize, aTeamBuf) : 0.0f;
-	const float TeamWidth = ShowTeam ? TeamIconWidth + SpectatorGap + TeamTextWidth : 0.0f;
-	const float RawCollapsedStatusWidth = StatusPaddingLeft + StatusDotSize + StatusPaddingRight;
-	// 状态区行内容：本地时间 > 冻结摘要 > 录像状态；多出来的退到第二行。
-	// 计分板展开时录像详情不再顶掉本地时间（与 GetTopIslandAvoidanceRight 同源）。
-	const SHudInfoStackLines InfoStackLines = QmHudInfoStackLines(ShowLocalTime ? aTimeBuf : "",
-		ShowFrozenSummary && !LeftPlan.m_FrozenOnLeft ? aFrozenSummaryBuf : "",
-		RecordingPresentation.m_ShowRecordingText && !LeftPlan.m_RecordingOnLeft ? aRecordingBuf : "");
-	const bool StackHasTwoRows = InfoStackLines.m_HasSecondary;
-	// 次行文本留一份缓存：行数回落（录像结束/冻结解除）时靠它淡出，否则内容一消失
-	// 就只剩硬切，StackBlend 的过渡也就没有可渲染的对象了。
-	if(InfoStackLines.m_HasSecondary)
-		str_copy(m_RecordingStatusAnimState.m_aSecondaryCache, InfoStackLines.m_aSecondary, sizeof(m_RecordingStatusAnimState.m_aSecondaryCache));
-	// 布局/测量按目标字号：单行 5.3，两行 4.4（见绘制处的分字号说明）。
-	const float InfoStackFontSize = StackHasTwoRows ? StackedStatusFontSize : StatusFontSize;
-	const float PrimaryTextWidth = MeasureInfoStackLineWidth(TextRender(), InfoStackFontSize, InfoStackLines.m_pPrimary);
-	const float SecondaryTextWidth = StackHasTwoRows ? MeasureInfoStackLineWidth(TextRender(), InfoStackFontSize, InfoStackLines.m_aSecondary) : 0.0f;
-	// 连接质量图标（数据流量语义，常驻）：对局中按延迟分档，其余情况空信号档；
-	// 与 GetTopIslandAvoidanceRight 同口径。占位跟随状态区存在，不依赖信息栈。
-	const EHudConnectionQuality ConnectionQuality = HudConnectionQuality(LeftPlan.m_SignalSplitLeft ? Latency : HudConnectionLatency(Client(), GameClient()));
-	const SHudConnectionSignalSlot ConnectionSlot = QmHudConnectionSignalSlot();
-	const float RightSignalWidth = LeftPlan.m_SignalSplitLeft ? 0.0f : ConnectionSlot.m_Width;
-	const float InfoStackWidth = ShowInfoStack ? StatusPaddingLeft + RightSignalWidth + std::max(PrimaryTextWidth, SecondaryTextWidth) + StatusPaddingRight : 0.0f;
-	float PlannedStatusWidth = 0.0f;
-	if(ShowInfoStack)
-		PlannedStatusWidth = InfoStackWidth;
-	else if(ShowRecordingStatus)
-		PlannedStatusWidth = StatusPaddingLeft + ConnectionSlot.m_Width + RawCollapsedStatusWidth;
-	const QmHudMapProgress::SIslandRows ProgressRows = QmHudMapProgress::IslandRows(
-		ShowTopRow || HasSatellitePresentation || SwapSliceActive, ShowMapProgressRow, SwapRows.m_BottomLineCount,
-		BaseIslandHeight, BottomRowLineHeight, BottomRowPaddingY);
-	const auto VoteRows = QmHudIslandVoteRows(AnimState.m_VoteActive, ShowTopRow, ShowMapProgressRow, ShowLyricsIslandLine, SwapSliceActive, BaseIslandHeight, ProgressRows.m_BottomHeight,
-		QmHudMediaIslandScaled(ui_token::island_vote::EXPANDED_HEIGHT), QmHudMediaIslandScaled(ui_token::island_vote::COMPACT_HEIGHT), Vote.m_CompactProgress);
-	const float BaseRadius = BaseIslandHeight * 0.5f;
-	const float ExpandedRadius = QmHudMediaIslandScaled(ui_token::island_vote::EXPANDED_RADIUS);
-	const bool HasHeaderRow = ShowTopRow && !VoteRows.m_Standalone;
-	const float TargetHeaderCornerInset = QmHudMediaIslandTargetHeaderCornerInset(
-		BaseRadius, ExpandedRadius, BaseIslandHeight, VoteRows.m_TargetIslandHeight, HasHeaderRow);
-	const bool ShowBottomRow = ProgressRows.m_BottomHeight > 0.0f;
-	float DesiredBottomUnifiedWidth = QmHudMediaIslandDesiredBottomWidth(
-		ShowLyricsIslandLine,
-		ShowTopRow,
-		false,
-		0.0f,
-		MaxTitleWidth,
-		MaxUnifiedWidth,
-		BottomRowPaddingX);
-	if(ShowMapProgressRow)
-		DesiredBottomUnifiedWidth = std::min(MaxUnifiedWidth, std::max(DesiredBottomUnifiedWidth, QmHudMapProgress::MeasureMinimumWidth(*TextRender(), QmHudMediaIslandDesignScale, Client()->GetCurrentMap())));
-	const bool ShowCover = HasMediaState;
-	const int MetaItemCount = (ShowTeam ? 1 : 0) + (ShowWaveform ? 1 : 0);
-	const float TargetLeftPaddingX = PaddingX + TargetHeaderCornerInset;
-	const float TargetRightPaddingX = (TimerCapsule.m_Visible || PlannedStatusWidth > 0.0f) ? PaddingX : TargetLeftPaddingX;
-	float BaseWidth = TargetLeftPaddingX;
-	if(ShowCover)
-		BaseWidth += CoverSize;
-	if(ShowCover && MetaItemCount > 0)
-		BaseWidth += Gap;
-	if(ShowTeam)
-		BaseWidth += TeamWidth;
-	if(ShowTeam && ShowWaveform)
-		BaseWidth += Gap;
-	if(ShowWaveform)
-		BaseWidth += WaveformSlotWidth;
-	BaseWidth += TargetRightPaddingX;
-	if(!ShowCover && MetaItemCount == 0)
-		BaseWidth = 0.0f;
-	if(Detail.Width() > 0)
-		BaseWidth = TargetLeftPaddingX + Detail.Width() + (ShowTeam ? Gap + TeamWidth : 0.0f) + TargetRightPaddingX;
-	// 状态区（时钟/冰冻统计）在计时器右侧，不属于主胶囊内容，不能作为保留依据。
-	if(QmHudMediaIslandShouldReserveMainCapsule(HasMediaState, ShowTeam, AnimState.HasVisibleCountdownSatellite(), TimerCapsule.m_Visible))
-		BaseWidth = std::max(BaseWidth, BaseIslandHeight + TargetHeaderCornerInset);
-	QmHudMediaIslandEqualizeWingWidths(HasMediaState, TrackDetailsExpanded, TimerCapsule.m_Visible, LeftPlan.HasNonMediaLeftContent(), BaseWidth, PlannedStatusWidth);
-	const float MaxIslandWidth = TimerCapsule.m_Visible ?
-					     std::max(BaseWidth, (MaxUnifiedWidth - TimerCapsule.m_BoxW) * 0.5f - GapToTimer) :
-					     BaseWidth + (ShowCover ? (Gap + MaxTitleWidth) : 0.0f);
-	const float MaxExpandedTitleWidth = std::max(0.0f, MaxIslandWidth - BaseWidth - Gap);
-	char aLayoutTrackMeta[256];
-	aLayoutTrackMeta[0] = '\0';
-	if(AnimState.m_CurrentTrack.m_aArtist[0] != '\0' && AnimState.m_CurrentTrack.m_aAlbum[0] != '\0')
-		str_format(aLayoutTrackMeta, sizeof(aLayoutTrackMeta), "%s - %s", AnimState.m_CurrentTrack.m_aArtist, AnimState.m_CurrentTrack.m_aAlbum);
-	else if(AnimState.m_CurrentTrack.m_aArtist[0] != '\0')
-		str_copy(aLayoutTrackMeta, AnimState.m_CurrentTrack.m_aArtist, sizeof(aLayoutTrackMeta));
-	else if(AnimState.m_CurrentTrack.m_aAlbum[0] != '\0')
-		str_copy(aLayoutTrackMeta, AnimState.m_CurrentTrack.m_aAlbum, sizeof(aLayoutTrackMeta));
-	const float NaturalTitleWidth = std::round(std::max(TextRender()->TextBoundingBox(TitleFontSize, pDisplayTitle).m_W, aLayoutTrackMeta[0] != '\0' ? TextRender()->TextBoundingBox(MetaFontSize, aLayoutTrackMeta).m_W : 0.0f));
-	const float TitleWidth = (TrackDetailsExpanded && ShowCover) ? std::clamp(NaturalTitleWidth, 0.0f, std::min(MaxTitleWidth, MaxExpandedTitleWidth)) : 0.0f;
-	float TargetWidth = BaseWidth;
-	if(TrackDetailsExpanded && TitleWidth > 0.0f)
-		TargetWidth += Gap + TitleWidth;
-	float MainToTimerGap = TargetWidth > 0.0f ? GapToTimer : 0.0f;
-	float PlannedUnifiedWidth = TimerCapsule.m_Visible ?
-					    (TargetWidth + MainToTimerGap + TimerCapsule.m_BoxW + (PlannedStatusWidth > 0.0f ? (TimerToStatusGap + PlannedStatusWidth) : 0.0f)) :
-					    (TargetWidth + (TargetWidth > 0.0f && PlannedStatusWidth > 0.0f ? TimerToStatusGap : 0.0f) + PlannedStatusWidth);
-	if(DesiredBottomUnifiedWidth > PlannedUnifiedWidth)
-	{
-		const float ExtraWidth = DesiredBottomUnifiedWidth - PlannedUnifiedWidth;
-		TargetWidth += ExtraWidth;
-		if(TimerCapsule.m_Visible)
-			TargetWidth = std::min(TargetWidth, MaxIslandWidth);
-		MainToTimerGap = TargetWidth > 0.0f ? GapToTimer : 0.0f;
-		PlannedUnifiedWidth = TimerCapsule.m_Visible ?
-					      (TargetWidth + MainToTimerGap + TimerCapsule.m_BoxW + (PlannedStatusWidth > 0.0f ? (TimerToStatusGap + PlannedStatusWidth) : 0.0f)) :
-					      (TargetWidth + (TargetWidth > 0.0f && PlannedStatusWidth > 0.0f ? TimerToStatusGap : 0.0f) + PlannedStatusWidth);
-	}
-	const float MaxTargetX = std::max(ScreenPadding, m_Width - ScreenPadding - PlannedUnifiedWidth);
-	const float TargetX = TimerCapsule.m_Visible ?
-				      QmHudMediaIslandAnchorTimer(m_Width * 0.5f, TimerCapsule.m_BoxW, TargetWidth, MainToTimerGap).m_MainX :
-				      std::clamp(m_Width * 0.5f - PlannedUnifiedWidth * 0.5f, ScreenPadding, MaxTargetX);
-	const float TargetHeight = VoteRows.m_TargetIslandHeight + TargetHeaderCornerInset;
-	const float TitleAlphaTarget = TrackDetailsExpanded && TitleWidth > 0.0f ? 1.0f : 0.0f;
-	const float TitleOffsetTarget = TrackDetailsExpanded ? 0.0f : QmHudMediaIslandScaled(4.0f);
-	const float BottomAlphaTarget = ShowBottomRow ? 1.0f : 0.0f;
+	const int Conn = g_Config.m_ClDummy;
+	const bool Preview = GameClient()->m_HudEditor.IsActive();
+	const bool HasProgress = ShowMapProgress && (Preview || GameClient()->m_TClient.HasGoresMapProgress(Conn));
+	const float Fraction = HasProgress ? m_aIslandMapProgress[Conn].Update(true,
+		Preview ? 0.426f : GameClient()->m_TClient.GetGoresMapProgress(Conn),
+		GameClient()->UiRuntimeV2()->FrameClock().m_RenderDt, Preview ? -1 : GameClient()->m_TClient.GetGoresMapProgressClientId(Conn)) : 0.0f;
+	if(!HasProgress)
+		m_aIslandMapProgress[Conn].Reset();
+
+	constexpr float ClockFont = 6.1f;
+	constexpr float SmallFont = 4.65f;
+	constexpr float Gap = 2.9f;
+	constexpr float Pad = 4.3f;
+	const float IconSize = std::clamp(g_Config.m_QmFrozenHudTeeSize * 0.72f, 6.5f, 12.0f);
+	const int Columns = ShowRoster ? std::min(FrozenInfo.m_NumInTeam, std::max(1, std::min(12, int(m_Width * 0.30f / IconSize)))) : 0;
+	const int Rows = ShowRoster ? std::min(g_Config.m_QmFrozenMaxRows, 1 + (FrozenInfo.m_NumInTeam - 1) / Columns) : 0;
+	const int Hidden = ShowRoster ? std::max(0, FrozenInfo.m_NumInTeam - Columns * Rows) : 0;
+	char aExtra[16] = {};
+	if(Hidden)
+		str_format(aExtra, sizeof(aExtra), "+%d", Hidden);
+	char aPercent[16] = {};
+	if(HasProgress)
+		str_format(aPercent, sizeof(aPercent), "%.1f%%", Fraction * 100.0f);
+	const bool Recording = Client()->DemoRecorder(RECORDER_MANUAL)->IsRecording();
+	const float TimeWidth = TimerCapsule.m_Visible ? TextRender()->TextWidth(ClockFont, TimerCapsule.m_aText) : 0.0f;
+	const auto Slot = [&](const char *pText) {
+		return pText[0] ? TextRender()->TextWidth(SmallFont, pText) + Gap : 0.0f;
+	};
+	const float TeamWidth = ShowRoster ? Columns * IconSize + Gap : 0.0f;
+	const bool InlineCountdown = CountdownInputCount > 0 && CountdownInputCount <= 3;
+	const int CountdownColumns = std::min(CountdownInputCount, 5);
+	constexpr float CountdownStep = 24.0f;
+	const float InlineWidth = InlineCountdown ? CountdownStep * CountdownInputCount + Gap : 0.0f;
+	const float RaceWidth = InlineWidth + TimeWidth + (Recording ? 5.0f : 0.0f) +
+		Slot(aCheckpointBuf) + Slot(aPercent) + TeamWidth + Slot(aExtra) + (ShowTeam ? Slot(aTeamBuf) : 0.0f) +
+		(ShowFrozenSummary ? Slot(aFrozenSummaryBuf) : 0.0f) + (ShowLocalTime ? Slot(aTimeBuf) : 0.0f) +
+		(ShowSpectator ? Slot(aSpectatorBuf) + 7.0f : 0.0f);
+	const bool Lyric = ShowLyricsIslandLine && pLyricsIslandBuf[0];
+	const bool Media = HasMediaState || Lyric;
+	const char *pLine = Lyric ? pLyricsIslandBuf : pDisplayTitle;
+	const float LineFont = 4.65f;
+	const float LineWidth = Media ? std::clamp(TextRender()->TextWidth(LineFont, pLine) + 1.0f, 15.0f, std::clamp(m_Width * 0.52f - RaceWidth, 30.0f, 115.0f)) : 0.0f;
+	const float RaceHeight = std::max(12.6f, Rows * IconSize + 4.0f);
+	const float CompactWidth = Pad * 2 + RaceWidth + (Media ? 21.0f + LineWidth + (RaceWidth > 0 ? Gap * 2 : 0) : 0);
+	const bool Expand = ScoreboardExpanded || (HasMediaState && g_Config.m_QmHudIslandAlwaysShowTrackDetails);
+	const bool Motion = g_Config.m_QmUiMotionLevel > 0;
+	SUiSpringConfig Fit;
+	Fit.m_Stiffness = 150.0f;
+	Fit.m_Damping = 21.0f;
+	Fit.m_RestEpsilon = 0.015f;
+	Fit.m_RestVelocity = 0.12f;
+	const float Open = Motion ? std::clamp(ResolveUiPresentationStateValue(AnimRuntime, HudMediaIslandNodeKey("player_open"), EUiAnimProperty::ALPHA, Expand ? 1.0f : 0.0f, Fit, 3, 0.001f), 0.0f, 1.0f) : (Expand ? 1.0f : 0.0f);
+
+	// Events reserve rows inside the player. The race and media never switch layouts.
 	const int MotionLevel = std::clamp(g_Config.m_QmUiMotionLevel, 0, 2);
-	const bool FullTrackMotion = MotionLevel >= 2;
-	const float TrackTextOffset = FullTrackMotion ? QmHudMediaIslandScaled(5.0f) : 0.0f;
-	const float CoverEnterScale = FullTrackMotion ? 0.95f : 1.0f;
-	const float CoverExitScale = FullTrackMotion ? 0.96f : 1.0f;
-	SUiSpringConfig CapsuleSpring;
-	CapsuleSpring.m_Stiffness = FullTrackMotion ? 430.0f : 520.0f;
-	CapsuleSpring.m_Damping = FullTrackMotion ? 32.5f : 28.0f; // 减弱档由动画后端再乘 1.35。
-	CapsuleSpring.m_RestEpsilon = 0.025f;
-	CapsuleSpring.m_RestVelocity = 0.16f;
-	SUiSpringConfig SatelliteSpring = CapsuleSpring;
-	SatelliteSpring.m_Stiffness = FullTrackMotion ? 500.0f : 620.0f;
-	SatelliteSpring.m_Damping = FullTrackMotion ? 39.0f : 54.0f;
-	SatelliteSpring.m_RestEpsilon = 0.012f;
-	SatelliteSpring.m_RestVelocity = 0.10f;
-	const auto BuildContentSpring = [FullTrackMotion](bool Entering) {
-		SUiSpringConfig Spring;
-		Spring.m_Stiffness = FullTrackMotion ? 360.0f : 520.0f;
-		Spring.m_Damping = FullTrackMotion ? 34.0f : 52.0f;
-		Spring.m_RestEpsilon = 0.008f;
-		Spring.m_RestVelocity = 0.08f;
-		if(!Entering)
-		{
-			constexpr float ExitTimeScale = 0.34f;
-			Spring.m_Stiffness /= ExitTimeScale * ExitTimeScale;
-			Spring.m_Damping /= ExitTimeScale;
-			Spring.m_RestVelocity /= ExitTimeScale;
-		}
-		return Spring;
-	};
-	SUiSpringConfig ContentSpring = BuildContentSpring(true);
-	SUiSpringConfig ContentExitSpring = BuildContentSpring(false);
-	const SUiSpringConfig TitleSpring = TitleAlphaTarget > 0.0f ? ContentSpring : ContentExitSpring;
-	const SUiSpringConfig BottomSpring = BottomAlphaTarget > 0.0f ? ContentSpring : ContentExitSpring;
-	SUiSpringConfig TrackSpring;
-	TrackSpring.m_Stiffness = FullTrackMotion ? 520.0f : 650.0f;
-	TrackSpring.m_Damping = FullTrackMotion ? 38.0f : 58.0f;
-	TrackSpring.m_RestEpsilon = 0.008f;
-	TrackSpring.m_RestVelocity = 0.10f;
-	SUiSpringConfig TrackExitSpring = TrackSpring;
+	const float PanelWidth = IslandPanelWidth(SwapSliceActive, AnimState.m_VoteActive, Vote.m_CompactProgress);
+	const float CountdownWidth = !InlineCountdown && CountdownInputCount ? CountdownStep * CountdownColumns + Pad * 2 : 0.0f;
+	const bool InlineMessage = ShowMessage && !RenderFinish;
+	const float MessageHeight = InlineMessage ? 13.0f : 0.0f;
+	const float EventWidth = std::max({PanelWidth, CountdownWidth, InlineMessage ? 118.0f : 0.0f});
+	const float TargetWidth = std::max(EventWidth, Expand ? std::max(122.0f, RaceWidth + Pad * 2) : CompactWidth);
+	const float MinimumWidth = std::max(EventWidth, RaceWidth + Pad * 2 + (Media ? 28.0f : 0.0f));
+	const float Width = Motion ? std::max(MinimumWidth, ResolveUiPresentationStateValue(AnimRuntime, HudMediaIslandNodeKey("player_width"), EUiAnimProperty::WIDTH, TargetWidth, Fit, 3, 0.01f)) : TargetWidth;
+	const float ExtraHeight = Media ? 21.0f : 10.0f;
+	const float CountdownHeight = CountdownWidth > 0 ? 11.0f * ((CountdownInputCount + CountdownColumns - 1) / CountdownColumns) : 0.0f;
+	const float VoteHeight = AnimState.m_VoteActive ? mix(24.0f, 13.0f, Vote.m_CompactProgress) : 0.0f;
+	const bool ShowPlayer = Media || RaceWidth > 0;
+	if(!ShowMessage && !ShowPlayer && !RenderFinish && !SwapSliceActive && !CountdownInputCount && !AnimState.m_VoteActive)
 	{
-		constexpr float ExitTimeScale = 0.42f;
-		TrackExitSpring.m_Stiffness /= ExitTimeScale * ExitTimeScale;
-		TrackExitSpring.m_Damping /= ExitTimeScale;
-		TrackExitSpring.m_RestVelocity /= ExitTimeScale;
+		m_MediaIslandLastVisibleRectValid = false;
+		return;
 	}
-	float EffectiveTargetX = TargetX;
-	float EffectiveTargetWidth = TargetWidth;
-	float EffectiveTargetHeight = TargetHeight;
-
-	const uint64_t CapsuleNode = HudMediaIslandNodeKey("capsule");
-	const uint64_t TitleNode = HudMediaIslandNodeKey("title");
-	const uint64_t BottomNode = HudMediaIslandNodeKey("bottom");
-	const uint64_t CoverInNode = HudMediaIslandNodeKey("cover_in");
-	const uint64_t CoverOutNode = HudMediaIslandNodeKey("cover_out");
-	const uint64_t TrackTitleInNode = HudMediaIslandNodeKey("track_title_in");
-	const uint64_t TrackTitleOutNode = HudMediaIslandNodeKey("track_title_out");
-	const uint64_t TrackMetaInNode = HudMediaIslandNodeKey("track_meta_in");
-	const uint64_t TrackMetaOutNode = HudMediaIslandNodeKey("track_meta_out");
-	// 入场弹簧：掉落→展开两阶段（阶段语义保留，隐藏时回落、重现时继承速度）。
-	const SHudMediaIslandEntranceSpringResult EntranceSprings = QmHudMediaIslandResolveEntranceSprings(
-		AnimRuntime, HudMediaIslandNodeKey("entrance_drop"), HudMediaIslandNodeKey("entrance_expand"), true);
-	// 胶囊挤压弹簧：展开/折叠时的 squeeze 形态（响应≈0.18s，ζ≈0.95）。
-	SUiSpringConfig MorphSpring;
-	MorphSpring.m_Stiffness = 1200.0f;
-	MorphSpring.m_Damping = 66.0f;
-	MorphSpring.m_RestEpsilon = 0.002f;
-	MorphSpring.m_RestVelocity = 0.02f;
-	const uint64_t MorphNode = HudMediaIslandNodeKey("capsule_morph");
-	const uint64_t TimerSlotNode = HudMediaIslandNodeKey("timer_slot");
-	const float TimerWidthTarget = TimerCapsule.m_Visible ? TimerCapsule.m_BoxW : 0.0f;
-	const float TimerGapTarget = TimerCapsule.m_Visible ? MainToTimerGap : 0.0f;
-	const uint64_t PanelExtraNode = HudMediaIslandNodeKey("panel_extra_half_width");
-	const float TargetPanelMinWidth = std::min(MaxUnifiedWidth, IslandPanelWidth(SwapNeedsPanelWidth, AnimState.m_VoteActive, Vote.m_CompactProgress));
-	const float TargetHalfPanelExtra = QmHudMediaIslandTargetHalfPanelExtra(TargetPanelMinWidth, PlannedUnifiedWidth);
-	if(AnimState.m_SwapNeedsPanelWidth != SwapNeedsPanelWidth || AnimState.m_VoteWasActive != AnimState.m_VoteActive)
-		AnimState.StartCapsuleMorph();
-	AnimState.m_SwapNeedsPanelWidth = SwapNeedsPanelWidth;
-	AnimState.m_VoteWasActive = AnimState.m_VoteActive;
-	if(!AnimState.m_LayoutInitialized)
-	{
-		AnimState.m_TargetX = TargetX;
-		AnimState.m_TargetWidth = TargetWidth;
-		AnimState.m_TargetHeight = TargetHeight;
-		AnimState.m_TargetTitleAlpha = TitleAlphaTarget;
-		AnimState.m_TargetTitleOffset = TitleOffsetTarget;
-		AnimState.m_TargetSpectatorAlpha = 0.0f;
-		AnimState.m_TargetBottomAlpha = BottomAlphaTarget;
-		SetUiPresentationStateValue(AnimRuntime, CapsuleNode, EUiAnimProperty::POS_X, TargetX);
-		SetUiPresentationStateValue(AnimRuntime, CapsuleNode, EUiAnimProperty::WIDTH, TargetWidth);
-		SetUiPresentationStateValue(AnimRuntime, CapsuleNode, EUiAnimProperty::HEIGHT, TargetHeight);
-		SetUiPresentationStateValue(AnimRuntime, TimerSlotNode, EUiAnimProperty::WIDTH, TimerWidthTarget);
-		SetUiPresentationStateValue(AnimRuntime, TimerSlotNode, EUiAnimProperty::POS_X, TimerGapTarget);
-		SetUiPresentationStateValue(AnimRuntime, PanelExtraNode, EUiAnimProperty::WIDTH, 0.0f);
-		SetUiPresentationStateValue(AnimRuntime, TitleNode, EUiAnimProperty::ALPHA, TitleAlphaTarget);
-		SetUiPresentationStateValue(AnimRuntime, TitleNode, EUiAnimProperty::POS_X, TitleOffsetTarget);
-		SetUiPresentationStateValue(AnimRuntime, BottomNode, EUiAnimProperty::ALPHA, BottomAlphaTarget);
-		SetUiPresentationStateValue(AnimRuntime, CoverInNode, EUiAnimProperty::ALPHA, 1.0f);
-		SetUiPresentationStateValue(AnimRuntime, CoverOutNode, EUiAnimProperty::ALPHA, 0.0f);
-		SetUiPresentationStateValue(AnimRuntime, CoverInNode, EUiAnimProperty::SCALE, 1.0f);
-		SetUiPresentationStateValue(AnimRuntime, CoverOutNode, EUiAnimProperty::SCALE, 1.0f);
-		SetUiPresentationStateValue(AnimRuntime, TrackTitleInNode, EUiAnimProperty::ALPHA, 1.0f);
-		SetUiPresentationStateValue(AnimRuntime, TrackTitleOutNode, EUiAnimProperty::ALPHA, 0.0f);
-		SetUiPresentationStateValue(AnimRuntime, TrackTitleInNode, EUiAnimProperty::POS_X, 0.0f);
-		SetUiPresentationStateValue(AnimRuntime, TrackTitleOutNode, EUiAnimProperty::POS_X, 0.0f);
-		SetUiPresentationStateValue(AnimRuntime, TrackMetaInNode, EUiAnimProperty::ALPHA, 1.0f);
-		SetUiPresentationStateValue(AnimRuntime, TrackMetaOutNode, EUiAnimProperty::ALPHA, 0.0f);
-		SetUiPresentationStateValue(AnimRuntime, TrackMetaInNode, EUiAnimProperty::POS_X, 0.0f);
-		SetUiPresentationStateValue(AnimRuntime, TrackMetaOutNode, EUiAnimProperty::POS_X, 0.0f);
-		AnimState.m_LayoutInitialized = true;
-	}
-
-	const bool KeepCoverExit = TrackUpdate == EHudMediaIslandTrackUpdate::COVER_ARRIVED_DURING_FADE;
-	if(AnimState.m_TrackTransitionNeedsNodeReset || TrackUpdate == EHudMediaIslandTrackUpdate::COVER_CHANGED || KeepCoverExit)
-	{
-		if(!KeepCoverExit)
-		{
-			const float CurrentCoverAlpha = AnimRuntime.GetValue(CoverInNode, EUiAnimProperty::ALPHA, 1.0f);
-			const float CurrentCoverScale = AnimRuntime.GetValue(CoverInNode, EUiAnimProperty::SCALE, 1.0f);
-			SetUiPresentationStateValue(AnimRuntime, CoverOutNode, EUiAnimProperty::ALPHA, CurrentCoverAlpha);
-			SetUiPresentationStateValue(AnimRuntime, CoverOutNode, EUiAnimProperty::SCALE, CurrentCoverScale);
-			AnimState.m_TargetCoverOutAlpha = CurrentCoverAlpha;
-			AnimState.m_TargetCoverOutScale = CurrentCoverScale;
-		}
-		SetUiPresentationStateValue(AnimRuntime, CoverInNode, EUiAnimProperty::ALPHA, 0.0f);
-		SetUiPresentationStateValue(AnimRuntime, CoverInNode, EUiAnimProperty::SCALE, CoverEnterScale);
-		AnimState.m_TargetCoverInAlpha = 0.0f;
-		AnimState.m_TargetCoverInScale = CoverEnterScale;
-	}
-
-	if(AnimState.m_TrackTransitionNeedsNodeReset)
-	{
-		const float CurrentTitleAlpha = AnimRuntime.GetValue(TrackTitleInNode, EUiAnimProperty::ALPHA, 1.0f);
-		const float CurrentTitleOffset = AnimRuntime.GetValue(TrackTitleInNode, EUiAnimProperty::POS_X, 0.0f);
-		const float CurrentMetaAlpha = AnimRuntime.GetValue(TrackMetaInNode, EUiAnimProperty::ALPHA, 1.0f);
-		const float CurrentMetaOffset = AnimRuntime.GetValue(TrackMetaInNode, EUiAnimProperty::POS_X, 0.0f);
-
-		SetUiPresentationStateValue(AnimRuntime, TrackTitleOutNode, EUiAnimProperty::ALPHA, CurrentTitleAlpha);
-		SetUiPresentationStateValue(AnimRuntime, TrackTitleOutNode, EUiAnimProperty::POS_X, CurrentTitleOffset);
-		SetUiPresentationStateValue(AnimRuntime, TrackMetaOutNode, EUiAnimProperty::ALPHA, CurrentMetaAlpha);
-		SetUiPresentationStateValue(AnimRuntime, TrackMetaOutNode, EUiAnimProperty::POS_X, CurrentMetaOffset);
-		SetUiPresentationStateValue(AnimRuntime, TrackTitleInNode, EUiAnimProperty::ALPHA, 0.0f);
-		SetUiPresentationStateValue(AnimRuntime, TrackTitleInNode, EUiAnimProperty::POS_X, TrackTextOffset);
-		SetUiPresentationStateValue(AnimRuntime, TrackMetaInNode, EUiAnimProperty::ALPHA, 0.0f);
-		SetUiPresentationStateValue(AnimRuntime, TrackMetaInNode, EUiAnimProperty::POS_X, TrackTextOffset);
-
-		AnimState.m_TargetTrackTitleOutAlpha = CurrentTitleAlpha;
-		AnimState.m_TargetTrackTitleOutOffset = CurrentTitleOffset;
-		AnimState.m_TargetTrackMetaOutAlpha = CurrentMetaAlpha;
-		AnimState.m_TargetTrackMetaOutOffset = CurrentMetaOffset;
-		AnimState.m_TargetTrackTitleInAlpha = 0.0f;
-		AnimState.m_TargetTrackTitleInOffset = TrackTextOffset;
-		AnimState.m_TargetTrackMetaInAlpha = 0.0f;
-		AnimState.m_TargetTrackMetaInOffset = TrackTextOffset;
-		AnimState.m_TrackTransitionNeedsNodeReset = false;
-	}
-
-	if(MotionLevel <= 0)
-	{
-		AnimState.m_CapsuleMorphActive = false;
-		AnimState.m_CapsuleMorphNeedsCapture = false;
-	}
-	else if(AnimState.m_CapsuleMorphActive)
-	{
-		if(AnimState.m_CapsuleMorphNeedsCapture)
-		{
-			AnimState.m_CapsuleMorphFromX = AnimRuntime.GetValue(CapsuleNode, EUiAnimProperty::POS_X, AnimState.m_TargetX);
-			AnimState.m_CapsuleMorphFromWidth = std::max(0.0f, AnimRuntime.GetValue(CapsuleNode, EUiAnimProperty::WIDTH, AnimState.m_TargetWidth));
-			AnimState.m_CapsuleMorphFromHeight = std::max(0.0f, AnimRuntime.GetValue(CapsuleNode, EUiAnimProperty::HEIGHT, AnimState.m_TargetHeight));
-			if(AnimState.m_CapsuleMorphFromWidth <= 0.01f)
-				AnimState.m_CapsuleMorphFromWidth = TargetWidth;
-			if(AnimState.m_CapsuleMorphFromHeight <= 0.01f)
-				AnimState.m_CapsuleMorphFromHeight = TargetHeight;
-			AnimState.m_CapsuleMorphNeedsCapture = false;
-			// 新一次挤压从头开始：把 morph 弹簧进度瞬移到 0（目标仍为 1，弹簧重新起跳）。
-			SetUiPresentationStateValue(AnimRuntime, MorphNode, EUiAnimProperty::ALPHA, 0.0f);
-		}
-	}
-
-	// 挤压弹簧：morph 意图开启时目标 1，SqueezeAmount = 1 - MorphProgress 平滑衰减挤压量；
-	// 弹簧落定后本次 morph 结束，目标回落 0（下次 morph 由 capture 重新从 0 起跳）。
-	const float MorphTarget = AnimState.m_CapsuleMorphActive ? 1.0f : 0.0f;
-	const float MorphProgress = ResolveUiPresentationStateValue(AnimRuntime, MorphNode, EUiAnimProperty::ALPHA, MorphTarget, MorphSpring, 3, 0.001f);
-	if(AnimState.m_CapsuleMorphActive)
-	{
-		if(FullTrackMotion && MorphProgress < 1.0f)
-		{
-			const float FromCenterX = AnimState.m_CapsuleMorphFromX + AnimState.m_CapsuleMorphFromWidth * 0.5f;
-			QmHudMediaIslandApplyCapsuleSqueeze(FromCenterX, AnimState.m_CapsuleMorphFromWidth, AnimState.m_CapsuleMorphFromHeight, 1.0f - MorphProgress, BaseIslandHeight, PaddingX, ScreenPadding, m_Width, EffectiveTargetX, EffectiveTargetWidth, EffectiveTargetHeight);
-			// 挤压释放的同时向新布局展开，避免等到挤压结束才开始追赶面板高度。
-			EffectiveTargetX = mix(EffectiveTargetX, TargetX, MorphProgress);
-			EffectiveTargetWidth = mix(EffectiveTargetWidth, TargetWidth, MorphProgress);
-			EffectiveTargetHeight = mix(EffectiveTargetHeight, TargetHeight, MorphProgress);
-		}
-		else if(MorphProgress >= 1.0f - 0.001f)
-		{
-			AnimState.m_CapsuleMorphActive = false;
-		}
-	}
-
-	if(TimerCapsule.m_Visible)
-		EffectiveTargetX = QmHudMediaIslandAnchorTimer(m_Width * 0.5f, TimerCapsule.m_BoxW, EffectiveTargetWidth, MainToTimerGap).m_MainX;
-	AnimState.m_TargetX = EffectiveTargetX;
-	AnimState.m_TargetWidth = EffectiveTargetWidth;
-	AnimState.m_TargetHeight = EffectiveTargetHeight;
-	AnimState.m_TargetTitleAlpha = TitleAlphaTarget;
-	AnimState.m_TargetTitleOffset = TitleOffsetTarget;
-	AnimState.m_TargetSpectatorAlpha = 0.0f;
-	AnimState.m_TargetBottomAlpha = BottomAlphaTarget;
-	AnimState.m_TargetCoverInAlpha = 1.0f;
-	AnimState.m_TargetCoverOutAlpha = 0.0f;
-	AnimState.m_TargetCoverInScale = 1.0f;
-	AnimState.m_TargetCoverOutScale = CoverExitScale;
-	AnimState.m_TargetTrackTitleInAlpha = 1.0f;
-	AnimState.m_TargetTrackTitleOutAlpha = 0.0f;
-	AnimState.m_TargetTrackTitleInOffset = 0.0f;
-	AnimState.m_TargetTrackTitleOutOffset = -TrackTextOffset;
-	AnimState.m_TargetTrackMetaInAlpha = 1.0f;
-	AnimState.m_TargetTrackMetaOutAlpha = 0.0f;
-	AnimState.m_TargetTrackMetaInOffset = 0.0f;
-	AnimState.m_TargetTrackMetaOutOffset = -TrackTextOffset;
-
-	float IslandWidth = ResolveUiPresentationStateValue(AnimRuntime, CapsuleNode, EUiAnimProperty::WIDTH, AnimState.m_TargetWidth, CapsuleSpring, 3, 0.01f);
-	const float HalfPanelExtra = ResolveUiPresentationStateValue(AnimRuntime, PanelExtraNode, EUiAnimProperty::WIDTH, TargetHalfPanelExtra, CapsuleSpring, 3, 0.001f);
-	float AnimatedIslandHeight = ResolveUiPresentationStateValue(AnimRuntime, CapsuleNode, EUiAnimProperty::HEIGHT, AnimState.m_TargetHeight, CapsuleSpring, 3, 0.01f);
-	float IslandX = ResolveUiPresentationStateValue(AnimRuntime, CapsuleNode, EUiAnimProperty::POS_X, AnimState.m_TargetX, CapsuleSpring, 3, 0.01f);
-	const float TimerWidth = ResolveUiPresentationStateValue(AnimRuntime, TimerSlotNode, EUiAnimProperty::WIDTH, TimerWidthTarget, CapsuleSpring, 3, 0.01f);
-	const float TimerGap = ResolveUiPresentationStateValue(AnimRuntime, TimerSlotNode, EUiAnimProperty::POS_X, TimerGapTarget, CapsuleSpring, 3, 0.01f);
-	const float TimerBoxX = IslandX + IslandWidth + TimerGap;
-	const float TimerBoxRight = TimerBoxX + TimerWidth;
-	const float TitleAlpha = std::clamp(ResolveUiPresentationStateValue(AnimRuntime, TitleNode, EUiAnimProperty::ALPHA, AnimState.m_TargetTitleAlpha, TitleSpring, 2, 0.004f), 0.0f, 1.0f);
-	const float TitleOffset = ResolveUiPresentationStateValue(AnimRuntime, TitleNode, EUiAnimProperty::POS_X, AnimState.m_TargetTitleOffset, TitleSpring, 2, 0.01f);
-	const float BottomAlpha = std::clamp(ResolveUiPresentationStateValue(AnimRuntime, BottomNode, EUiAnimProperty::ALPHA, AnimState.m_TargetBottomAlpha, BottomSpring, 2, 0.004f), 0.0f, 1.0f);
-	const float CoverInAlpha = std::clamp(ResolveUiPresentationStateValue(AnimRuntime, CoverInNode, EUiAnimProperty::ALPHA, AnimState.m_TargetCoverInAlpha, TrackSpring, 2, 0.003f), 0.0f, 1.0f);
-	const float CoverOutAlpha = std::clamp(ResolveUiPresentationStateValue(AnimRuntime, CoverOutNode, EUiAnimProperty::ALPHA, AnimState.m_TargetCoverOutAlpha, TrackExitSpring, 2, 0.003f), 0.0f, 1.0f);
-	const float CoverInScale = ResolveUiPresentationStateValue(AnimRuntime, CoverInNode, EUiAnimProperty::SCALE, AnimState.m_TargetCoverInScale, TrackSpring, 2, 0.004f);
-	const float CoverOutScale = ResolveUiPresentationStateValue(AnimRuntime, CoverOutNode, EUiAnimProperty::SCALE, AnimState.m_TargetCoverOutScale, TrackExitSpring, 2, 0.004f);
-	const float TrackTitleInAlpha = std::clamp(ResolveUiPresentationStateValue(AnimRuntime, TrackTitleInNode, EUiAnimProperty::ALPHA, AnimState.m_TargetTrackTitleInAlpha, TrackSpring, 2, 0.003f), 0.0f, 1.0f);
-	const float TrackTitleOutAlpha = std::clamp(ResolveUiPresentationStateValue(AnimRuntime, TrackTitleOutNode, EUiAnimProperty::ALPHA, AnimState.m_TargetTrackTitleOutAlpha, TrackExitSpring, 2, 0.003f), 0.0f, 1.0f);
-	const float TrackTitleInOffset = ResolveUiPresentationStateValue(AnimRuntime, TrackTitleInNode, EUiAnimProperty::POS_X, AnimState.m_TargetTrackTitleInOffset, TrackSpring, 2, 0.01f);
-	const float TrackTitleOutOffset = ResolveUiPresentationStateValue(AnimRuntime, TrackTitleOutNode, EUiAnimProperty::POS_X, AnimState.m_TargetTrackTitleOutOffset, TrackExitSpring, 2, 0.01f);
-	const float TrackMetaInAlpha = std::clamp(ResolveUiPresentationStateValue(AnimRuntime, TrackMetaInNode, EUiAnimProperty::ALPHA, AnimState.m_TargetTrackMetaInAlpha, TrackSpring, 2, 0.003f), 0.0f, 1.0f);
-	const float TrackMetaOutAlpha = std::clamp(ResolveUiPresentationStateValue(AnimRuntime, TrackMetaOutNode, EUiAnimProperty::ALPHA, AnimState.m_TargetTrackMetaOutAlpha, TrackExitSpring, 2, 0.003f), 0.0f, 1.0f);
-	const float TrackMetaInOffset = ResolveUiPresentationStateValue(AnimRuntime, TrackMetaInNode, EUiAnimProperty::POS_X, AnimState.m_TargetTrackMetaInOffset, TrackSpring, 2, 0.01f);
-	const float TrackMetaOutOffset = ResolveUiPresentationStateValue(AnimRuntime, TrackMetaOutNode, EUiAnimProperty::POS_X, AnimState.m_TargetTrackMetaOutOffset, TrackExitSpring, 2, 0.01f);
-	AnimState.m_OldTrackExitProgress = 1.0f - CoverOutAlpha;
-	AnimState.m_NewTrackEnterProgress = CoverInAlpha;
-	if(AnimState.m_TrackTransitionActive && CoverOutAlpha <= 0.01f && TrackTitleOutAlpha <= 0.01f && CoverInAlpha >= 0.99f && TrackTitleInAlpha >= 0.99f)
-	{
-		AnimState.m_TrackTransitionActive = false;
-		AnimState.m_OutgoingTrack.Reset();
-		AnimState.m_OldTrackExitProgress = 1.0f;
-		AnimState.m_NewTrackEnterProgress = 1.0f;
-	}
-
-	const float TargetStatusWidth = PlannedStatusWidth;
-	const float TargetStatusAlpha = (ShowInfoStack || ShowRecordingStatus) ? 1.0f : 0.0f;
-	// 单行 ↔ 两行的混合目标：行数变化时字号、行位置、次行透明度一起过渡，
-	// 录像状态的出现与消失因此是滑入/淡出而不是一帧换版。
-	const float TargetStackBlend = StackHasTwoRows ? 1.0f : 0.0f;
-
-	const uint64_t StatusBoxNode = HudRecordingStatusNodeKey("box");
-	const uint64_t StackBlendNode = HudRecordingStatusNodeKey("stack");
-	if(!m_RecordingStatusAnimState.m_Initialized)
-	{
-		m_RecordingStatusAnimState.m_TargetWidth = TargetStatusWidth;
-		m_RecordingStatusAnimState.m_TargetAlpha = TargetStatusAlpha;
-		m_RecordingStatusAnimState.m_TargetStackBlend = TargetStackBlend;
-		SetUiPresentationStateValue(AnimRuntime, StatusBoxNode, EUiAnimProperty::WIDTH, TargetStatusWidth);
-		SetUiPresentationStateValue(AnimRuntime, StatusBoxNode, EUiAnimProperty::ALPHA, TargetStatusAlpha);
-		SetUiPresentationStateValue(AnimRuntime, StackBlendNode, EUiAnimProperty::ALPHA, TargetStackBlend);
-		m_RecordingStatusAnimState.m_Initialized = true;
-	}
-
-	m_RecordingStatusAnimState.m_TargetWidth = TargetStatusWidth;
-	m_RecordingStatusAnimState.m_TargetAlpha = TargetStatusAlpha;
-	m_RecordingStatusAnimState.m_TargetStackBlend = TargetStackBlend;
-	const SUiSpringConfig StatusSpring = TargetStatusAlpha > 0.0f ? ContentSpring : ContentExitSpring;
-	const SUiSpringConfig StackBlendSpring = TargetStackBlend > 0.0f ? ContentSpring : ContentExitSpring;
-	const float StatusWidth = ResolveUiPresentationStateValue(AnimRuntime, StatusBoxNode, EUiAnimProperty::WIDTH, m_RecordingStatusAnimState.m_TargetWidth, StatusSpring, 2, 0.01f);
-	const float StatusAlpha = std::clamp(ResolveUiPresentationStateValue(AnimRuntime, StatusBoxNode, EUiAnimProperty::ALPHA, m_RecordingStatusAnimState.m_TargetAlpha, StatusSpring, 2, 0.004f), 0.0f, 1.0f);
-	const float StackBlend = std::clamp(ResolveUiPresentationStateValue(AnimRuntime, StackBlendNode, EUiAnimProperty::ALPHA, m_RecordingStatusAnimState.m_TargetStackBlend, StackBlendSpring, 2, 0.004f), 0.0f, 1.0f);
-	const bool RenderStatusSection = StatusWidth > 1.0f && StatusAlpha > 0.01f;
-
-	const float StatusAnchorRight = TimerBoxRight;
-	const float StatusSectionGap = QmHudMediaIslandAnimatedStatusGap(TimerToStatusGap, StatusAlpha, TimerWidth > 0.01f || IslandWidth > 0.01f);
-	const float BaseUnifiedRight = StatusAnchorRight + StatusSectionGap + StatusWidth;
-	const float BaseUnifiedWidth = std::max(IslandWidth, BaseUnifiedRight - IslandX);
-	IslandX -= HalfPanelExtra;
-	IslandWidth += HalfPanelExtra;
-	const float StatusSectionX = StatusAnchorRight + StatusSectionGap + HalfPanelExtra;
-	const float UnifiedRight = BaseUnifiedRight + HalfPanelExtra;
-	const float UnifiedWidth = BaseUnifiedWidth + HalfPanelExtra * 2.0f;
-
-	const float Radius = BaseRadius;
-	const float SurfaceRadius = QmHudMediaIslandExpandedRadius(Radius, ExpandedRadius, BaseIslandHeight, AnimatedIslandHeight);
-	const float HeaderCornerInset = QmHudMediaIslandHeaderCornerInset(Radius, SurfaceRadius, HasHeaderRow);
-	const float HeaderY = IslandY + HeaderCornerInset;
-	const float LeftPaddingX = PaddingX + HeaderCornerInset;
-	const float RightPaddingX = (TimerCapsule.m_Visible || RenderStatusSection) ? PaddingX : LeftPaddingX;
-	const float CoverX = IslandX + LeftPaddingX;
-	const float CoverY = HeaderY + (BaseIslandHeight - CoverSize) * 0.5f;
-	const vec2 CoverCenter(CoverX + CoverSize * 0.5f, CoverY + CoverSize * 0.5f);
-	const float CoverRadius = CoverSize * 0.5f;
-	const auto RightMeta = QmHudMediaIslandRightMetaLayout(IslandX, IslandWidth, RightPaddingX, Gap, ShowWaveform, WaveformSlotWidth, ShowTeam, TeamWidth);
-	const float MetaY = HeaderY + (BaseIslandHeight - MetaFontSize) * 0.5f - QmHudMediaIslandScaled(0.5f);
-	const float TeamX = RightMeta.m_TeamX;
-	const float TitleBaseX = CoverX + CoverSize + Gap;
-	const float TitleX = TitleBaseX + TitleOffset;
-	const float TitleAvailableWidth = std::max(0.0f, RightMeta.m_TitleRight - TitleX);
-	const float TitleY = HeaderY + (BaseIslandHeight - TitleFontSize) * 0.5f - QmHudMediaIslandScaled(0.5f);
-
-	const float SatelliteRadius = Radius;
-	const float SatelliteDiameter = SatelliteRadius * 2.0f;
-	constexpr float SatelliteItemGap = QmHudMediaIslandScaled(2.0f);
-	constexpr float SatelliteRestGap = QmHudMediaIslandScaled(3.0f);
-	const float SatelliteRingRadius = SatelliteRadius * MEDIA_ISLAND_SATELLITE_RING_RADIUS_SCALE;
-	const float SatelliteRingThickness = std::max(QmHudMediaIslandScaled(1.25f), SatelliteRadius * MEDIA_ISLAND_SATELLITE_RING_THICKNESS_SCALE);
-	const float SatelliteIconSize = SatelliteRadius * 0.94f;
-	const float SatelliteCenterY = HeaderY + BaseIslandHeight * 0.5f;
-
-	std::array<SHudMediaIslandAnimState::SSatelliteItem *, SHudMediaIslandAnimState::SATELLITE_MAX_ITEMS> aActiveSatelliteItems{};
-	std::array<float, SHudMediaIslandAnimState::SATELLITE_MAX_ITEMS> aActiveSatelliteTargetWidths{};
-	std::array<float, SHudMediaIslandAnimState::SATELLITE_MAX_ITEMS> aActiveSatelliteTargetCenters{};
-	int ActiveSatelliteCount = 0;
-	for(int i = 0; i < CountdownInputCount; ++i)
-	{
-		for(auto &Item : AnimState.m_aSatelliteItems)
-		{
-			if(Item.m_Used && Item.m_Active && Item.m_Type == aCountdownInputs[i].m_Type && Item.m_Id == aCountdownInputs[i].m_Id)
-			{
-				aActiveSatelliteItems[ActiveSatelliteCount++] = &Item;
-				break;
-			}
-		}
-	}
-
-	float LogicalSatelliteWidth = 0.0f;
-	for(int i = 0; i < ActiveSatelliteCount; ++i)
-	{
-		aActiveSatelliteTargetWidths[i] = SatelliteDiameter;
-		LogicalSatelliteWidth += aActiveSatelliteTargetWidths[i];
-	}
-	if(ActiveSatelliteCount > 1)
-		LogicalSatelliteWidth += SatelliteItemGap * (ActiveSatelliteCount - 1);
-	const float TargetSatelliteX = ActiveSatelliteCount > 0 ? IslandX - SatelliteRestGap - LogicalSatelliteWidth : IslandX;
-	float SatelliteCursorX = TargetSatelliteX;
-	for(int i = 0; i < ActiveSatelliteCount; ++i)
-	{
-		aActiveSatelliteTargetCenters[i] = SatelliteCursorX + aActiveSatelliteTargetWidths[i] * 0.5f;
-		SatelliteCursorX += aActiveSatelliteTargetWidths[i] + SatelliteItemGap;
-	}
-	AnimState.m_TargetSatelliteX = TargetSatelliteX;
-	AnimState.m_TargetSatelliteWidth = LogicalSatelliteWidth;
-	AnimState.m_TargetSatelliteAlpha = ActiveSatelliteCount > 0 ? 1.0f : 0.0f;
-
-	struct SSatelliteRenderItem
-	{
-		EHudMediaIslandCountdownType m_Type = EHudMediaIslandCountdownType::SWAP;
-		vec2 m_Center{};
-		vec2 m_Radii{};
-		float m_SmoothUnion = 0.0f;
-		float m_ContentAlpha = 0.0f;
-		float m_ContentScale = 1.0f;
-		float m_Progress = 0.0f;
-		bool m_Completed = false;
-		bool m_SwapOutgoing = false;
-	};
-	static_assert(SHudMediaIslandAnimState::SATELLITE_MAX_ITEMS == QmHudMediaIslandSdfMaxItems);
-	std::array<SSatelliteRenderItem, SHudMediaIslandAnimState::SATELLITE_MAX_ITEMS> aSatelliteRenderItems{};
-	int SatelliteRenderItemCount = 0;
-	float LeftShellVelocity = 0.0f;
-	const bool CountdownUsesTimer = TimerCapsule.m_Visible && !HasMediaState && !ShowTeam;
-	for(auto &Item : AnimState.m_aSatelliteItems)
-	{
-		if(!Item.m_Used)
-			continue;
-
-		int ActiveIndex = -1;
-		for(int i = 0; i < ActiveSatelliteCount; ++i)
-		{
-			if(aActiveSatelliteItems[i] == &Item)
-			{
-				ActiveIndex = i;
-				break;
-			}
-		}
-		const bool Active = Item.m_Active && ActiveIndex >= 0;
-		QmHudAdvanceMediaIslandLiquidProgress(Item.m_LiquidSpring, Item.m_LiquidLastTick, Now, Active, MotionLevel > 0);
-		const SHudMediaIslandBlobPose BlobPose = QmHudMediaIslandBlobPose(Item.m_LiquidSpring);
-		// 多颗副岛共享一次外壳响应，最终由软体状态限制幅度。
-		LeftShellVelocity += BlobPose.m_Velocity;
-		if(!Active && QmHudMediaIslandBlobProgress(Item.m_LiquidSpring) <= 0.0f)
-		{
-			Item.Reset();
-			continue;
-		}
-
-		float FinalCenterX = Item.m_LiquidOriginCenterX;
-		float FinalWidth = Item.m_LiquidOriginWidth;
-		if(Active)
-		{
-			const float TargetCenterX = aActiveSatelliteTargetCenters[ActiveIndex];
-			const float TargetWidth = aActiveSatelliteTargetWidths[ActiveIndex];
-			const uint64_t ItemNode = HudMediaIslandSatelliteNodeKey(Item.m_Type, Item.m_Id);
-			if(!Item.m_NodeInitialized)
-			{
-				SetUiPresentationStateValue(AnimRuntime, ItemNode, EUiAnimProperty::POS_X, TargetCenterX);
-				SetUiPresentationStateValue(AnimRuntime, ItemNode, EUiAnimProperty::WIDTH, TargetWidth);
-				Item.m_NodeInitialized = true;
-			}
-			if(MotionLevel <= 0)
-			{
-				SetUiPresentationStateValue(AnimRuntime, ItemNode, EUiAnimProperty::POS_X, TargetCenterX);
-				SetUiPresentationStateValue(AnimRuntime, ItemNode, EUiAnimProperty::WIDTH, TargetWidth);
-			}
-			FinalCenterX = ResolveUiPresentationStateValue(AnimRuntime, ItemNode, EUiAnimProperty::POS_X, TargetCenterX, SatelliteSpring, 3, 0.004f);
-			FinalWidth = ResolveUiPresentationStateValue(AnimRuntime, ItemNode, EUiAnimProperty::WIDTH, TargetWidth, SatelliteSpring, 3, 0.01f);
-			Item.m_LiquidOriginCenterX = FinalCenterX;
-			Item.m_LiquidOriginWidth = FinalWidth;
-		}
-		if(FinalCenterX == 0.0f)
-			FinalCenterX = IslandX - SatelliteRestGap - SatelliteRadius;
-		if(FinalWidth <= 0.0f)
-			FinalWidth = SatelliteDiameter;
-
-		const SHudMediaIslandSdfItem BlobItem = QmHudMediaIslandLeftBlobItem(
-			IslandX, SatelliteCenterY, SatelliteRadius, FinalCenterX, FinalWidth, BlobPose, CountdownUsesTimer);
-
-		SSatelliteRenderItem &RenderItem = aSatelliteRenderItems[SatelliteRenderItemCount++];
-		RenderItem.m_Type = Item.m_Type;
-		RenderItem.m_Center = BlobItem.m_Center;
-		RenderItem.m_Radii = BlobItem.m_Radii;
-		RenderItem.m_SmoothUnion = BlobItem.m_SmoothUnion;
-		RenderItem.m_ContentAlpha = BlobItem.m_ContentAlpha;
-		RenderItem.m_ContentScale = BlobItem.m_ContentScale;
-		RenderItem.m_Progress = Item.m_Progress;
-		RenderItem.m_Completed = Item.m_Completed;
-		RenderItem.m_SwapOutgoing = Item.m_SwapOutgoing;
-	}
-
-	float SatelliteVisibleLeft = IslandX;
-	for(int i = 0; i < SatelliteRenderItemCount; ++i)
-	{
-		const SSatelliteRenderItem &Item = aSatelliteRenderItems[i];
-		SatelliteVisibleLeft = std::min(SatelliteVisibleLeft, Item.m_Center.x - Item.m_Radii.x - QmHudMediaIslandScaled(1.0f));
-	}
-	const unsigned int PrevFlags = TextRender()->GetRenderFlags();
-	const ColorRGBA PrevTextColor = TextRender()->GetTextColor();
-	const ColorRGBA PrevOutlineColor = TextRender()->GetTextOutlineColor();
-	const bool SubpixelText = EntranceSprings.m_DropProgress != 1.0f || EntranceSprings.m_ExpandProgress != 1.0f ||
-				  AnimRuntime.HasActiveAnimation(CapsuleNode, EUiAnimProperty::POS_X) ||
-				  AnimRuntime.HasActiveAnimation(CapsuleNode, EUiAnimProperty::WIDTH) ||
-				  AnimRuntime.HasActiveAnimation(CapsuleNode, EUiAnimProperty::HEIGHT) ||
-				  AnimRuntime.HasActiveAnimation(PanelExtraNode, EUiAnimProperty::WIDTH) ||
-				  AnimRuntime.HasActiveAnimation(TimerSlotNode, EUiAnimProperty::WIDTH) ||
-				  AnimRuntime.HasActiveAnimation(TimerSlotNode, EUiAnimProperty::POS_X) ||
-				  AnimRuntime.HasActiveAnimation(StatusBoxNode, EUiAnimProperty::WIDTH) ||
-				  AnimRuntime.HasActiveAnimation(TitleNode, EUiAnimProperty::POS_X) ||
-				  AnimRuntime.HasActiveAnimation(TrackTitleInNode, EUiAnimProperty::POS_X) ||
-				  AnimRuntime.HasActiveAnimation(TrackTitleOutNode, EUiAnimProperty::POS_X) ||
-				  AnimRuntime.HasActiveAnimation(TrackMetaInNode, EUiAnimProperty::POS_X) ||
-				  AnimRuntime.HasActiveAnimation(TrackMetaOutNode, EUiAnimProperty::POS_X) ||
-				  AnimRuntime.HasActiveAnimation(StackBlendNode, EUiAnimProperty::ALPHA);
-	TextRender()->SetRenderFlags(SubpixelText ? TEXT_RENDER_FLAG_NO_PIXEL_ALIGNMENT : 0);
-
-	// 将玩家保存的 HUD 原点固定在布局目标中心，避免编辑器平移抵消胶囊的位置弹簧。
-	const CUIRect EditorAnchorRect = TimerCapsule.m_Visible ?
-						 CUIRect{m_Width * 0.5f - TimerCapsule.m_BoxW * 0.5f, IslandY, TimerCapsule.m_BoxW, AnimatedIslandHeight} :
-						 CUIRect{TargetX, IslandY, PlannedUnifiedWidth, AnimatedIslandHeight};
-	const CUIRect EditorTransformRect = QmHudMediaIslandEditorTransformRect(EditorAnchorRect);
-	float FinishHudScale = 1.0f;
-	if(RenderFinish)
-	{
-		const auto Preview = GameClient()->m_HudEditor.PreviewTransform(EHudEditorElement::MediaIsland, EditorTransformRect);
-		FinishHudScale = Preview.m_TargetRect.w / EditorTransformRect.w;
-	}
+	const float PlayerHeight = (ShowPlayer || SwapSliceActive) ? RaceHeight + Open * ExtraHeight : 0;
+	const float H = std::max(12.6f, PlayerHeight + CountdownHeight + VoteHeight + MessageHeight);
+	const CUIRect Bar{(m_Width - Width) * 0.5f, 3.0f, Width, H};
+	const CUIRect Anchor = QmHudMediaIslandEditorTransformRect(Bar);
+	CUIRect Visible = Bar;
+	CUIRect FinishTargetRect{};
 	const float FinishShadowPadding = std::max(m_Width / std::max(1, Graphics()->ScreenWidth()),
-						  m_Height / std::max(1, Graphics()->ScreenHeight())) *
-					  MEDIA_ISLAND_OUTER_SHADOW_PIXELS;
-	CUIRect FinishTargetRect = qm_finish_summary::ExpandedRect(m_Width, m_Height,
-		IslandY, FinishHudScale, FinishShadowPadding);
-	FinishTargetRect.x = IslandX + UnifiedWidth * 0.5f - FinishTargetRect.w * 0.5f;
-	const SHudMediaIslandBlobPose SpectatorBlobPose = QmHudMediaIslandBlobPose(AnimState.m_SpectatorLiquidSpring);
-	const SHudMediaIslandSpectatorIconPose SpectatorIconPose = QmHudMediaIslandSpectatorIconPose(AnimState.m_SpectatorIconProgress);
-	const SHudMediaIslandLiquidCapsule SpectatorLiquidCapsule = QmHudMediaIslandRightBlobCapsule(
-		UnifiedRight,
-		SatelliteCenterY,
-		Radius,
-		SpectatorSatelliteWidth,
-		SpectatorSatelliteRestGap,
-		SpectatorBlobPose);
-	const float SpectatorVisibleRight = SpectatorLiquidCapsule.m_Rect.x + SpectatorLiquidCapsule.m_Rect.w + QmHudMediaIslandScaled(1.0f);
-	const float EditorVisibleRight = std::max(UnifiedRight, SpectatorVisibleRight);
-	// 整组可见范围用于命中，定位单独使用时间中心，越界内容不再参与平移约束。
-	CUIRect EditorVisibleRect = {SatelliteVisibleLeft, IslandY, EditorVisibleRight - SatelliteVisibleLeft, AnimatedIslandHeight};
+		m_Height / std::max(1, Graphics()->ScreenHeight())) * MEDIA_ISLAND_OUTER_SHADOW_PIXELS;
 	if(RenderFinish)
 	{
-		const float Left = std::min(EditorVisibleRect.x, FinishTargetRect.x);
-		const float Right = std::max(EditorVisibleRect.x + EditorVisibleRect.w, FinishTargetRect.x + FinishTargetRect.w);
-		EditorVisibleRect.x = Left;
-		EditorVisibleRect.w = Right - Left;
-		EditorVisibleRect.h = std::max(EditorVisibleRect.h, FinishTargetRect.y + FinishTargetRect.h - IslandY);
+		const auto PreviewTransform = GameClient()->m_HudEditor.PreviewTransform(EHudEditorElement::MediaIsland, Anchor);
+		FinishTargetRect = qm_finish_summary::ExpandedRect(m_Width, m_Height, Bar.y, PreviewTransform.m_TargetRect.w / Anchor.w, FinishShadowPadding);
+		FinishTargetRect.x = Bar.x + (Bar.w - FinishTargetRect.w) * 0.5f;
+		Visible.x = std::min(Bar.x, FinishTargetRect.x);
+		Visible.w = std::max(Bar.w, FinishTargetRect.w);
+		Visible.h = std::max(Bar.h, FinishTargetRect.y + FinishTargetRect.h - Bar.y);
 	}
-	const bool RenderLeftSection = ShowCover || LeftPlan.HasNonMediaLeftContent() || ShowWaveform;
-	const bool ShowTimerSecondaryLine = Checkpoint > 0;
-	const SHudMediaIslandTimerRowLayout TimerRows = QmHudMediaIslandTimerRows(TimerCapsule.m_BoxY + HeaderCornerInset, TimerCapsule.m_BoxH, ShowTimerSecondaryLine);
-	const float TimerRaceFontSize = std::min(TimerCapsule.m_FontSize, TimerRows.m_RaceH);
-	const float TimerRaceTextWidth = TextRender()->TextWidth(TimerRaceFontSize, TimerCapsule.m_aText);
-	const float TimerTextX = TimerBoxX + (TimerWidth - TimerRaceTextWidth) * 0.5f;
-	const float TimerRaceTextY = TimerRows.m_RaceY + (TimerRows.m_RaceH - TimerRaceFontSize) * 0.5f;
-	const float CheckpointFontSize = std::min(TimerCapsule.m_FontSize * 0.40f, TimerRows.m_CheckpointH);
-	const float CheckpointTextY = TimerRows.m_CheckpointY + (TimerRows.m_CheckpointH - CheckpointFontSize) * 0.5f - QmHudMediaIslandScaled(0.5f);
-	ColorRGBA IslandBackgroundColor = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmHudIslandBgColor));
-	IslandBackgroundColor.a = std::clamp(g_Config.m_QmHudIslandBgOpacity / 100.0f, 0.0f, 1.0f);
-	const auto HudEditorScope = GameClient()->m_HudEditor.BeginTransform(EHudEditorElement::MediaIsland, EditorTransformRect, EditorVisibleRect, QmHudEditor::EHorizontalPlacement::TransformOrigin);
-	m_MediaIslandLastVisibleRect = HudEditorScope.m_VisibleRect;
+	const auto Scope = GameClient()->m_HudEditor.BeginTransform(EHudEditorElement::MediaIsland, Anchor, Visible, QmHudEditor::EHorizontalPlacement::TransformOrigin);
+	const SRestoreHudTransform RestoreTransform{GameClient()->m_HudEditor, Scope};
+	m_MediaIslandLastVisibleRect = Scope.m_VisibleRect;
 	m_MediaIslandLastVisibleRectValid = true;
+	m_MainIslandAnchor = QmLyricsHudAnchor(Bar, Anchor, Scope.m_TargetRect);
+	m_MainIslandAnchorValid = true;
+	const float Y = Bar.y + PlayerHeight - RaceHeight * 0.5f;
+	const float Opacity = g_Config.m_QmHudIslandBgOpacity / 100.0f;
+	const ColorRGBA Panel = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmHudIslandBgColor));
+	const ColorRGBA Accent(0.65f, 0.72f, 1.0f, 1);
+	const ColorRGBA Muted(0.72f, 0.74f, 0.81f, 1);
+	const auto OldColor = TextRender()->GetTextColor();
+	const float Radius = std::min(H * 0.5f, 6.3f + Open * 2.6f);
 
-	float TransformedScreenX0, TransformedScreenY0, TransformedScreenX1, TransformedScreenY1;
-	Graphics()->GetScreen(&TransformedScreenX0, &TransformedScreenY0, &TransformedScreenX1, &TransformedScreenY1);
-	const CUIRect TargetMainIslandSdfRect = {IslandX, IslandY, UnifiedWidth, AnimatedIslandHeight};
-	const SHudMediaIslandEntrancePose EntrancePose = QmHudMediaIslandEntrancePose(TargetMainIslandSdfRect, SurfaceRadius, IslandBackgroundColor, EntranceSprings.m_ExpandProgress, EntranceSprings.m_DropProgress, TransformedScreenY0);
-	const float BaseEntranceContentAlpha = EntrancePose.m_ContentAlpha;
-	const CUIRect MainIslandSdfRect = EntrancePose.m_Rect;
-	const float SoftBodyDelta = AnimState.m_SoftBodyLastTick != 0 ? (Now - AnimState.m_SoftBodyLastTick) / static_cast<float>(time_freq()) : 0.0f;
-	AnimState.m_SoftBodyLastTick = Now;
-	const CHudIslandSoftBody::SPose ShellPose = AnimState.m_SoftBody.Update(
-		SoftBodyDelta, vec2(MainIslandSdfRect.w, MainIslandSdfRect.h), LeftShellVelocity, SpectatorBlobPose.m_Velocity, MotionLevel);
-	// HUD 编辑器的屏幕映射确定后，再限制原位结算卡的最终落点。
-	FinishTargetRect.x = std::clamp(FinishTargetRect.x, TransformedScreenX0 + FinishShadowPadding,
-		std::max(TransformedScreenX0 + FinishShadowPadding, TransformedScreenX1 - FinishShadowPadding - FinishTargetRect.w));
-	CUIRect RestShell = ShellPose.ShellRect(MainIslandSdfRect);
-	const float Breath = AnimState.m_IdleEgg.ShellScaleOffset();
-	RestShell.x -= RestShell.w * Breath * 0.5f;
-	RestShell.w *= 1.0f + Breath;
-	RestShell.h *= 1.0f + Breath;
-	const bool FinishOpening = ShowFinish && EntranceSprings.m_DropProgress >= 0.985f;
-	const qm_finish_summary::SMorphPose FinishMorphPose = AnimState.m_FinishSummaryMorph.Update(
-		RenderFinish ? FinishId : 0,
-		Now / static_cast<double>(time_freq()),
-		FinishOpening,
-		RestShell,
-		EntrancePose.m_Radius,
-		FinishTargetRect,
-		MotionLevel);
-	const bool RenderFinishActive = pFinishSnapshot && FinishMorphPose.m_Active;
-	AnimState.m_FinishSummaryProgress = RenderFinishActive ? 1.0f : 0.0f;
-	vec2 FinishVelocity{};
-	const int FinishClientId = GameClient()->m_aLocalIds[g_Config.m_ClDummy];
-	if(RenderFinishActive && FinishClientId >= 0 && FinishClientId < MAX_CLIENTS && !GameClient()->m_Snap.m_SpecInfo.m_Active &&
-		GameClient()->m_Snap.m_aCharacters[FinishClientId].m_Active)
+	AnimState.m_LayoutInitialized = true;
+	if(RenderFinish)
 	{
-		if(GameClient()->m_aClients[FinishClientId].m_IsPredictedLocal)
+		float TransformedScreenX0, TransformedScreenY0, TransformedScreenX1, TransformedScreenY1;
+		Graphics()->GetScreen(&TransformedScreenX0, &TransformedScreenY0, &TransformedScreenX1, &TransformedScreenY1);
+		FinishTargetRect.x = std::clamp(FinishTargetRect.x, TransformedScreenX0 + FinishShadowPadding,
+			std::max(TransformedScreenX0 + FinishShadowPadding, TransformedScreenX1 - FinishShadowPadding - FinishTargetRect.w));
+		const auto FinishMorphPose = AnimState.m_FinishSummaryMorph.Update(FinishId, Now / static_cast<double>(time_freq()),
+			ShowFinish, Bar, Radius, FinishTargetRect, MotionLevel);
+		const bool RenderFinishActive = pFinishSnapshot && FinishMorphPose.m_Active;
+		AnimState.m_FinishSummaryProgress = RenderFinishActive ? 1.0f : 0.0f;
+		vec2 FinishVelocity{};
+		const int FinishClientId = GameClient()->m_aLocalIds[g_Config.m_ClDummy];
+		if(RenderFinishActive && FinishClientId >= 0 && FinishClientId < MAX_CLIENTS && !GameClient()->m_Snap.m_SpecInfo.m_Active &&
+			GameClient()->m_Snap.m_aCharacters[FinishClientId].m_Active)
 		{
-			const auto &Player = GameClient()->m_aClients[FinishClientId];
-			FinishVelocity = Player.m_Predicted.m_Pos - Player.m_PrevPredicted.m_Pos;
-		}
-		else
-		{
-			const auto &Character = GameClient()->m_Snap.m_aCharacters[FinishClientId];
-			const int64_t Ticks = std::max<int64_t>(1, qm_race_timing::TickDifference(Client()->GameTick(g_Config.m_ClDummy), Client()->PrevGameTick(g_Config.m_ClDummy)));
-			const float DeltaX = static_cast<float>(static_cast<int64_t>(Character.m_Cur.m_X) - Character.m_Prev.m_X);
-			const float DeltaY = static_cast<float>(static_cast<int64_t>(Character.m_Cur.m_Y) - Character.m_Prev.m_Y);
-			FinishVelocity = vec2(DeltaX, DeltaY) / static_cast<float>(Ticks);
-		}
-	}
-	AnimState.m_FinishSummaryMotion.Update(RenderFinishActive ? pFinishSnapshot->m_Id : 0,
-		Now / static_cast<double>(time_freq()), ShowFinish, FinishMorphPose.m_TiltBlend, FinishVelocity, MotionLevel);
-	const bool UseFinish3DSurface = RenderFinishActive && Graphics()->IsRenderTargetSupported() && FinishMorphPose.m_HeightReached &&
-					(!FinishMorphPose.m_Closing || FinishMorphPose.m_TiltBlend > 0.001f || FinishMorphPose.m_CardContentAlpha > 0.001f);
-	const bool FinishFullyExpanded = ShowFinish && FinishMorphPose.m_HeightReached &&
-					 EntranceSprings.m_ExpandProgress >= 0.999f && EntranceSprings.m_DropProgress >= 0.999f;
-	// 通关结算原位变形前先清空主岛普通元素与两侧卫星。
-	float EntranceContentAlpha = BaseEntranceContentAlpha * FinishMorphPose.m_IslandContentAlpha;
-	m_LyricsIslandAnchor = QmLyricsHudAnchor(RenderFinishActive ? FinishMorphPose.m_Rect : MainIslandSdfRect, EditorTransformRect, HudEditorScope.m_TargetRect);
-	m_LyricsIslandAnchorValid = true;
-	TextRender()->TextOutlineColor(0.0f, 0.0f, 0.0f, 0.42f * EntranceContentAlpha);
-	const float SpectatorCenterX = SpectatorLiquidCapsule.m_Rect.x + SpectatorLiquidCapsule.m_Rect.w * 0.5f;
-	const float SpectatorCenterY = SpectatorLiquidCapsule.m_Rect.y + SpectatorLiquidCapsule.m_Rect.h * 0.5f;
-	const SHudMediaIslandSdfCapsule SpectatorSdfCapsule = {
-		{SpectatorCenterX - SpectatorLiquidCapsule.m_Rect.w * EntranceContentAlpha * 0.5f,
-			SpectatorCenterY - SpectatorLiquidCapsule.m_Rect.h * EntranceContentAlpha * 0.5f,
-			SpectatorLiquidCapsule.m_Rect.w * EntranceContentAlpha,
-			SpectatorLiquidCapsule.m_Rect.h * EntranceContentAlpha},
-		SpectatorLiquidCapsule.m_Radius * EntranceContentAlpha,
-		SpectatorLiquidCapsule.m_SmoothUnion * EntranceContentAlpha};
-	SHudMediaIslandSdfRenderState CurrentSdfState;
-	for(int i = 0; i < SatelliteRenderItemCount; ++i)
-	{
-		const SSatelliteRenderItem &Item = aSatelliteRenderItems[i];
-		SHudMediaIslandSdfItem &SdfItem = CurrentSdfState.m_Items[i];
-		SdfItem.m_Center = Item.m_Center;
-		SdfItem.m_Radii = Item.m_Radii * EntranceContentAlpha;
-		SdfItem.m_SmoothUnion = Item.m_SmoothUnion * EntranceContentAlpha;
-		SdfItem.m_ContentAlpha = Item.m_ContentAlpha * EntranceContentAlpha;
-		SdfItem.m_ContentScale = Item.m_ContentScale * EntranceContentAlpha;
-		SdfItem.m_CountdownProgress = Item.m_Progress;
-		SdfItem.m_RingColor = MediaIslandCountdownColor(Item.m_Type);
-	}
-
-	const float ScreenPixelSize = std::max(
-		(TransformedScreenX1 - TransformedScreenX0) / std::max(1, Graphics()->ScreenWidth()),
-		(TransformedScreenY1 - TransformedScreenY0) / std::max(1, Graphics()->ScreenHeight()));
-	CurrentSdfState.m_MainRect = RenderFinishActive ? FinishMorphPose.m_Rect : RestShell;
-	const float DripRipple = AnimState.m_IdleEgg.Kind() == CQmIslandIdleEasterEgg::EKind::LIQUID_DRIP ? std::abs(Breath) * RestShell.h : 0.0f;
-	CurrentSdfState.m_ShellRippleAmplitude = (ShellPose.RippleAmplitude(MainIslandSdfRect, ScreenPixelSize) + DripRipple) * EntranceContentAlpha;
-	CurrentSdfState.m_ShellRipplePhase = ShellPose.m_RipplePhase;
-	CurrentSdfState.m_MainRadius = RenderFinishActive ? FinishMorphPose.m_Radius : EntrancePose.m_Radius;
-	CurrentSdfState.m_MainCorners = HudEditorScope.m_Corners;
-	CurrentSdfState.m_MainDisabledCornerRadius = RenderFinishActive ? 0.0f : EntrancePose.m_DisabledCornerRadius;
-	CurrentSdfState.m_ItemCount = SatelliteRenderItemCount;
-	CurrentSdfState.m_HasRightCapsule = SpectatorSdfCapsule.m_Rect.w > 0.0f && SpectatorSdfCapsule.m_Rect.h > 0.0f;
-	CurrentSdfState.m_RightCapsule = SpectatorSdfCapsule;
-	if(HideLyrics && !RenderFinishActive)
-		CurrentSdfState.m_AttachedCard = m_MessageMotion.Attachment(m_LyricsIslandAnchor, m_Height, EditorTransformRect, HudEditorScope.m_TargetRect);
-	CurrentSdfState.m_RingRadius = SatelliteRingRadius;
-	CurrentSdfState.m_RingThickness = SatelliteRingThickness;
-	// 通关结算原位变形时，若背景不是黑色则平滑渐变到纯黑。
-	const float BlackMix = RenderFinishActive ? FinishMorphPose.m_BlackMix : 0.0f;
-	CurrentSdfState.m_BackgroundColor = ColorRGBA(
-		EntrancePose.m_BackgroundColor.r * (1.0f - BlackMix),
-		EntrancePose.m_BackgroundColor.g * (1.0f - BlackMix),
-		EntrancePose.m_BackgroundColor.b * (1.0f - BlackMix),
-		mix(EntrancePose.m_BackgroundColor.a, 1.0f, BlackMix));
-	CurrentSdfState.m_ScreenPixelSize = ScreenPixelSize;
-	CurrentSdfState.m_Rect = QmHudMediaIslandSdfOuterRect(CurrentSdfState);
-	const IGraphics::CRenderTargetHandle Backdrop = MediaIslandBlurBackdrop();
-	if(Backdrop.IsValid())
-	{
-		const CUIRect BackdropScreenRect = {
-			TransformedScreenX0,
-			TransformedScreenY0,
-			TransformedScreenX1 - TransformedScreenX0,
-			TransformedScreenY1 - TransformedScreenY0};
-		CurrentSdfState.m_BackdropUv = QmHudMediaIslandBackdropUv(CurrentSdfState.m_Rect, BackdropScreenRect);
-	}
-	if(!UseFinish3DSurface)
-	{
-		IGraphics::SMediaIslandSdfParams GpuSdfParams;
-		if(QmHudMediaIslandBuildGpuSdfParams(CurrentSdfState, GpuSdfParams))
-		{
-			if(Graphics()->HasMediaIslandSdf())
-				Graphics()->RenderMediaIslandSdf(GpuSdfParams, Backdrop);
+			if(GameClient()->m_aClients[FinishClientId].m_IsPredictedLocal)
+			{
+				const auto &Player = GameClient()->m_aClients[FinishClientId];
+				FinishVelocity = Player.m_Predicted.m_Pos - Player.m_PrevPredicted.m_Pos;
+			}
 			else
-				DrawMediaIslandGeometryFallback(Graphics(), CurrentSdfState);
-			m_MessageSurfaceDrawn = CurrentSdfState.m_AttachedCard.m_Rect.w > 0.0f;
+			{
+				const auto &Character = GameClient()->m_Snap.m_aCharacters[FinishClientId];
+				const int64_t Ticks = std::max<int64_t>(1, qm_race_timing::TickDifference(Client()->GameTick(g_Config.m_ClDummy), Client()->PrevGameTick(g_Config.m_ClDummy)));
+				const float DeltaX = static_cast<float>(static_cast<int64_t>(Character.m_Cur.m_X) - Character.m_Prev.m_X);
+				const float DeltaY = static_cast<float>(static_cast<int64_t>(Character.m_Cur.m_Y) - Character.m_Prev.m_Y);
+				FinishVelocity = vec2(DeltaX, DeltaY) / static_cast<float>(Ticks);
+			}
+		}
+		AnimState.m_FinishSummaryMotion.Update(RenderFinishActive ? pFinishSnapshot->m_Id : 0,
+			Now / static_cast<double>(time_freq()), ShowFinish, FinishMorphPose.m_TiltBlend, FinishVelocity, MotionLevel);
+		const bool UseFinish3DSurface = RenderFinishActive && Graphics()->IsRenderTargetSupported() && FinishMorphPose.m_HeightReached &&
+						(!FinishMorphPose.m_Closing || FinishMorphPose.m_TiltBlend > 0.001f || FinishMorphPose.m_CardContentAlpha > 0.001f);
+		const bool FinishFullyExpanded = ShowFinish && FinishMorphPose.m_HeightReached;
+		if(RenderFinishActive)
+		{
+			const auto &Card = FinishMorphPose.m_Rect;
+			m_MainIslandAnchor = QmLyricsHudAnchor(Card, Anchor, Scope.m_TargetRect);
+			const float Black = FinishMorphPose.m_BlackMix;
+			const ColorRGBA Background(Panel.r * (1 - Black), Panel.g * (1 - Black), Panel.b * (1 - Black), mix(Opacity, 1.0f, Black));
+			if(!UseFinish3DSurface)
+				DrawSmoothRoundedRect(Graphics(), Card.x, Card.y, Card.w, Card.h, FinishMorphPose.m_Radius, Background);
+			const auto PrevFlags = TextRender()->GetRenderFlags();
+			const auto PrevOutlineColor = TextRender()->GetTextOutlineColor();
+			qm_finish_summary::SSurfaceStyle Style;
+			Style.m_Alpha = UseFinish3DSurface ? 1.0f : FinishMorphPose.m_CardContentAlpha;
+			Style.m_ContentAlpha = UseFinish3DSurface ? FinishMorphPose.m_CardContentAlpha : 1.0f;
+			Style.m_TiltX = UseFinish3DSurface ? AnimState.m_FinishSummaryMotion.TiltX() * FinishMorphPose.m_TiltBlend : 0.0f;
+			Style.m_TiltY = UseFinish3DSurface ? AnimState.m_FinishSummaryMotion.TiltY() * FinishMorphPose.m_TiltBlend : 0.0f;
+			Style.m_Radius = FinishMorphPose.m_Radius;
+			Style.m_DrawBackground = UseFinish3DSurface;
+			Style.m_Closing = false;
+			Style.m_MorphState.m_SeqTime = FinishMorphPose.m_SeqTime;
+			Style.m_MorphState.m_WidthExpandStarted = FinishMorphPose.m_WidthExpandStarted;
+			Style.m_MorphState.m_HeightReached = FinishMorphPose.m_HeightReached;
+			Style.m_MorphState.m_BaseIslandHeight = Bar.h;
+			Style.m_CoverTexture = GameClient()->m_FinishSummary.CoverTexture();
+			Style.m_Backdrop = MediaIslandBlurBackdrop();
+			Style.m_ScreenRect = {TransformedScreenX0, TransformedScreenY0, TransformedScreenX1 - TransformedScreenX0, TransformedScreenY1 - TransformedScreenY0};
+			Style.m_BackgroundColor = Background;
+			const bool ContentComplete = m_FinishSummarySurface.Render(*Graphics(), *TextRender(), *RenderTools(), FinishMorphPose.m_Rect,
+				*pFinishSnapshot, GameClient()->m_FinishSummary.TeeRenderInfo(), AnimState.m_FinishSummaryContent, Style,
+				Now / static_cast<double>(time_freq()), FinishFullyExpanded, MotionLevel);
+			GameClient()->m_FinishSummary.SetExpanded(FinishFullyExpanded && ContentComplete);
+			TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
+			TextRender()->TextColor(OldColor);
+			TextRender()->TextOutlineColor(PrevOutlineColor);
+			TextRender()->SetRenderFlags(PrevFlags);
+			return;
 		}
 	}
+	SRoundedGlowParams Glow;
+	Glow.m_Radius = Radius;
+	Glow.m_Spread = 2.6f;
+	Glow.m_Falloff = 2.0f;
+	Glow.m_Corners = Scope.m_Corners;
+	DrawRoundedSurfaceGlow(Graphics(), Bar, Accent.WithAlpha(0.17f * Opacity), Glow);
+	SRoundedSurfaceParams Shell;
+	Shell.m_Radius = Radius;
+	Shell.m_BorderWidth = 0.35f;
+	Shell.m_Corners = Scope.m_Corners;
+	if(!DrawRoundedSurface(Graphics(), Bar, Panel.WithAlpha(Opacity * 0.95f), ColorRGBA(1, 1, 1, 0.18f * Opacity), Shell))
+		DrawSmoothRoundedRect(Graphics(), Bar.x, Bar.y, Width, H, Radius, Panel.WithAlpha(Opacity), Scope.m_Corners);
 
-	AnimState.m_IdleEgg.RenderOverlay(*Graphics(), RestShell, IslandBackgroundColor, EntranceContentAlpha);
-
-	if(SpectatorLiquidCapsule.m_ContentAlpha * EntranceContentAlpha > 0.001f && SpectatorLiquidCapsule.m_Rect.w > 0.01f)
-	{
-		const float ContentScale = std::clamp(SpectatorBlobPose.m_RadiusScale, 0.0f, 1.0f) * EntranceContentAlpha;
-		const float IconSize = SpectatorSatelliteIconSize * ContentScale;
-		const float FontSize = MetaFontSize * ContentScale;
-		const float CountAlpha = QmHudMediaIslandSpectatorCountAlpha(ShowSpectator, SpectatorIconPose);
-		const auto Ink = ContentScale == 1.0f ? SpectatorInk : MeasureSpectatorInk(*TextRender(), IconSize, FontSize, aSpectatorBuf);
-		const auto Layout = QmHudMediaIslandSpectatorContentLayout(SpectatorLiquidCapsule.m_Rect.x, SpectatorLiquidCapsule.m_Rect.w,
-			BaseIslandHeight, SpectatorSatellitePaddingX, Ink.m_EyeWidth, SpectatorGap * ContentScale, Ink.m_CountWidth, CountAlpha);
-		const float EyeCenter = Layout.m_IconVisualX + Ink.m_EyeWidth * 0.5f;
-		const float IconAlpha = 0.88f * SpectatorLiquidCapsule.m_ContentAlpha * EntranceContentAlpha;
-		const auto RenderTextEye = [&](const char *pGlyph, float ScaleX, float ScaleY, float Alpha) {
-			if(Alpha <= 0.001f)
+	const auto Text = [&](float Left, float Center, float Size, float Available, const char *pValue, ColorRGBA Color) {
+		if(Available < Size || !pValue[0] || Color.a <= 0.001f)
+			return;
+		CTextCursor Cursor;
+		Cursor.m_FontSize = Size;
+		Cursor.m_LineWidth = TextRender()->TextWidth(Size, pValue) <= Available ? -1.0f : Available;
+		Cursor.m_Flags = TEXTFLAG_RENDER | TEXTFLAG_ELLIPSIS_AT_END;
+		Cursor.SetPosition(vec2(Left, Center - Size * 0.5f));
+		TextRender()->TextColor(Color);
+		TextRender()->TextEx(&Cursor, pValue);
+	};
+	const float Left = Bar.x + Pad;
+	const float Right = Bar.x + Width - Pad;
+	const float Reveal = std::clamp((Open - 0.60f) * 2.5f, 0.0f, 1.0f);
+	const float Closed = std::clamp(1.0f - Open * 3.0f, 0.0f, 1.0f);
+	const float GapToRace = RaceWidth > 0 ? Gap * 2 : 0;
+	const float Available = std::max(0.0f, Width - Pad * 2 - RaceWidth - 21.0f - GapToRace);
+	const float BarsX = Right - 6.0f - (RaceWidth + GapToRace) * (1.0f - Open);
+	const float Inline = Media ? Closed * std::clamp(Available / 12.0f, 0.0f, 1.0f) : 0;
+	const auto DrawMedia = [&]() {
+		if(Media && Width >= 30.0f)
+		{
+			const float Size = 8.15f + Open * 5.0f;
+			const float Mid = Bar.y + mix(RaceHeight * 0.5f, 9.3f, Open);
+			const CUIRect Art{Left, Mid - Size * 0.5f, Size, Size};
+			if(!DrawIslandArt(Graphics(), MediaState.m_AlbumArt, Art))
+			{
+				DrawSmoothRoundedRect(Graphics(), Art.x, Art.y, Size, Size, Size * 0.27f, Accent.WithAlpha(0.22f));
+				Ui()->DrawQmIconAt(Left + Size * 0.22f, Mid - Size * 0.28f, Size * 0.56f, EQmIcon::MUSIC, FontIcons::FONT_ICON_MUSIC, Accent);
+			}
+			const float TitleX = Left + Size + Gap;
+			if(Inline > 0.01f && Available > LineFont)
+			{
+				if(Lyric && !SwapSliceActive)
+					DrawIslandLyric(*Graphics(), *TextRender(), {TitleX, Mid - 3.2f, Available, 6.4f}, pLine, LineFont,
+						LyricsIslandColor.WithMultipliedAlpha(Inline), GameClient()->m_LyricsPresentation.Frame().m_Progress);
+				else
+					Text(TitleX, Mid, LineFont, Available, pLine, ColorRGBA(1, 1, 1, Inline));
+			}
+			const float Seconds = static_cast<float>(double(Now % (time_freq() * 60)) / time_freq());
+			for(int i = 0; i < 4; ++i)
+			{
+				const float Level = MediaState.m_Playing && Motion ? 0.3f + 0.7f * std::abs(std::sin(Seconds * (5.1f + i * 1.7f) + i * 1.3f) * std::cos(Seconds * (2.3f + i * 0.9f))) : 0.18f;
+				const float Height = std::max(0.95f, Level * 5.3f);
+				DrawSmoothRoundedRect(Graphics(), BarsX + i * 1.67f, Mid - Height * 0.5f, 0.97f, Height, 0.48f, Accent.WithAlpha(std::max(Inline, Reveal)));
+			}
+			if(Reveal > 0.0f)
+			{
+				const float TextWidth = Right - TitleX - 10.0f;
+				const char *pMeta = Lyric && m_MediaIslandFrameCache.m_aLyricsTranslation[0] ? m_MediaIslandFrameCache.m_aLyricsTranslation : MediaState.m_aArtist;
+				const bool HasMeta = pMeta[0] && str_comp(pLine, pMeta) != 0;
+				const float TitleY = Mid - (HasMeta ? 2.6f : 0.0f);
+				if(Lyric && !SwapSliceActive)
+					DrawIslandLyric(*Graphics(), *TextRender(), {TitleX, TitleY - 3.3f, TextWidth, 6.6f}, pLine, 5.3f,
+						LyricsIslandColor.WithMultipliedAlpha(Reveal), GameClient()->m_LyricsPresentation.Frame().m_Progress);
+				else
+					Text(TitleX, TitleY, 5.3f, TextWidth, pLine, ColorRGBA(1, 1, 1, Reveal));
+				if(HasMeta)
+					Text(TitleX, Mid + 3.0f, 4.2f, TextWidth, pMeta, Muted.WithAlpha(Reveal));
+				if(MediaState.m_DurationMs > 0)
+				{
+					// SMTC often reports a position only on play, pause or seek. Use the same clock as browser lyrics.
+					const int64_t Position = MediaState.m_Playing ?
+						QmSpotify::ExtrapolatePositionMs(MediaState.m_PositionMs, MediaState.m_PositionUpdatedTick, time(), time_freq(), MediaState.m_PlaybackRate) :
+						MediaState.m_PositionMs;
+					const float Played = std::clamp(float(Position) / MediaState.m_DurationMs, 0.0f, 1.0f);
+					RenderProgressBar({Left + 1, Bar.y + 18, Width - Pad * 2 - 2, 0.95f}, Played, Accent.WithAlpha(Reveal), IGraphics::CORNER_ALL);
+				}
+			}
+		}
+		else if(ShowPlayer && !Media && Reveal > 0)
+		{
+			Text(Left + 2, Bar.y + 6.5f, 5.0f, Width - Pad * 2 - 4, Client()->GetCurrentMap(), ColorRGBA(1, 1, 1, Reveal));
+			if(HasProgress)
+				RenderProgressBar({Left + 2, Bar.y + 10, Width - Pad * 2 - 4, 0.9f}, Fraction, Accent.WithAlpha(Reveal), IGraphics::CORNER_ALL);
+		}
+	};
+	float RowY = Bar.y + PlayerHeight;
+	const auto DrawCountdowns = [&](float X) {
+		for(int i = 0; i < CountdownInputCount; ++i)
+		{
+			const auto &Item = aCountdownInputs[i];
+			const int Column = i % CountdownColumns;
+			const int Count = std::min(CountdownColumns, CountdownInputCount - i + Column);
+			const float Start = InlineCountdown ? X + Gap : Bar.x + (Width - Count * CountdownStep) * 0.5f;
+			const vec2 Center(Start + Column * CountdownStep + 5.0f, InlineCountdown ? Y : RowY + 5.5f + 11.0f * (i / CountdownColumns));
+			const auto Color = MediaIslandCountdownColor(Item.m_Type);
+			Graphics()->DrawRect(Center.x - 4.8f, Center.y - 4.8f, CountdownStep - 1.0f, 9.6f, Color.WithAlpha(0.13f), IGraphics::CORNER_ALL, 4.8f);
+			const bool Mute = Item.m_Type == EHudMediaIslandCountdownType::MUTE;
+			const int64_t Current = Mute ? Now : Item.m_Type == EHudMediaIslandCountdownType::SWAP ? Client()->GameTick(SwapDummy) : SwitchNow;
+			const int64_t Rate = Mute ? time_freq() : std::max(1, TickSpeed);
+			const int Seconds = static_cast<int>(std::clamp<int64_t>((Item.m_EndTick - Current + Rate - 1) / Rate, 0, 5999));
+			char aRemaining[16];
+			if(Seconds >= 60)
+				str_format(aRemaining, sizeof(aRemaining), "%d:%02d", Seconds / 60, Seconds % 60);
+			else
+				str_format(aRemaining, sizeof(aRemaining), "%d", Seconds);
+			const float Font = Seconds >= 600 ? 3.2f : 3.8f;
+			TextRender()->TextColor(Color);
+			TextRender()->Text(Center.x + 10.6f - TextRender()->TextWidth(Font, aRemaining) * 0.5f, Center.y - Font * 0.5f, Font, aRemaining, -1.0f);
+			TextRender()->TextColor(OldColor);
+			DrawMediaIslandArcGeometry(Graphics(), Center, 3.95f, 0.65f, 1.0f, Color.WithAlpha(0.2f));
+			DrawMediaIslandArcGeometry(Graphics(), Center, 3.95f, 0.65f, Item.m_Progress, Color);
+			const auto Icon = MediaIslandCountdownIcon(Item.m_Type, Item.m_Completed, Item.m_SwapOutgoing);
+			Ui()->DrawQmIcon({Center.x - 2.3f, Center.y - 2.3f, 4.6f, 4.6f}, Icon, MediaIslandCountdownFontIcon(Icon), Color);
+		}
+	};
+	const auto DrawRace = [&]() {
+		float X = Bar.x + (Width - RaceWidth) * 0.5f;
+		if(Media)
+			X += (Right - RaceWidth - X) * (1.0f - Open);
+		if(Inline > 0 && RaceWidth > 0)
+			DrawSmoothRoundedRect(Graphics(), X - Gap, Y - 2.25f, 0.4f, 4.5f, 0.2f, Muted.WithAlpha(0.35f * Inline));
+		const auto Label = [&](const char *pText, ColorRGBA Color) {
+			if(!pText[0])
 				return;
-			const CUiScopedTextRenderState TextState(*TextRender());
+			TextRender()->TextColor(Color);
+			TextRender()->Text(X + Gap, Y - SmallFont * 0.5f, SmallFont, pText, -1.0f);
+			X += Slot(pText);
+		};
+		if(Recording)
+		{
+			DrawSmoothCircle(Graphics(), vec2(X + 1, Y), 1.25f, ColorRGBA(1, 0.32f, 0.35f, 1));
+			X += 5.0f;
+		}
+		if(ShowRoster || ShowTeam || ShowFrozenSummary)
+			X -= Gap;
+		if(ShowTeam)
+			Label(aTeamBuf, Muted);
+		if(ShowRoster)
+		{
+			SHudFrozenTeeLayout Team{{X + Gap, Y - Rows * IconSize * 0.5f, TeamWidth - Gap, Rows * IconSize}, IconSize, Columns, Rows};
+			RenderFrozenRoster(FrozenInfo, Team, 1.0f, true);
+			X += TeamWidth;
+			Label(aExtra, Muted);
+		}
+		if(ShowFrozenSummary)
+			Label(aFrozenSummaryBuf, Accent);
+		if(ShowRoster || ShowTeam || ShowFrozenSummary)
+			X += Gap;
+		if(TimerCapsule.m_Visible)
+		{
+			TextRender()->TextColor(TimerCapsule.m_IsCritical ? ColorRGBA(1, 0.38f, 0.34f, TimerCapsule.m_Alpha) : ColorRGBA(1, 1, 1, 1));
+			TextRender()->Text(X, Y - ClockFont * 0.5f, ClockFont, TimerCapsule.m_aText, -1.0f);
+			X += TimeWidth;
+		}
+		Label(aCheckpointBuf, Muted);
+		Label(aPercent, Accent);
+		if(ShowSpectator)
+		{
 			TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
-			const float GlyphSize = IconSize * ScaleY;
-			const float GlyphWidth = TextRender()->TextBoundingBox(GlyphSize, pGlyph).m_W;
-			const ColorRGBA IconColor = ConfiguredQmUiIconColor(ColorRGBA(0.98f, 0.99f, 1.0f, IconAlpha * Alpha));
-			CTextCursor Cursor;
-			Cursor.SetPosition(vec2(EyeCenter - GlyphWidth * 0.5f, SatelliteCenterY - SpectatorInkCenterY(*TextRender(), GlyphSize, pGlyph)));
-			Cursor.m_FontSize = GlyphSize;
-			Cursor.m_LineWidth = -1.0f;
-			// 围绕图标中心横向拉伸，保持睁眼动画的宽高变化。
-			const auto DrawEye = [&] {
-				QmRenderImmediateFontIcon(*TextRender(), &Cursor, pGlyph, -1, IconColor, ConfiguredQmUiIconContrastColor(IconColor));
-			};
-			if(ScaleX == ScaleY)
-			{
-				DrawEye();
-				return;
-			}
-			struct SRestoreScreen
-			{
-				IGraphics &m_Graphics;
-				CScreenRect m_Screen;
-				~SRestoreScreen() { m_Graphics.MapScreen(m_Screen); }
-			} Restore{*Graphics(), Graphics()->GetScreen()};
-			auto Screen = Restore.m_Screen;
-			Screen.m_TopLeft.x = EyeCenter + (Screen.m_TopLeft.x - EyeCenter) * ScaleY / ScaleX;
-			Screen.m_BottomRight.x = EyeCenter + (Screen.m_BottomRight.x - EyeCenter) * ScaleY / ScaleX;
-			Graphics()->MapScreen(Screen);
-			DrawEye();
+			TextRender()->TextColor(Muted);
+			TextRender()->Text(X + Gap, Y - SmallFont * 0.5f, SmallFont, FontIcons::FONT_ICON_EYE, -1.0f);
+			TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
+			X += 7.0f;
+			Label(aSpectatorBuf, Muted);
+		}
+		if(ShowLocalTime)
+			Label(aTimeBuf, Muted);
+		TextRender()->TextColor(OldColor);
+		if(InlineCountdown)
+			DrawCountdowns(X);
+	};
+
+	// Expanded media has a race row of its own. Only the top row rolls away.
+	const bool SeparateRace = Open > 0.99f;
+	const auto DrawHeader = [&](float, float, float) {
+		DrawMedia();
+		if(!SeparateRace)
+			DrawRace();
+	};
+	if(SwapSliceActive)
+	{
+		const CUIRect HeaderRect{Bar.x, Bar.y, Width, SeparateRace ? PlayerHeight - RaceHeight : PlayerHeight};
+		const auto Tee = [&](int Id, const char *pName) -> const CTeeRenderInfo * {
+			if(!QmHudHasClientTarget(Id) || !GameClient()->m_aClients[Id].m_Active || str_comp(GameClient()->m_aClients[Id].m_aName, pName) != 0)
+				return nullptr;
+			return &GameClient()->m_aClients[Id].m_RenderInfo;
 		};
-		RenderTextEye(FontIcons::FONT_ICON_EYE_SLASH, SpectatorIconPose.m_ClosedScale, SpectatorIconPose.m_ClosedScale, SpectatorIconPose.m_ClosedAlpha);
-		RenderTextEye(FontIcons::FONT_ICON_EYE, SpectatorIconPose.m_OpenScaleX, SpectatorIconPose.m_OpenScaleY, SpectatorIconPose.m_OpenAlpha);
-		if(CountAlpha > 0.001f)
-		{
-			TextRender()->TextColor(0.98f, 0.99f, 1.0f, 0.86f * SpectatorLiquidCapsule.m_ContentAlpha * EntranceContentAlpha * CountAlpha);
-			TextRender()->Text(Layout.m_CountVisualX + SpectatorIconPose.m_CountOffsetX * ContentScale, SatelliteCenterY - SpectatorInkCenterY(*TextRender(), FontSize, aSpectatorBuf), FontSize, aSpectatorBuf, -1.0f);
-		}
+		qm_island_swap::SSwapRenderInput Input;
+		Input.m_pRequesterName = Slice.m_aFromName;
+		Input.m_pTargetName = Slice.m_aToName;
+		Input.m_pRequesterTee = Tee(Slice.m_FromClientId, Slice.m_aFromName);
+		Input.m_pTargetTee = Tee(Slice.m_ToClientId, Slice.m_aToName);
+		Input.m_SecondsLeft = Request.m_Lifecycle.m_SecondsLeft;
+		Input.m_ElapsedSeconds = Slice.m_Elapsed;
+		Input.m_Closing = Slice.m_CloseStart != 0;
+		Input.m_CloseProgress = CloseProgress;
+		Input.m_Alpha = 1.0f;
+		Input.m_MotionLevel = MotionLevel;
+		qm_island_swap::RenderSliceRoll(*Graphics(), *TextRender(), *RenderTools(), HeaderRect, QmHudMediaIslandDesignScale, Input, DrawHeader);
 	}
-
-	for(int i = 0; i < SatelliteRenderItemCount; ++i)
+	else
+		DrawHeader(1.0f, Bar.x, Bar.x + Width);
+	if(SeparateRace)
+		DrawRace();
+	if(CountdownInputCount && !InlineCountdown)
 	{
-		const SSatelliteRenderItem &Item = aSatelliteRenderItems[i];
-		if(Item.m_ContentAlpha * EntranceContentAlpha <= 0.001f || Item.m_ContentScale <= 0.01f)
-			continue;
-		const float IconSize = SatelliteIconSize * Item.m_ContentScale * EntranceContentAlpha;
-		const CUIRect IconRect = {Item.m_Center.x - IconSize * 0.5f, Item.m_Center.y - IconSize * 0.5f, IconSize, IconSize};
-		const ColorRGBA IconColor = Item.m_Completed ? ColorRGBA(0.20f, 1.0f, 0.42f, 0.96f * Item.m_ContentAlpha * EntranceContentAlpha) : ColorRGBA(0.98f, 0.99f, 1.0f, 0.94f * Item.m_ContentAlpha * EntranceContentAlpha);
-		const EQmIcon Icon = MediaIslandCountdownIcon(Item.m_Type, Item.m_Completed, Item.m_SwapOutgoing);
-		Ui()->DrawQmIcon(IconRect, Icon, MediaIslandCountdownFontIcon(Icon), IconColor);
+		DrawCountdowns(0.0f);
+		RowY += CountdownHeight;
 	}
-
-	const auto BuildTrackMetaText = [](const SHudMediaIslandTrackSnapshot &Track, char *pBuf, size_t BufSize) {
-		pBuf[0] = '\0';
-		if(Track.m_aArtist[0] != '\0' && Track.m_aAlbum[0] != '\0')
-			str_format(pBuf, BufSize, "%s - %s", Track.m_aArtist, Track.m_aAlbum);
-		else if(Track.m_aArtist[0] != '\0')
-			str_copy(pBuf, Track.m_aArtist, BufSize);
-		else if(Track.m_aAlbum[0] != '\0')
-			str_copy(pBuf, Track.m_aAlbum, BufSize);
-		return pBuf[0] != '\0';
-	};
-	const auto TrackDisplayTitle = [](const SHudMediaIslandTrackSnapshot &Track) {
-		if(Track.m_aTitle[0] != '\0')
-			return Track.m_aTitle;
-		if(Track.m_aArtist[0] != '\0')
-			return Track.m_aArtist;
-		if(Track.m_aAlbum[0] != '\0')
-			return Track.m_aAlbum;
-		return "";
-	};
-	char aCurrentTrackMeta[256];
-	char aOutgoingTrackMeta[256];
-	const bool HasCurrentTrackMeta = BuildTrackMetaText(AnimState.m_CurrentTrack, aCurrentTrackMeta, sizeof(aCurrentTrackMeta));
-	const bool HasOutgoingTrackMeta = BuildTrackMetaText(AnimState.m_OutgoingTrack, aOutgoingTrackMeta, sizeof(aOutgoingTrackMeta));
-	const auto RenderTrackCover = [&](const SHudMediaIslandTrackSnapshot &Track, float Alpha, float Scale) {
-		if(!ShowCover || Alpha <= 0.001f)
-			return;
-
-		const float CoverDrawRadius = CoverRadius * std::max(0.01f, Scale);
-		if(Track.m_HasCover && DrawTexturedQuad(Graphics(), Track.m_Cover, CoverCenter, CoverDrawRadius, Alpha, CoverSpinAngle))
-			return;
-
-		DrawSmoothCircle(Graphics(), CoverCenter, CoverDrawRadius, ColorRGBA(1.0f, 1.0f, 1.0f, 0.08f * Alpha));
-		const float PlaceholderFontSize = MetaFontSize * Scale;
-		Ui()->DrawQmIconAt(CoverCenter.x - PlaceholderWidth * Scale * 0.5f, CoverCenter.y - PlaceholderFontSize * 0.5f - QmHudMediaIslandScaled(0.5f), PlaceholderFontSize, EQmIcon::MUSIC, FontIcons::FONT_ICON_MUSIC, ColorRGBA(1.0f, 1.0f, 1.0f, 0.35f * Alpha));
-	};
-	const auto RenderTrackText = [&](const SHudMediaIslandTrackSnapshot &Track, const char *pMeta, bool HasMeta, float TitleLayerAlpha, float MetaLayerAlpha, float TitleLayerOffset, float MetaLayerOffset) {
-		if(!ShowCover || TitleAlpha <= 0.001f || TitleAvailableWidth <= QmHudMediaIslandScaled(2.0f))
-			return;
-
-		const char *pTitle = TrackDisplayTitle(Track);
-		const float EffectiveTitleAlpha = TitleAlpha * TitleLayerAlpha;
-		const float EffectiveMetaAlpha = TitleAlpha * MetaLayerAlpha;
-		const bool RenderMeta = HasMeta && EffectiveMetaAlpha > 0.001f && TitleAvailableWidth > QmHudMediaIslandScaled(12.0f);
-		const float TitleDrawY = RenderMeta ? (HeaderY + QmHudMediaIslandScaled(2.0f)) : TitleY;
-		if(pTitle[0] != '\0' && EffectiveTitleAlpha > 0.001f)
-		{
-			CTextCursor Cursor;
-			Cursor.m_FontSize = TitleFontSize;
-			Cursor.m_LineWidth = TitleAvailableWidth;
-			Cursor.m_Flags = TEXTFLAG_RENDER | TEXTFLAG_ELLIPSIS_AT_END;
-			Cursor.SetPosition(vec2(TitleX + TitleLayerOffset, TitleDrawY));
-			TextRender()->TextColor(0.97f, 0.98f, 1.0f, 0.94f * EffectiveTitleAlpha);
-			TextRender()->TextEx(&Cursor, pTitle);
-		}
-		if(RenderMeta)
-		{
-			CTextCursor Cursor;
-			Cursor.m_FontSize = MetaFontSize;
-			Cursor.m_LineWidth = TitleAvailableWidth;
-			Cursor.m_Flags = TEXTFLAG_RENDER | TEXTFLAG_ELLIPSIS_AT_END;
-			Cursor.SetPosition(vec2(TitleX + MetaLayerOffset, HeaderY + QmHudMediaIslandScaled(8.3f)));
-			TextRender()->TextColor(0.85f, 0.88f, 0.94f, 0.68f * EffectiveMetaAlpha);
-			TextRender()->TextEx(&Cursor, pMeta);
-		}
-	};
-
-	if(EntranceContentAlpha > 0.002f)
+	if(AnimState.m_VoteActive)
 	{
-		// 稳定显示时复用计时、队伍与状态文字，进出场和终点卡片不占用绘制缓存。
-		const ITextRender::CScopedDrawCache IslandTextCache(*TextRender(), EntranceContentAlpha >= 0.999f && !RenderFinishActive && !GameClient()->m_HudEditor.IsActive());
-		const int DummyIndex = g_Config.m_ClDummy ? 1 : 0;
-		const bool Preview = GameClient()->m_HudEditor.IsActive();
-		const bool HasProgress = ShowMapProgress && (Preview || GameClient()->m_TClient.HasGoresMapProgress(DummyIndex));
-		const float TargetProgress = Preview ? 0.426f : (HasProgress ? GameClient()->m_TClient.GetGoresMapProgress(DummyIndex) : 0.0f);
-		const int ProgressClientId = HasProgress && !Preview ? GameClient()->m_TClient.GetGoresMapProgressClientId(DummyIndex) : -1;
-		const float Progress = ShowMapProgress ? m_aIslandMapProgress[DummyIndex].Update(HasProgress, TargetProgress, GameClient()->UiRuntimeV2()->FrameClock().m_RenderDt, ProgressClientId) : 0.0f;
-		const ColorRGBA ProgressColor = QmHudMapProgress::ResolveProgressColor(Progress);
-		float WaveSampleTime = 0.0f;
-		float WaveSettleElapsed = 0.0f;
-		if(ShowWaveform)
+		qm_island_vote::SVoteRenderInput Input = Vote;
+		const auto &Binds = GameClient()->m_Binds;
+		if(AnimState.m_VoteBindRevision != Binds.Revision())
 		{
-			bool UseVideoClock = false;
-#if defined(CONF_VIDEORECORDER)
-			UseVideoClock = IVideo::Current() != nullptr;
-#endif
-			const int64_t WaveNow = AnimState.m_WaveformClock.Update(Now, time(), UseVideoClock);
-			const float WaveTime = WaveNow / static_cast<float>(time_freq());
-			if(MediaState.m_Playing)
-			{
-				AnimState.m_WaveformWasPlaying = true;
-				AnimState.m_WaveformSettling = false;
-			}
-			else if(AnimState.m_WaveformWasPlaying)
-			{
-				AnimState.m_WaveformWasPlaying = false;
-				AnimState.m_WaveformSettling = true;
-				AnimState.m_WaveformSettleStartTick = WaveNow;
-				AnimState.m_WaveformSettleSampleTime = WaveTime;
-			}
-			if(AnimState.m_WaveformSettling && WaveNow >= AnimState.m_WaveformSettleStartTick)
-				WaveSettleElapsed = (WaveNow - AnimState.m_WaveformSettleStartTick) / static_cast<float>(time_freq());
-			WaveSampleTime = AnimState.m_WaveformSettling ? AnimState.m_WaveformSettleSampleTime : WaveTime;
+			Binds.GetKey("vote yes", AnimState.m_aVoteYesKey, sizeof(AnimState.m_aVoteYesKey));
+			Binds.GetKey("vote no", AnimState.m_aVoteNoKey, sizeof(AnimState.m_aVoteNoKey));
+			AnimState.m_VoteBindRevision = Binds.Revision();
 		}
-
-		const CUIRect HeaderRect{IslandX, HeaderY, UnifiedWidth, BaseIslandHeight};
-		const float CompositeAlpha = EntranceContentAlpha;
-		const auto DrawHeaderLayer = [&](float LayerAlpha, float ClipHudX0, float ClipHudX1) {
-			const auto SpanOverlaps = [ClipHudX0, ClipHudX1](float X0, float X1) {
-				constexpr float Margin = QmHudMediaIslandScaled(4.0f);
-				return X1 + Margin >= ClipHudX0 && X0 - Margin <= ClipHudX1;
-			};
-			const float SavedEntranceAlpha = EntranceContentAlpha;
-			EntranceContentAlpha = LayerAlpha;
-
-			if(SpanOverlaps(IslandX, IslandX + IslandWidth))
-			{
-				RenderTrackCover(AnimState.m_OutgoingTrack, CoverOutAlpha * EntranceContentAlpha, CoverOutScale);
-				RenderTrackCover(AnimState.m_CurrentTrack, CoverInAlpha * EntranceContentAlpha, CoverInScale);
-
-				if(LeftPlan.m_TeamOnLeft)
-				{
-					TextRender()->TextColor(1.0f, 1.0f, 1.0f, 0.82f * EntranceContentAlpha);
-					Ui()->DrawQmIconAt(TeamX, MetaY, MetaFontSize, EQmIcon::USERS, FontIcons::FONT_ICON_USERS, TextRender()->GetTextColor());
-					TextRender()->Text(TeamX + TeamIconWidth + SpectatorGap, MetaY, MetaFontSize, aTeamBuf, -1.0f);
-				}
-
-				if(Detail.Width() > 0)
-				{
-					const float X = ShowTeam ? TeamX - Gap - Detail.Width() : CoverX;
-					const float CenterY = HeaderY + BaseIslandHeight * 0.5f;
-					const vec2 Center(X + MetaFontSize * 0.5f, CenterY);
-					const ColorRGBA White = ui_token::color::NEUTRAL_WHITE.WithAlpha(EntranceContentAlpha);
-					const char *pLabel = Detail.m_aLabel;
-					char aProgress[16];
-					if(LeftPlan.m_FrozenOnLeft)
-					{
-						TextRender()->TextColor(White);
-						TextRender()->Text(X, MetaY, MetaFontSize, "❄", -1);
-					}
-					else if(LeftPlan.m_RecordingOnLeft)
-					{
-						const float RecordingBreath = MotionLevel > 0 ? 0.75f + 0.25f * std::sin(static_cast<float>(std::fmod(static_cast<double>(Now) / time_freq(), 2.0)) * pi) : 1.0f;
-						DrawSmoothCircle(Graphics(), Center, MetaFontSize * 0.32f, ui_token::color::DANGER.WithAlpha(RecordingBreath * EntranceContentAlpha));
-					}
-					else if(LeftPlan.m_MapProgressOnLeft)
-					{
-						DrawMediaIslandArcGeometry(Graphics(), Center, MetaFontSize * 0.46f, MetaFontSize * 0.15f, 1.0f, White.WithMultipliedAlpha(0.2f));
-						DrawMediaIslandArcGeometry(Graphics(), Center, MetaFontSize * 0.46f, MetaFontSize * 0.15f, Progress, ProgressColor.WithMultipliedAlpha(EntranceContentAlpha));
-						if(HasProgress)
-							str_format(aProgress, sizeof(aProgress), "%.1f%%", Progress * 100.0f);
-						else
-							str_copy(aProgress, "--");
-						pLabel = aProgress;
-					}
-					else if(LeftPlan.m_SignalSplitLeft)
-					{
-						const CUIRect Rect{X, QmHudConnectionSignalIconY(HeaderY, ConnectionSlot.m_Size, (int)ConnectionQuality), ConnectionSlot.m_Size, ConnectionSlot.m_Size};
-						const auto Color = HudConnectionQualityColor(ConnectionQuality).WithAlpha(EntranceContentAlpha);
-						Ui()->DrawQmIcon(Rect, HudConnectionQualityIcon(ConnectionQuality), HudConnectionQualityFontIcon(ConnectionQuality), ConfiguredQmSignalIconColor(Color, Color));
-					}
-					CTextCursor Cursor;
-					Cursor.m_FontSize = MetaFontSize;
-					Cursor.m_LineWidth = Detail.m_LabelWidth + 0.01f;
-					Cursor.m_Flags = TEXTFLAG_RENDER | TEXTFLAG_ELLIPSIS_AT_END;
-					Cursor.SetPosition(vec2(X + Detail.m_IconWidth, MetaY));
-					TextRender()->TextColor(White);
-					TextRender()->TextEx(&Cursor, pLabel);
-				}
-				RenderTrackText(AnimState.m_OutgoingTrack, aOutgoingTrackMeta, HasOutgoingTrackMeta, TrackTitleOutAlpha * EntranceContentAlpha, TrackMetaOutAlpha * 0.88f * EntranceContentAlpha, TrackTitleOutOffset, TrackMetaOutOffset);
-				RenderTrackText(AnimState.m_CurrentTrack, aCurrentTrackMeta, HasCurrentTrackMeta, TrackTitleInAlpha * EntranceContentAlpha, TrackMetaInAlpha * EntranceContentAlpha, TrackTitleInOffset, TrackMetaInOffset);
-
-				if(ShowWaveform)
-				{
-					constexpr int WaveBarCount = 7;
-					constexpr int WaveTargetBarCount = 6;
-					constexpr float OriginalWaveBarWidth = QmHudMediaIslandScaled(1.15f);
-					constexpr float OriginalWaveBarGap = QmHudMediaIslandScaled(0.70f);
-					constexpr float WaveTargetWidth = WaveTargetBarCount * OriginalWaveBarWidth + (WaveTargetBarCount - 1) * OriginalWaveBarGap;
-					constexpr float WaveNaturalWidth = WaveBarCount * OriginalWaveBarWidth + (WaveBarCount - 1) * OriginalWaveBarGap;
-					constexpr float WaveCompression = WaveTargetWidth / WaveNaturalWidth;
-					constexpr float WaveBarWidth = OriginalWaveBarWidth * WaveCompression;
-					constexpr float WaveBarGap = OriginalWaveBarGap * WaveCompression;
-					constexpr float WaveMaxHeight = QmHudMediaIslandScaled(7.2f);
-					const float WaveWidth = WaveBarCount * WaveBarWidth + (WaveBarCount - 1) * WaveBarGap;
-					const float WaveX = RightMeta.m_WaveformSlotX + (WaveformSlotWidth - WaveWidth) * 0.5f;
-					const float WaveCenterY = HeaderY + BaseIslandHeight * 0.5f;
-					const bool WaveMotionEnabled = g_Config.m_QmUiMotionLevel > 0;
-					for(int Bar = 0; Bar < WaveBarCount; ++Bar)
-					{
-						float SettleProgress = 1.0f;
-						if(WaveMotionEnabled && MediaState.m_Playing)
-							SettleProgress = 0.0f;
-						else if(WaveMotionEnabled && AnimState.m_WaveformSettling)
-							SettleProgress = QmHudMediaIslandWaveBarSettleProgress(Bar, WaveBarCount, WaveSettleElapsed);
-						const float NormalizedHeight = QmHudMediaIslandWaveBarHeight(Bar, WaveSampleTime, 1.0f - SettleProgress);
-						const float Height = WaveMaxHeight * NormalizedHeight;
-						const auto BarColor = [&](const SHudMediaIslandTrackSnapshot &Track) {
-							return QmHudMediaIslandWaveBarColor(Track.m_aCoverGradient, Track.m_HasCoverGradient, Track.m_aBarColors, Track.m_HasBarColors, Bar, WaveBarCount, NormalizedHeight, 0.88f * EntranceContentAlpha);
-						};
-						auto Color = BarColor(AnimState.m_CurrentTrack);
-						if(CoverOutAlpha > 0.001f)
-						{
-							auto Previous = BarColor(AnimState.m_OutgoingTrack);
-							const float Weight = CoverOutAlpha / (CoverInAlpha + CoverOutAlpha);
-							for(int Channel = 0; Channel < 3; ++Channel)
-								Color[Channel] = mix(Color[Channel], Previous[Channel], Weight);
-						}
-						Graphics()->DrawRect(
-							WaveX + Bar * (WaveBarWidth + WaveBarGap),
-							WaveCenterY - Height * 0.5f,
-							WaveBarWidth,
-							Height,
-							Color,
-							IGraphics::CORNER_ALL,
-							WaveBarWidth * 0.5f);
-					}
-				}
-			}
-
-			if(TimerCapsule.m_Visible && SpanOverlaps(TimerBoxX - GapToTimer, TimerBoxRight))
-			{
-				if(RenderLeftSection)
-				{
-					const float LeftDividerX = TimerBoxX - GapToTimer * 0.5f;
-					Graphics()->DrawRect(LeftDividerX, HeaderY + QmHudMediaIslandScaled(4.0f), QmHudMediaIslandScaled(0.75f), BaseIslandHeight - QmHudMediaIslandScaled(8.0f), ColorRGBA(1.0f, 1.0f, 1.0f, 0.10f * EntranceContentAlpha), IGraphics::CORNER_ALL, QmHudMediaIslandScaled(0.375f));
-				}
-
-				if(TimerCapsule.m_IsCritical)
-					TextRender()->TextColor(1.0f, 0.25f, 0.25f, TimerCapsule.m_Alpha * EntranceContentAlpha);
-				else
-					TextRender()->TextColor(0.98f, 0.99f, 1.0f, 0.98f * EntranceContentAlpha);
-				TextRender()->Text(TimerTextX, TimerRaceTextY, TimerRaceFontSize, TimerCapsule.m_aText, -1.0f);
-				if(Checkpoint > 0)
-				{
-					const float CheckpointWidth = TextRender()->TextWidth(CheckpointFontSize, aCheckpointBuf);
-					const float CheckpointTextX = TimerBoxX + std::max(0.0f, (TimerWidth - CheckpointWidth) * 0.5f);
-					TextRender()->TextColor(0.86f, 0.89f, 0.95f, 0.82f * EntranceContentAlpha);
-					TextRender()->Text(CheckpointTextX, CheckpointTextY, CheckpointFontSize, aCheckpointBuf, -1.0f);
-				}
-			}
-
-			if(RenderStatusSection && SpanOverlaps(StatusAnchorRight, UnifiedRight))
-			{
-				if(StatusSectionGap > 0.0f)
-				{
-					const float DividerX = StatusAnchorRight + StatusSectionGap * 0.5f;
-					Graphics()->DrawRect(DividerX, HeaderY + QmHudMediaIslandScaled(4.0f), QmHudMediaIslandScaled(0.75f), BaseIslandHeight - QmHudMediaIslandScaled(8.0f), ColorRGBA(1.0f, 1.0f, 1.0f, 0.10f * StatusAlpha * EntranceContentAlpha), IGraphics::CORNER_ALL, QmHudMediaIslandScaled(0.375f));
-				}
-
-				if(ShowInfoStack)
-				{
-					// 位置和行数收敛后，状态区回到整像素字号。
-					const CUiScopedFloatFontSize ScopedFloatFontSize(TextRender(), SubpixelText);
-					// 连接质量图标（数据流量语义，常驻）：对局中按延迟分档，其余空信号档；
-					// 驻信息栈左缘，文本组整体右移让位。
-					const CUIRect SignalIconRect{StatusSectionX + StatusPaddingLeft + ConnectionSlot.m_Inset,
-						QmHudConnectionSignalIconY(HeaderY, ConnectionSlot.m_Size, (int)ConnectionQuality),
-						ConnectionSlot.m_Size, ConnectionSlot.m_Size};
-					const ColorRGBA SignalQualityColor = HudConnectionQualityColor(ConnectionQuality).WithAlpha(0.92f * StatusAlpha * EntranceContentAlpha);
-					if(!LeftPlan.m_SignalSplitLeft)
-						Ui()->DrawQmIcon(SignalIconRect, HudConnectionQualityIcon(ConnectionQuality), HudConnectionQualityFontIcon(ConnectionQuality), ConfiguredQmSignalIconColor(SignalQualityColor, SignalQualityColor));
-					const float InfoTextInset = StatusPaddingLeft + RightSignalWidth;
-					// 主行字号随 StackBlend 插值（5.3 → 4.4）：连续字号下这是一次平滑缩小。
-					// 次行字号固定 4.4：录像/冻结状态只做滑入 + 淡出，不再叠加字号变化。
-					const float PrimaryFontSize = mix(StatusFontSize, StackedStatusFontSize, StackBlend);
-					const auto RenderInfoLine = [&](const char *pText, float FontSize, float CenterY, const ColorRGBA &Color) {
-						if(pText == nullptr || pText[0] == '\0')
-							return;
-						const float TextWidth = std::round(TextRender()->TextBoundingBox(FontSize, pText).m_W);
-						const float TextX = StatusSectionX + InfoTextInset + std::max(0.0f, (StatusWidth - InfoTextInset - StatusPaddingRight - TextWidth) * 0.5f);
-						const float TextY = CenterY - FontSize * 0.5f - QmHudMediaIslandScaled(0.4f);
-						TextRender()->TextColor(Color);
-						TextRender()->Text(TextX, TextY, FontSize, pText, -1.0f);
-					};
-
-					// 单行时主行居中；两行时主行上移、次行出现在下方。两者都按 StackBlend 插值，
-					// 次行透明度同源，所以录像/冻结状态的出现与消失都是滑动 + 淡入淡出。
-					// 两行位置按次行字号（4.4）固定计算：它是两行布局的基准，不随过渡改变。
-					const float SingleCenterY = HeaderY + BaseIslandHeight * 0.5f;
-					const SHudMediaIslandInfoStackLayout InfoStackLayout = QmHudMediaIslandMirroredInfoStack(HeaderY, BaseIslandHeight, StackedStatusFontSize, InfoStackGap);
-					const float PrimaryCenterY = mix(SingleCenterY, InfoStackLayout.m_TopCenterY, StackBlend);
-					const float SecondaryCenterY = mix(SingleCenterY, InfoStackLayout.m_BottomCenterY, StackBlend);
-					RenderInfoLine(InfoStackLines.m_pPrimary, PrimaryFontSize, PrimaryCenterY, ColorRGBA(0.98f, 0.99f, 1.0f, 0.94f * StatusAlpha * EntranceContentAlpha));
-					// 行数回落时内容已经不在 InfoStackLines 里，用上一帧缓存把它淡出。
-					const char *pSecondaryText = InfoStackLines.m_HasSecondary ? InfoStackLines.m_aSecondary : m_RecordingStatusAnimState.m_aSecondaryCache;
-					if(StackBlend > 0.002f)
-						RenderInfoLine(pSecondaryText, StackedStatusFontSize, SecondaryCenterY, ColorRGBA(0.86f, 0.90f, 0.97f, 0.86f * StatusAlpha * EntranceContentAlpha * StackBlend));
-				}
-				else
-				{
-					// 无信息栈时连接图标仍常驻状态区左缘（方案 A：占位跟随状态区，
-					// 不依赖信息栈）。录制文本已并入信息栈（计分板展开时与本地时间并列），
-					// 这里不再单独绘制。
-					const CUIRect SignalIconRect{StatusSectionX + StatusPaddingLeft + ConnectionSlot.m_Inset,
-						QmHudConnectionSignalIconY(HeaderY, ConnectionSlot.m_Size, (int)ConnectionQuality),
-						ConnectionSlot.m_Size, ConnectionSlot.m_Size};
-					const ColorRGBA SignalQualityColor = HudConnectionQualityColor(ConnectionQuality).WithAlpha(0.92f * StatusAlpha * EntranceContentAlpha);
-					if(!LeftPlan.m_SignalSplitLeft)
-						Ui()->DrawQmIcon(SignalIconRect, HudConnectionQualityIcon(ConnectionQuality), HudConnectionQualityFontIcon(ConnectionQuality), ConfiguredQmSignalIconColor(SignalQualityColor, SignalQualityColor));
-				}
-			}
-			EntranceContentAlpha = SavedEntranceAlpha;
-		};
-
-		if(!SwapSliceActive)
-		{
-			DrawHeaderLayer(CompositeAlpha, IslandX, UnifiedRight);
-		}
-		else
-		{
-			const auto Tee = [&](int Id, const char *pName) -> const CTeeRenderInfo * {
-				if(!QmHudHasClientTarget(Id) || !GameClient()->m_aClients[Id].m_Active || str_comp(GameClient()->m_aClients[Id].m_aName, pName) != 0)
-					return nullptr;
-				return &GameClient()->m_aClients[Id].m_RenderInfo;
-			};
-			qm_island_swap::SSwapRenderInput Input;
-			Input.m_pRequesterName = Slice.m_aFromName;
-			Input.m_pTargetName = Slice.m_aToName;
-			Input.m_pRequesterTee = Tee(Slice.m_FromClientId, Slice.m_aFromName);
-			Input.m_pTargetTee = Tee(Slice.m_ToClientId, Slice.m_aToName);
-			Input.m_HookChainTexture = GameClient()->m_GameSkin.m_SpriteHookChain;
-			Input.m_HookHeadTexture = GameClient()->m_GameSkin.m_SpriteHookHead;
-			Input.m_ElapsedSeconds = Slice.m_Elapsed;
-			Input.m_Closing = Slice.m_CloseStart != 0;
-			Input.m_CloseProgress = CloseProgress;
-			Input.m_ClockSeconds = static_cast<double>(Now) / static_cast<double>(time_freq());
-			Input.m_Alpha = CompositeAlpha;
-			Input.m_MotionLevel = MotionLevel;
-			qm_island_swap::RenderSliceRoll(*Graphics(), *TextRender(), *RenderTools(), HeaderRect, QmHudMediaIslandDesignScale, Input, DrawHeaderLayer);
-		}
-
-		if(ShowMapProgressRow)
-		{
-			const float RowY = HeaderY + ProgressRows.m_ProgressY;
-			const float RowHeight = std::min(BottomRowLineHeight, std::max(0.0f, IslandY + AnimatedIslandHeight - BottomRowPaddingY - RowY));
-			const float ProgressAlpha = EntranceContentAlpha * (ProgressRows.m_ProgressInHeader ? 1.0f : BottomAlpha);
-			QmHudMapProgress::RenderIslandStrip(*Graphics(), *TextRender(), {IslandX, RowY, UnifiedWidth, RowHeight},
-				QmHudMediaIslandDesignScale, HasProgress, Progress, ProgressColor, ProgressAlpha, Client()->GetCurrentMap());
-		}
-
-		if(AnimState.m_VoteActive)
-		{
-			qm_island_vote::SVoteRenderInput Input = Vote;
-			const auto &Binds = GameClient()->m_Binds;
-			if(AnimState.m_VoteBindRevision != Binds.Revision())
-			{
-				Binds.GetKey("vote yes", AnimState.m_aVoteYesKey, sizeof(AnimState.m_aVoteYesKey));
-				Binds.GetKey("vote no", AnimState.m_aVoteNoKey, sizeof(AnimState.m_aVoteNoKey));
-				AnimState.m_VoteBindRevision = Binds.Revision();
-			}
-			Input.m_pYesKey = AnimState.m_aVoteYesKey;
-			Input.m_pNoKey = AnimState.m_aVoteNoKey;
-			Input.m_pDescription = AnimState.m_aVoteDescription;
-			Input.m_pReason = AnimState.m_aVoteReason;
-			Input.m_ShowTopDivider = !VoteRows.m_Standalone;
-			Input.m_Scale = QmHudMediaIslandDesignScale;
-			Input.m_Alpha *= EntranceContentAlpha;
-			const float VoteTopY = VoteRows.m_VoteTopY + (VoteRows.m_Standalone ? 0.0f : HeaderCornerInset);
-			const float H = std::min(VoteRows.m_VoteBlockHeight, AnimatedIslandHeight - VoteTopY);
-			qm_island_vote::Render(*Graphics(), *TextRender(), {IslandX, IslandY + VoteTopY, UnifiedWidth, H}, Input);
-		}
-		const float VisibleBottomAlpha = BottomAlpha * EntranceContentAlpha;
-		if(VisibleBottomAlpha > 0.01f && AnimatedIslandHeight > BaseIslandHeight + HeaderCornerInset + QmHudMediaIslandScaled(0.5f))
-		{
-			const float BottomRowY = HeaderY + BaseIslandHeight;
-			const float DividerInset = std::min(BottomRowDividerInset, UnifiedWidth * 0.25f);
-			const float DividerWidth = std::max(0.0f, UnifiedWidth - DividerInset * 2.0f);
-			if(DividerWidth > 0.0f && !ShowMapProgressRow && !AnimState.m_VoteActive)
-			{
-				Graphics()->DrawRect(IslandX + DividerInset, BottomRowY, DividerWidth, QmHudMediaIslandScaled(0.75f), ColorRGBA(1.0f, 1.0f, 1.0f, 0.08f * VisibleBottomAlpha), IGraphics::CORNER_ALL, QmHudMediaIslandScaled(0.375f));
-			}
-
-			const float BottomTextY = HeaderY + ProgressRows.m_TextY;
-			const float ContentX = IslandX + BottomRowPaddingX;
-			const float ContentWidth = std::max(0.0f, UnifiedWidth - BottomRowPaddingX * 2.0f);
-			if(ShowLyricsIslandLine)
-			{
-				const char *apRows[] = {pLyricsIslandBuf, m_MediaIslandFrameCache.m_aLyricsTranslation};
-				const int Count = m_MediaIslandFrameCache.m_LyricsRowCount;
-				const float Progress = GameClient()->m_LyricsPresentation.Frame().m_Progress;
-				const CUIRect LyricsRect{ContentX, BottomTextY + BottomRowLineHeight * SwapRows.m_LyricsLineIndex,
-					ContentWidth, BottomRowLineHeight * std::max(1, Count)};
-				QmRenderLyricsRows(*Graphics(), *TextRender(), LyricsRect, apRows, Count, LyricsFontSize,
-					LyricsIslandColor.WithMultipliedAlpha(VisibleBottomAlpha), Progress);
-			}
-		}
+		Input.m_pYesKey = AnimState.m_aVoteYesKey;
+		Input.m_pNoKey = AnimState.m_aVoteNoKey;
+		Input.m_pDescription = AnimState.m_aVoteDescription;
+		Input.m_pReason = AnimState.m_aVoteReason;
+		Input.m_ShowTopDivider = RowY > Bar.y;
+		Input.m_Scale = QmHudMediaIslandDesignScale;
+		qm_island_vote::Render(*Graphics(), *TextRender(), {Bar.x, RowY, Width, VoteHeight}, Input);
+		RowY += VoteHeight;
 	}
-
-	if(RenderFinishActive && (UseFinish3DSurface || FinishMorphPose.m_CardContentAlpha * BaseEntranceContentAlpha > 0.002f))
+	if(InlineMessage)
 	{
-		qm_finish_summary::SSurfaceStyle Style;
-		Style.m_Alpha = UseFinish3DSurface ? BaseEntranceContentAlpha : BaseEntranceContentAlpha * FinishMorphPose.m_CardContentAlpha;
-		Style.m_ContentAlpha = UseFinish3DSurface ? FinishMorphPose.m_CardContentAlpha : 1.0f;
-		Style.m_TiltX = UseFinish3DSurface ? AnimState.m_FinishSummaryMotion.TiltX() * FinishMorphPose.m_TiltBlend : 0.0f;
-		Style.m_TiltY = UseFinish3DSurface ? AnimState.m_FinishSummaryMotion.TiltY() * FinishMorphPose.m_TiltBlend : 0.0f;
-		Style.m_Radius = FinishMorphPose.m_Radius;
-		Style.m_DrawBackground = UseFinish3DSurface;
-		Style.m_Closing = false;
-		Style.m_MorphState.m_SeqTime = FinishMorphPose.m_SeqTime;
-		Style.m_MorphState.m_WidthExpandStarted = FinishMorphPose.m_WidthExpandStarted;
-		Style.m_MorphState.m_HeightReached = FinishMorphPose.m_HeightReached;
-		Style.m_MorphState.m_BaseIslandHeight = BaseIslandHeight;
-		Style.m_CoverTexture = GameClient()->m_FinishSummary.CoverTexture();
-		Style.m_Backdrop = Backdrop;
-		Style.m_ScreenRect = {TransformedScreenX0, TransformedScreenY0, TransformedScreenX1 - TransformedScreenX0, TransformedScreenY1 - TransformedScreenY0};
-		Style.m_BackgroundColor = CurrentSdfState.m_BackgroundColor;
-		const bool ContentComplete = m_FinishSummarySurface.Render(*Graphics(), *TextRender(), *RenderTools(), FinishMorphPose.m_Rect,
-			*pFinishSnapshot, GameClient()->m_FinishSummary.TeeRenderInfo(), AnimState.m_FinishSummaryContent, Style,
-			Now / static_cast<double>(time_freq()), FinishFullyExpanded, MotionLevel);
-		GameClient()->m_FinishSummary.SetExpanded(FinishFullyExpanded && ContentComplete);
-		// 分离歌词排在原位结算卡下方。
-		const CUIRect CardAnchor = QmLyricsHudAnchor(FinishMorphPose.m_Rect, EditorTransformRect, HudEditorScope.m_TargetRect);
-		m_LyricsIslandAnchor.h = std::max(m_LyricsIslandAnchor.h, CardAnchor.y + CardAnchor.h - m_LyricsIslandAnchor.y);
+		const CUIRect Row{Bar.x + 2.0f, RowY + 0.5f, Width - 4.0f, MessageHeight - 2.0f};
+		const float Alpha = m_MessageMotion.Layout(Bar, m_Height).m_ContentAlpha;
+		Graphics()->DrawRect(Row.x, Row.y, Row.w, Row.h, Accent.WithAlpha(0.11f * Alpha), IGraphics::CORNER_ALL, 5.0f);
+		QmRenderIslandMessage(*Graphics(), *TextRender(), *Ui(), {Row, 5.0f, 0.0f, Alpha}, true, GameClient()->m_IslandMessages.Current(), m_QqIcon);
+		m_MessageSurfaceDrawn = true;
 	}
-
-	TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
-	TextRender()->TextColor(PrevTextColor);
-	TextRender()->TextOutlineColor(PrevOutlineColor);
-	TextRender()->SetRenderFlags(PrevFlags);
-	GameClient()->m_HudEditor.EndTransform(HudEditorScope);
+	TextRender()->TextColor(OldColor);
 }
 
 void CHud::RenderPlayerState(const int ClientId)
@@ -5472,13 +4355,6 @@ void CHud::RenderPlayerState(const int ClientId)
 				VisibleBounds.AddRect({x, y - 12.0f, 6.0f, 24.0f});
 			}
 		}
-	}
-
-	if(g_Config.m_QmHudIslandUseOriginalStyle)
-	{
-		constexpr float LegacyMediaBottomGap = 4.0f;
-		const float MediaBottomY = RenderLegacyMediaInfoAt(x + 4.0f, y);
-		y = std::max(y, MediaBottomY - 12.0f + LegacyMediaBottomGap);
 	}
 
 	// render capabilities
@@ -5835,74 +4711,30 @@ void CHud::RenderSpectatorCount()
 
 	float StartX = 0.0f;
 	float StartY = 0.0f;
-	if(g_Config.m_QmHudIslandUseOriginalStyle)
-	{
-		const float Fontsize = 6.0f;
-		const float BoxHeight = 14.0f;
-		const float BoxWidth = 13.0f + TextRender()->TextWidth(Fontsize, aBuf);
+	const float Fontsize = 5.0f;
+	const float BoxHeight = 12.5f;
+	const float IconWidth = Fontsize;
+	const float TextWidth = TextRender()->TextWidth(Fontsize, aBuf);
+	const float BoxWidth = IconWidth + 3.0f + TextWidth + 10.0f;
 
-		if(m_MovementInfoBoxValid)
-		{
-			StartX = m_MovementInfoBoxX + m_MovementInfoBoxW - BoxWidth;
-			StartY = m_MovementInfoBoxY - BoxHeight - 4.0f;
-		}
-		else
-		{
-			StartX = m_Width - BoxWidth;
-			StartY = 285.0f - BoxHeight - 4.0f;
-			if(g_Config.m_ClShowhudPlayerPosition || g_Config.m_ClShowhudPlayerSpeed || g_Config.m_ClShowhudPlayerAngle)
-				StartY -= 4.0f;
-			StartY -= GetMovementInformationBoxHeight();
+	const float TimeAnchorX = (m_Width / 7.0f) * 3.0f;
+	char aTimeStr[16];
+	QmFormatLocalTime(aTimeStr, sizeof(aTimeStr), g_Config.m_QmShowLocalTimeSeconds != 0);
+	const float TimeWidth = std::round(TextRender()->TextBoundingBox(5.0f, aTimeStr).m_W);
+	const float TimeLeft = TimeAnchorX - (TimeWidth + 15.0f);
+	StartX = TimeLeft - 5.0f - BoxWidth;
+	StartY = 0.0f;
+	const auto HudEditorScope = GameClient()->m_HudEditor.BeginTransform(EHudEditorElement::SpectatorCount, {StartX, StartY, BoxWidth, BoxHeight});
 
-			if(g_Config.m_ClShowhudScore)
-				StartY -= 56.0f;
+	Graphics()->DrawRect(StartX, StartY, BoxWidth, BoxHeight, ui_token::color::SURFACE_GLASS, HudEditorScope.m_Corners, ui_token::radius::BASE);
 
-			if(g_Config.m_ClShowhudDummyActions && !(GameClient()->m_Snap.m_pGameInfoObj->m_GameStateFlags & GAMESTATEFLAG_GAMEOVER) && Client()->DummyConnected())
-				StartY -= 29.0f + 4.0f;
-		}
+	const float y = StartY + (BoxHeight - Fontsize) / 2.0f;
+	float x = StartX + 5.0f;
 
-		StartX = std::clamp(StartX, 0.0f, std::max(0.0f, m_Width - BoxWidth));
-		StartY = std::max(0.0f, StartY);
-		const auto HudEditorScope = GameClient()->m_HudEditor.BeginTransform(EHudEditorElement::SpectatorCount, {StartX, StartY, BoxWidth, BoxHeight});
-
-		Graphics()->DrawRect(StartX, StartY, BoxWidth, BoxHeight, ui_token::color::SURFACE_GLASS, HudEditorScope.m_Corners, ui_token::radius::BASE);
-
-		const float y = StartY + BoxHeight / 3.0f;
-		const float x = StartX + 2.0f;
-
-		Ui()->DrawQmIconAt(x, y, Fontsize, EQmIcon::EYE, FontIcons::FONT_ICON_EYE, TextRender()->GetTextColor());
-		TextRender()->Text(x + Fontsize + 3.0f, y, Fontsize, aBuf, -1.0f);
-		GameClient()->m_HudEditor.EndTransform(HudEditorScope);
-		return;
-	}
-	else
-	{
-		const float Fontsize = 5.0f;
-		const float BoxHeight = 12.5f;
-		const float IconWidth = Fontsize;
-		const float TextWidth = TextRender()->TextWidth(Fontsize, aBuf);
-		const float BoxWidth = IconWidth + 3.0f + TextWidth + 10.0f;
-
-		const float TimeAnchorX = (m_Width / 7.0f) * 3.0f;
-		char aTimeStr[16];
-		QmFormatLocalTime(aTimeStr, sizeof(aTimeStr), g_Config.m_QmShowLocalTimeSeconds != 0);
-		const float TimeWidth = std::round(TextRender()->TextBoundingBox(5.0f, aTimeStr).m_W);
-		const float TimeLeft = TimeAnchorX - (TimeWidth + 15.0f);
-		StartX = TimeLeft - 5.0f - BoxWidth;
-		StartY = 0.0f;
-		const auto HudEditorScope = GameClient()->m_HudEditor.BeginTransform(EHudEditorElement::SpectatorCount, {StartX, StartY, BoxWidth, BoxHeight});
-
-		Graphics()->DrawRect(StartX, StartY, BoxWidth, BoxHeight, ui_token::color::SURFACE_GLASS, HudEditorScope.m_Corners, ui_token::radius::BASE);
-
-		const float y = StartY + (BoxHeight - Fontsize) / 2.0f;
-		float x = StartX + 5.0f;
-
-		Ui()->DrawQmIconAt(x, y, Fontsize, EQmIcon::EYE, FontIcons::FONT_ICON_EYE, TextRender()->GetTextColor());
-		x += IconWidth + 3.0f;
-		TextRender()->Text(x, y, Fontsize, aBuf, -1.0f);
-		GameClient()->m_HudEditor.EndTransform(HudEditorScope);
-		return;
-	}
+	Ui()->DrawQmIconAt(x, y, Fontsize, EQmIcon::EYE, FontIcons::FONT_ICON_EYE, TextRender()->GetTextColor());
+	x += IconWidth + 3.0f;
+	TextRender()->Text(x, y, Fontsize, aBuf, -1.0f);
+	GameClient()->m_HudEditor.EndTransform(HudEditorScope);
 }
 
 void CHud::RenderDummyActions()
@@ -5949,254 +4781,6 @@ void CHud::RenderDummyActions()
 	GameClient()->m_HudEditor.EndTransform(HudEditorScope);
 }
 
-namespace
-{
-	// 内置状态行的语义配色档位。
-	enum class EQmBindStatusTone
-	{
-		NONE = 0,
-		OK,
-		WARNING,
-		DANGER,
-	};
-
-	// 内置状态行标识。
-	enum class EQmBindStatusLine
-	{
-		KEY_STICKING = 0,
-		HAMMER,
-		DUMMY_CONTROL,
-		DUMMY_COPY,
-	};
-
-	EQmBindStatusTone ResolveBuiltinBindStatusTone(EQmBindStatusLine Line, int Value)
-	{
-		switch(Line)
-		{
-		case EQmBindStatusLine::KEY_STICKING:
-			switch(Value)
-			{
-			case 0: return EQmBindStatusTone::OK;
-			case 1: return EQmBindStatusTone::DANGER;
-			case 2: return EQmBindStatusTone::WARNING;
-			default: return EQmBindStatusTone::NONE;
-			}
-		case EQmBindStatusLine::HAMMER:
-			switch(Value)
-			{
-			case 0: return EQmBindStatusTone::OK;
-			case 1: return EQmBindStatusTone::DANGER;
-			case 2:
-			case 3: return EQmBindStatusTone::WARNING;
-			default: return EQmBindStatusTone::NONE;
-			}
-		case EQmBindStatusLine::DUMMY_CONTROL:
-		case EQmBindStatusLine::DUMMY_COPY:
-			return Value != 0 ? EQmBindStatusTone::OK : EQmBindStatusTone::DANGER;
-		}
-		return EQmBindStatusTone::NONE;
-	}
-
-	struct SKeyStatusLines
-	{
-		const char *m_pKeyStatusText;
-		bool m_ShowKey;
-		EQmBindStatusTone m_KeyTone;
-		char m_aHammerLine[64];
-		bool m_ShowHammer;
-		EQmBindStatusTone m_HammerTone;
-		char m_aControlLine[64];
-		bool m_ShowControl;
-		EQmBindStatusTone m_ControlTone;
-		char m_aSyncLine[64];
-		bool m_ShowSync;
-		EQmBindStatusTone m_SyncTone;
-	};
-
-	struct SKeyStatusLayout
-	{
-		float m_X;
-		float m_Y;
-		float m_W;
-		float m_H;
-		float m_FontSize;
-		float m_LineHeight;
-		float m_PaddingX;
-		float m_PaddingY;
-	};
-
-	constexpr float KEY_STATUS_RIGHT_MARGIN = 0.0f;
-
-	// 关闭彩虹色 HUD 时按状态语义着色：开/正常=绿，关/DF=红，警示=黄，未分类沿用默认文字色
-	ColorRGBA KeyStatusToneColor(EQmBindStatusTone Tone, ColorRGBA DefaultColor)
-	{
-		switch(Tone)
-		{
-		case EQmBindStatusTone::OK: return ui_token::color::SUCCESS;
-		case EQmBindStatusTone::WARNING: return ui_token::color::WARNING;
-		case EQmBindStatusTone::DANGER: return ui_token::color::DANGER;
-		case EQmBindStatusTone::NONE: return DefaultColor;
-		}
-		return DefaultColor;
-	}
-
-	SKeyStatusLines GetKeyStatusLines(const CGameClient *pGameClient)
-	{
-		SKeyStatusLines Lines{};
-		Lines.m_ShowKey = g_Config.m_ClShowhudKeyStatusReset != 0;
-		Lines.m_ShowHammer = g_Config.m_ClShowhudKeyStatusHammer != 0;
-		Lines.m_ShowControl = g_Config.m_ClShowhudKeyStatusControl != 0;
-		Lines.m_ShowSync = g_Config.m_ClShowhudKeyStatusSync != 0;
-		const CGameClient::SDemoHudPlaybackState *pDemoState = pGameClient != nullptr ? pGameClient->DemoHudPlaybackState() : nullptr;
-		const int DummyResetOnSwitch = pDemoState != nullptr ? pDemoState->m_DummyResetOnSwitch : g_Config.m_ClDummyResetOnSwitch;
-		const int DeepflyMode = pDemoState != nullptr ? pDemoState->m_DeepflyMode : g_Config.m_QmDeepflyMode;
-		const bool DummyControl = pDemoState != nullptr ? pDemoState->m_DummyControl : g_Config.m_ClDummyControl != 0;
-		const bool DummyCopyMoves = pDemoState != nullptr ? pDemoState->m_DummyCopyMoves : g_Config.m_ClDummyCopyMoves != 0;
-
-		if(Lines.m_ShowKey)
-		{
-			Lines.m_KeyTone = ResolveBuiltinBindStatusTone(EQmBindStatusLine::KEY_STICKING, DummyResetOnSwitch);
-			Lines.m_pKeyStatusText = Localize("Key Sticking: ?");
-			if(DummyResetOnSwitch == 0)
-				Lines.m_pKeyStatusText = Localize("Key Sticking: On");
-			else if(DummyResetOnSwitch == 1)
-				Lines.m_pKeyStatusText = Localize("Key Sticking: Off");
-			else if(DummyResetOnSwitch == 2)
-				Lines.m_pKeyStatusText = Localize("Key Sticking: Reset Self");
-		}
-
-		if(Lines.m_ShowHammer)
-		{
-			Lines.m_HammerTone = ResolveBuiltinBindStatusTone(EQmBindStatusLine::HAMMER, DeepflyMode);
-			const char *pHammerState = Localize("Normal");
-			if(DeepflyMode == 1)
-				pHammerState = Localize("DF");
-			else if(DeepflyMode == 2)
-				pHammerState = Localize("HDF");
-			else if(DeepflyMode == 3)
-				pHammerState = Localize("Custom");
-			str_format(Lines.m_aHammerLine, sizeof(Lines.m_aHammerLine), Localize("Hammer: %s"), pHammerState);
-		}
-
-		if(Lines.m_ShowControl)
-		{
-			Lines.m_ControlTone = ResolveBuiltinBindStatusTone(EQmBindStatusLine::DUMMY_CONTROL, DummyControl ? 1 : 0);
-			const char *pControlState = DummyControl ? Localize("On") : Localize("Off");
-			str_format(Lines.m_aControlLine, sizeof(Lines.m_aControlLine), Localize("Dummy Control: %s"), pControlState);
-		}
-
-		if(Lines.m_ShowSync)
-		{
-			Lines.m_SyncTone = ResolveBuiltinBindStatusTone(EQmBindStatusLine::DUMMY_COPY, DummyCopyMoves ? 1 : 0);
-			const char *pSyncState = DummyCopyMoves ? Localize("On") : Localize("Off");
-			// 对应 cl_dummy_copy_moves：英文用 Dummy copy，中文术语「分身同步」
-			str_format(Lines.m_aSyncLine, sizeof(Lines.m_aSyncLine), Localize("Dummy copy: %s"), pSyncState);
-		}
-
-		return Lines;
-	}
-
-	SKeyStatusLayout GetKeyStatusLayout(ITextRender *pTextRender, const SKeyStatusLines &Lines, float HudWidth)
-	{
-		SKeyStatusLayout Layout{};
-		Layout.m_FontSize = 7.0f;
-		Layout.m_LineHeight = 9.0f;
-		Layout.m_PaddingX = 4.0f;
-		Layout.m_PaddingY = 3.0f;
-		Layout.m_Y = 38.0f;
-
-		int LineCount = 0;
-		float MaxWidth = 0.0f;
-		if(Lines.m_ShowKey)
-		{
-			MaxWidth = std::max(MaxWidth, pTextRender->TextWidth(Layout.m_FontSize, Lines.m_pKeyStatusText, -1, -1.0f));
-			LineCount++;
-		}
-		if(Lines.m_ShowHammer)
-		{
-			MaxWidth = std::max(MaxWidth, pTextRender->TextWidth(Layout.m_FontSize, Lines.m_aHammerLine, -1, -1.0f));
-			LineCount++;
-		}
-		if(Lines.m_ShowControl)
-		{
-			MaxWidth = std::max(MaxWidth, pTextRender->TextWidth(Layout.m_FontSize, Lines.m_aControlLine, -1, -1.0f));
-			LineCount++;
-		}
-		if(Lines.m_ShowSync)
-		{
-			MaxWidth = std::max(MaxWidth, pTextRender->TextWidth(Layout.m_FontSize, Lines.m_aSyncLine, -1, -1.0f));
-			LineCount++;
-		}
-
-		if(LineCount == 0)
-		{
-			Layout.m_W = 0.0f;
-			Layout.m_H = 0.0f;
-			return Layout;
-		}
-
-		Layout.m_W = MaxWidth + Layout.m_PaddingX * 2.0f;
-		Layout.m_H = Layout.m_LineHeight * (float)LineCount + Layout.m_PaddingY * 2.0f;
-		const float MaxX = std::max(HudWidth - Layout.m_W, 0.0f);
-		Layout.m_X = std::clamp(HudWidth - Layout.m_W - KEY_STATUS_RIGHT_MARGIN, 0.0f, MaxX);
-		return Layout;
-	}
-}
-
-void CHud::RenderKeyStatus()
-{
-	const SKeyStatusLines Lines = GetKeyStatusLines(GameClient());
-	const SKeyStatusLayout Layout = GetKeyStatusLayout(TextRender(), Lines, m_Width);
-	if(Layout.m_H <= 0.0f)
-		return;
-
-	const CUIRect KeyStatusRect{Layout.m_X, Layout.m_Y, Layout.m_W, Layout.m_H};
-	Ui()->RenderGaussianBlur(KeyStatusRect, 1.0f, IGraphics::CORNER_ALL, ui_token::radius::BASE);
-	SRoundedSurfaceParams KeyStatusSurface;
-	KeyStatusSurface.m_Radius = ui_token::radius::BASE;
-	KeyStatusSurface.m_Corners = IGraphics::CORNER_ALL;
-	DrawRoundedSurface(Ui(), KeyStatusRect, ui_token::color::SURFACE_GLASS, ColorRGBA(0.0f, 0.0f, 0.0f, 0.0f), KeyStatusSurface);
-
-	float TextX = Layout.m_X + Layout.m_PaddingX;
-	float TextY = Layout.m_Y + Layout.m_PaddingY;
-
-	const float KeyTime = Client()->GlobalTime();
-	const float KeyHue = std::fmod(KeyTime * 0.2f, 1.0f);
-	ColorHSLA KeyRainbowHsla(KeyHue, 0.75f, 0.6f, 1.0f);
-	ColorRGBA KeyRainbowColor = color_cast<ColorRGBA>(KeyRainbowHsla);
-
-	const ColorRGBA DefaultKeyStatusColor = TextRender()->DefaultTextColor();
-	// 彩虹色 HUD 开启时四项共用同一彩虹色；关闭时逐行按状态语义着色
-	const auto KeyStatusLineColor = [&](EQmBindStatusTone Tone) {
-		return g_Config.m_ClHudRainbowColors ? KeyRainbowColor : KeyStatusToneColor(Tone, DefaultKeyStatusColor);
-	};
-
-	if(Lines.m_ShowKey)
-	{
-		TextRender()->TextColor(KeyStatusLineColor(Lines.m_KeyTone));
-		TextRender()->Text(TextX, TextY, Layout.m_FontSize, Lines.m_pKeyStatusText, -1.0f);
-		TextY += Layout.m_LineHeight;
-	}
-	if(Lines.m_ShowHammer)
-	{
-		TextRender()->TextColor(KeyStatusLineColor(Lines.m_HammerTone));
-		TextRender()->Text(TextX, TextY, Layout.m_FontSize, Lines.m_aHammerLine, -1.0f);
-		TextY += Layout.m_LineHeight;
-	}
-	if(Lines.m_ShowControl)
-	{
-		TextRender()->TextColor(KeyStatusLineColor(Lines.m_ControlTone));
-		TextRender()->Text(TextX, TextY, Layout.m_FontSize, Lines.m_aControlLine, -1.0f);
-		TextY += Layout.m_LineHeight;
-	}
-	if(Lines.m_ShowSync)
-	{
-		TextRender()->TextColor(KeyStatusLineColor(Lines.m_SyncTone));
-		TextRender()->Text(TextX, TextY, Layout.m_FontSize, Lines.m_aSyncLine, -1.0f);
-	}
-	TextRender()->TextColor(DefaultKeyStatusColor);
-}
-
 inline int CHud::GetDigitsIndex(int Value, int Max)
 {
 	if(Value < 0)
@@ -6220,13 +4804,6 @@ inline float CHud::GetMovementInformationBoxHeight()
 	if(GameClient()->m_Snap.m_SpecInfo.m_Active && (GameClient()->m_Snap.m_SpecInfo.m_SpectatorId == SPEC_FREEVIEW || GameClient()->m_aClients[GameClient()->m_Snap.m_SpecInfo.m_SpectatorId].m_SpecCharPresent))
 		return g_Config.m_ClShowhudPlayerPosition ? 3.0f * MOVEMENT_INFORMATION_LINE_HEIGHT + 2.0f : 0.0f;
 	float BoxHeight = 3.0f * MOVEMENT_INFORMATION_LINE_HEIGHT * (g_Config.m_ClShowhudPlayerPosition + g_Config.m_ClShowhudPlayerSpeed) + MOVEMENT_INFORMATION_LINE_HEIGHT * g_Config.m_ClShowhudPlayerAngle;
-	// 新增玩家统计显示行（3行：存活时长、救醒/落水、出钩比例）
-	if(g_Config.m_QmPlayerStatsHud)
-	{
-		BoxHeight += 3.0f * MOVEMENT_INFORMATION_LINE_HEIGHT;
-		if(MapProgressSurface() == QmHudMapProgress::ESurface::PLAYER_STATS)
-			BoxHeight += 2.0f * MOVEMENT_INFORMATION_LINE_HEIGHT;
-	}
 	if(g_Config.m_ClShowhudPlayerPosition || g_Config.m_ClShowhudPlayerSpeed || g_Config.m_ClShowhudPlayerAngle)
 	{
 		BoxHeight += 2.0f;
@@ -6310,7 +4887,6 @@ CHud::CMovementInformation CHud::GetMovementInformation(int ClientId, int Conn) 
 
 void CHud::RenderMovementInformation()
 {
-	m_MovementInfoBoxValid = false;
 
 	const int ClientId = GameClient()->m_Snap.m_SpecInfo.m_Active ? GameClient()->m_Snap.m_SpecInfo.m_SpectatorId : GameClient()->m_Snap.m_LocalClientId;
 	const bool FastPracticeParticipant = GameClient()->m_FastPractice.IsPracticeParticipant(ClientId);
@@ -6318,18 +4894,10 @@ void CHud::RenderMovementInformation()
 	const bool ShowPosition = g_Config.m_ClShowhudPlayerPosition;
 	const bool ShowSpeed = !PosOnly && (g_Config.m_ClShowhudPlayerSpeed || FastPracticeParticipant);
 	const bool ShowAngle = !PosOnly && g_Config.m_ClShowhudPlayerAngle;
-	const bool ShowStats = !PosOnly && g_Config.m_QmPlayerStatsHud;
-	const bool ShowMovementInfo = ShowPosition || ShowSpeed || ShowAngle || ShowStats;
+	const bool ShowMovementInfo = ShowPosition || ShowSpeed || ShowAngle;
 
 	const float LineSpacer = 1.0f; // above and below each entry
 	const float Fontsize = 6.0f;
-	const float KeyStatusGap = 2.0f;
-
-	const SKeyStatusLines KeyStatusLines = GetKeyStatusLines(GameClient());
-
-	const SKeyStatusLayout KeyStatusLayout = GetKeyStatusLayout(TextRender(), KeyStatusLines, m_Width);
-	const bool ShowKeyStatus = KeyStatusLayout.m_H > 0.0f;
-
 	float MovementBoxHeight = ShowMovementInfo ? GetMovementInformationBoxHeight() : 0.0f;
 	bool HasDummyInfo = false;
 	CMovementInformation DummyInfo{};
@@ -6381,18 +4949,8 @@ void CHud::RenderMovementInformation()
 	if(ShowDummyAngle)
 		MovementBoxHeight += 1.0f * MOVEMENT_INFORMATION_LINE_HEIGHT;
 
-	float BoxWidth = 62.0f;
-	BoxWidth = std::max(BoxWidth, KeyStatusLayout.m_W);
-
-	float BoxHeight = 0.0f;
-	if(ShowKeyStatus)
-		BoxHeight += KeyStatusLayout.m_H;
-	if(ShowMovementInfo && MovementBoxHeight > 0.0f)
-	{
-		if(ShowKeyStatus)
-			BoxHeight += KeyStatusGap;
-		BoxHeight += MovementBoxHeight;
-	}
+	const float BoxWidth = 62.0f;
+	const float BoxHeight = MovementBoxHeight;
 	if(BoxHeight <= 0.0f)
 		return;
 
@@ -6402,7 +4960,7 @@ void CHud::RenderMovementInformation()
 	const float DummyActionsReserveY = ShowDummyActionsHud ? (29.0f + 4.0f) : 0.0f;
 
 	const float MaxStartX = std::max(0.0f, m_Width - BoxWidth);
-	float StartX = std::clamp(m_Width - BoxWidth - KEY_STATUS_RIGHT_MARGIN, 0.0f, MaxStartX);
+	const float StartX = MaxStartX;
 	float StartY = 285.0f - BoxHeight - 4.0f;
 	if(g_Config.m_ClShowhudScore)
 	{
@@ -6412,21 +4970,12 @@ void CHud::RenderMovementInformation()
 	if(StartY < 0.0f)
 		StartY = 0.0f;
 
-	m_MovementInfoBoxValid = true;
-	m_MovementInfoBoxX = StartX;
-	m_MovementInfoBoxY = StartY;
-	m_MovementInfoBoxW = BoxWidth;
-	m_MovementInfoBoxH = BoxHeight;
 	const auto HudEditorScope = GameClient()->m_HudEditor.BeginTransform(EHudEditorElement::MovementInfo, {StartX, StartY, BoxWidth, BoxHeight});
 
-	// 右侧 DDRace HUD Pro 岛（坐标 / 速度 / 角度 / 卡键状态）此前只有一层硬边半透明底，
-	// 世界背景直接透过文字，和旁边已经模糊过的 HUD 面板不是同一种玻璃。整块先模糊再铺底：
-	// 岛内所有行共用同一个矩形，避免上半模糊、下半清晰的分缝。
 	Ui()->RenderGaussianBlur({StartX, StartY, BoxWidth, BoxHeight}, 1.0f, HudEditorScope.m_Corners, ui_token::radius::BASE);
 	Graphics()->DrawRect(StartX, StartY, BoxWidth, BoxHeight, ColorRGBA(0.0f, 0.0f, 0.0f, 0.4f), HudEditorScope.m_Corners, ui_token::radius::BASE);
 
-	// 标签和按键状态通常会连续多帧保持不变。拖动与彩虹变色时不缓存逐帧不同的文字。
-	const ITextRender::CScopedDrawCache MovementTextCache(*TextRender(), !GameClient()->m_HudEditor.IsActive() && !(g_Config.m_ClHudRainbowColors && (ShowStats || ShowKeyStatus)));
+	const ITextRender::CScopedDrawCache MovementTextCache(*TextRender(), !GameClient()->m_HudEditor.IsActive());
 	const bool HasMovementContent = ShowMovementInfo && MovementBoxHeight > 0.0f;
 	if(HasMovementContent)
 	{
@@ -6536,125 +5085,7 @@ void CHud::RenderMovementInformation()
 				}
 			}
 
-			// 玩家统计HUD显示
-			if(ShowStats)
-			{
-				const auto &Stats = GameClient()->m_TClient.GetPlayerStats(g_Config.m_ClDummy);
-				int TickSpeed = Client()->GameTickSpeed();
-				char aBuf[128];
-
-				// 彩虹动态颜色
-				const float StatsTime = Client()->GlobalTime();
-				const float StatsHue = std::fmod(StatsTime * 0.2f + 0.1f, 1.0f);
-				ColorHSLA RainbowHsla(StatsHue, 0.75f, 0.6f, 1.0f);
-				ColorRGBA RainbowColor = color_cast<ColorRGBA>(RainbowHsla);
-				const ColorRGBA DefaultHudTextColor = TextRender()->DefaultTextColor();
-
-				// 平均/最大存活时长
-				float AvgAlive = Stats.GetAverageAliveTime(TickSpeed);
-				float MaxAlive = Stats.GetMaxAliveTime(TickSpeed);
-				str_format(aBuf, sizeof(aBuf), Localize("Alive: %.1fs/%.1fs"), AvgAlive, MaxAlive);
-				TextRender()->TextColor(g_Config.m_ClHudRainbowColors ? RainbowColor : DefaultHudTextColor);
-				TextRender()->Text(LeftX, y, Fontsize, aBuf, -1.0f);
-				TextRender()->TextColor(TextRender()->DefaultTextColor());
-				y += MOVEMENT_INFORMATION_LINE_HEIGHT;
-
-				// 被救醒次数/落水次数
-				const float Hue2 = std::fmod(StatsTime * 0.2f + 0.2f, 1.0f);
-				ColorHSLA RainbowHsla2(Hue2, 0.75f, 0.6f, 1.0f);
-				ColorRGBA RainbowColor2 = color_cast<ColorRGBA>(RainbowHsla2);
-				str_format(aBuf, sizeof(aBuf), Localize("Rescue/Freeze: %d/%d"), Stats.m_RescueCount, Stats.m_FreezeCount);
-				TextRender()->TextColor(g_Config.m_ClHudRainbowColors ? RainbowColor2 : DefaultHudTextColor);
-				TextRender()->Text(LeftX, y, Fontsize, aBuf, -1.0f);
-				TextRender()->TextColor(TextRender()->DefaultTextColor());
-				y += MOVEMENT_INFORMATION_LINE_HEIGHT;
-
-				// 左侧/右侧出钩比例
-				const float Hue3 = std::fmod(StatsTime * 0.2f + 0.3f, 1.0f);
-				ColorHSLA RainbowHsla3(Hue3, 0.75f, 0.6f, 1.0f);
-				ColorRGBA RainbowColor3 = color_cast<ColorRGBA>(RainbowHsla3);
-				float LeftRatio = Stats.GetHookLeftRatio() * 100.0f;
-				float RightRatio = Stats.GetHookRightRatio() * 100.0f;
-				str_format(aBuf, sizeof(aBuf), Localize("Hooking L/R: %.0f%%/%.0f%%"), LeftRatio, RightRatio);
-				TextRender()->TextColor(g_Config.m_ClHudRainbowColors ? RainbowColor3 : DefaultHudTextColor);
-				TextRender()->Text(LeftX, y, Fontsize, aBuf, -1.0f);
-				TextRender()->TextColor(TextRender()->DefaultTextColor());
-				y += MOVEMENT_INFORMATION_LINE_HEIGHT;
-
-				if(MapProgressSurface() == QmHudMapProgress::ESurface::PLAYER_STATS)
-				{
-					const int DummyIndex = g_Config.m_ClDummy ? 1 : 0;
-					const bool HasProgress = GameClient()->m_TClient.HasGoresMapProgress(DummyIndex);
-					const float Progress = HasProgress ? GameClient()->m_TClient.GetGoresMapProgress(DummyIndex) : 0.0f;
-
-					if(HasProgress)
-						str_format(aBuf, sizeof(aBuf), Localize("Map Progress: %.1f%%"), Progress * 100.0f);
-					else
-						str_copy(aBuf, Localize("Map Progress: --"));
-
-					const float Hue4 = std::fmod(StatsTime * 0.2f + 0.4f, 1.0f);
-					ColorHSLA RainbowHsla4(Hue4, 0.75f, 0.6f, 1.0f);
-					ColorRGBA RainbowColor4 = color_cast<ColorRGBA>(RainbowHsla4);
-					const ColorRGBA ProgressColor = g_Config.m_ClHudRainbowColors ? RainbowColor4 : color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmPlayerStatsMapProgressColor, true));
-					TextRender()->TextColor(g_Config.m_ClHudRainbowColors ? RainbowColor4 : DefaultHudTextColor);
-					TextRender()->Text(LeftX, y, Fontsize, aBuf, -1.0f);
-					TextRender()->TextColor(TextRender()->DefaultTextColor());
-					y += MOVEMENT_INFORMATION_LINE_HEIGHT;
-
-					const float BarWidth = 42.0f;
-					const float BarHeight = 3.0f;
-					const float BarX = RightX - BarWidth;
-					const float BarY = y + (MOVEMENT_INFORMATION_LINE_HEIGHT - BarHeight) * 0.5f;
-					Graphics()->DrawRect(BarX, BarY, BarWidth, BarHeight, ColorRGBA(1.0f, 1.0f, 1.0f, 0.18f), IGraphics::CORNER_ALL, 1.0f);
-					if(HasProgress)
-						Graphics()->DrawRect(BarX, BarY, BarWidth * std::clamp(Progress, 0.0f, 1.0f), BarHeight, ProgressColor.WithAlpha(0.85f), IGraphics::CORNER_ALL, 1.0f);
-					y += MOVEMENT_INFORMATION_LINE_HEIGHT;
-				}
-			}
 		}
-	}
-
-	if(ShowKeyStatus)
-	{
-		float KeyStatusY = StartY + BoxHeight - KeyStatusLayout.m_H;
-		float KeyTextX = StartX + KeyStatusLayout.m_PaddingX;
-		float KeyTextY = KeyStatusY + KeyStatusLayout.m_PaddingY;
-
-		const float KeyTime = Client()->GlobalTime();
-		const float KeyHue = std::fmod(KeyTime * 0.2f, 1.0f);
-		ColorHSLA KeyRainbowHsla(KeyHue, 0.75f, 0.6f, 1.0f);
-		ColorRGBA KeyRainbowColor = color_cast<ColorRGBA>(KeyRainbowHsla);
-
-		const ColorRGBA DefaultKeyStatusColor = TextRender()->DefaultTextColor();
-		// 彩虹色 HUD 开启时所有行共用同一彩虹色；关闭时内置行按状态语义着色。
-		const auto KeyStatusLineColor = [&](EQmBindStatusTone Tone) {
-			return g_Config.m_ClHudRainbowColors ? KeyRainbowColor : KeyStatusToneColor(Tone, DefaultKeyStatusColor);
-		};
-
-		if(KeyStatusLines.m_ShowKey)
-		{
-			TextRender()->TextColor(KeyStatusLineColor(KeyStatusLines.m_KeyTone));
-			TextRender()->Text(KeyTextX, KeyTextY, KeyStatusLayout.m_FontSize, KeyStatusLines.m_pKeyStatusText, -1.0f);
-			KeyTextY += KeyStatusLayout.m_LineHeight;
-		}
-		if(KeyStatusLines.m_ShowHammer)
-		{
-			TextRender()->TextColor(KeyStatusLineColor(KeyStatusLines.m_HammerTone));
-			TextRender()->Text(KeyTextX, KeyTextY, KeyStatusLayout.m_FontSize, KeyStatusLines.m_aHammerLine, -1.0f);
-			KeyTextY += KeyStatusLayout.m_LineHeight;
-		}
-		if(KeyStatusLines.m_ShowControl)
-		{
-			TextRender()->TextColor(KeyStatusLineColor(KeyStatusLines.m_ControlTone));
-			TextRender()->Text(KeyTextX, KeyTextY, KeyStatusLayout.m_FontSize, KeyStatusLines.m_aControlLine, -1.0f);
-			KeyTextY += KeyStatusLayout.m_LineHeight;
-		}
-		if(KeyStatusLines.m_ShowSync)
-		{
-			TextRender()->TextColor(KeyStatusLineColor(KeyStatusLines.m_SyncTone));
-			TextRender()->Text(KeyTextX, KeyTextY, KeyStatusLayout.m_FontSize, KeyStatusLines.m_aSyncLine, -1.0f);
-		}
-		TextRender()->TextColor(DefaultKeyStatusColor);
 	}
 
 	GameClient()->m_HudEditor.EndTransform(HudEditorScope);
@@ -6873,25 +5304,6 @@ void CHud::RenderLocalTime(float x)
 		return;
 	}
 
-	if(g_Config.m_QmHudIslandUseOriginalStyle)
-	{
-		m_LocalTimeV2AnimState.Reset();
-
-		char aTimeStr[16];
-		QmFormatLocalTime(aTimeStr, sizeof(aTimeStr), g_Config.m_QmShowLocalTimeSeconds != 0);
-		const float TextWidth = std::round(TextRender()->TextBoundingBox(5.0f, aTimeStr).m_W);
-		const CUIRect LocalTimeRect{x - (TextWidth + 15.0f), 0.0f, TextWidth + 10.0f, 12.5f};
-		const auto HudEditorScope = GameClient()->m_HudEditor.BeginTransform(EHudEditorElement::LocalTime, LocalTimeRect);
-		Ui()->RenderGaussianBlur(LocalTimeRect, 1.0f, HudEditorScope.m_Corners, ui_token::radius::BASE);
-		SRoundedSurfaceParams LocalTimeSurface;
-		LocalTimeSurface.m_Radius = ui_token::radius::BASE;
-		LocalTimeSurface.m_Corners = HudEditorScope.m_Corners;
-		DrawRoundedSurface(Ui(), LocalTimeRect, ui_token::color::SURFACE_GLASS, ColorRGBA(0.0f, 0.0f, 0.0f, 0.0f), LocalTimeSurface);
-		TextRender()->Text(x - (TextWidth + 10.0f), (12.5f - 5.f) / 2.f, 5.0f, aTimeStr, -1.0f);
-		GameClient()->m_HudEditor.EndTransform(HudEditorScope);
-		return;
-	}
-
 	const bool UseV2LocalTime = true;
 	CUiV2AnimationRuntime *pAnimRuntime = nullptr;
 	if(UseV2LocalTime)
@@ -6970,105 +5382,6 @@ void CHud::RenderLocalTime(float x)
 	// TextRender()->Text(x - 25.0f, (12.5f - 5.f) / 2.f, 5.0f, aTimeStr, -1.0f);
 }
 
-float CHud::RenderLegacyMediaInfoAt(float AnchorX, float CenterY)
-{
-	const bool Preview = GameClient()->m_HudEditor.IsActive();
-	if(m_LegacyMediaInfoRendered)
-		return CenterY;
-	if(!g_Config.m_QmHudIslandUseOriginalStyle || !g_Config.m_QmSmtcShowHud)
-	{
-		return CenterY;
-	}
-	EnsureMediaIslandFrameCache();
-
-	CSystemMediaControls::SState PreviewMediaState{};
-	const CSystemMediaControls::SState *pMediaState = &PreviewMediaState;
-	if(m_MediaIslandFrameCache.m_HasMediaState)
-		pMediaState = &m_MediaIslandFrameCache.m_MediaState;
-	else if(Preview)
-	{
-		str_copy(PreviewMediaState.m_aTitle, "Pure Music", sizeof(PreviewMediaState.m_aTitle));
-		str_copy(PreviewMediaState.m_aArtist, "EXclient", sizeof(PreviewMediaState.m_aArtist));
-		PreviewMediaState.m_PositionMs = 56 * 1000;
-		PreviewMediaState.m_DurationMs = 3 * 60 * 1000;
-	}
-	const CSystemMediaControls::SState &MediaState = *pMediaState;
-	const SQmLegacyMediaHudContent Content = QmLegacyMediaHudContent(
-		MediaState.m_aTitle[0] != '\0', MediaState.m_aArtist[0] != '\0',
-		!g_Config.m_QmLyricsSeparateIsland && m_MediaIslandFrameCache.m_ShowLyrics,
-		!g_Config.m_QmLyricsSeparateIsland && m_MediaIslandFrameCache.m_LyricsActive, m_MediaIslandFrameCache.m_LyricsRowCount);
-	if(!Content.m_Visible)
-	{
-		return CenterY;
-	}
-	m_LegacyMediaInfoRendered = true;
-
-	const SQmLegacyMediaHudLayout Layout = QmLegacyMediaHudLayout(AnchorX, CenterY, m_Width, m_Height, Content);
-	const auto HudEditorScope = GameClient()->m_HudEditor.BeginTransform(EHudEditorElement::LegacyMediaInfo, Layout.m_Panel);
-	m_LyricsIslandAnchor = QmLyricsHudAnchor(Layout.m_Panel, Layout.m_Panel, HudEditorScope.m_TargetRect);
-	m_LyricsIslandAnchorValid = true;
-	const char *pLyrics = Content.m_ShowLyrics ? m_MediaIslandFrameCache.m_aLyrics : "";
-	QmRenderLegacyMediaHud(*Ui(), *Graphics(), *TextRender(), MediaState, Content, Layout, pLyrics,
-		m_MediaIslandFrameCache.m_LyricsColor, GameClient()->m_LyricsPresentation.Frame().m_Progress, HudEditorScope.m_Corners,
-		m_MediaIslandFrameCache.m_aLyricsTranslation);
-	GameClient()->m_HudEditor.EndTransform(HudEditorScope);
-	return Layout.m_Panel.y + Layout.m_Panel.h;
-}
-
-bool CHud::GetLegacyMediaInfoAnchor(float &AnchorX, float &CenterY) const
-{
-	if(GameClient()->m_Snap.m_pGameInfoObj == nullptr)
-		return false;
-
-	int ClientId = -1;
-	if(GameClient()->m_Snap.m_pLocalCharacter && !GameClient()->m_Snap.m_SpecInfo.m_Active && !(GameClient()->m_Snap.m_pGameInfoObj->m_GameStateFlags & GAMESTATEFLAG_GAMEOVER))
-		ClientId = GameClient()->m_Snap.m_LocalClientId;
-	else if(GameClient()->m_Snap.m_SpecInfo.m_Active)
-		ClientId = GameClient()->m_Snap.m_SpecInfo.m_SpectatorId;
-
-	if(ClientId < 0 || ClientId == SPEC_FREEVIEW || ClientId >= MAX_CLIENTS)
-		return false;
-
-	const CCharacterCore *pCharacter = &GameClient()->m_aClients[ClientId].m_Predicted;
-	float x = 5.0f + 12.0f;
-	float y = 5.0f + 12.0f +
-		  (GameClient()->m_GameInfo.m_HudHealthArmor && g_Config.m_ClShowhudHealthAmmo ? 24.0f : 0.0f) +
-		  (GameClient()->m_GameInfo.m_HudAmmo && g_Config.m_ClShowhudHealthAmmo ? 12.0f : 0.0f);
-
-	constexpr float aWeaponWidth[NUM_WEAPONS] = {16.0f, 12.0f, 12.0f, 12.0f, 12.0f, 12.0f};
-	constexpr float aWeaponInitialOffset[NUM_WEAPONS] = {-3.0f, -4.0f, -1.0f, -1.0f, -2.0f, -4.0f};
-	bool InitialOffsetAdded = false;
-	for(int Weapon = 0; Weapon < NUM_WEAPONS; ++Weapon)
-	{
-		if(!pCharacter->m_aWeapons[Weapon].m_Got)
-			continue;
-
-		if(!InitialOffsetAdded)
-		{
-			x += aWeaponInitialOffset[Weapon];
-			InitialOffsetAdded = true;
-		}
-		x += aWeaponWidth[Weapon];
-	}
-
-	AnchorX = x + 4.0f;
-	CenterY = y;
-	return true;
-}
-
-void CHud::RenderLegacyMediaInfo()
-{
-	if(m_LegacyMediaInfoRendered)
-		return;
-
-	float AnchorX = 5.0f + 12.0f + 32.0f;
-	float CenterY = 5.0f + 12.0f +
-			(GameClient()->m_GameInfo.m_HudHealthArmor && g_Config.m_ClShowhudHealthAmmo ? 24.0f : 0.0f) +
-			(GameClient()->m_GameInfo.m_HudAmmo && g_Config.m_ClShowhudHealthAmmo ? 12.0f : 0.0f);
-	GetLegacyMediaInfoAnchor(AnchorX, CenterY);
-	RenderLegacyMediaInfoAt(AnchorX, CenterY);
-}
-
 void CHud::OnNewSnapshot()
 {
 	if(Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK)
@@ -7132,9 +5445,7 @@ void CHud::OnRender()
 	m_Width = 300.0f * Graphics()->ScreenAspect();
 	m_Height = 300.0f;
 	Graphics()->MapScreen(0.0f, 0.0f, m_Width, m_Height);
-	m_MovementInfoBoxValid = false;
-	m_LegacyMediaInfoRendered = false;
-	m_LyricsIslandAnchorValid = false;
+	m_MainIslandAnchorValid = false;
 	UpdateSwitchCountdownTracker();
 	UpdateHookCountdownTracker();
 	const bool ShowMediaIsland = HasVisibleMediaIsland();
@@ -7187,17 +5498,9 @@ void CHud::OnRender()
 				PlayerStateRendered = true;
 				GameClient()->m_HudEditor.EndTransform(HudPlayerStateScope);
 			}
-			if(!ShowMediaIsland && g_Config.m_QmHudIslandUseOriginalStyle)
-			{
-				RenderMovementInformation();
+			if(!ShowMediaIsland)
 				RenderSpectatorCount();
-			}
-			else
-			{
-				if(!ShowMediaIsland)
-					RenderSpectatorCount();
-				RenderMovementInformation();
-			}
+			RenderMovementInformation();
 		}
 		else if(GameClient()->m_Snap.m_SpecInfo.m_Active || GameClient()->ReplaySessionStatus().ViewMode())
 		{
@@ -7251,11 +5554,7 @@ void CHud::OnRender()
 		if(ShowMediaIsland)
 			RenderMediaIsland(ShowMessage);
 		else
-		{
 			RenderLocalTime((m_Width / 7) * 3);
-			RenderLegacyMediaInfo();
-		}
-		RenderLyricsIsland(ShowMessage);
 		RenderAttachedIslands(Message);
 		if(LocalCharacterHudVisible || GameClient()->ReplaySessionStatus().ViewMode())
 			RenderDDRaceEffects();
@@ -7424,7 +5723,7 @@ void CHud::RenderDDRaceEffects()
 		const float Alpha = QmHudRaceEffectAlpha(CurrentTick, ReceivedTick, Client()->GameTickSpeed());
 		if(m_ShowFinishTime && Alpha > 0.0f)
 		{
-			if(!g_Config.m_QmHudIslandUseOriginalStyle && (GameClient()->m_FinishSummary.Visible() || m_MediaIslandAnimState.m_FinishSummaryProgress > 0.001f))
+			if(GameClient()->m_FinishSummary.Visible() || m_MediaIslandAnimState.m_FinishSummaryProgress > 0.001f)
 				return;
 			str_time(m_DDRaceTime, TIME_HOURS_CENTISECS, aTime, sizeof(aTime));
 			str_format(aBuf, sizeof(aBuf), "Finish time: %s", aTime);
@@ -7552,54 +5851,6 @@ void CHud::RenderRecord()
 	}
 }
 
-void CHud::RenderLyricsIsland(bool HideLyrics)
-{
-	const bool EditorActive = GameClient()->m_HudEditor.IsActive();
-	const bool Attached = g_Config.m_QmLyricsIslandFollowWidth != 0;
-	const bool Enabled = g_Config.m_QmLyricsEnable && g_Config.m_QmLyricsSeparateIsland && g_Config.m_QmLyricsInMediaIsland;
-	auto &Visibility = m_LyricsVisibility;
-	const bool CanShow = Enabled && (!Attached || m_LyricsIslandAnchorValid || EditorActive);
-	const auto &Lyrics = GameClient()->m_LyricsPresentation.Frame();
-	const bool HasLyrics = CanShow && Lyrics.m_RowCount > 0;
-	if(!CanShow && Visibility.m_Position == 0.0f && !Visibility.m_TargetVisible)
-		return;
-	EnsureMediaIslandFrameCache();
-	const float Dt = std::clamp(GameClient()->UiRuntimeV2()->FrameDt(), 0.0f, 0.1f);
-	const int MotionLevel = g_Config.m_QmUiMotionLevel;
-	const auto &MediaState = m_MediaIslandFrameCache.m_MediaState;
-	const bool Playing = MediaState.m_Playing;
-	Visibility.Update(HasLyrics, Playing, CanShow && EditorActive, Dt, MotionLevel);
-	if(Visibility.m_Presence <= 0.005f && !Visibility.m_TargetVisible)
-		return;
-
-	const char *apRows[] = {Lyrics.m_aaRows[0], Lyrics.m_aaRows[1]};
-	int Count = Lyrics.m_RowCount;
-	float Progress = Lyrics.m_Progress;
-	if(!HasLyrics && CanShow && EditorActive)
-	{
-		apRows[0] = g_Config.m_QmLyricsLanguage == 1 ? Localize("Lyrics translation") : Localize("Lyrics");
-		apRows[1] = Localize("Lyrics translation");
-		Count = g_Config.m_QmLyricsLanguage == 2 ? 2 : 1;
-	}
-	if(HasLyrics || (CanShow && EditorActive))
-		Visibility.CacheRows(apRows, Count, Progress);
-	else
-	{
-		Count = Visibility.m_CachedRowCount;
-		for(int i = 0; i < Count; ++i)
-			apRows[i] = Visibility.m_aaCachedRows[i];
-		Progress = Visibility.m_CachedProgress;
-	}
-	// 通知占位期间仍更新歌词和暂停计时，收回后直接显示当前行。
-	if(HideLyrics)
-		return;
-	// 主岛与歌词同时退场时，附岛仍沿最后一个有效锚点收起。
-	const bool RetainAnchor = Attached && !Visibility.m_TargetVisible && m_LyricsIslandAnchor.w > 0.0f;
-	const CUIRect Anchor = m_LyricsIslandAnchorValid || RetainAnchor ? m_LyricsIslandAnchor : CUIRect{m_Width * 0.5f - 52.5f, 5.0f, 105.0f, 11.2f};
-	QmRenderLyricsIsland(*Graphics(), *TextRender(), GameClient()->m_HudEditor, Anchor, m_Width, m_Height,
-		apRows, Count, Progress, MediaIslandBlurBackdrop(), Visibility.m_Position);
-}
-
 void CHud::RenderAttachedIslands(const QmIslandMessages::SMessage &Message)
 {
 	// 计时只跟着分支世界推进的 tick 走，不走墙钟：进入练习起算，
@@ -7612,24 +5863,16 @@ void CHud::RenderAttachedIslands(const QmIslandMessages::SMessage &Message)
 	if(Text.m_RowCount <= 0 && !ShowMessage)
 		return;
 
-	CUIRect Anchor = m_LyricsIslandAnchorValid ? m_LyricsIslandAnchor : CUIRect{m_Width * 0.5f - 52.5f, 5.0f, 105.0f, 11.2f};
-	const bool FollowWidth = g_Config.m_QmLyricsIslandFollowWidth != 0;
-	if(ShowMessage)
+	CUIRect Anchor = m_MainIslandAnchorValid ? m_MainIslandAnchor : CUIRect{m_Width * 0.5f - 52.5f, 5.0f, 105.0f, 11.2f};
+	if(ShowMessage && !m_MessageSurfaceDrawn)
 	{
 		const auto Capsule = m_MessageMotion.Layout(Anchor, m_Height);
 		QmRenderIslandMessage(*Graphics(), *TextRender(), *Ui(), Capsule, m_MessageSurfaceDrawn, Message, m_QqIcon);
 		if(Capsule.m_Rect.h > 0.0f)
 			Anchor = QmIslandPracticeAnchor(Anchor, {Anchor.x, Capsule.m_Rect.y, Anchor.w, Capsule.m_Rect.h});
 	}
-	else if(g_Config.m_QmLyricsEnable && g_Config.m_QmLyricsSeparateIsland && g_Config.m_QmLyricsInMediaIsland &&
-		m_LyricsVisibility.m_Presence > 0.005f)
-	{
-		const int LyricsRowCount = std::clamp(m_LyricsVisibility.m_CachedRowCount, 1, 2);
-		const CUIRect LyricsAnchor = m_LyricsIslandAnchorValid || m_LyricsIslandAnchor.w > 0.0f ? m_LyricsIslandAnchor : Anchor;
-		Anchor = QmIslandPracticeAnchor(LyricsAnchor, QmLyricsIslandLayout(LyricsAnchor, m_Width, m_Height, LyricsRowCount, FollowWidth));
-	}
 	if(Text.m_RowCount > 0)
-		RenderPracticeIsland(Text, Anchor, FollowWidth);
+		RenderPracticeIsland(Text, Anchor, true);
 }
 
 void CHud::RenderPracticeIsland(const SHudPracticeIslandText &Text, const CUIRect &Anchor, bool FollowWidth)

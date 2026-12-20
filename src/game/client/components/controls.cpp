@@ -466,6 +466,23 @@ void CControls::OnRender()
 	}
 }
 
+// The HUD projects the aim cursor at zoom 1. Convert mouse deltas into
+// that projection so a screen pixel costs the same motion on both axes.
+static vec2 MouseDeltaForAspect(const IGraphics &Graphics, vec2 Delta)
+{
+	if(Graphics.ScreenWidth() <= 0 || Graphics.ScreenHeight() <= 0)
+		return Delta;
+	const float Native = Graphics.ScreenAspect();
+	const float Game = Graphics.GameScreenAspect();
+	if(Native == Game)
+		return Delta;
+
+	vec2 NativeView, GameView;
+	Graphics.CalcScreenParams(Native, 1.0f, &NativeView.x, &NativeView.y);
+	Graphics.CalcScreenParams(Game, 1.0f, &GameView.x, &GameView.y);
+	return Delta * (GameView / NativeView);
+}
+
 bool CControls::OnCursorMove(float x, float y, IInput::ECursorType CursorType)
 {
 	// 合影预览的快照永远带着暂停标志（demo/同步快照都是暂停态），
@@ -524,7 +541,10 @@ bool CControls::OnCursorMove(float x, float y, IInput::ECursorType CursorType)
 		Factor *= GameClient()->m_Camera.m_Zoom;
 	}
 
-	m_aMousePos[g_Config.m_ClDummy] += vec2(x, y) * Factor;
+	vec2 Delta(x, y);
+	if(CursorType == IInput::CURSOR_MOUSE && !Client()->PoseSessionActive())
+		Delta = MouseDeltaForAspect(*Graphics(), Delta);
+	m_aMousePos[g_Config.m_ClDummy] += Delta * Factor;
 	GameClient()->m_Controls.m_aMouseInputType[g_Config.m_ClDummy] = CControls::EMouseInputType::RELATIVE;
 	ClampMousePos();
 	return true;

@@ -3739,7 +3739,6 @@ if(CLIENT)
     QmUi/cards/QmRecordingCardLayout.h
     QmUi/cards/QmMediaDirectorySettings.cpp
     QmUi/cards/QmConfigPackageCard.cpp
-    QmUi/cards/QmFriendCodeCard.cpp
     QmUi/cards/QmCardCatalogPlayer.cpp
     QmUi/cards/QmCardCatalogGraphics.cpp
     QmUi/AssetsEditor.cpp
@@ -4679,6 +4678,9 @@ if(CLIENT)
     map_load_task.h
     map_renderer.cpp
     map_renderer.h
+    entity_outline.h
+    entity_regions.h
+    rounded_tiles.h
     qm_entity_neighbors.h
     qm_entity_overlay_build_plan.h
     qm_entity_procedural.h
@@ -6004,6 +6006,7 @@ if(QM_GTEST_LIBRARIES AND SERVER)
     src/test/unit/qmclient/client/qm_cfg_row_metrics_test.cpp
     src/test/integration/qmclient/client/qm_bind_workshop_cfg_file_test.cpp
     src/test/unit/qmclient/client/qm_outline_gradient_test.cpp
+    src/test/unit/client/rounded_tiles_test.cpp
     src/test/unit/qmclient/client/qm_outline_neighbors_test.cpp
     src/test/unit/qmclient/client/qm_outline_viewport_test.cpp
     src/test/unit/qmclient/client/qm_mod_weapon_text_test.cpp

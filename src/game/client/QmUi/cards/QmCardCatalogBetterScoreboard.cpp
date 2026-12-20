@@ -8,11 +8,19 @@
 // 更好的计分板卡片内容。计分板相关配置集中在独立卡片中，避免与梦的小功能卡片耦合。
 // 行距只由逐行 toggle 组按卡片 metrics 统一给出：组内每一行自己声明行距，
 // 卡片和组都不再补行后 Space，所以卡底不会多出一档空白。
-void CMenus::RenderQmFunctionBetterScoreboardContent(CUIRect &Content, float, float, float, float, bool PrewarmOnly)
+void CMenus::RenderQmFunctionBetterScoreboardContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float, bool PrewarmOnly)
 {
+	CSettingsContentLayoutFlow Flow(Content);
+	CUIRect Row;
+	if(Flow.Control("better-scoreboard", LineHeight, Row))
+		RenderQmFunctionCheckbox(&g_Config.m_QmBetterScoreboard, "Better scoreboard", Localize("Better scoreboard"), &g_Config.m_QmBetterScoreboard, &Row, PrewarmOnly);
+	if(Flow.Control("scoreboard-cursor-key", CurrentSettingsContentMetrics().m_ButtonHeight, Row, ui_token::settings::RowGap(LineSpacing)) && !PrewarmOnly)
+	{
+		static CButtonContainer s_Reader, s_Clear;
+		DoLine_KeyReader(Row, s_Reader, s_Clear, Localize("Toggle scoreboard cursor"), "toggle_scoreboard_cursor", BodySize);
+	}
 	DoSettingsToggleGroup(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_TOOLS, QMCLIENT_SETTINGS_TAB_TOOLS, Content,
 		{
-			{&g_Config.m_QmBetterScoreboard, "Better scoreboard", Localize("Better scoreboard")},
 			{&g_Config.m_QmScoreboardPoints, "Scoreboard point check", Localize("Scoreboard point check")},
 			{&g_Config.m_QmScoreboardPlaytime, "Scoreboard playtime", Localize("Scoreboard playtime"), nullptr, 0, Localize("Show total playtime from DDStats instead of points in scoreboard")},
 			{&g_Config.m_QmScoreboardOnDeath, "Show scoreboard after death", Localize("Show scoreboard after death")},

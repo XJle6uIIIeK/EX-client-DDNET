@@ -82,6 +82,8 @@ MACRO_CONFIG_INT(QmFreezeChatEmoticon, qm_freeze_chat_emoticon, 1, 0, 1, CFGFLAG
 MACRO_CONFIG_INT(QmFreezeChatEmoticonId, qm_freeze_chat_emoticon_id, 7, 0, 15, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Emote ID to send when entering freeze (0-15)")
 
 // Outline Variables
+MACRO_CONFIG_INT(BcEntitiesRounding, bc_entities_rounding, 0, 0, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Entity contour rounding in percent (0 = square, 100 = circle)")
+MACRO_CONFIG_INT(BcEntitiesRoundingMode, bc_entities_rounding_mode, 2, 0, 2, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Entity rounding corners (0 = outer, 1 = inner, 2 = both)")
 MACRO_CONFIG_INT(QmOutline, qm_outline, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable tile outlines")
 MACRO_CONFIG_INT(QmOutlineEntities, qm_outline_in_entities, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show outlines only on entity layer")
 MACRO_CONFIG_INT(QmOutlineAlpha, qm_outline_alpha, 100, 0, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Outline global opacity")

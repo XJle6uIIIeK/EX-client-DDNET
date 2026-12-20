@@ -20,7 +20,6 @@ void qm_island_vote::Render(IGraphics &Graphics, ITextRender &TextRender, const 
 	const float Alpha = std::clamp(Input.m_Alpha, 0.0f, 1.0f);
 	const float ExpandedAlpha = Alpha * (1.0f - QmHudMediaIslandLiquidSmoothStep(Input.m_CompactProgress * 1.4f));
 	const float CompactAlpha = Alpha * QmHudMediaIslandLiquidSmoothStep((Input.m_CompactProgress - 0.35f) / 0.65f);
-	const float Gap = 1.6f * S;
 	const auto Pill = [&](float X, float Y, float Width, float Height, ColorRGBA Color, float A) {
 		if(Width > 0 && Height > 0)
 			Graphics.DrawRect(X, Y - Height * 0.5f, Width, Height, Color.WithMultipliedAlpha(A), IGraphics::CORNER_ALL, std::min(Width, Height) * 0.5f);
@@ -37,76 +36,62 @@ void qm_island_vote::Render(IGraphics &Graphics, ITextRender &TextRender, const 
 		TextRender.TextOutlineColor(TEXT_OUTLINE.WithMultipliedAlpha(A));
 		TextRender.TextEx(&Cursor, pText);
 	};
+	const ColorRGBA Mint(0.39f, 0.94f, 0.76f, 1.0f);
+	const ColorRGBA Coral(1.0f, 0.48f, 0.53f, 1.0f);
 	const auto Bar = [&](float X, float Y, float Width, float Height, float A, bool Tick) {
 		const float YesFrac = std::clamp(Input.m_AnimatedYes, 0.0f, 1.0f);
 		const float NoFrac = std::clamp(Input.m_AnimatedNo, 0.0f, 1.0f - YesFrac);
 		Pill(X, Y, Width, Height, TRACK_BG, A);
-		Pill(X, Y, Width * YesFrac, Height, ui_token::color::SUCCESS, A);
-		Pill(X + Width * (1.0f - NoFrac), Y, Width * NoFrac, Height, ui_token::color::DANGER, A);
+		Pill(X, Y, Width * YesFrac, Height, Mint, A);
+		Pill(X + Width * (1.0f - NoFrac), Y, Width * NoFrac, Height, Coral, A);
 		if(Tick)
 			Pill(X + Width * 0.5f - S * 0.3f, Y, S * 0.6f, Height + S, THRESHOLD_TICK, A);
 	};
 	if(Input.m_ShowTopDivider)
 		Pill(Left, SectionRect.y, W, 0.6f * S, DIVIDER, Alpha);
-	const float Sub = SUB_FONT * S;
+	const float Compact = std::clamp(Input.m_CompactProgress, 0.0f, 1.0f);
+	const float TitleY = SectionRect.y + mix(5.3f, 5.6f, Compact);
+	const float Font = mix(4.7f, 4.1f, Compact);
+	const float Sub = 3.65f;
+	const ColorRGBA Accent(0.69f, 0.77f, 1.0f, 1.0f);
+	const bool Urgent = Input.m_SecondsLeft <= 5;
+	char aSeconds[24];
+	str_format(aSeconds, sizeof(aSeconds), "%d:%02d", Input.m_SecondsLeft / 60, Input.m_SecondsLeft % 60);
+	const float TimerW = TextRender.TextWidth(Sub, aSeconds) + 4.0f;
+	Pill(Right - TimerW, TitleY, TimerW, 6.4f, Urgent ? TIMER_PILL_URGENT_BG : TIMER_PILL_BG, Alpha);
+	Label(Right - TimerW + 2.0f, TitleY, Sub, TimerW - 3.8f, aSeconds, Urgent ? Coral : Accent, Alpha);
+
+	const bool Yes = Input.m_TakenChoice > 0;
+	char aTally[48];
+	str_format(aTally, sizeof(aTally), "%d / %d", Input.m_Yes, Input.m_No);
+	const float TallyW = TextRender.TextWidth(Sub, aTally) + 0.3f;
+	const float TitleW = W - TimerW - 2.0f - (TallyW + 3.0f) * Compact;
+	Label(Left, TitleY, Font, TitleW, Input.m_pDescription, ui_token::color::NEUTRAL_WHITE, Alpha);
+	if(CompactAlpha > 0.001f)
+		Label(Right - TimerW - TallyW - 2.0f, TitleY, Sub, TallyW, aTally, Yes ? Mint : Coral, CompactAlpha);
+
 	if(ExpandedAlpha > 0.001f)
 	{
-		const float TitleY = SectionRect.y + H * 0.24f;
-		const float TitleFont = TITLE_FONT * S;
-		const float Dot = 2.2f * S;
-		const bool Urgent = Input.m_SecondsLeft <= 5;
-		Pill(Left, TitleY, Dot, Dot, Urgent ? ui_token::color::DANGER : ui_token::color::SUCCESS, ExpandedAlpha);
-		char aSeconds[24];
-		str_format(aSeconds, sizeof(aSeconds), "%ds", Input.m_SecondsLeft);
-		const float TimerW = std::min(W * 0.28f, TextRender.TextWidth(Sub, aSeconds) + Gap * 2);
-		Pill(Right - TimerW, TitleY, TimerW, Sub + Gap, Urgent ? TIMER_PILL_URGENT_BG : TIMER_PILL_BG, ExpandedAlpha);
-		Label(Right - TimerW + Gap, TitleY, Sub, TimerW - Gap * 2, aSeconds, Urgent ? TIMER_TEXT_URGENT : TIMER_TEXT, ExpandedAlpha);
-		const float TitleX = Left + Dot + Gap;
-		float TitleW = Right - TimerW - Gap - TitleX;
-		if(QmHudIslandVoteHasReason(Input.m_pReason, Localize("No reason given")) && TitleW > 43.0f * S)
+		const float Y = SectionRect.y + H * 0.61f;
+		const auto Choice = [&](bool Positive) {
+			const char *pKey = Positive ? Input.m_pYesKey : Input.m_pNoKey;
+			const ColorRGBA Color = Positive ? Mint : Coral;
+			char aLabel[128];
+			str_format(aLabel, sizeof(aLabel), "%s%s%s  %d", pKey, *pKey ? "  " : "", Positive ? Localize("Yes") : Localize("No"), Positive ? Input.m_Yes : Input.m_No);
+			const float Size = std::min(W * 0.33f, TextRender.TextWidth(Sub, aLabel) + 5.0f);
+			const float X = Positive ? Left : Right - Size;
+			Pill(X, Y, Size, 6.6f, Color.WithAlpha(0.15f), ExpandedAlpha);
+			Label(X + 2.4f, Y, Sub, Size - 4.6f, aLabel, Color, ExpandedAlpha);
+			return Size;
+		};
+		const float YesW = Choice(true);
+		const float NoW = Choice(false);
+		if(QmHudIslandVoteHasReason(Input.m_pReason, Localize("No reason given")))
 		{
-			const float ReasonW = std::min(TitleW * 0.36f, TextRender.TextWidth(Sub, Input.m_pReason) + 2 * Gap);
-			const float ReasonX = TitleX + TitleW - ReasonW;
-			Pill(ReasonX, TitleY, ReasonW, Sub + Gap, REASON_PILL_BG, ExpandedAlpha);
-			Label(ReasonX + Gap, TitleY, Sub, ReasonW - 2 * Gap, Input.m_pReason, REASON_TEXT, ExpandedAlpha);
-			TitleW -= ReasonW + Gap;
+			const float Available = W - YesW - NoW - 4.0f;
+			const float ReasonW = std::min(Available, TextRender.TextWidth(Sub, Input.m_pReason) + 0.3f);
+			Label(Left + YesW + 2.0f + (Available - ReasonW) * 0.5f, Y, Sub, ReasonW, Input.m_pReason, REASON_TEXT, ExpandedAlpha);
 		}
-		Label(TitleX, TitleY, TitleFont, TitleW, Input.m_pDescription, ui_token::color::NEUTRAL_WHITE, ExpandedAlpha);
-		Bar(Left, SectionRect.y + H * 0.52f, W, BAR_HEIGHT * S, ExpandedAlpha, true);
-
-		const float Y = SectionRect.y + H * 0.81f;
-		char aYes[128], aNo[128], aHint[32];
-		str_format(aYes, sizeof(aYes), "%s %s %d", Input.m_pYesKey, Localize("Yes"), Input.m_Yes);
-		str_format(aNo, sizeof(aNo), "%d %s %s", Input.m_No, Localize("No"), Input.m_pNoKey);
-		str_format(aHint, sizeof(aHint), "%d/%d", Input.m_Yes, Input.m_Total / 2 + 1);
-		const float YesW = std::min(W * 0.48f, TextRender.TextWidth(Sub, aYes) + 2 * Gap);
-		const float NoW = std::min(W * 0.48f, TextRender.TextWidth(Sub, aNo) + 2 * Gap);
-		Pill(Left, Y, YesW, Sub + 2 * Gap, YES_PILL_BG, ExpandedAlpha);
-		Label(Left + Gap, Y, Sub, YesW - 2 * Gap, aYes, ui_token::color::SUCCESS, ExpandedAlpha);
-		Pill(Right - NoW, Y, NoW, Sub + 2 * Gap, NO_PILL_BG, ExpandedAlpha);
-		Label(Right - NoW + Gap, Y, Sub, NoW - 2 * Gap, aNo, ui_token::color::DANGER, ExpandedAlpha);
-		const float HintW = TextRender.TextWidth(Sub, aHint);
-		if(2 * std::max(YesW, NoW) + HintW + Gap * 2 <= W)
-			Label(Left + (W - HintW) * 0.5f, Y, Sub, HintW, aHint, HINT_TEXT, ExpandedAlpha);
 	}
-	if(CompactAlpha > 0.001f)
-	{
-		const float Y = SectionRect.y + H * 0.5f;
-		const float Font = COMPACT_FONT * S;
-		const bool Yes = Input.m_TakenChoice > 0;
-		char aBadge[64], aTitle[256], aTally[64];
-		str_format(aBadge, sizeof(aBadge), "%s %s", Yes ? "✓" : "✕", Yes ? Localize("Yes") : Localize("No"));
-		str_format(aTitle, sizeof(aTitle), "· %s", Input.m_pDescription);
-		str_format(aTally, sizeof(aTally), "%d:%d · %ds", Input.m_Yes, Input.m_No, Input.m_SecondsLeft);
-		const float BadgeW = std::min(W * 0.25f, TextRender.TextWidth(Font, aBadge) + 2 * Gap);
-		const float TallyW = std::min(W * 0.38f, TextRender.TextWidth(Sub, aTally));
-		Pill(Left, Y, BadgeW, Font + Gap, Yes ? YES_PILL_BG : NO_PILL_BG, CompactAlpha);
-		Label(Left + Gap, Y, Font, BadgeW - 2 * Gap, aBadge, Yes ? ui_token::color::SUCCESS : ui_token::color::DANGER, CompactAlpha);
-		Label(Right - TallyW, Y, Sub, TallyW, aTally, COMPACT_TALLY_TEXT, CompactAlpha);
-		const float Available = W - BadgeW - TallyW - 3 * Gap;
-		const float BarW = Available > 38 * S ? std::min(20 * S, Available * 0.35f) : 0;
-		if(BarW > 0)
-			Bar(Right - TallyW - Gap - BarW, Y, BarW, COMPACT_BAR_HEIGHT * S, CompactAlpha, false);
-		Label(Left + BadgeW + Gap, Y, Font, Available - BarW, aTitle, ui_token::color::NEUTRAL_WHITE, CompactAlpha);
-	}
+	Bar(Left, SectionRect.y + H - 2.6f, W, 1.15f, Alpha, true);
 }
