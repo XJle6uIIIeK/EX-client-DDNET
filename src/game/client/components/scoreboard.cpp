@@ -9,6 +9,7 @@
 #include <engine/graphics.h>
 #include <engine/serverbrowser.h>
 #include <engine/shared/config.h>
+#include <engine/shared/ex_visuals.h>
 #include <engine/textrender.h>
 
 #include <generated/client_data7.h>
@@ -1984,11 +1985,31 @@ void CScoreboard::RenderScoreboard(CUIRect Scoreboard, int Team, int CountStart,
 				Cursor = std::move(IconCursor);
 			}
 
-			// TClient
+			const CWarType *pNameGroup = nullptr;
 			if(HasWar)
-				TextRender()->TextColor(GameClient()->m_WarList.GetNameplateColor(ClientId).WithMultipliedAlpha(ItemAlpha));
-
-			TextRender()->TextEx(&Cursor, aNameBuf);
+			{
+				// Match the snapshot's last entry per domain, preferring a direct name match.
+				auto &WarList = GameClient()->m_WarList;
+				const CWarType *pClanGroup = nullptr;
+				WarList.VisitMatches(ClientData.m_aName, ClientData.m_aClan, [&](const CWarEntry &Entry, bool ByName) {
+					(ByName ? pNameGroup : pClanGroup) = Entry.m_pWarType;
+					return true;
+				});
+				if(!pNameGroup && pClanGroup && pClanGroup->Gradient().m_Gradient)
+					pNameGroup = pClanGroup;
+				TextRender()->TextColor(WarList.GetNameplateColor(ClientId).WithMultipliedAlpha(ItemAlpha));
+			}
+			const auto Gradient = pNameGroup ? pNameGroup->Gradient() : SWarGradient{};
+			if(Gradient.m_Gradient)
+			{
+				const SGroupTextGradient Style{pNameGroup->m_Color, Gradient.m_EndColor, Gradient.m_Speed, true};
+				const auto *pPrevious = g_pGroupTextGradient;
+				g_pGroupTextGradient = &Style;
+				TextRender()->TextEx(&Cursor, aNameBuf);
+				g_pGroupTextGradient = pPrevious;
+			}
+			else
+				TextRender()->TextEx(&Cursor, aNameBuf);
 
 			// ready / watching
 			if(Client()->IsSixup() && Client()->m_TranslationContext.m_aClients[pInfo->m_ClientId].m_PlayerFlags7 & protocol7::PLAYERFLAG_READY)

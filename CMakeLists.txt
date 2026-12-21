@@ -2392,6 +2392,7 @@ set(EXPECTED_DATA
   qmclient/chat_emojis/surrender.webp
   qmclient/best.png
   qmclient/best_dev.png
+  qmclient/best_fake.png
   qmclient/best_light.png
   qmclient/rushie.png
   qmclient/rushie_license.txt

@@ -11,7 +11,8 @@
 
 void CClientBadges::OnInit()
 {
-	const char *apFiles[] = {"qmclient/best.png", "qmclient/best_dev.png", "qmclient/best_light.png", "qmclient/rushie.png"};
+	const char *apFiles[] = {"qmclient/best.png", "qmclient/best_dev.png", "qmclient/best_light.png", "qmclient/rushie.png", "qmclient/best_fake.png"};
+	static_assert(std::size(apFiles) == CBrowserCache::COUNT - 1);
 	for(size_t i = 0; i < std::size(apFiles); ++i)
 		m_aIcons[i] = Graphics()->LoadTexture(apFiles[i], IStorage::TYPE_ALL);
 }
@@ -88,15 +89,6 @@ int CClientBadges::Badge(int ClientId) const
 
 void CClientBadges::Draw(int Badge, float X, float Y, float Size, float Alpha)
 {
-	if(Badge == CBrowserCache::FAKE)
-	{
-		Graphics()->TextureClear();
-		Graphics()->DrawRect(X, Y, Size, Size, ColorRGBA(1.0f, 0.48f, 0.15f, Alpha), IGraphics::CORNER_ALL, Size * 0.5f);
-		const ColorRGBA Ink(0.12f, 0.05f, 0.02f, Alpha);
-		Graphics()->DrawRect(X + Size * 0.42f, Y + Size * 0.16f, Size * 0.16f, Size * 0.43f, Ink, IGraphics::CORNER_ALL, Size * 0.07f);
-		Graphics()->DrawRect(X + Size * 0.42f, Y + Size * 0.68f, Size * 0.16f, Size * 0.16f, Ink, IGraphics::CORNER_ALL, Size * 0.08f);
-		return;
-	}
 	if(Badge <= 0 || Badge >= CBrowserCache::COUNT || !m_aIcons[Badge - 1].IsValid())
 		return;
 	Graphics()->TextureSet(m_aIcons[Badge - 1]);
