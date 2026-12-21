@@ -21,6 +21,26 @@ protected:
 	}
 };
 
+TEST_F(CQmWarListModelTest, NameAndClanGradientsSurviveSnapshotAndReset)
+{
+	auto *pEnemy = m_Model.FindWarType("enemy");
+	auto *pTeam = m_Model.FindWarType("team");
+	ASSERT_NE(pEnemy, nullptr);
+	ASSERT_NE(pTeam, nullptr);
+	pEnemy->SetGradient({1, 0x123456, 50});
+	pTeam->SetGradient({1, 0x654321, 25});
+	CWarDataCache Cache;
+	ASSERT_TRUE(Cache.Reset(m_Model.m_WarTypes.size()));
+	Cache.ApplyMatch(CWarEntry(pEnemy), true);
+	Cache.ApplyMatch(CWarEntry(pTeam), false);
+	EXPECT_EQ(Cache.m_NameGradient.m_EndColor, 0x123456u);
+	EXPECT_EQ(Cache.m_NameGradient.m_Speed, 50);
+	EXPECT_EQ(Cache.m_ClanGradient.m_Speed, 25);
+	ASSERT_TRUE(Cache.Reset(m_Model.m_WarTypes.size()));
+	EXPECT_FALSE(Cache.m_NameGradient.m_Gradient);
+	EXPECT_FALSE(Cache.m_ClanGradient.m_Gradient);
+}
+
 TEST_F(CQmWarListModelTest, OverridingNameRebuildsLookupAndInvalidatesUiRevision)
 {
 	m_Model.AddWarEntry("Alice", "", "old", "enemy");

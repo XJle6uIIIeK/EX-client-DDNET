@@ -383,7 +383,7 @@ float CMenus::LayoutTClientTileOutlinesCard(const qm_card_catalog::SQmCardBuildC
 			CUIRect Label = TypeLayout.m_LabelRect;
 			if(DoSettingsButton_CheckBox(SETTINGS_APPEARANCE, APPEARANCE_TAB_ENTITY, &Enabled, pId, pName, Checked, &Label) && CanEdit)
 				Enabled ^= 1;
-			DoButton_ColorPicker(&TypeLayout.m_ColorButtonRect, Palette.m_apColors[0], false);
+			DoButton_ColorPicker(&TypeLayout.m_ColorButtonRect, Palette.m_apColors[0], true, true);
 			if(Ui()->DoButton_QmIcon(&s_aOutlineResetButtons[Index], EQmIcon::ARROW_ROTATE_RIGHT, FONT_ICON_ARROW_ROTATE_RIGHT, 0, &TypeLayout.m_ResetButtonRect, IGraphics::CORNER_ALL) && CanEdit)
 			{
 				for(auto *pColor : Palette.m_apColors)

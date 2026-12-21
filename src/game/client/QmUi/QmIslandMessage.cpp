@@ -4,6 +4,10 @@
 #include "UiTextRenderState.h"
 #include "UiTokens.h"
 
+#include <base/time.h>
+#include <algorithm>
+#include <cmath>
+
 #include <engine/graphics.h>
 #include <engine/shared/config.h>
 #include <engine/textrender.h>
@@ -80,7 +84,7 @@ namespace
 			str_copy(aText, pCustom[0] ? pCustom : Localize("You're the last unfrozen player!"));
 			Result.m_Icon = EQmIcon::TRIANGLE_EXCLAMATION;
 			Result.m_pFallback = FontIcons::FONT_ICON_TRIANGLE_EXCLAMATION;
-			Result.m_Color = ui_token::color::WARNING;
+			Result.m_Color = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmNotifyWhenLastColor));
 			break;
 		}
 		case EKind::QQ:
@@ -106,7 +110,11 @@ void QmRenderIslandMessage(IGraphics &Graphics, ITextRender &TextRender, CUi &Ui
 	if(Message.m_Kind == EKind::NONE || Panel.w <= 0.0f || Panel.h <= 0.0f)
 		return;
 
-	const float Alpha = Capsule.m_ContentAlpha;
+	const bool Last = Message.m_Kind == EKind::LAST;
+	const bool Animate = Last && g_Config.m_QmUiMotionLevel > 0;
+	const float Age = Animate ? std::max(0.0f, (time_get() - Message.m_Start) / (float)time_freq()) : 0.0f;
+	const float Enter = Animate ? std::min(Age / 0.20f, 1.0f) : 1.0f;
+	const float Alpha = Capsule.m_ContentAlpha * Enter;
 	if(!SurfaceDrawn)
 	{
 		ColorRGBA Background = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmHudIslandBgColor));
@@ -118,7 +126,8 @@ void QmRenderIslandMessage(IGraphics &Graphics, ITextRender &TextRender, CUi &Ui
 
 	const SPresentation View = Present(Message);
 	constexpr float FontSize = 5.2f;
-	const float IconSize = std::min({6.4f, Panel.w, Panel.h});
+	const float Pulse = Animate && g_Config.m_QmUiMotionLevel > 1 ? 0.18f * std::sin(12.0f * Age) * std::exp(-2.0f * Age) : 0.0f;
+	const float IconSize = std::min({6.4f * (1.0f + Pulse), Panel.w, Panel.h});
 	constexpr float Padding = 5.0f;
 	constexpr float IconGap = 2.6f;
 	const float TextSpace = Panel.w - 2.0f * Padding - IconSize - IconGap;
@@ -127,7 +136,7 @@ void QmRenderIslandMessage(IGraphics &Graphics, ITextRender &TextRender, CUi &Ui
 	TextRender.SetFontPreset(EFontPreset::DEFAULT_FONT);
 	TextRender.SetRenderFlags(Alpha < 1.0f ? TEXT_RENDER_FLAG_NO_PIXEL_ALIGNMENT : 0);
 	const float TextWidth = ShowText ? std::min(TextSpace, TextRender.TextWidth(FontSize, View.m_aText)) : 0.0f;
-	const float Left = Panel.x + (Panel.w - IconSize - (ShowText ? IconGap + TextWidth : 0.0f)) * 0.5f;
+	const float Left = Panel.x + 3.0f * (1.0f - Enter) * (1.0f - Enter) + (Panel.w - IconSize - (ShowText ? IconGap + TextWidth : 0.0f)) * 0.5f;
 	const CUIRect Icon{Left, Panel.y + (Panel.h - IconSize) * 0.5f, IconSize, IconSize};
 	if(Message.m_Kind == EKind::QQ && QqIcon.Available())
 		QqIcon.Render(&Graphics, Icon, View.m_Color.WithAlpha(Alpha));
@@ -142,6 +151,6 @@ void QmRenderIslandMessage(IGraphics &Graphics, ITextRender &TextRender, CUi &Ui
 	Cursor.m_Flags = TEXTFLAG_RENDER | TEXTFLAG_ELLIPSIS_AT_END;
 	Cursor.SetPosition(vec2(Left + IconSize + IconGap, Panel.y + (Panel.h - FontSize) * 0.5f));
 	TextRender.TextOutlineColor(0.0f, 0.0f, 0.0f, 0.42f * Alpha);
-	TextRender.TextColor(ui_token::color::ADAPTIVE_ON_DARK.WithAlpha(Alpha));
+	TextRender.TextColor((Last ? View.m_Color : ui_token::color::ADAPTIVE_ON_DARK).WithAlpha(Alpha));
 	TextRender.TextEx(&Cursor, View.m_aText);
 }

@@ -33,6 +33,7 @@ namespace
 		std::shared_ptr<IHttpRequest> m_pRequest;
 		std::string m_PlayerName;
 		bool m_Playtime;
+		bool m_Ego;
 		SResult m_Result;
 
 	protected:
@@ -55,15 +56,16 @@ namespace
 			if(!pRoot)
 				return;
 
-			m_Result = ExtractPlayerPointsJson(pRoot);
+			m_Result = m_Ego ? ExtractEgoPointsJson(pRoot) : ExtractPlayerPointsJson(pRoot);
 			json_value_free(pRoot);
 		}
 
 	public:
-		CPlayerPointsParseJob(std::shared_ptr<IHttpRequest> pRequest, const std::string &PlayerName, bool Playtime) :
+		CPlayerPointsParseJob(std::shared_ptr<IHttpRequest> pRequest, const std::string &PlayerName, bool Playtime, bool Ego) :
 			m_pRequest(std::move(pRequest)),
 			m_PlayerName(PlayerName),
-			m_Playtime(Playtime)
+			m_Playtime(Playtime),
+			m_Ego(Ego)
 		{
 		}
 
@@ -184,7 +186,7 @@ bool CPlayerPoints::SubmitParseJob(const std::shared_ptr<IJob> &pJob)
 
 void CPlayerPoints::OnRender()
 {
-	ProcessCompletedRequests(m_ActiveRequests, m_Cache, false);
+	ProcessCompletedRequests(m_ActiveRequests, PointsCache(), false);
 	ProcessCompletedRequests(m_PlaytimeRequests, m_PlaytimeCache, true);
 }
 
@@ -236,11 +238,12 @@ void CPlayerPoints::CancelRequests(bool NewServer) noexcept
 	if(NewServer)
 	{
 		m_Cache.BeginServerSession();
+		m_EgoCache.BeginServerSession();
 		m_PlaytimeCache.BeginServerSession();
 	}
 	else
 	{
-		m_Cache.CancelPendingRequests();
+		PointsCache().CancelPendingRequests();
 		m_PlaytimeCache.CancelPendingRequests();
 	}
 }
@@ -249,6 +252,7 @@ void CPlayerPoints::OnShutdown()
 {
 	CancelRequests();
 	m_Cache.Clear();
+	m_EgoCache.Clear();
 	m_PlaytimeCache.Clear();
 	m_pStorePlaytimeStmt.reset();
 	m_pStoreStmt.reset();
@@ -269,6 +273,16 @@ void CPlayerPoints::OnStateChange(int NewState, int OldState)
 		CancelRequests(true);
 }
 
+void CPlayerPoints::SetEgoServer(bool Ego)
+{
+	if(m_Ego == Ego)
+		return;
+	// Drop requests and parse jobs before changing the destination cache.
+	CancelRequests();
+	m_Ego = Ego;
+	PointsCache().BeginServerSession();
+}
+
 void CPlayerPoints::EnsureQueried(const char *pPlayerName)
 {
 	EnsureRequest(pPlayerName, false);
@@ -285,7 +299,7 @@ void CPlayerPoints::EnsureRequest(const char *pPlayerName, bool Playtime)
 	if(m_ActiveRequests.size() + m_PlaytimeRequests.size() >= MAX_CONCURRENT_REQUESTS || !pPlayerName || pPlayerName[0] == '\0')
 		return;
 	const std::string_view Name(pPlayerName);
-	const auto &Cache = Playtime ? m_PlaytimeCache : m_Cache;
+	const auto &Cache = Playtime ? m_PlaytimeCache : PointsCache();
 	const auto &Requests = Playtime ? m_PlaytimeRequests : m_ActiveRequests;
 	if(!Cache.ShouldQuery(Name, Now(), time_freq()) || Requests.contains(Name))
 		return;
@@ -296,7 +310,7 @@ SPlayerPointsResult CPlayerPoints::GetPoints(const char *pPlayerName)
 {
 	if(!pPlayerName || pPlayerName[0] == '\0')
 		return {EPointsStatus::NOT_REQUESTED, 0};
-	return m_Cache.Get(pPlayerName);
+	return PointsCache().Get(pPlayerName);
 }
 
 SPlayerPlaytimeResult CPlayerPoints::GetPlaytime(const char *pPlayerName) const
@@ -314,9 +328,12 @@ std::shared_ptr<IHttpRequest> CPlayerPoints::CreateRequest(const char *pPlayerNa
 
 	// 拼接查询 URL。
 	char aUrl[512];
-	str_format(aUrl, sizeof(aUrl), "https://ddnet.org/players/?json2=%s", aEncodedName);
 	if(Playtime)
 		str_copy(aUrl, QmBuildDdStatsPlayerUrl(pPlayerName).c_str(), sizeof(aUrl));
+	else if(m_Ego)
+		str_format(aUrl, sizeof(aUrl), "https://eternal-gores.com/api/profiles/by-nick/%s", aEncodedName);
+	else
+		str_format(aUrl, sizeof(aUrl), "https://ddnet.org/players/?json2=%s", aEncodedName);
 
 	// 创建并配置 HTTP 请求。
 	std::shared_ptr<IHttpRequest> pRequest = HttpGet(aUrl);
@@ -346,7 +363,7 @@ std::shared_ptr<qm_update::CSystemProxyJob> CPlayerPoints::CreateProxyJob(const 
 
 void CPlayerPoints::StartRequest(const char *pPlayerName, bool Playtime)
 {
-	auto &Cache = Playtime ? m_PlaytimeCache : m_Cache;
+	auto &Cache = Playtime ? m_PlaytimeCache : PointsCache();
 	auto &Requests = Playtime ? m_PlaytimeRequests : m_ActiveRequests;
 	auto It = Requests.end();
 	try
@@ -454,7 +471,7 @@ void CPlayerPoints::ProcessCompletedRequests(TRequests &Requests, CQmPlayerPoint
 				// 解析下放到后台任务；同一来源的每个玩家同时只跑一个解析任务。
 				if(!Slot.m_pParseJob)
 				{
-					auto pParseJob = std::make_shared<CPlayerPointsParseJob>(pRequest, Name, Playtime);
+					auto pParseJob = std::make_shared<CPlayerPointsParseJob>(pRequest, Name, Playtime, m_Ego);
 					Slot.m_pParseJob = pParseJob;
 					if(!SubmitParseJob(pParseJob))
 					{
@@ -500,7 +517,7 @@ void CPlayerPoints::ProcessCompletedRequests(TRequests &Requests, CQmPlayerPoint
 					{
 						if(Playtime)
 							StorePlaytimeToDb(Name.c_str(), Result.m_PlaytimeHours);
-						else
+						else if(!m_Ego)
 							StoreToDb(Name.c_str(), Result.m_Points);
 					}
 					// 成功路径默认不打日志，避免刷屏。

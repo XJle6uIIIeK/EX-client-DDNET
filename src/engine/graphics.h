@@ -357,6 +357,8 @@ protected:
 	int m_ScreenRefreshRate;
 	float m_ScreenHiDPIScale;
 	float m_GameScreenAspectOverride = 0.0f;
+	float m_UiAspectOverride = 0.0f;
+	float m_RequestedUiAspect = 0.0f;
 	void SetRenderScreenSize(int Width, int Height) { m_RenderScreenSize = ivec2(Width, Height); }
 
 public:
@@ -625,8 +627,18 @@ public:
 		return vec2(Extent.x > 0.0f ? ScreenWidth() / Extent.x : 1.0f,
 			Extent.y > 0.0f ? ScreenHeight() / Extent.y : 1.0f);
 	}
-	float ScreenAspect() const { return (float)ScreenWidth() / (float)ScreenHeight(); }
-	float GameScreenAspect() const { return m_GameScreenAspectOverride > 0.0f ? m_GameScreenAspectOverride : ScreenAspect(); }
+	float ScreenAspect() const
+	{
+		return m_UiAspectOverride > 0.0f && m_RenderScreenSize.x <= 0 ? m_UiAspectOverride : (float)ScreenWidth() / (float)ScreenHeight();
+	}
+	void SetUiAspectOverride(float Aspect)
+	{
+		if(m_RequestedUiAspect == Aspect)
+			return;
+		m_RequestedUiAspect = Aspect;
+		SetGameScreenAspectOverride(m_GameScreenAspectOverride);
+	}
+	float GameScreenAspect() const { return m_GameScreenAspectOverride > 0.0f ? m_GameScreenAspectOverride : (float)ScreenWidth() / (float)ScreenHeight(); }
 	float ScreenHiDPIScale() const { return m_ScreenHiDPIScale; }
 	// 输入使用窗口逻辑尺寸，不随离屏绘制分辨率变化。
 	int WindowWidth() const { return m_ScreenWidth / m_ScreenHiDPIScale; }

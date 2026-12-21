@@ -100,6 +100,8 @@ class CWarDataCache
 public:
 	ColorRGBA m_NameColor = ui_token::color::NEUTRAL_WHITE;
 	ColorRGBA m_ClanColor = ui_token::color::NEUTRAL_WHITE;
+	SWarGradient m_NameGradient;
+	SWarGradient m_ClanGradient;
 	bool m_WarName = false;
 	bool m_WarClan = false;
 	std::vector<char> m_WarGroupMatches = {false, false, false};
@@ -121,6 +123,8 @@ public:
 		}
 		std::fill_n(m_WarGroupMatches.begin(), std::min(PreviousSize, m_WarGroupMatches.size()), false);
 		m_WarName = m_WarClan = false;
+		m_NameGradient = {};
+		m_ClanGradient = {};
 		m_aReason[0] = '\0';
 		m_NameColor = m_ClanColor = ui_token::color::NEUTRAL_WHITE;
 		return Prepared;
@@ -133,6 +137,7 @@ public:
 			str_copy(m_aReason, Entry.m_aReason);
 			m_WarName = true;
 			m_NameColor = Entry.m_pWarType->m_Color;
+			m_NameGradient = Entry.m_pWarType->Gradient();
 		}
 		else
 		{
@@ -140,6 +145,7 @@ public:
 				str_copy(m_aReason, Entry.m_aReason);
 			m_WarClan = true;
 			m_ClanColor = Entry.m_pWarType->m_Color;
+			m_ClanGradient = Entry.m_pWarType->Gradient();
 		}
 		m_WarGroupMatches[Entry.m_pWarType->m_Index] = true;
 	}

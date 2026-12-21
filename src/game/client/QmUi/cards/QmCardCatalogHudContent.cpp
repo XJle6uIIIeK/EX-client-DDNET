@@ -109,6 +109,10 @@ void CMenus::RenderQmHudDynamicIslandContent(CUIRect &Content, float LineHeight,
 		CUIRect Row;
 		if(Flow.Control("island-last-text", LineHeight, Row, ui_token::settings::SubRowGap(LineSpacing)))
 		{
+			CUIRect Color;
+			Row.VSplitRight(LineHeight, &Row, &Color);
+			Row.VSplitRight(ui_token::settings::SubRowGap(LineSpacing), &Row, nullptr);
+			DoButton_ColorPicker(&Color, &g_Config.m_QmNotifyWhenLastColor, false);
 			static CLineInput s_LastInput(g_Config.m_QmNotifyWhenLastText, sizeof(g_Config.m_QmNotifyWhenLastText));
 			s_LastInput.SetEmptyText(Localize("You're the last unfrozen player!"));
 			IUiContext Context = SettingsUiContext("island_last_text");

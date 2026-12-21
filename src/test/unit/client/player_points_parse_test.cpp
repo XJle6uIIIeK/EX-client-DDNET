@@ -16,6 +16,24 @@ namespace
 	}
 }
 
+TEST(PlayerPointsParse, EgoUsesNumericProfilePointsOnly)
+{
+	const auto ParseEgo = [](const char *pJson) {
+		json_value *pRoot = JsonParse(pJson, str_length(pJson));
+		const auto Result = ExtractEgoPointsJson(pRoot);
+		if(pRoot)
+			json_value_free(pRoot);
+		return Result;
+	};
+	EXPECT_EQ(ParseEgo(R"({"points":327})").m_Points, 327);
+	EXPECT_EQ(ParseEgo(R"({"points":12.5})").m_Points, 12);
+	EXPECT_TRUE(ParseEgo(R"({"points":0})").m_PointsFound);
+	EXPECT_FALSE(ParseEgo(R"({"points":{"points":123}})").m_PointsFound);
+	EXPECT_FALSE(ParseEgo(R"({"points":"12"})").m_PointsFound);
+	EXPECT_FALSE(ParseEgo(R"({"points":2147483648})").m_PointsFound);
+	EXPECT_FALSE(ParseEgo("{}").m_PointsFound);
+}
+
 TEST(PlayerPointsParse, IntegerPointsAreReturnedFromNestedResponse)
 {
 	const auto Result = ParsePoints(R"({"points":{"points":123}})");

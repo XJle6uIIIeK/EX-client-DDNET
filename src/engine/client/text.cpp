@@ -6312,7 +6312,8 @@ public:
 			const ColorRGBA Effective(TextColor.r * Base.r / 255, TextColor.g * Base.g / 255, TextColor.b * Base.b / 255, TextColor.a);
 			if(std::max({Effective.r, Effective.g, Effective.b}) * 255.0f < 229.0f && std::max({InputOutline.r, InputOutline.g, InputOutline.b}) > 0.5f)
 				TextOutlineColor.a = 0;
-			const auto *pGroup = g_pGroupTextGradient;
+			// Outline-only passes have transparent glyphs and must keep their own color.
+			const auto *pGroup = TextColor.a > 0.0f ? g_pGroupTextGradient : nullptr;
 			if(pGroup || (!TextContainer.m_HasCursor && g_ThemeLabel && g_ExVisuals.m_Gradient && g_Config.m_QmUiTextColorMode == 3))
 			{
 				const ColorRGBA Start = pGroup ? pGroup->m_Start : color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmUiTextCustomColor));

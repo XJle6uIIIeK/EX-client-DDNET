@@ -149,6 +149,20 @@ void COutlines::ClearGeometry()
 	}
 }
 
+void COutlines::OnInit()
+{
+	if(g_Config.m_QmOutlineAlphaMigrated)
+		return;
+	for(int i = 0; i < (int)qm_outline::EType::COUNT; ++i)
+	{
+		const auto Palette = qm_outline::PaletteConfig(static_cast<qm_outline::EType>(i));
+		for(auto *pColor : Palette.m_apColors)
+			if((*pColor & 0xff000000u) == 0)
+				*pColor |= 0xff000000u;
+	}
+	g_Config.m_QmOutlineAlphaMigrated = 1;
+}
+
 void COutlines::OnMapLoad()
 {
 	ClearGeometry();
@@ -267,9 +281,8 @@ void COutlines::OnRender()
 	ColorRGBA aColors[OUTLINE_SOLID + 1];
 	for(int Type = OUTLINE_NONE; Type <= OUTLINE_SOLID; ++Type)
 	{
-		// 轮廓颜色的高字节不参与渲染：每个类型的透明度只由全局开关统一缩放，
-		// 避免颜色自带 alpha 与全局滑条形成两套互相打架的不透明度。
-		aColors[Type] = color_cast<ColorRGBA>(ColorHSLA(aConfigs[Type].m_Color));
+		// Per-tile opacity is multiplied by the global and wall sliders.
+		aColors[Type] = color_cast<ColorRGBA>(ColorHSLA(aConfigs[Type].m_Color, true));
 		aColors[Type].a *= g_Config.m_QmOutlineAlpha / 100.0f;
 	}
 	aColors[OUTLINE_SOLID].a *= g_Config.m_QmOutlineSolidAlpha / 100.0f;

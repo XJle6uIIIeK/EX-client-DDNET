@@ -335,6 +335,7 @@ void CTClient::OnInit()
 {
 	// 字体配置已在 LoadFonts 中应用，不能等本组件初始化时才切换加载页字体。
 	m_pGraphics = Kernel()->RequestInterface<IEngineGraphics>();
+	QueueAspectApply();
 
 	// 先在 qmclient/ 目录找，找不到再返回上一级目录找
 	const bool MissingQmClientFolder = !Storage()->FolderExists("qmclient", IStorage::TYPE_ALL);
@@ -1098,6 +1099,7 @@ void CTClient::OnConsoleInit()
 	};
 	Console()->Chain("qm_aspect_preset", AspectConchain, this);
 	Console()->Chain("qm_aspect_ratio", AspectConchain, this);
+	Console()->Chain("qm_aspect_scope", AspectConchain, this);
 
 	Console()->Chain(
 		"qm_gores", [](IConsole::IResult *pResult, void *pUserData, IConsole::FCommandCallback pfnCallback, void *pCallbackUserData) {
@@ -1322,6 +1324,12 @@ void CTClient::OnUpdate()
 		m_QmAspectApplyPending = false;
 		SetForcedAspect();
 	}
+
+	// Menus can open and close between snapshots, including in paused demos.
+	const bool InGame = (Client()->State() == IClient::STATE_ONLINE || Client()->State() == IClient::STATE_DEMOPLAYBACK) &&
+		!GameClient()->m_Menus.IsActive();
+	const bool StretchUi = g_Config.m_QmAspectScope == 2 || (g_Config.m_QmAspectScope == 0 && InGame);
+	Graphics()->SetUiAspectOverride(StretchUi && g_Config.m_QmAspectPreset != 0 ? Graphics()->GameScreenAspect() : 0.0f);
 
 	DoFinishCheck();
 	CheckFriendOnline();

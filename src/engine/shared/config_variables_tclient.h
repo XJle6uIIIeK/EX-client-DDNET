@@ -138,58 +138,58 @@ MACRO_CONFIG_INT(QmOutlineWidthUnfreeze, qm_outline_width_unfreeze, 2, 1, 16, CF
 MACRO_CONFIG_INT(QmOutlineWidthKill, qm_outline_width_kill, 2, 1, 16, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Death tile outline width")
 MACRO_CONFIG_INT(QmOutlineWidthTele, qm_outline_width_tele, 2, 1, 16, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Teleport tile outline width")
 
-// 墙体轮廓颜色只使用 RGB；透明度统一由 qm_outline_alpha / qm_outline_solid_alpha 控制，
-// 因此不带 CFGFLAG_COLALPHA，默认值也不含 alpha 高字节。
-MACRO_CONFIG_COL(QmOutlineColorSolid, qm_outline_color_solid, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Hookable tile outline color") // #FF0000
-MACRO_CONFIG_COL(QmOutlineColorNoHook, qm_outline_color_nohook, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Unhookable tile outline color") // #FF0000
-MACRO_CONFIG_COL(QmOutlineColorFreeze, qm_outline_color_freeze, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Freeze tile outline color") // #FF0000
-MACRO_CONFIG_COL(QmOutlineColorDeepFreeze, qm_outline_color_deep_freeze, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Deep freeze tile outline color") // #FF0000
-MACRO_CONFIG_COL(QmOutlineColorUnfreeze, qm_outline_color_unfreeze, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Unfreeze tile outline color") // #FF0000
-MACRO_CONFIG_COL(QmOutlineColorDeepUnfreeze, qm_outline_color_deep_unfreeze, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Deep unfreeze tile outline color") // #FF0000
-MACRO_CONFIG_COL(QmOutlineColorKill, qm_outline_color_kill, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Death tile outline color") // #FF0000
-MACRO_CONFIG_COL(QmOutlineColorTele, qm_outline_color_tele, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Teleport tile outline color") // #FF0000
+// Migrate legacy 24-bit colors once so a saved zero alpha stays transparent.
+MACRO_CONFIG_INT(QmOutlineAlphaMigrated, qm_outline_alpha_migrated, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Outline color alpha migration")
+MACRO_CONFIG_COL(QmOutlineColorSolid, qm_outline_color_solid, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Hookable tile outline color") // #FF0000
+MACRO_CONFIG_COL(QmOutlineColorNoHook, qm_outline_color_nohook, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Unhookable tile outline color") // #FF0000
+MACRO_CONFIG_COL(QmOutlineColorFreeze, qm_outline_color_freeze, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Freeze tile outline color") // #FF0000
+MACRO_CONFIG_COL(QmOutlineColorDeepFreeze, qm_outline_color_deep_freeze, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Deep freeze tile outline color") // #FF0000
+MACRO_CONFIG_COL(QmOutlineColorUnfreeze, qm_outline_color_unfreeze, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Unfreeze tile outline color") // #FF0000
+MACRO_CONFIG_COL(QmOutlineColorDeepUnfreeze, qm_outline_color_deep_unfreeze, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Deep unfreeze tile outline color") // #FF0000
+MACRO_CONFIG_COL(QmOutlineColorKill, qm_outline_color_kill, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Death tile outline color") // #FF0000
+MACRO_CONFIG_COL(QmOutlineColorTele, qm_outline_color_tele, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Teleport tile outline color") // #FF0000
 
 // 色标等距分布；现有颜色配置始终是第一个色标。
 MACRO_CONFIG_INT(QmOutlineColorCountSolid, qm_outline_color_count_solid, 1, 1, 5, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Outline color count")
-MACRO_CONFIG_COL(QmOutlineColorSolid2, qm_outline_color_solid_2, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Hookable tile outline color")
-MACRO_CONFIG_COL(QmOutlineColorSolid3, qm_outline_color_solid_3, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Hookable tile outline color")
-MACRO_CONFIG_COL(QmOutlineColorSolid4, qm_outline_color_solid_4, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Hookable tile outline color")
-MACRO_CONFIG_COL(QmOutlineColorSolid5, qm_outline_color_solid_5, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Hookable tile outline color")
+MACRO_CONFIG_COL(QmOutlineColorSolid2, qm_outline_color_solid_2, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Hookable tile outline color")
+MACRO_CONFIG_COL(QmOutlineColorSolid3, qm_outline_color_solid_3, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Hookable tile outline color")
+MACRO_CONFIG_COL(QmOutlineColorSolid4, qm_outline_color_solid_4, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Hookable tile outline color")
+MACRO_CONFIG_COL(QmOutlineColorSolid5, qm_outline_color_solid_5, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Hookable tile outline color")
 MACRO_CONFIG_INT(QmOutlineColorCountNoHook, qm_outline_color_count_nohook, 1, 1, 5, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Outline color count")
-MACRO_CONFIG_COL(QmOutlineColorNoHook2, qm_outline_color_nohook_2, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Unhookable tile outline color")
-MACRO_CONFIG_COL(QmOutlineColorNoHook3, qm_outline_color_nohook_3, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Unhookable tile outline color")
-MACRO_CONFIG_COL(QmOutlineColorNoHook4, qm_outline_color_nohook_4, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Unhookable tile outline color")
-MACRO_CONFIG_COL(QmOutlineColorNoHook5, qm_outline_color_nohook_5, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Unhookable tile outline color")
+MACRO_CONFIG_COL(QmOutlineColorNoHook2, qm_outline_color_nohook_2, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Unhookable tile outline color")
+MACRO_CONFIG_COL(QmOutlineColorNoHook3, qm_outline_color_nohook_3, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Unhookable tile outline color")
+MACRO_CONFIG_COL(QmOutlineColorNoHook4, qm_outline_color_nohook_4, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Unhookable tile outline color")
+MACRO_CONFIG_COL(QmOutlineColorNoHook5, qm_outline_color_nohook_5, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Unhookable tile outline color")
 MACRO_CONFIG_INT(QmOutlineColorCountFreeze, qm_outline_color_count_freeze, 1, 1, 5, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Outline color count")
-MACRO_CONFIG_COL(QmOutlineColorFreeze2, qm_outline_color_freeze_2, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Freeze tile outline color")
-MACRO_CONFIG_COL(QmOutlineColorFreeze3, qm_outline_color_freeze_3, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Freeze tile outline color")
-MACRO_CONFIG_COL(QmOutlineColorFreeze4, qm_outline_color_freeze_4, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Freeze tile outline color")
-MACRO_CONFIG_COL(QmOutlineColorFreeze5, qm_outline_color_freeze_5, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Freeze tile outline color")
+MACRO_CONFIG_COL(QmOutlineColorFreeze2, qm_outline_color_freeze_2, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Freeze tile outline color")
+MACRO_CONFIG_COL(QmOutlineColorFreeze3, qm_outline_color_freeze_3, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Freeze tile outline color")
+MACRO_CONFIG_COL(QmOutlineColorFreeze4, qm_outline_color_freeze_4, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Freeze tile outline color")
+MACRO_CONFIG_COL(QmOutlineColorFreeze5, qm_outline_color_freeze_5, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Freeze tile outline color")
 MACRO_CONFIG_INT(QmOutlineColorCountDeepFreeze, qm_outline_color_count_deep_freeze, 1, 1, 5, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Outline color count")
-MACRO_CONFIG_COL(QmOutlineColorDeepFreeze2, qm_outline_color_deep_freeze_2, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Deep freeze tile outline color")
-MACRO_CONFIG_COL(QmOutlineColorDeepFreeze3, qm_outline_color_deep_freeze_3, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Deep freeze tile outline color")
-MACRO_CONFIG_COL(QmOutlineColorDeepFreeze4, qm_outline_color_deep_freeze_4, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Deep freeze tile outline color")
-MACRO_CONFIG_COL(QmOutlineColorDeepFreeze5, qm_outline_color_deep_freeze_5, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Deep freeze tile outline color")
+MACRO_CONFIG_COL(QmOutlineColorDeepFreeze2, qm_outline_color_deep_freeze_2, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Deep freeze tile outline color")
+MACRO_CONFIG_COL(QmOutlineColorDeepFreeze3, qm_outline_color_deep_freeze_3, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Deep freeze tile outline color")
+MACRO_CONFIG_COL(QmOutlineColorDeepFreeze4, qm_outline_color_deep_freeze_4, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Deep freeze tile outline color")
+MACRO_CONFIG_COL(QmOutlineColorDeepFreeze5, qm_outline_color_deep_freeze_5, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Deep freeze tile outline color")
 MACRO_CONFIG_INT(QmOutlineColorCountUnfreeze, qm_outline_color_count_unfreeze, 1, 1, 5, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Outline color count")
-MACRO_CONFIG_COL(QmOutlineColorUnfreeze2, qm_outline_color_unfreeze_2, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Unfreeze tile outline color")
-MACRO_CONFIG_COL(QmOutlineColorUnfreeze3, qm_outline_color_unfreeze_3, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Unfreeze tile outline color")
-MACRO_CONFIG_COL(QmOutlineColorUnfreeze4, qm_outline_color_unfreeze_4, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Unfreeze tile outline color")
-MACRO_CONFIG_COL(QmOutlineColorUnfreeze5, qm_outline_color_unfreeze_5, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Unfreeze tile outline color")
+MACRO_CONFIG_COL(QmOutlineColorUnfreeze2, qm_outline_color_unfreeze_2, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Unfreeze tile outline color")
+MACRO_CONFIG_COL(QmOutlineColorUnfreeze3, qm_outline_color_unfreeze_3, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Unfreeze tile outline color")
+MACRO_CONFIG_COL(QmOutlineColorUnfreeze4, qm_outline_color_unfreeze_4, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Unfreeze tile outline color")
+MACRO_CONFIG_COL(QmOutlineColorUnfreeze5, qm_outline_color_unfreeze_5, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Unfreeze tile outline color")
 MACRO_CONFIG_INT(QmOutlineColorCountDeepUnfreeze, qm_outline_color_count_deep_unfreeze, 1, 1, 5, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Outline color count")
-MACRO_CONFIG_COL(QmOutlineColorDeepUnfreeze2, qm_outline_color_deep_unfreeze_2, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Deep unfreeze tile outline color")
-MACRO_CONFIG_COL(QmOutlineColorDeepUnfreeze3, qm_outline_color_deep_unfreeze_3, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Deep unfreeze tile outline color")
-MACRO_CONFIG_COL(QmOutlineColorDeepUnfreeze4, qm_outline_color_deep_unfreeze_4, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Deep unfreeze tile outline color")
-MACRO_CONFIG_COL(QmOutlineColorDeepUnfreeze5, qm_outline_color_deep_unfreeze_5, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Deep unfreeze tile outline color")
+MACRO_CONFIG_COL(QmOutlineColorDeepUnfreeze2, qm_outline_color_deep_unfreeze_2, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Deep unfreeze tile outline color")
+MACRO_CONFIG_COL(QmOutlineColorDeepUnfreeze3, qm_outline_color_deep_unfreeze_3, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Deep unfreeze tile outline color")
+MACRO_CONFIG_COL(QmOutlineColorDeepUnfreeze4, qm_outline_color_deep_unfreeze_4, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Deep unfreeze tile outline color")
+MACRO_CONFIG_COL(QmOutlineColorDeepUnfreeze5, qm_outline_color_deep_unfreeze_5, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Deep unfreeze tile outline color")
 MACRO_CONFIG_INT(QmOutlineColorCountKill, qm_outline_color_count_kill, 1, 1, 5, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Outline color count")
-MACRO_CONFIG_COL(QmOutlineColorKill2, qm_outline_color_kill_2, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Death tile outline color")
-MACRO_CONFIG_COL(QmOutlineColorKill3, qm_outline_color_kill_3, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Death tile outline color")
-MACRO_CONFIG_COL(QmOutlineColorKill4, qm_outline_color_kill_4, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Death tile outline color")
-MACRO_CONFIG_COL(QmOutlineColorKill5, qm_outline_color_kill_5, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Death tile outline color")
+MACRO_CONFIG_COL(QmOutlineColorKill2, qm_outline_color_kill_2, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Death tile outline color")
+MACRO_CONFIG_COL(QmOutlineColorKill3, qm_outline_color_kill_3, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Death tile outline color")
+MACRO_CONFIG_COL(QmOutlineColorKill4, qm_outline_color_kill_4, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Death tile outline color")
+MACRO_CONFIG_COL(QmOutlineColorKill5, qm_outline_color_kill_5, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Death tile outline color")
 MACRO_CONFIG_INT(QmOutlineColorCountTele, qm_outline_color_count_tele, 1, 1, 5, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Outline color count")
-MACRO_CONFIG_COL(QmOutlineColorTele2, qm_outline_color_tele_2, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Teleport tile outline color")
-MACRO_CONFIG_COL(QmOutlineColorTele3, qm_outline_color_tele_3, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Teleport tile outline color")
-MACRO_CONFIG_COL(QmOutlineColorTele4, qm_outline_color_tele_4, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Teleport tile outline color")
-MACRO_CONFIG_COL(QmOutlineColorTele5, qm_outline_color_tele_5, 16711680, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Teleport tile outline color")
+MACRO_CONFIG_COL(QmOutlineColorTele2, qm_outline_color_tele_2, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Teleport tile outline color")
+MACRO_CONFIG_COL(QmOutlineColorTele3, qm_outline_color_tele_3, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Teleport tile outline color")
+MACRO_CONFIG_COL(QmOutlineColorTele4, qm_outline_color_tele_4, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Teleport tile outline color")
+MACRO_CONFIG_COL(QmOutlineColorTele5, qm_outline_color_tele_5, 0xFFFF0000u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Teleport tile outline color")
 
 // Indicator Variables
 MACRO_CONFIG_COL(QmIndicatorAlive, qm_indicator_alive, 255, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Player indicator alive Tee color")
@@ -226,6 +226,7 @@ MACRO_CONFIG_INT(QmShowhudDummyAngle, qm_showhud_dummy_angle, 0, 0, 1, CFGFLAG_C
 MACRO_CONFIG_INT(QmShowLocalTimeSeconds, qm_show_local_time_seconds, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Include seconds in local time display")
 
 MACRO_CONFIG_INT(QmNotifyWhenLast, qm_last_notify, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Notify me when I'm the last unfrozen player")
+MACRO_CONFIG_COL(QmNotifyWhenLastColor, qm_last_notify_color, 0x19FF80, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Last unfrozen player alert color")
 MACRO_CONFIG_STR(QmNotifyWhenLastText, qm_last_notify_text, 64, "", CFGFLAG_CLIENT | CFGFLAG_SAVE, "Alive notification text")
 
 MACRO_CONFIG_INT(QmRenderCursorSpec, qm_cursor_in_spec, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Render crosshair in free spectate mode")

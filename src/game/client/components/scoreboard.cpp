@@ -1853,6 +1853,8 @@ void CScoreboard::RenderScoreboard(CUIRect Scoreboard, int Team, int CountStart,
 				const bool PointsVisible = !HideIdentity && !GameClient()->ShouldHideStreamerIdentity(ClientId);
 				QmAxiomScorePoints(ClientData.m_aName, PointsVisible, aPointsValue, sizeof(aPointsValue));
 			}
+			else if(HideIdentity)
+				aPointsValue[0] = '\0';
 			else
 			{
 				SPlayerPointsResult PointsResult = GameClient()->m_PlayerPoints.GetPoints(ClientData.m_aName);
@@ -2176,6 +2178,14 @@ void CScoreboard::OnRender()
 		return;
 	}
 
+	const auto &Server = Client()->ServerInfo();
+	const bool Ego = Client()->State() == IClient::STATE_ONLINE && !HasQmAxiomScoreMode() &&
+		(str_comp_nocase(Server.m_aCommunityId, "ego") == 0 ||
+			str_find_nocase(Server.m_aGameType, "e-gores") || str_find_nocase(Server.m_aGameType, "e_gores") ||
+			str_find_nocase(Server.m_aName, "EGO |") || str_find_nocase(Server.m_aName, "eternal-gores") ||
+			str_find_nocase(Server.m_aName, "eternal gores"));
+	GameClient()->m_PlayerPoints.SetEgoServer(Ego);
+
 	// 沿用积分预热；切换统计列复用同一份 DDNet 响应。
 	if(HasQmAxiomScoreMode())
 	{
@@ -2198,18 +2208,18 @@ void CScoreboard::OnRender()
 	{
 		GameClient()->m_QmAxiomScores.SetMode(EQmAxiomMode::NONE);
 	}
-	const bool NeedDdnetPoints = !HasQmAxiomScoreMode() && (g_Config.m_QmScoreboardPoints || (GameClient()->m_Snap.m_ScoreMode.AllowsRankSort() && g_Config.m_QmScoreboardSortMode));
-	if(g_Config.m_QmScoreboardPlaytime || NeedDdnetPoints)
+	const bool NeedPlayerPoints = !HasQmAxiomScoreMode() && (g_Config.m_QmScoreboardPoints || (GameClient()->m_Snap.m_ScoreMode.AllowsRankSort() && g_Config.m_QmScoreboardSortMode));
+	if(g_Config.m_QmScoreboardPlaytime || NeedPlayerPoints)
 	{
 		for(int i = 0; i < MAX_CLIENTS; i++)
 		{
 			if(GameClient()->m_Snap.m_apPlayerInfos[i] && GameClient()->m_aClients[i].m_Active)
 			{
-				if(!NeedDdnetPoints && GameClient()->ShouldHideStreamerIdentity(i))
+				if(GameClient()->ShouldHideStreamerIdentity(i))
 					continue;
-				if(g_Config.m_QmScoreboardPlaytime && !GameClient()->ShouldHideStreamerIdentity(i))
+				if(g_Config.m_QmScoreboardPlaytime)
 					GameClient()->m_PlayerPoints.EnsurePlaytimeQueried(GameClient()->m_aClients[i].m_aName);
-				if(NeedDdnetPoints)
+				if(NeedPlayerPoints)
 					GameClient()->m_PlayerPoints.EnsureQueried(GameClient()->m_aClients[i].m_aName);
 			}
 		}

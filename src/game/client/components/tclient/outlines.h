@@ -87,6 +87,7 @@ private:
 
 public:
 	int Sizeof() const override { return sizeof(*this); }
+	void OnInit() override;
 	void OnMapLoad() override;
 	void OnShutdown() override { ClearGeometry(); }
 	void OnRender() override;

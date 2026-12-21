@@ -4,6 +4,16 @@
 
 #include <limits>
 
+TEST(QmEmoticonCharge, ReleaseUsesCurrentScaleAndChangingSelectionRestarts)
+{
+	QmEmoticon::SSelectorCharge Charge;
+	EXPECT_FLOAT_EQ(QmEmoticon::ChargeScale(Charge.Update(1, 0, 1000)), 1.0f);
+	EXPECT_FLOAT_EQ(QmEmoticon::ChargeScale(Charge.Update(1, 750, 1000)), 1.675f);
+	EXPECT_FLOAT_EQ(QmEmoticon::ChargeScale(Charge.Update(1, 1600, 1000)), 2.35f);
+	EXPECT_FLOAT_EQ(QmEmoticon::ChargeScale(Charge.Update(2, 1700, 1000)), 1.0f);
+	EXPECT_FLOAT_EQ(QmEmoticon::ChargeScale(Charge.Update(-1, 1800, 1000)), 1.0f);
+}
+
 TEST(QmLocalBlinkDeadline, StartsInactive)
 {
 	SQmLocalBlinkState Blink;

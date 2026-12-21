@@ -463,6 +463,20 @@ void CMenus::RenderQmVisualCameraViewContent(CUIRect &Content, float LineHeight,
 			}
 		}
 	}
+	static std::vector<CButtonContainer> s_vAspectScopeButtons(3);
+	if(Flow.Control("qm-camera-aspect-scope", LineHeight, Row, ui_token::settings::RowGap(LineSpacing)))
+	{
+		int Scope = g_Config.m_QmAspectScope;
+		if(DoSettingsLine_RadioMenu(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_VISUAL, QMCLIENT_SETTINGS_TAB_VISUAL, Row,
+			   "qm-camera-aspect-scope", Localize("Aspect ratio"), s_vAspectScopeButtons,
+			   {"qm-aspect-game", "qm-aspect-world", "qm-aspect-full"},
+			   {"In game", "Game no HUD", "Full"}, {0, 1, 2}, Scope, CurrentSettingsContentMetrics(), nullptr, &g_Config.m_QmAspectScope) &&
+			!PrewarmOnly && Flow.Input() && !Ui()->RenderOnly())
+		{
+			g_Config.m_QmAspectScope = Scope;
+			AspectChanged = true;
+		}
+	}
 	if(const auto CustomAspectRows = SettingsDependentRows::Reveal("custom-aspect", this, Flow, g_Config.m_QmAspectPreset == 6))
 	{
 		static int s_QmAspectRatioInputId;

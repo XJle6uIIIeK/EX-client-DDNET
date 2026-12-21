@@ -1402,9 +1402,8 @@ void CPlayers::RenderPlayer(
 			int QuadOffset = QuadOffsetToEmoticon + GameClient()->m_aClients[ClientId].m_Emoticon;
 			Graphics()->TextureSet(GameClient()->m_EmoticonsSkin.m_aSpriteEmoticons[GameClient()->m_aClients[ClientId].m_Emoticon]);
 			// 头顶大表情（super emote）放大并抬高，避免和普通表情叠在一起。
-			const bool IsSuperEmote = GameClient()->m_Emoticon.IsLocalSuperHeadEmoticon(ClientId, GameClient()->m_aClients[ClientId].m_Emoticon);
-			const float EmoticonScale = IsSuperEmote ? 2.35f : 1.0f;
-			const float SuperYOffset = IsSuperEmote ? 44.0f * h : 0.0f;
+			const float EmoticonScale = GameClient()->m_Emoticon.HeadEmoticonScale(ClientId, GameClient()->m_aClients[ClientId].m_Emoticon);
+			const float SuperYOffset = 44.0f * h * (EmoticonScale - 1.0f) / 1.35f;
 			if(g_Config.m_QmEmoticonShadow)
 			{
 				Graphics()->SetColor(0.0f, 0.0f, 0.0f, a * Alpha * EmoticonShadowOpacity);
@@ -2033,19 +2032,6 @@ void CPlayers::OnRender()
 		{
 			m_aRenderInfo[i].Edit().ApplyNinjaSkin(NinjaTeeRenderInfo()->TeeRenderInfo(), ClientData.m_RenderInfo, g_Config.m_ClDummy, IsTeamPlay,
 				g_Config.m_QmColorFreeze, g_Config.m_QmColorFreezeFeet, g_Config.m_QmColorFreezeDarken);
-		}
-
-		// 范围内的角色冻结时，身体和脚使用卡锤或卡钩的按下颜色。
-		if(const auto Color = GameClient()->QmWaterHammerIndicator().HighlightColor(i))
-		{
-			auto &Info = m_aRenderInfo[i].Edit();
-			Info.m_CustomColoredSkin = true;
-			Info.m_ColorBody = *Color;
-			Info.m_ColorFeet = *Color;
-			Info.m_aSixup[g_Config.m_ClDummy].m_aUseCustomColors[protocol7::SKINPART_BODY] = true;
-			Info.m_aSixup[g_Config.m_ClDummy].m_aUseCustomColors[protocol7::SKINPART_FEET] = true;
-			Info.m_aSixup[g_Config.m_ClDummy].m_aColors[protocol7::SKINPART_BODY] = *Color;
-			Info.m_aSixup[g_Config.m_ClDummy].m_aColors[protocol7::SKINPART_FEET] = *Color;
 		}
 	}
 

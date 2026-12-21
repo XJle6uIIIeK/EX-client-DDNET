@@ -24,59 +24,6 @@
 #include <cmath>
 #include <iterator>
 
-namespace
-{
-	constexpr float s_SuperChargeRingThickness = 4.0f;
-	constexpr int s_SuperChargeRingSegments = 72;
-	constexpr float s_SuperChargeRingAnimationSeconds = 0.18f;
-
-	void RenderChargeRing(IGraphics *pGraphics, vec2 Center, float OuterRadius, float Thickness, float Progress, ColorRGBA FilledColor, ColorRGBA EmptyColor, int Segments)
-	{
-		if(OuterRadius <= 0.0f || Thickness <= 0.0f || Segments <= 0)
-			return;
-		const float ClampedProgress = std::clamp(Progress, 0.0f, 1.0f);
-		const float InnerRadius = std::max(0.0f, OuterRadius - Thickness);
-		const float SegmentAngle = 2.0f * pi / (float)Segments;
-		const float AngleOffset = -0.5f * pi;
-
-		pGraphics->TextureClear();
-		pGraphics->QuadsBegin();
-		pGraphics->SetColor(EmptyColor);
-		for(int i = 0; i < Segments; ++i)
-		{
-			const vec2 Dir1 = direction(AngleOffset + i * SegmentAngle);
-			const vec2 Dir2 = direction(AngleOffset + (i + 1) * SegmentAngle);
-			const IGraphics::CFreeformItem Item(
-				Center + Dir1 * InnerRadius, Center + Dir2 * InnerRadius,
-				Center + Dir1 * OuterRadius, Center + Dir2 * OuterRadius);
-			pGraphics->QuadsDrawFreeform(&Item, 1);
-		}
-		pGraphics->SetColor(FilledColor);
-		const float FilledSegments = ClampedProgress * Segments;
-		const int WholeSegments = std::clamp((int)std::floor(FilledSegments), 0, Segments);
-		for(int i = 0; i < WholeSegments; ++i)
-		{
-			const vec2 Dir1 = direction(AngleOffset + i * SegmentAngle);
-			const vec2 Dir2 = direction(AngleOffset + (i + 1) * SegmentAngle);
-			const IGraphics::CFreeformItem Item(
-				Center + Dir1 * InnerRadius, Center + Dir2 * InnerRadius,
-				Center + Dir1 * OuterRadius, Center + Dir2 * OuterRadius);
-			pGraphics->QuadsDrawFreeform(&Item, 1);
-		}
-		const float PartialSegment = FilledSegments - WholeSegments;
-		if(PartialSegment > 0.0f && WholeSegments < Segments)
-		{
-			const float Angle1 = AngleOffset + WholeSegments * SegmentAngle;
-			const float Angle2 = Angle1 + SegmentAngle * PartialSegment;
-			const IGraphics::CFreeformItem Item(
-				Center + direction(Angle1) * InnerRadius, Center + direction(Angle2) * InnerRadius,
-				Center + direction(Angle1) * OuterRadius, Center + direction(Angle2) * OuterRadius);
-			pGraphics->QuadsDrawFreeform(&Item, 1);
-		}
-		pGraphics->QuadsEnd();
-	}
-}
-
 static uint64_t EmoticonPresentationNodeKey(const char *pScope)
 {
 	static const uint64_t s_BaseKey = static_cast<uint64_t>(str_quickhash("qm_extra_emoticon_presentation"));
@@ -174,7 +121,6 @@ void CEmoticon::SetCollisionMask(int Emoticon, const CImageInfo &Image, const CD
 
 void CEmoticon::OnReset()
 {
-	m_WasActive = false;
 	m_Active = false;
 	m_PresentationInitialized = false;
 	m_SelectorMouse = vec2(0.0f, 0.0f);
@@ -183,12 +129,7 @@ void CEmoticon::OnReset()
 	m_LaunchModeActive = false;
 	m_SuperCharge.Reset();
 	m_SuperChargeProgress = 0.0f;
-	m_SuperChargeRingEmote = -1;
-	m_SuperChargeRingPhase = 0.0f;
-	m_SuperChargeRingCharge = 0.0f;
-	m_SuperChargeRingExitEmote = -1;
-	m_SuperChargeRingExitPhase = 0.0f;
-	m_SuperChargeRingExitCharge = 0.0f;
+	m_LocalHeadScale = 1.0f;
 	m_LocalSuperHeadEmoticon = -1;
 	m_LocalSuperHeadExpireTick = -1;
 	std::fill(std::begin(m_aRemoteSuperHeadEmoticons), std::end(m_aRemoteSuperHeadEmoticons), -1);
@@ -211,7 +152,6 @@ void CEmoticon::Cancel()
 	if(!m_Active)
 		return;
 	// 浮层互相切换时只关闭表情轮盘，不提交当前悬停项。
-	m_WasActive = true;
 	m_Active = false;
 	m_TouchPressedOutside = false;
 	m_SuperLaunchPending = false;
@@ -246,14 +186,13 @@ void CEmoticon::SetActive(bool Active)
 	}
 	UpdateSelection();
 	m_Active = false;
-	m_WasActive = true;
 	if(!m_TouchPressedOutside && Client()->State() == IClient::STATE_ONLINE &&
 		!GameClient()->m_Snap.m_SpecInfo.m_Active && GameClient()->m_Snap.m_pLocalCharacter)
 	{
 		if(m_SelectedEmote != -1)
 		{
 			m_SuperLaunchPending = m_SuperChargeProgress >= 1.0f;
-			Emote(m_SelectedEmote);
+			Emote(m_SelectedEmote, false, m_SuperChargeProgress);
 		}
 		if(m_SelectedEyeEmote != -1)
 			EyeEmote(m_SelectedEyeEmote);
@@ -301,11 +240,9 @@ void CEmoticon::OnRender()
 	if(Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK)
 		return;
 
-	static const float s_InnerOuterMouseBoundaryRadius = 110.0f;
 	static const float s_OuterMouseLimitRadius = 170.0f;
 	static const float s_InnerItemRadius = 70.0f;
 	static const float s_OuterItemRadius = 150.0f;
-	static const float s_InnerCircleRadius = 100.0f;
 	static const float s_OuterCircleRadius = 190.0f;
 
 	if(!m_Active)
@@ -317,28 +254,12 @@ void CEmoticon::OnRender()
 			m_TouchPressedOutside = false;
 		}
 
-		if(m_WasActive && m_SuperChargeRingEmote != -1)
-		{
-			m_SuperChargeRingExitEmote = m_SuperChargeRingEmote;
-			m_SuperChargeRingExitPhase = m_SuperChargeRingPhase;
-			m_SuperChargeRingExitCharge = m_SuperChargeRingCharge;
-			m_SuperChargeRingEmote = -1;
-			m_SuperChargeRingPhase = 0.0f;
-			m_SuperChargeRingCharge = 0.0f;
-		}
-		m_WasActive = false;
 		m_SuperCharge.Reset();
-		m_SuperChargeProgress = 0.0f;
-	}
-	else
-	{
-		m_WasActive = true;
 	}
 
 	if(GameClient()->m_Snap.m_SpecInfo.m_Active || !GameClient()->m_Snap.m_pLocalCharacter)
 	{
 		m_Active = false;
-		m_WasActive = false;
 		return;
 	}
 
@@ -392,45 +313,6 @@ void CEmoticon::OnRender()
 	if(m_Active)
 		UpdateSelection();
 
-	if(m_Active && m_SelectedEmote != -1)
-	{
-		if(m_SuperChargeRingEmote != m_SelectedEmote)
-		{
-			if(m_SuperChargeRingEmote != -1)
-			{
-				m_SuperChargeRingExitEmote = m_SuperChargeRingEmote;
-				m_SuperChargeRingExitPhase = m_SuperChargeRingPhase;
-				m_SuperChargeRingExitCharge = m_SuperChargeRingCharge;
-			}
-			m_SuperChargeRingEmote = m_SelectedEmote;
-			m_SuperChargeRingPhase = 0.0f;
-			m_SuperChargeRingCharge = 0.0f;
-		}
-		m_SuperChargeRingCharge = m_SuperChargeProgress;
-	}
-	else if(m_Active && m_SuperChargeRingEmote != -1)
-	{
-		m_SuperChargeRingExitEmote = m_SuperChargeRingEmote;
-		m_SuperChargeRingExitPhase = m_SuperChargeRingPhase;
-		m_SuperChargeRingExitCharge = m_SuperChargeRingCharge;
-		m_SuperChargeRingEmote = -1;
-		m_SuperChargeRingPhase = 0.0f;
-		m_SuperChargeRingCharge = 0.0f;
-	}
-
-	const float RingAnimationStep = GameClient()->UiRuntimeV2()->FrameClock().m_RenderDt / s_SuperChargeRingAnimationSeconds;
-	if(m_SuperChargeRingEmote != -1)
-		m_SuperChargeRingPhase = std::min(1.0f, m_SuperChargeRingPhase + RingAnimationStep);
-	if(m_SuperChargeRingExitEmote != -1)
-	{
-		m_SuperChargeRingExitPhase = std::max(0.0f, m_SuperChargeRingExitPhase - RingAnimationStep);
-		if(m_SuperChargeRingExitPhase <= 0.0f)
-		{
-			m_SuperChargeRingExitEmote = -1;
-			m_SuperChargeRingExitCharge = 0.0f;
-		}
-	}
-
 	const vec2 ScreenCenter = Screen.Center();
 	const float EmoticonSelectorShadowOpacity = 0.24f * PresentationAlpha;
 	const float EmoticonSelectorShadowOffsetX = 2.0f * PresentationScale;
@@ -445,13 +327,14 @@ void CEmoticon::OnRender()
 	Graphics()->QuadsBegin();
 	Graphics()->SetColor(ui_token::color::SURFACE_OVERLAY.WithMultipliedAlpha(0.95f * PresentationAlpha));
 	Graphics()->DrawCircle(ScreenCenter.x, ScreenCenter.y, s_OuterCircleRadius * PresentationScale, 64);
-	Graphics()->SetColor(ui_token::color::ACCENT_PRIMARY_DIM.WithMultipliedAlpha(0.95f * PresentationAlpha));
-	Graphics()->DrawCircle(ScreenCenter.x, ScreenCenter.y, s_InnerOuterMouseBoundaryRadius * PresentationScale, 64);
 	Graphics()->QuadsEnd();
 
 	Graphics()->WrapClamp();
-	for(int Emote = 0; Emote < NUM_EMOTICONS; Emote++)
+	// Draw the growing item last, above its neighbors.
+	for(int Slot = 0; Slot < NUM_EMOTICONS; ++Slot)
 	{
+		const int Emote = m_SelectedEmote < 0 || Slot < m_SelectedEmote ? Slot :
+			(Slot == NUM_EMOTICONS - 1 ? m_SelectedEmote : Slot + 1);
 		float Angle = 2.0f * pi * Emote / (float)NUM_EMOTICONS;
 		if(Angle > pi)
 			Angle -= 2.0f * pi;
@@ -462,8 +345,8 @@ void CEmoticon::OnRender()
 		const float ItemAlpha = PresentationAlpha * Reveal;
 		const float ItemScale = PresentationScale * (0.70f + 0.30f * Reveal);
 		const vec2 Nudge = direction(Angle) * s_OuterItemRadius * ItemScale;
-		const float HoverPhase = Emote == m_SelectedEmote ? 1.0f : 0.0f;
-		const float Size = (50.0f + HoverPhase * 30.0f) * ItemScale;
+		const float Scale = Emote == m_SelectedEmote ? QmEmoticon::ChargeScale(m_SuperChargeProgress) : 1.0f;
+		const float Size = 50.0f * Scale * ItemScale;
 		if(g_Config.m_QmEmoticonShadow)
 		{
 			// 阴影 = 循环开头绑定的表情贴图染黑后的轮廓剪影（黑色顶点色 × 贴图
@@ -483,29 +366,8 @@ void CEmoticon::OnRender()
 	}
 	Graphics()->WrapNormal();
 
-	auto RenderSuperChargeRing = [&](int Emote, float Phase, float Charge) {
-		if(Emote < 0 || Phase <= 0.0f || Charge <= 0.0f)
-			return;
-		const float Angle = 2.0f * pi * Emote / (float)NUM_EMOTICONS;
-		const vec2 Nudge = direction(Angle) * s_OuterItemRadius * PresentationScale;
-		const float RingOuterRadius = 47.0f * PresentationScale * Phase;
-		const float RingThickness = s_SuperChargeRingThickness * PresentationScale * Phase;
-		const ColorRGBA FilledColor = Charge >= 1.0f ?
-						      ColorRGBA(1.0f, 0.82f, 0.35f, 0.95f * PresentationAlpha) :
-						      ColorRGBA(1.0f, 1.0f, 1.0f, 0.90f * PresentationAlpha);
-		RenderChargeRing(Graphics(), ScreenCenter + Nudge, RingOuterRadius, RingThickness, Charge, FilledColor, FilledColor.WithMultipliedAlpha(0.28f), s_SuperChargeRingSegments);
-	};
-	RenderSuperChargeRing(m_SuperChargeRingExitEmote, m_SuperChargeRingExitPhase, m_SuperChargeRingExitCharge);
-	RenderSuperChargeRing(m_SuperChargeRingEmote, m_SuperChargeRingPhase, m_SuperChargeRingCharge);
-
 	if(GameClient()->m_GameInfo.m_AllowEyeWheel && g_Config.m_ClEyeWheel && GameClient()->m_aLocalIds[g_Config.m_ClDummy] >= 0)
 	{
-		Graphics()->TextureClear();
-		Graphics()->QuadsBegin();
-		Graphics()->SetColor(ui_token::color::TINT_HUD_BAR.WithMultipliedAlpha(PresentationAlpha));
-		Graphics()->DrawCircle(ScreenCenter.x, ScreenCenter.y, s_InnerCircleRadius * PresentationScale, 64);
-		Graphics()->QuadsEnd();
-
 		CTeeRenderInfo TeeInfo = GameClient()->m_aClients[GameClient()->m_aLocalIds[g_Config.m_ClDummy]].m_RenderInfo;
 
 		for(int Emote = 0; Emote < NUM_EMOTES; Emote++)
@@ -522,12 +384,6 @@ void CEmoticon::OnRender()
 			TeeInfo.m_Size = (48.0f + HoverPhase * 18.0f) * ItemScale;
 			RenderTools()->RenderTee(CAnimState::GetIdle(), &TeeInfo, Emote, vec2(-1.0f, 0.0f), ScreenCenter + Nudge, ItemAlpha);
 		}
-
-		Graphics()->TextureClear();
-		Graphics()->QuadsBegin();
-		Graphics()->SetColor(ui_token::color::SURFACE_ELEVATED.WithMultipliedAlpha(PresentationAlpha));
-		Graphics()->DrawCircle(ScreenCenter.x, ScreenCenter.y, 30.0f * PresentationScale, 64);
-		Graphics()->QuadsEnd();
 	}
 	else
 	{
@@ -670,7 +526,7 @@ float CEmoticon::ProjectileOwnerAlpha(int OwnerClientId) const
 		GameClient()->m_Players.PlayerRenderAlpha(OwnerClientId));
 }
 
-void CEmoticon::SpawnProjectile(vec2 Position, vec2 Direction, int Emoticon, bool Super, int OwnerClientId)
+void CEmoticon::SpawnProjectile(vec2 Position, vec2 Direction, int Emoticon, bool Super, int OwnerClientId, float Scale)
 {
 	const float OwnerAlpha = ProjectileOwnerAlpha(OwnerClientId);
 	if(Emoticon < 0 || Emoticon >= NUM_EMOTICONS || OwnerAlpha <= 0.0f)
@@ -687,7 +543,7 @@ void CEmoticon::SpawnProjectile(vec2 Position, vec2 Direction, int Emoticon, boo
 		if(Projectile.m_LifeTime < pProjectile->m_LifeTime)
 			pProjectile = &Projectile;
 	}
-	pProjectile->Init(Position, Direction * 1200.0f + vec2(0.0f, -400.0f), Emoticon, Super ? 2.35f : 1.0f, OwnerClientId, g_Config.m_QmEmoticonProjectileDuration);
+	pProjectile->Init(Position, Direction * 1200.0f + vec2(0.0f, -400.0f), Emoticon, Super ? 2.35f : Scale, OwnerClientId, g_Config.m_QmEmoticonProjectileDuration);
 	pProjectile->m_Active = pProjectile->PlaceOutside(m_aCollisionMasks[Emoticon], [this](int X, int Y) { return Collision()->CheckPoint(X * 32.0f + 16.0f, Y * 32.0f + 16.0f); }, Position + vec2(0.0f, 20.0f), [this](vec2 From, vec2 To) { return Collision()->IntersectLine(From, To, nullptr, nullptr) == 0; });
 	if(Super)
 		GameClient()->m_Effects.Explosion(Position, 0.9f * OwnerAlpha);
@@ -695,7 +551,7 @@ void CEmoticon::SpawnProjectile(vec2 Position, vec2 Direction, int Emoticon, boo
 		GameClient()->m_Effects.HammerHit(Position, 0.65f * OwnerAlpha, 0.0f);
 }
 
-void CEmoticon::Emote(int Emoticon, bool ForceLaunch)
+void CEmoticon::Emote(int Emoticon, bool ForceLaunch, float Charge)
 {
 	const QmEmoticon::EEffect Effect = QmEmoticon::ConsumeEffect(Emoticon, m_LaunchModeActive, m_SuperLaunchPending, ForceLaunch);
 	if(Effect == QmEmoticon::EEffect::INVALID)
@@ -703,8 +559,10 @@ void CEmoticon::Emote(int Emoticon, bool ForceLaunch)
 	const bool Launch = Effect == QmEmoticon::EEffect::PROJECTILE || Effect == QmEmoticon::EEffect::SUPER_PROJECTILE;
 	const bool Super = Effect == QmEmoticon::EEffect::SUPER_HEAD || Effect == QmEmoticon::EEffect::SUPER_PROJECTILE;
 	// 头顶大表情：本机自己也要记一份，供 players.cpp 放大绘制。
-	if(Effect == QmEmoticon::EEffect::SUPER_HEAD)
+	const float Scale = Super ? 2.35f : QmEmoticon::ChargeScale(Charge);
+	if(!Launch && Scale > 1.0f)
 	{
+		m_LocalHeadScale = Scale;
 		m_LocalSuperHeadEmoticon = Emoticon;
 		m_LocalSuperHeadExpireTick = QmEmoticon::SuperHeadExpireTick(Client()->GameTick(g_Config.m_ClDummy), Client()->GameTickSpeed());
 	}
@@ -715,7 +573,7 @@ void CEmoticon::Emote(int Emoticon, bool ForceLaunch)
 	}
 	const int LocalClientId = GameClient()->m_aLocalIds[g_Config.m_ClDummy];
 	if(Launch)
-		SpawnProjectile(GameClient()->m_LocalCharacterPos - vec2(0.0f, 20.0f), GameClient()->m_Controls.m_aMousePos[g_Config.m_ClDummy], Emoticon, Super, LocalClientId);
+		SpawnProjectile(GameClient()->m_LocalCharacterPos - vec2(0.0f, 20.0f), GameClient()->m_Controls.m_aMousePos[g_Config.m_ClDummy], Emoticon, Super, LocalClientId, Scale);
 
 	CNetMsg_Cl_Emoticon Msg;
 	Msg.m_Emoticon = Emoticon;
@@ -738,17 +596,17 @@ void CEmoticon::SuperEmote(int Emoticon)
 	Emote(Emoticon);
 }
 
-bool CEmoticon::IsLocalSuperHeadEmoticon(int ClientId, int Emoticon) const
+float CEmoticon::HeadEmoticonScale(int ClientId, int Emoticon) const
 {
 	const int LocalClientId = GameClient()->m_aLocalIds[g_Config.m_ClDummy];
 	if(LocalClientId >= 0 && ClientId == LocalClientId && Emoticon == m_LocalSuperHeadEmoticon &&
 		m_LocalSuperHeadExpireTick >= 0 && Client()->GameTick(g_Config.m_ClDummy) <= m_LocalSuperHeadExpireTick)
-		return true;
+		return m_LocalHeadScale;
 	if(!g_Config.m_QmShowOtherSuperEmotes || ClientId < 0 || ClientId >= MAX_CLIENTS)
-		return false;
+		return 1.0f;
 	return Emoticon == m_aRemoteSuperHeadEmoticons[ClientId] &&
 	       m_aRemoteSuperHeadExpireTicks[ClientId] >= 0 &&
-	       Client()->GameTick(g_Config.m_ClDummy) <= m_aRemoteSuperHeadExpireTicks[ClientId];
+	       Client()->GameTick(g_Config.m_ClDummy) <= m_aRemoteSuperHeadExpireTicks[ClientId] ? 2.35f : 1.0f;
 }
 
 void CEmoticon::EyeEmote(int Emote)

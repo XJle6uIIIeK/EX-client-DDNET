@@ -25,6 +25,12 @@ namespace QmEmoticon
 		return static_cast<int64_t>(CurrentTick) + 2 * static_cast<int64_t>(TickSpeed);
 	}
 
+	inline constexpr float ChargeScale(float Progress)
+	{
+		const float T = std::clamp(Progress, 0.0f, 1.0f);
+		return 1.0f + 1.35f * T * T * (3.0f - 2.0f * T);
+	}
+
 	struct SSelectorCharge
 	{
 		static constexpr float REQUIRED_SECONDS = 1.5f;
@@ -116,7 +122,6 @@ private:
 
 class CEmoticon : public CComponent
 {
-	bool m_WasActive;
 	bool m_Active;
 	bool m_PresentationInitialized;
 
@@ -132,12 +137,7 @@ class CEmoticon : public CComponent
 	bool m_LaunchModeActive = false;
 	QmEmoticon::SSelectorCharge m_SuperCharge;
 	float m_SuperChargeProgress = 0.0f;
-	int m_SuperChargeRingEmote = -1;
-	float m_SuperChargeRingPhase = 0.0f;
-	float m_SuperChargeRingCharge = 0.0f;
-	int m_SuperChargeRingExitEmote = -1;
-	float m_SuperChargeRingExitPhase = 0.0f;
-	float m_SuperChargeRingExitCharge = 0.0f;
+	float m_LocalHeadScale = 1.0f;
 	bool m_SuperLaunchPending = false;
 
 	static void ConKeyEmoticon(IConsole::IResult *pResult, void *pUserData);
@@ -149,7 +149,7 @@ class CEmoticon : public CComponent
 	void SetActive(bool Active);
 	void RenderProjectiles();
 	float ProjectileOwnerAlpha(int OwnerClientId) const;
-	void SpawnProjectile(vec2 Position, vec2 Direction, int Emoticon, bool Super, int OwnerClientId);
+	void SpawnProjectile(vec2 Position, vec2 Direction, int Emoticon, bool Super, int OwnerClientId, float Scale = 1.0f);
 	// 本机自己的头顶大表情；远端玩家的按 ClientId 各存一份（-1 表示没有）。
 	int m_LocalSuperHeadEmoticon = -1;
 	int64_t m_LocalSuperHeadExpireTick = -1;
@@ -176,13 +176,14 @@ public:
 	bool OnCursorMove(float x, float y, IInput::ECursorType CursorType) override;
 	bool OnInput(const IInput::CEvent &Event) override;
 
-	void Emote(int Emoticon, bool ForceLaunch = false);
+	void Emote(int Emoticon, bool ForceLaunch = false, float Charge = 0.0f);
 	void SuperEmote(int Emoticon);
 	void EyeEmote(int EyeEmote);
 	void TriggerLocalBlink();
 	bool ShouldRenderLocalBlink(int ClientId) const;
 	// 头顶大表情（super emote）：本机自己与远端玩家的超大表情各记一份，带过期 tick。
-	bool IsLocalSuperHeadEmoticon(int ClientId, int Emoticon) const;
+	float HeadEmoticonScale(int ClientId, int Emoticon) const;
+	bool IsLocalSuperHeadEmoticon(int ClientId, int Emoticon) const { return HeadEmoticonScale(ClientId, Emoticon) >= 2.35f; }
 	bool IsLaunchModeActive() const { return m_LaunchModeActive; }
 
 	bool IsActive() const { return m_Active; }

@@ -71,7 +71,7 @@ namespace QmIslandMessages
 		{
 			if(!Options.Enabled(Kind))
 				return false;
-			const int64_t VisibleSince = m_Current.m_Kind == EKind::NONE ? Now : m_Current.m_VisibleSince;
+			const int64_t VisibleSince = Kind == EKind::LAST || m_Current.m_Kind == EKind::NONE ? Now : m_Current.m_VisibleSince;
 			m_Current = {Kind, Now, VisibleSince, Number};
 			if(!Options.m_Streamer && (Kind == EKind::QQ || Kind == EKind::SAVED))
 				str_copy(m_Current.m_aDetail, pDetail);
@@ -81,6 +81,8 @@ namespace QmIslandMessages
 		bool ObserveLast(const SOptions &Options, bool Last, int64_t Now)
 		{
 			Last = Last && Options.m_Last;
+			if(!Last && m_Current.m_Kind == EKind::LAST)
+				m_Current = {};
 			const bool Posted = Last && !m_WasLast && Post(Options, EKind::LAST, Now);
 			m_WasLast = Last;
 			return Posted;

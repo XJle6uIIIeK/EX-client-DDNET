@@ -74,6 +74,20 @@ namespace
 		EXPECT_TRUE(Slot.ObserveLast(ALL, true, 6));
 	}
 
+	TEST(QmIslandMessages, LastEndsOnThawAndOnlyRestartsItsOwnAnimation)
+	{
+		CSlot Slot;
+		Slot.Post(ALL, EKind::SAVED, 100);
+		ASSERT_TRUE(Slot.ObserveLast(ALL, true, 200));
+		EXPECT_EQ(Slot.Current(ALL, 201, FREQUENCY).m_VisibleSince, 200);
+		EXPECT_FALSE(Slot.ObserveLast(ALL, false, 300));
+		EXPECT_EQ(Slot.Current(ALL, 300, FREQUENCY).m_Kind, EKind::NONE);
+		ASSERT_TRUE(Slot.ObserveLast(ALL, true, 400));
+		Slot.Post(ALL, EKind::HIGHLIGHT_SAVED, 500);
+		EXPECT_FALSE(Slot.ObserveLast(ALL, false, 600));
+		EXPECT_EQ(Slot.Current(ALL, 600, FREQUENCY).m_Kind, EKind::HIGHLIGHT_SAVED);
+	}
+
 	TEST(QmIslandMessages, LastIsAnEdgeEvenAfterTimeoutOrReplacement)
 	{
 		CSlot Slot;

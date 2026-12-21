@@ -4355,10 +4355,11 @@ void CGraphics_Threaded::SetForcedAspect(bool Force)
 void CGraphics_Threaded::SetGameScreenAspectOverride(float Aspect)
 {
 	Aspect = std::max(0.0f, Aspect);
-	if(absolute(m_GameScreenAspectOverride - Aspect) < 0.0001f)
+	if(absolute(m_GameScreenAspectOverride - Aspect) < 0.0001f && m_UiAspectOverride == m_RequestedUiAspect)
 		return;
 
 	m_GameScreenAspectOverride = Aspect;
+	m_UiAspectOverride = m_RequestedUiAspect;
 	if(!IsBackendInitialized())
 		return;
 

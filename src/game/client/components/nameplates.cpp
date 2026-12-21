@@ -961,8 +961,7 @@ class CNamePlatePartName : public CNamePlatePartText
 private:
 	char m_aText[std::max<size_t>(MAX_NAME_LENGTH, protocol7::MAX_NAME_ARRAY_SIZE)] = "";
 	float m_FontSize = -INFINITY;
-	bool m_IsLocal = false;
-	float m_Alpha = 1.0f;
+	SGroupTextGradient m_WarGradient{};
 	bool m_GradientEnabled = false;
 	int m_GradientColor = 0;
 	ColorRGBA m_GradientBaseColor = ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f);
@@ -980,36 +979,19 @@ protected:
 		if(!m_Visible)
 			return false;
 		m_Color = Data.m_Color;
-		m_IsLocal = Data.m_Local;
 		m_UseTextEffects = Data.m_UseTextEffects;
-		if(!m_IsLocal)
+		m_WarGradient = {};
+		if(Data.m_InGame && !Data.m_HideIdentity && g_Config.m_QmWarList && Data.m_ClientId >= 0 && Data.m_ClientId < MAX_CLIENTS)
 		{
-			if(Data.m_InGame)
+			const auto &War = This.m_WarList.GetWarData(Data.m_ClientId);
+			if(War.m_WarName || War.m_WarClan)
 			{
-				for(const auto Id : This.m_aLocalIds)
-				{
-					if(Id == Data.m_ClientId)
-					{
-						m_IsLocal = true;
-						break;
-					}
-				}
-			}
-			else
-			{
-				m_IsLocal = Data.m_ClientId == 0 || Data.m_ClientId == 1;
+				const auto &Gradient = War.m_WarName ? War.m_NameGradient : War.m_ClanGradient;
+				m_Color = (War.m_WarName ? War.m_NameColor : War.m_ClanColor).WithAlpha(Data.m_Color.a);
+				m_WarGradient = {m_Color, Gradient.m_EndColor, Gradient.m_Speed, Gradient.m_Gradient != 0};
 			}
 		}
-		m_Alpha = Data.m_Color.a;
-		// TClient
-		if(g_Config.m_QmWarList)
-		{
-			if(This.m_WarList.GetWarData(Data.m_ClientId).m_WarName)
-				m_Color = This.m_WarList.GetNameplateColor(Data.m_ClientId).WithAlpha(Data.m_Color.a);
-			else if(This.m_WarList.GetWarData(Data.m_ClientId).m_WarClan)
-				m_Color = This.m_WarList.GetClanColor(Data.m_ClientId).WithAlpha(Data.m_Color.a);
-		}
-		const bool GradientEnabled = m_UseTextEffects && (g_Config.m_QmNameplateTextEffects & QM_TEXT_EFFECT_GRADIENT) != 0;
+		const bool GradientEnabled = !m_WarGradient.m_Enabled && m_UseTextEffects && (g_Config.m_QmNameplateTextEffects & QM_TEXT_EFFECT_GRADIENT) != 0;
 		return m_FontSize != Data.m_FontSize ||
 		       str_comp(m_aText, Data.m_aName) != 0 ||
 		       m_GradientEnabled != GradientEnabled ||
@@ -1021,7 +1003,7 @@ protected:
 		str_copy(m_aText, Data.m_aName);
 		CTextCursor Cursor;
 		Cursor.m_FontSize = m_FontSize;
-		m_GradientEnabled = m_UseTextEffects && (g_Config.m_QmNameplateTextEffects & QM_TEXT_EFFECT_GRADIENT) != 0;
+		m_GradientEnabled = !m_WarGradient.m_Enabled && m_UseTextEffects && (g_Config.m_QmNameplateTextEffects & QM_TEXT_EFFECT_GRADIENT) != 0;
 		m_GradientColor = g_Config.m_QmNameplateTextGradientColor;
 		if(m_GradientEnabled)
 		{
@@ -1032,6 +1014,18 @@ protected:
 	}
 
 public:
+	void Render(CGameClient &This, vec2 Pos) const override
+	{
+		// The renderer animates cached glyphs. Scope the override to the name only.
+		struct SRestoreGradient
+		{
+			const SGroupTextGradient *m_pPrevious = g_pGroupTextGradient;
+			~SRestoreGradient() { g_pGroupTextGradient = m_pPrevious; }
+		} Restore;
+		g_pGroupTextGradient = m_WarGradient.m_Enabled ? &m_WarGradient : nullptr;
+		CNamePlatePartText::Render(This, Pos);
+	}
+
 	CNamePlatePartName(CGameClient &This) :
 		CNamePlatePartText(This) {}
 };

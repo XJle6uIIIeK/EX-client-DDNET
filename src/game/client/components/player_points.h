@@ -31,6 +31,24 @@ struct SPlayerPointsParseResult
 	int64_t m_PlaytimeHours = -1;
 };
 
+inline SPlayerPointsParseResult ExtractEgoPointsJson(const json_value *pRoot)
+{
+	SPlayerPointsParseResult Result;
+	if(!pRoot || pRoot->type != json_object)
+		return Result;
+	Result.m_JsonParsed = true;
+	const auto *pValue = json_object_get(pRoot, "points");
+	if(!pValue || (pValue->type != json_integer && pValue->type != json_double))
+		return Result;
+	const double Points = pValue->type == json_integer ? (double)pValue->u.integer : pValue->u.dbl;
+	if(Points >= 0 && Points <= std::numeric_limits<int>::max())
+	{
+		Result.m_Points = static_cast<int>(Points);
+		Result.m_PointsFound = true;
+	}
+	return Result;
+}
+
 inline SPlayerPointsParseResult ExtractPlayerPointsJson(const json_value *pRoot)
 {
 	SPlayerPointsParseResult Result;
@@ -76,6 +94,9 @@ class CPlayerPoints : public CComponent
 {
 private:
 	CQmPlayerPointsCache m_Cache;
+	CQmPlayerPointsCache m_EgoCache;
+	bool m_Ego = false;
+	CQmPlayerPointsCache &PointsCache() { return m_Ego ? m_EgoCache : m_Cache; }
 	CQmPlayerPointsCache m_PlaytimeCache;
 
 	struct SRequestSlot
@@ -123,6 +144,7 @@ public:
 	void OnRender() override;
 
 	// Public interface
+	void SetEgoServer(bool Ego);
 	void EnsureQueried(const char *pPlayerName);
 	void EnsurePlaytimeQueried(const char *pPlayerName);
 	SPlayerPointsResult GetPoints(const char *pPlayerName);
