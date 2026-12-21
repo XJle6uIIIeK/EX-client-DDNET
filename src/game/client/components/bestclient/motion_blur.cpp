@@ -34,21 +34,35 @@ void CMotionBlur::OnRender()
 	if(HasFrame)
 	{
 		const float Strength = g_Config.m_BcMotionBlurStrength / 95.0f;
-		IGraphics::SRenderTargetDrawParams Params;
-		float Persistence = Strength * Strength * 0.58f;
-		if(str_comp_nocase(g_Config.m_GfxBackend, "Vulkan") == 0)
+		const bool Vulkan = str_comp_nocase(g_Config.m_GfxBackend, "Vulkan") == 0;
+		constexpr float MaxPassAlpha = 0.85f;
+		float RefAlpha60 = Strength * Strength * 0.58f;
+		if(Vulkan)
 		{
 			const float Total = Strength * 4.0f;
-			const int Passes = std::max(1, (int)std::ceil(Total / 0.85f));
-			Persistence = 1.0f - std::pow(1.0f - Total / Passes, Passes);
+			const int RefPasses = std::max(1, (int)std::ceil(Total / MaxPassAlpha));
+			RefAlpha60 = 1.0f - std::pow(1.0f - Total / RefPasses, RefPasses);
 		}
-		Params.m_Alpha = BcMotionBlurPersistence(Persistence, FrameTime);
+
+		// DrawRenderTarget rounds vertex alpha to 8 bits. A single Vulkan pass
+		// can round to 255 and replace the entire new frame with history.
+		const float Alpha = BcMotionBlurPersistence(RefAlpha60, FrameTime);
+		int Passes = 1;
+		IGraphics::SRenderTargetDrawParams Params;
+		Params.m_Alpha = Alpha;
+		if(Vulkan && Alpha > MaxPassAlpha)
+		{
+			Passes = (int)std::ceil(std::log1p(-Alpha) / std::log1p(-MaxPassAlpha));
+			Params.m_Alpha = 1.0f - std::pow(1.0f - Alpha, 1.0f / Passes);
+		}
 		// Backbuffer capture already uses the default vertically flipped UVs.
 		float Right, Bottom;
 		pGraphics->GetScreen(&Params.m_X, &Params.m_Y, &Right, &Bottom);
 		Params.m_W = Right - Params.m_X;
 		Params.m_H = Bottom - Params.m_Y;
-		pGraphics->DrawRenderTarget(m_History, Params);
+		pGraphics->BlendNormal();
+		for(int Pass = 0; Pass < Passes; ++Pass)
+			pGraphics->DrawRenderTarget(m_History, Params);
 	}
 	if(!pGraphics->CaptureBackbufferToRenderTarget(m_History))
 		m_LastFrame = 0;
