@@ -14,6 +14,7 @@
 #include <game/client/components/qmclient/snap_guides.h>
 #include <game/client/gameclient.h>
 #include <game/localization.h>
+#include <game/client/lineinput.h>
 
 #include <algorithm>
 #include <cmath>
@@ -91,12 +92,39 @@ bool CHudEditor::OnCursorMove(float x, float y, IInput::ECursorType CursorType)
 	return true;
 }
 
+static CLineInputBuffered<96> s_ElementSearch;
+
+static void CloseElementSearch(CUi *pUi)
+{
+	if(s_ElementSearch.IsActive())
+		s_ElementSearch.Deactivate();
+	if(pUi->ActiveItem() == &s_ElementSearch)
+		pUi->SetActiveItem(nullptr);
+	s_ElementSearch.Clear();
+}
+
+void CHudEditor::SearchElements(const char *pQuery)
+{
+	if(!m_Active || m_DraggingElement >= 0 || m_ContextSlider >= 0)
+		return;
+	m_ContextElement = -1;
+	m_ShowElementList = true;
+	if(pQuery)
+		s_ElementSearch.Set(pQuery);
+	Ui()->SetActiveItem(&s_ElementSearch);
+}
+
 bool CHudEditor::OnInput(const IInput::CEvent &Event)
 {
 	if(!m_Active)
 		return false;
 
-	if((Event.m_Flags & IInput::FLAG_PRESS) != 0 && Input()->ModifierIsPressed() && !Input()->AltIsPressed())
+	if((Event.m_Flags & IInput::FLAG_PRESS) && Event.m_Key == KEY_F && Input()->ModifierIsPressed())
+	{
+		SearchElements(nullptr);
+		return true;
+	}
+	if((Event.m_Flags & IInput::FLAG_PRESS) != 0 && !s_ElementSearch.IsActive() && Input()->ModifierIsPressed() && !Input()->AltIsPressed())
 	{
 		if(Event.m_Key == KEY_Z)
 		{
@@ -115,8 +143,14 @@ bool CHudEditor::OnInput(const IInput::CEvent &Event)
 
 	if((Event.m_Flags & IInput::FLAG_PRESS) != 0 && Event.m_Key == KEY_ESCAPE)
 	{
-		if(m_ContextElement >= 0)
+		if(m_ContextElement >= 0 || m_ShowElementList)
+		{
 			m_ContextElement = -1;
+			m_ShowElementList = false;
+			CloseElementSearch(Ui());
+			m_ContextSlider = -1;
+			CommitUndoCapture();
+		}
 		else
 			SetActive(false);
 		return true;
@@ -139,6 +173,9 @@ void CHudEditor::SetActive(bool Active)
 	}
 
 	m_Active = Active;
+	CloseElementSearch(Ui());
+	m_ShowElementList = false;
+	m_ContextSlider = -1;
 	m_InteractionUiActive = false;
 	Ui()->SetHotItem(nullptr);
 	Ui()->SetActiveItem(nullptr);
@@ -235,10 +272,10 @@ void CHudEditor::ParseLayoutConfig(const char *pConfig)
 			const int ElementIndex = ElementFromToken(pEntry);
 			if(ElementIndex >= 0)
 			{
-				int aValues[3] = {};
+				int aValues[6] = {};
 				int ValueCount = 0;
 				char *pValue = pColon + 1;
-				while(pValue != nullptr && pValue[0] != '\0' && ValueCount < 3)
+				while(pValue != nullptr && pValue[0] != '\0' && ValueCount < 6)
 				{
 					char *pNextValue = const_cast<char *>(str_find(pValue, ","));
 					if(pNextValue != nullptr)
@@ -250,10 +287,12 @@ void CHudEditor::ParseLayoutConfig(const char *pConfig)
 					pValue = pNextValue;
 				}
 
-				if(ValueCount == 3)
+				if(ValueCount >= 3)
 				{
 					SElementState &State = m_aElementStates[ElementIndex];
-					State.m_HasCustom = true;
+					State.m_HasCustom = ValueCount < 6 || aValues[5] != 0;
+					State.m_Opacity = ValueCount >= 4 ? std::clamp(aValues[3], 0, 100) : 100;
+					State.m_Enabled = ValueCount < 5 || aValues[4] != 0;
 					State.m_PosXPermille = std::clamp(aValues[0], -2 * POSITION_SCALE, POSITION_SCALE);
 					State.m_PosYPermille = std::clamp(aValues[1], -2 * POSITION_SCALE, POSITION_SCALE);
 					State.m_ScalePercent = std::clamp(aValues[2], MIN_SCALE_PERCENT, MAX_SCALE_PERCENT);
@@ -289,16 +328,16 @@ void CHudEditor::SaveLayoutConfig()
 	for(int i = 0; i < ELEMENT_COUNT; ++i)
 	{
 		const SElementState &State = m_aElementStates[i];
-		if(!State.m_HasCustom)
+		if(!State.m_HasCustom && State.m_ScalePercent == 100 && State.m_Enabled && State.m_Opacity == 100)
 			continue;
 
 		char aEntry[96];
-		str_format(aEntry, sizeof(aEntry), "%s%s:%d,%d,%d",
+		str_format(aEntry, sizeof(aEntry), "%s%s:%d,%d,%d,%d,%d,%d",
 			First ? "" : ";",
 			ElementToken(static_cast<EHudEditorElement>(i)),
 			State.m_PosXPermille,
 			State.m_PosYPermille,
-			State.m_ScalePercent);
+			State.m_ScalePercent, State.m_Opacity, (int)State.m_Enabled, (int)State.m_HasCustom);
 		str_append(aSerialized, aEntry, sizeof(aSerialized));
 		First = false;
 	}
@@ -464,7 +503,7 @@ bool CHudEditor::ComputeTransformPlacement(EHudEditorElement Element, const CUIR
 	const float TransformToVisibleOffsetY = EffectiveVisibleRect.y - TransformRect.y;
 
 	const SElementState &SavedState = State(Element);
-	const float Scale = SavedState.Scale(Scalable);
+	const float Scale = QmHudEditor::ResolveScale(SavedState.m_ScalePercent, Scalable);
 	const float NormY = SavedState.m_HasCustom ? QmHudEditor::ClampStoredAxisPosition(SavedState.m_PosYPermille / (float)POSITION_SCALE) : DefaultNormY;
 
 	const float TransformWidth = TransformRect.w * Scale;
@@ -563,10 +602,14 @@ CHudEditor::STransformScope CHudEditor::BeginTransform(EHudEditorElement Element
 CHudEditor::STransformScope CHudEditor::BeginTransform(EHudEditorElement Element, const CUIRect &TransformRect, const CUIRect &VisibleRect, const QmHudEditor::SEdgeMargin &EdgeMargin, bool Scalable, bool ApplyMapScreen, QmHudEditor::EHorizontalPlacement HorizontalPlacement, float MinimumAnchorY)
 {
 	STransformScope Scope;
+	Scope.m_PreviousOpacity = Graphics()->HudOpacity();
 	SVisibleElement Visible;
 	if(!ComputeTransformPlacement(Element, TransformRect, VisibleRect, Scalable, Scope, &Visible, EdgeMargin, HorizontalPlacement, MinimumAnchorY))
 		return Scope;
 	m_VisibleFrame.Register(Visible);
+	const auto &Settings = State(Element);
+	const float Opacity = Settings.m_Enabled ? Settings.m_Opacity / 100.0f : 0.0f;
+	Graphics()->SetHudOpacity(Scope.m_PreviousOpacity * (m_Active ? std::max(0.25f, Opacity) : Opacity));
 
 	const float Scale = TransformRect.w > EPSILON ? Scope.m_TargetRect.w / TransformRect.w : 1.0f;
 	const bool Transformed =
@@ -588,6 +631,7 @@ CHudEditor::STransformScope CHudEditor::BeginTransform(EHudEditorElement Element
 
 void CHudEditor::EndTransform(const STransformScope &Scope)
 {
+	Graphics()->SetHudOpacity(Scope.m_PreviousOpacity);
 	if(!Scope.m_Applied)
 		return;
 
@@ -679,7 +723,35 @@ void CHudEditor::OnRender()
 	m_InteractionFrameSkipped = false;
 
 	const vec2 Mouse = Ui()->MousePos();
-	const CUIRect Toolbar{pUiScreen->x + pUiScreen->w * 0.5f - 136, pUiScreen->y + pUiScreen->h - 34, 272, 26};
+	const char *const apNames[] = {
+		Localize("Health and weapons"),
+		Localize("Player state"),
+		Localize("Game timer"),
+		Localize("Pause notification"),
+		Localize("Sudden death"),
+		Localize("Score"),
+		Localize("Warmup timer"),
+		Localize("Dummy actions"),
+		Localize("Dummy mini view"),
+		Localize("Text information"),
+		Localize("Spectator count"),
+		Localize("Movement information"),
+		Localize("Map progress"),
+		Localize("Spectator HUD"),
+		Localize("Local time"),
+		Localize("Media information"),
+		Localize("Dynamic island"),
+		Localize("Lyrics"),
+		Localize("Voting"),
+		Localize("Chat"),
+		Localize("Input overlay"),
+		Localize("HUD notifications"),
+		Localize("Mobile island"),
+		Localize("Frozen Tees"),
+		Localize("Bongo Tee"),
+	};
+	static_assert(std::size(apNames) == static_cast<size_t>(EHudEditorElement::Count));
+	const CUIRect Toolbar{pUiScreen->x + pUiScreen->w * 0.5f - 169.5f, pUiScreen->y + pUiScreen->h - 34, 339, 26};
 	const auto SelectedIndex = [&](int Id) {
 		return Id < 0 ? -1 : FindVisibleElementIndex(static_cast<EHudEditorElement>(Id));
 	};
@@ -689,8 +761,8 @@ void CHudEditor::OnRender()
 	const int SelectedIndexNow = SelectedIndex(m_SelectedElement);
 	if(SelectedIndexNow < 0)
 		m_SelectedElement = m_ContextElement = -1;
-	int HoveredIndex = Toolbar.Inside(Mouse) || m_ContextElement >= 0 ? -1 : FindHoveredVisibleElement();
-	if(!QmUiMobilePlatform() && m_DraggingElement < 0 && m_ContextElement < 0 && !Toolbar.Inside(Mouse))
+	int HoveredIndex = m_ShowElementList || Toolbar.Inside(Mouse) || m_ContextElement >= 0 ? -1 : FindHoveredVisibleElement();
+	if(!QmUiMobilePlatform() && m_DraggingElement < 0 && m_ContextElement < 0 && !Toolbar.Inside(Mouse) && !m_ShowElementList)
 	{
 		if(SelectedIndexNow >= 0 && Ui()->MouseButtonClicked(0))
 		{
@@ -715,7 +787,7 @@ void CHudEditor::OnRender()
 			{
 				m_ContextElement = m_SelectedElement;
 				m_ContextPos = {std::clamp(Mouse.x, pUiScreen->x, pUiScreen->x + pUiScreen->w - 144),
-					std::clamp(Mouse.y, pUiScreen->y, pUiScreen->y + pUiScreen->h - 100)};
+					std::clamp(Mouse.y, pUiScreen->y, pUiScreen->y + pUiScreen->h - 172)};
 			}
 		}
 	}
@@ -931,34 +1003,6 @@ void CHudEditor::OnRender()
 		const bool Selected = static_cast<int>(Item.m_Element) == m_SelectedElement;
 		if(Hovered || Dragging || Selected)
 		{
-			const char *const apNames[] = {
-				Localize("Health and weapons"),
-				Localize("Player state"),
-				Localize("Game timer"),
-				Localize("Pause notification"),
-				Localize("Sudden death"),
-				Localize("Score"),
-				Localize("Warmup timer"),
-				Localize("Dummy actions"),
-				Localize("Dummy mini view"),
-				Localize("Text information"),
-				Localize("Spectator count"),
-				Localize("Movement information"),
-				Localize("Map progress"),
-				Localize("Spectator HUD"),
-				Localize("Local time"),
-				Localize("Media information"),
-				Localize("Dynamic island"),
-				Localize("Lyrics"),
-				Localize("Voting"),
-				Localize("Chat"),
-				Localize("Input overlay"),
-				Localize("HUD notifications"),
-				Localize("Mobile island"),
-				Localize("Frozen Tees"),
-				Localize("Bongo Tee"),
-			};
-			static_assert(std::size(apNames) == static_cast<size_t>(EHudEditorElement::Count));
 			const int Index = static_cast<int>(Item.m_Element);
 			char aInfo[160];
 			str_format(aInfo, sizeof(aInfo), "%s   %d%%", apNames[Index], Item.m_Scalable ? m_aElementStates[Index].m_ScalePercent : 100);
@@ -971,7 +1015,7 @@ void CHudEditor::OnRender()
 		}
 
 		const ColorRGBA FillColor(0.2f, 0.7f, 1.0f, Selected || Hovered ? 0.12f : 0.025f);
-		const ColorRGBA BorderColor = Selected || Dragging ? ColorRGBA(0.32f, 0.95f, 0.79f, 1) :
+		const ColorRGBA BorderColor = Selected || Dragging ? ColorRGBA(0.59f, 0.73f, 1.0f, 1) :
 			ColorRGBA(0.68f, 0.82f, 1, Hovered ? 0.95f : 0.38f);
 		const float BorderSize = Selected || Hovered ? 1.0f : 0.5f;
 		m_VisibleFrame.Elements()[i].m_Rect.Draw(FillColor, IGraphics::CORNER_ALL, 6.0f);
@@ -998,19 +1042,19 @@ void CHudEditor::OnRender()
 		}
 	}
 
-	const ColorRGBA PanelColor(0.045f, 0.06f, 0.095f, 0.97f);
+	const ColorRGBA PanelColor(0.075f, 0.085f, 0.14f, 0.98f);
 	const auto Button = [&](CUIRect Rect, const char *pLabel, bool Accent = false) {
 		const bool Hot = Rect.Inside(Mouse) && m_DraggingElement < 0 && !m_MobileScaling;
-		Rect.Draw(Accent ? ColorRGBA(0.1f, 0.5f, 0.52f, Hot ? 1.0f : 0.8f) :
+		Rect.Draw(Accent ? ColorRGBA(0.32f, 0.44f, 0.83f, Hot ? 1.0f : 0.8f) :
 			ColorRGBA(1, 1, 1, Hot ? 0.22f : 0.075f), IGraphics::CORNER_ALL, 5);
 		Ui()->DoLabel(&Rect, pLabel, 9.0f, TEXTALIGN_MC);
 		return Hot && Ui()->MouseButtonClicked(0);
 	};
-	Toolbar.Draw(PanelColor, IGraphics::CORNER_ALL, 9);
-	const char *apActions[] = {Localize("Undo"), Localize("Redo"), Localize("Reset all"), Localize("Done")};
-	for(int i = 0; i < 4; ++i)
+	DrawRoundedSurface(Ui(), Toolbar, PanelColor, ColorRGBA(1, 1, 1, 0.16f), 12);
+	const char *apActions[] = {Localize("Undo"), Localize("Redo"), Localize("Reset all"), Localize("Elements"), Localize("Done")};
+	for(int i = 0; i < 5; ++i)
 	{
-		if(!Button({Toolbar.x + 4 + 67.0f * i, Toolbar.y + 4, 63, 18}, apActions[i], i == 3) || m_ContextElement >= 0)
+		if(!Button({Toolbar.x + 4 + 67.0f * i, Toolbar.y + 4, 63, 18}, apActions[i], i == 4) || m_ContextElement >= 0)
 			continue;
 		if(i == 0)
 			Undo();
@@ -1022,38 +1066,123 @@ void CHudEditor::OnRender()
 			ResetLayoutConfig();
 			CommitUndoCapture();
 		}
+		else if(i == 3)
+		{
+			if(m_ShowElementList)
+				m_ShowElementList = false;
+			else
+				SearchElements("");
+		}
 		else
 			SetActive(false);
 	}
+	if(m_ShowElementList)
+	{
+		const float Width = std::min(412.0f, pUiScreen->w - 16);
+		constexpr int Rows = (ELEMENT_COUNT + 1) / 2;
+		const float Pitch = std::min(23.0f, (Toolbar.y - pUiScreen->y - 58) / Rows);
+		const float Height = 44 + Rows * Pitch;
+		CUIRect List{pUiScreen->Center().x - Width / 2, Toolbar.y - Height - 6, Width, Height};
+		DrawRoundedSurface(Ui(), List, PanelColor, ColorRGBA(1, 1, 1, 0.16f), 12);
+		CUIRect Search{List.x + 10, List.y + 8, Width - 20, 21};
+		s_ElementSearch.SetEmptyText(Localize("Search HUD elements"));
+		Ui()->DoClearableEditBox(&s_ElementSearch, &Search, 10);
+		m_ElementMatches = 0;
+		const float Column = (Width - 24) / 2;
+		for(int Id = 0; Id < ELEMENT_COUNT; ++Id)
+		{
+			if(s_ElementSearch.GetString()[0] && !str_utf8_find_nocase(apNames[Id], s_ElementSearch.GetString()))
+				continue;
+			auto &Entry = m_aElementStates[Id];
+			const float X = List.x + 8 + (m_ElementMatches % 2) * (Column + 8);
+			const float Y = List.y + 36 + (m_ElementMatches / 2) * Pitch;
+			++m_ElementMatches;
+			CUIRect Name{X, Y, Column - 32, Pitch - 3};
+			const bool Visible = SelectedIndex(Id) >= 0;
+			const bool Hot = Visible && Name.Inside(Mouse);
+			if(Hot || m_SelectedElement == Id)
+				Name.Draw(ColorRGBA(0.55f, 0.69f, 1, 0.22f), IGraphics::CORNER_ALL, 6);
+			if(Hot && Ui()->MouseButtonClicked(0))
+			{
+				m_SelectedElement = Id;
+				m_ShowElementList = false;
+			}
+			Name.VMargin(5, &Name);
+			Ui()->DoLabel(&Name, apNames[Id], 9, TEXTALIGN_ML);
+			CUIRect Switch{X + Column - 29, Y + (Pitch - 16) / 2, 26, 13};
+			Switch.Draw(Entry.m_Enabled ? ColorRGBA(0.35f, 0.5f, 0.94f, 1) : ColorRGBA(1, 1, 1, 0.15f), IGraphics::CORNER_ALL, 6.5f);
+			CUIRect{Switch.x + (Entry.m_Enabled ? 15 : 2), Switch.y + 2, 9, 9}.Draw(ColorRGBA(1, 1, 1, 1), IGraphics::CORNER_ALL, 4.5f);
+			if(Switch.Inside(Mouse) && Ui()->MouseButtonClicked(0))
+			{
+				BeginUndoCapture();
+				Entry.m_Enabled = !Entry.m_Enabled;
+				CommitUndoCapture();
+				SaveLayoutConfig();
+			}
+		}
+		if(!m_ElementMatches)
+			Ui()->DoLabel(&List, Localize("No results"), 11, TEXTALIGN_MC);
+		if(!List.Inside(Mouse) && !Toolbar.Inside(Mouse) && Ui()->MouseButtonClicked(0))
+			m_ShowElementList = false;
+	}
+	if(!m_ShowElementList && (s_ElementSearch.IsActive() || s_ElementSearch.GetString()[0]))
+		CloseElementSearch(Ui());
 	const int ContextIndex = SelectedIndex(m_ContextElement);
 	if(ContextIndex >= 0)
 	{
 		const auto &Item = m_VisibleFrame.Elements()[ContextIndex];
 		auto &State = EnsureState(Item.m_Element);
 		const float X = m_ContextPos.x, Y = m_ContextPos.y;
-		CUIRect Panel{X, Y, 144, Item.m_Scalable ? 100.0f : 28.0f};
-		Panel.Draw(PanelColor, IGraphics::CORNER_ALL, 8);
-		int Delta = 0;
+		CUIRect Panel{X, Y, 144, Item.m_Scalable ? 172.0f : 100.0f};
+		DrawRoundedSurface(Ui(), Panel, PanelColor, ColorRGBA(1, 1, 1, 0.16f), 10);
+		auto Slider = [&](int Id, float Top, const char *pTitle, int &Value, int Min, int Max) {
+			CUIRect Bar{X + 5, Y + Top, 134, 18};
+			if(Bar.Inside(Mouse) && Ui()->MouseButtonClicked(0))
+			{
+				BeginUndoCapture();
+				m_ContextSlider = Id;
+			}
+			if(m_ContextSlider == Id && Ui()->MouseButton(0))
+			{
+				Value = Min + round_to_int((Max - Min) * std::clamp((Mouse.x - Bar.x) / Bar.w, 0.0f, 1.0f));
+				m_DirtyLayout = true;
+			}
+			CUIRect Track = Bar;
+			Track.HSplitBottom(2, nullptr, &Track);
+			Track.Draw(ColorRGBA(1, 1, 1, 0.16f), IGraphics::CORNER_ALL, 1);
+			CUIRect Fill = Track;
+			Fill.w *= (Value - Min) / (float)(Max - Min);
+			if(Fill.w > 0)
+				Fill.Draw(ColorRGBA(0.4f, 0.53f, 0.94f, 0.8f), IGraphics::CORNER_ALL, std::min(1.0f, Fill.w / 2));
+			char aLabel[96];
+			str_format(aLabel, sizeof(aLabel), "%s  %d%%", pTitle, Value);
+			Ui()->DoLabel(&Bar, aLabel, 9.0f, TEXTALIGN_MC);
+		};
+		const bool Toggle = Button({X + 5, Y + 5, 134, 18}, State.m_Enabled ? Localize("Enabled") : Localize("Disabled"), State.m_Enabled);
+		Slider(0, 29, Localize("Opacity"), State.m_Opacity, 0, 100);
+		const bool ResetPosition = Button({X + 5, Y + 53, 134, 18}, Localize("Reset position"));
 		bool ResetScale = false, CenterElement = false;
 		if(Item.m_Scalable)
 		{
-			char aScale[32];
-			str_format(aScale, sizeof(aScale), "%d%%", State.m_ScalePercent);
-			CUIRect Label{X + 36, Y + 5, 72, 18};
-			Ui()->DoLabel(&Label, aScale, 10, TEXTALIGN_MC);
-			if(Button({X + 5, Y + 5, 30, 18}, "-"))
-				Delta = -5;
-			if(Button({X + 109, Y + 5, 30, 18}, "+"))
-				Delta = 5;
-			ResetScale = Button({X + 5, Y + 29, 134, 18}, Localize("Reset scale"));
-			CenterElement = Button({X + 5, Y + 53, 134, 18}, Localize("Center element"));
+			Slider(1, 77, Localize("Scale"), State.m_ScalePercent, MIN_SCALE_PERCENT, MAX_SCALE_PERCENT);
+			ResetScale = Button({X + 5, Y + 101, 134, 18}, Localize("Reset scale"));
+			CenterElement = Button({X + 5, Y + 125, 134, 18}, Localize("Center element"));
+		}
+		if(m_ContextSlider >= 0 && !Ui()->MouseButton(0))
+		{
+			m_ContextSlider = -1;
+			CommitUndoCapture();
+			SaveLayoutConfig();
 		}
 		const bool Reset = Button({X + 5, Y + Panel.h - 23, 134, 18}, Localize("Reset element"), true);
-		if(Reset || CenterElement || ResetScale || Delta)
+		if(Reset || CenterElement || ResetScale || Toggle || ResetPosition)
 		{
 			BeginUndoCapture();
-			const int Scale = State.m_ScalePercent;
-			if(Reset)
+			if(Toggle)
+				State.m_Enabled = !State.m_Enabled;
+			else if(ResetPosition)
+				State.m_HasCustom = false;
+			else if(Reset)
 				State = {};
 			else if(CenterElement)
 			{
@@ -1069,7 +1198,7 @@ void CHudEditor::OnRender()
 			else
 			{
 				State.BeginCustomPosition(Item, *pUiScreen);
-				State.m_ScalePercent = ResetScale ? 100 : std::clamp(Scale + Delta, MIN_SCALE_PERCENT, MAX_SCALE_PERCENT);
+				State.m_ScalePercent = 100;
 				ClampStateToScreen(State, Item.m_BaseWidth, Item.m_BaseHeight, Item.m_StateOffsetX, Item.m_StateOffsetY);
 			}
 			m_DirtyLayout = true;

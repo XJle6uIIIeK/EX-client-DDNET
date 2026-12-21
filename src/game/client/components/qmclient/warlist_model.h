@@ -28,6 +28,13 @@ enum
 	WARLIST_BUILTIN_GROUP_TEAM = 2
 };
 
+struct SWarGradient
+{
+	int m_Gradient = 0;
+	unsigned m_EndColor = 0x9fffbb;
+	int m_Speed = 35;
+};
+
 class CWarType
 {
 public:
@@ -37,6 +44,8 @@ public:
 	bool m_Removable = true;
 	bool m_Imported = false;
 	int m_Index = 0;
+	SWarGradient Gradient() const;
+	void SetGradient(SWarGradient Style);
 	CWarType(const char *pName, ColorRGBA Color = ui_token::color::NEUTRAL_WHITE, bool Removable = true, bool IsImport = false)
 	{
 		str_copy(m_aWarName, pName);

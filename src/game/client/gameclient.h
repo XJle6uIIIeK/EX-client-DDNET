@@ -3,6 +3,14 @@
 #ifndef GAME_CLIENT_GAMECLIENT_H
 #define GAME_CLIENT_GAMECLIENT_H
 
+#include "components/bestclient/client_badges.h"
+#include "components/bestclient/motion_blur.h"
+#include "components/bestclient/cloud_input.h"
+#include "components/bestclient/inputs.h"
+#include "components/bestclient/meow_input.h"
+#include "components/bestclient/next_input.h"
+#include "components/bestclient/snap_tap.h"
+#include "components/bestclient/snow_input.h"
 #include "qm_icon.h"
 #include "qm_icon_prewarm.h"
 #include "qm_ime_manager.h"
@@ -279,6 +287,25 @@ public:
 	CFlow m_Flow;
 	CHud m_Hud;
 	CImportantAlert m_ImportantAlert;
+	CSnapTap m_SnapTap; // bestclient
+	CCloudInput m_CloudInput; // bestclient
+	BcInputs::CMeowInput m_MeowInput; // bestclient
+	BcInputs::CNextInput m_NextInput;
+	BcInputs::CSnowInput m_SnowInput; // bestclient
+	bool m_ReceivedPreInput = false;
+	float InputOffset(bool Others = false) const;
+	bool IsCloudInputMode() const; // bestclient
+	bool IsFastInputLocalClient(int ClientId) const; // bestclient
+	bool IsMeowClientInputMode() const; // bestclient
+	const CNetObj_PlayerInput &FastInput(int Dummy) const;
+	int MeowClientSelfTicks(bool SnowHookLogic) const;
+	int MeowClientOthersTicks(bool SnowHookLogic) const;
+	vec2 GetMeowClientFastPos(int ClientId);
+	vec2 GetMeowClientSmoothPos(int ClientId);
+	vec2 GetMeowClientFreezePos(int ClientId);
+	void ApplySnowRenderOffset(bool Local, bool HookLogic, bool HookLinked, int &Tick, float &Intra) const; // bestclient
+	CClientBadges m_ClientBadges;
+	CMotionBlur m_MotionBlur;
 	CControls m_Controls;
 	CEffects m_Effects;
 	CScoreboard m_Scoreboard;

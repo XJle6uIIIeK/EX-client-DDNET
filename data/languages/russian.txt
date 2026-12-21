@@ -21968,3 +21968,92 @@ Show teammates in Dynamic Island or on the standalone HUD.
 
 Choose whether to show position, speed and aim angle for your Tee and dummy.
 == Выберите, показывать ли координаты, скорость и угол прицела для персонажа и дамми.
+Prediction mode
+== Режим предсказания
+
+Prediction (ticks)
+== Предсказание (тики)
+
+Latency compensation
+== Компенсация задержки
+
+Smoothing
+== Сглаживание
+
+Interpolation
+== Интерполяция
+
+Cubic
+== Кубическая
+
+Separate hook prediction
+== Отдельное предсказание хука
+
+Hook prediction
+== Предсказание хука
+
+Direction switch delay
+== Задержка смены направления
+
+Snap Tap is disabled on this server
+== На этом сервере Snap Tap отключён
+
+Preserve short presses (Eternal Gores)
+== Учитывать короткие нажатия (Eternal Gores)
+
+Motion blur
+== Размытие в движении
+
+Motion blur strength
+== Сила размытия в движении
+
+BestClient (online player list)
+== BestClient (список игроков из сети)
+
+Detect RushieClient
+== Определять RushieClient
+
+Client icons in nameplates
+== Значки клиентов возле ников
+
+Client icons in scoreboard
+== Значки клиентов в таблице игроков
+
+Elements
+== Элементы
+
+Scale
+== Масштаб
+
+Frame capture unavailable. Check MSAA and renderer.
+== Захват кадра недоступен. Проверьте MSAA и режим графики.
+
+Floating nameplates
+== Плавающие ники
+
+Hide tether
+== Скрыть линию
+
+Lift
+== Высота подъёма
+
+Drag distance
+== Дистанция отставания
+
+Follow speed
+== Скорость следования
+
+Gradient speed
+== Скорость градиента
+
+End color
+== Конечный цвет
+
+Search HUD elements
+== Поиск элементов HUD
+
+Motion blur and client icons
+== Размытие и значки клиентов
+
+Configure motion blur and client detection
+== Настройка размытия в движении и определения клиентов

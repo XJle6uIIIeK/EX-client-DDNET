@@ -1,5 +1,6 @@
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
+#include <engine/shared/ex_visuals.h>
 #include "ui.h"
 
 #if defined(CONF_PLATFORM_ANDROID) || defined(CONF_PLATFORM_HARMONYOS)
@@ -2589,7 +2590,10 @@ CLabelResult CUi::DoLabel(const CUIRect *pRect, const char *pText, float Size, i
 		CQmIconDrawDiagnostics::Record(Icons.m_Count);
 	}
 	else
+	{
+		const CThemeLabelScope Scope(true);
 		TextRender()->TextEx(&Cursor, pText, -1);
+	}
 	if(Cursor.m_Truncated && LabelProps.m_pTooltipId != nullptr && !DrawingSuppressed())
 		DoButtonTooltip(LabelProps.m_pTooltipId, pRect, LabelProps.m_pTooltipText != nullptr ? LabelProps.m_pTooltipText : pFullText);
 	return CLabelResult{.m_Truncated = Cursor.m_Truncated};
@@ -2680,6 +2684,7 @@ void CUi::RenderLabelTextContainerAligned(const CUIElement::SUIElementRect &Rect
 		Color = ScaleControlAlpha(Color);
 	const CQmIconSemanticColorScope SemanticColorScope(QmUiIconHasSemanticColor(Icon));
 	const ColorRGBA OutlineColor = IconTintApplies ? ConfiguredQmUiIconContrastColor(Color) : RectEl.m_TextOutlineColor;
+	const CThemeLabelScope Scope(!IconTintApplies);
 	TextRender()->RenderTextContainer(RectEl.m_UITextContainer, Color, OutlineColor, CursorPos.x, CursorPos.y);
 	CQmIconDrawDiagnostics::Record(RectEl.m_NumQmIcons);
 }
@@ -3253,6 +3258,7 @@ int CUi::DoButton_Menu(CUIElement &UIElement, const CButtonContainer *pId, const
 		const ColorRGBA LabelColor = Label.m_NumQmIcons > 0 ? ConfiguredQmUiIconColor(ColorText, Icon) : ColorText;
 		const CQmIconSemanticColorScope SemanticColorScope(QmUiIconHasSemanticColor(Icon));
 		const ColorRGBA LabelOutlineColor = Label.m_NumQmIcons > 0 ? ConfiguredQmUiIconContrastColor(LabelColor) : ColorTextOutline;
+		const CThemeLabelScope Scope(Label.m_NumQmIcons == 0);
 		TextRender()->RenderTextContainer(Label.m_UITextContainer, LabelColor, LabelOutlineColor, 0.0f, 0.0f);
 		CQmIconDrawDiagnostics::Record(Label.m_NumQmIcons);
 	}

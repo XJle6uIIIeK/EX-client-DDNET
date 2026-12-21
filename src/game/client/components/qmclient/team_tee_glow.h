@@ -87,13 +87,4 @@ inline SQmTeamTeeGlowParams QmResolveTeamTeeGlowParams(int Strength, int Size, f
 	return {Radius, GlowAlpha};
 }
 
-// 敌对列表外发光使用固定的中等半径与高可读性不透明度。
-inline SQmTeamTeeGlowParams QmWarListTeeGlowParams(float PlayerAlpha)
-{
-	const float Alpha = std::isfinite(PlayerAlpha) ? std::clamp(PlayerAlpha, 0.0f, 1.0f) : 0.0f;
-	if(Alpha <= 0.0f)
-		return {};
-	return {8, Alpha * 0.80f};
-}
-
 #endif

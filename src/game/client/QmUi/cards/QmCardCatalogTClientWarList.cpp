@@ -1,3 +1,4 @@
+#include <engine/shared/ex_visuals.h>
 #include "QmCardCatalog.h"
 #include "QmCardCatalogTClientInternal.h"
 #include "QmWarListCardModel.h"
@@ -144,6 +145,8 @@ qm_card_catalog::STClientCardResult CMenus::RunTClientWarListCard(const qm_card_
 		return {};
 	auto &WarList = GameClient()->m_WarList;
 	static CLineInputBuffered<MAX_WARLIST_TYPE_LENGTH> s_GroupName;
+	static int s_Gradient = 0, s_Speed = 35;
+	static unsigned s_EndColor = 0x9fffbb;
 	static unsigned s_Color = color_cast<ColorHSLA>(NEW_GROUP_COLOR).Pack(false);
 	static bool s_Reversed = true;
 	static CEntryForm s_Form;
@@ -151,6 +154,7 @@ qm_card_catalog::STClientCardResult CMenus::RunTClientWarListCard(const qm_card_
 	static CLineInputBuffered<128> s_EntriesFilterInput;
 	uint64_t CardRevision = WarList.Revision();
 	const auto Hash = [&](uint64_t Value) { CardRevision = CardRevision * 1099511628211ULL ^ Value; };
+	Hash(s_Gradient);
 	Hash(s_Form.Selected(WarList) + 1);
 	Hash(static_cast<int>(s_Form.Match()));
 	Hash(str_quickhash(s_EntriesFilterInput.GetString()));
@@ -193,6 +197,14 @@ qm_card_catalog::STClientCardResult CMenus::RunTClientWarListCard(const qm_card_
 		CollectPlanText("label", pText, Rect, Size, Align, Props, "tclient-warlist-label");
 		if(Rect.w > 0.0f)
 			Ui()->DoLabel(&Rect, pText, Size, Align, Props);
+	};
+	const auto GroupLabel = [&](const CUIRect &Rect, const CWarType &Group, int Align) {
+		const auto Gradient = Group.Gradient();
+		const SGroupTextGradient Style{Group.m_Color, Gradient.m_EndColor, Gradient.m_Speed, Gradient.m_Gradient != 0};
+		const auto *pPrevious = g_pGroupTextGradient;
+		g_pGroupTextGradient = &Style;
+		Label(Rect, Group.m_aWarName, Metrics.m_BodySize, Group.m_Color, Align);
+		g_pGroupTextGradient = pPrevious;
 	};
 	const auto Body = [&](const CUIRect &Rect, const char *pText) {
 		Label(Rect, pText, Metrics.m_BodySize, TextRender()->DefaultTextColor());
@@ -302,6 +314,10 @@ qm_card_catalog::STClientCardResult CMenus::RunTClientWarListCard(const qm_card_
 		s_Form.m_pGroup = pGroup;
 		s_GroupName.Set(pGroup->m_aWarName);
 		s_Color = color_cast<ColorHSLA>(pGroup->m_Color).Pack(false);
+		const auto Style = pGroup->Gradient();
+		s_Gradient = Style.m_Gradient;
+		s_EndColor = Style.m_EndColor;
+		s_Speed = Style.m_Speed;
 	};
 	if(CanInput && GroupIndex(WarList, s_Form.m_pGroup) < 0 && !WarList.m_WarTypes.empty())
 		SelectGroup(TargetGroup(WarList, nullptr));
@@ -401,7 +417,7 @@ qm_card_catalog::STClientCardResult CMenus::RunTClientWarListCard(const qm_card_
 					}
 				}
 				Swatch(SwatchRect(Detail), pGroup->m_Color);
-				Label(Detail, pGroup->m_aWarName, Metrics.m_BodySize, pGroup->m_Color);
+				GroupLabel(Detail, *pGroup, TEXTALIGN_ML);
 			}
 			const int Chosen = List.DoEnd();
 			if(CanInput && !Deleting && Chosen >= 0 && Chosen < Count && (List.WasItemSelected() || Chosen != Selected))
@@ -414,6 +430,19 @@ qm_card_catalog::STClientCardResult CMenus::RunTClientWarListCard(const qm_card_
 			static CButtonContainer s_Reset;
 			DoLine_ColorPicker(&s_Reset, CurrentSettingsContentMetrics(), &Row, Localize("Color"), &s_Color, NEW_GROUP_COLOR, false, nullptr, false, false);
 		}
+		if(Flow.Control("group-gradient", Metrics.m_ButtonHeight, Row, Gap))
+			DoTClientSettingsButton_CheckBoxAutoVMarginAndSet(&s_Gradient, "group-gradient", Localize("Gradient"), &s_Gradient, &Row, Metrics.m_ButtonHeight);
+		if(s_Gradient)
+		{
+			static CButtonContainer s_ResetEnd;
+			if(Flow.Control("group-end", Metrics.m_ButtonHeight, Row, Gap))
+				DoLine_ColorPicker(&s_ResetEnd, CurrentSettingsContentMetrics(), &Row, Localize("End color"), &s_EndColor, color_cast<ColorRGBA>(ColorHSLA(0x9fffbb)), false, nullptr, false, false);
+			if(Flow.Control("group-speed", Metrics.m_ButtonHeight, Row, Gap))
+				DoSettingsScrollbarOption(SETTINGS_TCLIENT, TCLIENT_TAB_WARLIST, -1, "group-speed", &s_Speed, &s_Speed, &Row, Localize("Gradient speed"), 0, 100, &CUi::ms_LinearScrollbarScale, 0, "%");
+		}
+		const auto SaveGradient = [](CWarType &Group) {
+			Group.SetGradient({s_Gradient, s_EndColor, s_Speed});
+		};
 		if(Flow.Control("groups-actions", Metrics.m_ButtonHeight, Row, Gap))
 		{
 			CUIRect Override, Add;
@@ -426,13 +455,18 @@ qm_card_catalog::STClientCardResult CMenus::RunTClientWarListCard(const qm_card_
 			const auto Color = color_cast<ColorRGBA>(ColorHSLA(s_Color, false));
 			const int Entry = s_Form.Selected(WarList);
 			const int Index = GroupIndex(WarList, s_Form.m_pGroup);
-			if(Button(s_Override, "groups-override", Localize("Override group"), Override, Valid && Index > 0 && s_Form.m_pGroup->m_Removable && (Unique || pExisting == s_Form.m_pGroup)))
+			if(Button(s_Override, "groups-override", Localize("Override group"), Override, Valid && Index > 0 && ((s_Form.m_pGroup->m_Removable && Unique) || pExisting == s_Form.m_pGroup)))
 			{
-				RenameEditableWarType(WarList, s_Form.m_pGroup, pName, Color);
+				if(s_Form.m_pGroup->m_Removable)
+					RenameEditableWarType(WarList, s_Form.m_pGroup, pName, Color);
+				else
+					WarList.UpsertWarType(Index, pName, Color);
+				SaveGradient(*WarList.m_WarTypes[Index]);
 				s_Form.AcceptRevision(WarList, Entry);
 			}
 			if(Button(s_Add, "groups-add", Localize("Add group"), Add, Valid && Unique) && WarList.AddWarType(pName, Color))
 			{
+				SaveGradient(*WarList.FindWarType(pName));
 				SelectGroup(WarList.FindWarType(pName));
 				s_Form.AcceptRevision(WarList, Entry);
 			}
@@ -512,7 +546,7 @@ qm_card_catalog::STClientCardResult CMenus::RunTClientWarListCard(const qm_card_
 			const auto Identity = EntryIdentity(Entry);
 			CUIRect Detail, Delete, Group, Avatar;
 			Item.m_ContentRect.VSplitRight(std::min(Metrics.m_ButtonHeight, Item.m_ContentRect.w), &Detail, &Delete);
-			Detail.VSplitRight(std::min(Metrics.m_LabelWidth, Detail.w * ui_token::tclient::warlist::GROUP_TAG_WIDTH_RATIO), &Detail, &Group);
+			Detail.VSplitRight(std::min(Metrics.m_LabelWidth, Detail.w * 0.32f), &Detail, &Group);
 			Detail.VSplitRight(std::min(Gap, Detail.w), &Detail, nullptr);
 			Detail.VSplitLeft(std::min(RowHeight, Detail.w), &Avatar, &Detail);
 			if(Flow.Drawing())
@@ -533,7 +567,7 @@ qm_card_catalog::STClientCardResult CMenus::RunTClientWarListCard(const qm_card_
 				Tooltip(&Controls.m_Id, Item.m_Rect, Entry.m_aReason);
 			}
 			Body(Detail, aIdentity);
-			ui_tag::Draw(Ui(), Group, Entry.m_pWarType->m_aWarName, ui_tag::EColorMode::DERIVED, Entry.m_pWarType->m_Color);
+			GroupLabel(Group, *Entry.m_pWarType, TEXTALIGN_MC);
 			if(Icon(Controls.m_Action, EQmIcon::TRASH, FONT_ICON_TRASH, Delete, Localize("Delete entry")))
 			{
 				DeleteClicked = true;
@@ -624,8 +658,7 @@ qm_card_catalog::STClientCardResult CMenus::RunTClientWarListCard(const qm_card_
 			const auto *pGroup = TargetGroup(WarList, s_Form.m_pGroup);
 			if(pGroup)
 			{
-				Row.Draw(ColorRGBA(0.0f, 0.0f, 0.0f, 0.2f), IGraphics::CORNER_ALL, Row.h * 0.5f);
-				Label(Row, pGroup->m_aWarName, Metrics.m_BodySize, pGroup->m_Color, TEXTALIGN_MC);
+				GroupLabel(Row, *pGroup, TEXTALIGN_MC);
 			}
 		}
 	};

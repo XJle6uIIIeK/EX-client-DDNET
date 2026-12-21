@@ -1,5 +1,6 @@
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
+#include <engine/shared/ex_visuals.h>
 #include <base/log.h>
 #include <base/math.h>
 #include <base/os.h>
@@ -209,7 +210,7 @@ uint64_t CMenus::BuildGraphicsSettingsCards(const qm_card_catalog::SQmCardBuildC
 	for(const auto &Gpu : GpuList.m_vGpus)
 		GraphicsDisplayMeasureRevision = GraphicsDisplayMeasureRevision * 1099511628211ULL ^ str_quickhash(Gpu.m_aName);
 	const bool GraphicsVisualTextCustomVisible = g_Config.m_QmUiTextColorMode == 3;
-	const uint64_t GraphicsVisualMeasureRevision = static_cast<uint64_t>(GraphicsVisualTextCustomVisible);
+	const uint64_t GraphicsVisualMeasureRevision = static_cast<uint64_t>(GraphicsVisualTextCustomVisible) | (g_ExVisuals.m_Gradient << 1);
 	static CButtonContainer s_aGraphicsIconColorButtons[3];
 	static CButtonContainer s_aGraphicsIconWeightButtons[4];
 	static CButtonContainer s_aGraphicsPasswordIconButtons[2];
@@ -881,6 +882,17 @@ uint64_t CMenus::BuildGraphicsSettingsCards(const qm_card_catalog::SQmCardBuildC
 					DoLine_ColorPicker(&s_TextCustomColorResetId, ColorMetrics, &TextCustomColorRow, Localize("Custom text color"), &g_Config.m_QmUiTextCustomColor, color_cast<ColorRGBA>(ColorHSLA(DefaultConfig::QmUiTextCustomColor)), false, nullptr, false);
 					if(PreviousTextColor != g_Config.m_QmUiTextCustomColor)
 						InvalidateSettingsRuntimeCaches(ESettingsInvalidationReason::CONFIG_HASH_CHANGED);
+				}
+				if(Flow.Control("text-gradient", GraphicsMetrics.m_ButtonHeight, TextCustomColorRow, GraphicsMetrics.m_LineSpacing) &&
+					DoSettingsButton_CheckBox(SETTINGS_GRAPHICS, -1, &g_ExVisuals.m_Gradient, "text-gradient", Localize("Gradient"), g_ExVisuals.m_Gradient, &TextCustomColorRow))
+					g_ExVisuals.m_Gradient ^= 1;
+				if(g_ExVisuals.m_Gradient)
+				{
+					static CButtonContainer s_EndReset;
+					if(Flow.Control("text-gradient-end", GraphicsMetrics.m_ButtonHeight, TextCustomColorRow, GraphicsMetrics.m_LineSpacing))
+						DoLine_ColorPicker(&s_EndReset, ColorMetrics, &TextCustomColorRow, Localize("End color"), &g_ExVisuals.m_EndColor, color_cast<ColorRGBA>(ColorHSLA(0x9fffbb)), false, nullptr, false);
+					if(Flow.Control("text-gradient-speed", GraphicsMetrics.m_ButtonHeight, TextCustomColorRow, GraphicsMetrics.m_LineSpacing))
+						DoSettingsScrollbarOption(SETTINGS_GRAPHICS, -1, -1, "text-gradient-speed", &g_ExVisuals.m_Speed, &g_ExVisuals.m_Speed, &TextCustomColorRow, Localize("Gradient speed"), 0, 100, &CUi::ms_LinearScrollbarScale, 0, "%");
 				}
 			}
 		});

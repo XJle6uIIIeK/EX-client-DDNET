@@ -392,6 +392,8 @@ namespace QmHudEditor
 		int m_PosXPermille = 0;
 		int m_PosYPermille = 0;
 		int m_ScalePercent = 100;
+		int m_Opacity = 100;
+		bool m_Enabled = true;
 
 		float Scale(bool Scalable = true) const { return ResolveScale(m_HasCustom ? m_ScalePercent : 100, Scalable); }
 
@@ -562,6 +564,7 @@ public:
 	{
 		bool m_Applied = false;
 		float m_ScreenX0 = 0.0f;
+		float m_PreviousOpacity = 1.0f;
 		float m_ScreenY0 = 0.0f;
 		float m_ScreenX1 = 0.0f;
 		float m_ScreenY1 = 0.0f;
@@ -586,6 +589,7 @@ public:
 	bool OnInput(const IInput::CEvent &Event) override;
 
 	void SetActive(bool Active);
+	void SearchElements(const char *pQuery);
 	bool IsActive() const { return m_Active; }
 	void BeginRenderFrame();
 	void UpdateVisibleRect(EHudEditorElement Element, const CUIRect &RenderedRect);
@@ -631,7 +635,7 @@ private:
 				if(Left.m_HasCustom != Right.m_HasCustom ||
 					Left.m_PosXPermille != Right.m_PosXPermille ||
 					Left.m_PosYPermille != Right.m_PosYPermille ||
-					Left.m_ScalePercent != Right.m_ScalePercent)
+					Left.m_ScalePercent != Right.m_ScalePercent || Left.m_Opacity != Right.m_Opacity || Left.m_Enabled != Right.m_Enabled)
 					return false;
 			}
 			return true;
@@ -643,6 +647,9 @@ private:
 	bool m_LayoutLoaded = false;
 	int m_DraggingElement = -1;
 	int m_ContextElement = -1;
+	int m_ContextSlider = -1;
+	bool m_ShowElementList = false;
+	int m_ElementMatches = 0;
 	vec2 m_ContextPos{};
 	int m_ResizeCorner = -1;
 	vec2 m_ResizeAnchor{};

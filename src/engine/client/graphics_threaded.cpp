@@ -171,6 +171,12 @@ void CGraphics_Threaded::FlushVertices(bool KeepVertices)
 	if(Cmd.m_pVertices != nullptr)
 	{
 		mem_copy(Cmd.m_pVertices, m_aVertices, sizeof(CCommandBuffer::SVertex) * NumVerts);
+		if(HudOpacity() < 1.0f)
+		{
+			auto *pVertices = static_cast<CCommandBuffer::SVertex *>(Cmd.m_pVertices);
+			for(size_t i = 0; i < NumVerts; ++i)
+				pVertices[i].m_Color.a = (uint8_t)round_to_int(pVertices[i].m_Color.a * HudOpacity());
+		}
 	}
 }
 
@@ -951,10 +957,10 @@ void CGraphics_Threaded::DrawRenderTarget(CRenderTargetHandle Target, const SRen
 	Cmd.m_Y = Params.m_Y;
 	Cmd.m_W = Params.m_W;
 	Cmd.m_H = Params.m_H;
-	Cmd.m_Alpha = std::clamp(Params.m_Alpha, 0.0f, 1.0f);
+	Cmd.m_Alpha = std::clamp(Params.m_Alpha * HudOpacity(), 0.0f, 1.0f);
 	Cmd.m_State = m_State;
 	Cmd.m_State.m_WrapMode = EWrapMode::CLAMP;
-	if(Params.m_Opaque)
+	if(Params.m_Opaque && HudOpacity() >= 1.0f)
 		Cmd.m_State.m_BlendMode = EBlendMode::NONE;
 
 	// 四角每角至多 NumSegments / 2 个四边形，另有中心和四条边。
@@ -3160,8 +3166,8 @@ void CGraphics_Threaded::RenderText(int BufferContainerIndex, int TextQuadNum, i
 	Cmd.m_TextureSize = TextureSize;
 	Cmd.m_TextTextureIndex = TextTexture.Id();
 	Cmd.m_TextOutlineTextureIndex = TextOutlineTexture.Id();
-	Cmd.m_TextColor = TextColor;
-	Cmd.m_TextOutlineColor = TextOutlineColor;
+	Cmd.m_TextColor = TextColor.WithMultipliedAlpha(HudOpacity());
+	Cmd.m_TextOutlineColor = TextOutlineColor.WithMultipliedAlpha(HudOpacity());
 
 	AddCmd(Cmd);
 
@@ -3820,7 +3826,7 @@ void CGraphics_Threaded::RenderQuadContainerEx(int ContainerIndex, int QuadOffse
 		Cmd.m_VertexColor.r = (float)m_aColor[0].r / 255.f;
 		Cmd.m_VertexColor.g = (float)m_aColor[0].g / 255.f;
 		Cmd.m_VertexColor.b = (float)m_aColor[0].b / 255.f;
-		Cmd.m_VertexColor.a = (float)m_aColor[0].a / 255.f;
+		Cmd.m_VertexColor.a = m_aColor[0].a * HudOpacity() / 255.f;
 
 		Cmd.m_Rotation = m_Rotation;
 
@@ -3907,7 +3913,7 @@ void CGraphics_Threaded::RenderQuadContainerAsSpriteMultiple(int ContainerIndex,
 		Cmd.m_VertexColor.r = (float)m_aColor[0].r / 255.f;
 		Cmd.m_VertexColor.g = (float)m_aColor[0].g / 255.f;
 		Cmd.m_VertexColor.b = (float)m_aColor[0].b / 255.f;
-		Cmd.m_VertexColor.a = (float)m_aColor[0].a / 255.f;
+		Cmd.m_VertexColor.a = m_aColor[0].a * HudOpacity() / 255.f;
 
 		// rotate before positioning
 		Cmd.m_Center.x = Quad.m_aVertices[0].m_Pos.x + (Quad.m_aVertices[1].m_Pos.x - Quad.m_aVertices[0].m_Pos.x) / 2.f;

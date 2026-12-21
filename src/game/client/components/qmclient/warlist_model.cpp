@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <new>
+#include <unordered_map>
 
 namespace
 {
@@ -20,7 +21,25 @@ namespace
 	}
 }
 
-CQmWarListModel::~CQmWarListModel() = default;
+// Only groups with custom settings need a style. Group addresses stay stable across renames and reordering.
+static std::unordered_map<const CWarType *, SWarGradient> s_GroupStyles;
+
+SWarGradient CWarType::Gradient() const
+{
+	const auto It = s_GroupStyles.find(this);
+	return It == s_GroupStyles.end() ? SWarGradient{} : It->second;
+}
+
+void CWarType::SetGradient(SWarGradient Style)
+{
+	s_GroupStyles.insert_or_assign(this, Style);
+}
+
+CQmWarListModel::~CQmWarListModel()
+{
+	for(const auto *pGroup : m_WarTypes)
+		s_GroupStyles.erase(pGroup);
+}
 
 std::unique_ptr<CWarType> CQmWarListModel::PrepareWarType(const char *pType, ColorRGBA Color)
 {
@@ -233,6 +252,7 @@ void CQmWarListModel::RemoveWarType(const char *pType)
 			}
 		}
 		CWarType *pRemoved = *Iter;
+		s_GroupStyles.erase(pRemoved);
 		m_WarTypes.erase(Iter);
 		const auto Owner = std::find_if(m_vOwnedTypes.begin(), m_vOwnedTypes.end(), [pRemoved](const auto &pOwned) { return pOwned.get() == pRemoved; });
 		if(Owner != m_vOwnedTypes.end())

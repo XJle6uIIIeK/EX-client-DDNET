@@ -58,6 +58,7 @@ constexpr CConfig InitialConfigValues()
 
 extern CConfig g_Config;
 
+
 // 上下限相同表示不限范围，否则上限为零表示仅限制下限。
 namespace ConfigLimits
 {
@@ -123,6 +124,22 @@ namespace DefaultConfig
 #undef MACRO_CONFIG_STR
 #undef SET_CONFIG_DOMAIN
 }
+
+enum
+{
+	BC_INPUTS_OFF = 0,
+	BC_INPUTS_FAST,
+	BC_INPUTS_BEST,
+	BC_INPUTS_SAIKO,
+	BC_INPUTS_DELTA,
+	BC_INPUTS_F,
+	BC_INPUTS_CLOUD,
+	BC_INPUTS_MEOW, // bestclient
+	BC_INPUTS_SNOW,
+	BC_INPUTS_NEXT, // bestclient
+};
+
+inline int BcInputMode() { return g_Config.m_QmFastInput ? g_Config.m_BcInputs : BC_INPUTS_OFF; }
 
 struct SQmFastInputSettings
 {

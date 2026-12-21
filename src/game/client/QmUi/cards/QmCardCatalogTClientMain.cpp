@@ -82,10 +82,43 @@ qm_card_catalog::STClientCardResult CMenus::RunTClientMainCard(const qm_card_cat
 	uint64_t Revision = HashTClientSettingsCardLayout(pStableId);
 	if(str_comp(pStableId, "tclient:font") == 0)
 		Revision = HashValueFnv1a64(Revision, TextRender()->GetCustomFaces()->size());
+	if(str_comp(pStableId, "tclient:client-visuals") == 0)
+		Revision = HashValueFnv1a64(Revision, g_Config.m_BcMotionBlur);
 	if(Pass == qm_card_catalog::ETClientCardPass::REVISION)
 		return {0.0f, Revision};
 	const CTClientCardMetricsScope CardMetrics(Ctx.m_Metrics);
 	const bool Render = Pass == qm_card_catalog::ETClientCardPass::RENDER;
+	if(str_comp(pStableId, "tclient:client-visuals") == 0)
+	{
+		const float StartY = Content.y;
+		std::vector<SSettingsContentRowDeclaration> vRows;
+		std::optional<CSettingsContentLayoutScope> MeasureScope;
+		if(!Render && CSettingsContentLayoutScope::Current() == nullptr)
+			MeasureScope.emplace(vRows);
+		CSettingsContentLayoutFlow Flow(Content);
+		CUIRect Row;
+		const auto &ContentMetrics = Ctx.m_Metrics;
+		if(Flow.Control("motion-blur", LineSize, Row, RowSpacing))
+			DoTClientSettingsButton_CheckBoxAutoVMarginAndSet(&g_Config.m_BcMotionBlur, "motion-blur", Localize("Motion blur"), &g_Config.m_BcMotionBlur, &Row, LineSize);
+		if(g_Config.m_BcMotionBlur && !Graphics()->IsBackbufferCaptureSupported() && Flow.Control("blur-support", LineSize, Row, RowSpacing))
+			Ui()->DoLabel(&Row, Localize("Frame capture unavailable. Check MSAA and renderer."), ContentMetrics.m_BodySize, TEXTALIGN_ML);
+		if(g_Config.m_BcMotionBlur && Flow.Control("blur-strength", LineSize, Row, RowSpacing))
+			DoSettingsScrollbarOption(SETTINGS_TEE, -1, -1, "blur-strength", &g_Config.m_BcMotionBlurStrength, &g_Config.m_BcMotionBlurStrength, &Row, Localize("Motion blur strength"), 0, 95, &CUi::ms_LinearScrollbarScale, 0, "%");
+		if(Flow.Control("DetectBest", LineSize, Row, RowSpacing))
+			DoTClientSettingsButton_CheckBoxAutoVMarginAndSet(&g_Config.m_ExDetectBest, "DetectBest", Localize("BestClient (online player list)"), &g_Config.m_ExDetectBest, &Row, LineSize);
+		if(Flow.Control("DetectRush", LineSize, Row, RowSpacing))
+			DoTClientSettingsButton_CheckBoxAutoVMarginAndSet(&g_Config.m_ExDetectRush, "DetectRush", Localize("Detect RushieClient"), &g_Config.m_ExDetectRush, &Row, LineSize);
+		if(Flow.Control("ClientBadges", LineSize, Row, RowSpacing))
+			DoTClientSettingsButton_CheckBoxAutoVMarginAndSet(&g_Config.m_ExClientBadges, "ClientBadges", Localize("Client icons in nameplates"), &g_Config.m_ExClientBadges, &Row, LineSize);
+		if(Flow.Control("ScoreBadges", LineSize, Row, RowSpacing))
+			DoTClientSettingsButton_CheckBoxAutoVMarginAndSet(&g_Config.m_ExScoreBadges, "ScoreBadges", Localize("Client icons in scoreboard"), &g_Config.m_ExScoreBadges, &Row, LineSize);
+		if(MeasureScope)
+		{
+			CSettingsContentLayoutCache Cache;
+			return {Cache.Resolve(vRows, Content.w, 0, {})->Height(), Revision};
+		}
+		return {Content.y - StartY, Revision};
+	}
 	if(str_comp(pStableId, "tclient:visual-effects") == 0)
 		return {LayoutTClientVisualEffectsCard(Ctx, Content, Render), Revision};
 	if(str_comp(pStableId, "tclient:input") == 0)

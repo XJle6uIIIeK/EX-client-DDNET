@@ -10,8 +10,6 @@ Teamless players follow "Team 0 glow": off, their Tee's body color (falling back
 
 Super players never glow.
 
-With the warlist enabled and a match found, the list color is drawn instead and the team glow yields.
-
 ## How to tune it
 
 The master switch "Team tee glow" is off by default. Turning it on reveals the live preview and controls: "Team tee glow intensity" defaults to 80% and "Team tee glow halo size" to 40%. Intensity sets how strong the halo is, size how far it spreads. The "Team 0 glow color" row appears directly beneath "Team 0 glow" when set to "Custom color".

@@ -179,6 +179,7 @@ namespace qm_card_registry
 			// === Tclient section（19）· tclient:<name>（id 不变；行序即两列默认阅读序）===
 			{"tclient:visual-font-cursor", "graphics-visual", false, "Font cursor", "font cursor tclient visual", "Choose the menu font and cursor appearance", "graphics-visual", "tclient:font"},
 			{"tclient:visual-nameplates", "appearance-name-plate", false, "Nameplates", "nameplates tclient visual", "Adjust player nameplate details and visibility", nullptr, "deck:appearance-name-plate-settings"},
+			{"tclient:client-visuals", "visual", false, "Motion blur and client icons", "motion blur badges bestclient rush rushieclient размытие значки клиенты", "Configure motion blur and client detection"},
 			{"tclient:visual-effects", "tee-effects", false, "Visual effects", "visual effects tclient", "Tune additional world and player effects"},
 			{"tclient:execute-on-join", "ddnet", false, "Execute on join", "execute on join tclient", "Run selected commands after joining a server", nullptr, "deck:ddnet-miscellaneous"},
 			{"tclient:voting", "qm-tools", false, "Voting", "voting tclient", "Customize vote display and interaction"},

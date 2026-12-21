@@ -1989,15 +1989,44 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 			}
 			else if(Id == COL_QM_CLIENTS)
 			{
-				const int QmClients = pItem->m_QmClientCount;
-				if(QmClients > 0)
+				int Best = 0, Rush = 0;
+				if(g_Config.m_ExDetectBest || g_Config.m_ExDetectRush)
 				{
-					Button.VMargin(2.0f, &Button);
-					str_format(aTemp, sizeof(aTemp), "%d", QmClients);
-					SetRowTextColor(gs_QmClientCountColor);
-					MeasureColumn(Id, aTemp, FontSize, 4.0f);
-					Ui()->DoLabelStreamed(*pUiElement->Rect(UI_ELEM_QM_CLIENTS), &Button, aTemp, FontSize, Col.m_TextAlign, QmBrowserTableLabelProperties(Button.w));
-					SetRowTextColor(TextRender()->DefaultTextColor());
+					for(const auto &Player : pItem->m_vClients)
+					{
+						const int Badge = GameClient()->m_ClientBadges.Identify(pItem->m_aAddress, Player.m_aName,
+							Player.m_CustomSkinColors ? Player.m_CustomSkinColorBody : 0, Player.m_CustomSkinColorFeet);
+						if(Badge == CBrowserCache::RUSH)
+							++Rush;
+						else if(Badge && Badge != CBrowserCache::FAKE)
+							++Best;
+					}
+				}
+				const int QmClients = pItem->m_QmClientCount;
+				const int Groups = (Best > 0) + (Rush > 0) + (QmClients > 0);
+				if(Groups)
+				{
+					const float Width = Button.w / Groups;
+					const float Size = std::min(FontSize, Width / 2.45f);
+					auto Count = [&](int Value, int Badge) {
+						if(!Value)
+							return;
+						CUIRect Cell;
+						Button.VSplitLeft(Width, &Cell, &Button);
+						if(Badge)
+						{
+							GameClient()->m_ClientBadges.Draw(Badge, Cell.x, Cell.y + (Cell.h - Size) * 0.5f, Size, 1.0f);
+							Cell.VSplitLeft(Size, nullptr, &Cell);
+						}
+						else
+							SetRowTextColor(gs_QmClientCountColor);
+						str_format(aTemp, sizeof(aTemp), "%d", Value);
+						Ui()->DoLabel(&Cell, aTemp, Size, TEXTALIGN_MC);
+						SetRowTextColor(TextRender()->DefaultTextColor());
+					};
+					Count(QmClients, 0);
+					Count(Best, CBrowserCache::BEST);
+					Count(Rush, CBrowserCache::RUSH);
 				}
 			}
 			else if(Id == COL_PING)
@@ -3354,6 +3383,13 @@ void CMenus::RenderServerbrowserInfoScoreboard(CUIRect View, const CServerInfo *
 		}
 
 		// name
+		const int Badge = GameClient()->m_ClientBadges.Identify(pSelectedServer->m_aAddress, CurrentClient.m_aName,
+			CurrentClient.m_CustomSkinColors ? CurrentClient.m_CustomSkinColorBody : 0, CurrentClient.m_CustomSkinColorFeet);
+		if(Badge && Name.w > FontSize * 2)
+		{
+			GameClient()->m_ClientBadges.Draw(Badge, Name.x, Name.y + (Name.h - FontSize) * 0.5f, FontSize, 1.0f);
+			Name.VSplitLeft(FontSize * 1.15f, nullptr, &Name);
+		}
 		CTextCursor NameCursor;
 		NameCursor.SetPosition(vec2(Name.x, Name.y + (Name.h - (FontSize - 1.0f)) / 2.0f));
 		NameCursor.m_FontSize = FontSize - 1.0f;

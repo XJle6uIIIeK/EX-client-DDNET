@@ -114,10 +114,7 @@ namespace
 
 	float EffectiveFastInputOffsetTicks(const CGameClient *pGameClient)
 	{
-		SQmFastInputSettings Settings;
-		Settings.m_Enabled = pGameClient->TClientComponent().IsFastInputActive();
-		Settings.m_FastAmountMs = g_Config.m_QmFastInputAmount;
-		return QmEffectiveFastInputOffsetTicks(Settings);
+		return pGameClient->InputOffset();
 	}
 
 	int FastInputPredictionTicks(float OffsetTicks)
@@ -127,7 +124,7 @@ namespace
 
 	bool EffectiveFastInputOthers(const CGameClient *pGameClient)
 	{
-		return QmEffectiveFastInputOthers(pGameClient->TClientComponent().IsFastInputActive(), g_Config.m_QmFastInputOthers != 0);
+		return pGameClient->InputOffset(true) > 0.0f;
 	}
 
 	bool IsFrozenState(const CCharacter *pChar)
@@ -2550,7 +2547,7 @@ int CFastPractice::ApplyVisualFastInputPrediction(int FinalTickRegular, int Loca
 		if(!PublishPracticePredictionBeforeStep(VisualWorld, TickPlan, Tick, true, LocalClientId))
 			return FinalTickRegular;
 
-		CNetObj_PlayerInput LocalFastInput = GameClient()->m_Controls.m_aFastInput[LocalTee];
+		CNetObj_PlayerInput LocalFastInput = GameClient()->IsCloudInputMode() ? GameClient()->m_CloudInput.Input(LocalTee) : GameClient()->FastInput(LocalTee);
 		CNetObj_PlayerInput DummyFastInput = {};
 		CNetObj_PlayerInput DummyVisualInput = pDummyChar ? GameClient()->m_DummyInput : CNetObj_PlayerInput{};
 		CNetObj_PlayerInput *pInputData = &LocalFastInput;

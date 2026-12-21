@@ -1,5 +1,6 @@
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
+#include <engine/shared/ex_visuals.h>
 #include "font_size_cache.h"
 #include "glyph_atlas.h"
 #include "glyph_atlas_growth.h"
@@ -4850,7 +4851,7 @@ public:
 					if(pBytes && FontDataSize && (pFontData = std::malloc(FontDataSize)) != nullptr)
 					{
 						mem_copy(pFontData, pBytes, FontDataSize);
-						str_format(aBundledPath, sizeof(aBundledPath), "EXclient.exe/Phosphor-%s.ttf", apStyles[Style]);
+						str_format(aBundledPath, sizeof(aBundledPath), "DDNet.exe/Phosphor-%s.ttf", apStyles[Style]);
 					}
 					else
 #endif
@@ -6293,7 +6294,7 @@ public:
 		}
 	}
 
-	void RenderTextContainer(STextContainerIndex TextContainerIndex, const ColorRGBA &TextColor, const ColorRGBA &TextOutlineColor) override
+	void RenderTextContainer(STextContainerIndex TextContainerIndex, const ColorRGBA &TextColor, const ColorRGBA &InputOutline) override
 	{
 		if(!TextContainerIndex.Valid() || !m_pGlyphMap->TexturesReady())
 			return;
@@ -6305,6 +6306,42 @@ public:
 
 		if(!TextContainer.m_StringInfo.m_vCharacterQuads.empty())
 		{
+			ColorRGBA TextOutlineColor = InputOutline;
+			const auto &Quads = TextContainer.m_StringInfo.m_vCharacterQuads;
+			const auto &Base = Quads.front().m_aVertices[0].m_Color;
+			const ColorRGBA Effective(TextColor.r * Base.r / 255, TextColor.g * Base.g / 255, TextColor.b * Base.b / 255, TextColor.a);
+			if(std::max({Effective.r, Effective.g, Effective.b}) * 255.0f < 229.0f && std::max({InputOutline.r, InputOutline.g, InputOutline.b}) > 0.5f)
+				TextOutlineColor.a = 0;
+			const auto *pGroup = g_pGroupTextGradient;
+			if(pGroup || (!TextContainer.m_HasCursor && g_ThemeLabel && g_ExVisuals.m_Gradient && g_Config.m_QmUiTextColorMode == 3))
+			{
+				const ColorRGBA Start = pGroup ? pGroup->m_Start : color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmUiTextCustomColor));
+				if(pGroup || std::max({std::abs(Start.r - Effective.r), std::abs(Start.g - Effective.g), std::abs(Start.b - Effective.b)}) < 1.5f / 255)
+				{
+					const bool Gradient = !pGroup || pGroup->m_Enabled;
+					const ColorRGBA End = color_cast<ColorRGBA>(ColorHSLA(pGroup ? pGroup->m_End : g_ExVisuals.m_EndColor));
+					const int Speed = pGroup ? pGroup->m_Speed : g_ExVisuals.m_Speed;
+					const float Phase = Speed ? (float)std::fmod(time_get() / (double)time_freq() * Speed / 100.0, 1.0) : 0;
+					float Left = Quads.front().m_aVertices[0].m_X, Right = Left;
+					for(const auto &Quad : Quads)
+					{
+						Left = std::min(Left, Quad.m_aVertices[0].m_X);
+						Right = std::max(Right, Quad.m_aVertices[1].m_X);
+					}
+					m_vTextEffectQuads = Quads;
+					for(auto &Quad : m_vTextEffectQuads)
+						for(auto &Vertex : Quad.m_aVertices)
+						{
+							const float T = (Vertex.m_X - Left) / std::max(0.001f, Right - Left);
+							const float Blend = !Gradient ? 0 : Speed ? 1.0f - std::abs(2.0f * (T - Phase - std::floor(T - Phase)) - 1.0f) : T;
+							Vertex.m_Color.r = (unsigned char)(255 * (Start.r + (End.r - Start.r) * Blend));
+							Vertex.m_Color.g = (unsigned char)(255 * (Start.g + (End.g - Start.g) * Blend));
+							Vertex.m_Color.b = (unsigned char)(255 * (Start.b + (End.b - Start.b) * Blend));
+						}
+					DrawTextEffectQuads(TextContainer, ColorRGBA(1, 1, 1, TextColor.a), 0, 0);
+					return;
+				}
+			}
 			if(Graphics()->IsTextBufferingEnabled())
 			{
 				if(TextContainer.m_StringInfo.m_QuadBufferContainerIndex == -1)
@@ -6418,7 +6455,7 @@ public:
 				Graphics()->TextureClear();
 				if(RenderCursor)
 				{
-					Graphics()->SetColor(TextOutlineColor);
+					Graphics()->SetColor(InputOutline);
 					Graphics()->RenderQuadContainerEx(TextContainer.m_StringInfo.m_SelectionQuadContainerIndex, 0, 1, 0, 0);
 					Graphics()->SetColor(TextColor);
 					Graphics()->RenderQuadContainerEx(TextContainer.m_StringInfo.m_SelectionQuadContainerIndex, 1, 1, 0, 0);

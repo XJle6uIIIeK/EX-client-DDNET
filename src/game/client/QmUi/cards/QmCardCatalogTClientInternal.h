@@ -359,6 +359,9 @@ namespace qm_tclient_cards
 		}
 		if(str_comp(pStableCardId, "tclient:input") == 0)
 		{
+			Hash = HashValueFnv1a64(Hash, g_Config.m_BcInputs);
+			Hash = HashValueFnv1a64(Hash, g_Config.m_BcSnapTap);
+			Hash = HashValueFnv1a64(Hash, g_Config.m_BcSnowInputHookAmountEnabled);
 			Hash = HashValueFnv1a64(Hash, g_Config.m_QmFastInput);
 			Hash = HashValueFnv1a64(Hash, g_Config.m_QmFastInputOthers);
 			Hash = HashValueFnv1a64(Hash, g_Config.m_QmAutoMargin);

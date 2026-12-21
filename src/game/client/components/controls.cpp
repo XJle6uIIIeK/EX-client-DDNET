@@ -53,6 +53,8 @@ void CControls::ResetInput(int Dummy, EHookReset HookReset, bool RebaseCounters)
 	ResetHeldInput(m_aLastData[Dummy], m_aInputData[Dummy], HookReset, RebaseCounters);
 
 	m_aInputDirectionLeft[Dummy] = 0;
+	m_aInputDebounce[Dummy] = {};
+	GameClient()->m_SnapTap.Reset(Dummy);
 	m_aInputDirectionRight[Dummy] = 0;
 }
 
@@ -67,7 +69,106 @@ struct CInputState
 	CControls *m_pControls;
 	int *m_apVariables[NUM_DUMMIES];
 	bool m_IsMouseAction;
+	int m_Input = -1;
 };
+
+
+// bestclient
+namespace
+{
+	bool IsEternalGoresInfo(const CServerInfo *pInfo)
+	{
+		if(!pInfo)
+			return false;
+		return str_comp_nocase(pInfo->m_aCommunityId, "ego") == 0 ||
+		       str_find_nocase(pInfo->m_aGameType, "e-gores") != nullptr ||
+		       str_find_nocase(pInfo->m_aGameType, "e_gores") != nullptr ||
+		       str_find_nocase(pInfo->m_aName, "EGO |") != nullptr ||
+		       str_find_nocase(pInfo->m_aName, "eternal-gores") != nullptr ||
+		       str_find_nocase(pInfo->m_aName, "eternal gores") != nullptr;
+	}
+
+	bool IsEternalGoresGameType(const char *pGameType)
+	{
+		return pGameType != nullptr && pGameType[0] != '\0' &&
+		       (str_find_nocase(pGameType, "e-gores") != nullptr || str_find_nocase(pGameType, "e_gores") != nullptr);
+	}
+}
+
+bool CControls::IsInputDebounceAllowed() const
+{
+	const int State = Client()->State();
+	if(State != IClient::STATE_ONLINE && State != IClient::STATE_DEMOPLAYBACK)
+		return false;
+
+	const CServerInfo &ServerInfo = Client()->ServerInfo();
+	if(IsEternalGoresInfo(&ServerInfo))
+		return true;
+	if(GameClient()->m_ConnectServerInfo.has_value() && IsEternalGoresInfo(&*GameClient()->m_ConnectServerInfo))
+		return true;
+
+	const IServerBrowser::CServerEntry *pEntry = Client()->ServerAddress() ? ServerBrowser()->Find(*Client()->ServerAddress()) : nullptr;
+	if(pEntry && IsEternalGoresInfo(&pEntry->m_Info))
+		return true;
+
+	return IsEternalGoresGameType(GameClient()->m_GameInfo.m_aGameType);
+}
+
+bool CControls::IsInputDebounceBlocked() const
+{
+	const int State = Client()->State();
+	if(State != IClient::STATE_ONLINE && State != IClient::STATE_DEMOPLAYBACK)
+		return false;
+	return !IsInputDebounceAllowed();
+}
+
+void CControls::InputDebounce(int Dummy, int Input)
+{
+	switch(Input)
+	{
+	case INPUT_LEFT:
+		if(m_aLastData[Dummy].m_Direction != -1)
+			m_aInputDebounce[Dummy].m_Direction = -1;
+		break;
+	case INPUT_RIGHT:
+		if(m_aLastData[Dummy].m_Direction != 1)
+			m_aInputDebounce[Dummy].m_Direction = 1;
+		break;
+	case INPUT_JUMP:
+		m_aInputDebounce[Dummy].m_Jump = m_aLastData[Dummy].m_Jump ? -1 : 1;
+		break;
+	case INPUT_HOOK:
+		m_aInputDebounce[Dummy].m_Hook = m_aLastData[Dummy].m_Hook ? -1 : 1;
+		break;
+	}
+}
+
+void CControls::ApplyInputDebounce(int Dummy, CNetObj_PlayerInput &Input) const
+{
+	if(!g_Config.m_BcInputDebounce || !IsInputDebounceAllowed())
+		return;
+
+	const CInputDebounceState &DebounceState = m_aInputDebounce[Dummy];
+	if(Input.m_Direction == 0 && DebounceState.m_Direction)
+		Input.m_Direction = DebounceState.m_Direction;
+	if(DebounceState.m_Jump)
+		Input.m_Jump = DebounceState.m_Jump > 0;
+	if(DebounceState.m_Hook)
+		Input.m_Hook = DebounceState.m_Hook > 0;
+}
+
+CNetObj_PlayerInput CControls::FastInputSnapshot(int Dummy) const
+{
+	CNetObj_PlayerInput Input = m_aInputData[Dummy];
+	if(Dummy == g_Config.m_ClDummy)
+	{
+		const bool LeftPressed = m_aInputDirectionLeft[Dummy] != 0;
+		const bool RightPressed = m_aInputDirectionRight[Dummy] != 0;
+		Input.m_Direction = GameClient()->m_SnapTap.ResolveMovementDirection(Dummy, LeftPressed, RightPressed, false);
+		ApplyInputDebounce(Dummy, Input);
+	}
+	return Input;
+}
 
 void CControls::ConKeyInputState(IConsole::IResult *pResult, void *pUserData)
 {
@@ -77,6 +178,8 @@ void CControls::ConKeyInputState(IConsole::IResult *pResult, void *pUserData)
 		return;
 
 	const int Stroke = pResult->GetInteger(0);
+	if(!Stroke && *pState->m_apVariables[g_Config.m_ClDummy] && g_Config.m_BcInputDebounce && pState->m_Input >= 0 && pState->m_pControls->IsInputDebounceAllowed())
+		pState->m_pControls->InputDebounce(g_Config.m_ClDummy, pState->m_Input);
 	*pState->m_apVariables[g_Config.m_ClDummy] = Stroke;
 
 	if(Stroke != 0 && pState->m_IsMouseAction && g_Config.m_ClSubTickAiming && pState->m_pControls->GameClient()->m_Binds.m_HandlingNewBind)
@@ -125,19 +228,19 @@ void CControls::OnConsoleInit()
 {
 	// game commands
 	{
-		static CInputState s_State = {this, {&m_aInputDirectionLeft[0], &m_aInputDirectionLeft[1]}, false};
+		static CInputState s_State = {this, {&m_aInputDirectionLeft[0], &m_aInputDirectionLeft[1]}, false, INPUT_LEFT};
 		Console()->Register("+left", "", CFGFLAG_CLIENT, ConKeyInputState, &s_State, "Move left");
 	}
 	{
-		static CInputState s_State = {this, {&m_aInputDirectionRight[0], &m_aInputDirectionRight[1]}, false};
+		static CInputState s_State = {this, {&m_aInputDirectionRight[0], &m_aInputDirectionRight[1]}, false, INPUT_RIGHT};
 		Console()->Register("+right", "", CFGFLAG_CLIENT, ConKeyInputState, &s_State, "Move right");
 	}
 	{
-		static CInputState s_State = {this, {&m_aInputData[0].m_Jump, &m_aInputData[1].m_Jump}, false};
+		static CInputState s_State = {this, {&m_aInputData[0].m_Jump, &m_aInputData[1].m_Jump}, false, INPUT_JUMP};
 		Console()->Register("+jump", "", CFGFLAG_CLIENT, ConKeyInputState, &s_State, "Jump");
 	}
 	{
-		static CInputState s_State = {this, {&m_aInputData[0].m_Hook, &m_aInputData[1].m_Hook}, true};
+		static CInputState s_State = {this, {&m_aInputData[0].m_Hook, &m_aInputData[1].m_Hook}, true, INPUT_HOOK};
 		Console()->Register("+hook", "", CFGFLAG_CLIENT, ConKeyInputState, &s_State, "Hook");
 	}
 	{
@@ -238,6 +341,8 @@ void CControls::OnMessage(int Msg, void *pRawMsg)
 
 int CControls::SnapInput(int *pData)
 {
+	const int UnlatchedJump = m_aInputData[g_Config.m_ClDummy].m_Jump;
+	const int UnlatchedHook = m_aInputData[g_Config.m_ClDummy].m_Hook;
 	// update player state
 	if(GameClient()->m_Chat.IsActive())
 		m_aInputData[g_Config.m_ClDummy].m_PlayerFlags = PLAYERFLAG_CHATTING;
@@ -337,7 +442,9 @@ int CControls::SnapInput(int *pData)
 		if(!m_aInputData[g_Config.m_ClDummy].m_TargetX && !m_aInputData[g_Config.m_ClDummy].m_TargetY)
 			m_aInputData[g_Config.m_ClDummy].m_TargetX = 1;
 
-		m_aInputData[g_Config.m_ClDummy].m_Direction = m_aInputDirectionRight[g_Config.m_ClDummy] - m_aInputDirectionLeft[g_Config.m_ClDummy];
+		m_aInputData[g_Config.m_ClDummy].m_Direction = GameClient()->m_SnapTap.ResolveMovementDirection(g_Config.m_ClDummy, m_aInputDirectionLeft[g_Config.m_ClDummy], m_aInputDirectionRight[g_Config.m_ClDummy], true);
+		ApplyInputDebounce(g_Config.m_ClDummy, m_aInputData[g_Config.m_ClDummy]);
+		GameClient()->m_SnowInput.ResetActions();
 
 		CNetObj_PlayerInput *pDummyInput = &GameClient()->m_DummyInput;
 
@@ -405,14 +512,24 @@ int CControls::SnapInput(int *pData)
 		Send = Send || (GameClient()->m_Snap.m_pLocalCharacter && GameClient()->m_Snap.m_pLocalCharacter->m_Weapon == WEAPON_NINJA && (m_aInputData[g_Config.m_ClDummy].m_Direction || m_aInputData[g_Config.m_ClDummy].m_Jump || m_aInputData[g_Config.m_ClDummy].m_Hook));
 	}
 
-	// copy and return size
+	const CInputDebounceState DebounceState = m_aInputDebounce[g_Config.m_ClDummy];
+	// bestclient
 	m_aLastData[g_Config.m_ClDummy] = m_aInputData[g_Config.m_ClDummy];
 
+	if(Send)
+	{
+		m_LastSendTime = time_get();
+		mem_copy(pData, &m_aInputData[g_Config.m_ClDummy], sizeof(m_aInputData[0]));
+	}
+
+	// bestclient
+	if(DebounceState.m_Jump)
+		m_aInputData[g_Config.m_ClDummy].m_Jump = UnlatchedJump;
+	if(DebounceState.m_Hook)
+		m_aInputData[g_Config.m_ClDummy].m_Hook = UnlatchedHook;
+	m_aInputDebounce[g_Config.m_ClDummy] = {};
 	if(!Send)
 		return 0;
-
-	m_LastSendTime = time_get();
-	mem_copy(pData, &m_aInputData[g_Config.m_ClDummy], sizeof(m_aInputData[0]));
 	return sizeof(m_aInputData[0]);
 }
 
@@ -608,19 +725,44 @@ float CControls::GetMaxMouseDistance() const
 
 bool CControls::CheckNewInput()
 {
+	if(BcInputMode() == BC_INPUTS_SAIKO && g_Config.m_BcSaikoInputAmount > 0)
+	{
+		CNetObj_PlayerInput TestInput = m_aInputData[g_Config.m_ClDummy];
+		const bool LeftPressed = m_aInputDirectionLeft[g_Config.m_ClDummy] != 0;
+		const bool RightPressed = m_aInputDirectionRight[g_Config.m_ClDummy] != 0;
+		TestInput.m_Direction = GameClient()->m_SnapTap.ResolveMovementDirection(g_Config.m_ClDummy, LeftPressed, RightPressed, false);
+		ApplyInputDebounce(g_Config.m_ClDummy, TestInput);
+
+		bool NewInput = false;
+		if(m_aFastInput[g_Config.m_ClDummy].m_Direction != TestInput.m_Direction)
+			NewInput = true;
+		if(m_aFastInput[g_Config.m_ClDummy].m_Hook != TestInput.m_Hook)
+			NewInput = true;
+		if(m_aFastInput[g_Config.m_ClDummy].m_Fire != TestInput.m_Fire)
+			NewInput = true;
+		if(m_aFastInput[g_Config.m_ClDummy].m_Jump != TestInput.m_Jump)
+			NewInput = true;
+		if(m_aFastInput[g_Config.m_ClDummy].m_NextWeapon != TestInput.m_NextWeapon)
+			NewInput = true;
+		if(m_aFastInput[g_Config.m_ClDummy].m_PrevWeapon != TestInput.m_PrevWeapon)
+			NewInput = true;
+		if(m_aFastInput[g_Config.m_ClDummy].m_WantedWeapon != TestInput.m_WantedWeapon)
+			NewInput = true;
+
+		if(g_Config.m_ClSubTickAiming)
+		{
+			TestInput.m_TargetX = (int)m_aMousePos[g_Config.m_ClDummy].x;
+			TestInput.m_TargetY = (int)m_aMousePos[g_Config.m_ClDummy].y;
+		}
+
+		m_aFastInput[g_Config.m_ClDummy] = TestInput;
+		return NewInput;
+	}
+
 	bool aNewInput[NUM_DUMMIES] = {};
 	for(int Dummy = 0; Dummy < NUM_DUMMIES; Dummy++)
 	{
-		CNetObj_PlayerInput TestInput = m_aInputData[Dummy];
-		if(Dummy == g_Config.m_ClDummy)
-		{
-			TestInput.m_Direction = 0;
-			if(m_aInputDirectionLeft[Dummy] && !m_aInputDirectionRight[Dummy])
-				TestInput.m_Direction = -1;
-			if(!m_aInputDirectionLeft[Dummy] && m_aInputDirectionRight[Dummy])
-				TestInput.m_Direction = 1;
-		}
-
+		CNetObj_PlayerInput TestInput = FastInputSnapshot(Dummy);
 		if(m_aFastInput[Dummy].m_Direction != TestInput.m_Direction)
 			aNewInput[Dummy] = true;
 		if(m_aFastInput[Dummy].m_Hook != TestInput.m_Hook)

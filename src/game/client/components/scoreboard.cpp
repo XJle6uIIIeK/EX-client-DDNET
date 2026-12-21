@@ -1484,7 +1484,7 @@ void CScoreboard::RenderScoreboard(CUIRect Scoreboard, int Team, int CountStart,
 	}
 
 	const SScoreboardRowRenderDetail RowDetail = ResolveScoreboardRowRenderDetail();
-	const bool ShowClientBrand = RowDetail.m_ShowClientBrand && g_Config.m_QmClientShowBadge;
+	const bool ShowClientBrand = RowDetail.m_ShowClientBrand && (g_Config.m_QmClientShowBadge || g_Config.m_ExScoreBadges);
 	const float ClientBrandLength = ShowClientBrand ? std::max(TextRender()->TextWidth(FontSize, "Qm"), TextRender()->TextWidth(FontSize, "Arg")) + CLIENT_BRAND_LABEL_GAP : 0.0f;
 	const float ClientBrandOffset = Scoreboard.x + QmScoreboardRowInsetX;
 	const float ScoreOffset = ClientBrandOffset + ClientBrandLength;
@@ -1543,6 +1543,33 @@ void CScoreboard::RenderScoreboard(CUIRect Scoreboard, int Team, int CountStart,
 		Cursor.m_Flags |= MiddleTextFlags;
 		Cursor.m_LineWidth = NameLength;
 		TextRender()->TextEx(&Cursor, Localize("Name"));
+		if(g_Config.m_ExScoreBadges)
+		{
+			int Best = 0, Rush = 0;
+			for(int Id = 0; Id < MAX_CLIENTS; ++Id)
+			{
+				if(!GameClient()->m_aClients[Id].m_Active || GameClient()->ShouldHideStreamerIdentity(Id))
+					continue;
+				const int Badge = GameClient()->m_ClientBadges.Badge(Id);
+				if(Badge == CBrowserCache::RUSH)
+					++Rush;
+				else if(Badge && Badge != CBrowserCache::FAKE)
+					++Best;
+			}
+			const float Size = SCOREBOARD_HEADLINE_FONT_SIZE;
+			float X = NameOffset + TextRender()->TextWidth(Size, Localize("Name")) + Size;
+			auto DrawCount = [&](int Count, int Badge) {
+				if(!Count || X + Size * 3 > NameOffset + NameLength)
+					return;
+				char aNumber[12];
+				str_format(aNumber, sizeof(aNumber), "%d", Count);
+				GameClient()->m_ClientBadges.Draw(Badge, X, HeadlineY, Size, 1.0f);
+				TextRender()->Text(X + Size * 1.1f, HeadlineY, Size, aNumber);
+				X += Size * 3;
+			};
+			DrawCount(Best, CBrowserCache::BEST);
+			DrawCount(Rush, CBrowserCache::RUSH);
+		}
 	}
 	if(ClanLength > 0.0f)
 	{
@@ -1783,8 +1810,11 @@ void CScoreboard::RenderScoreboard(CUIRect Scoreboard, int Team, int CountStart,
 		}
 		const bool HasWar = !HideIdentity && g_Config.m_QmWarList && g_Config.m_QmWarListScoreboard && GameClient()->m_WarList.GetAnyWar(ClientId);
 
-		const EClientBrand ClientBrand = ShowClientBrand ? GameClient()->ClientBrand(ClientData.m_aName) : EClientBrand::NONE;
-		if(!HideIdentity && ClientBrand != EClientBrand::NONE)
+		const EClientBrand ClientBrand = ShowClientBrand && g_Config.m_QmClientShowBadge ? GameClient()->ClientBrand(ClientData.m_aName) : EClientBrand::NONE;
+		const int Badge = ShowClientBrand && !HideIdentity && g_Config.m_ExScoreBadges ? GameClient()->m_ClientBadges.Badge(ClientId) : 0;
+		if(Badge)
+			GameClient()->m_ClientBadges.Draw(Badge, ClientBrandOffset + (ClientBrandLength - CLIENT_BRAND_LABEL_GAP - FontSize) * 0.5f, TextY, FontSize, ItemAlpha);
+		else if(!HideIdentity && ClientBrand != EClientBrand::NONE)
 		{
 			const char *pClientBrandLabel = ClientBrandPrefix(ClientBrand);
 			const float ClientBrandWidth = TextRender()->TextWidth(FontSize, pClientBrandLabel);
@@ -2349,7 +2379,7 @@ void CScoreboard::OnRender()
 	const bool HasMedia = GameClient()->m_SystemMediaControls.GetStateSnapshot(MediaState);
 	const float MaxScoreboardWidth = QmScoreboardMaxPanelWidth(Screen.w, !QmUiMobilePlatform(), HasMedia);
 	const int ScoreboardColumns = ScrollMode ? 1 : (Teams ? 2 : (NumPlayers <= 16 ? 1 : (NumPlayers <= 64 ? 2 : 3)));
-	const float ClientBrandExtraWidth = g_Config.m_QmClientShowBadge ? std::max(TextRender()->TextWidth(BaseRowFontSize, "Qm"), TextRender()->TextWidth(BaseRowFontSize, "Arg")) + CLIENT_BRAND_LABEL_GAP : 0.0f;
+	const float ClientBrandExtraWidth = (g_Config.m_QmClientShowBadge || g_Config.m_ExScoreBadges) ? std::max(TextRender()->TextWidth(BaseRowFontSize, "Qm"), TextRender()->TextWidth(BaseRowFontSize, "Arg")) + CLIENT_BRAND_LABEL_GAP : 0.0f;
 	const float BaseScoreboardWidth = QmScoreboardPanelBaseWidth(ScoreboardColumns, ClientBrandExtraWidth, StatsExtraWidth);
 	const float ScoreboardWidth = std::min(BaseScoreboardWidth, MaxScoreboardWidth);
 	const float TitleHeight = 30.0f;

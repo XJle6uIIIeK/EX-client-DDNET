@@ -87,6 +87,28 @@ public:
 
 	void ResetInput(int Dummy, EHookReset HookReset = EHookReset::KEEP_HELD, bool RebaseCounters = false);
 	bool CheckNewInput();
+	CNetObj_PlayerInput FastInputSnapshot(int Dummy) const; // bestclient
+
+	// bestclient
+	void InputDebounce(int Dummy, int Input);
+	bool IsInputDebounceAllowed() const;
+	bool IsInputDebounceBlocked() const;
+	struct CInputDebounceState
+	{
+		int m_Direction = 0;
+		int m_Jump = 0;
+		int m_Hook = 0;
+	};
+	CInputDebounceState m_aInputDebounce[NUM_DUMMIES];
+	enum
+	{
+		INPUT_LEFT,
+		INPUT_RIGHT,
+		INPUT_JUMP,
+		INPUT_HOOK,
+	};
+	void ApplyInputDebounce(int Dummy, CNetObj_PlayerInput &Input) const;
+
 
 private:
 	static void ConKeyInputState(IConsole::IResult *pResult, void *pUserData);

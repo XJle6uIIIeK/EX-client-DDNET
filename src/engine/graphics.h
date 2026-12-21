@@ -346,6 +346,7 @@ class IGraphics : public IInterface
 {
 	MACRO_INTERFACE("graphics")
 protected:
+	float m_HudOpacity = 1.0f;
 	int m_ScreenWidth;
 	int m_ScreenHeight;
 	// 离屏帧只覆盖绘制尺寸，窗口逻辑坐标和 drawable 尺寸保持独立。
@@ -613,6 +614,8 @@ public:
 		}
 	};
 
+	float HudOpacity() const { return m_HudOpacity; }
+	void SetHudOpacity(float Alpha) { m_HudOpacity = Alpha; }
 	int ScreenWidth() const { return m_RenderScreenSize.x > 0 ? m_RenderScreenSize.x : m_ScreenWidth; }
 	int ScreenHeight() const { return m_RenderScreenSize.y > 0 ? m_RenderScreenSize.y : m_ScreenHeight; }
 	vec2 ScreenSize() const { return vec2(ScreenWidth(), ScreenHeight()); }

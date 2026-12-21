@@ -102,17 +102,74 @@ float CMenus::LayoutTClientInputCard(const qm_card_catalog::SQmCardBuildContext 
 	CUIRect Row;
 	if(Flow.Control("fast-input", LineSize, Row, RowSpacing))
 		DoTClientSettingsButton_CheckBoxAutoVMarginAndSet(&g_Config.m_QmFastInput, "tclient-fast-input", Localize("Fast input (reduce visual latency)"), &g_Config.m_QmFastInput, &Row, LineSize);
+	auto Toggle = [&](const char *pId, const char *pLabel, int &Value) {
+		if(Flow.Control(pId, LineSize, Row, RowSpacing))
+			DoTClientSettingsButton_CheckBoxAutoVMarginAndSet(&Value, pId, pLabel, &Value, &Row, LineSize);
+	};
+	auto Number = [&](const char *pId, const char *pLabel, int &Value, int Min, int Max, const char *pUnit) {
+		if(Flow.Control(pId, LineSize, Button, RowSpacing))
+		{
+			const float Size = CurrentSettingsContentMetrics().m_BodySize;
+			const IUiContext InputCtx = SettingsUiContext("tclient_slider_input", Size / ui_token::font::BODY);
+			DoBoundedTClientNumericField(*this, InputCtx, m_TClientSettingsTab, nullptr, Value, Button, Min, Max,
+				{.m_pLabel = pLabel, .m_pSuffix = pUnit, .m_FontSize = Size, .m_InputMin = Min, .m_InputMax = Max});
+		}
+	};
+	auto Select = [&](const char *pId, const char *pLabel, int &Value, auto &Names, int Slot) {
+		if(!Flow.Control(pId, LineSize, Row, RowSpacing))
+			return;
+		static CUi::SDropDownState s_aStates[2];
+		static CScrollRegion s_aRegions[2];
+		s_aStates[Slot].m_SelectionPopupContext.m_pScrollRegion = &s_aRegions[Slot];
+		Row.VSplitLeft(Row.w * 0.4f, &Label, &Button);
+		Ui()->DoLabel(&Label, pLabel, CurrentSettingsContentMetrics().m_BodySize, TEXTALIGN_ML);
+		const int Choice = DoSettingsDropDown(&Button, Value - 1, Names, std::size(Names), s_aStates[Slot], {}, &Value);
+		if(Flow.Input() && !Ui()->RenderOnly() && Choice >= 0 && Choice < (int)std::size(Names))
+			Value = Choice + 1;
+	};
+	if(const auto InputRows = SettingsDependentRows::Reveal("fast-input-settings", this, Flow, g_Config.m_QmFastInput))
+	{
+		const char *apModes[] = {"Fast", "Best", "Saiko", "Delta", "F", "Cloud", "Meow", "Snow", "Next"};
+		Select("input-mode", Localize("Prediction mode"), g_Config.m_BcInputs, apModes, 0);
+		struct SMode { int &m_Amount; int &m_Others; int m_Max; const char *m_pUnit; };
+		SMode aModes[] = {
+			{g_Config.m_QmFastInputAmount, g_Config.m_QmFastInputOthers, 100, "ms"},
+			{g_Config.m_BcBestInputAmount, g_Config.m_BcBestInputOthers, 1000, "×0.01"},
+			{g_Config.m_BcSaikoInputAmount, g_Config.m_BcSaikoInputOthers, 500, "×0.01"},
+			{g_Config.m_BcDeltaInputAmount, g_Config.m_BcDeltaInputOthers, 500, "×0.01"},
+			{g_Config.m_BcFInputAmount, g_Config.m_BcFInputOthers, 5000, "×0.001"},
+			{g_Config.m_BcCloudInputAmount, g_Config.m_BcCloudInputOthers, 500, "×0.01"},
+			{g_Config.m_BcMeowInputAmount, g_Config.m_BcMeowInputOthers, 5000000, "×10⁻⁶"},
+			{g_Config.m_BcSnowInputAmount, g_Config.m_BcSnowInputOthers, 500, "×0.01"},
+			{g_Config.m_BcNextInputAmount, g_Config.m_BcNextInputOthers, 500, "×0.01"},
+		};
+		auto &Mode = aModes[g_Config.m_BcInputs - 1];
+		Number("input-amount", g_Config.m_BcInputs == BC_INPUTS_FAST ? Localize("Amount") : Localize("Prediction (ticks)"), Mode.m_Amount, g_Config.m_BcInputs == BC_INPUTS_FAST ? 1 : 0, Mode.m_Max, Mode.m_pUnit);
+		Toggle("fast-input-others", Localize("Fast input others"), Mode.m_Others);
+		if(g_Config.m_BcInputs == BC_INPUTS_BEST)
+		{
+			Number("input-smoothing", Localize("Smoothing"), g_Config.m_BcBestInputSmoothing, 0, 100, "%");
+			Number("input-comp", Localize("Latency compensation"), g_Config.m_BcBestInputLatencyComp, 0, 50, "%");
+			const char *apInterpolation[] = {Localize("Linear"), Localize("Cubic"), Localize("Smooth")};
+			Select("interpolation", Localize("Interpolation"), g_Config.m_BcBestInputInterpolation, apInterpolation, 1);
+		}
+		if(g_Config.m_BcInputs == BC_INPUTS_SNOW)
+		{
+			Toggle("hook-offset", Localize("Separate hook prediction"), g_Config.m_BcSnowInputHookAmountEnabled);
+			if(const auto HookRows = SettingsDependentRows::Reveal("hook-offset-settings", this, Flow, g_Config.m_BcSnowInputHookAmountEnabled))
+				Number("hook-amount", Localize("Hook prediction"), g_Config.m_BcSnowInputHookAmount, 1, 100, "ms");
+		}
+	}
 	if(Flow.Control("auto-margin", LineSize, Row, RowSpacing))
 		DoTClientSettingsButton_CheckBoxAutoVMarginAndSet(&g_Config.m_QmAutoMargin, "qm-auto-margin", Localize("Auto margin"), &g_Config.m_QmAutoMargin, &Row, LineSize);
-	if(Flow.Control("input-amount", LineSize, Button, RowSpacing))
+	Toggle("snap-tap", Localize("Snap Tap"), g_Config.m_BcSnapTap);
+	if(const auto SnapRows = SettingsDependentRows::Reveal("snap-tap-settings", this, Flow, g_Config.m_BcSnapTap))
 	{
-		const float BodySize = CurrentSettingsContentMetrics().m_BodySize;
-		const IUiContext InputCtx = SettingsUiContext("tclient_slider_input", BodySize / ui_token::font::BODY);
-		DoBoundedTClientNumericField(*this, InputCtx, m_TClientSettingsTab, nullptr, g_Config.m_QmFastInputAmount, Button, 1, 40,
-			{.m_pLabel = Localize("Amount"), .m_pSuffix = "ms", .m_FontSize = BodySize, .m_InputMin = 1, .m_InputMax = 100});
+		Number("snap-delay", Localize("Direction switch delay"), g_Config.m_BcSnapTapDelay, 0, 200, "ms");
+		if(Client()->State() == IClient::STATE_ONLINE && GameClient()->m_SnapTap.IsBlockedByCommunity() && Flow.Control("snap-blocked", LineSize, Row, RowSpacing))
+			Ui()->DoLabel(&Row, Localize("Snap Tap is disabled on this server"), CurrentSettingsContentMetrics().m_BodySize, TEXTALIGN_ML);
 	}
-	if(Flow.Control("fast-input-others", LineSize, Row, RowSpacing))
-		DoTClientSettingsButton_CheckBoxAutoVMarginAndSet(&g_Config.m_QmFastInputOthers, "tclient-fast-input-others", Localize("Fast input others"), &g_Config.m_QmFastInputOthers, &Row, LineSize);
+	Toggle("debounce", Localize("Preserve short presses (Eternal Gores)"), g_Config.m_BcInputDebounce);
 	if(Flow.Control("sub-tick", LineSize, Row, RowSpacing))
 		DoTClientSettingsButton_CheckBoxAutoVMarginAndSet(&g_Config.m_ClSubTickAiming, "tclient-sub-tick-aiming", Localize("Sub-Tick aiming"), &g_Config.m_ClSubTickAiming, &Row, LineSize);
 	if(MeasureScope)

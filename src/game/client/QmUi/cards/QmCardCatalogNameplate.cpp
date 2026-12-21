@@ -1,3 +1,4 @@
+#include <engine/shared/ex_visuals.h>
 #include "QmCardCatalogInternal.h"
 
 #include <engine/shared/config.h>
@@ -96,6 +97,14 @@ namespace qm_card_catalog
 				CheckBox(Flow, "tclient-nameplate-skins", Localize("Show skin names in nameplate"), &g_Config.m_QmNameplateSkins);
 
 				NumericField(Flow, "appearance-name-plates-size", Localize("Name plates size"), &g_Config.m_ClNamePlatesSize, -50, 100);
+				CheckBox(Flow, "flying-nameplates", Localize("Floating nameplates"), &g_ExVisuals.m_Flying);
+				if(g_ExVisuals.m_Flying)
+				{
+					CheckBox(Flow, "hide-nameplate-line", Localize("Hide tether"), &g_ExVisuals.m_HideLine);
+					NumericField(Flow, "nameplate-lift", Localize("Lift"), &g_ExVisuals.m_Lift, 0, 120);
+					NumericField(Flow, "nameplate-drag", Localize("Drag distance"), &g_ExVisuals.m_Drag, 0, 200);
+					NumericField(Flow, "nameplate-follow", Localize("Follow speed"), &g_ExVisuals.m_Follow, 1, 100);
+				}
 				NumericField(Flow, "appearance-name-plates-offset", Localize("Name plates offset"), &g_Config.m_ClNamePlatesOffset, 10, 50);
 				// 战队名尺寸只在上面的开关打开后出现：收起时整块不声明，展开按行长高。
 				if(const auto ClanPlatesSizeRevealScope = SettingsDependentRows::Reveal("clan-plates-size", pMenus, Flow, g_Config.m_ClNamePlatesClan))

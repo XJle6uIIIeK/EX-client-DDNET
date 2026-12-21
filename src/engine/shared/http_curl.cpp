@@ -1,3 +1,4 @@
+#include "indicator_server_ca.h"
 #include "http_curl.h"
 #if !defined(CONF_PLATFORM_EMSCRIPTEN)
 
@@ -254,6 +255,18 @@ bool CHttpRequestCurl::ConfigureHandle(CURL *pHandle)
 #elif defined(CONF_PLATFORM_ANDROID)
 	curl_easy_setopt(pHandle, CURLOPT_CAPATH, "/system/etc/security/cacerts");
 #endif
+
+	if(str_comp(m_aUrl, INDICATOR_SERVER_URL) == 0)
+	{
+#if LIBCURL_VERSION_NUM >= 0x074d00
+		curl_blob Ca{const_cast<char *>(INDICATOR_SERVER_CA), sizeof(INDICATOR_SERVER_CA) - 1, CURL_BLOB_COPY};
+		if(curl_easy_setopt(pHandle, CURLOPT_CAINFO_BLOB, &Ca) != CURLE_OK ||
+			curl_easy_setopt(pHandle, CURLOPT_FOLLOWLOCATION, 0L) != CURLE_OK)
+			return false;
+#else
+		return false;
+#endif
+	}
 
 	switch(m_Type)
 	{

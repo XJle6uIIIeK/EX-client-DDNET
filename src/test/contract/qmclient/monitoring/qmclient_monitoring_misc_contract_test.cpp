@@ -21,10 +21,13 @@ TEST(QmMonitoringMiscContract, TimeoutDisconnectReconnectAdvertisesDDNetVersionB
 	ASSERT_NE(ClientVersion, std::string::npos);
 	ASSERT_NE(SystemInfo, std::string::npos);
 
+	EXPECT_NE(SendInfoBody.find("MsgVer.AddInt(tclient_network::DDNET_VERSION);"), std::string::npos);
+	EXPECT_NE(SendInfoBody.find("MsgVer.AddString(GameClient()->DDNetVersionStr());"), std::string::npos);
+	EXPECT_NE(ExtractSourceFunctionBody(Source, "void CClient::SendTClientInfo(int Conn)").find("tclient_network::VERSION"), std::string::npos);
 	EXPECT_LT(LegacyVersion, TClientInfo);
 	EXPECT_LT(LegacyVersion, ClientVersion);
 	EXPECT_LT(LegacyVersion, SystemInfo);
-	EXPECT_NE(SendInfoBody.find("MsgLegacyVersion.AddInt(GameClient()->DDNetVersion());"), std::string::npos);
+	EXPECT_NE(SendInfoBody.find("MsgLegacyVersion.AddInt(tclient_network::DDNET_VERSION);"), std::string::npos);
 	EXPECT_NE(SendInfoBody.find("SendMsg(Conn, &MsgLegacyVersion, MSGFLAG_VITAL);"), std::string::npos);
 }
 

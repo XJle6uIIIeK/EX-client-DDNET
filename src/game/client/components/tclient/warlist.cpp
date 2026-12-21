@@ -20,7 +20,7 @@ void CWarList::OnConsoleInit()
 	if(pConfigManager)
 		pConfigManager->RegisterCallback(ConfigSaveCallback, this, ConfigDomain::TCLIENTWARLIST);
 
-	Console()->Register("update_war_group", "i[group_index] s[name] i[color]", CFGFLAG_CLIENT, ConUpsertWarType, this, "Update or add a specific war group");
+	Console()->Register("update_war_group", "i[group_index] s[name] i[color] ?i[gradient] i[end_color] i[speed]", CFGFLAG_CLIENT, ConUpsertWarType, this, "Update or add a specific war group");
 	Console()->Register("add_war_entry", "s[group] s[name] s[clan] r[reason]", CFGFLAG_CLIENT, ConAddWarEntry, this, "Adds a specific war entry");
 
 	Console()->Register("war_name", "s[group] s[name] ?r[reason]", CFGFLAG_CLIENT, ConName, this, "Add a name war entry");
@@ -131,7 +131,14 @@ void CWarList::ConUpsertWarType(IConsole::IResult *pResult, void *pUserData)
 	unsigned int ColorInt = pResult->GetInteger(2);
 	ColorRGBA Color = color_cast<ColorRGBA>(ColorHSLA(ColorInt));
 	CWarList *pThis = static_cast<CWarList *>(pUserData);
-	pThis->LoadWarType(Index, pType, Color);
+	if(pThis->LoadWarType(Index, pType, Color) && Index > 0 && Index < (int)pThis->m_WarTypes.size() && pThis->FindWarType(pType) == pThis->m_WarTypes[Index])
+	{
+		SWarGradient Group;
+		Group.m_Gradient = pResult->NumArguments() >= 5 && pResult->GetInteger(3) != 0;
+		Group.m_EndColor = pResult->NumArguments() >= 5 ? (unsigned)pResult->GetInteger(4) & 0xffffffu : 0x9fffbb;
+		Group.m_Speed = pResult->NumArguments() >= 6 ? std::clamp(pResult->GetInteger(5), 0, 100) : 35;
+		pThis->m_WarTypes[Index]->SetGradient(Group);
+	}
 }
 
 void CWarList::AddWarEntryInGame(int WarType, const char *pName, const char *pReason, bool IsClan)
@@ -339,7 +346,8 @@ void CWarList::ConfigSaveCallback(IConfigManager *pConfigManager, void *pUserDat
 		EscapeParam(aEscapeType, WarType.m_aWarName, sizeof(aEscapeType));
 		ColorHSLA Color = color_cast<ColorHSLA>(WarType.m_Color);
 
-		str_format(aBuf, sizeof(aBuf), "update_war_group %d \"%s\" %d", i, aEscapeType, Color.Pack(false));
+		const auto Style = WarType.Gradient();
+		str_format(aBuf, sizeof(aBuf), "update_war_group %d \"%s\" %d %d %u %d", i, aEscapeType, Color.Pack(false), Style.m_Gradient, Style.m_EndColor, Style.m_Speed);
 		if(!WriteWarListConfigLine(pConfigManager, aBuf))
 			return;
 	}

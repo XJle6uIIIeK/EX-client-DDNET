@@ -169,16 +169,6 @@ static void ConfigureSkinOutline(CGameClient *pGameClient, int ClientId, CTeeRen
 	RenderInfo.m_QmSkinOutlineWidth = Enabled ? g_Config.m_QmSkinOutlineWidth : 0;
 	RenderInfo.m_QmSkinOutlineColor = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmSkinOutlineColor)).WithAlpha(g_Config.m_QmSkinOutlineAlpha / 100.0f);
 }
-static bool GetWarListTeeGlowColor(CGameClient *pGameClient, int ClientId, ColorRGBA &Color)
-{
-	if(!g_Config.m_QmWarList || ClientId < 0 || ClientId >= MAX_CLIENTS)
-		return false;
-	if(!pGameClient->m_aClients[ClientId].m_Active || !pGameClient->m_WarList.GetAnyWar(ClientId))
-		return false;
-
-	Color = pGameClient->m_WarList.GetPriorityColor(ClientId);
-	return Color.a > 0.0f;
-}
 
 // 按队伍取 tee 外发光颜色：经典红蓝队取阵营色；DDRace 按 team 1..N 取 DDTeam 颜色，team 0（未组队）按配置模式取色
 static bool GetTeamTeeGlowColor(CGameClient *pGameClient, int ClientId, const CTeeRenderInfo &RenderInfo, ColorRGBA &Color)
@@ -225,9 +215,9 @@ static bool GetTeamTeeGlowColor(CGameClient *pGameClient, int ClientId, const CT
 }
 
 // 使用皮肤纯白距离场光晕遮罩绘制平滑外发光，避免黑描边贴图乘色变黑与多层硬边台阶
-static void RenderTeeGlow(CRenderTools *pRenderTools, const CAnimState *pAnim, const CTeeRenderInfo &RenderInfo, int /*Emote*/, vec2 Direction, vec2 Position, float Alpha, const SQmJellyDeform &JellyDeform, ColorRGBA GlowColor, bool TeamGlow = false)
+static void RenderTeeGlow(CRenderTools *pRenderTools, const CAnimState *pAnim, const CTeeRenderInfo &RenderInfo, int /*Emote*/, vec2 Direction, vec2 Position, float Alpha, const SQmJellyDeform &JellyDeform, ColorRGBA GlowColor)
 {
-	const SQmTeamTeeGlowParams Params = TeamGlow ? QmResolveTeamTeeGlowParams(g_Config.m_QmTeamTeeGlowStrength, g_Config.m_QmTeamTeeGlowSize, Alpha) : QmWarListTeeGlowParams(Alpha);
+	const SQmTeamTeeGlowParams Params = QmResolveTeamTeeGlowParams(g_Config.m_QmTeamTeeGlowStrength, g_Config.m_QmTeamTeeGlowSize, Alpha);
 	if(Params.m_Radius <= 0 || Params.m_Alpha <= 0.0f || GlowColor.a <= 0.0f)
 		return;
 	pRenderTools->RenderTeeGlow(pAnim, &RenderInfo, Direction, Position, GlowColor, Params.m_Radius, Params.m_Alpha,
@@ -1319,14 +1309,10 @@ void CPlayers::RenderPlayer(
 			QmApplyTeeHueCycle(PreviousSkin.Edit(), HueCycleConfig);
 	}
 
-	ColorRGBA WarListGlowColor, TeamGlowColor;
-	if(GetWarListTeeGlowColor(GameClient(), ClientId, WarListGlowColor))
+	ColorRGBA TeamGlowColor;
+	if(GetTeamTeeGlowColor(GameClient(), ClientId, RenderInfo, TeamGlowColor))
 	{
-		RenderTeeGlow(RenderTools(), &State, RenderInfo, Player.m_Emote, Direction, Position, Alpha, JellyDeform, WarListGlowColor);
-	}
-	else if(GetTeamTeeGlowColor(GameClient(), ClientId, RenderInfo, TeamGlowColor))
-	{
-		RenderTeeGlow(RenderTools(), &State, RenderInfo, Player.m_Emote, Direction, Position, Alpha, JellyDeform, TeamGlowColor, true);
+		RenderTeeGlow(RenderTools(), &State, RenderInfo, Player.m_Emote, Direction, Position, Alpha, JellyDeform, TeamGlowColor);
 	}
 	ConfigureSkinOutline(GameClient(), ClientId, RenderInfo);
 	if(PreviousSkin.Get() && RenderInfo.m_QmSkinOutlineWidth > 0)

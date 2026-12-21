@@ -112,6 +112,7 @@
 #include <game/localization.h>
 #include <game/map/map_render_items.h>
 #include <game/mapitems.h>
+#include <game/tclient_network_version.h>
 #include <game/version.h>
 
 #if defined(CONF_VIDEORECORDER)
@@ -1024,7 +1025,9 @@ int CClient::SendMsgActive(CMsgPacker *pMsg, int Flags)
 void CClient::SendTClientInfo(int Conn)
 {
 	CMsgPacker Msg(NETMSG_IAMTATER, true);
-	Msg.AddString(QMCLIENT_VERSION " built on " __DATE__ ", " __TIME__);
+	char aVersion[64];
+	str_format(aVersion, sizeof(aVersion), "%s built on %s, %s", tclient_network::VERSION, __DATE__, __TIME__);
+	Msg.AddString(aVersion);
 	SendMsg(Conn, &Msg, MSGFLAG_VITAL);
 }
 
@@ -1032,14 +1035,14 @@ void CClient::SendInfo(int Conn)
 {
 	// 静默断开后的同端口重连会保留服务器游戏态，因此先用游戏层消息恢复 DDNet 版本。
 	CMsgPacker MsgLegacyVersion(NETMSGTYPE_CL_ISDDNETLEGACY, false);
-	MsgLegacyVersion.AddInt(GameClient()->DDNetVersion());
+	MsgLegacyVersion.AddInt(tclient_network::DDNET_VERSION);
 	SendMsg(Conn, &MsgLegacyVersion, MSGFLAG_VITAL);
 
 	SendTClientInfo(Conn);
 
 	CMsgPacker MsgVer(NETMSG_CLIENTVER, true);
 	MsgVer.AddRaw(&m_ConnectionId, sizeof(m_ConnectionId));
-	MsgVer.AddInt(GameClient()->DDNetVersion());
+	MsgVer.AddInt(tclient_network::DDNET_VERSION);
 	MsgVer.AddString(GameClient()->DDNetVersionStr());
 	SendMsg(Conn, &MsgVer, MSGFLAG_VITAL);
 
@@ -10397,7 +10400,7 @@ void CClient::UpdatePredictionMargin()
 	}
 
 	SQmFastInputSettings Settings;
-	Settings.m_Enabled = g_Config.m_QmFastInput != 0;
+	Settings.m_Enabled = BcInputMode() == BC_INPUTS_FAST;
 	Settings.m_FastAmountMs = g_Config.m_QmFastInputAmount;
 	Settings.m_BasePredictionMarginMs = g_Config.m_ClPredictionMargin;
 	const int BaseMargin = QmFastInputBasePredictionMarginMs(Settings);

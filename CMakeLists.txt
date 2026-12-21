@@ -423,7 +423,11 @@ if(NOT "${CMAKE_CURRENT_BINARY_DIR}" STREQUAL "${CMAKE_CURRENT_SOURCE_DIR}")
 endif()
 
 set(SERVER_EXECUTABLE DDNet-Server CACHE STRING "Name of the built server executable")
-set(CLIENT_EXECUTABLE EXclient CACHE STRING "Name of the build client executable")
+if(WIN32)
+  set(CLIENT_EXECUTABLE DDNet CACHE STRING "Name of the built client executable")
+else()
+  set(CLIENT_EXECUTABLE EXclient CACHE STRING "Name of the built client executable")
+endif()
 set(IOS_BUNDLE_IDENTIFIER "org.qmclient.client" CACHE STRING "iOS bundle identifier")
 option(IOS_USE_ASSET_CATALOG "Compile the iOS app icon asset catalog" ON)
 
@@ -2386,6 +2390,11 @@ set(EXPECTED_DATA
   qmclient/chat_emojis/smell.webp
   qmclient/chat_emojis/support.webp
   qmclient/chat_emojis/surrender.webp
+  qmclient/best.png
+  qmclient/best_dev.png
+  qmclient/best_light.png
+  qmclient/rushie.png
+  qmclient/rushie_license.txt
   qmclient/developer_badge.png
   qmclient/gui_logo.png
   qmclient/search_logo.png
@@ -3087,6 +3096,8 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   host_lookup.h
   http_curl.cpp
   http_curl.h
+  ex_visuals.h
+  indicator_server_ca.h
   http_url.h
   http_range.h
   http_response_headers.h
@@ -3203,6 +3214,7 @@ set_src(GAME_SHARED GLOB src/game
   qm_axiom_quad_collision.cpp
   qm_axiom_quad_collision.h
   race_state.h
+  tclient_network_version.h
   team_state.h
   teamscore.cpp
   teamscore.h
@@ -3847,6 +3859,25 @@ if(CLIENT)
     components/community_icons.h
     components/console.cpp
     components/console.h
+    components/bestclient/browser_cache.cpp
+    components/bestclient/browser_cache.h
+    components/bestclient/client_badges.cpp
+    components/bestclient/client_badges.h
+    components/bestclient/cloud_input.cpp
+    components/bestclient/cloud_input.h
+    components/bestclient/inputs.cpp
+    components/bestclient/inputs.h
+    components/bestclient/marker.h
+    components/bestclient/meow_input.cpp
+    components/bestclient/meow_input.h
+    components/bestclient/motion_blur.cpp
+    components/bestclient/motion_blur.h
+    components/bestclient/next_input.cpp
+    components/bestclient/next_input.h
+    components/bestclient/snap_tap.cpp
+    components/bestclient/snap_tap.h
+    components/bestclient/snow_input.cpp
+    components/bestclient/snow_input.h
     components/controls.cpp
     components/controls.h
     components/countryflags.cpp

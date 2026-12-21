@@ -157,7 +157,19 @@ namespace
 // 声明式搜索索引：文案随所属卡片声明，静态初始化时自动注册。
 namespace
 {
+	constexpr qm_card_registry::SCardSettingSearch s_aQmSearch_tclient_client_visuals[] = {
+		{Localizable("Motion blur"), "bc_motion_blur", "motion blur"},
+		{Localizable("Motion blur strength"), "bc_motion_blur_strength", "blur"},
+		{Localizable("Detect RushieClient"), "ex_detect_rush", "rush"},
+		{Localizable("BestClient (online player list)"), "ex_detect_best", "best"},
+		{Localizable("Client icons in nameplates"), "ex_client_badges", "badges"},
+		{Localizable("Client icons in scoreboard"), "ex_score_badges", "badges"},
+	};
+	QM_CARD_SEARCH_REGISTER("tclient:client-visuals", tclient_client_visuals);
 	constexpr qm_card_registry::SCardSettingSearch s_aQmSearch_tclient_input[] = {
+		{Localizable("Snap Tap"), "bc_snap_tap", "snaptap"},
+		{Localizable("Prediction mode"), "bc_inputs", "best fast input snow next cloud saiko delta meow"},
+		{Localizable("Direction switch delay"), "bc_snap_tap_delay", "snap tap"},
 		{Localizable("Amount"), nullptr, "预测量"},
 		{Localizable("Auto margin"), nullptr, "自动边距"},
 		{Localizable("Fast input (reduce visual latency)"), nullptr, "快速输入（降低视觉延迟）"},

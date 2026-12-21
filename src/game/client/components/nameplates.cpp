@@ -1,3 +1,4 @@
+#include <engine/shared/ex_visuals.h>
 #include "nameplates.h"
 
 #include "qmclient/nameplate_density.h"
@@ -815,6 +816,27 @@ public:
 	}
 };
 
+class CNamePlatePartClientBadge : public CNamePlatePart
+{
+	int m_Badge = 0;
+	float m_Alpha = 1.0f;
+
+public:
+	explicit CNamePlatePartClientBadge(CGameClient &This) : CNamePlatePart(This) {}
+	void Update(CGameClient &This, const CNamePlateData &Data) override
+	{
+		m_Badge = Data.m_InGame && Data.m_ShowName && !Data.m_HideIdentity && g_Config.m_ExClientBadges ? This.m_ClientBadges.Badge(Data.m_ClientId) : 0;
+		m_Visible = m_Badge != 0;
+		m_HiddenForPrivacy = Data.m_HideIdentity;
+		m_Size = vec2(Data.m_FontSize, Data.m_FontSize);
+		m_Alpha = Data.m_Color.a;
+	}
+	void Render(CGameClient &This, vec2 Pos) const override
+	{
+		This.m_ClientBadges.Draw(m_Badge, Pos.x - m_Size.x * 0.5f, Pos.y - m_Size.y * 0.5f, m_Size.x, m_Alpha);
+	}
+};
+
 class CNamePlatePartDeveloperBadge : public CNamePlatePart
 {
 	float m_Alpha = 1.0f;
@@ -1576,6 +1598,7 @@ private:
 		AddPart<CNamePlatePartIgnoreMark>(This); // TClient
 		AddPart<CNamePlatePartFriendMark>(This);
 		AddPart<CNamePlatePartClientId>(This, false);
+		AddPart<CNamePlatePartClientBadge>(This);
 		AddPart<CNamePlatePartName>(This);
 	}
 
@@ -1958,6 +1981,59 @@ void CNamePlates::UpdateCoordXAlignFrameState()
 	}
 }
 
+// Floating nameplates adapted from BestClient e1a4901, Copyright © 2026 BestProject Team.
+struct SFlyingPlate
+{
+	vec2 m_CurrentPos{};
+	vec2 m_PrevPlayerPos{};
+	float m_LastUpdateTime = -1;
+	bool m_Initialized = false;
+};
+static SFlyingPlate s_aFlying[MAX_CLIENTS];
+
+static void UpdateFlyingPlate(SFlyingPlate &FlyingState, vec2 Position, vec2 DefaultRenderPos, float Now, float FrameTime)
+{
+	if(FlyingState.m_LastUpdateTime == Now)
+		return;
+	const float Delta = std::clamp(FrameTime, 0.0f, 0.1f);
+	const vec2 PlayerDelta = Position - FlyingState.m_PrevPlayerPos;
+	const bool ResetState = !FlyingState.m_Initialized || Now < FlyingState.m_LastUpdateTime || Now - FlyingState.m_LastUpdateTime > 0.25f || distance(Position, FlyingState.m_PrevPlayerPos) > 256.0f;
+
+	vec2 DragOffset = vec2(0.0f, 0.0f);
+	if(!ResetState && Delta > 0.0001f)
+	{
+		const vec2 PlayerVelocity = PlayerDelta / Delta;
+		const float Speed = length(PlayerVelocity);
+		if(Speed > 0.001f)
+		{
+			const float DragScale = std::clamp(Speed / 1200.0f, 0.0f, 1.0f);
+			DragOffset = normalize(PlayerVelocity) * ((float)g_ExVisuals.m_Drag * DragScale);
+		}
+	}
+
+	const vec2 TargetPos = DefaultRenderPos - vec2(0.0f, (float)g_ExVisuals.m_Lift) - DragOffset;
+	if(ResetState)
+	{
+		FlyingState.m_CurrentPos = TargetPos;
+	}
+	else
+	{
+		const float FollowSpeed = 2.5f + (float)g_ExVisuals.m_Follow * 0.25f;
+		FlyingState.m_CurrentPos += (TargetPos - FlyingState.m_CurrentPos) * std::min(Delta * FollowSpeed, 1.0f);
+
+		const vec2 Anchor = Position;
+		const vec2 RopeDelta = FlyingState.m_CurrentPos - Anchor;
+		const float RopeLen = length(RopeDelta);
+		const float MaxRopeLen = std::max(24.0f, (float)g_Config.m_ClNamePlatesOffset + (float)g_ExVisuals.m_Lift + (float)g_ExVisuals.m_Drag * 1.2f);
+		if(RopeLen > MaxRopeLen && RopeLen > 0.001f)
+			FlyingState.m_CurrentPos = Anchor + RopeDelta * (MaxRopeLen / RopeLen);
+	}
+
+	FlyingState.m_PrevPlayerPos = Position;
+	FlyingState.m_Initialized = true;
+	FlyingState.m_LastUpdateTime = Now;
+}
+
 void CNamePlates::RenderNamePlateGame(vec2 Position, const CNetObj_PlayerInfo *pPlayerInfo, float Alpha, bool TrackCoordXAlign)
 {
 	if(!pPlayerInfo)
@@ -2212,7 +2288,28 @@ void CNamePlates::RenderNamePlateGame(vec2 Position, const CNetObj_PlayerInfo *p
 		// 昵称和战队行共用一块名牌的档位人数，只在真正绘制时计一次。
 		if(Data.m_ShowName && Data.m_UseTextEffects && (g_Config.m_QmNameplateTextEffects & ~QM_TEXT_EFFECT_GRADIENT) != 0)
 			++s_QmNameplateEffectLodVisibleThisFrame;
-		NamePlate.Render(*GameClient(), Position - vec2(0.0f, (float)g_Config.m_ClNamePlatesOffset), pLayoutReference);
+		vec2 Bottom = Position - vec2(0.0f, (float)g_Config.m_ClNamePlatesOffset);
+		if(TrackCoordXAlign && ClientId >= 0 && ClientId < MAX_CLIENTS)
+		{
+			auto &Plate = s_aFlying[ClientId];
+			if(g_ExVisuals.m_Flying && Data.m_ShowName)
+			{
+				UpdateFlyingPlate(Plate, Position, Bottom, Client()->GlobalTime(), Client()->RenderFrameTime());
+				Bottom = Plate.m_CurrentPos;
+				if(!g_ExVisuals.m_HideLine && distance(Position, Bottom) >= 4)
+				{
+					Graphics()->TextureClear();
+					Graphics()->LinesBegin();
+					Graphics()->SetColor(Data.m_Color.WithAlpha(0.55f * Data.m_Color.a));
+					IGraphics::CLineItem Line(Position.x, Position.y, Bottom.x, Bottom.y);
+					Graphics()->LinesDraw(&Line, 1);
+					Graphics()->LinesEnd();
+				}
+			}
+			else
+				Plate = {};
+		}
+		NamePlate.Render(*GameClient(), Bottom, pLayoutReference);
 	}
 }
 
@@ -2729,6 +2826,8 @@ void CNamePlates::RenderNamePlateTextPreview(const vec2 PositionBottomMiddle, co
 
 void CNamePlates::ResetNamePlates()
 {
+	for(auto &Plate : s_aFlying)
+		Plate = {};
 	for(CNamePlate &NamePlate : m_pData->m_aNamePlates)
 		NamePlate.Reset(*GameClient());
 	for(CNamePlate &NamePlate : m_pData->m_aNamePlateFrameReferences)
@@ -2961,7 +3060,7 @@ void CNamePlates::RenderChatBubble(vec2 Position, int ClientId, float Alpha)
 
 		// Anchor bubble to the top of the nameplate plus default nameplate spacing.
 		float NameplateTopWorldY = Position.y - (float)g_Config.m_ClNamePlatesOffset;
-		const vec2 NameplateBottomMiddleWorld = Position - vec2(0.0f, (float)g_Config.m_ClNamePlatesOffset);
+		const vec2 NameplateBottomMiddleWorld = g_ExVisuals.m_Flying && s_aFlying[ClientId].m_Initialized ? s_aFlying[ClientId].m_CurrentPos : Position - vec2(0.0f, (float)g_Config.m_ClNamePlatesOffset);
 		const CNamePlate &NamePlate = m_pData->m_aNamePlates[ClientId];
 		if(NamePlate.IsInitialized())
 		{

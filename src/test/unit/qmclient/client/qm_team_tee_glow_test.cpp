@@ -142,12 +142,4 @@ TEST(QmTeamTeeGlow, ParamsClampInputsAndRespectPlayerTransparency)
 	EXPECT_FLOAT_EQ(Negative.m_Alpha, 0.0f);
 	EXPECT_EQ(Invalid.m_Radius, 0);
 	EXPECT_FLOAT_EQ(Invalid.m_Alpha, 0.0f);
-
-	const auto WarListFull = QmWarListTeeGlowParams(1.0f);
-	const auto WarListHalf = QmWarListTeeGlowParams(0.5f);
-	const auto WarListZero = QmWarListTeeGlowParams(0.0f);
-	EXPECT_GT(WarListFull.m_Radius, 0);
-	EXPECT_FLOAT_EQ(WarListHalf.m_Alpha, WarListFull.m_Alpha * 0.5f);
-	EXPECT_EQ(WarListZero.m_Radius, 0);
-	EXPECT_FLOAT_EQ(WarListZero.m_Alpha, 0.0f);
 }
