@@ -1,5 +1,6 @@
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
+#include <game/client/components/bestclient/cursor_trail.h>
 #include "hud.h"
 
 #include "binds.h"
@@ -3020,6 +3021,12 @@ void CHud::RenderCursor()
 	Graphics()->TextureSet(GameClient()->m_GameSkin.m_aSpriteWeaponCursors[CurWeapon]);
 	if(Rotating)
 		Graphics()->QuadsSetRotation(QmCursorRotationRadians(g_Config.m_QmCursorRotation, Client()->GlobalTime()));
+	static CCursorTrail s_CursorTrail;
+	s_CursorTrail.Draw(TargetPos - Center, [&](vec2 Offset, float Fade) {
+		Graphics()->SetColor(1.0f, 1.0f, 1.0f, Alpha * Fade);
+		Graphics()->RenderQuadContainerAsSprite(m_HudQuadContainerIndex, m_aCursorOffset[CurWeapon], Center.x + Offset.x, Center.y + Offset.y, Scale, Scale);
+	});
+	Graphics()->SetColor(1.0f, 1.0f, 1.0f, Alpha);
 	Graphics()->RenderQuadContainerAsSprite(m_HudQuadContainerIndex, m_aCursorOffset[CurWeapon], TargetPos.x, TargetPos.y, Scale, Scale);
 	if(Rotating)
 		Graphics()->QuadsSetRotation(0.0f);

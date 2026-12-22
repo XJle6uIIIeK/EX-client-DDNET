@@ -1,6 +1,7 @@
 // Frame persistence adapted from BestClient e1a4901. Blend the world before the HUD.
 #include "motion_blur.h"
 #include <engine/client.h>
+#include <game/client/gameclient.h>
 
 void CMotionBlur::OnShutdown()
 {
@@ -14,7 +15,7 @@ void CMotionBlur::OnRender()
 	auto *pGraphics = Graphics();
 	const int Width = pGraphics->ScreenWidth();
 	const int Height = pGraphics->ScreenHeight();
-	if(!BcMotionBlurEnabled() || !pGraphics->IsBackbufferCaptureSupported() || !pGraphics->IsRenderTargetSupported() || Width <= 0 || Height <= 0 ||
+	if(GameClient()->m_Menus.IsActive() || !BcMotionBlurEnabled() || !pGraphics->IsBackbufferCaptureSupported() || !pGraphics->IsRenderTargetSupported() || Width <= 0 || Height <= 0 ||
 		(Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK))
 	{
 		OnShutdown();

@@ -627,8 +627,11 @@ public:
 		return vec2(Extent.x > 0.0f ? ScreenWidth() / Extent.x : 1.0f,
 			Extent.y > 0.0f ? ScreenHeight() / Extent.y : 1.0f);
 	}
+	bool m_RenderingGameHud = false;
 	float ScreenAspect() const
 	{
+		if(m_RenderingGameHud && m_RenderScreenSize.x <= 0)
+			return GameScreenAspect();
 		return m_UiAspectOverride > 0.0f && m_RenderScreenSize.x <= 0 ? m_UiAspectOverride : (float)ScreenWidth() / (float)ScreenHeight();
 	}
 	void SetUiAspectOverride(float Aspect)

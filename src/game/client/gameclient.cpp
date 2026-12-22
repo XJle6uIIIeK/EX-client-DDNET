@@ -2656,9 +2656,14 @@ void CGameClient::OnRender()
 		if(pComponent == &m_NamePlates && !TraceGpuZones && !m_Menus.IsActive() && Client()->State() == IClient::STATE_ONLINE)
 			Graphics()->SubmitWorldCommands();
 		if(pComponent == &m_Hud)
+		{
 			ReachBackgroundBoundary();
+			Graphics()->m_RenderingGameHud = g_Config.m_QmAspectScope == 0 && g_Config.m_QmAspectPreset != 0 && m_Menus.IsActive() &&
+				(Client()->State() == IClient::STATE_ONLINE || Client()->State() == IClient::STATE_DEMOPLAYBACK);
+		}
 		if(pComponent == &m_Menus)
 		{
+			Graphics()->m_RenderingGameHud = false;
 			CPerfTimer StageTimer(PerfEnabled);
 			pComponent->OnRender();
 			LogPerfStage(this, "component_menus", StageTimer.ElapsedMs());

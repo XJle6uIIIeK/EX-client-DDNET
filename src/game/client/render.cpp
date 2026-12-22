@@ -1,5 +1,6 @@
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
+#include <game/client/components/bestclient/cursor_trail.h>
 #include "render.h"
 
 #include "animstate.h"
@@ -151,6 +152,12 @@ void CRenderTools::RenderCursor(vec2 Center, float Size, float Alpha) const
 	Graphics()->WrapClamp();
 	Graphics()->TextureSet(g_pData->m_aImages[IMAGE_CURSOR].m_Id);
 	Graphics()->QuadsBegin();
+	static CCursorTrail s_CursorTrail;
+	s_CursorTrail.Draw(Center, [&](vec2 Pos, float Fade) {
+		Graphics()->SetColor(1.0f, 1.0f, 1.0f, Alpha * Fade);
+		IGraphics::CQuadItem Trail(Pos.x, Pos.y, Size, Size);
+		Graphics()->QuadsDrawTL(&Trail, 1);
+	});
 	Graphics()->SetColor(1.0f, 1.0f, 1.0f, Alpha);
 	IGraphics::CQuadItem QuadItem(Center.x, Center.y, Size, Size);
 	Graphics()->QuadsDrawTL(&QuadItem, 1);
