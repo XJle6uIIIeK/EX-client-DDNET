@@ -255,27 +255,7 @@ catch (_) { finish(''); }
 
 		SKugouLyricResult FetchLyrics(std::string MediaId, int64_t DurationMs)
 		{
-			SKugouLyricResult Result;
-			std::string Json, Id, Key;
-			const std::wstring Search = L"/search?ver=1&man=yes&client=mobi&keyword=&duration=" + std::to_wstring(DurationMs) + L"&hash=" + UrlEncode(MediaId);
-			if(!HttpGet(L"krcs.kugou.com", INTERNET_DEFAULT_HTTPS_PORT, Search, true, &Json) || !SelectKugouLyricCandidate(Json, &Id, &Key))
-				return Result;
-			if(Id.empty())
-			{
-				Result.m_Success = true;
-				return Result;
-			}
-			for(const bool Krc : {true, false})
-			{
-				const std::wstring Path = L"/download?ver=1&client=pc&id=" + UrlEncode(Id) + L"&accesskey=" + UrlEncode(Key) + L"&fmt=" + (Krc ? L"krc" : L"lrc") + L"&charset=utf8";
-				if(HttpGet(L"lyrics.kugou.com", INTERNET_DEFAULT_HTTPS_PORT, Path, true, &Json) && DecodeKugouLyricResponse(Json, Krc, &Result.m_Text))
-				{
-					Result.m_Type = Krc ? "krc" : "lrc";
-					Result.m_Success = true;
-					break;
-				}
-			}
-			return Result;
+			return {};
 		}
 
 		std::wstring RegistryString(const wchar_t *pName)

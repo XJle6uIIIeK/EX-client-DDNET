@@ -1,4 +1,5 @@
 #include "serverbrowser_http.h"
+#include <engine/shared/ex_sources.h>
 
 #include "qm_serverlist_cache.h"
 #include "serverbrowser_http_parse.h"
@@ -32,7 +33,7 @@ namespace
 	constexpr size_t MAX_BODY = 8 * 1024 * 1024;
 	// 网络响应自报年龄与 GitHub 快照时间戳的可信上限；本地持久化列表不按年龄丢弃。
 	constexpr int MAX_CACHE_AGE = 24 * 60 * 60;
-	constexpr const char *MIRROR_URL = "https://ddrace.cn/ddnet/15/servers.json";
+
 	constexpr const char *SNAPSHOT_URL = "https://raw.githubusercontent.com/wxj881027/QmClient/serverlist-snapshot/servers.json";
 
 	// 失败报告也可能分配内存，不能让日志异常再次逃出任务入口。
@@ -223,7 +224,7 @@ namespace
 		{
 			if(!m_UseFallbackTiers)
 				return 0;
-			return Url == SNAPSHOT_URL ? 2 : (Url == MIRROR_URL ? 1 : 0);
+			return Url == SNAPSHOT_URL ? 2 : 0;
 		}
 		void QueueTier()
 		{
@@ -601,8 +602,6 @@ namespace
 		"https://master2.ddnet.org/ddnet/15/servers.json",
 		"https://master3.ddnet.org/ddnet/15/servers.json",
 		"https://master4.ddnet.org/ddnet/15/servers.json",
-		MIRROR_URL,
-		SNAPSHOT_URL,
 	};
 }
 
@@ -622,7 +621,7 @@ IServerBrowserHttp *CreateServerBrowserHttp(IEngine *pEngine, IStorage *pStorage
 		{
 			if(vUrls.size() == MAX_URLS)
 				break;
-			if(*pLine && std::find(vUrls.begin(), vUrls.end(), pLine) == vUrls.end())
+			if(*pLine && !ExSources::Blocked(pLine) && std::find(vUrls.begin(), vUrls.end(), pLine) == vUrls.end())
 				vUrls.emplace_back(pLine);
 		}
 	const bool UseDefaults = vUrls.empty();

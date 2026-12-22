@@ -1,3 +1,4 @@
+#include <game/client/ex_packs.h>
 #include <game/localization.h>
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
@@ -500,7 +501,7 @@ void CEmoticon::RenderProjectiles()
 		{
 			if(BatchEmoticon >= 0)
 				Graphics()->QuadsEnd();
-			Graphics()->TextureSet(GameClient()->m_EmoticonsSkin.m_aSpriteEmoticons[Projectile.m_Emoticon]);
+			Graphics()->TextureSet(ExPeers::Select(Projectile.m_OwnerClientId, NUM_WEAPONS + Projectile.m_Emoticon, GameClient()->m_EmoticonsSkin.m_aSpriteEmoticons[Projectile.m_Emoticon]));
 			Graphics()->QuadsBegin();
 			BatchEmoticon = Projectile.m_Emoticon;
 		}

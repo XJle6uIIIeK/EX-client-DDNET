@@ -1719,37 +1719,7 @@ bool CServerBrowser::IsChineseServer(const CServerInfo &Info) const
 
 void CServerBrowser::RequestServerPing(const NETADDR &Addr)
 {
-	CServerEntry *pEntry = Find(Addr);
-	if(pEntry == nullptr)
-		return;
-	// 只补测中国服务器：国服列表里大量实例没有实测值，跨区服务器不值得为
-	// 一个数值额外发探测包。
-	if(!IsChineseServer(pEntry->m_Info))
-		return;
-	// 已有可用实测值就不再补测；只有估计值（从未测过或缓存已过期）才需要。
-	if(!pEntry->m_Info.m_LatencyIsEstimated)
-		return;
-	// 本次列表生命周期内已失败过一次：不再自动重试这个实例。
-	if(pEntry->m_PingProbeFailed)
-		return;
-	if(IsRequestQueued(pEntry))
-		return;
-	// 同一 IP 往往挂多个端口实例，只测其中一个：SetLatency 按 IP 把结果广播给
-	// 同 IP 的所有条目并写入 ping 缓存。短窗口只挡住同 IP 的并发重复探测，
-	// 探测失败由条目自身记录，不会让无响应的端口长期占住整个 IP 的机会。
-	NETADDR IpAddr = Addr;
-	IpAddr.type &= ~NETTYPE_TW7;
-	IpAddr.port = 0;
-	const int64_t Now = time_get();
-	const auto It = m_PingRequestTimeByIp.find(IpAddr);
-	if(It != m_PingRequestTimeByIp.end() && Now - It->second < PING_SAME_IP_DEDUP_SECONDS * time_freq())
-		return;
-	m_PingRequestTimeByIp[IpAddr] = Now;
-	// 已有信息的条目只测延迟，避免回复里的信息覆盖列表数据。
-	if(pEntry->m_GotInfo)
-		pEntry->m_RequestIgnoreInfo = true;
-	pEntry->m_PingProbePending = true;
-	QueueRequest(pEntry);
+	// The old background probe targeted only Chinese servers.
 }
 
 class CServerBrowser::CServerListUpdate
@@ -1916,9 +1886,16 @@ void CServerBrowser::UpdateFromHttp(const CCommunity *pWantedCommunity)
 		};
 	}
 
+	std::vector<NETADDR> vExcluded;
 	for(int i = 0; i < NumServers; i++)
 	{
 		const CServerInfo &Info = m_pHttp->Server(i);
+		if(IsChineseServer(Info) || str_find_nocase(Info.m_aName, "Axiom"))
+		{
+			if(m_ServerlistType == IServerBrowser::TYPE_FAVORITES)
+				vExcluded.insert(vExcluded.end(), Info.m_aAddresses, Info.m_aAddresses + Info.m_NumAddresses);
+			continue;
+		}
 		if(!Want(Info.m_aAddresses, Info.m_NumAddresses))
 		{
 			continue;
@@ -1939,7 +1916,9 @@ void CServerBrowser::UpdateFromHttp(const CCommunity *pWantedCommunity)
 			bool Found = false;
 			for(int j = 0; j < pFavorites[i].m_NumAddrs; j++)
 			{
-				if(Find(pFavorites[i].m_aAddrs[j]))
+				if(Find(pFavorites[i].m_aAddrs[j]) || std::any_of(vExcluded.begin(), vExcluded.end(), [&](const NETADDR &Addr) {
+					   return net_addr_comp(&Addr, &pFavorites[i].m_aAddrs[j]) == 0;
+				   }))
 				{
 					Found = true;
 					break;

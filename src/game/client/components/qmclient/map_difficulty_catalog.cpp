@@ -698,61 +698,7 @@ catch(const std::length_error &)
 
 void CQmMapDifficultyCatalog::RequestAxiomDifficulty(const CServerInfo &Server, IHttp &Http, CQmAxiomRequestBudget &Budget, const char *pApiKey, int64_t Now)
 {
-	if(m_AxiomRequests.size() >= 4 || m_AxiomEntries.size() >= MAX_AXIOM_ENTRIES)
-		return;
-	const EAxiomMode Mode = AxiomMode(Server);
-	if(Mode == EAxiomMode::NONE || !Server.m_aMap[0])
-		return;
-	const auto Key = std::make_pair((int)Mode, std::string_view(Server.m_aMap));
-	// 公告先到时只有类别/星级；分数仍要靠 API 补齐，不能因为已有条目就跳过。
-	const auto Existing = m_AxiomEntries.find(Key);
-	if((Existing != m_AxiomEntries.end() && Existing->second.m_Points >= 0) || m_AxiomRequests.contains(Key))
-		return;
-	auto Retry = m_AxiomRetryAfter.find(Key);
-	if(Retry != m_AxiomRetryAfter.end() && Now < Retry->second)
-		return;
-	const bool HasApiKey = pApiKey && pApiKey[0];
-	if(!Budget.TryStart(Now, HasApiKey))
-		return;
-	std::shared_ptr<IHttpRequest> pRequest;
-	try
-	{
-		if(Retry == m_AxiomRetryAfter.end())
-			Retry = m_AxiomRetryAfter.try_emplace(TAxiomKey{(int)Mode, Server.m_aMap}, 0).first;
-		auto RetryNode = m_AxiomRetryAfter.extract(Retry);
-		const EQmAxiomMode ApiMode = Mode == EAxiomMode::GORES ? EQmAxiomMode::GORES : EQmAxiomMode::AXRACE;
-		const auto Url = QmBuildAxiomMapInfoUrl(RetryNode.key().second.c_str(), ApiMode);
-		pRequest = m_CreateRequest(Url.c_str());
-		if(!pRequest)
-			return;
-		pRequest->Timeout({3000, 8000, 0, 0});
-		pRequest->MaxResponseSize(16 * 1024);
-		pRequest->LogProgress(HTTPLOG::NONE);
-		if(HasApiKey)
-			pRequest->Header((std::string("Authorization: Bearer ") + pApiKey).c_str());
-		const auto [Pending, Inserted] = m_AxiomRequests.try_emplace(RetryNode.key());
-		if(!Inserted)
-			return;
-		Pending->second = {pRequest, std::move(RetryNode)};
-		Http.Run(pRequest);
-		return;
-	}
-	catch(const std::bad_alloc &)
-	{
-	}
-	catch(const std::length_error &)
-	{
-	}
-
-	// 提交过程中可能同步处理其他请求，只回收这一次登记。
-	if(pRequest)
-	{
-		const auto Pending = std::find_if(m_AxiomRequests.begin(), m_AxiomRequests.end(), [&](const auto &Entry) {
-			return Entry.second.m_pRequest == pRequest;
-		});
-		if(Pending != m_AxiomRequests.end())
-			m_AxiomRequests.erase(Pending);
-	}
+	// Use locally cached map metadata only.
 }
 
 bool CQmMapDifficultyCatalog::RecordAxiomResponse(const TAxiomKey &Key, const IHttpRequest &Request)

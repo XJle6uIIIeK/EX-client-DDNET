@@ -69,11 +69,7 @@ CQmVoteMapLoader::CQmVoteMapLoader(TRequestFactory CreateRequest) :
 
 void CQmVoteMapLoader::SetAxiomMode(EQmAxiomMode Mode)
 {
-	if(m_AxiomMode == Mode)
-		return;
-	Suspend();
-	m_AxiomMode = Mode;
-	++m_Revision;
+	m_AxiomMode = EQmAxiomMode::NONE;
 }
 
 void CQmVoteMapLoader::Suspend()

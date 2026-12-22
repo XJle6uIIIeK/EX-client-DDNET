@@ -1,3 +1,4 @@
+#include <engine/shared/ex_sources.h>
 #include "indicator_server_ca.h"
 #include "http_curl.h"
 #if !defined(CONF_PLATFORM_EMSCRIPTEN)
@@ -34,7 +35,7 @@
 static constexpr size_t HTTP_MAX_CONCURRENT_REQUESTS = 16;
 static constexpr size_t HTTP_MAX_CONCURRENT_REQUESTS_PER_HOST = 4;
 static constexpr auto HTTP_DOH_MEMORY_DURATION = std::chrono::seconds(120);
-static constexpr char HTTP_DOH_HOST[] = "dns.alidns.com";
+static constexpr char HTTP_DOH_HOST[] = "dns.google";
 
 static const char *EnvironmentProxy(bool Https)
 {
@@ -124,7 +125,7 @@ curl_slist *CHttpRequestCurl::AppendRequestHeader(curl_slist *pHeaders, const ch
 bool CHttpRequestCurl::ConfigureHandle(CURL *pHandle)
 {
 	// 首次解析失败时尚未收到响应，重试继续使用已准备的文件和请求头。
-	if(m_RequestHeadersFailed || (m_DohMode != EDohMode::RETRY && !BeforeInit()))
+	if(ExSources::Blocked(m_aUrl) || m_RequestHeadersFailed || (m_DohMode != EDohMode::RETRY && !BeforeInit()))
 	{
 		return false;
 	}
@@ -187,11 +188,11 @@ bool CHttpRequestCurl::ConfigureHandle(CURL *pHandle)
 		m_pDnsShare = curl_share_init();
 		if(!m_pDnsShare || curl_share_setopt(m_pDnsShare, CURLSHOPT_SHARE, CURL_LOCK_DATA_DNS) != CURLSHE_OK)
 			return false;
-		m_pDnsBootstrap = curl_slist_append(nullptr, "dns.alidns.com:443:223.5.5.5,223.6.6.6");
+		m_pDnsBootstrap = curl_slist_append(nullptr, "dns.google:443:8.8.8.8,8.8.4.4");
 		if(!m_pDnsBootstrap)
 			return false;
 		if(curl_easy_setopt(pHandle, CURLOPT_SHARE, m_pDnsShare) != CURLE_OK ||
-			curl_easy_setopt(pHandle, CURLOPT_DOH_URL, "https://dns.alidns.com/dns-query") != CURLE_OK ||
+			curl_easy_setopt(pHandle, CURLOPT_DOH_URL, "https://dns.google/dns-query") != CURLE_OK ||
 			curl_easy_setopt(pHandle, CURLOPT_RESOLVE, m_pDnsBootstrap) != CURLE_OK)
 			return false;
 		const CURLcode DohVerifyPeer = curl_easy_setopt(pHandle, CURLOPT_DOH_SSL_VERIFYPEER, 1L);
@@ -476,7 +477,15 @@ bool CHttpRequestCurl::ShouldRetryWithDoh(CURL *pHandle, CURLcode Code) const
 size_t CHttpRequestCurl::OnHeader(char *pHeader, size_t HeaderSize) noexcept
 try
 {
-	// `pHeader` is NOT null-terminated.
+	// Reject blocked redirect targets before libcurl resolves the next host.
+	if(HeaderSize >= 9 && str_comp_nocase_num(pHeader, "Location:", 9) == 0)
+	{
+		std::string_view Target(pHeader + 9, HeaderSize - 9);
+		Target = Target.substr(0, Target.find_first_of("\r\n"));
+		Target.remove_prefix(std::min(Target.size(), Target.find_first_not_of(" \t")));
+		if((Target.starts_with("//") || Target.find("://") != Target.npos) && ExSources::Blocked(Target))
+			return 0;
+	}
 	// `pHeader` has a trailing newline.
 
 	if(HeaderSize <= 1 || (HeaderSize == 2 && pHeader[0] == '\r' && pHeader[1] == '\n'))

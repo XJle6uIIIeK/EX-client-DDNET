@@ -1826,9 +1826,7 @@ static int s_CurCustomTab = ASSETS_TAB_ENTITIES;
 
 namespace
 {
-	constexpr const char *WORKSHOP_STATIC_CATALOG_URL = "https://www.ddrace.cn/data/assets-all.json";
 	// 紧凑目录同时提供贴图和实体背景的预览与下载信息。
-	constexpr const char *WORKSHOP_TEXTURES_URL = "https://www.ddrace.cn/api/community/v1/textures";
 	const char *AssetResourceCategoryIdByTab(int Tab)
 	{
 		if(Tab == ASSETS_TAB_ENTITIES)
@@ -5018,7 +5016,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 
 	MainView.HSplitTop(10.0f, nullptr, &MainView);
 	const SAssetResourceCategory *pCurrentCategory = AssetResourceCategoryByTab(s_CurCustomTab);
-	const bool SupportsWorkshopSync = pCurrentCategory != nullptr && pCurrentCategory->m_WorkshopEnabled;
+	const bool SupportsWorkshopSync = false;
 	const bool SupportsAssetsEditor = s_CurCustomTab == ASSETS_TAB_ENTITIES || s_CurCustomTab == ASSETS_TAB_GAME ||
 					  s_CurCustomTab == ASSETS_TAB_EMOTICONS || s_CurCustomTab == ASSETS_TAB_PARTICLES ||
 					  s_CurCustomTab == ASSETS_TAB_HUD || s_CurCustomTab == ASSETS_TAB_GUI_CURSOR ||
@@ -7190,17 +7188,9 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 			}
 		};
 
-		auto StartWorkshopListTask = [&](bool StaticCatalog) {
-			WorkshopState.m_UsingStaticCatalog = StaticCatalog;
-			auto pTask = HttpGet(StaticCatalog ? WORKSHOP_STATIC_CATALOG_URL : WORKSHOP_TEXTURES_URL);
-			pTask->Timeout(CTimeout{10000, 20000, 200, 10});
-			pTask->LogProgress(HTTPLOG::FAILURE);
-			pTask->FailOnErrorStatus(false);
-			WorkshopState.m_pListTask = std::move(pTask);
+		auto StartWorkshopListTask = [&](bool) {
 			WorkshopState.m_RefreshRequested = false;
-			WorkshopState.m_LoadFailed = false;
-			str_copy(WorkshopState.m_aError, "");
-			Http()->Run(WorkshopState.m_pListTask);
+			WorkshopState.m_LoadFailed = true;
 		};
 
 		// 缓存可先铺出目录，等待主动同步结果时也可以继续使用。
@@ -7218,7 +7208,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 			}
 		}
 
-		if(pCategory->m_WorkshopEnabled && !WorkshopState.m_pListTask &&
+		if(SupportsWorkshopSync && !WorkshopState.m_pListTask &&
 			(WorkshopState.m_RefreshRequested || (!WorkshopState.m_Requested && WorkshopState.m_vAssets.empty())))
 		{
 			StartWorkshopListTask(false);

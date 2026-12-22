@@ -798,17 +798,11 @@ bool qm_finish_summary::Render(IGraphics &Graphics, ITextRender &TextRender, CRe
 		}
 	};
 
-	const float RankWidth = Ddnet ? 136.0f : 216.0f;
+	const float RankWidth = 216.0f;
 	RenderRankColumn(16.0f, RankWidth, Localize("Server rank"), EField::LOCAL_RANK, 101u,
 		Snapshot.m_LocalRank, Snapshot.m_PreviousLocalRank, Snapshot.m_LocalRankChange, &Snapshot.m_LocalRankTotal,
 		Content.m_LocalRank, Gold, false);
-	if(Ddnet)
-	{
-		RenderRankColumn(174.0f, 132.0f, Localize("China rank"), EField::CHINA_RANK, 131u,
-			Snapshot.m_ChinaRank, Snapshot.m_PreviousChinaRank, Snapshot.m_ChinaRankChange, nullptr,
-			Content.m_ChinaRank, White, false);
-	}
-	RenderRankColumn(Ddnet ? 332.0f : 250.0f, RankWidth, Ddnet ? Localize("Global rank") : Localize("Axiom rank"), EField::RANK, 167u,
+	RenderRankColumn(250.0f, RankWidth, Ddnet ? Localize("Global rank") : Localize("Axiom rank"), EField::RANK, 167u,
 		Snapshot.m_Rank, Snapshot.m_PreviousRank, Snapshot.m_RankChange, nullptr,
 		Content.m_Rank, White, true);
 

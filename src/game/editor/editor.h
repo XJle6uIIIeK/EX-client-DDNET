@@ -253,32 +253,7 @@ public:
 		CONNECTED,
 		LEAVING,
 	};
-	struct SCollabRequest
-	{
-		CEditorMap *m_pMap = nullptr;
-		int m_Id = 0;
-		int m_Status = 0;
-		int64_t m_Deadline = 0;
-		bool m_Sent = false;
-		bool m_Done = false;
-		bool m_JoinTransport = false;
-		std::string m_Body;
-		std::string m_Response;
-		bool Done() const { return m_Done; }
-		bool Succeeded() const { return m_Done && m_Status != 0; }
-		int StatusCode() const { return m_Status; }
-		json_value *ResultJson() const;
-		void Abort()
-		{
-			m_Done = true;
-			m_Status = 0;
-			m_Body.clear();
-		}
-	};
-	std::unique_ptr<IQmWebSocketClient> m_pCollabRealtime;
-	std::map<int, std::shared_ptr<SCollabRequest>> m_CollabRequests;
-	int m_CollabNextRequestId = 1;
-	int64_t m_CollabConnectedTick = 0;
+	std::shared_ptr<class CSteamCollab> m_pSteamCollab;
 	bool m_CollabJoinedTransport = false;
 	CEditorMap *m_pCollabMap = nullptr;
 	std::shared_ptr<CDataFileWriterFinishJob> m_pCollabSnapshotJob;
@@ -297,13 +272,6 @@ public:
 	void UpdateCollabRealtime();
 	ECollabState m_CollabState = ECollabState::DISCONNECTED;
 	CLineInputBuffered<16> m_CollabRoomInput;
-	std::shared_ptr<SCollabRequest> m_pCollabCreateTask;
-	std::shared_ptr<SCollabRequest> m_pCollabJoinTask;
-	std::shared_ptr<SCollabRequest> m_pCollabLeaveTask;
-	std::shared_ptr<SCollabRequest> m_pCollabPushTask;
-	std::shared_ptr<SCollabRequest> m_pCollabPullTask;
-	std::shared_ptr<SCollabRequest> m_pCollabBroadcastTask;
-	char m_aCollabClientId[64] = "";
 	char m_aCollabRoomCode[16] = "";
 	char m_aCollabStatus[160] = "Not in a collaboration room";
 	int m_CollabRevision = 0;
@@ -314,21 +282,14 @@ public:
 	float m_CollabPendingUploadedModifiedTime = -1.0f;
 	bool m_CollabSnapshotSavePending = false;
 	bool m_CollabApplyingRemoteSnapshot = false;
-	void EnsureCollabClientId();
 	[[gnu::format(printf, 2, 3)]] void SetCollabStatus(const char *pFormat, ...);
 	void UpdateCollab();
-	std::shared_ptr<SCollabRequest> MakeCollabJsonRequest(const char *pPath, const std::string &Body);
 	void CreateCollabRoom();
 	void JoinCollabRoom();
 	void LeaveCollabRoom();
 	void StartCollabSnapshotSave(bool Force = false);
 	void UploadCollabSnapshot();
-	void FinishCollabCreateJoin(std::shared_ptr<SCollabRequest> &pTask, bool Joining);
-	void FinishCollabLeave();
-	void FinishCollabPush();
-	void FinishCollabPull();
-	bool AcceptCollabJoinSnapshot(const char *pSnapshot, int Revision, bool Rejoining);
-	bool ApplyCollabSnapshotBase64(const char *pMapBase64, int Revision, bool RemoteUpdate = false);
+	bool ApplyCollabSnapshot(const std::string &Data, int Revision, bool RemoteUpdate);
 	bool LoadCollabSnapshot(const char *pFilename, int StorageType, bool FollowPlacement = false);
 
 	// TODO: The name of the ShowFileDialogError function is not accurate anymore, this is used for generic error messages.

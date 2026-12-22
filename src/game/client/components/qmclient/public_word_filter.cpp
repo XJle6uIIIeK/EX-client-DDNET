@@ -16,7 +16,6 @@
 
 namespace
 {
-	constexpr const char *PUBLIC_WORDS_URL = "https://qmclient.icu/api/v1/word-filter";
 	constexpr const char *CACHE_PATH = qm_storage::WORD_FILTER_CACHE_FILE;
 
 	void SaveCache(IStorage *pStorage, std::string_view Content)
@@ -187,41 +186,7 @@ void QmPublicWordFilter::CClient::Initialize(IStorage *pStorage, bool Enabled)
 
 void QmPublicWordFilter::CClient::Update(IHttp *pHttp, IStorage *pStorage, bool Enabled, int64_t Now)
 {
-	m_State.SetEnabled(Enabled);
-	if(!Enabled)
-	{
-		Shutdown();
-		return;
-	}
-	if(m_pRequest && m_pRequest->Done())
-	{
-		std::optional<std::string_view> Content;
-		if(m_pRequest->State() == EHttpState::DONE && m_pRequest->StatusCode() == 200)
-		{
-			unsigned char *pData;
-			size_t Size;
-			m_pRequest->Result(&pData, &Size);
-			Content = std::string_view(pData ? reinterpret_cast<const char *>(pData) : "", Size);
-		}
-		if(m_State.CompleteRefresh(m_RequestGeneration, Content, Now))
-			SaveCache(pStorage, *Content);
-		m_pRequest.reset();
-	}
-	if(!pHttp || m_pRequest)
-		return;
-	m_RequestGeneration = m_State.StartRefresh(Now);
-	if(m_RequestGeneration == 0)
-		return;
-	m_pRequest = m_CreateRequest(PUBLIC_WORDS_URL);
-	if(!m_pRequest)
-	{
-		m_State.CompleteRefresh(m_RequestGeneration, std::nullopt, Now);
-		return;
-	}
-	m_pRequest->Timeout(CTimeout{4000, 10000, 256, 5});
-	m_pRequest->MaxResponseSize(QmWordFilterList::MAX_FILE_BYTES);
-	m_pRequest->LogProgress(HTTPLOG::NONE);
-	pHttp->Run(m_pRequest);
+	// Remote filter lists are disabled.
 }
 
 void QmPublicWordFilter::CClient::Shutdown()

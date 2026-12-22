@@ -202,11 +202,7 @@ void CQmFinishSummary::PrepareRequests(bool AfterFinish)
 	for(size_t i = 0; i < m_aRequests.size(); ++i)
 	{
 		const EQuery Query = static_cast<EQuery>(i);
-		bool Needed = Query == EQuery::MAP;
-		if(m_Community == ECommunity::DDNET)
-			Needed = Needed || Query == EQuery::PLAYER || Query == EQuery::CHINA || Query == EQuery::CHINA_SNAPSHOT;
-		else
-			Needed = Needed || Query >= EQuery::IDENTITY;
+		const bool Needed = m_Community == ECommunity::DDNET && (Query == EQuery::MAP || Query == EQuery::PLAYER);
 		m_aRequests[i].m_Done = !Needed;
 	}
 	// 首通可能已让此前的空快照失效，其余查询继续复用短期缓存。
@@ -223,39 +219,11 @@ void CQmFinishSummary::PrepareRequests(bool AfterFinish)
 
 std::string CQmFinishSummary::QueryUrl(EQuery Query) const
 {
-	char aMap[MAX_MAP_LENGTH * 3];
-	char aPlayer[MAX_NAME_LENGTH * 3];
-	EscapeUrl(aMap, m_Map.c_str());
-	EscapeUrl(aPlayer, m_Player.c_str());
-	char aUrl[2048];
-	if(m_Community == ECommunity::DDNET)
-	{
-		if(Query == EQuery::CHINA_SNAPSHOT)
-		{
-			const std::string Sql = DdqueryChinaRankSql(m_Player, m_Map);
-			std::string Encoded(Sql.size() * 3 + 1, '\0');
-			EscapeUrl(Encoded.data(), Encoded.size(), Sql.c_str());
-			return std::string("https://ddquery.teeworlds.cn/sql?format=json&q=") + Encoded;
-		}
-		if(Query == EQuery::PLAYER)
-			str_format(aUrl, sizeof(aUrl), "https://ddnet.org/players/?json2=%s", aPlayer);
-		else
-			str_format(aUrl, sizeof(aUrl), "https://ddnet.org/maps/?json=%s%s", aMap, Query == EQuery::CHINA ? "&country=CHN" : "");
-		return aUrl;
-	}
-	const char *pMode = m_Community == ECommunity::AXIOM_GORES ? "gores" : "axrace";
-	const char *pBase = "https://api.axiom.teeworlds.cn/v1/open";
-	switch(Query)
-	{
-	case EQuery::MAP: str_format(aUrl, sizeof(aUrl), "%s/map/info?mode=%s&map=%s", pBase, pMode, aMap); break;
-	case EQuery::IDENTITY: str_format(aUrl, sizeof(aUrl), "%s/user/info?name=%s", pBase, aPlayer); break;
-	case EQuery::RANK: str_format(aUrl, sizeof(aUrl), "%s/map/top?mode=%s&map=%s&page=1&limit=200", pBase, pMode, aMap); break;
-	case EQuery::POINTS: str_format(aUrl, sizeof(aUrl), "%s/user/points?mode=%s&user_id=%lld", pBase, pMode, static_cast<long long>(m_Data.m_UserId)); break;
-	case EQuery::PROGRESS: str_format(aUrl, sizeof(aUrl), "%s/user/difficulty?mode=%s&user_id=%lld", pBase, pMode, static_cast<long long>(m_Data.m_UserId)); break;
-	case EQuery::TIMES: str_format(aUrl, sizeof(aUrl), "%s/player/times?mode=%s&map=%s&offset=1", pBase, pMode, aMap); break;
-	default: return {};
-	}
-	return aUrl;
+	if(m_Community != ECommunity::DDNET || (Query != EQuery::MAP && Query != EQuery::PLAYER))
+		return {};
+	char aValue[3 * (MAX_MAP_LENGTH + MAX_NAME_LENGTH)];
+	EscapeUrl(aValue, Query == EQuery::MAP ? m_Map.c_str() : m_Player.c_str());
+	return std::string(Query == EQuery::MAP ? "https://ddnet.org/maps/?json=" : "https://ddnet.org/players/?json2=") + aValue;
 }
 
 void CQmFinishSummary::MergeResult(EQuery Query, const SRemoteData &Result)

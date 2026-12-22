@@ -279,12 +279,12 @@ bool ParseQmRealtimeMessage(const char *pData, size_t Size, SQmRealtimeMessage &
 
 const char *QmRealtimeEffectiveUrl(const char *pConfiguredUrl)
 {
-	return pConfiguredUrl && pConfiguredUrl[0] ? pConfiguredUrl : "wss://qmclient.icu/ws";
+	return pConfiguredUrl && pConfiguredUrl[0] ? pConfiguredUrl : "";
 }
 
 bool QmRealtimeAllowsCredentials(const char *pUrl)
 {
-	return pUrl && str_comp(pUrl, "wss://qmclient.icu/ws") == 0;
+	return false;
 }
 
 std::string QmRealtimeTitleRefreshRequest(const char *pUrl, const char *pToken)

@@ -1,4 +1,5 @@
 // 请抬头享受阳光｜日子很好 我很我---------致咩子
+#include <engine/shared/ex_sources.h>
 #include "websocket_client_runtime.h"
 
 #include <base/system.h>
@@ -315,7 +316,7 @@ namespace
 		const char *UnavailableReason() const override { return ""; }
 		bool Connect(const SQmWebSocketConnectConfig &Config, std::string &Error) override
 		{
-			if(Config.m_Host.empty() || Config.m_Port < 1 || Config.m_Port > 65535 || Config.m_Path.empty() || Config.m_Path[0] != '/' || Config.m_MaxMessageSize < 128 * 1024 || Config.m_MaxMessageSize > 32 * 1024 * 1024)
+			if(ExSources::Blocked(Config.m_Host) || Config.m_Host.empty() || Config.m_Port < 1 || Config.m_Port > 65535 || Config.m_Path.empty() || Config.m_Path[0] != '/' || Config.m_MaxMessageSize < 128 * 1024 || Config.m_MaxMessageSize > 32 * 1024 * 1024)
 			{
 				return RejectConnect(Error, "Invalid WebSocket connection settings");
 			}

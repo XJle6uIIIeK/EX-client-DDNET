@@ -16,7 +16,6 @@
 namespace
 {
 	constexpr size_t MAX_RESPONSE_BYTES = 64 * 1024;
-	constexpr const char *ENDPOINT = "https://qmclient.icu/api/v1/map-tags";
 	using CJson = std::unique_ptr<json_value, decltype(&json_value_free)>;
 
 	bool ReadString(const json_value *pObject, const char *pKey, std::string &Out, size_t Max)
@@ -210,41 +209,12 @@ void QmMapTags::CClient::Poll()
 
 void QmMapTags::CClient::Update(IHttp *pHttp, double Now)
 {
-	Poll();
-	if(!pHttp || m_Map.empty() || m_Player.empty() || m_pRead || m_pWrite || Now < m_NextRefresh)
-		return;
-	char aCommunity[128], aMap[2048], aPlayer[512], aUrl[3072];
-	EscapeUrl(aCommunity, m_Community.c_str());
-	EscapeUrl(aMap, m_Map.c_str());
-	EscapeUrl(aPlayer, m_Player.c_str());
-	str_format(aUrl, sizeof(aUrl), "%s?community=%s&map=%s&player=%s", ENDPOINT, aCommunity, aMap, aPlayer);
-	m_pRead = m_CreateRead(aUrl);
-	Prepare(*m_pRead);
-	pHttp->Run(m_pRead);
-	m_NextRefresh = Now + 30.0;
+	Clear();
 }
 
 bool QmMapTags::CClient::Submit(IHttp *pHttp, const char *pTag)
 {
-	if(!pHttp || m_pWrite || !m_Ready || !m_Snapshot.m_Eligible || !ValidTag(pTag))
-		return false;
-	CJsonStringWriter Writer;
-	Writer.BeginObject();
-	for(const auto &Field : {std::pair{"community", m_Community.c_str()}, {"map", m_Map.c_str()}, {"player", m_Player.c_str()}, {"text", pTag}})
-	{
-		Writer.WriteAttribute(Field.first);
-		Writer.WriteStrValue(Field.second);
-	}
-	Writer.EndObject();
-	m_pWrite = m_CreateWrite(ENDPOINT, Writer.GetOutputString().c_str());
-	Prepare(*m_pWrite);
-	m_WriteTag = pTag;
-	// 先前的读请求可能返回赞同前快照，写入开始后将其丢弃。
-	if(m_pRead)
-		m_pRead->Abort();
-	m_pRead.reset();
-	pHttp->Run(m_pWrite);
-	return true;
+	return false;
 }
 
 bool QmMapTags::CClient::CancelSubmit(const char *pTag)

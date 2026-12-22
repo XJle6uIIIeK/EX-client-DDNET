@@ -1,5 +1,6 @@
 #include "QmCardCatalogInternal.h"
 #include "QmSteamProbeState.h"
+#include <engine/shared/ex_peers.h>
 
 #include <engine/engine.h>
 #include <engine/shared/config.h>
@@ -53,6 +54,10 @@ void CMenus::RenderQmSteamSettings(CSettingsContentLayoutFlow &Flow, const SSett
 	CUIRect Row;
 	if(Flow.Control("qm-steam-auto-launch", Metrics.m_LineHeight, Row, ui_token::settings::RowGap(Metrics.m_LineSpacing)))
 		RenderQmFunctionCheckbox(&g_Config.m_QmSteamAutoLaunch, "qm-steam-auto-launch", Localize("Launch Steam automatically when starting externally"), &g_Config.m_QmSteamAutoLaunch, &Row, ReadOnly);
+	if(Flow.Control("ex-steam-p2p", Metrics.m_LineHeight, Row, ui_token::settings::RowGap(Metrics.m_LineSpacing)))
+		RenderQmFunctionCheckbox(&ExPeers::Enabled, "ex-steam-p2p", Localize("Steam P2P with EX players (packs, emotes, voice, editor)"), &ExPeers::Enabled, &Row, ReadOnly);
+	if(Flow.Control("ex-steam-voice", Metrics.m_LineHeight, Row, ui_token::settings::RowGap(Metrics.m_LineSpacing)))
+		RenderQmFunctionCheckbox(&ExPeers::VoiceEnabled, "ex-steam-voice", Localize("Steam voice (bind a key to +ex_talk)"), &ExPeers::VoiceEnabled, &Row, ReadOnly);
 	const char *pPathLabel = Localize("Steam client path (leave empty to detect automatically)");
 	// 输入框为空时给路径参考示例（占位文本），不再用单独一行说明文字重复交代。
 #if defined(CONF_FAMILY_WINDOWS)

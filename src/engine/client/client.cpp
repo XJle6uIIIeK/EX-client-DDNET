@@ -1,6 +1,7 @@
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 
+#include <engine/shared/ex_sources.h>
 #include "client.h"
 
 #include "demoedit.h"
@@ -10507,6 +10508,8 @@ static bool ViewLinkImpl(const char *pLink)
 
 bool CClient::ViewLink(const char *pLink)
 {
+	if(!pLink || ExSources::Blocked(pLink))
+		return false;
 	if(!str_startswith(pLink, "https://"))
 	{
 		log_error("client", "Failed to open link '%s': only https-links are allowed", pLink);

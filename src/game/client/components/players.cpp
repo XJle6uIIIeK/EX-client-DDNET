@@ -1,6 +1,7 @@
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 
+#include <game/client/ex_packs.h>
 #include "players.h"
 
 #include <base/color.h>
@@ -785,7 +786,7 @@ void CPlayers::RenderHook(
 	float d = distance(Pos, HookPos);
 	vec2 Dir = normalize(Pos - HookPos);
 
-	Graphics()->TextureSet(GameClient()->m_GameSkin.m_SpriteHookHead);
+	Graphics()->TextureSet(ExPeers::Select(ClientId, ExPeers::HOOK_HEAD, GameClient()->m_GameSkin.m_SpriteHookHead));
 	const float HookAngle = angle(Dir) + pi;
 	Graphics()->QuadsSetRotation(HookAngle);
 	// render head
@@ -812,7 +813,7 @@ void CPlayers::RenderHook(
 		s_aHookChainRenderInfo[HookChainCount].m_Scale = 1;
 		s_aHookChainRenderInfo[HookChainCount].m_Rotation = HookAngle;
 	}
-	Graphics()->TextureSet(GameClient()->m_GameSkin.m_SpriteHookChain);
+	Graphics()->TextureSet(ExPeers::Select(ClientId, ExPeers::HOOK_CHAIN, GameClient()->m_GameSkin.m_SpriteHookChain));
 	Graphics()->RenderQuadContainerAsSpriteMultiple(m_WeaponEmoteQuadContainerIndex, QuadOffset, HookChainCount, s_aHookChainRenderInfo);
 
 	Graphics()->QuadsSetRotation(0);
@@ -1062,7 +1063,7 @@ void CPlayers::RenderPlayer(
 
 			// normal weapons
 			int CurrentWeapon = std::clamp(Player.m_Weapon, 0, NUM_WEAPONS - 1);
-			Graphics()->TextureSet(GameClient()->m_GameSkin.m_aSpriteWeapons[CurrentWeapon]);
+			Graphics()->TextureSet(ExPeers::Select(ClientId, CurrentWeapon, GameClient()->m_GameSkin.m_aSpriteWeapons[CurrentWeapon]));
 			int QuadOffset = CurrentWeapon * 2 + (Direction.x < 0.0f ? 1 : 0);
 
 			// TClient
@@ -1193,7 +1194,7 @@ void CPlayers::RenderPlayer(
 						WeaponPosition = Position;
 						float OffsetX = g_pData->m_Weapons.m_aId[CurrentWeapon].m_Muzzleoffsetx;
 						WeaponPosition -= HadokenDirection * OffsetX;
-						Graphics()->TextureSet(GameClient()->m_GameSkin.m_aaSpriteWeaponsMuzzles[CurrentWeapon][IteX]);
+						Graphics()->TextureSet(ExPeers::Select(ClientId, ExPeers::Muzzle(CurrentWeapon, IteX), GameClient()->m_GameSkin.m_aaSpriteWeaponsMuzzles[CurrentWeapon][IteX]));
 						Graphics()->RenderQuadContainerAsSprite(m_aWeaponSpriteMuzzleQuadContainerIndex[CurrentWeapon], QuadOffset, WeaponPosition.x, WeaponPosition.y);
 					}
 				}
@@ -1255,7 +1256,7 @@ void CPlayers::RenderPlayer(
 						vec2 DirectionY(-Direction.y, Direction.x);
 						vec2 MuzzlePos = WeaponPosition + Direction * g_pData->m_Weapons.m_aId[CurrentWeapon].m_Muzzleoffsetx + DirectionY * OffsetY;
 						Graphics()->QuadsSetRotation(Angle);
-						Graphics()->TextureSet(GameClient()->m_GameSkin.m_aaSpriteWeaponsMuzzles[CurrentWeapon][MuzzleIteX]);
+						Graphics()->TextureSet(ExPeers::Select(ClientId, ExPeers::Muzzle(CurrentWeapon, MuzzleIteX), GameClient()->m_GameSkin.m_aaSpriteWeaponsMuzzles[CurrentWeapon][MuzzleIteX]));
 						Graphics()->RenderQuadContainerAsSprite(m_aWeaponSpriteMuzzleQuadContainerIndex[CurrentWeapon], MuzzleQuadOffset, MuzzlePos.x, MuzzlePos.y);
 					}
 				}
@@ -1344,7 +1345,7 @@ void CPlayers::RenderPlayer(
 	if((Player.m_PlayerFlags & PLAYERFLAG_CHATTING) && !GameClient()->m_aClients[ClientId].m_Afk)
 	{
 		int CurEmoticon = (SPRITE_DOTDOT - SPRITE_OOP);
-		Graphics()->TextureSet(GameClient()->m_EmoticonsSkin.m_aSpriteEmoticons[CurEmoticon]);
+		Graphics()->TextureSet(ExPeers::Select(ClientId, NUM_WEAPONS + CurEmoticon, GameClient()->m_EmoticonsSkin.m_aSpriteEmoticons[CurEmoticon]));
 		int QuadOffset = QuadOffsetToEmoticon + CurEmoticon;
 		if(g_Config.m_QmEmoticonShadow)
 		{
@@ -1361,7 +1362,7 @@ void CPlayers::RenderPlayer(
 	if(g_Config.m_ClAfkEmote && Afk && ClientId != GameClient()->m_aLocalIds[!g_Config.m_ClDummy])
 	{
 		int CurEmoticon = (SPRITE_ZZZ - SPRITE_OOP);
-		Graphics()->TextureSet(GameClient()->m_EmoticonsSkin.m_aSpriteEmoticons[CurEmoticon]);
+		Graphics()->TextureSet(ExPeers::Select(ClientId, NUM_WEAPONS + CurEmoticon, GameClient()->m_EmoticonsSkin.m_aSpriteEmoticons[CurEmoticon]));
 		int QuadOffset = QuadOffsetToEmoticon + CurEmoticon;
 		if(g_Config.m_QmEmoticonShadow)
 		{
@@ -1400,7 +1401,7 @@ void CPlayers::RenderPlayer(
 			Graphics()->QuadsSetRotation(pi / 6 * WiggleAngle);
 
 			int QuadOffset = QuadOffsetToEmoticon + GameClient()->m_aClients[ClientId].m_Emoticon;
-			Graphics()->TextureSet(GameClient()->m_EmoticonsSkin.m_aSpriteEmoticons[GameClient()->m_aClients[ClientId].m_Emoticon]);
+			Graphics()->TextureSet(ExPeers::Select(ClientId, NUM_WEAPONS + GameClient()->m_aClients[ClientId].m_Emoticon, GameClient()->m_EmoticonsSkin.m_aSpriteEmoticons[GameClient()->m_aClients[ClientId].m_Emoticon]));
 			// 头顶大表情（super emote）放大并抬高，避免和普通表情叠在一起。
 			const float EmoticonScale = GameClient()->m_Emoticon.HeadEmoticonScale(ClientId, GameClient()->m_aClients[ClientId].m_Emoticon);
 			const float SuperYOffset = 44.0f * h * (EmoticonScale - 1.0f) / 1.35f;
@@ -1632,7 +1633,7 @@ void CPlayers::RenderPlayerGhost(
 
 			// normal weapons
 			int CurrentWeapon = std::clamp(Player.m_Weapon, 0, NUM_WEAPONS - 1);
-			Graphics()->TextureSet(GameClient()->m_GameSkin.m_aSpriteWeapons[CurrentWeapon]);
+			Graphics()->TextureSet(ExPeers::Select(ClientId, CurrentWeapon, GameClient()->m_GameSkin.m_aSpriteWeapons[CurrentWeapon]));
 			int QuadOffset = CurrentWeapon * 2 + (Direction.x < 0.0f ? 1 : 0);
 
 			// TClient
@@ -1762,7 +1763,7 @@ void CPlayers::RenderPlayerGhost(
 						WeaponPosition = Position;
 						float OffsetX = g_pData->m_Weapons.m_aId[CurrentWeapon].m_Muzzleoffsetx;
 						WeaponPosition -= HadokenDirection * OffsetX;
-						Graphics()->TextureSet(GameClient()->m_GameSkin.m_aaSpriteWeaponsMuzzles[CurrentWeapon][IteX]);
+						Graphics()->TextureSet(ExPeers::Select(ClientId, ExPeers::Muzzle(CurrentWeapon, IteX), GameClient()->m_GameSkin.m_aaSpriteWeaponsMuzzles[CurrentWeapon][IteX]));
 						Graphics()->RenderQuadContainerAsSprite(m_aWeaponSpriteMuzzleQuadContainerIndex[CurrentWeapon], QuadOffset, WeaponPosition.x, WeaponPosition.y);
 					}
 				}
@@ -1823,7 +1824,7 @@ void CPlayers::RenderPlayerGhost(
 						vec2 DirectionY(-Direction.y, Direction.x);
 						vec2 MuzzlePos = WeaponPosition + Direction * g_pData->m_Weapons.m_aId[CurrentWeapon].m_Muzzleoffsetx + DirectionY * OffsetY;
 						Graphics()->QuadsSetRotation(Angle);
-						Graphics()->TextureSet(GameClient()->m_GameSkin.m_aaSpriteWeaponsMuzzles[CurrentWeapon][MuzzleIteX]);
+						Graphics()->TextureSet(ExPeers::Select(ClientId, ExPeers::Muzzle(CurrentWeapon, MuzzleIteX), GameClient()->m_GameSkin.m_aaSpriteWeaponsMuzzles[CurrentWeapon][MuzzleIteX]));
 						Graphics()->RenderQuadContainerAsSprite(m_aWeaponSpriteMuzzleQuadContainerIndex[CurrentWeapon], MuzzleQuadOffset, MuzzlePos.x, MuzzlePos.y);
 					}
 				}

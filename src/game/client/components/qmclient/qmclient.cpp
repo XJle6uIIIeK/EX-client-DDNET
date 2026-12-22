@@ -1,5 +1,9 @@
 // 请抬头享受阳光｜日子很好 我很我---------致咩子
 #include "qmclient.h"
+#include <game/client/ex_voice.h>
+#include <game/client/ex_packs.h>
+#include <generated/client_data.h>
+#include <zlib.h>
 
 #include "bounded_file_reader.h"
 #include "ddnet_activity.h"
@@ -73,8 +77,6 @@
 #include <windows.h>
 #endif
 
-[[maybe_unused]] static constexpr const char *TCLIENT_INFO_URL = "http://42.194.185.210:8080/client/version";
-[[maybe_unused]] static constexpr const char *TCLIENT_UPDATE_EXE_URL = "https://github.com/wxj881027/QmClient/releases/latest/download/DDNet.exe";
 [[maybe_unused]] static constexpr int64_t MAP_CATEGORY_CACHE_SAVE_DELAY_SEC = 5;
 // 本地统计文件的条目上限：异常服务器可能用任意 gametype 制造新条目，
 // 限制文件与内存的增长；达到上限后只更新已有条目，不再新建。
@@ -121,8 +123,6 @@ static constexpr const char *QMCLIENT_MACHINE_ID_FALLBACK_FILE = qm_identity_fil
 // 广播 markdown 的磁盘缓存：界面立即生效，落盘只保留最新完整快照（交给作业完成）。
 static constexpr const char *QMCLIENT_MARKDOWN_BROADCAST_CACHE_FILE = qm_storage::BROADCAST_CACHE_FILE;
 static constexpr int QMCLIENT_MARKDOWN_BROADCAST_CACHE_VERSION = 1;
-static constexpr const char *QMCLIENT_NEWS_PUBLISH_URL = "https://qmclient.icu/api/v1/news/publish";
-static constexpr const char *QMCLIENT_SPONSORS_PUBLISH_URL = "https://qmclient.icu/api/v1/sponsors/publish";
 static constexpr const char *QMCLIENT_SPONSORS_CACHE_FILE = qm_storage::SPONSORS_CACHE_FILE;
 static constexpr const char *QMCLIENT_SPONSORS_DRAFT_FILE = qm_storage::SPONSORS_DRAFT_FILE;
 static constexpr int QMCLIENT_SPONSORS_MAX_BYTES = qm_sponsors::MAX_BYTES;
@@ -1137,8 +1137,223 @@ void CQmClient::EndQmClientLocalModePlaytime()
 	}
 }
 
+namespace ExPeers
+{
+constexpr int CONTROL = 0x4558, PACK = CONTROL + 1, AUDIO = CONTROL + 2;
+static int64_t s_NextScan;
+static std::string s_Server;
+
+static bool Send(Id User, int Channel, const void *pData, size_t Size)
+{
+	return Transport.Send(Transport.m_pNetwork, User, pData, static_cast<uint32_t>(Size), Channel == AUDIO ? 0 : 2, Channel);
+}
+
+static void Clear(IGraphics *pGraphics)
+{
+	for(auto &[User, Peer] : Peers)
+		Peer.Clear(pGraphics);
+	Peers.clear();
+	s_NextScan = 0;
+	s_Server.clear();
+	Voice.Clear();
+	Talking = false;
+}
+
+static void Load(IGraphics *pGraphics, CPeer &Peer, int Kind, const uint8_t *pBytes, uint32_t Size)
+{
+	// Wire images have fixed dimensions and bounded output. No file decoding or disk writes.
+	uLongf Length = Width(Kind) * HEIGHT * 4;
+	std::vector<uint8_t> vPixels(Length);
+	if(uncompress(vPixels.data(), &Length, pBytes, Size) != Z_OK || Length != vPixels.size())
+		return;
+	CImageInfo Image;
+	Image.m_Format = CImageInfo::FORMAT_RGBA;
+	Image.m_Width = Width(Kind);
+	Image.m_Height = HEIGHT;
+	Image.m_pData = vPixels.data();
+	static constexpr int s_aWeapons[] = {SPRITE_WEAPON_HAMMER_BODY, SPRITE_WEAPON_GUN_BODY,
+		SPRITE_WEAPON_SHOTGUN_BODY, SPRITE_WEAPON_GRENADE_BODY, SPRITE_WEAPON_LASER_BODY, SPRITE_WEAPON_NINJA_BODY};
+	auto Set = [&](int Offset, int Sprite) {
+		auto &Handle = Peer.m_Textures[Offset];
+		if(Handle.IsValid())
+			pGraphics->UnloadTexture(&Handle);
+		Handle = pGraphics->LoadSpriteTexture(Image, std::nullopt, &g_pData->m_aSprites[Sprite]);
+	};
+	if(Kind)
+	{
+		for(int i = 0; i < NUM_EMOTICONS; ++i)
+			Set(NUM_WEAPONS + i, SPRITE_OOP + i);
+	}
+	else
+	{
+		for(int i = 0; i < NUM_WEAPONS; ++i)
+			Set(i, s_aWeapons[i]);
+		Set(HOOK_HEAD, SPRITE_HOOK_HEAD);
+		Set(HOOK_CHAIN, SPRITE_HOOK_CHAIN);
+		Set(PROJECTILES, SPRITE_WEAPON_GUN_PROJ);
+		Set(PROJECTILES + 1, SPRITE_WEAPON_SHOTGUN_PROJ);
+		Set(PROJECTILES + 2, SPRITE_WEAPON_GRENADE_PROJ);
+		Set(PROJECTILES + 3, SPRITE_WEAPON_LASER_PROJ);
+		for(int i = 0; i < 3; ++i)
+		{
+			Set(Muzzle(WEAPON_GUN, i), SPRITE_WEAPON_GUN_MUZZLE1 + i);
+			Set(Muzzle(WEAPON_SHOTGUN, i), SPRITE_WEAPON_SHOTGUN_MUZZLE1 + i);
+			Set(Muzzle(WEAPON_NINJA, i), SPRITE_WEAPON_NINJA_MUZZLE1 + i);
+		}
+	}
+	Image.m_pData = nullptr;
+	Peer.m_Crc[Kind] = crc32(0, pBytes, Size);
+}
+
+static void Tick(CGameClient *pGame, IGraphics *pGraphics, const char *pServer, std::deque<SQmRealtimeMessage> &Events)
+{
+	auto &T = Transport;
+	if(s_Server != pServer)
+		Clear(pGraphics);
+	const int Self = pGame->m_Snap.m_LocalClientId;
+	if(!Enabled || !T.m_pNetwork || !T.m_Lobby || !T.m_Editor.empty() || T.m_Server.empty() || T.m_Server != pServer || Self < 0 || Self >= MAX_CLIENTS)
+	{
+		if(!s_Server.empty())
+			Clear(pGraphics);
+		return;
+	}
+	s_Server = pServer;
+	if(SDL_GetKeyboardFocus() == nullptr || !VoiceEnabled)
+		Talking = false;
+	const auto Now = time_get();
+	const auto Second = time_freq();
+	const auto Valid = [&](int Client, const std::string &Name) {
+		return Client >= 0 && Client < MAX_CLIENTS && Client != Self && Client != pGame->m_aLocalIds[0] &&
+		       Client != pGame->m_aLocalIds[1] && pGame->m_aClients[Client].m_Active &&
+		       !Name.empty() && Name == pGame->m_aClients[Client].m_aName;
+	};
+	if(Now >= s_NextScan)
+	{
+		s_NextScan = Now + Second * 3;
+		T.Scan();
+		std::string Hello = "H";
+		Hello += static_cast<char>(Self);
+		for(const auto &Pack : Local)
+			for(int i = 0; i < 4; ++i)
+				Hello += static_cast<char>(Pack.m_Crc >> (8 * i));
+		Hello += static_cast<char>(VoiceEnabled != 0);
+		Hello += pGame->m_aClients[Self].m_aName;
+		for(Id User : T.m_vUsers)
+		{
+			Peers.try_emplace(User);
+			Send(User, CONTROL, Hello.data(), Hello.size());
+		}
+	}
+	bool Ready = false;
+	for(auto It = Peers.begin(); It != Peers.end();)
+	{
+		auto &Peer = It->second;
+		if(std::find(T.m_vUsers.begin(), T.m_vUsers.end(), It->first) == T.m_vUsers.end())
+		{
+			Voice.Remove(It->first);
+			Peer.Clear(pGraphics);
+			It = Peers.erase(It);
+			continue;
+		}
+		if(Peer.m_Client >= 0 && (!Valid(Peer.m_Client, Peer.m_Name) || Now - Peer.m_LastSeen > Second * 15))
+			Peer.Clear(pGraphics);
+		if(Peer.m_Client < 0 || !Peer.m_Voice || !VoiceEnabled)
+			Voice.Remove(It->first);
+		else
+			Ready = true;
+		++It;
+	}
+	Voice.Capture(Ready && Talking && g_Config.m_SndEnable, [](const uint8_t *pBytes, int Size) {
+		for(const auto &[User, Peer] : Peers)
+			if(Peer.m_Client >= 0 && Peer.m_Voice)
+				Send(User, AUDIO, pBytes, Size);
+	});
+	if(Peers.empty())
+		return;
+
+	static std::vector<uint8_t> s_vBuffer(1024 * 1024);
+	auto *p = s_vBuffer.data();
+	for(int Channel : {CONTROL, AUDIO, PACK})
+	{
+		for(int Budget = Channel == PACK ? 1 : 32; Budget > 0; --Budget)
+		{
+			uint32_t Size = 0;
+			Id User = 0;
+			if(!T.Read(T.m_pNetwork, p, s_vBuffer.size(), &Size, &User, Channel))
+				break;
+			auto It = Peers.find(User);
+			if(!T.Allowed(User) || It == Peers.end() || Size < 2 || Size > s_vBuffer.size())
+				continue;
+			auto &Peer = It->second;
+			if(Channel == CONTROL && p[0] == 'H' && Size > 11 && Size < 11 + MAX_NAME_LENGTH)
+			{
+				std::string Name(reinterpret_cast<char *>(p + 11), Size - 11);
+				if(!Valid(p[1], Name) || (Peer.m_LastSeen && Now - Peer.m_LastSeen < Second))
+					continue;
+				if(Peer.m_Client != p[1])
+					Peer.Clear(pGraphics);
+				Peer.m_Client = p[1];
+				Peer.m_Name = Name;
+				Peer.m_Voice = p[10] == 1;
+				Peer.m_LastSeen = Now;
+				pGame->MarkQ1menGSyncClient(Peer.m_Client, Now + Second * 6, false, false);
+				for(uint8_t Kind : {0, 1})
+				{
+					uint32_t Crc = 0;
+					for(int i = 0; i < 4; ++i)
+						Crc |= uint32_t(p[2 + Kind * 4 + i]) << (8 * i);
+					if(Crc && Crc != Peer.m_Crc[Kind])
+					{
+						const uint8_t aRequest[] = {'R', Kind};
+						Send(User, CONTROL, aRequest, sizeof(aRequest));
+					}
+				}
+				continue;
+			}
+			if(Peer.m_Client < 0)
+				continue;
+			if(Channel == AUDIO)
+			{
+				if(VoiceEnabled && Peer.m_Voice && g_Config.m_SndEnable && ((SDL_GetKeyboardFocus() != nullptr) || !g_Config.m_SndNonactiveMute))
+					Voice.Play(User, p, Size, g_Config.m_SndVolume / 100.0f);
+				continue;
+			}
+			const int Kind = p[1];
+			if(Channel == PACK && p[0] == 'P' && Kind < 2 && Now >= Peer.m_NextLoad[Kind])
+			{
+				Peer.m_NextLoad[Kind] = Now + 2 * Second;
+				Load(pGraphics, Peer, Kind, p + 2, Size - 2);
+			}
+			else if(Channel == CONTROL && Size == 2 && p[0] == 'R' && Kind < 2 && Now >= Peer.m_NextSend[Kind])
+			{
+				Peer.m_NextSend[Kind] = Now + 3 * Second;
+				const auto &Bytes = Local[Kind].m_vBytes;
+				if(!Bytes.empty())
+				{
+					p[0] = 'P';
+					std::copy(Bytes.begin(), Bytes.end(), p + 2);
+					Send(User, PACK, p, Bytes.size() + 2);
+				}
+			}
+			else if(Channel == CONTROL && Size == 3 && p[0] == 'E' && Kind < NUM_EMOTICONS && p[2] <= 3 && Now >= Peer.m_NextEmote && Events.size() < 64)
+			{
+				Peer.m_NextEmote = Now + Second / 4;
+				SQmRealtimeMessage Message;
+				Message.m_Event = EQmRealtimeEvent::EMOTICON;
+				Message.m_HasEmoticon = true;
+				Message.m_PlayerId = Peer.m_Client;
+				Message.m_Emoticon = Kind;
+				Message.m_LaunchMode = (p[2] & 1) != 0;
+				Message.m_SuperLaunch = (p[2] & 2) != 0;
+				Events.push_back(std::move(Message));
+			}
+		}
+	}
+}
+}
 void CQmClient::OnShutdown()
 {
+	ExPeers::Clear(Graphics());
 	m_MapTags.Clear();
 	m_DeveloperBadge.Shutdown(Graphics());
 	m_TitleBadge.Shutdown(Graphics());
@@ -1182,12 +1397,12 @@ void CQmClient::OnUpdate()
 		m_MapTags.Clear();
 	else
 		m_MapTags.Poll();
-	UpdateQmRealtime();
+
 	m_QmMarkdownBroadcastReceiver.RetryCache(m_QmMarkdownBroadcast);
 	UpdateQmAnonymousEmotes();
 	UpdateQmClientLocalModePlaytime();
 	UpdateQmClientRecognition();
-	UpdateTitleAuthentication();
+
 	UpdateQmClientLifecycleAndServerTime();
 	UpdateQmDdnetPlayerStats();
 	if(m_pQmNewsPublishTask && m_pQmNewsPublishTask->Done())
@@ -1247,18 +1462,6 @@ void CQmClient::OnUpdate()
 		}
 	}
 
-	// Axiom 分数在后台按缓存 TTL 查询，统计页面只负责展示，不应成为唯一触发点。
-	bool HasAxiomGoresStats = false;
-	for(const SQmClientLocalModeStats &Stats : m_vQmClientLocalModeStats)
-	{
-		if(Stats.m_IsAxiom && str_find_nocase(Stats.m_GameMode.c_str(), "gores") != nullptr)
-		{
-			HasAxiomGoresStats = true;
-			break;
-		}
-	}
-	if((HasAxiomGoresStats || (GameClient() != nullptr && GameClient()->m_QmAxiomAutoLogin.IsAxiomCommunity())) && m_aQmDdnetPlayerName[0] != '\0')
-		GameClient()->m_QmAxiomScores.EnsureQueried(m_aQmDdnetPlayerName);
 }
 
 void CQmClient::ApplyQmRealtimeServiceData(const SQmRealtimeMessage &Message)
@@ -1618,32 +1821,7 @@ void CQmClient::QmNewsReloadDraft()
 
 void CQmClient::QmNewsPublishDraft()
 {
-	if(QmNewsPublishing() || !HasDeveloperCredential())
-		return;
-	if(m_QmNewsDraft.empty())
-		QmNewsReloadDraft();
-	if(m_QmNewsDraft.empty() || m_QmNewsDraft.size() > QMCLIENT_NEWS_MAX_BYTES || !str_utf8_check(m_QmNewsDraft.c_str()))
-	{
-		m_QmNewsStatus = EQmNewsStatus::PUBLISH_FAILED;
-		return;
-	}
-
-	CJsonStringWriter Writer;
-	Writer.BeginObject();
-	Writer.WriteAttribute("markdown");
-	Writer.WriteStrValue(m_QmNewsDraft.c_str());
-	Writer.EndObject();
-	const std::string Output = Writer.GetOutputString();
-	m_pQmNewsPublishTask = HttpPostJson(QMCLIENT_NEWS_PUBLISH_URL, Output.c_str());
-	m_pQmNewsPublishTask->MaxResponseSize(8 * 1024);
-	m_pQmNewsPublishTask->FailOnErrorStatus(false);
-	char aAuthorization[80];
-	str_format(aAuthorization, sizeof(aAuthorization), "Bearer %s", m_aQmDeveloperToken);
-	m_pQmNewsPublishTask->HeaderString("Authorization", aAuthorization);
-	m_pQmNewsPublishTask->Timeout(CTimeout{3000, 5000, 500, 5});
-	m_pQmNewsPublishTask->LogProgress(HTTPLOG::FAILURE);
-	Http()->Run(m_pQmNewsPublishTask);
-	m_QmNewsStatus = EQmNewsStatus::PUBLISHING;
+	// Publishing to the upstream service is disabled.
 }
 
 void CQmClient::FinishQmNewsPublish()
@@ -1733,34 +1911,7 @@ void CQmClient::QmSponsorsReloadDraft()
 
 void CQmClient::QmSponsorsPublishDraft()
 {
-	if(QmSponsorsPublishing() || !HasDeveloperCredential())
-		return;
-	if(m_QmSponsorsDraft.empty())
-		QmSponsorsReloadDraft();
-	if(m_QmSponsorsDraft.empty() || m_QmSponsorsDraft.size() > QMCLIENT_SPONSORS_MAX_BYTES || !str_utf8_check(m_QmSponsorsDraft.c_str()))
-	{
-		m_QmSponsorsStatus = ESponsorsStatus::PUBLISH_FAILED;
-		++m_QmSponsorsStatusRevision;
-		return;
-	}
-
-	CJsonStringWriter Writer;
-	Writer.BeginObject();
-	Writer.WriteAttribute("markdown");
-	Writer.WriteStrValue(m_QmSponsorsDraft.c_str());
-	Writer.EndObject();
-	const std::string Output = Writer.GetOutputString();
-	m_pQmSponsorsPublishTask = HttpPostJson(QMCLIENT_SPONSORS_PUBLISH_URL, Output.c_str());
-	m_pQmSponsorsPublishTask->MaxResponseSize(6 * QMCLIENT_SPONSORS_MAX_BYTES + 1024);
-	m_pQmSponsorsPublishTask->FailOnErrorStatus(false);
-	char aAuthorization[80];
-	str_format(aAuthorization, sizeof(aAuthorization), "Bearer %s", m_aQmDeveloperToken);
-	m_pQmSponsorsPublishTask->HeaderString("Authorization", aAuthorization);
-	m_pQmSponsorsPublishTask->Timeout(CTimeout{3000, 5000, 500, 5});
-	m_pQmSponsorsPublishTask->LogProgress(HTTPLOG::FAILURE);
-	Http()->Run(m_pQmSponsorsPublishTask);
-	m_QmSponsorsStatus = ESponsorsStatus::PUBLISHING;
-	++m_QmSponsorsStatusRevision;
+	// Publishing to the upstream service is disabled.
 }
 
 void CQmClient::FinishQmSponsorsPublish()
@@ -1793,182 +1944,7 @@ void CQmClient::LoadQmMarkdownBroadcastCache()
 
 void CQmClient::UpdateQmRealtime()
 {
-	if(m_QmClientShutdownReported)
-		return;
-	if(!m_pQmRealtimeTransport)
-	{
-		m_pQmRealtimeTransport = CreateQmWebSocketClient({});
-		if(m_pQmRealtimeTransport && m_pQmRealtimeTransport->Available())
-		{
-			IQmWebSocketClient::STuning Tuning;
-			Tuning.m_HeartbeatMs = g_Config.m_QmWebSocketHeartbeat * 1000;
-			Tuning.m_BackoffBaseMs = g_Config.m_QmWebSocketBackoffBaseMs;
-			Tuning.m_BackoffMaxMs = g_Config.m_QmWebSocketBackoffMaxMs;
-			m_pQmRealtimeTransport->SetTuning(Tuning);
-		}
-	}
-	if(!m_pQmRealtimeTransport)
-		return;
-	const char *pConfiguredUrl = QmRealtimeEffectiveUrl(g_Config.m_QmWebSocketUrl);
-	if(str_comp(m_aQmRealtimeUrl, pConfiguredUrl) != 0)
-	{
-		if(m_pQmRealtimeTransport->Desired())
-			m_pQmRealtimeTransport->Disconnect();
-		LogQmWebSocketEvent("realtime", "endpoint_changed");
-		str_copy(m_aQmRealtimeUrl, pConfiguredUrl);
-		m_QmRealtimeFailureLogged = false;
-		m_QmRealtimeEvents.clear();
-		m_pQmRealtimeUsersPayload.reset();
-		m_QmRealtimeHelloSent = false;
-		m_QmRealtimeTitleRevision = -1;
-		m_QmRealtimeConnectedTick = 0;
-		m_QmRealtimePresenceBody.clear();
-		m_QmRealtimeUsersState.Reset();
-		m_QmRealtimeNextUsersResync = 0;
-	}
-
-	if(!m_pQmRealtimeTransport->Available())
-		return;
-
-	// 地址变更已在上方断开旧连接，只有发起连接时才需要解析地址并构造参数。
-	if(!m_pQmRealtimeTransport->Desired())
-	{
-		SQmWebSocketConnectConfig ConnectConfig;
-		const std::string ParseError = ParseQmWebSocketUrl(m_aQmRealtimeUrl, ConnectConfig);
-		if(!ParseError.empty())
-		{
-			if(!m_QmRealtimeFailureLogged)
-			{
-				m_QmRealtimeFailureLogged = true;
-				log_warn("qmclient", "realtime WebSocket URL is invalid: %s", ParseError.c_str());
-			}
-			return;
-		}
-
-		ConnectConfig.m_Protocol = g_Config.m_QmWebSocketProtocol;
-		ConnectConfig.m_MaxMessageSize = QMCLIENT_REALTIME_MAX_BYTES;
-		ConnectConfig.m_AllowInsecureTls = g_Config.m_QmWebSocketAllowInsecureTls != 0;
-		std::string Error;
-		if(!m_pQmRealtimeTransport->Connect(ConnectConfig, Error))
-		{
-			if(!m_QmRealtimeFailureLogged)
-			{
-				m_QmRealtimeFailureLogged = true;
-				log_warn("qmclient", "realtime WebSocket connection rejected: %s", Error.c_str());
-			}
-		}
-		else
-		{
-			m_QmRealtimeFailureLogged = false;
-			LogQmWebSocketEvent("realtime", "connecting");
-		}
-	}
-
-	if(m_pQmRealtimeTransport->State() != EQmWebSocketState::CONNECTED)
-	{
-		if(m_QmRealtimeConnectedTick != 0)
-			LogQmWebSocketEvent("realtime", "disconnected");
-		m_QmRealtimeHelloSent = false;
-		m_QmRealtimeTitleRevision = -1;
-		m_QmRealtimeConnectedTick = 0;
-		return;
-	}
-
-	const int64_t ConnectedTick = m_pQmRealtimeTransport->LastConnectedTick();
-	if(m_QmRealtimeConnectedTick != ConnectedTick)
-	{
-		LogQmWebSocketEvent("realtime", "connected");
-		m_QmRealtimeConnectedTick = ConnectedTick;
-		m_QmRealtimeHelloSent = false;
-		m_QmRealtimeTitleRevision = -1;
-		m_QmRealtimePresenceBody.clear();
-		m_QmRealtimeNextPresenceCheck = 0;
-		m_QmRealtimeEvents.clear();
-		m_pQmRealtimeUsersPayload.reset();
-		m_QmRealtimeUsersState.Reset();
-		m_QmRealtimeNextUsersResync = 0;
-	}
-	if(!m_QmRealtimeHelloSent && EnsureQmClientMachineHash() && EnsureQmClientPlaytimeClientId())
-	{
-		m_QmRealtimeHelloSent = SendQmRealtimePresence(true, true);
-		if(m_QmRealtimeHelloSent)
-			m_QmRealtimeLastPresence = time_get();
-	}
-
-	SQmWebSocketMessage Incoming;
-	for(int Count = 0; Count < 8 && m_pQmRealtimeTransport->PollMessage(Incoming); ++Count)
-	{
-		if(Incoming.m_Type == EQmWebSocketMessageType::TEXT)
-			EnqueueQmRealtimeMessage(Incoming.m_Data.data(), Incoming.m_Data.size());
-		else if(Incoming.m_Type == EQmWebSocketMessageType::BINARY)
-			EnqueueQmRealtimeMessage(Incoming.m_Data.data(), Incoming.m_Data.size(), true);
-	}
-	if(m_pQmRealtimeTransport->State() != EQmWebSocketState::CONNECTED ||
-		m_pQmRealtimeTransport->LastConnectedTick() != ConnectedTick)
-	{
-		m_QmRealtimeEvents.clear();
-		m_pQmRealtimeUsersPayload.reset();
-		m_QmRealtimeHelloSent = false;
-		return;
-	}
-
-	SQmRealtimeMessage RealtimeMessage;
-	while(PopQmRealtimeMessage(RealtimeMessage))
-	{
-		if(RealtimeMessage.m_Event == EQmRealtimeEvent::BROADCAST)
-			ApplyQmRealtimeBroadcast(RealtimeMessage);
-		else if(RealtimeMessage.m_Event == EQmRealtimeEvent::SPONSORS && RealtimeMessage.m_HasRealtimeData)
-			ApplyQmSponsorsPayload(RealtimeMessage.m_pPayload.get(), true);
-		else if(RealtimeMessage.m_Event == EQmRealtimeEvent::TITLES)
-			ApplyQmRealtimeTitles(RealtimeMessage);
-		else if(RealtimeMessage.m_Event == EQmRealtimeEvent::USERS)
-			ApplyQmRealtimeUsers(RealtimeMessage);
-		else if(RealtimeMessage.m_Event == EQmRealtimeEvent::USERS_SYNC)
-			ApplyQmRealtimeUsersSync(RealtimeMessage);
-		else if(RealtimeMessage.m_Event == EQmRealtimeEvent::DEVELOPERS)
-			ApplyQmRealtimeDevelopers(RealtimeMessage);
-		else if(RealtimeMessage.m_Event == EQmRealtimeEvent::TIME || RealtimeMessage.m_Event == EQmRealtimeEvent::PLAYTIME ||
-			RealtimeMessage.m_Event == EQmRealtimeEvent::TITLE_PROFILE || RealtimeMessage.m_Event == EQmRealtimeEvent::TITLE_STATUS)
-			ApplyQmRealtimeServiceData(RealtimeMessage);
-		else if(RealtimeMessage.m_Event == EQmRealtimeEvent::STATE && RealtimeMessage.m_StatePayloadValid)
-		{
-			if(RealtimeMessage.m_HasOnlineUsers)
-				m_QmClientDistribution.m_OnlineUserCount = RealtimeMessage.m_OnlineUsers;
-			if(RealtimeMessage.m_HasOnlineDummies)
-				m_QmClientDistribution.m_OnlineDummyCount = RealtimeMessage.m_OnlineDummies;
-		}
-		else if(RealtimeMessage.m_Event == EQmRealtimeEvent::PING)
-		{
-			static constexpr const char *pPong = "{\"type\":\"pong\"}";
-			m_pQmRealtimeTransport->SendText(pPong, str_length(pPong));
-		}
-		else if(RealtimeMessage.m_Event == EQmRealtimeEvent::ERROR)
-		{
-			// 服务端错误字段可能含有用户数据；只记录稳定类别，不输出完整帧。
-			LogQmWebSocketEvent("realtime", "service_error");
-		}
-		else if(RealtimeMessage.m_Event == EQmRealtimeEvent::UNKNOWN)
-		{
-			LogQmWebSocketEvent("realtime", "unknown_event");
-		}
-	}
-
-	const int64_t Tick = time_get();
-	m_QmRealtimeUsersState.RequestExpiredLeaseRefresh(m_QmClientDistribution, Tick);
-	if(m_QmRealtimeUsersState.NeedsFull() && Tick >= m_QmRealtimeNextUsersResync)
-	{
-		static constexpr char aRequest[] = "{\"type\":\"subscribe_users\"}";
-		if(m_pQmRealtimeTransport->SendText(aRequest, sizeof(aRequest) - 1))
-			m_QmRealtimeNextUsersResync = Tick + 5 * time_freq();
-	}
-	if(m_QmRealtimeHelloSent && Tick >= m_QmRealtimeNextPresenceCheck)
-	{
-		m_QmRealtimeNextPresenceCheck = Tick + time_freq() / 4;
-		if(SendQmRealtimePresence(false, Tick - m_QmRealtimeLastPresence >= 5 * time_freq()))
-			m_QmRealtimeLastPresence = Tick;
-	}
-	if(m_QmRealtimeHelloSent && m_aTitleToken[0] && QmRealtimeAllowsCredentials(m_aQmRealtimeUrl) && m_QmRealtimeTitleRevision != m_TitleRevision)
-		RequestQmRealtimeTitleRefresh();
+	// Cloud presence and account services are disabled.
 }
 
 void CQmClient::StopQmAnonymousEmotes()
@@ -2048,103 +2024,10 @@ void CQmClient::SendQmAnonymousEmoteHello(bool ForceSend)
 
 void CQmClient::UpdateQmAnonymousEmotes()
 {
-	if(m_QmClientShutdownReported)
-		return;
-	if(Client()->State() != IClient::STATE_ONLINE || !Client()->ServerAddress())
-	{
-		if(m_pQmAnonymousEmote)
-			StopQmAnonymousEmotes();
-		return;
-	}
-
-	if(!m_pQmAnonymousEmote)
-	{
-		m_pQmAnonymousEmote = CreateQmWebSocketClient({});
-		if(m_pQmAnonymousEmote && m_pQmAnonymousEmote->Available())
-		{
-			IQmWebSocketClient::STuning Tuning;
-			Tuning.m_HeartbeatMs = g_Config.m_QmWebSocketHeartbeat * 1000;
-			Tuning.m_BackoffBaseMs = g_Config.m_QmWebSocketBackoffBaseMs;
-			Tuning.m_BackoffMaxMs = g_Config.m_QmWebSocketBackoffMaxMs;
-			Tuning.m_OutgoingQueueCapacity = 16;
-			m_pQmAnonymousEmote->SetTuning(Tuning);
-		}
-	}
-	if(!m_pQmAnonymousEmote || !m_pQmAnonymousEmote->Available())
-		return;
-	if(!m_pQmAnonymousEmote->Desired())
-	{
-		SQmWebSocketConnectConfig Config;
-		const std::string ParseError = ParseQmWebSocketUrl("wss://arghena.site/api/sync/anonymous/ws", Config);
-		if(!ParseError.empty())
-		{
-			LogQmWebSocketEvent("anonymous_emote", "invalid_url");
-			return;
-		}
-		Config.m_Protocol = "qmclient-json";
-		Config.m_MaxMessageSize = 128 * 1024;
-		std::string Error;
-		if(!m_pQmAnonymousEmote->Connect(Config, Error))
-		{
-			LogQmWebSocketEvent("anonymous_emote", "connect_rejected");
-			return;
-		}
-		LogQmWebSocketEvent("anonymous_emote", "connecting");
-	}
-	if(m_pQmAnonymousEmote->State() != EQmWebSocketState::CONNECTED)
-	{
-		if(m_QmAnonymousConnectedTick != 0)
-			LogQmWebSocketEvent("anonymous_emote", "disconnected");
-		m_QmAnonymousConnectedTick = 0;
-		m_QmAnonymousHelloBody.clear();
-		m_QmRealtimeEmoticonEvents.clear();
-		return;
-	}
-
-	const int64_t ConnectedTick = m_pQmAnonymousEmote->LastConnectedTick();
-	if(m_QmAnonymousConnectedTick != ConnectedTick)
-	{
-		LogQmWebSocketEvent("anonymous_emote", "connected");
-		m_QmAnonymousConnectedTick = ConnectedTick;
-		m_QmAnonymousHelloBody.clear();
-		m_QmRealtimeEmoticonEvents.clear();
-		secure_random_password(m_aQmAnonymousClientId, sizeof(m_aQmAnonymousClientId), sizeof(m_aQmAnonymousClientId) - 1);
-		secure_random_password(m_aQmAnonymousSessionId, sizeof(m_aQmAnonymousSessionId), sizeof(m_aQmAnonymousSessionId) - 1);
-		SendQmAnonymousEmoteHello(true);
-	}
-	SQmWebSocketMessage Incoming;
-	for(int Count = 0; Count < 8 && m_pQmAnonymousEmote->PollMessage(Incoming); ++Count)
-	{
-		if(Incoming.m_Type != EQmWebSocketMessageType::TEXT)
-			continue;
-		SQmRealtimeMessage Message;
-		if(!ParseQmRealtimeMessage(Incoming.m_Data.c_str(), Incoming.m_Data.size(), Message))
-		{
-			LogQmWebSocketEvent("anonymous_emote", "event_dropped: invalid_message");
-			continue;
-		}
-		if(Message.m_Type == "hello_ack")
-			LogQmWebSocketEvent("anonymous_emote", "hello_ack");
-		else if(Message.m_Event == EQmRealtimeEvent::ERROR)
-			LogQmWebSocketEvent("anonymous_emote", "server_error");
-		else if(Message.m_Event == EQmRealtimeEvent::PING)
-			m_pQmAnonymousEmote->SendText("{\"type\":\"pong\"}", 15);
-		else if(Message.m_Event == EQmRealtimeEvent::EMOTICON)
-			QueueQmAnonymousEmoticonEvent(std::move(Message));
-	}
-	if(m_pQmAnonymousEmote->State() != EQmWebSocketState::CONNECTED ||
-		m_pQmAnonymousEmote->LastConnectedTick() != ConnectedTick)
-	{
-		m_QmRealtimeEmoticonEvents.clear();
-		m_QmAnonymousHelloBody.clear();
-		return;
-	}
-	const int64_t Now = time_get();
-	if(Now >= m_QmAnonymousNextHelloCheck)
-	{
-		m_QmAnonymousNextHelloCheck = Now + time_freq() / 4;
-		SendQmAnonymousEmoteHello(false);
-	}
+	char aServer[NETADDR_MAXSTRSIZE] = "";
+	if(Client()->State() == IClient::STATE_ONLINE && Client()->ServerAddress())
+		net_addr_str(Client()->ServerAddress(), aServer, sizeof(aServer), true);
+	ExPeers::Tick(GameClient(), Graphics(), aServer, m_QmRealtimeEmoticonEvents);
 }
 
 void CQmClient::EnqueueQmRealtimeMessage(const char *pData, size_t Size, bool Compressed)
@@ -2236,27 +2119,12 @@ bool CQmClient::PopQmRealtimeEmoticon(SQmRealtimeMessage &Message)
 
 void CQmClient::SendQmAnonymousEmoticon(int Emoticon, int PlayerId, bool LaunchMode, bool SuperLaunch)
 {
-	if(!m_pQmAnonymousEmote || m_pQmAnonymousEmote->State() != EQmWebSocketState::CONNECTED ||
-		m_QmAnonymousHelloBody.empty() || m_aQmAnonymousClientId[0] == '\0' ||
-		Emoticon < 0 || Emoticon >= NUM_EMOTICONS ||
-		PlayerId < 0 || PlayerId >= MAX_CLIENTS || (!LaunchMode && !SuperLaunch))
+	if(Emoticon < 0 || Emoticon >= NUM_EMOTICONS || PlayerId != GameClient()->m_Snap.m_LocalClientId || (!LaunchMode && !SuperLaunch))
 		return;
-	if(TrySendQmJsonMessage([=](CJsonStringWriter &Writer) {
-		Writer.BeginObject();
-		Writer.WriteAttribute("type");
-		Writer.WriteStrValue("emoticon");
-		Writer.WriteAttribute("emoticon");
-		Writer.WriteIntValue(Emoticon);
-		Writer.WriteAttribute("player_id");
-		Writer.WriteIntValue(PlayerId);
-		Writer.WriteAttribute("launch_mode");
-		Writer.WriteBoolValue(LaunchMode);
-		Writer.WriteAttribute("super_launch");
-		Writer.WriteBoolValue(SuperLaunch);
-		Writer.EndObject(); }, [this](const char *pData, size_t Size) { return m_pQmAnonymousEmote->SendText(pData, Size); }))
-		LogQmWebSocketEvent("anonymous_emote", "emoticon_sent");
-	else
-		LogQmWebSocketEvent("anonymous_emote", "emoticon_send_failed");
+	const uint8_t aData[] = {'E', static_cast<uint8_t>(Emoticon), static_cast<uint8_t>((LaunchMode ? 1 : 0) | (SuperLaunch ? 2 : 0))};
+	for(const auto &[User, Peer] : ExPeers::Peers)
+		if(Peer.m_Client >= 0 && ExPeers::Transport.m_Editor.empty() && ExPeers::Transport.Allowed(User))
+			ExPeers::Send(User, ExPeers::CONTROL, aData, sizeof(aData));
 }
 
 void CQmClient::OnStateChange(int NewState, int OldState)
@@ -2873,30 +2741,12 @@ static constexpr const char *TITLE_TOKEN_FILE = qm_storage::TITLE_TOKEN_FILE;
 
 void CQmClient::InitTitleAuthentication()
 {
-	char aToken[QMCLIENT_CREDENTIAL_FILE_MAX_BYTES + 1];
-	if(ReadQmClientTextFile(*Storage(), TITLE_TOKEN_FILE, aToken) != IStorage::EReadFileResult::SUCCESS)
-		return;
-	str_utf8_trim_right(aToken);
-	if(IsTitleHex(aToken, 64))
-		str_copy(m_aTitleToken, aToken);
+	// No cloud account.
 }
 
 void CQmClient::StartTitleRequest(const char *pPath, const char *pBody, std::shared_ptr<IHttpRequest> &pTask)
 {
-	char aUrl[512];
-	str_format(aUrl, sizeof(aUrl), "https://qmclient.icu/api/v1/titles/%s", pPath);
-	pTask = HttpPostJson(aUrl, pBody);
-	pTask->MaxResponseSize(128 * 1024);
-	pTask->Timeout(CTimeout{3000, 5000, 500, 5});
-	// 标题接口用 4xx 携带 error JSON，不能让 FAILONERROR 把响应变成 ERROR
-	pTask->FailOnErrorStatus(false);
-	if(m_aTitleToken[0] && (str_comp(pPath, "profile") == 0 || str_comp(pPath, "presence") == 0))
-	{
-		char aAuthorization[80];
-		str_format(aAuthorization, sizeof(aAuthorization), "Bearer %s", m_aTitleToken);
-		pTask->HeaderString("Authorization", aAuthorization);
-	}
-	Http()->Run(pTask);
+	pTask.reset();
 }
 
 void CQmClient::RedeemTitleCode(const char *pCode)

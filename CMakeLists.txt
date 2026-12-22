@@ -3118,6 +3118,8 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   http_curl.h
   ex_visuals.h
   indicator_server_ca.h
+  ex_peers.h
+  ex_sources.h
   http_url.h
   http_range.h
   http_response_headers.h
@@ -4547,6 +4549,8 @@ if(CLIENT)
     frame_scheduler.cpp
     frame_scheduler.h
     gameclient.cpp
+    ex_packs.h
+    ex_voice.h
     gameclient.h
     laser_data.cpp
     laser_data.h
@@ -4626,6 +4630,7 @@ if(CLIENT)
     editor_action.h
     editor_actions.cpp
     editor_actions.h
+    steam_collab.h
     editor_history.cpp
     editor_history.h
     editor_object.cpp

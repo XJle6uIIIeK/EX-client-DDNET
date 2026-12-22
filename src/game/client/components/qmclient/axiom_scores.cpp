@@ -535,6 +535,8 @@ void CQmAxiomScores::SubmitNativeRequest(const std::shared_ptr<IHttpRequest> &pR
 
 std::shared_ptr<IQmAxiomHttpRequest> CQmAxiomScores::StartRequest(const char *pUrl, int TimeoutMs, const char *pApiKey) noexcept
 {
+	if(!pUrl || !pUrl[0])
+		return nullptr;
 	std::shared_ptr<IHttpRequest> pRequest;
 	try
 	{

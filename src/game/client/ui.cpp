@@ -71,6 +71,19 @@ namespace
 
 namespace
 {
+	vec2 MenuViewport(const IGraphics *pGraphics)
+	{
+		const float Aspect = pGraphics->ScreenAspect();
+		const float Height = QmUiVirtualScreenHeight(g_Config.m_QmUiScale);
+		if(g_Config.m_QmAspectScope == 2 && g_Config.m_QmAspectPreset != 0 && pGraphics->ScreenHeight() > 0 && Aspect > 0.0f)
+		{
+			// Preserve the native menu column breakpoints while stretching the viewport.
+			const float Width = Height * pGraphics->ScreenWidth() / pGraphics->ScreenHeight();
+			return vec2(Width, Width / Aspect);
+		}
+		return vec2(Aspect * Height, Height);
+	}
+
 	void UpdateQmUiFormFactor()
 	{
 #if defined(CONF_PLATFORM_ANDROID) || defined(CONF_PLATFORM_IOS) || defined(CONF_PLATFORM_HARMONYOS)
@@ -959,7 +972,12 @@ void CUi::RenderGaussianBlur(const CUIRect &Rect, float Alpha, int Corners, floa
 			{
 				void *aFrames[6];
 				const USHORT NumFrames = RtlCaptureStackBackTrace(0, 6, aFrames, nullptr);
-				const uintptr_t Addr = NumFrames >= 2 ? (uintptr_t)aFrames[1] : (uintptr_t)_ReturnAddress();
+				const uintptr_t Addr = NumFrames >= 2 ? (uintptr_t)aFrames[1] : (uintptr_t)
+#if defined(_MSC_VER)
+					_ReturnAddress();
+#else
+					__builtin_return_address(0);
+#endif
 				s_ByAddr[Addr]++;
 				s_ByCaller["by_rva"]++;
 			}
@@ -1668,8 +1686,7 @@ void CUi::UpdateDirectTouchState(CTouchState &State) const
 		State.m_PrimaryDelta = Finger.m_Position - State.m_PrimaryPosition;
 	}
 	State.m_PrimaryPosition = Finger.m_Position;
-	const float ScreenHeight = QmUiVirtualScreenHeight(g_Config.m_QmUiScale);
-	const vec2 Movement = (State.m_PrimaryPosition - State.m_DirectStartPosition) * vec2(Graphics()->ScreenAspect() * ScreenHeight, ScreenHeight);
+	const vec2 Movement = (State.m_PrimaryPosition - State.m_DirectStartPosition) * MenuViewport(Graphics());
 	if(!State.m_DirectMoved && length(Movement) > 8.0f)
 	{
 		State.m_DirectMoved = true;
@@ -1862,8 +1879,9 @@ float CUi::ButtonColorMul(const void *pId)
 const CUIRect *CUi::Screen()
 {
 	UpdateQmUiFormFactor();
-	m_Screen.h = QmUiVirtualScreenHeight(g_Config.m_QmUiScale);
-	m_Screen.w = Graphics()->ScreenAspect() * m_Screen.h;
+	const vec2 Size = MenuViewport(Graphics());
+	m_Screen.w = Size.x;
+	m_Screen.h = Size.y;
 	return &m_Screen;
 }
 

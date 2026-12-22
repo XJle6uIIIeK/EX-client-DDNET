@@ -7,6 +7,8 @@
 
 #include <engine/shared/config.h>
 #include <engine/steam.h>
+#include <engine/shared/ex_peers.h>
+#include <cstring>
 
 #include <game/version.h>
 
@@ -171,6 +173,7 @@ namespace
 		}
 		void ResetClientPresence()
 		{
+			ExPeers::Transport.Reset();
 			SteamAPI_ISteamFriends_ClearRichPresence(m_pSteamFriends);
 			SetClientPresence();
 		}
@@ -183,12 +186,54 @@ namespace
 			m_pSteamApps = SteamAPI_SteamApps_v008();
 			m_pSteamFriends = SteamAPI_SteamFriends_v017();
 
+#if defined(CONF_FAMILY_WINDOWS)
+			// Bind only the flat interfaces exported by the loaded Steam runtime.
+			auto Module = GetModuleHandleW(L"steam_api.dll");
+			if(!Module)
+				Module = GetModuleHandleW(L"steam_api64.dll");
+			if(Module)
+			{
+				auto &T = ExPeers::Transport;
+				T.m_pFriends = m_pSteamFriends;
+				auto Network = reinterpret_cast<void *(*)()>(GetProcAddress(Module, "SteamAPI_SteamNetworking_v006"));
+				auto Match = reinterpret_cast<void *(*)()>(GetProcAddress(Module, "SteamAPI_SteamMatchmaking_v009"));
+				auto User = reinterpret_cast<void *(*)()>(GetProcAddress(Module, "SteamAPI_SteamUser_v021"));
+				auto GetId = reinterpret_cast<ExPeers::Id (*)(void *)>(GetProcAddress(Module, "SteamAPI_ISteamUser_GetSteamID"));
+				T.m_pMatch = Match ? Match() : nullptr;
+				auto *pUser = User ? User() : nullptr;
+				T.m_Self = pUser && GetId ? GetId(pUser) : 0;
+				T.Filter = reinterpret_cast<decltype(T.Filter)>(GetProcAddress(Module, "SteamAPI_ISteamMatchmaking_AddRequestLobbyListStringFilter"));
+				T.Distance = reinterpret_cast<decltype(T.Distance)>(GetProcAddress(Module, "SteamAPI_ISteamMatchmaking_AddRequestLobbyListDistanceFilter"));
+				T.Search = reinterpret_cast<decltype(T.Search)>(GetProcAddress(Module, "SteamAPI_ISteamMatchmaking_RequestLobbyList"));
+				T.ByIndex = reinterpret_cast<decltype(T.ByIndex)>(GetProcAddress(Module, "SteamAPI_ISteamMatchmaking_GetLobbyByIndex"));
+				T.Create = reinterpret_cast<decltype(T.Create)>(GetProcAddress(Module, "SteamAPI_ISteamMatchmaking_CreateLobby"));
+				T.Join = reinterpret_cast<decltype(T.Join)>(GetProcAddress(Module, "SteamAPI_ISteamMatchmaking_JoinLobby"));
+				T.Leave = reinterpret_cast<decltype(T.Leave)>(GetProcAddress(Module, "SteamAPI_ISteamMatchmaking_LeaveLobby"));
+				T.Set = reinterpret_cast<decltype(T.Set)>(GetProcAddress(Module, "SteamAPI_ISteamMatchmaking_SetLobbyData"));
+				T.Get = reinterpret_cast<decltype(T.Get)>(GetProcAddress(Module, "SteamAPI_ISteamMatchmaking_GetLobbyData"));
+				T.Count = reinterpret_cast<decltype(T.Count)>(GetProcAddress(Module, "SteamAPI_ISteamMatchmaking_GetNumLobbyMembers"));
+				T.Member = reinterpret_cast<decltype(T.Member)>(GetProcAddress(Module, "SteamAPI_ISteamMatchmaking_GetLobbyMemberByIndex"));
+				T.Owner = reinterpret_cast<decltype(T.Owner)>(GetProcAddress(Module, "SteamAPI_ISteamMatchmaking_GetLobbyOwner"));
+				T.Result = reinterpret_cast<decltype(T.Result)>(GetProcAddress(Module, "SteamAPI_ManualDispatch_GetAPICallResult"));
+				T.Relationship = reinterpret_cast<decltype(T.Relationship)>(GetProcAddress(Module, "SteamAPI_ISteamFriends_GetFriendRelationship"));
+				T.Send = reinterpret_cast<decltype(T.Send)>(GetProcAddress(Module, "SteamAPI_ISteamNetworking_SendP2PPacket"));
+				T.Read = reinterpret_cast<decltype(T.Read)>(GetProcAddress(Module, "SteamAPI_ISteamNetworking_ReadP2PPacket"));
+				T.Accept = reinterpret_cast<decltype(T.Accept)>(GetProcAddress(Module, "SteamAPI_ISteamNetworking_AcceptP2PSessionWithUser"));
+				T.Close = reinterpret_cast<decltype(T.Close)>(GetProcAddress(Module, "SteamAPI_ISteamNetworking_CloseP2PSessionWithUser"));
+				if(Network && T.m_Self && T.m_pMatch && T.Relationship && T.Send && T.Read && T.Accept && T.Close &&
+					T.Filter && T.Distance && T.Search && T.ByIndex && T.Create && T.Join && T.Leave && T.Set &&
+					T.Get && T.Count && T.Member && T.Owner && T.Result)
+					T.m_pNetwork = Network();
+			}
+#endif
 			ReadLaunchCommandLine();
 			str_copy(m_aPlayerName, SteamAPI_ISteamFriends_GetPersonaName(m_pSteamFriends));
 			ResetClientPresence();
 		}
 		~CSteam() override
 		{
+			ExPeers::Transport.Drop();
+			ExPeers::Transport = {};
 			SteamAPI_Shutdown();
 		}
 
@@ -250,12 +295,28 @@ namespace
 
 		void Update() override
 		{
+			ExPeers::Transport.Update();
 			SteamAPI_ManualDispatch_RunFrame(m_SteamPipe);
 			CallbackMsg_t Callback;
 			while(SteamAPI_ManualDispatch_GetNextCallback(m_SteamPipe, &Callback))
 			{
 				switch(Callback.m_iCallback)
 				{
+				case 703: // SteamAPICallCompleted_t
+					ExPeers::Transport.Complete(m_SteamPipe, Callback.m_pubParam, Callback.m_cubParam);
+					break;
+				case 1202: // P2PSessionRequest_t
+				{
+					ExPeers::Id User = 0;
+					if(Callback.m_pubParam && Callback.m_cubParam >= (int)sizeof(User))
+						std::memcpy(&User, Callback.m_pubParam, sizeof(User));
+					auto &T = ExPeers::Transport;
+					if(User && T.m_Lobby && !T.Allowed(User))
+						T.Scan();
+					if(User && T.Allowed(User))
+						T.Accept(T.m_pNetwork, User);
+					break;
+				}
 				case NewUrlLaunchParameters_t::k_iCallback:
 					ReadLaunchCommandLine();
 					break;
@@ -277,10 +338,16 @@ namespace
 		}
 		void SetGameInfo(const NETADDR &ServerAddr, const char *pMapName, bool AnnounceAddr) override
 		{
+			if(!AnnounceAddr)
+				ResetClientPresence();
 			if(AnnounceAddr)
 			{
 				char aServerAddr[NETADDR_MAXSTRSIZE];
 				net_addr_str(&ServerAddr, aServerAddr, sizeof(aServerAddr), true);
+				auto &T = ExPeers::Transport;
+				if(T.m_Server != aServerAddr)
+					T.Reset();
+				T.m_Server = aServerAddr;
 				SteamAPI_ISteamFriends_SetRichPresence(m_pSteamFriends, "connect", aServerAddr);
 				SteamAPI_ISteamFriends_SetRichPresence(m_pSteamFriends, "steam_player_group", aServerAddr);
 			}

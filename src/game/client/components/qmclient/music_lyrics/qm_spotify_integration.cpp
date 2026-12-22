@@ -241,32 +241,11 @@ struct CSpotifyIntegration::SImpl
 				!Data.HasLyrics() || !Data.m_Timeline.m_HasTiming ||
 				(m_Duration > 0 && Data.m_Song.m_DurationMs > 0 && std::abs(m_Duration - Data.m_Song.m_DurationMs) > 10000))
 			{
-				Request(pHttp, EStep::SEARCH, "https://music.163.com/api/search/get?s=" + UrlEncode(m_Artist + " " + m_Title) + "&type=1&limit=5&offset=0");
+				m_Step = EStep::FINISHED;
+				m_pStatus = Ok ? "No synced lyrics for this track" : "Lyrics service unavailable";
 				return;
 			}
 			m_pStatus = "Synced lyrics from LRCLIB";
-		}
-		else
-		{
-			std::unique_ptr<json_value, decltype(&json_value_free)> pRoot(Ok ? pRequest->ResultJson() : nullptr, json_value_free);
-			if(m_Step == EStep::SEARCH)
-			{
-				const auto Id = MatchTrack(pRoot.get(), m_Title, m_Artist, m_Duration);
-				if(Id)
-				{
-					Request(pHttp, EStep::LRC, "https://music.163.com/api/song/lyric?id=" + std::to_string(Id) + "&lv=1&kv=1&tv=-1");
-					return;
-				}
-			}
-			if(m_Step != EStep::LRC || !ParseTimedLyrics(pRoot.get(), Data))
-			{
-				m_Step = EStep::FINISHED;
-				m_pStatus = Ok ? "No synced lyrics for this track" : "Lyrics service unavailable";
-				if(!Ok && !m_Retried)
-					m_RetryAt = time_get() + 30 * time_freq();
-				return;
-			}
-			m_pStatus = "Synced lyrics from NetEase";
 		}
 		Data.m_Song.m_Title = m_Title;
 		Data.m_Song.m_Artist = m_Artist;

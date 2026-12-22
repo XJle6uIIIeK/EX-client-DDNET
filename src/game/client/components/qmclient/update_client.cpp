@@ -521,37 +521,7 @@ std::shared_ptr<IHttpRequest> CTClient::CreateUpdateInfoRequest(const std::strin
 void CTClient::FetchQmClientUpdateInfo()
 try
 {
-	m_QmClientUpdateCheckAttempted = true;
-#if !defined(CONF_FAMILY_WINDOWS) || (!defined(CONF_ARCH_AMD64) && !defined(CONF_ARCH_ARM64))
-	FailUpdateMetadataCheck(Localizable("Automatic updates require Windows x64"), false);
-	return;
-#else
-	if(m_pQmClientUpdateInfoTask && !m_pQmClientUpdateInfoTask->Done())
-		return;
-	m_FetchedQmClientUpdateInfo = false;
-	m_UpdateCheckFailed = false;
-	m_UpdateFailureNoticeShown = false;
-	m_UpdateFailureExitAt = 0;
-	m_aUpdateError[0] = '\0';
-	m_UpdateNextCheck = time_get() + time_freq() * QMCLIENT_UPDATE_CHECK_INTERVAL;
-	m_UpdateRelease = {};
-	m_UpdateSources.SetRecent(g_Config.m_QmUpdateRecentSource);
-	const bool PreviewChannel = UsePreviewUpdateChannel();
-	const bool ArmUpdateBuild = IsQmClientArmUpdateBuild();
-	m_UpdateMetadataRequest.Begin(m_UpdateSources, PreviewChannel ? QMCLIENT_PREVIEW_INFO_URL : QMCLIENT_INFO_URL, qm_update::API, time_get() / static_cast<double>(time_freq()), [this](const std::string &Url) -> std::shared_ptr<IHttpRequest> { return CreateUpdateInfoRequest(Url); }, [PreviewChannel, ArmUpdateBuild](const IHttpRequest &Request) {
-			unsigned char *pResult = nullptr;
-			size_t Size = 0;
-			Request.Result(&pResult, &Size);
-			SQmClientUpdateRelease Release;
-			char aError[256];
-			return ParseQmClientReleaseInfo(reinterpret_cast<const char *>(pResult), Size, QMCLIENT_VERSION, Release, aError, sizeof(aError), PreviewChannel, IsQmClientPortableBuild(), ArmUpdateBuild, QMCLIENT_CANDIDATE_BUILD != 0); }, [this](const std::string &Url) { return CreateUpdateInfoRequest(Url, true); });
-	m_pQmClientUpdateInfoTask = m_UpdateMetadataRequest.Request();
-	if(m_UpdateMetadataRequest.State() == qm_update::CUpdateRequest::EState::FAILED || !m_pQmClientUpdateInfoTask)
-	{
-		const bool LocalError = m_UpdateMetadataRequest.LocalError();
-		FailUpdateMetadataCheck(LocalError ? Localizable("Failed to check for updates") : Localizable("Update sources are temporarily unavailable"), !LocalError);
-	}
-#endif
+	// Never install a different client over an EX build.
 }
 catch(...)
 {
@@ -697,15 +667,7 @@ void CTClient::FinishQmClientUpdateInfo()
 
 void CTClient::StartUpdateCheckIfDue()
 {
-#if defined(CONF_FAMILY_WINDOWS) && (defined(CONF_ARCH_AMD64) || defined(CONF_ARCH_ARM64)) && !defined(CONF_QMCLIENT_TEST_STORAGE)
-	if(m_UpdateInstallerStarted || m_UpdateShutdownRequested || m_UpdateReady || IsUpdateChecking() || IsUpdateDownloading())
-		return;
-	// 自动检查可关闭；关掉后只在用户点「检查更新」时联网，后台不再定时请求。
-	if(!g_Config.m_QmUpdateAutoCheck)
-		return;
-	if(m_UpdateNextCheck == 0 || time_get() >= m_UpdateNextCheck)
-		FetchQmClientUpdateInfo();
-#endif
+	// EX builds do not poll upstream QmClient releases.
 }
 
 void CTClient::FinishUpdateDownloads()

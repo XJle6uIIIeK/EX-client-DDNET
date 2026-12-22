@@ -5,6 +5,7 @@
 
 #include <engine/shared/ex_visuals.h>
 #include "gameclient.h"
+#include <engine/shared/ex_peers.h>
 
 #include "QmUi/UiTextRenderState.h"
 #include "components/assets_resource_registry.h"
@@ -645,6 +646,15 @@ void CGameClient::OnConsoleInit()
 				pThis->m_HudEditor.SearchElements(pResult->GetString(0));
 		}
 	}, this, "Toggle the HUD editor or search its elements");
+	m_pConsole->Register("+ex_talk", "", CFGFLAG_CLIENT, [](IConsole::IResult *p, void *) {
+		ExPeers::Talking = ExPeers::Enabled && ExPeers::VoiceEnabled && p->GetInteger(0) != 0;
+	}, this, "Hold to talk to EX players on this server");
+	m_pConsole->Register("ex_steam_voice", "i[enable]", CFGFLAG_CLIENT, [](IConsole::IResult *p, void *) {
+		ExPeers::VoiceEnabled = p->GetInteger(0) != 0;
+	}, this, "Enable Steam P2P voice (bind a key to +ex_talk)");
+	m_pConsole->Register("ex_steam_p2p", "i[enable]", CFGFLAG_CLIENT, [](IConsole::IResult *p, void *) {
+		ExPeers::Enabled = p->GetInteger(0) != 0;
+	}, this, "Exchange packs, emotes and voice with EX players on this server");
 	m_pConsole->Register("ex_visual_settings", "i[flying] i[hide_line] i[lift] i[drag] i[follow] i[gradient] i[end_color] i[speed]", CFGFLAG_CLIENT, [](IConsole::IResult *p, void *) {
 		g_ExVisuals = {p->GetInteger(0) != 0, p->GetInteger(1) != 0, std::clamp(p->GetInteger(2), 0, 120),
 			std::clamp(p->GetInteger(3), 0, 200), std::clamp(p->GetInteger(4), 1, 100), p->GetInteger(5) != 0,
@@ -656,6 +666,8 @@ void CGameClient::OnConsoleInit()
 			char aLine[128];
 			str_format(aLine, sizeof(aLine), "ex_visual_settings %d %d %d %d %d %d %u %d", V.m_Flying, V.m_HideLine, V.m_Lift, V.m_Drag, V.m_Follow, V.m_Gradient, V.m_EndColor, V.m_Speed);
 			pConfig->WriteLine(aLine, ConfigDomain::QMCLIENT);
+			pConfig->WriteLine(ExPeers::Enabled ? "ex_steam_p2p 1" : "ex_steam_p2p 0", ConfigDomain::QMCLIENT);
+			pConfig->WriteLine(ExPeers::VoiceEnabled ? "ex_steam_voice 1" : "ex_steam_voice 0", ConfigDomain::QMCLIENT);
 		}, this, ConfigDomain::QMCLIENT);
 	m_pConsole->Register("qm_perf", "?i[0|1]", CFGFLAG_CLIENT, [](IConsole::IResult *pResult, void *pUserData) {
 		IConsole *pConsole = static_cast<IConsole *>(pUserData);

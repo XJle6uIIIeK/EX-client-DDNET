@@ -112,55 +112,7 @@ namespace QmMusicHook
 
 		QQMusic::SLyricFetchResult FetchLyrics(uint32_t SongId, const std::string &SongMid)
 		{
-			QQMusic::SLyricFetchResult Result;
-			const bool MidRequest = !SongMid.empty();
-			const wchar_t *pHost = MidRequest ? L"c.y.qq.com" : L"u.y.qq.com";
-			std::wstring Path = L"/cgi-bin/musicu.fcg";
-			std::string Payload;
-			if(MidRequest)
-				Path = L"/lyric/fcgi-bin/fcg_query_lyric_new.fcg?songmid=" + std::wstring(SongMid.begin(), SongMid.end()) + L"&g_tk=5381&format=json&nobase64=1";
-			else
-				Payload = "{\"comm\":{\"ct\":19,\"cv\":2216},\"req_0\":{\"module\":\"music.musichallSong.PlayLyricInfo\",\"method\":\"GetPlayLyricInfo\",\"param\":{\"songId\":" + std::to_string(SongId) + ",\"crypt\":1,\"lrc_t\":0,\"qrc\":1,\"qrc_t\":0,\"trans\":1,\"trans_t\":0,\"type\":1,\"ct\":19,\"cv\":2216}}}";
-			CInternet Session(WinHttpOpen(L"QQMusic/2216", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0));
-			if(!Session.m_Value)
-				return Result;
-			WinHttpSetTimeouts(Session.m_Value, 2000, 2000, 2000, 2000);
-			CInternet Connection(WinHttpConnect(Session.m_Value, pHost, INTERNET_DEFAULT_HTTPS_PORT, 0));
-			if(!Connection.m_Value)
-				return Result;
-			CInternet Request(WinHttpOpenRequest(Connection.m_Value, MidRequest ? L"GET" : L"POST", Path.c_str(), nullptr, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE));
-			if(!Request.m_Value)
-				return Result;
-			// 请求只含应用里的精确歌曲 ID，禁止系统凭据、Cookie 和跨站重定向。
-			DWORD Disable = WINHTTP_DISABLE_COOKIES | WINHTTP_DISABLE_REDIRECTS;
-			DWORD Autologon = WINHTTP_AUTOLOGON_SECURITY_LEVEL_HIGH;
-			WinHttpSetOption(Request.m_Value, WINHTTP_OPTION_DISABLE_FEATURE, &Disable, sizeof(Disable));
-			WinHttpSetOption(Request.m_Value, WINHTTP_OPTION_AUTOLOGON_POLICY, &Autologon, sizeof(Autologon));
-			const wchar_t *pHeaders = L"Referer: https://y.qq.com/\r\nContent-Type: application/json\r\n";
-			if(!WinHttpSendRequest(Request.m_Value, pHeaders, static_cast<DWORD>(-1), Payload.empty() ? WINHTTP_NO_REQUEST_DATA : Payload.data(), static_cast<DWORD>(Payload.size()), static_cast<DWORD>(Payload.size()), 0) || !WinHttpReceiveResponse(Request.m_Value, nullptr))
-				return Result;
-			DWORD Status = 0;
-			DWORD StatusSize = sizeof(Status);
-			if(!WinHttpQueryHeaders(Request.m_Value, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_HEADER_NAME_BY_INDEX, &Status, &StatusSize, WINHTTP_NO_HEADER_INDEX) || Status != 200)
-				return Result;
-			std::string Response;
-			std::array<char, 16384> aBuffer;
-			const int64_t Deadline = NowMs() + 6000;
-			while(NowMs() < Deadline)
-			{
-				DWORD Read = 0;
-				if(!WinHttpReadData(Request.m_Value, aBuffer.data(), static_cast<DWORD>(aBuffer.size()), &Read))
-					return Result;
-				if(Read == 0)
-				{
-					Result.m_Success = QQMusic::ParseLyricsResponse(Response, SongId, MidRequest, Result.m_Lyrics);
-					return Result;
-				}
-				if(Response.size() + Read > 4 * 1024 * 1024)
-					return Result;
-				Response.append(aBuffer.data(), Read);
-			}
-			return Result;
+			return {};
 		}
 
 		struct SSample

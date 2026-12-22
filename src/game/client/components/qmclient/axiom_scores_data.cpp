@@ -431,18 +431,12 @@ const char *QmAxiomParseResultLabel(EQmAxiomParseResult Result)
 
 std::string QmBuildAxiomMapInfoUrl(const char *pMapName, EQmAxiomMode Mode)
 {
-	char aEscaped[MAX_MAP_LENGTH * 3];
-	EscapeUrl(aEscaped, pMapName);
-	return std::string("https://api.axiom.teeworlds.cn/v1/open/map/info?mode=") + (Mode == EQmAxiomMode::GORES ? "gores" : "axrace") + "&map=" + aEscaped;
+	return {};
 }
 
 std::string QmBuildAxiomPointsUrl(const char *pPlayerName, EQmAxiomMode Mode)
 {
-	char aEncodedName[1024];
-	EscapeUrl(aEncodedName, sizeof(aEncodedName), pPlayerName);
-	char aUrl[1200];
-	str_format(aUrl, sizeof(aUrl), "https://api.axiom.teeworlds.cn/v1/open/user/points?mode=%s&name=%s", Mode == EQmAxiomMode::GORES ? "gores" : "axrace", aEncodedName);
-	return aUrl;
+	return {};
 }
 
 EQmAxiomParseResult QmParseAxiomPointsResponse(const char *pData, size_t DataSize, const char *pPlayerName, EQmAxiomMode Mode, int64_t &OutPoints)
@@ -476,33 +470,22 @@ catch(...)
 
 std::string QmBuildAxiomSearchUrl(const char *pPlayerName)
 {
-	char aEncodedName[1024];
-	EscapeUrl(aEncodedName, sizeof(aEncodedName), pPlayerName ? pPlayerName : "");
-	char aUrl[1400];
-	str_format(aUrl, sizeof(aUrl), "https://api.axiom.teeworlds.cn/v1/query/search?q=%s&search_type=player&page=1&limit=18", aEncodedName);
-	return aUrl;
+	return {};
 }
 
 std::string QmBuildAxiomPlayerSearchUrl(const char *pQuery)
 {
-	char aEncodedQuery[1024];
-	EscapeUrl(aEncodedQuery, sizeof(aEncodedQuery), pQuery ? pQuery : "");
-	char aUrl[1400];
-	str_format(aUrl, sizeof(aUrl), "https://api.axiom.teeworlds.cn/v1/open/search?q=%s&page=1&limit=18", aEncodedQuery);
-	return aUrl;
+	return {};
 }
 
 std::string QmBuildAxiomClanRankingUrl()
 {
-	// 开放接口没有按名称查战队的参数；一次取完整榜单，客户端按名称精确匹配并缓存。
-	return "https://api.axiom.teeworlds.cn/v1/open/ranking/clan/top?mode=gores&page=1&limit=500";
+	return {};
 }
 
 std::string QmBuildAxiomInfoUrl(int64_t UserId, EQmAxiomMode Mode)
 {
-	char aUrl[256];
-	str_format(aUrl, sizeof(aUrl), "https://api.axiom.teeworlds.cn/v1/query/user/info?user_id=%lld&mode=%s", (long long)UserId, QmAxiomModeName(Mode));
-	return aUrl;
+	return {};
 }
 
 std::string QmBuildDdStatsPlayerUrl(const char *pPlayerName)

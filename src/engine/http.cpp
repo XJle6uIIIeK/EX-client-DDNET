@@ -88,14 +88,6 @@ std::optional<EHttpDohHost> HttpDohFallbackHost(std::string_view Url)
 	if(Url.starts_with("https://ddstats.tw/player/json?player="))
 		return EHttpDohHost::DDSTATS;
 
-	static constexpr std::string_view AXIOM_PREFIX = "https://api.axiom.teeworlds.cn/v1/open";
-	if(Url.starts_with(AXIOM_PREFIX))
-	{
-		const auto Suffix = Url.substr(AXIOM_PREFIX.size());
-		if(Suffix.empty() || Suffix.front() == '/' || Suffix.front() == '?')
-			return EHttpDohHost::AXIOM;
-	}
-
 	return std::nullopt;
 }
 

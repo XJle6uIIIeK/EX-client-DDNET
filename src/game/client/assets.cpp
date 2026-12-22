@@ -1,5 +1,7 @@
 #include "components/assets_resource_registry.h"
 #include "gameclient.h"
+#include "ex_packs.h"
+#include <zlib.h>
 
 #include <base/log.h>
 #include <base/str.h>
@@ -15,6 +17,31 @@
 
 #include <optional>
 #include <utility>
+
+
+// Cache only decoded atlas pixels, never expose local filenames or PNG metadata.
+static void CaptureSteamAtlas(int Kind, const CImageInfo &Image)
+{
+	using namespace ExPeers;
+	if(!Image.m_pData || Image.m_Format != CImageInfo::FORMAT_RGBA)
+		return;
+	const int W = Width(Kind);
+	auto *pPixels = ResizeImage(Image.m_pData, Image.m_Width, Image.m_Height, W, HEIGHT, 4);
+	if(!pPixels)
+		return;
+	const uLong Size = W * HEIGHT * 4;
+	uLongf Length = compressBound(Size);
+	auto &Pack = Local[Kind];
+	Pack.m_vBytes.resize(Length);
+	if(compress2(Pack.m_vBytes.data(), &Length, pPixels, Size, Z_BEST_SPEED) == Z_OK)
+	{
+		Pack.m_vBytes.resize(Length);
+		Pack.m_Crc = crc32(0, Pack.m_vBytes.data(), Length);
+	}
+	else
+		Pack = {};
+	free(pPixels);
+}
 
 CGameClient::CImageAsset CGameClient::LoadAssetFromPath(const char *pPath, bool AsDir, int AssetId, const char *pDirectory) const
 {
@@ -306,6 +333,7 @@ void CGameClient::LoadGameSkin(const char *pPath, bool AsDir)
 			m_GameSkin.m_SpriteNinjaBarEmptyRight = Graphics()->LoadSpriteTexture(ImgInfo, FallbackImgInfo, &client_data7::g_pData->m_aSprites[client_data7::SPRITE_NINJA_BAR_EMPTY_RIGHT]);
 		}
 
+		CaptureSteamAtlas(0, ImgInfo);
 		m_GameSkin.m_Loaded = true;
 	}
 	ImgInfo.Free();
@@ -371,6 +399,7 @@ void CGameClient::LoadEmoticonsSkin(const char *pPath, bool AsDir)
 			m_Emoticon.SetCollisionMask(i, ImgInfo, *pSprite, FallbackImgInfo.has_value() ? &FallbackImgInfo.value() : nullptr);
 		}
 
+		CaptureSteamAtlas(1, ImgInfo);
 		m_EmoticonsSkin.m_Loaded = true;
 	}
 	ImgInfo.Free();

@@ -438,25 +438,7 @@ const char *CTClient::CurrentCommunityIdForFinishCheck() const
 
 bool CTClient::TryHandleRedPacketAutoClaim(const CNetMsg_Sv_Chat *pMsg)
 {
-	if(pMsg == nullptr || pMsg->m_ClientId != -1 || pMsg->m_pMessage == nullptr)
-		return false;
-
-	const int MainClientId = GameClient()->m_aLocalIds[0];
-	if(MainClientId < 0 || MainClientId >= MAX_CLIENTS || !GameClient()->m_aClients[MainClientId].m_Active)
-		return false;
-
-	const NETADDR *pServerAddress = Client()->ServerAddress();
-	if(pServerAddress == nullptr)
-		return false;
-	char aServerAddress[NETADDR_MAXSTRSIZE];
-	net_addr_str(pServerAddress, aServerAddress, sizeof(aServerAddress), true);
-
-	std::string Password;
-	if(!m_RedPacketAutoClaim.TryPrepare(aServerAddress, GameClient()->m_aClients[MainClientId].m_aName, pMsg->m_pMessage, Password))
-		return false;
-
-	GameClient()->m_Chat.SendChatOnConn(IClient::CONN_MAIN, 0, Password.c_str(), true, false);
-	return true;
+	return false;
 }
 
 void CTClient::OnChatMessage(const CNetMsg_Sv_Chat *pMsg, int Connection)

@@ -29,14 +29,7 @@ namespace qm_update
 	// 集中维护批准的服务；保守合并关联或独立运营情况尚未确认的节点。
 	inline std::vector<CSource> BuiltinSources()
 	{
-		return {
-			{"https://gh-proxy.com/", "gh-proxy", 10, RELEASE | RAW | API},
-			{"https://gh-proxy.org/", "gh-proxy", 20, RELEASE | RAW | API},
-			// TLS 验证未通过，未批准任何能力；重新验证后才可启用。
-			{"https://cdn.gh-proxy.org/", "gh-proxy", 30, 0, false},
-			{"https://ghfast.top/", "ghproxy", 40, RELEASE | RAW},
-			{"https://ghproxy.net/", "ghproxy", 50, RELEASE | RAW},
-		};
+		return {};
 	}
 
 	inline constexpr const char *MANUAL_DOWNLOAD_URL = "https://github.com/wxj881027/QmClient/releases";

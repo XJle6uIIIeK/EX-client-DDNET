@@ -5,7 +5,7 @@
 
 #include "auto_map.h"
 #include "collab_camera.h"
-#include "collab_join.h"
+#include "steam_collab.h"
 #include "editor_actions.h"
 #include "entity_bg_export.h"
 
@@ -57,13 +57,13 @@
 
 using namespace FontIcons;
 
-static constexpr const char *QM_EDITOR_COLLAB_WS_URL = "wss://qmclient.icu/ws/editor";
+
 static constexpr const char *QM_EDITOR_COLLAB_SNAPSHOT_PATH = qm_storage::EDITOR_COLLAB_SNAPSHOT_FILE;
 static constexpr const char *QM_EDITOR_COLLAB_INCOMING_PATH = qm_storage::EDITOR_COLLAB_INCOMING_FILE;
 static constexpr int QM_EDITOR_COLLAB_MAX_MEMBERS = 4;
 static constexpr int QM_EDITOR_COLLAB_PUSH_DELAY_MS = 1000;
 static constexpr int QM_EDITOR_COLLAB_MAX_MAP_BYTES = 18 * 1024 * 1024;
-static constexpr int QM_EDITOR_COLLAB_MAX_RESPONSE_BYTES = 32 * 1024 * 1024;
+
 
 CEditor::CEditor() :
 #define REGISTER_QUICK_ACTION(name, text, callback, disabled, active, button_color, description) m_QuickAction##name(text, description, callback, disabled, active, button_color),
@@ -154,31 +154,6 @@ static const char *CurveTypeNameShort(int CurveType)
 	if(0 <= CurveType && CurveType < (int)std::size(CURVE_TYPE_NAMES_SHORT))
 		return Localize(CURVE_TYPE_NAMES_SHORT[CurveType], CurveType == CURVETYPE_BEZIER ? "Editor bezier curve abbreviation" : "Editor");
 	return "!?";
-}
-
-static const json_value *EditorCollabJsonField(const json_value *pObject, const char *pName)
-{
-	if(!pObject || pObject->type != json_object)
-		return &json_value_none;
-	return json_object_get(pObject, pName);
-}
-
-static const char *EditorCollabJsonString(const json_value *pObject, const char *pName)
-{
-	const json_value *pValue = EditorCollabJsonField(pObject, pName);
-	return pValue->type == json_string ? json_string_get(pValue) : "";
-}
-
-static int EditorCollabJsonInt(const json_value *pObject, const char *pName, int Default)
-{
-	const json_value *pValue = EditorCollabJsonField(pObject, pName);
-	return pValue->type == json_integer ? json_int_get(pValue) : Default;
-}
-
-static bool EditorCollabJsonOk(const json_value *pObject)
-{
-	const json_value *pValue = EditorCollabJsonField(pObject, "ok");
-	return pValue->type != json_boolean || json_boolean_get(pValue);
 }
 
 static const char *VANILLA_IMAGES[] = {
@@ -3806,13 +3781,6 @@ void CEditor::ShowMessage(const char *pFormat, ...)
 	Ui()->ShowPopupMessage(Ui()->MouseX(), Ui()->MouseY(), pContext);
 }
 
-void CEditor::EnsureCollabClientId()
-{
-	if(m_aCollabClientId[0] != '\0')
-		return;
-	secure_random_password(m_aCollabClientId, sizeof(m_aCollabClientId), 32);
-}
-
 void CEditor::SetCollabStatus(const char *pFormat, ...)
 {
 	va_list VarArgs;
@@ -3833,21 +3801,19 @@ bool CEditor::IsCollabMapActive() const
 
 void CEditor::ResetCollabSession()
 {
-	m_pCollabRealtime.reset();
-	m_CollabRequests.clear();
-	m_pCollabCreateTask.reset();
-	m_pCollabJoinTask.reset();
-	m_pCollabLeaveTask.reset();
-	m_pCollabPushTask.reset();
-	m_pCollabPullTask.reset();
-	m_pCollabBroadcastTask.reset();
+	if(m_pSteamCollab)
+	{
+		ExPeers::Transport.Drop();
+		ExPeers::Transport.m_Editor.clear();
+		ExPeers::Transport.m_Host = false;
+		m_pSteamCollab.reset();
+	}
 	m_pCollabSnapshotJob.reset();
 	m_CollabSnapshotSavePending = false;
 	m_CollabSnapshotReady = false;
 	m_CollabSnapshotRevision = 0;
 	m_CollabPendingUploadedModifiedTime = -1.0f;
 	m_CollabApplyingRemoteSnapshot = false;
-	m_CollabConnectedTick = 0;
 	m_CollabJoinedTransport = false;
 	m_pCollabMap = nullptr;
 	m_CollabState = ECollabState::DISCONNECTED;
@@ -3858,297 +3824,109 @@ void CEditor::ResetCollabSession()
 	m_CollabLastUploadedModifiedTime = -1.0f;
 }
 
-json_value *CEditor::SCollabRequest::ResultJson() const
-{
-	return m_Response.empty() ? nullptr : json_parse(m_Response.data(), m_Response.size());
-}
-
 bool CEditor::EnsureCollabRealtime()
 {
-	if(m_pCollabRealtime)
-		return true;
-	SQmWebSocketConnectConfig Config;
-	std::string Error = ParseQmWebSocketUrl(QM_EDITOR_COLLAB_WS_URL, Config);
-	Config.m_Protocol = "qmclient-json";
-	Config.m_MaxMessageSize = QM_EDITOR_COLLAB_MAX_RESPONSE_BYTES;
-	auto pClient = CreateQmWebSocketClient({});
-	if(!Error.empty() || !pClient->Connect(Config, Error))
+	if(!ExPeers::Enabled || !ExPeers::Transport.m_pNetwork)
 	{
-		SetCollabStatus("%s", Error.c_str());
+		SetCollabStatus("Steam P2P unavailable. Enable Steam P2P and sign in to Steam.");
 		return false;
 	}
-	m_pCollabRealtime = std::move(pClient);
-	m_CollabConnectedTick = 0;
-	m_CollabJoinedTransport = false;
 	return true;
-}
-
-std::shared_ptr<CEditor::SCollabRequest> CEditor::MakeCollabJsonRequest(const char *pPath, const std::string &Body)
-{
-	if(!IsCollabMapActive() || !EnsureCollabRealtime())
-		return nullptr;
-	auto pTask = std::make_shared<SCollabRequest>();
-	pTask->m_pMap = m_pCollabMap;
-	pTask->m_Id = m_CollabNextRequestId++;
-	pTask->m_Deadline = time_get_impl() + 15 * time_freq();
-	pTask->m_JoinTransport = str_comp(pPath, "/join") == 0 || str_comp(pPath, "join") == 0;
-	CJsonStringWriter Writer;
-	Writer.BeginObject();
-	Writer.WriteAttribute("type");
-	Writer.WriteStrValue("collab");
-	Writer.WriteAttribute("request_id");
-	Writer.WriteIntValue(pTask->m_Id);
-	Writer.WriteAttribute("action");
-	Writer.WriteStrValue(pPath[0] == '/' ? pPath + 1 : pPath);
-	Writer.EndObject();
-	pTask->m_Body = Writer.GetOutputString();
-	pTask->m_Body.resize(pTask->m_Body.rfind('}'));
-	pTask->m_Body += ",\"data\":" + Body + "}";
-	m_CollabRequests.emplace(pTask->m_Id, pTask);
-	return pTask;
-}
-
-void CEditor::UpdateCollabRealtime()
-{
-	if(m_CollabState == ECollabState::DISCONNECTED)
-	{
-		m_pCollabRealtime.reset();
-		m_CollabRequests.clear();
-		m_CollabConnectedTick = 0;
-		m_CollabJoinedTransport = false;
-		return;
-	}
-	if(!IsCollabMapActive() || !EnsureCollabRealtime())
-		return;
-	const bool Connected = m_pCollabRealtime->State() == EQmWebSocketState::CONNECTED;
-	const int64_t ConnectedTick = Connected ? m_pCollabRealtime->LastConnectedTick() : 0;
-	if(m_CollabConnectedTick != ConnectedTick)
-	{
-		const bool HadConnectedTransport = m_CollabConnectedTick != 0;
-		if(HadConnectedTransport)
-		{
-			for(auto &[Id, pRequest] : m_CollabRequests)
-				pRequest->Abort();
-			m_CollabRequests.clear();
-			m_pCollabCreateTask.reset();
-			m_pCollabJoinTask.reset();
-			m_pCollabLeaveTask.reset();
-			m_pCollabPushTask.reset();
-			m_pCollabPullTask.reset();
-			m_pCollabBroadcastTask.reset();
-			if(m_CollabState == ECollabState::LEAVING)
-			{
-				ResetCollabSession();
-				SetCollabStatus(Localizable("Left the collaboration room", "Editor"));
-				return;
-			}
-		}
-		m_CollabConnectedTick = ConnectedTick;
-		m_CollabJoinedTransport = false;
-		if(HadConnectedTransport && (m_CollabState == ECollabState::CREATING || m_CollabState == ECollabState::JOINING))
-		{
-			m_CollabState = ECollabState::DISCONNECTED;
-			m_pCollabMap = nullptr;
-			SetCollabStatus(Localizable("Collaboration connection lost; please try again", "Editor"));
-		}
-	}
-	const int64_t Now = time_get_impl();
-	for(auto It = m_CollabRequests.begin(); It != m_CollabRequests.end();)
-	{
-		auto &pRequest = It->second;
-		if(pRequest->m_pMap != m_pCollabMap || Now >= pRequest->m_Deadline)
-			pRequest->Abort();
-		if(pRequest->Done())
-		{
-			It = m_CollabRequests.erase(It);
-			continue;
-		}
-		if(Connected && (m_CollabJoinedTransport || pRequest->m_JoinTransport || pRequest == m_pCollabCreateTask || pRequest == m_pCollabJoinTask || pRequest == m_pCollabLeaveTask) && !pRequest->m_Sent)
-		{
-			pRequest->m_Sent = m_pCollabRealtime->SendText(pRequest->m_Body.data(), pRequest->m_Body.size());
-			if(pRequest->m_Sent)
-				pRequest->m_Body.clear();
-		}
-		++It;
-	}
-	SQmWebSocketMessage Message;
-	while(Connected && m_pCollabRealtime && m_pCollabRealtime->PollMessage(Message))
-	{
-		if(Message.m_Type != EQmWebSocketMessageType::TEXT)
-			continue;
-		json_value *pRoot = json_parse(Message.m_Data.data(), Message.m_Data.size());
-		if(!pRoot)
-			continue;
-		const int Id = EditorCollabJsonInt(pRoot, "request_id", -1);
-		const int Status = EditorCollabJsonInt(pRoot, "status", 0);
-		const bool Valid = str_comp(EditorCollabJsonString(pRoot, "type"), "collab") == 0;
-		json_value_free(pRoot);
-		if(!Valid)
-			continue;
-		std::shared_ptr<SCollabRequest> pRequest;
-		if(Id == 0 && m_CollabState == ECollabState::CONNECTED && m_CollabJoinedTransport)
-		{
-			pRequest = std::make_shared<SCollabRequest>();
-			pRequest->m_pMap = m_pCollabMap;
-			if(m_pCollabPullTask)
-				m_pCollabBroadcastTask = pRequest;
-			else
-				m_pCollabPullTask = pRequest;
-		}
-		else
-		{
-			auto It = m_CollabRequests.find(Id);
-			if(It == m_CollabRequests.end() || It->second->Done() || It->second->m_pMap != m_pCollabMap)
-				continue;
-			pRequest = It->second;
-			m_CollabRequests.erase(It);
-		}
-		pRequest->m_Response = std::move(Message.m_Data);
-		pRequest->m_Status = Status;
-		pRequest->m_Done = true;
-		// 按收到的帧顺序更新 revision，避免推送与上传确认互相覆盖。
-		FinishCollabCreateJoin(m_pCollabCreateTask, false);
-		FinishCollabCreateJoin(m_pCollabJoinTask, true);
-		FinishCollabLeave();
-		FinishCollabPush();
-		FinishCollabPull();
-		if(m_CollabState == ECollabState::DISCONNECTED)
-			break;
-	}
-	if(!m_pCollabPullTask && m_pCollabBroadcastTask)
-	{
-		m_pCollabPullTask = std::move(m_pCollabBroadcastTask);
-	}
-	if(Connected && !m_CollabJoinedTransport && m_CollabState == ECollabState::CONNECTED && !m_pCollabPullTask)
-	{
-		CJsonStringWriter Writer;
-		Writer.BeginObject();
-		Writer.WriteAttribute("room_code");
-		Writer.WriteStrValue(m_aCollabRoomCode);
-		Writer.WriteAttribute("client_id");
-		Writer.WriteStrValue(m_aCollabClientId);
-		Writer.WriteAttribute("player_name");
-		Writer.WriteStrValue(g_Config.m_PlayerName);
-		Writer.EndObject();
-		m_pCollabPullTask = MakeCollabJsonRequest("/join", Writer.GetOutputString());
-	}
 }
 
 void CEditor::CreateCollabRoom()
 {
-	if(m_CollabState != ECollabState::DISCONNECTED)
+	if(m_CollabState != ECollabState::DISCONNECTED || !EnsureCollabRealtime())
 		return;
-
 	m_pCollabMap = Map();
-	EnsureCollabClientId();
-	CJsonStringWriter JsonWriter;
-	JsonWriter.BeginObject();
-	JsonWriter.WriteAttribute("client_id");
-	JsonWriter.WriteStrValue(m_aCollabClientId);
-	JsonWriter.WriteAttribute("player_name");
-	JsonWriter.WriteStrValue(g_Config.m_PlayerName);
-	JsonWriter.EndObject();
-
-	m_pCollabCreateTask = MakeCollabJsonRequest("/create", JsonWriter.GetOutputString());
-	if(m_pCollabCreateTask)
-	{
-		m_CollabState = ECollabState::CREATING;
-		SetCollabStatus(Localizable("Creating collaboration room...", "Editor"));
-	}
-	else
-		m_pCollabMap = nullptr;
+	secure_random_password(m_aCollabRoomCode, sizeof(m_aCollabRoomCode), 14);
+	m_pSteamCollab = std::make_shared<CSteamCollab>(true, m_aCollabRoomCode);
+	m_CollabState = ECollabState::CREATING;
+	SetCollabStatus("Creating Steam room...");
 }
 
 void CEditor::JoinCollabRoom()
 {
-	if(m_CollabState != ECollabState::DISCONNECTED)
+	if(m_CollabState != ECollabState::DISCONNECTED || !EnsureCollabRealtime())
 		return;
-
-	const char *pRoomCode = m_CollabRoomInput.GetString();
-	if(!pRoomCode || pRoomCode[0] == '\0')
+	const char *pCode = m_CollabRoomInput.GetString();
+	if(str_length(pCode) != 14)
 	{
-		SetCollabStatus(Localizable("Enter the room code", "Editor"));
+		SetCollabStatus("Enter the 14-character Steam room code");
 		return;
 	}
-
+	if(Map()->m_Modified)
+	{
+		SetCollabStatus("Save your changes or open an empty map before joining.");
+		return;
+	}
 	m_pCollabMap = Map();
-	EnsureCollabClientId();
-	CJsonStringWriter JsonWriter;
-	JsonWriter.BeginObject();
-	JsonWriter.WriteAttribute("room_code");
-	JsonWriter.WriteStrValue(pRoomCode);
-	JsonWriter.WriteAttribute("client_id");
-	JsonWriter.WriteStrValue(m_aCollabClientId);
-	JsonWriter.WriteAttribute("player_name");
-	JsonWriter.WriteStrValue(g_Config.m_PlayerName);
-	JsonWriter.EndObject();
-
-	m_pCollabJoinTask = MakeCollabJsonRequest("/join", JsonWriter.GetOutputString());
-	if(m_pCollabJoinTask)
-	{
-		m_CollabState = ECollabState::JOINING;
-		SetCollabStatus(Localizable("Joining collaboration room...", "Editor"));
-	}
-	else
-		m_pCollabMap = nullptr;
+	str_copy(m_aCollabRoomCode, pCode);
+	m_pSteamCollab = std::make_shared<CSteamCollab>(false, pCode);
+	m_CollabState = ECollabState::JOINING;
+	SetCollabStatus("Joining Steam room...");
 }
 
 void CEditor::LeaveCollabRoom()
 {
-	if(m_CollabState == ECollabState::DISCONNECTED)
-		return;
+	ResetCollabSession();
+	SetCollabStatus(Localizable("Left the collaboration room", "Editor"));
+}
 
-	if(m_CollabState == ECollabState::CREATING || m_CollabState == ECollabState::JOINING)
-	{
-		if(m_pCollabCreateTask)
-			m_pCollabCreateTask->Abort();
-		if(m_pCollabJoinTask)
-			m_pCollabJoinTask->Abort();
-		m_pCollabCreateTask = nullptr;
-		m_pCollabJoinTask = nullptr;
-		ResetCollabSession();
-		SetCollabStatus(Localizable("Collaboration connection cancelled", "Editor"));
+void CEditor::UpdateCollabRealtime()
+{
+	if(!m_pSteamCollab)
 		return;
-	}
-
-	if(!IsCollabMapActive())
+	auto &T = ExPeers::Transport;
+	auto Session = m_pSteamCollab;
+	if(!EnsureCollabRealtime())
 	{
 		ResetCollabSession();
-		SetCollabStatus(Localizable("Left the collaboration room", "Editor"));
 		return;
 	}
-	if(m_pCollabPullTask)
-		m_pCollabPullTask->Abort();
-	if(m_pCollabPushTask)
-		m_pCollabPushTask->Abort();
-	m_pCollabPullTask = nullptr;
-	m_pCollabPushTask = nullptr;
-	m_CollabSnapshotSavePending = false;
-	m_CollabSnapshotReady = false;
-	m_pCollabSnapshotJob.reset();
-
-	CJsonStringWriter JsonWriter;
-	JsonWriter.BeginObject();
-	JsonWriter.WriteAttribute("room_code");
-	JsonWriter.WriteStrValue(m_aCollabRoomCode);
-	JsonWriter.WriteAttribute("client_id");
-	JsonWriter.WriteStrValue(m_aCollabClientId);
-	JsonWriter.EndObject();
-
-	m_pCollabLeaveTask = MakeCollabJsonRequest("/leave", JsonWriter.GetOutputString());
-	if(!m_pCollabLeaveTask)
+	if(!T.m_Lobby)
+	{
+		if(m_CollabJoinedTransport || time_get() >= Session->m_Deadline)
+		{
+			ResetCollabSession();
+			SetCollabStatus("Steam room unavailable. Check the code or the room capacity.");
+		}
+		return;
+	}
+	if(m_CollabState == ECollabState::CREATING)
+	{
+		m_CollabJoinedTransport = true;
+		m_CollabState = ECollabState::CONNECTED;
+		m_CollabRoomInput.Set(m_aCollabRoomCode);
+		StartCollabSnapshotSave(true);
+	}
+	const int Previous = m_CollabRevision;
+	const bool Ok = Session->Pump(m_CollabRevision, m_CollabMemberCount, [this](const std::string &Data, int Revision) {
+		const bool Joining = m_CollabState == ECollabState::JOINING;
+		if(m_CollabSnapshotSavePending || m_CollabSnapshotReady ||
+			(Joining ? Map()->m_Modified : Map()->m_LastModifiedTime > m_CollabLastUploadedModifiedTime))
+			return false;
+		if(!ApplyCollabSnapshot(Data, Revision, !Joining))
+			return false;
+		m_CollabState = ECollabState::CONNECTED;
+		m_CollabJoinedTransport = true;
+		m_CollabNextPushTime = 0;
+		return true;
+	}, [this] {
+		m_CollabLastUploadedModifiedTime = m_CollabPendingUploadedModifiedTime;
+	});
+	if(!Ok)
 	{
 		ResetCollabSession();
-		SetCollabStatus(Localizable("Left the collaboration room, but could not notify the collaboration service", "Editor"));
-		return;
+		SetCollabStatus("%s", Session->m_Error.c_str());
 	}
-	m_CollabState = ECollabState::LEAVING;
-	SetCollabStatus(Localizable("Leaving collaboration room...", "Editor"));
+	else if(m_CollabRevision != Previous)
+		SetCollabStatus("Steam room %s, revision %d", m_aCollabRoomCode, m_CollabRevision);
 }
 
 void CEditor::StartCollabSnapshotSave(bool Force)
 {
-	if(m_CollabState != ECollabState::CONNECTED || !IsCollabMapActive() || m_pCollabPushTask || m_CollabSnapshotSavePending || m_CollabSnapshotReady || m_CollabApplyingRemoteSnapshot)
+	if(m_CollabState != ECollabState::CONNECTED || !IsCollabMapActive() || m_pSteamCollab->m_Waiting || m_CollabSnapshotSavePending || m_CollabSnapshotReady || m_CollabApplyingRemoteSnapshot)
 		return;
 	if(!Force && (Map()->m_LastModifiedTime < 0.0f || Map()->m_LastModifiedTime <= m_CollabLastUploadedModifiedTime))
 		return;
@@ -4170,7 +3948,7 @@ void CEditor::StartCollabSnapshotSave(bool Force)
 
 void CEditor::UploadCollabSnapshot()
 {
-	if(m_CollabState != ECollabState::CONNECTED || !IsCollabMapActive() || m_pCollabPushTask)
+	if(m_CollabState != ECollabState::CONNECTED || !IsCollabMapActive() || m_pSteamCollab->m_Waiting)
 		return;
 
 	void *pData = nullptr;
@@ -4181,274 +3959,28 @@ void CEditor::UploadCollabSnapshot()
 		return;
 	}
 
-	if(DataSize > QM_EDITOR_COLLAB_MAX_MAP_BYTES)
+	if(!DataSize || DataSize > QM_EDITOR_COLLAB_MAX_MAP_BYTES)
 	{
 		free(pData);
 		SetCollabStatus(Localizable("Sync failed: the map is too large to sync in real time", "Editor"));
 		return;
 	}
 
-	const int Base64Size = ((int)DataSize + 2) / 3 * 4 + 1;
-	std::string MapBase64(Base64Size, '\0');
-	str_base64(MapBase64.data(), Base64Size, pData, (int)DataSize);
+	std::string Snapshot(static_cast<const char *>(pData), DataSize);
 	free(pData);
-	MapBase64.resize(str_length(MapBase64.c_str()));
-
-	CJsonStringWriter JsonWriter;
-	JsonWriter.BeginObject();
-	JsonWriter.WriteAttribute("room_code");
-	JsonWriter.WriteStrValue(m_aCollabRoomCode);
-	JsonWriter.WriteAttribute("client_id");
-	JsonWriter.WriteStrValue(m_aCollabClientId);
-	JsonWriter.WriteAttribute("player_name");
-	JsonWriter.WriteStrValue(g_Config.m_PlayerName);
-	JsonWriter.WriteAttribute("revision");
-	JsonWriter.WriteIntValue(m_CollabRevision);
-	JsonWriter.WriteAttribute("map_base64");
-	JsonWriter.WriteStrValue(MapBase64.c_str());
-	JsonWriter.EndObject();
-
-	m_pCollabPushTask = MakeCollabJsonRequest("/push", JsonWriter.GetOutputString());
-	if(!m_pCollabPushTask)
-		SetCollabStatus(Localizable("Sync failed: could not connect to the collaboration service", "Editor"));
+	if(m_pSteamCollab->m_Host)
+	{
+		++m_CollabRevision;
+		m_CollabLastUploadedModifiedTime = m_CollabPendingUploadedModifiedTime;
+		SetCollabStatus("Steam room %s, revision %d", m_aCollabRoomCode, m_CollabRevision);
+	}
+	m_pSteamCollab->Publish(std::move(Snapshot), m_CollabRevision);
 }
 
-void CEditor::FinishCollabCreateJoin(std::shared_ptr<SCollabRequest> &pTask, bool Joining)
+bool CEditor::ApplyCollabSnapshot(const std::string &Data, int Revision, bool RemoteUpdate)
 {
-	if(!pTask || !pTask->Done())
-		return;
-	if(!IsCollabMapActive() || pTask->m_pMap != m_pCollabMap)
-	{
-		pTask.reset();
-		return;
-	}
-
-	const int StatusCode = pTask->StatusCode();
-	json_value *pRoot = pTask->ResultJson();
-	const char *pMessage = pRoot ? EditorCollabJsonString(pRoot, "message") : "";
-	if(!pTask->Succeeded())
-	{
-		SetCollabStatus(Joining ? Localizable("Failed to join: connection failed", "Editor") : Localizable("Failed to create room: connection failed", "Editor"));
-	}
-	else if(StatusCode == 409)
-	{
-		SetCollabStatus("%s", pMessage[0] ? pMessage : Localizable("The room is full; up to 4 people can collaborate", "Editor"));
-	}
-	else if(StatusCode == 404)
-	{
-		SetCollabStatus(Localizable("Failed to join: the room code is invalid or the room has expired", "Editor"));
-	}
-	else if(StatusCode != 200 || !pRoot || !EditorCollabJsonOk(pRoot))
-	{
-		SetCollabStatus("%s", pMessage[0] ? pMessage : (Joining ? Localize("Failed to join: the collaboration service returned an error", "Editor") : Localize("Failed to create room: the collaboration service returned an error", "Editor")));
-	}
-	else
-	{
-		const char *pSnapshot = Joining ? EditorCollabJsonString(pRoot, "map_base64") : "";
-		const int Revision = EditorCollabJsonInt(pRoot, "revision", 0);
-		if(!AcceptCollabJoinSnapshot(pSnapshot, Revision, false))
-		{
-			json_value_free(pRoot);
-			return;
-		}
-		const char *pRoomCode = EditorCollabJsonString(pRoot, "room_code");
-		if(pRoomCode[0] != '\0')
-		{
-			str_copy(m_aCollabRoomCode, pRoomCode);
-			m_CollabRoomInput.Set(pRoomCode);
-		}
-		m_CollabMemberCount = EditorCollabJsonInt(pRoot, "member_count", 1);
-		m_CollabMaxMembers = EditorCollabJsonInt(pRoot, "max_members", QM_EDITOR_COLLAB_MAX_MEMBERS);
-		m_CollabState = ECollabState::CONNECTED;
-		m_CollabNextPushTime = 0;
-		if(pSnapshot[0] == '\0')
-			m_CollabLastUploadedModifiedTime = -1.0f;
-		if(!Joining)
-			StartCollabSnapshotSave(true);
-
-		SetCollabStatus(Localizable("Joined room %s (%d/%d people)", "Editor"), m_aCollabRoomCode, m_CollabMemberCount, m_CollabMaxMembers);
-	}
-
-	if(pRoot)
-		json_value_free(pRoot);
-	pTask = nullptr;
-	if(m_CollabState != ECollabState::CONNECTED)
-	{
-		m_CollabState = ECollabState::DISCONNECTED;
-		m_pCollabMap = nullptr;
-	}
-}
-
-void CEditor::FinishCollabLeave()
-{
-	if(!m_pCollabLeaveTask || !m_pCollabLeaveTask->Done())
-		return;
-
-	ResetCollabSession();
-	SetCollabStatus(Localizable("Left the collaboration room", "Editor"));
-}
-
-void CEditor::FinishCollabPush()
-{
-	if(!m_pCollabPushTask || !m_pCollabPushTask->Done())
-		return;
-	if(m_CollabState != ECollabState::CONNECTED)
-	{
-		m_pCollabPushTask.reset();
-		return;
-	}
-	if(!IsCollabMapActive() || m_pCollabPushTask->m_pMap != m_pCollabMap)
-	{
-		m_pCollabPushTask.reset();
-		return;
-	}
-
-	const int StatusCode = m_pCollabPushTask->StatusCode();
-	json_value *pRoot = m_pCollabPushTask->ResultJson();
-	const char *pMessage = pRoot ? EditorCollabJsonString(pRoot, "message") : "";
-	if(!m_pCollabPushTask->Succeeded())
-	{
-		SetCollabStatus(Localizable("Sync interrupted: connection failed", "Editor"));
-	}
-	else if(StatusCode == 404)
-	{
-		SetCollabStatus(Localizable("Sync interrupted: the room does not exist or has expired", "Editor"));
-		m_CollabState = ECollabState::DISCONNECTED;
-		m_aCollabRoomCode[0] = '\0';
-		m_CollabRevision = 0;
-		m_CollabMemberCount = 0;
-	}
-	else if(StatusCode == 403)
-	{
-		SetCollabStatus(Localizable("Sync interrupted: you are no longer in this room", "Editor"));
-		m_CollabState = ECollabState::DISCONNECTED;
-		m_aCollabRoomCode[0] = '\0';
-		m_CollabRevision = 0;
-		m_CollabMemberCount = 0;
-	}
-	else if(StatusCode != 200 || !pRoot || !EditorCollabJsonOk(pRoot))
-	{
-		SetCollabStatus("%s", pMessage[0] ? pMessage : Localizable("Sync failed: the collaboration service returned an error", "Editor"));
-	}
-	else
-	{
-		m_CollabRevision = std::max(m_CollabRevision, EditorCollabJsonInt(pRoot, "revision", m_CollabRevision));
-		m_CollabMemberCount = EditorCollabJsonInt(pRoot, "member_count", m_CollabMemberCount);
-		m_CollabMaxMembers = EditorCollabJsonInt(pRoot, "max_members", m_CollabMaxMembers);
-		m_CollabLastUploadedModifiedTime = std::max(m_CollabLastUploadedModifiedTime, m_CollabPendingUploadedModifiedTime);
-		SetCollabStatus(Localizable("Synced to room %s (%d/%d people)", "Editor"), m_aCollabRoomCode, m_CollabMemberCount, m_CollabMaxMembers);
-	}
-
-	if(pRoot)
-		json_value_free(pRoot);
-	m_pCollabPushTask = nullptr;
-}
-
-void CEditor::FinishCollabPull()
-{
-	if(!m_pCollabPullTask || !m_pCollabPullTask->Done())
-		return;
-	if(m_CollabState != ECollabState::CONNECTED)
-	{
-		m_pCollabPullTask.reset();
-		return;
-	}
-	if(!IsCollabMapActive() || m_pCollabPullTask->m_pMap != m_pCollabMap)
-	{
-		m_pCollabPullTask.reset();
-		return;
-	}
-
-	const int StatusCode = m_pCollabPullTask->StatusCode();
-	json_value *pRoot = m_pCollabPullTask->ResultJson();
-	const char *pMessage = pRoot ? EditorCollabJsonString(pRoot, "message") : "";
-	if(!m_pCollabPullTask->Succeeded())
-	{
-		SetCollabStatus(Localizable("Sync interrupted: connection failed", "Editor"));
-	}
-	else if(StatusCode == 404)
-	{
-		SetCollabStatus(Localizable("Sync interrupted: the room does not exist or has expired", "Editor"));
-		m_CollabState = ECollabState::DISCONNECTED;
-		m_aCollabRoomCode[0] = '\0';
-		m_CollabRevision = 0;
-		m_CollabMemberCount = 0;
-	}
-	else if(StatusCode == 403)
-	{
-		SetCollabStatus(Localizable("Sync interrupted: you are no longer in this room", "Editor"));
-		m_CollabState = ECollabState::DISCONNECTED;
-		m_aCollabRoomCode[0] = '\0';
-		m_CollabRevision = 0;
-		m_CollabMemberCount = 0;
-	}
-	else if(StatusCode != 200 || !pRoot || !EditorCollabJsonOk(pRoot))
-	{
-		SetCollabStatus("%s", pMessage[0] ? pMessage : Localizable("Sync failed: the collaboration service returned an error", "Editor"));
-	}
-	else
-	{
-		const int Revision = EditorCollabJsonInt(pRoot, "revision", m_CollabRevision);
-		m_CollabMemberCount = EditorCollabJsonInt(pRoot, "member_count", m_CollabMemberCount);
-		m_CollabMaxMembers = EditorCollabJsonInt(pRoot, "max_members", m_CollabMaxMembers);
-
-		const char *pMapBase64 = EditorCollabJsonString(pRoot, "map_base64");
-		const bool NewSnapshot = Revision > m_CollabRevision && pMapBase64[0] != '\0';
-		const bool Rejoining = m_pCollabPullTask->m_JoinTransport;
-		if(Rejoining && !AcceptCollabJoinSnapshot(pMapBase64, Revision, true))
-		{
-			json_value_free(pRoot);
-			return;
-		}
-		if(NewSnapshot)
-		{
-			if(Rejoining || ApplyCollabSnapshotBase64(pMapBase64, Revision, true))
-				SetCollabStatus(Localizable("Received a sync update from room %s (%d/%d people)", "Editor"), m_aCollabRoomCode, m_CollabMemberCount, m_CollabMaxMembers);
-		}
-		else
-		{
-			m_CollabRevision = std::max(m_CollabRevision, Revision);
-			SetCollabStatus(Localizable("Room %s is in sync (%d/%d people)", "Editor"), m_aCollabRoomCode, m_CollabMemberCount, m_CollabMaxMembers);
-		}
-	}
-
-	if(pRoot)
-		json_value_free(pRoot);
-	m_pCollabPullTask = nullptr;
-}
-
-bool CEditor::AcceptCollabJoinSnapshot(const char *pSnapshot, int Revision, bool Rejoining)
-{
-	const auto Load = [this](const char *pData, int RoomRevision) { return ApplyCollabSnapshotBase64(pData, RoomRevision); };
-	if(EditorCollab::AcceptJoinSnapshot(pSnapshot, Revision, Rejoining, m_CollabRevision, m_CollabJoinedTransport, Load))
-		return true;
-
-	// 快照失败时保留具体错误，并清除会话、旧请求和待上传状态，以便重新加入。
-	ResetCollabSession();
-	return false;
-}
-
-bool CEditor::ApplyCollabSnapshotBase64(const char *pMapBase64, int Revision, bool RemoteUpdate)
-{
-	if(!IsCollabMapActive())
+	if(!IsCollabMapActive() || Data.empty() || Data.size() > QM_EDITOR_COLLAB_MAX_MAP_BYTES)
 		return false;
-	const int Base64Length = str_length(pMapBase64);
-	const int MaxDecodedSize = Base64Length / 4 * 3 + 4;
-	if(MaxDecodedSize <= 0 || MaxDecodedSize > QM_EDITOR_COLLAB_MAX_MAP_BYTES)
-	{
-		SetCollabStatus(Localizable("Sync failed: the received map snapshot is too large", "Editor"));
-		return false;
-	}
-
-	std::vector<unsigned char> vDecoded(MaxDecodedSize);
-	const int DecodedSize = str_base64_decode(vDecoded.data(), MaxDecodedSize, pMapBase64);
-	if(DecodedSize <= 0)
-	{
-		SetCollabStatus(Localizable("Sync failed: the map snapshot data is invalid", "Editor"));
-		return false;
-	}
-	vDecoded.resize(DecodedSize);
-
 	qm_storage::EnsureFolder(Storage(), qm_storage::RUNTIME_EDITOR_DIR);
 	IOHANDLE File = Storage()->OpenFile(QM_EDITOR_COLLAB_INCOMING_PATH, IOFLAG_WRITE, IStorage::TYPE_SAVE);
 	if(!File)
@@ -4456,7 +3988,7 @@ bool CEditor::ApplyCollabSnapshotBase64(const char *pMapBase64, int Revision, bo
 		SetCollabStatus(Localizable("Sync failed: could not write the remote map snapshot", "Editor"));
 		return false;
 	}
-	if(io_write(File, vDecoded.data(), (unsigned)vDecoded.size()) != vDecoded.size())
+	if(io_write(File, Data.data(), (unsigned)Data.size()) != Data.size())
 	{
 		io_close(File);
 		SetCollabStatus(Localizable("Sync failed: could not write the complete remote map snapshot", "Editor"));
@@ -4520,43 +4052,15 @@ bool CEditor::LoadCollabSnapshot(const char *pFilename, int StorageType, bool Fo
 
 void CEditor::UpdateCollab()
 {
-	if(m_CollabState != ECollabState::DISCONNECTED && !IsCollabMapValid())
-	{
-		ResetCollabSession();
+	if(!m_pSteamCollab)
 		return;
-	}
-	if(m_CollabState != ECollabState::DISCONNECTED && !IsCollabMapActive())
+	if(!IsCollabMapActive())
 	{
-		// 其他标签不消费协作帧；回来时重新加入并获取当前 revision。
-		for(auto &[Id, pRequest] : m_CollabRequests)
-			pRequest->Abort();
-		m_CollabRequests.clear();
-		m_pCollabCreateTask.reset();
-		m_pCollabJoinTask.reset();
-		m_pCollabLeaveTask.reset();
-		m_pCollabPushTask.reset();
-		m_pCollabPullTask.reset();
-		m_pCollabBroadcastTask.reset();
-		if(m_CollabState == ECollabState::CREATING || m_CollabState == ECollabState::JOINING || m_CollabState == ECollabState::LEAVING)
-		{
-			ResetCollabSession();
-			return;
-		}
-		m_pCollabRealtime.reset();
-		m_CollabConnectedTick = 0;
-		m_CollabJoinedTransport = false;
-		m_CollabSnapshotReady = false;
-		m_CollabNextPushTime = 0;
+		LeaveCollabRoom();
 		return;
 	}
 	UpdateCollabRealtime();
-	FinishCollabCreateJoin(m_pCollabCreateTask, false);
-	FinishCollabCreateJoin(m_pCollabJoinTask, true);
-	FinishCollabLeave();
-	FinishCollabPush();
-	FinishCollabPull();
-
-	if(m_CollabState != ECollabState::CONNECTED || !IsCollabMapActive())
+	if(m_CollabState != ECollabState::CONNECTED || !m_pSteamCollab || !IsCollabMapActive())
 		return;
 
 	if(m_CollabSnapshotReady && m_CollabJoinedTransport)
@@ -4569,7 +4073,7 @@ void CEditor::UpdateCollab()
 	if(!m_CollabJoinedTransport)
 		return;
 
-	if(Map()->m_LastModifiedTime >= 0.0f && Map()->m_LastModifiedTime > m_CollabLastUploadedModifiedTime && !m_CollabSnapshotSavePending && !m_pCollabPushTask && m_CollabNextPushTime == 0)
+	if(Map()->m_LastModifiedTime >= 0.0f && Map()->m_LastModifiedTime > m_CollabLastUploadedModifiedTime && !m_CollabSnapshotSavePending && !m_pSteamCollab->m_Waiting && m_CollabNextPushTime == 0)
 		m_CollabNextPushTime = Now + time_freq() * QM_EDITOR_COLLAB_PUSH_DELAY_MS / 1000;
 
 	if(m_CollabNextPushTime != 0 && Now >= m_CollabNextPushTime)
@@ -6178,9 +5682,7 @@ void CEditor::OnClose()
 	if(auto *pGameClient = static_cast<CGameClient *>(Kernel()->RequestInterface<IGameClient>()))
 		pGameClient->Ui()->ResetPointerInputForHandoff();
 
-	m_pCollabRealtime.reset();
-	m_CollabConnectedTick = 0;
-	m_CollabJoinedTransport = false;
+	ResetCollabSession();
 	m_ColorPipetteActive = false;
 	m_DrawingTools.CancelDrawing();
 

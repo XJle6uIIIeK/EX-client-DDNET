@@ -473,33 +473,14 @@ void CMenus::AppendFriendLinkCards(std::vector<SSettingsCardDefinition> &vCards,
 	SSettingsCardDefinition FriendLinks;
 	FriendLinks.m_Spec = {"deck:credits-friend-links", Localize("Friend links"), qm_card_registry::ResolveLocalizedDescription("deck:credits-friend-links")};
 	FriendLinks.m_RenderMeasured = [this, Metrics, LineHeight, LineSpacing, ReadOnly](CUIRect &Content) {
-		static CButtonContainer s_DdnetWorkshopButton, s_DdnetWebsiteButton, s_QmClientWebsiteButton;
-		static CButtonContainer s_ShengyanButton, s_TeeDataButton, s_DdStatsButton, s_AxiomButton, s_DdnetArchiveShareButton;
-		static CButtonContainer s_DdnetSandboxButton;
-		// 站点图标纹理：首次渲染时各加载一次，失败则回退到 EQmIcon 字形。
-		enum
-		{
-			ICON_DDRACE,
-			ICON_DDNET,
-			ICON_QMCLIENT,
-			ICON_SHENGYAN,
-			ICON_TEEDATA,
-			ICON_DDSTATS,
-			ICON_AXIOM,
-			ICON_KEXUSAMA,
-			ICON_COUNT,
-		};
+		static CButtonContainer s_DdnetWebsiteButton, s_TeeDataButton, s_DdStatsButton;
+		enum { ICON_DDNET, ICON_TEEDATA, ICON_DDSTATS, ICON_COUNT };
 		static IGraphics::CTextureHandle s_aSiteIcons[ICON_COUNT];
 		static bool s_aSiteIconsAttempted[ICON_COUNT] = {};
-		const char *const apSiteIconPaths[ICON_COUNT] = {
-			"qmclient/friendlinks/ddrace.webp",
+		static const char *apSiteIconPaths[ICON_COUNT] = {
 			"qmclient/friendlinks/ddnet.webp",
-			"qmclient/friendlinks/qmclient.webp",
-			"qmclient/friendlinks/shengyan.webp",
 			"qmclient/friendlinks/teedata.webp",
 			"qmclient/friendlinks/ddstats.webp",
-			"qmclient/friendlinks/axiom.webp",
-			"qmclient/friendlinks/kexusama.webp",
 		};
 		CSettingsContentLayoutFlow Flow(Content);
 		for(int i = 0; i < ICON_COUNT; ++i)
@@ -516,19 +497,8 @@ void CMenus::AppendFriendLinkCards(std::vector<SSettingsCardDefinition> &vCards,
 		if(Flow.Control("friend-link-actions-0", LineHeight, Row))
 		{
 			// 每行两枚按钮等分整行宽度，中缝留出行距。
-			Row.VSplitMid(&LeftButton, &RightButton, LineSpacing);
-			if(DoSettingsButton_Menu(SETTINGS_CONTRIBUTORS, -1, -1, &s_DdnetWorkshopButton, "credits-links-ddnet-workshop", "DDNet Workshop", 0, &LeftButton, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, ui_token::radius::BASE, ColorRGBA(1.0f, 1.0f, 1.0f, 0.5f), 0.0f, -1.0f, EQmIcon::MAP, FONT_ICON_MAP, &s_aSiteIcons[ICON_DDRACE]) && Flow.Input() && !ReadOnly && !Ui()->RenderOnly())
-				Client()->ViewLink("https://ddrace.cn/");
-			if(DoSettingsButton_Menu(SETTINGS_CONTRIBUTORS, -1, -1, &s_DdnetWebsiteButton, "credits-links-ddnet-website", Localize("DDNet Website"), 0, &RightButton, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, ui_token::radius::BASE, ColorRGBA(1.0f, 1.0f, 1.0f, 0.5f), 0.0f, -1.0f, EQmIcon::EARTH_AMERICAS, FONT_ICON_EARTH_AMERICAS, &s_aSiteIcons[ICON_DDNET]) && Flow.Input() && !ReadOnly && !Ui()->RenderOnly())
+			if(DoSettingsButton_Menu(SETTINGS_CONTRIBUTORS, -1, -1, &s_DdnetWebsiteButton, "credits-links-ddnet-website", Localize("DDNet Website"), 0, &Row, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, ui_token::radius::BASE, ColorRGBA(1.0f, 1.0f, 1.0f, 0.5f), 0.0f, -1.0f, EQmIcon::EARTH_AMERICAS, FONT_ICON_EARTH_AMERICAS, &s_aSiteIcons[ICON_DDNET]) && Flow.Input() && !ReadOnly && !Ui()->RenderOnly())
 				Client()->ViewLink("https://ddnet.org");
-		}
-		if(Flow.Control("friend-link-actions-1", LineHeight, Row, LineSpacing))
-		{
-			Row.VSplitMid(&LeftButton, &RightButton, LineSpacing);
-			if(DoSettingsButton_Menu(SETTINGS_CONTRIBUTORS, -1, -1, &s_QmClientWebsiteButton, "credits-links-qmclient-website", Localize("EXclient Website"), 0, &LeftButton, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, ui_token::radius::BASE, ColorRGBA(1.0f, 1.0f, 1.0f, 0.5f), 0.0f, -1.0f, EQmIcon::HOUSE, FONT_ICON_HOUSE, &s_aSiteIcons[ICON_QMCLIENT]) && Flow.Input() && !ReadOnly && !Ui()->RenderOnly())
-				Client()->ViewLink("https://qmclient.icu");
-			if(DoSettingsButton_Menu(SETTINGS_CONTRIBUTORS, -1, -1, &s_ShengyanButton, "credits-links-shengyan", "shengyan 北京服", 0, &RightButton, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, ui_token::radius::BASE, ColorRGBA(1.0f, 1.0f, 1.0f, 0.5f), 0.0f, -1.0f, EQmIcon::NETWORK_WIRED, FONT_ICON_NETWORK_WIRED, &s_aSiteIcons[ICON_SHENGYAN]) && Flow.Input() && !ReadOnly && !Ui()->RenderOnly())
-				Client()->ViewLink("https://shengyan.art/");
 		}
 		if(Flow.Control("friend-link-actions-2", LineHeight, Row, LineSpacing))
 		{
@@ -538,21 +508,7 @@ void CMenus::AppendFriendLinkCards(std::vector<SSettingsCardDefinition> &vCards,
 			if(DoSettingsButton_Menu(SETTINGS_CONTRIBUTORS, -1, -1, &s_DdStatsButton, "credits-links-ddstats", "DDStats 官方统计网站", 0, &RightButton, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, ui_token::radius::BASE, ColorRGBA(1.0f, 1.0f, 1.0f, 0.5f), 0.0f, -1.0f, EQmIcon::LIST_UL, FONT_ICON_LIST_UL, &s_aSiteIcons[ICON_DDSTATS]) && Flow.Input() && !ReadOnly && !Ui()->RenderOnly())
 				Client()->ViewLink("https://ddstats.tw/");
 		}
-		if(Flow.Control("friend-link-actions-3", LineHeight, Row, LineSpacing))
-		{
-			// 两枚按钮同样等分半行，与其余行保持同一栅格。
-			Row.VSplitMid(&LeftButton, &RightButton, LineSpacing);
-			if(DoSettingsButton_Menu(SETTINGS_CONTRIBUTORS, -1, -1, &s_AxiomButton, "credits-links-axiom", "Axiom 社区", 0, &LeftButton, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, ui_token::radius::BASE, ColorRGBA(1.0f, 1.0f, 1.0f, 0.5f), 0.0f, -1.0f, EQmIcon::EARTH_AMERICAS, FONT_ICON_EARTH_AMERICAS, &s_aSiteIcons[ICON_AXIOM]) && Flow.Input() && !ReadOnly && !Ui()->RenderOnly())
-				Client()->ViewLink("https://axiom.teeworlds.cn/");
-			if(DoSettingsButton_Menu(SETTINGS_CONTRIBUTORS, -1, -1, &s_DdnetArchiveShareButton, "credits-links-ddnet-archive-share", Localize("DDNet Archive Share"), 0, &RightButton, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, ui_token::radius::BASE, ColorRGBA(1.0f, 1.0f, 1.0f, 0.5f), 0.0f, -1.0f, EQmIcon::BOOKMARK, FONT_ICON_BOOKMARK) && Flow.Input() && !ReadOnly && !Ui()->RenderOnly())
-				Client()->ViewLink("http://p.ddrace.cn/");
-		}
-		if(Flow.Control("friend-link-actions-4", LineHeight, Row, LineSpacing))
-		{
-			Row.VSplitMid(&LeftButton, &RightButton, LineSpacing);
-			if(DoSettingsButton_Menu(SETTINGS_CONTRIBUTORS, -1, -1, &s_DdnetSandboxButton, "credits-links-ddnet-sandbox", "DDNet Sandbox", 0, &LeftButton, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, ui_token::radius::BASE, ColorRGBA(1.0f, 1.0f, 1.0f, 0.5f), 0.0f, -1.0f, EQmIcon::HOUSE, FONT_ICON_HOUSE, &s_aSiteIcons[ICON_KEXUSAMA]) && Flow.Input() && !ReadOnly && !Ui()->RenderOnly())
-				Client()->ViewLink("https://www.kexusama.cn/");
-		}
+
 	};
 	qm_settings_content::UseDeclaredContent(FriendLinks, Ui(), TextRender());
 	vCards.push_back(std::move(FriendLinks));
@@ -567,52 +523,6 @@ void CMenus::AppendQmClientContributorCards(std::vector<SSettingsCardDefinition>
 	const float LineSpacing = Metrics.m_LineSpacing;
 	const float TipSize = Metrics.m_SmallSize;
 	vCards.reserve(vCards.size() + 4);
-
-	SSettingsCardDefinition Community;
-	Community.m_Spec = {"deck:qmclient-contributors-community", Localize("EXclient Community"), Localize("Official community links")};
-	Community.m_RenderMeasured = [this, LineHeight, LineSpacing, TipSize, ReadOnly](CUIRect &Content) {
-		CSettingsContentLayoutFlow Flow(Content);
-		CUIRect Row;
-		static int s_QQGroupButtonId;
-		static bool s_QQCopied = false;
-		static float s_QQCopiedTime = 0.0f;
-		static CButtonContainer s_JoinQqGroupButton;
-		static CButtonContainer s_RecentUpdateButton;
-		static constexpr const char *pQmClientQqGroupLink = "https://qm.qq.com/cgi-bin/qm/qr?k=ntqdhb9_nB5GeWBo8IVMZoypYmbMwCQ1&jump_from=webapi&authKey=e4HiooMF/hxk8UZhTv8qDu7/8bZ9e3xc7rZYaLlyeifWglGT9KDchsQ7zjpinDr7";
-
-		const char *pCopyText = s_QQCopied ? Localize("Copied") : Localize("QQ group: 1076765929 (click to copy)");
-		if(Flow.MeasuredControl("community-qq-copy", pCopyText, LineHeight, TipSize, 0.0f, 0.0f, 0.0f, Row,
-			   [this](const SSettingsContentRowDeclaration &Declaration, float Width) { return TextRender()->TextBoundingBox(Declaration.m_FontSize, Declaration.m_Text.c_str(), -1, Width).m_H + Declaration.m_FontSize * 0.25f; }))
-		{
-			if(Flow.Input() && !ReadOnly && !Ui()->RenderOnly() && Ui()->MouseInside(&Row))
-			{
-				Ui()->SetHotItem(&s_QQGroupButtonId);
-				if(Ui()->MouseButtonClicked(0))
-				{
-					Input()->SetClipboardText("1076765929");
-					s_QQCopied = true;
-					s_QQCopiedTime = Client()->LocalTime();
-				}
-			}
-			if(Flow.Input() && !ReadOnly && !Ui()->RenderOnly() && s_QQCopied && Client()->LocalTime() - s_QQCopiedTime > 1.5f)
-				s_QQCopied = false;
-			DoSettingsMenuLabel(SETTINGS_CONTRIBUTORS, -1, -1, "qmclient-community-qq-group-copy", &Row, Flow.PublishedText("community-qq-copy", pCopyText), TipSize, TEXTALIGN_ML, {.m_MaxWidth = Row.w, .m_EnableWidthCheck = false}, (int)Row.w);
-		}
-
-		if(Flow.Control("community-join-qq", LineHeight, Row, LineSpacing))
-		{
-			if(DoSettingsButton_Menu(SETTINGS_CONTRIBUTORS, -1, -1, &s_JoinQqGroupButton, "qmclient-community-join-qq-group", Localize("Join QQ group"), 0, &Row) && Flow.Input() && !ReadOnly && !Ui()->RenderOnly())
-				Client()->ViewLink(pQmClientQqGroupLink);
-		}
-
-		if(Flow.Control("community-updates", LineHeight, Row, LineSpacing))
-		{
-			if(DoSettingsButton_Menu(SETTINGS_CONTRIBUTORS, -1, -1, &s_RecentUpdateButton, "qmclient-community-view-latest-updates", Localize("View latest updates"), 0, &Row) && Flow.Input() && !ReadOnly && !Ui()->RenderOnly())
-				Client()->ViewLink("https://qmclient.icu");
-		}
-	};
-	qm_settings_content::UseDeclaredContent(Community, Ui(), TextRender());
-	vCards.push_back(std::move(Community));
 
 	SSettingsCardDefinition Sponsors;
 	Sponsors.m_Spec = {"deck:qmclient-contributors-sponsors", Localize("Sponsor support"), Localize("Thanks for supporting EXclient")};

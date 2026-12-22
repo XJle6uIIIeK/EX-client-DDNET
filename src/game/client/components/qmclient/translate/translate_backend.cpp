@@ -1606,7 +1606,7 @@ std::unique_ptr<ITranslateBackend> CreateTranslateBackend(IHttp &Http, const cha
 	if(str_comp_nocase(g_Config.m_QmTranslateBackend, "google") == 0)
 		return std::make_unique<CTranslateBackendGoogle>(Http, pText, pTarget, pSource, pCreateRequest);
 	if(str_comp_nocase(g_Config.m_QmTranslateBackend, "auto") == 0)
-		return CreateTranslateBackendAutomatic(Http, pText, pTarget, pSource, pCreateRequest);
+		return std::make_unique<CTranslateBackendGoogle>(Http, pText, pTarget, pSource, pCreateRequest);
 	if(str_comp_nocase(g_Config.m_QmTranslateBackend, "libretranslate") == 0)
 		return std::make_unique<CTranslateBackendLibretranslate>(Http, pText, pTarget, pSource, pCreateRequest);
 	if(str_comp_nocase(g_Config.m_QmTranslateBackend, "ftapi") == 0)

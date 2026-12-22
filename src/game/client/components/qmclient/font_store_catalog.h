@@ -150,7 +150,7 @@ namespace fontstore
 					Parsed.m_Variable = Variable.type == json_integer && Variable.u.integer != 0;
 					// 国内直链锁死 gstatic.cn 域，避免目录被换入任意下载源。
 					const json_value &Direct = CatalogField(Entry, "u");
-					if(IsCatalogString(Direct) && str_startswith(Direct.u.string.ptr, "https://fonts.gstatic.cn/") && str_endswith(Direct.u.string.ptr, ".ttf"))
+					if(IsCatalogString(Direct) && str_startswith(Direct.u.string.ptr, "https://fonts.gstatic.com/") && str_endswith(Direct.u.string.ptr, ".ttf"))
 						Parsed.m_DirectUrl = Direct.u.string.ptr;
 					const json_value &Subsets = CatalogField(Entry, "s");
 					if(Subsets.type == json_array)

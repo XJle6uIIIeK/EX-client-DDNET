@@ -3046,7 +3046,7 @@ bool CMenus::RenderMenubar(CUIRect Box, IClient::EClientState ClientState)
 		TextRender()->SetRenderFlags(0);
 		TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
 
-		const bool CompactOnlineMenuTabs = Graphics()->ScreenAspect() <= 1.45f || Box.w < 690.0f;
+		const bool CompactOnlineMenuTabs = (g_Config.m_QmAspectScope != 2 && Graphics()->ScreenAspect() <= 1.45f) || Box.w < 690.0f;
 		const float GameButtonWidth = (CompactOnlineMenuTabs ? 56.0f : 64.0f) * MENU_MENUBAR_CONTENT_SCALE_NEW;
 		const float PlayersButtonWidth = (CompactOnlineMenuTabs ? 56.0f : 64.0f) * MENU_MENUBAR_CONTENT_SCALE_NEW;
 		const float ServerInfoButtonWidth = (CompactOnlineMenuTabs ? 94.0f : 104.0f) * MENU_MENUBAR_CONTENT_SCALE_NEW;
@@ -3440,23 +3440,8 @@ void CMenus::RenderStatistics(CUIRect MainView)
 	const char *pPlayerName = GameClient()->m_QmClient.QmDdnetPlayerName();
 	if(!pPlayerName || pPlayerName[0] == '\0')
 		pPlayerName = g_Config.m_PlayerName;
-	const bool AxiomCommunity = GameClient()->m_QmAxiomAutoLogin.IsAxiomCommunity();
-	bool HasLocalAxiomGores = false;
-	for(const SQmClientLocalModeStats &Stats : vModeStats)
-	{
-		if(IsStatsGoresMode(Stats.m_GameMode) && (Stats.m_IsAxiom || str_find_nocase(Stats.m_CommunityId.c_str(), "axiom") != nullptr))
-		{
-			HasLocalAxiomGores = true;
-			break;
-		}
-	}
-	const SQmAxiomPlayerResult *pAxiomResult = pPlayerName && pPlayerName[0] != '\0' ? GameClient()->m_QmAxiomScores.GetResult(pPlayerName) : nullptr;
-	const bool ShowAxiomGores = QmStatisticsShouldShowAxiomGores(HasLocalAxiomGores, AxiomCommunity, pAxiomResult != nullptr);
-	if(ShowAxiomGores && pPlayerName && pPlayerName[0] != '\0')
-	{
-		GameClient()->m_QmAxiomScores.EnsureQueried(pPlayerName);
-		pAxiomResult = GameClient()->m_QmAxiomScores.GetResult(pPlayerName);
-	}
+	const SQmAxiomPlayerResult *pAxiomResult = nullptr;
+	const bool ShowAxiomGores = false;
 	const std::vector<SQmDdStatsGameType> *pDdStatsGameTypes = pPlayerName && pPlayerName[0] != '\0' ? GameClient()->m_QmAxiomScores.GetDdStatsGameTypes(pPlayerName) : nullptr;
 	if(pDdStatsGameTypes)
 	{
@@ -4388,30 +4373,6 @@ void CMenus::RenderStatistics(CUIRect MainView)
 			str_copy(aStatus, Localize("Ready"), sizeof(aStatus));
 		str_format(aDdnetSourceText, sizeof(aDdnetSourceText), "%s (%s)", aPlaytime, aStatus);
 	}
-	char aAxiomSourceText[192];
-	{
-		char aStatus[64];
-		if(AxiomStatsFetching)
-			str_copy(aStatus, Localize("Syncing"), sizeof(aStatus));
-		else if(!ShowAxiomGores)
-			str_copy(aStatus, Localize("Not requested"), sizeof(aStatus));
-		else if(pAxiomGoresResult && pAxiomGoresResult->m_HasData && pAxiomGoresResult->m_Status == EQmAxiomScoreStatus::READY)
-			str_copy(aStatus, Localize("Ready"), sizeof(aStatus));
-		else if(AxiomStatsFailed)
-			str_copy(aStatus, Localize("Failed"), sizeof(aStatus));
-		else
-			str_copy(aStatus, Localize("Loading"), sizeof(aStatus));
-		// 状态必须以 Gores 模式的真实数据为准，不能仅因缓存条目存在就显示 Ready。
-		const char *pDetail = nullptr;
-		if(pAxiomResult && !pAxiomResult->m_SearchErrorDetail.empty())
-			pDetail = pAxiomResult->m_SearchErrorDetail.c_str();
-		else if(pAxiomGoresResult && !pAxiomGoresResult->m_ErrorDetail.empty())
-			pDetail = pAxiomGoresResult->m_ErrorDetail.c_str();
-		if(pDetail)
-			str_format(aAxiomSourceText, sizeof(aAxiomSourceText), "%s (%s: %s)", Localize("Gores · Axiom"), aStatus, pDetail);
-		else
-			str_format(aAxiomSourceText, sizeof(aAxiomSourceText), "%s (%s)", Localize("Gores · Axiom"), aStatus);
-	}
 	char aLastSyncText[128];
 	const int64_t LastSuccessfulSyncTimestamp = GameClient()->m_QmClient.QmStatisticsLastSuccessfulSyncTimestamp();
 	if(LastSuccessfulSyncTimestamp > 0)
@@ -4424,13 +4385,8 @@ void CMenus::RenderStatistics(CUIRect MainView)
 	{
 		str_format(aLastSyncText, sizeof(aLastSyncText), Localize("Last successful sync: %s"), Localize("Not requested"));
 	}
-	str_format(aInfoText, sizeof(aInfoText),
-		"%s\n%s：%s\n%s：%s\n%s\n%s",
-		aLastSyncText,
-		Localize("Data source"), Localize("DDRaceNetwork · DDNet"),
-		Localize("Data source"), Localize("Gores · Axiom"),
-		aDdnetSourceText,
-		aAxiomSourceText);
+	str_format(aInfoText, sizeof(aInfoText), "%s\n%s: DDNet\n%s",
+		aLastSyncText, Localize("Data source"), aDdnetSourceText);
 	// 统计文件损坏时保存被永久拒绝，必须在页面上告知，
 	// 否则用户只会观察到「统计永远不变」而没有任何解释。
 	if(GameClient()->m_QmClient.QmStatisticsFileInvalid())

@@ -1,5 +1,6 @@
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
+#include <game/client/ex_packs.h>
 #include "items.h"
 
 #include <base/math.h>
@@ -145,7 +146,8 @@ void CItems::RenderProjectile(const CProjectileData *pCurrent, int ItemId, const
 
 	if(GameClient()->m_GameSkin.m_aSpriteWeaponProjectiles[CurWeapon].IsValid())
 	{
-		Graphics()->TextureSet(GameClient()->m_GameSkin.m_aSpriteWeaponProjectiles[CurWeapon]);
+		const int Sprite = CurWeapon >= WEAPON_GUN && CurWeapon <= WEAPON_LASER ? ExPeers::PROJECTILES + CurWeapon - WEAPON_GUN : -1;
+		Graphics()->TextureSet(ExPeers::Select(pCurrent->m_Owner, Sprite, GameClient()->m_GameSkin.m_aSpriteWeaponProjectiles[CurWeapon]));
 		Graphics()->SetColor(1.f, 1.f, 1.f, Alpha);
 		Graphics()->RenderQuadContainerAsSprite(m_ItemsQuadContainerIndex, m_aProjectileOffset[CurWeapon], Pos.x, Pos.y);
 	}
