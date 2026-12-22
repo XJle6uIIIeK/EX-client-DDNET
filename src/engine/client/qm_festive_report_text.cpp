@@ -53,7 +53,7 @@ namespace QmFestiveReportText
 			return EFestiveReportKind::ASSERTION;
 		// 兜底：报告被截断或缺少 "Report type:" 行时，按 fatal 报告的头部与原因行
 		// 判断，避免把致命崩溃归为图形错误并给出无效的排障建议。
-		if(Original.find(L"QmClient fatal error report") != std::wstring::npos ||
+		if(Original.find(L"EXclient fatal error report") != std::wstring::npos ||
 			Original.find(L"Reason: Unhandled structured exception") != std::wstring::npos ||
 			Original.find(L"Reason: Unhandled C++ exception") != std::wstring::npos ||
 			Original.find(L"Reason: Vectored exception fallback") != std::wstring::npos ||
@@ -84,10 +84,10 @@ namespace QmFestiveReportText
 			return L"如果问题仍然存在，请截图并反馈此错误。";
 		if(Line.starts_with(L"Please also share the assert log"))
 			return L"反馈时请同时提供配置目录 dumps/QmClient_Crash 中的断言日志和崩溃日志。";
-		if(Line == L"QmClient fatal error report")
-			return L"QmClient 致命错误报告";
-		if(Line == L"QmClient hang diagnostic report")
-			return L"QmClient 卡死诊断报告";
+		if(Line == L"EXclient fatal error report")
+			return L"EXclient 致命错误报告";
+		if(Line == L"EXclient hang diagnostic report")
+			return L"EXclient 卡死诊断报告";
 		if(Line == L"Report type: fatal-crash")
 			return L"报告类型：致命崩溃";
 		if(Line == L"Report type: hang")
@@ -221,7 +221,7 @@ namespace QmFestiveReportText
 		else if(Kind == EFestiveReportKind::ASSERTION)
 		{
 			Report.m_Title = L"程序遇到断言，好运还在";
-			Report.m_Subtitle = L"QmClient 检测到不应出现的内部状态，已停止继续运行以保留现场。";
+			Report.m_Subtitle = L"EXclient 检测到不应出现的内部状态，已停止继续运行以保留现场。";
 			Cause = L"某个内部条件与程序预期不一致。具体文件、行号和断言内容可在下方报告中查看。";
 			Advice = L"重启客户端；如果能重复触发，请记下操作步骤并一并提供断言日志和崩溃报告。";
 		}
@@ -256,14 +256,14 @@ namespace QmFestiveReportText
 		else if(Original.find(L"device lost") != std::wstring::npos)
 		{
 			Report.m_Title = L"显卡驱动掉线了，好运还在";
-			Report.m_Subtitle = L"检测到 device lost：驱动或 GPU 被系统重置，QmClient 已停止继续渲染。";
+			Report.m_Subtitle = L"检测到 device lost：驱动或 GPU 被系统重置，EXclient 已停止继续渲染。";
 			Cause = L"图形设备已丢失。常见原因是显卡驱动重置、驱动异常、超频不稳定，或 GPU 长时间无响应。";
 			Advice = L"优先更新或干净安装显卡驱动；若重复发生，可改用 OpenGL，并暂时关闭超频或降低图形设置。";
 		}
 		else if(Original.find(L"ran out of memory") != std::wstring::npos || Original.find(L"Allocation") != std::wstring::npos || Original.find(L"allocation") != std::wstring::npos)
 		{
 			Report.m_Title = L"显存有点挤，好运还在";
-			Report.m_Subtitle = L"检测到内存或显存分配失败，QmClient 已停止继续申请图形资源。";
+			Report.m_Subtitle = L"检测到内存或显存分配失败，EXclient 已停止继续申请图形资源。";
 			Cause = L"图形后端无法继续分配所需内存，可能是显存不足、系统内存压力过高或驱动资源没有及时释放。";
 			Advice = L"关闭占用显存的程序并重启客户端；若重复发生，请降低纹理或窗口分辨率并提供崩溃报告。";
 		}
@@ -284,7 +284,7 @@ namespace QmFestiveReportText
 		else
 		{
 			Report.m_Title = L"图形系统出了点状况，好运还在";
-			Report.m_Subtitle = L"QmClient 已停止继续渲染，诊断信息和崩溃报告都还在。";
+			Report.m_Subtitle = L"EXclient 已停止继续渲染，诊断信息和崩溃报告都还在。";
 			Cause = L"图形后端返回了无法继续运行的错误，具体原因请查看下面的中文化报告。";
 			Advice = L"重新启动客户端并更新显卡驱动；若问题重复出现，请打开崩溃报告并一并反馈。";
 		}

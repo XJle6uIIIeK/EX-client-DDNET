@@ -299,7 +299,7 @@ void CMenus::RenderQmFunctionEmoticonsContent(CUIRect &Content, float LineHeight
 	{
 		CUIRect Label, Control;
 		SplitSettingsControlRow(Row, CurrentSettingsContentMetrics(), &Label, &Control);
-		DoSettingsLabel(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_SOCIAL, "qmclient-emoticon-projectile-duration", &Label, Localize("Emoticon projectile duration"), BodySize, TEXTALIGN_ML);
+		DoSettingsLabel(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_VISUAL, "qmclient-emoticon-projectile-duration", &Label, Localize("Emoticon projectile duration"), BodySize, TEXTALIGN_ML);
 		static int s_ProjectileDurationId;
 		GameClient()->m_Tooltips.DoSettingsToolTipForConfig(&s_ProjectileDurationId, &Row, &g_Config.m_QmEmoticonProjectileDuration, &Label);
 		RenderQmSettingsSliderWithValueInput(&s_ProjectileDurationId, Control, &g_Config.m_QmEmoticonProjectileDuration, 1, 10, " s", Ui()->RenderOnly());
@@ -319,14 +319,6 @@ void CMenus::RenderQmFunctionMiniFeaturesContent(CUIRect &Content, float LineHei
 		CurrentSettingsContentMetrics(), !PrewarmOnly);
 	DoSettingsToggleGroup(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_GAMEPLAY, QMCLIENT_SETTINGS_TAB_GAMEPLAY, Content,
 		{{&g_Config.m_QmAutoAcceptTeamInvite, "Auto-accept team invites", Localize("Auto-accept team invites")}},
-		CurrentSettingsContentMetrics(), !PrewarmOnly);
-	DoSettingsToggleGroup(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_GAMEPLAY, QMCLIENT_SETTINGS_TAB_GAMEPLAY, Content,
-		{
-			{&g_Config.m_QmClientShowBadge, "Show Qm badge", Localize("Show Qm badge")},
-		},
-		CurrentSettingsContentMetrics(), !PrewarmOnly);
-	DoSettingsToggleGroup(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_GAMEPLAY, QMCLIENT_SETTINGS_TAB_GAMEPLAY, Content,
-		{},
 		CurrentSettingsContentMetrics(), !PrewarmOnly);
 	// 计分板相关的 5 项（更好的计分板/积分检查/死亡后显示/滚轮滚动/过滤器）只在 qm:better_scoreboard 卡里渲染一次，
 	// 这里不再重复，避免同一条配置在两张卡里各出现一遍。

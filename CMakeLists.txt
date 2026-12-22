@@ -66,6 +66,24 @@ if(NOT QMCLIENT_PREVIEW_NUMBER MATCHES "^[0-9]+$")
   message(FATAL_ERROR "Couldn't parse QmClient preview number from src/game/version.h")
 endif()
 project(EXclient VERSION ${QMCLIENT_VERSION_NUMBER})
+
+# Ninja matches /showIncludes byte-for-byte. CMake can decode localized MSVC
+# output using the console code page even when cl.exe emits UTF-8.
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" AND CMAKE_GENERATOR MATCHES "^Ninja")
+  set(_probe_dir "${CMAKE_BINARY_DIR}/CMakeFiles/ex-includes")
+  file(MAKE_DIRECTORY "${_probe_dir}")
+  file(WRITE "${_probe_dir}/probe.h" "\n")
+  file(WRITE "${_probe_dir}/probe.cpp" "#include \"probe.h\"\n")
+  execute_process(COMMAND "${CMAKE_CXX_COMPILER}" /nologo /Zs /showIncludes probe.cpp
+    WORKING_DIRECTORY "${_probe_dir}" OUTPUT_VARIABLE _includes ERROR_VARIABLE _errors
+    RESULT_VARIABLE _result ENCODING NONE)
+  string(REPLACE "\\" "/" _includes "${_includes}\n${_errors}")
+  if(_result EQUAL 0 AND _includes MATCHES "([^\r\n]+: +)[A-Za-z]:/[^\r\n]*probe[.]h")
+    set(CMAKE_CL_SHOWINCLUDES_PREFIX "${CMAKE_MATCH_1}")
+  else()
+    message(FATAL_ERROR "Cannot detect MSVC /showIncludes prefix for Ninja: ${_includes}")
+  endif()
+endif()
 set(QMCLIENT_PACKAGE_VERSION ${QMCLIENT_VERSION_NUMBER})
 if(QMCLIENT_PREVIEW_NUMBER GREATER 0)
   string(APPEND QMCLIENT_PACKAGE_VERSION "-preview.${QMCLIENT_PREVIEW_NUMBER}")
@@ -2390,6 +2408,7 @@ set(EXPECTED_DATA
   qmclient/chat_emojis/smell.webp
   qmclient/chat_emojis/support.webp
   qmclient/chat_emojis/surrender.webp
+  qmclient/ex.png
   qmclient/best.png
   qmclient/best_dev.png
   qmclient/best_fake.png

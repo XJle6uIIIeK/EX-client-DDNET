@@ -17,4 +17,4 @@ Nothing here is changeable — finding no switch is normal.
 ## Related
 
 - [Friend links](deck:credits-friend-links)
-- [QmClient Community](deck:qmclient-contributors-community)
+- [EXclient Community](deck:qmclient-contributors-community)

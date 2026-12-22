@@ -8713,7 +8713,7 @@ void CClient::WriteHangReportAndDump(int64_t Now, const QmHangDiagnostics::SSnap
 			str_copy(aOsVersion, "unknown");
 
 		char aBuf[2048];
-		str_copy(aBuf, "QmClient hang diagnostic report\n");
+		str_copy(aBuf, "EXclient hang diagnostic report\n");
 		io_write(File, aBuf, str_length(aBuf));
 
 		str_copy(aBuf, "Report type: hang\n");
@@ -9584,7 +9584,7 @@ int main(int argc, const char **argv)
 			{
 				pPreviewTitle = "EXclient Crash Report";
 				pPreviewMessage =
-					"QmClient fatal error report\n"
+					"EXclient fatal error report\n"
 					"Report type: fatal-crash\n"
 					"Timestamp: 2026-09-10 20:26:00.000\n"
 					"Reason: Unhandled structured exception\n"
@@ -9601,7 +9601,7 @@ int main(int argc, const char **argv)
 			{
 				pPreviewTitle = "QmClient Hang Report";
 				pPreviewMessage =
-					"QmClient hang diagnostic report\n"
+					"EXclient hang diagnostic report\n"
 					"Report type: hang\n"
 					"Timestamp: 2026-09-10_20-26-00\n"
 					"Process ID: 12345\n"

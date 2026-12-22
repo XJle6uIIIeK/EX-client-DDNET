@@ -88,8 +88,8 @@ namespace
 			Localizable("Message merging"),
 			Localizable("Merges chat messages repeated within a short time into a single line."),
 			Localizable("Turn on \"Message merging\" in Dream Features."),
-			Localizable("Tools"),
-			"qm-tools",
+			Localizable("Gameplay"),
+			"qm-gameplay",
 			"qm:mini_features",
 		},
 	};

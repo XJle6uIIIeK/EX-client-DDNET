@@ -4904,14 +4904,14 @@ void CChat::OnRender()
 		};
 
 		static const SPreviewLine s_aPreviewLines[] = {
-			{"Server", "Welcome to QmClient", ColorRGBA(0.72f, 0.82f, 1.0f, 0.92f)},
+			{"Server", "Welcome to EXclient", ColorRGBA(0.72f, 0.82f, 1.0f, 0.92f)},
 			{"Friend", "yo", ColorRGBA(1.0f, 0.92f, 0.72f, 0.92f)},
 			{"Teammate", "ready?", ColorRGBA(0.72f, 1.0f, 0.72f, 0.92f)},
 			{"Friend", "one sec", ColorRGBA(1.0f, 0.92f, 0.72f, 0.92f)},
 			{"Server", "Vote passed: /restart", ColorRGBA(0.72f, 0.82f, 1.0f, 0.92f)},
 			{"Teammate", "go", ColorRGBA(0.72f, 1.0f, 0.72f, 0.92f)},
 			{"Friend", "gl hf", ColorRGBA(1.0f, 0.92f, 0.72f, 0.92f)},
-			{"Server", "Map changed to QmClient", ColorRGBA(0.72f, 0.82f, 1.0f, 0.92f)},
+			{"Server", "Map changed to EXclient", ColorRGBA(0.72f, 0.82f, 1.0f, 0.92f)},
 			{"Teammate", "left side is clear", ColorRGBA(0.72f, 1.0f, 0.72f, 0.92f)},
 			{"Friend", "nice", ColorRGBA(1.0f, 0.92f, 0.72f, 0.92f)},
 			{"Spammer", "Hey, I'm spamming here!", ColorRGBA(1.0f, 0.72f, 0.72f, 0.92f)},

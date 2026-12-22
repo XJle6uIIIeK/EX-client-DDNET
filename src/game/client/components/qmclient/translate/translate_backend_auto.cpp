@@ -49,7 +49,7 @@ namespace
 		~CTranslateBackendAuto() override { m_pRequest->Abort(); }
 		const char *Name() const override
 		{
-			return m_pProvider && str_comp(m_pProvider, "shengyan") == 0 ? "Shengyan" : "Qm automatic service";
+			return m_pProvider && str_comp(m_pProvider, "shengyan") == 0 ? "Shengyan" : "EX automatic service";
 		}
 		std::optional<bool> Update(CTranslateResponse &Out) override
 		{

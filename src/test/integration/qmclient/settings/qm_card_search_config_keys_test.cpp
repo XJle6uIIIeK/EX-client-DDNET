@@ -98,7 +98,7 @@ TEST(QmCardSearchConfigKeys, MovedConfigKeysLocateTheirVisibleControlLabels)
 		{"qm_hook_countdown", "qm:timers", "hud", "Enable hook countdown"},
 		{"cl_run_on_join", "deck:ddnet-miscellaneous", "ddnet", "Run on join"},
 		{"qm_cycle_tee_hue", "tclient:rainbow", "tee-effects", "Cycle custom Tee hue"},
-		{"qm_emoticon_shadow", "qm:emoticons", "qm-social", "Emoticon shadow"},
+		{"qm_emoticon_shadow", "qm:emoticons", "visual", "Emoticon shadow"},
 		{"qm_steam_auto_launch", "deck:general-client", "general", "Launch Steam automatically when starting externally"},
 	};
 	for(const auto &Case : aCases)

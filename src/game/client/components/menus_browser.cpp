@@ -99,7 +99,6 @@ namespace
 } // namespace
 
 static constexpr ColorRGBA gs_HighlightedTextColor = ColorRGBA(0.4f, 0.4f, 1.0f, 1.0f);
-static constexpr ColorRGBA gs_QmClientCountColor = ColorRGBA(0.75f, 0.55f, 1.0f, 1.0f);
 static constexpr float SERVER_LIST_TEXT_SIZE = 11.0f;
 static constexpr float SERVER_LIST_SCROLLBAR_RAIL_ALPHA_SCALE = 0.28f;
 // 筛选工具箱里的三张胶囊列表（社区 / 国家 / 类型）的行高与可见行数。
@@ -846,15 +845,35 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 		{COL_COMMUNITY, -1, "", TEXTALIGN_ML, 28.0f, {0}},
 		{COL_NAME, IServerBrowser::SORT_NAME, Localizable("Name"), TEXTALIGN_ML, 50.0f, {0}},
 		{COL_MAP, IServerBrowser::SORT_MAP, Localizable("Map"), TEXTALIGN_ML, 120.0f, {0}},
+		{COL_QM_CLIENTS, IServerBrowser::SORT_QM_CLIENTS, "", TEXTALIGN_MC, 48.0f, {0}},
 		{COL_DIFFICULTY, IServerBrowser::SORT_DIFFICULTY, Localizable("Difficulty"), TEXTALIGN_ML, 80.0f, {0}},
 		{COL_GAMETYPE, IServerBrowser::SORT_GAMETYPE, Localizable("Type"), TEXTALIGN_ML, 68.0f, {0}},
 		{COL_FRIENDS, IServerBrowser::SORT_NUMFRIENDS, "", TEXTALIGN_ML, ClickableIconSpace, {0}},
 		{COL_PLAYERS, IServerBrowser::SORT_NUMPLAYERS, Localizable("Players"), TEXTALIGN_MC, 60.0f, {0}},
-		{COL_QM_CLIENTS, IServerBrowser::SORT_QM_CLIENTS, "EX", TEXTALIGN_MC, 24.0f, {0}},
 		{COL_PING, IServerBrowser::SORT_PING, Localizable("Ping"), TEXTALIGN_MC, 30.0f, {0}},
 	};
 
 	// 每帧按配置顺序重排（地址稳定的静态工作数组，热项/激活项指针不悬空）。
+	const auto DrawClientIcons = [&](const CUIRect &Rect, const int *pCounts) {
+		constexpr int aBadges[] = {CBrowserCache::EX, CBrowserCache::BEST, CBrowserCache::RUSH};
+		const float Width = Rect.w / std::size(aBadges);
+		const float Size = std::min(Rect.h, Width) - 1.0f;
+		if(Size <= 0.0f)
+			return;
+		for(int i = 0; i < (int)std::size(aBadges); ++i)
+		{
+			if(pCounts && pCounts[i] <= 0)
+				continue;
+			const CUIRect Cell{Rect.x + i * Width, Rect.y, Width, Rect.h};
+			GameClient()->m_ClientBadges.Draw(aBadges[i], Cell.x + (Width - Size) * 0.5f, Cell.y + (Cell.h - Size) * 0.5f, Size, pCounts ? 0.75f : 1.0f);
+			if(pCounts)
+			{
+				char aCount[12];
+				str_format(aCount, sizeof(aCount), "%d", pCounts[i]);
+				Ui()->DoLabel(&Cell, aCount, Size * (pCounts[i] >= 100 ? 0.55f : 0.74f), TEXTALIGN_MC);
+			}
+		}
+	};
 	static SColumn s_aCols[std::size(s_aBaseCols)];
 	static bool s_ColsInitialized = false;
 	if(!s_ColsInitialized)
@@ -867,7 +886,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 	constexpr int NumPinnedCols = 2; // 锁 / 收藏
 	constexpr int NumContentCols = (int)std::size(s_aBaseCols) - NumPinnedCols;
 	// 键名与 s_aBaseCols 内容列一一对应（base[NumPinnedCols + k]）。
-	static constexpr const char *s_apContentColKeys[NumContentCols] = {"community", "name", "map", "difficulty", "gametype", "friends", "players", "qm", "ping"};
+	static constexpr const char *s_apContentColKeys[NumContentCols] = {"community", "name", "map", "qm", "difficulty", "gametype", "friends", "players", "ping"};
 	// 内容列顺序：存 base 内容位（0..NumContentCols-1），每帧从 br_col_order
 	// 解析（9 项开销可忽略）——重置按钮清空配置后自然回默认序，无需脏标记。
 	static int s_aContentOrder[NumContentCols];
@@ -1224,7 +1243,8 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 		}
 		else if(Col.m_Id == COL_QM_CLIENTS)
 		{
-			GameClient()->m_Tooltips.DoToolTip(&Col.m_Id, &Col.m_Rect, Localize("Sort by number of QmClient players"));
+			DrawClientIcons(HeaderButtonRect, nullptr);
+			GameClient()->m_Tooltips.DoToolTip(&Col.m_Id, &Col.m_Rect, Localize("Sort by number of EXclient players"));
 		}
 		// 调宽/换列手势只屏蔽表头排序，不应让悬浮热区把收藏按钮整颗隐藏。
 		if(HasHeaderFavorite)
@@ -2002,32 +2022,8 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 							++Best;
 					}
 				}
-				const int QmClients = pItem->m_QmClientCount;
-				const int Groups = (Best > 0) + (Rush > 0) + (QmClients > 0);
-				if(Groups)
-				{
-					const float Width = Button.w / Groups;
-					const float Size = std::min(FontSize, Width / 2.45f);
-					auto Count = [&](int Value, int Badge) {
-						if(!Value)
-							return;
-						CUIRect Cell;
-						Button.VSplitLeft(Width, &Cell, &Button);
-						if(Badge)
-						{
-							GameClient()->m_ClientBadges.Draw(Badge, Cell.x, Cell.y + (Cell.h - Size) * 0.5f, Size, 1.0f);
-							Cell.VSplitLeft(Size, nullptr, &Cell);
-						}
-						else
-							SetRowTextColor(gs_QmClientCountColor);
-						str_format(aTemp, sizeof(aTemp), "%d", Value);
-						Ui()->DoLabel(&Cell, aTemp, Size, TEXTALIGN_MC);
-						SetRowTextColor(TextRender()->DefaultTextColor());
-					};
-					Count(QmClients, 0);
-					Count(Best, CBrowserCache::BEST);
-					Count(Rush, CBrowserCache::RUSH);
-				}
+				const int aCounts[] = {pItem->m_QmClientCount, Best, Rush};
+				DrawClientIcons(Button, aCounts);
 			}
 			else if(Id == COL_PING)
 			{

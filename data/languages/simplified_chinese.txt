@@ -1148,7 +1148,7 @@ Apply bind
 Apply Changes
 == 应用更改
 
-Apply Qm recommended appearance
+Apply EX recommended appearance
 == 应用栖梦推荐外观
 
 Apply quick input to other Tees as well
@@ -2132,8 +2132,8 @@ Built-in
 Built-in cfg is empty - nothing was installed
 == 内置 cfg 为空，没有写入任何内容。
 
-Built-in Shengyan LLM via QmClient service, no API key required.
-== 内置 Shengyan 大模型翻译（经由 QmClient 服务代理，无需配置 API 密钥）。
+Built-in Shengyan LLM via EXclient service, no API key required.
+== 内置 Shengyan 大模型翻译（经由 EXclient 服务代理，无需配置 API 密钥）。
 
 Bundled theme
 == 客户端自带的主题
@@ -3278,10 +3278,10 @@ Configure nameplate text, badges, and visibility
 Configure player identity and country
 == 配置玩家身份与国旗
 
-Configure QmClient gameplay helpers
+Configure EXclient gameplay helpers
 == 配置栖梦客户端的游戏辅助功能
 
-Configure QmClient HUD elements
+Configure EXclient HUD elements
 == 配置栖梦客户端的 HUD 元素
 
 Configure remaining DDNet client preferences
@@ -3968,7 +3968,7 @@ Customize interface appearance and previews
 Customize laser shape and effects
 == 自定义激光形状和效果
 
-Customize QmClient visuals and effects
+Customize EXclient visuals and effects
 == 自定义栖梦客户端的视觉与特效
 
 Customize the position jump hint
@@ -5615,8 +5615,8 @@ Enable practice commands by default. Requires sv_test_cmds 1
 Enable practice mode for teams. Allows /rescue but scores not recorded
 == 为队伍启用练习模式。意味着可以使用 /rescue，但成绩不计入排行榜
 
-Enable QmClient style background 3D particles
-== 启用 QmClient 风格背景 3D 粒子
+Enable EXclient style background 3D particles
+== 启用 EXclient 风格背景 3D 粒子
 
 Enable rainbow rendering for hook
 == 启用钩子彩虹渲染
@@ -5956,9 +5956,6 @@ Entity Preview
 
 Entity render style
 == 实体渲染风格
-
-Entity wall outline opacity
-== 实体墙轮廓透明度
 
 entity_bg (Workshop)
 == entity_bg（Workshop）
@@ -6500,8 +6497,8 @@ Find all ban records for the specified IP address
 Find CP
 == 查找 CP
 
-Find QmClient communities and project links
-== 查找 QmClient 社区和项目链接
+Find EXclient communities and project links
+== 查找 EXclient 社区和项目链接
 
 Fine-tune improved anti-ping prediction
 == 微调改进的抗延迟预测
@@ -8681,8 +8678,8 @@ Korean
 Kugou hook heartbeat timeout (milliseconds)
 == 酷狗音乐 Hook 心跳超时时间（毫秒）
 
-Kugou hook helper path (empty=beside QmClient)
-== 酷狗音乐 Hook 辅助程序路径（留空则使用 QmClient 所在目录中的程序）
+Kugou hook helper path (empty=beside EXclient)
+== 酷狗音乐 Hook 辅助程序路径（留空则使用 EXclient 所在目录中的程序）
 
 l = Local time
 == l = 本地时间
@@ -9038,8 +9035,8 @@ Lists DDNet contributors and staff credits.
 Lists every bound key, grouped by purpose such as Movement, Weapon, Chat or Dummy.
 == 列出所有已绑定的按键，并按移动、武器、聊天、dummy 等用途分组。
 
-Lists QmClient community groups and project links.
-== 列出 QmClient 的社区群组与项目链接。
+Lists EXclient community groups and project links.
+== 列出 EXclient 的社区群组与项目链接。
 
 Lists TClient developers, contributors and project links.
 == 列出 TClient 开发者、贡献者与项目链接。
@@ -10319,8 +10316,8 @@ Net
 Netease hook heartbeat timeout (milliseconds)
 == 网易云音乐 Hook 心跳超时时间（毫秒）
 
-Netease hook helper path (empty=beside QmClient)
-== 网易云音乐 Hook 辅助程序路径（留空则使用 QmClient 所在目录中的程序）
+Netease hook helper path (empty=beside EXclient)
+== 网易云音乐 Hook 辅助程序路径（留空则使用 EXclient 所在目录中的程序）
 
 Netlimit: exponential moving average alpha
 == Netlimit：指数移动平均线的 Alpha
@@ -11114,8 +11111,8 @@ Open package folder
 Open pie menu
 == 打开饼菜单
 
-Open QmClient configuration file locations
-== 打开 QmClient 配置文件位置
+Open EXclient configuration file locations
+== 打开 EXclient 配置文件位置
 
 Open server browser
 == Open server browser
@@ -11278,12 +11275,6 @@ Outline
 
 Outline color count
 == 描边颜色数量
-
-Outline global opacity
-== 轮廓全局透明度
-
-Outline opacity
-== 描边不透明度
 
 Outline where freeze, deep freeze and death tiles take effect
 == 描出地图上冻结块、深冻块和死亡块生效的边缘
@@ -12665,44 +12656,44 @@ Pyramid
 q = Connection quality
 == q = 连接质量
 
-Qm recommended appearance
+EX recommended appearance
 == 栖梦推荐外观
 
-Qm UI custom icon color
-== Qm 界面图标自定义颜色
+EX UI custom icon color
+== EX 界面图标自定义颜色
 
-Qm UI icon color: 1=White, 2=Black, 3=Custom, 4=Rainbow
-== Qm 界面图标颜色：1=白色，2=黑色，3=自定义，4=彩虹
+EX UI icon color: 1=White, 2=Black, 3=Custom, 4=Rainbow
+== EX 界面图标颜色：1=白色，2=黑色，3=自定义，4=彩虹
 
-Qm UI icon style: 0=Regular, 1=Bold, 2=Light (legacy), 3=Fill, 4=Light, 5=Bold (legacy)
-== Qm 界面图标样式：0=常规，1=粗体，2=轻体（旧值），3=填充，4=轻体，5=粗体（旧值）
+EX UI icon style: 0=Regular, 1=Bold, 2=Light (legacy), 3=Fill, 4=Light, 5=Bold (legacy)
+== EX 界面图标样式：0=常规，1=粗体，2=轻体（旧值），3=填充，4=轻体，5=粗体（旧值）
 
 qm_profile_queue: index must be between 1 and %d
 == qm_profile_queue：序号必须在 1 到 %d 之间
 
-QmClient
+EXclient
 == 栖梦
 
-QmClient chat log
-== QmClient 聊天记录
+EXclient chat log
+== EXclient 聊天记录
 
-QmClient Community
+EXclient Community
 == 栖梦社区
 
-QmClient community and project information
+EXclient community and project information
 == 查看栖梦客户端社区与项目信息
 
-QmClient information and project links
-== QmClient 信息和项目链接
+EXclient information and project links
+== EXclient 信息和项目链接
 
-QmClient sidebar module collapse state
+EXclient sidebar module collapse state
 == 栖梦侧栏模块折叠状态
 
-QmClient sidebar module order
+EXclient sidebar module order
 == 栖梦侧栏模块排序
 
-QmClient Website
-== QmClient 官网
+EXclient Website
+== EXclient 官网
 
 QmUi animation intensity: 0=Off, 1=Reduced, 2=Full
 == QmUi 动效强度：0=关闭，1=降低，2=完整
@@ -12716,8 +12707,8 @@ QQ group: 1076765929 (click to copy)
 QQ Music hook heartbeat timeout (milliseconds)
 == QQ 音乐 Hook 心跳超时时间（毫秒）
 
-QQ Music hook helper path (empty=beside QmClient)
-== QQ 音乐 Hook 辅助程序路径（留空则使用 QmClient 所在目录中的程序）
+QQ Music hook helper path (empty=beside EXclient)
+== QQ 音乐 Hook 辅助程序路径（留空则使用 EXclient 所在目录中的程序）
 
 QQ received a new message
 == QQ 收到一条新消息
@@ -12995,7 +12986,7 @@ Ratio threshold for local target language detection
 Read QQ messages from Windows notifications
 == 从 Windows 通知中读取 QQ 消息
 
-Read the listed rows, then press "Apply Qm recommended appearance"; if the font is missing, the panel says so and your current fonts stay.
+Read the listed rows, then press "Apply EX recommended appearance"; if the font is missing, the panel says so and your current fonts stay.
 == 预设是一组字体、UI 缩放、动画强度、面板透明度和界面颜色的固定值；应用时逐项写入对应配置并立即重载界面。字体缺失时只跳过字体项，其余值仍会应用，面板会列出实际写入的每一项。
 
 Ready
@@ -14063,8 +14054,8 @@ Save-function is disabled on this server
 Saved
 == 已保存
 
-Saved with your title and shared with other QmClient players.
-== 随头衔一起保存，并同步给其他 QmClient 玩家。
+Saved with your title and shared with other EXclient players.
+== 随头衔一起保存，并同步给其他 EXclient 玩家。
 
 Saves and loads complete client profiles, including name, chat settings and bind wheel presets.
 == 保存和加载完整的客户端配置档，包括名称、聊天设置和绑定轮盘预设。
@@ -15101,8 +15092,8 @@ Show existing saves
 Show eye wheel and expressions
 == 显示眼轮和表情
 
-Show feat-003 shared UI primitives dogfood page (takes over QmClient settings page, for visual verification of 11 primitives + spring/easing animations)
-== 展示 feat-003 共享 UI 原语 dogfood 页面（接管 QmClient 设置页，用于视觉验证 11 个原语 + spring/easing 动画）
+Show feat-003 shared UI primitives dogfood page (takes over EXclient settings page, for visual verification of 11 primitives + spring/easing animations)
+== 展示 feat-003 共享 UI 原语 dogfood 页面（接管 EXclient 设置页，用于视觉验证 11 个原语 + spring/easing 动画）
 
 Show filtered words in console
 == 控制台显示被屏蔽词
@@ -15590,20 +15581,20 @@ Show practice timer
 Show pressed keys
 == 显示按下的按键
 
-Show Qm antibot status
-== 显示 Qm 防机器人状态
+Show EX antibot status
+== 显示 EX 防机器人状态
 
-Show Qm badge
-== 显示 Qm 标识
+Show EX badge
+== 显示 EX 标识
 
-Show Qm badge: identify via central server and mark QmClient users on nameplate/scoreboard
-== 显示 Qm 标识：通过中心服务器识别 QmClient 用户，并在铭牌和计分板上标记
+Show EX badge: identify via central server and mark EXclient users on nameplate/scoreboard
+== 显示 EX 标识：通过中心服务器识别 EXclient 用户，并在铭牌和计分板上标记
 
-Show QmClient config variables
+Show EXclient config variables
 == 显示栖梦配置变量
 
-Show QmClient title in player nameplate (0 = hide)
-== 在玩家名牌中显示 QmClient 头衔（0 = 隐藏）
+Show EXclient title in player nameplate (0 = hide)
+== 在玩家名牌中显示 EXclient 头衔（0 = 隐藏）
 
 Show radial indicators of other Tees
 == 显示其他 Tee 的径向指示器
@@ -15773,11 +15764,11 @@ Show the pet
 Show the practice run timer in the HUD
 == 在 HUD 上显示本次练习用时
 
-Show the QmClient logo on the title
-== 显示头衔上的 QmClient 标志
+Show the EXclient logo on the title
+== 显示头衔上的 EXclient 标志
 
-Show the QmClient logo on the title backdrop
-== 在头衔底图上显示 QmClient 标志
+Show the EXclient logo on the title backdrop
+== 在头衔底图上显示 EXclient 标志
 
 Show the reason in name plates
 == 名牌上显示敌意原因
@@ -15956,8 +15947,8 @@ Shows the current song's lyric line in the Dynamic Island and lets you pick whic
 Shows the global points of a player beginning with name r (your rank by default)
 == 显示名称以 r 开头玩家的全局积分（默认你的排名）
 
-Shows the people supporting QmClient development.
-== 显示支持 QmClient 开发的人员。
+Shows the people supporting EXclient development.
+== 显示支持 EXclient 开发的人员。
 
 Shows the rank of player with name r (your rank by default)
 == 显示名称为 r 的玩家排名（默认你的排名）
@@ -16286,8 +16277,8 @@ Social
 SodaMusic hook heartbeat timeout (milliseconds)
 == 汽水音乐 Hook 心跳超时时间（毫秒）
 
-SodaMusic hook helper path (empty=beside QmClient)
-== 汽水音乐 Hook 辅助程序路径（留空则使用 QmClient 所在目录中的程序）
+SodaMusic hook helper path (empty=beside EXclient)
+== 汽水音乐 Hook 辅助程序路径（留空则使用 EXclient 所在目录中的程序）
 
 Soft
 == 柔和
@@ -16303,9 +16294,6 @@ Solid favorite icon
 
 Solid friend icon
 == 实心好友图标
-
-Solid tile outline opacity
-== 墙体轮廓不透明度
 
 Solo
 == 单人
@@ -16355,8 +16343,8 @@ Sort by key
 Sort by number of friends
 == 按好友人数排序
 
-Sort by number of QmClient players
-== 按 QmClient 玩家人数排序
+Sort by number of EXclient players
+== 按 EXclient 玩家人数排序
 
 Sort column in ghost list
 == 幽灵列表中的排序列
@@ -16928,8 +16916,8 @@ Switch hammer
 Switch interval
 == 切换间隔
 
-Switch on only the ones you recognize; chat completion affects the chat input, and "Show Qm badge" adds the Qm marker next to names on the scoreboard.
-== 这些开关彼此独立：自动接受组队邀请会发送 /team 命令；消息合并把两秒内相同发言并成一行；随机受击表情、Qm 徽章、短服务器名、tune 区域着色和隐藏进服信息分别改一处显示或行为；「输入时不显示气泡」只去掉发送输入里的正在输入标记。
+Chat completion affects the chat input. Configure client badges in Visuals.
+== 聊天补全用于聊天输入。客户端标识可在视觉设置中配置。
 
 Switch on the status rows you need, then list the binds you want to watch.
 == 打开需要的状态开关，再在自定义列表里填想监控的 bind。
@@ -17480,8 +17468,8 @@ Texture memory
 Thank you for your company and trust. This is what gives me the courage to keep going.
 == 感谢您的陪伴与信任。正是如此，才给了我继续前行的勇气
 
-Thanks for supporting QmClient
-== 感谢您为 QmClient 做出的贡献
+Thanks for supporting EXclient
+== 感谢您为 EXclient 做出的贡献
 
 That cfg file does not exist yet
 == 该 cfg 文件还不存在
@@ -19286,8 +19274,8 @@ View tele found (at offset) with given number
 View the developers, contributors, and project links
 == 查看开发者、贡献者与项目链接
 
-View the people supporting QmClient development
-== 查看支持 QmClient 开发的成员
+View the people supporting EXclient development
+== 查看支持 EXclient 开发的成员
 
 View the selected pose file
 == 查看选中的合影文件
@@ -19799,8 +19787,8 @@ Width of name column in server browser
 Width of players column in server browser
 == 服务器浏览器中玩家列的宽度
 
-Width of Qm clients column in server browser
-== 服务器浏览器 Qm 客户端列的宽度
+Width of EX clients column in server browser
+== 服务器浏览器 EX 客户端列的宽度
 
 Width of type column in server browser
 == 服务器浏览器中类型列的宽度
@@ -20520,12 +20508,12 @@ All players
 == %s（默认值：%d，最小值：%d，最大值：%d）
 
 [data_version.h]
-You may have installed only DDNet.exe. Please use the full QmClient folder.
-== 你可能只安装了 DDNet.exe。请使用完整的 QmClient 文件夹。
+You may have installed only DDNet.exe. Please use the full EXclient folder.
+== 你可能只安装了 DDNet.exe。请使用完整的 EXclient 文件夹。
 
 [data_version.h]
-You may have replaced only DDNet.exe and skipped QmClient.zip.\nPlease install the full QmClient package.
-== 你可能仅替换了 DDNet.exe 而跳过了 QmClient.zip。\n 请安装完整的 QmClient 包。
+You may have replaced only DDNet.exe and skipped EXclient.zip.\nPlease install the full EXclient package.
+== 你可能仅替换了 DDNet.exe 而跳过了 EXclient.zip。\n 请安装完整的 EXclient 包。
 
 [Demo details]
 map not included
@@ -25041,7 +25029,7 @@ Included
 
 [Translation credits: Add your own name here when you update translations]
 English translation by the DDNet Team
-== 简体中文翻译由 DDNet 队伍和 QmClient 贡献者维护
+== 简体中文翻译由 DDNet 队伍和 EXclient 贡献者维护
 
 Console search
 == F1 控制台怎么搜历史日志、改字号和配色？
@@ -25221,13 +25209,13 @@ Steam playtime
 == Steam 为什么没有记录游戏时长？
 
 Check Steam integration and launch the game through Steam.
-== 先确认 Steam 已启动并登录，再检查它是否显示 DDNet 正在运行。自动拉起 Steam 不保证 Steam 接口初始化成功；如果启动时还没登录完成，可登录后重新启动 QmClient。仍未关联时检查安装包的 Steam 组件是否完整，并把客户端版本和启动方式反馈给维护者。
+== 先确认 Steam 已启动并登录，再检查它是否显示 DDNet 正在运行。自动拉起 Steam 不保证 Steam 接口初始化成功；如果启动时还没登录完成，可登录后重新启动 EXclient。仍未关联时检查安装包的 Steam 组件是否完整，并把客户端版本和启动方式反馈给维护者。
 
 Steam path
 == 自动启动时找不到 Steam 怎么办？
 
 Check the configured Steam executable path.
-== 先确认已安装 Steam。在“Steam 集成”卡片中点击重新检测；仍找不到时填写 Steam 客户端程序的完整路径，Windows 上通常是 steam.exe。路径中不要附加启动参数。填写无效路径时会回退到自动检测，下次启动 QmClient 时再尝试拉起 Steam。
+== 先确认已安装 Steam。在“Steam 集成”卡片中点击重新检测；仍找不到时填写 Steam 客户端程序的完整路径，Windows 上通常是 steam.exe。路径中不要附加启动参数。填写无效路径时会回退到自动检测，下次启动 EXclient 时再尝试拉起 Steam。
 
 Show coordinates
 == 怎么显示坐标和对齐提示？
@@ -25404,10 +25392,10 @@ Include the version, steps, expected result and what happened. Attach a screensh
 == 先确认客户端版本，并检查最新版是否仍有相同问题。反馈时说明操作步骤、预期结果、实际结果、发生频率及相关设置，并附截图或录屏。通过“贡献者 → 栖梦”的官方社区入口联系维护者；崩溃附崩溃报告，卡顿附性能日志，不要只发一句“有 BUG”。
 
 Start Steam automatically
-== 怎么启动 QmClient 的同时拉起 Steam？
+== 怎么启动 EXclient 的同时拉起 Steam？
 
 Enable automatic startup in Steam integration and restart the client.
-== 在下方“Steam 集成”卡片中开启“外部启动客户端时自动启动 Steam”，下次启动 QmClient 时生效。也可以在 F1 输入下面的命令后正常退出并重新启动客户端。此开关默认关闭，关闭后不再自动拉起 Steam；Steam 程序路径留空时会自动检测。
+== 在下方“Steam 集成”卡片中开启“外部启动客户端时自动启动 Steam”，下次启动 EXclient 时生效。也可以在 F1 输入下面的命令后正常退出并重新启动客户端。此开关默认关闭，关闭后不再自动拉起 Steam；Steam 程序路径留空时会自动检测。
 
 Game crash
 == 游戏崩溃了怎么办？

@@ -16,7 +16,7 @@ inline EClientBrand ClientBrandFromVersionString(const char *pVersion)
 {
 	if(!pVersion)
 		return EClientBrand::NONE;
-	if(str_find_nocase(pVersion, "QmClient"))
+	if(str_find_nocase(pVersion, "EXclient") || str_find_nocase(pVersion, "QmClient"))
 		return EClientBrand::QM;
 	if(str_find_nocase(pVersion, "Arghena") || str_find_nocase(pVersion, "ArgClient"))
 		return EClientBrand::ARG;
@@ -40,7 +40,7 @@ inline const char *ClientBrandPrefix(EClientBrand Brand)
 	switch(Brand)
 	{
 	case EClientBrand::QM:
-		return "Qm";
+		return "EX";
 	case EClientBrand::ARG:
 		return "Arg";
 	case EClientBrand::NONE:

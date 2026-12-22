@@ -136,7 +136,7 @@ namespace qm_card_registry
 			// === 栖梦侧栏模块 · qm:<key>（来源 s_aQmModuleDefaults + 数据债补录；行序即默认阅读序）===
 			{"qm:chat_completion", "appearance-chat", false, "Chat completion appearance", "聊天补全外观 liaotian buquan waiguan 补全预览 聊天指令 命令 表情 配色 本地控制台 chat command emoji completion appearance preview local console palette", "Colors for chat command and emoji completion", nullptr, "deck:appearance-chat-settings"},
 			{"qm:tooltip", "graphics-visual", false, "Tooltips", "提示 气泡 说明 字号 回弹 tooltip help font bounce qm_tooltip_font_size qm_tooltip_animation", "Appearance of help bubbles", nullptr, "deck:graphics-interaction"},
-			{"qm:appearance_preset", "graphics-visual", true, "Qm recommended appearance", "栖梦 推荐 预设 外观 字体 霞鹜文楷 lxgw wenkai font preset recommended appearance qm_custom_font qm_custom_font_cjk ui_color qm_ui_scale qm_ui_motion_level qm_gaussian_blur", "Preview and apply a fixed appearance preset"},
+			{"qm:appearance_preset", "graphics-visual", true, "EX recommended appearance", "栖梦 推荐 预设 外观 字体 霞鹜文楷 lxgw wenkai font preset recommended appearance qm_custom_font qm_custom_font_cjk ui_color qm_ui_scale qm_ui_motion_level qm_gaussian_blur", "Preview and apply a fixed appearance preset"},
 			{"qm:chat_bubble", "appearance-chat", false, "Chat bubble", "消息气泡 漫画 对白 QQ 糖果 渐变 云朵 聚集 散开 liaotian qipao chat bubble typing 预览 yulan 镜头缩放 suofang 持续时间 chixu 透明度 touming 字体大小 ziti 最大宽度 kuandu 垂直偏移 pianyi 圆角 yuanjiao", "Show chat messages above players"},
 			{"qm:focus_mode", "visual", false, "Zen Mode", "禅模式 zhuanzhi moshi focus mode zen mode 隐藏 yincang hud 名字 mingzi 特效 texiao 计分板 jifenban 沉浸 chenjing 无干扰 wuganrao 聊天 liaotian chat 非必要UI visual", "Hide UI for focused gameplay"},
 			{"qm:camera_view", "visual", false, "Camera view", "镜头 jingtou camera drift 漂移 piaoyi dynamic fov 动态视野 dongtai shiye 纵横比 zonghengbi aspect ratio preset 预设 yushe 自定义 zidinyi 视野视角 shijiao visual", "Adjust game camera and FOV settings"},
@@ -146,17 +146,17 @@ namespace qm_card_registry
 			{"qm:streamer", "visual", false, "Streamer mode", "主播模式 zhubo moshi 直播 zhibo 隐私 yinsi 敏感词 minganci 屏蔽词 pingbici 反规避 fangui bi 非好友昵称改id feihaoyou nicheng id 非好友皮肤默认 pifu moren 计分板默认国旗 guoqi visual 直播隐藏路人", "Protect names and skins while streaming"},
 			{"qm:gores_actor", "qm-gameplay", false, "Gores actor", "gores 演员 actor 掉水 diaoshui 落水 luoshui 自动表情 zidong biaoqing 表情id emoticon function", "Send emoticon in water"},
 			{"qm:gores", "qm-gameplay", false, "Gores", "gores kog king of gores 锤枪切换 chuichang qiehuan 自动切枪 zidong qieqiang 自动切锤 zidong qiechui gun hammer prevweapon fire 开火后切锤 kaihuo qiechui 拿到其他武器停用 快速输入 kuaisu shuru fast input 快速输入其他玩家 function", "Gores auto weapon switch"},
-			{"qm:axiom_gores", "qm-gameplay", false, "Gores · Axiom", "axiom gores 服务器 fuwuqi 移动方块 yidongfangkuai 移动水 yidongshui 预测 yuce quad prediction 自动登录 zidong denglu 账号 zhanghao mima 官网 guanwang website login account password moving tiles", Localizable("Configure QmClient gameplay helpers")},
+			{"qm:axiom_gores", "qm-gameplay", false, "Gores · Axiom", "axiom gores 服务器 fuwuqi 移动方块 yidongfangkuai 移动水 yidongshui 预测 yuce quad prediction 自动登录 zidong denglu 账号 zhanghao mima 官网 guanwang website login account password moving tiles", Localizable("Configure EXclient gameplay helpers")},
 			{"qm:solo_split", "qm-gameplay", false, "Solo split", "单刷 danshua 单刷模式 danshua moshi 分队 fendui 分身 fenshen dummy 队伍 duiwu team 独立 duli 各自进队 gezi jindui 组队 zudui 自动锁队 zidong suodui lock 锁队 一键 yijian 单人 danren 刷图 shuatu solo 同步 tongbu 开局 kaiju function", "Split main and dummy into different teams for solo-run sync"},
-			{"qm:better_scoreboard", "qm-tools", false, "Better scoreboard", "更好的计分板 genghao jifenban better scoreboard 计分板查分 chafen 计分板积分检查 jifenban jifen jiancha scoreboard point check 游玩时间 youwan shijian 累计小时 leiji xiaoshi playtime DDStats qm_scoreboard_playtime 显示死亡后计分板 死亡后显示计分板 siwang hou xianshi jifenban show scoreboard after death 滚动计分板 gundong jifenban fixed-size scoreboard rows mouse wheel 计分板筛选 jifenban shaixuan scoreboard filter 计分板Qm标识 qm biaoshi scoreboard badge function", "Scoreboard"},
-			{"qm:mini_features", "qm-tools", false, "Mini features", "梦的小功能 meng xiaogongneng 粒子拖尾 lizi tuowei 远程粒子 yuancheng lizi 聊天框淡出 liaotian danchu 聊天指令补全 zhiling buquan 命令补全 mingling buquan command completion autocomplete qm_chat_command_completion 聊天表情补全 liaotian biaoqing buquan emoji completion qm_chat_emoji_completion 行内表情 hangnei biaoqing 词根替换 cigen tihuan 表情建议 biaoqing jianyi Tab inline emoji suggestions qm_chat_inline_emoji 表情选择 biaoqing xuanze 动画优化 donghua youhua 复读 fudu 锤人换皮 chuiren huanpi 随机表情 suiji biaoqing 连击 lianji combo 说话不弹表情 shuo hua biaoqing 本地彩虹名字 caihong mingzi 更新 gengxin 版本 banben 过旧 guojiu 提示 tishi outdated version warning 新版UI xinban ui settings page shezhi yemian 候选栏 houxuanlan 进程优先级 jincheng youxianji 协作制图 xiezuo zhitu 多人制图 duoren zhitu tune zone 区域着色 quyu zhaose 地图着色 ditu zhaose function", "Only what you can't imagine, nothing Dream can't do"},
+			{"qm:better_scoreboard", "hud", false, "Better scoreboard", "更好的计分板 genghao jifenban better scoreboard 计分板查分 chafen 计分板积分检查 jifenban jifen jiancha scoreboard point check 游玩时间 youwan shijian 累计小时 leiji xiaoshi playtime DDStats qm_scoreboard_playtime 显示死亡后计分板 死亡后显示计分板 siwang hou xianshi jifenban show scoreboard after death 滚动计分板 gundong jifenban fixed-size scoreboard rows mouse wheel 计分板筛选 jifenban shaixuan scoreboard filter 计分板Qm标识 qm biaoshi scoreboard badge function", "Scoreboard"},
+			{"qm:mini_features", "qm-gameplay", false, "Mini features", "梦的小功能 meng xiaogongneng 粒子拖尾 lizi tuowei 远程粒子 yuancheng lizi 聊天框淡出 liaotian danchu 聊天指令补全 zhiling buquan 命令补全 mingling buquan command completion autocomplete qm_chat_command_completion 聊天表情补全 liaotian biaoqing buquan emoji completion qm_chat_emoji_completion 行内表情 hangnei biaoqing 词根替换 cigen tihuan 表情建议 biaoqing jianyi Tab inline emoji suggestions qm_chat_inline_emoji 表情选择 biaoqing xuanze 动画优化 donghua youhua 复读 fudu 锤人换皮 chuiren huanpi 随机表情 suiji biaoqing 连击 lianji combo 说话不弹表情 shuo hua biaoqing 本地彩虹名字 caihong mingzi 更新 gengxin 版本 banben 过旧 guojiu 提示 tishi outdated version warning 新版UI xinban ui settings page shezhi yemian 候选栏 houxuanlan 进程优先级 jincheng youxianji 协作制图 xiezuo zhitu 多人制图 duoren zhitu tune zone 区域着色 quyu zhaose 地图着色 ditu zhaose function", "Only what you can't imagine, nothing Dream can't do"},
 			{"qm:self_kill_protection", "qm-gameplay", false, "Client-side self-kill protection", "自杀保护 zisha baohu 客户端侧自杀 kehu duan ce 自杀 kehuduan zisha 自杀开关 关闭自杀 kaiguan 开启自杀 自动开启 zidong kaiqi 自动拦截 开局 jukaishi 延迟 yanchi 分钟 fenzhong 自动 跑图 shuatu fangwuchu 防误触 拦截 lanjie K键 K jian kill 命令 mingling selfkill self kill protection client-side bind qm_self_kill_off qm_self_kill_on qm_self_kill_toggle qm_self_kill_enabled qm_self_kill_auto_delay qm_self_kill_mode qm_self_kill_press_count 连按 自定义次数 起点 怎么防止误按自杀键", "Opt-in protection for client-initiated self-kill, with optional auto-enable after joining a game"},
 			{"qm:coords", "appearance-name-plate", false, "Coordinates", "显示坐标 xianshi zuobiao coords position 自己坐标 ziji 他人坐标 taren 显示x xianshi x 显示y xianshi y 对齐提示 duiqi tishi 严格对齐 yange duiqi hud", "Show coordinates above players"},
-			{"qm:friend_notify", "qm-social", false, "Friend notify", "好友提醒 haoyou tixing 好友上线 shangxian 最近在线 zuijin zaixian 最后上号 shanghao DDStats 旁观优先 pangguan youxian spectator priority 自动刷新 zidong shuaxin 服务器列表 fuwuqi liebiao 刷新间隔 jiange 进图打招呼 jintu dazhaohu 大字显示 dazi xianshi function", "Friend online and join notifications"},
-			{"qm:block_words", "qm-social", false, "Block words", "屏蔽词 pingbici block words 公共词库 gonggongciku public word filter 控制台显示 kongzhitai 启用列表 qiyong liebiao 按词长替换 cichang tihuan 多字符替换 duozifu tihuan function", "Chat word filtering"},
-			{"qm:qiafen", "qm-social", false, "Keyword reply", "关键词回复 guanjianci huifu 恰分 整句匹配 正则 自动回复 zidong huifu 冷却 lengque dummy 发言 fayan 规则 guize 改名 gaiming 自动改名 zidong gaiming keyword reply qiafen function", "Configure keyword-based automatic replies"}, // UI 名 keyword_reply，以持久化 key qiafen 为权威
-			{"qm:pie_menu", "qm-social", false, "Pie menu", "饼菜单 bingcaidan pie menu 启用 qiyong ui大小 daxiao 不透明度 butouming 检测距离 jiance juli 改名名单 gaiming mingdan 组队邀请 zu dui yao qing 加入队伍 jiaru duiwu 跟随 gensui follow server 查分 chafen points score 复制ID 复制名字 fuzhi mingzi copy name 颜色 yanse function 玩家快捷轮盘 玩家饼菜单", "Quick action menu for players"},
-			{"qm:emoticons", "qm-social", false, "Emoticons", "表情 biaoqing 大表情 dabiaoqing 发射表情 fashe biaoqing 表情发射 launcher launch super emote 按键绑定 anjian bangding 他人显示 taren xianshi function", "Large emoticons and launched emoticons"},
+			{"qm:friend_notify", "hud", false, "Friend notify", "好友提醒 haoyou tixing 好友上线 shangxian 最近在线 zuijin zaixian 最后上号 shanghao DDStats 旁观优先 pangguan youxian spectator priority 自动刷新 zidong shuaxin 服务器列表 fuwuqi liebiao 刷新间隔 jiange 进图打招呼 jintu dazhaohu 大字显示 dazi xianshi function", "Friend online and join notifications"},
+			{"qm:block_words", "qm-gameplay", false, "Block words", "屏蔽词 pingbici block words 公共词库 gonggongciku public word filter 控制台显示 kongzhitai 启用列表 qiyong liebiao 按词长替换 cichang tihuan 多字符替换 duozifu tihuan function", "Chat word filtering"},
+			{"qm:qiafen", "qm-gameplay", false, "Keyword reply", "关键词回复 guanjianci huifu 恰分 整句匹配 正则 自动回复 zidong huifu 冷却 lengque dummy 发言 fayan 规则 guize 改名 gaiming 自动改名 zidong gaiming keyword reply qiafen function", "Configure keyword-based automatic replies"}, // UI 名 keyword_reply，以持久化 key qiafen 为权威
+			{"qm:pie_menu", "qm-gameplay", false, "Pie menu", "饼菜单 bingcaidan pie menu 启用 qiyong ui大小 daxiao 不透明度 butouming 检测距离 jiance juli 改名名单 gaiming mingdan 组队邀请 zu dui yao qing 加入队伍 jiaru duiwu 跟随 gensui follow server 查分 chafen points score 复制ID 复制名字 fuzhi mingzi copy name 颜色 yanse function 玩家快捷轮盘 玩家饼菜单", "Quick action menu for players"},
+			{"qm:emoticons", "visual", false, "Emoticons", "表情 biaoqing 大表情 dabiaoqing 发射表情 fashe biaoqing 表情发射 launcher launch super emote 按键绑定 anjian bangding 他人显示 taren xianshi function", "Large emoticons and launched emoticons"},
 			{"qm:steam", "general", false, "Steam integration", "Steam 启动 qidong 自动启动 zidong qidong 主窗口 zhuchuangkou 不启动游戏 buqidong youxi 游戏时长 shichang 统计 tongji 检测 jiance 路径 lujing 未安装 weianzhuang 手动 shoudong playtime function", "Automatically launch Steam when the client is started externally, so Steam can track your playtime", nullptr, "deck:general-client"},
 			{"qm:hj_assist", "qm-gameplay", false, "HJ assist", "hj辅助 hj fuzhu 解冻辅助 jiedong fuzhu 自动取消旁观 quxiao pangguan 自动切换 qiehuan tee 自动关闭聊天 guanbi liaotian 水中旁观者 shuizhong pangguanzhe 虚化 xuhua 半透明 bantouming 透明度 toumingdu 暂停 zanting pause function", "Configure HJ unfreeze assistance"},
 			{"qm:map_progress", "hud", false, "Map progress", "Map progress gores hud 地图进度 ditu jindu 灵动岛进度 lingdongdao jindu dynamic island progress 地图点状调试路径 dian zhuang tiaoshi lujing", "Show map progress on the HUD"},
@@ -182,18 +182,18 @@ namespace qm_card_registry
 			{"tclient:client-visuals", "visual", false, "Motion blur and client icons", "motion blur badges bestclient rush rushieclient размытие значки клиенты", "Configure motion blur and client detection"},
 			{"tclient:visual-effects", "tee-effects", false, "Visual effects", "visual effects tclient", "Tune additional world and player effects"},
 			{"tclient:execute-on-join", "ddnet", false, "Execute on join", "execute on join tclient", "Run selected commands after joining a server", nullptr, "deck:ddnet-miscellaneous"},
-			{"tclient:voting", "qm-tools", false, "Voting", "voting tclient", "Customize vote display and interaction"},
-			{"tclient:auto-reply", "qm-social", false, "Auto reply", "auto reply tclient", "Define automatic chat reply rules", nullptr, "qm:qiafen"},
+			{"tclient:voting", "hud", false, "Voting", "voting tclient", "Customize vote display and interaction"},
+			{"tclient:auto-reply", "qm-gameplay", false, "Auto reply", "auto reply tclient", "Define automatic chat reply rules", nullptr, "qm:qiafen"},
 			{"tclient:player-indicator", "appearance-hud", false, "Player indicator", "player indicator tclient", "Highlight selected players in the game world"},
 			{"tclient:pet", "tee-effects", false, "Pet", "pet tclient", "Configure the companion appearance and movement"},
 			{"tclient:hud", "appearance-hud", false, "TClient HUD", "hud tclient", "Adjust TClient heads-up display elements"},
 			{"tclient:tee-status-bar", "appearance-hud", false, "Tee status bar", "tee status bar tclient", "Show teammates in Dynamic Island or on the standalone HUD."},
-			{"tclient:tile-outlines", "appearance-entity", false, "Tile outlines", "tile outlines tclient 墙体轮廓 qiangti lunkuo 轮廓 lunkuo 描边 miaobian 轮廓宽度 可钩方块 不可钩方块 qm_outline qm_outline_alpha qm_outline_solid_alpha qm_outline_in_entities", "Show configurable outlines around map tiles"},
+			{"tclient:tile-outlines", "appearance-entity", false, "Tile outlines", "tile outlines tclient 墙体轮廓 qiangti lunkuo 轮廓 lunkuo 描边 miaobian 轮廓宽度 可钩方块 不可钩方块 qm_outline qm_outline_in_entities", "Show configurable outlines around map tiles"},
 			{"tclient:ghost-tools", "ddnet", false, "Ghost tools", "ghost tools tclient", "Configure ghost recording and playback tools"},
 			{"tclient:rainbow", "tee-effects", false, "Rainbow", "rainbow tclient", "Customize animated rainbow colors"},
 			{"tclient:tee-trails", "tee-effects", false, "Tee trails", "tee trails tclient", "Adjust trails rendered behind Tees"},
-			{"tclient:background-draw", "qm-tools", false, "Background draw", "background draw tclient", "Control custom background drawing"},
-			{"tclient:finish-name", "qm-tools", false, "Finish name", "finish name tclient", "Format player names after a finish"},
+			{"tclient:background-draw", "visual", false, "Background draw", "background draw tclient", "Control custom background drawing"},
+			{"tclient:finish-name", "hud", false, "Finish name", "finish name tclient", "Format player names after a finish"},
 			// 拆分后的字体与光标卡片；保留旧 stable id 作为迁移兼容项。
 			{"tclient:font", "graphics-visual", false, "Font", "font tclient visual 怎么更换客户端字体", "Choose the menu font and font weight"},
 			{"tclient:cursor", "controls", false, "Visual: Cursor", "cursor tclient visual", "Configure the ingame cursor scale", nullptr, "deck:controls-mouse"},
@@ -207,7 +207,7 @@ namespace qm_card_registry
 			{"deck:general-client", "general", false, Localizable("Client"), "general client theme steam 主菜单 zhucaidan 跳过主菜单 tiaoguo 主题 zhuti 主题目录 zhuti mulu 刷新 shuaxin", "Manage client theme and menu preferences"},
 			{"deck:general-update", "general", false, Localizable("Update"), "update channel auto check install on exit stable preview 更新 更新通道 自动检查 退出安装 版本 检查更新", "Check for updates"},
 			{"deck:general-recording", "general", false, Localizable("Demo"), "general demo screenshot video directory path csv recording 自动录像 zidong luxiang 回放保存目录 路径 截图 jietu 视频导出 计分板 jifenban 导出 daochu 录制回放", "Automate demos, screenshots, and match exports"},
-			{"deck:tclient-info-files", "general", false, "Config Files", "config files settings saves directory identities profiles war list chat binds 配置文件 peizhi wenjian 设置文件 存档密码文件 配置目录 个人身份 配置方案 peizhi fangan 战争列表 zhanzheng liebiao 聊天绑定 liaotian bangding", "Open QmClient configuration file locations"},
+			{"deck:tclient-info-files", "general", false, "Config Files", "config files settings saves directory identities profiles war list chat binds 配置文件 peizhi wenjian 设置文件 存档密码文件 配置目录 个人身份 配置方案 peizhi fangan 战争列表 zhanzheng liebiao 聊天绑定 liaotian bangding", "Open EXclient configuration file locations"},
 			{"deck:player-identity", "player", false, Localizable("Player"), "player dummy name clan identity", "Edit player and dummy identity information", nullptr, "deck:tee-identity"},
 			{"deck:player-country", "player", false, Localizable("Choose country flag"), "player dummy country flag", "Select the country flag for each player", nullptr, "deck:tee-identity"},
 			{"deck:tee-identity", "tee", true, "Player preview", "tee player dummy identity preview colors eyes name clan 本体 分身 配色 表情 怎么给皮肤调色", "Preview player and dummy appearance"},
@@ -307,11 +307,11 @@ namespace qm_card_registry
 		if(pTab == nullptr)
 			return Localizable("Configure these settings");
 		if(str_comp(pTab, "visual") == 0)
-			return Localizable("Customize QmClient visuals and effects");
+			return Localizable("Customize EXclient visuals and effects");
 		if(str_comp(pTab, "function") == 0)
-			return Localizable("Configure QmClient gameplay helpers");
+			return Localizable("Configure EXclient gameplay helpers");
 		if(str_comp(pTab, "hud") == 0)
-			return Localizable("Configure QmClient HUD elements");
+			return Localizable("Configure EXclient HUD elements");
 		if(str_comp(pTab, "general") == 0)
 			return Localizable("Configure game and client preferences");
 		if(str_comp(pTab, "player") == 0)
@@ -335,7 +335,7 @@ namespace qm_card_registry
 		if(str_comp(pTab, "tclient") == 0 || str_startswith(pTab, "tclient-") != nullptr)
 			return Localizable("Configure TClient tools and profiles");
 		if(str_comp(pTab, "qmclient-contributors") == 0)
-			return Localizable("QmClient community and project information");
+			return Localizable("EXclient community and project information");
 		if(str_comp(pTab, "global-search") == 0)
 			return Localizable("Search and navigate settings");
 		return Localizable("Configure these settings");

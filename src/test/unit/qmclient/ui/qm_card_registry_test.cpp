@@ -137,10 +137,10 @@ TEST(QmCardRegistry, BetterScoreboardCardIsRegisteredInToolsColumn)
 {
 	const auto *pCard = qm_card_registry::FindByStableId("qm:better_scoreboard");
 	ASSERT_NE(pCard, nullptr);
-	EXPECT_STREQ(pCard->m_pDefaultTab, "qm-tools");
+	EXPECT_STREQ(pCard->m_pDefaultTab, "hud");
 	EXPECT_STREQ(pCard->m_pTitle, "Better scoreboard");
 
-	const auto &vToolCards = qm_card_catalog::CatalogPageStableIds("qm-tools");
+	const auto &vToolCards = qm_card_catalog::CatalogPageStableIds("hud");
 	const auto BetterScoreboardIt = std::find_if(vToolCards.begin(), vToolCards.end(), [](const char *pStableId) {
 		return pStableId != nullptr && std::string(pStableId) == "qm:better_scoreboard";
 	});
@@ -149,7 +149,7 @@ TEST(QmCardRegistry, BetterScoreboardCardIsRegisteredInToolsColumn)
 	// 默认 placement 来自瀑布：落在工具页的半宽列且只出现一次。
 	const qm_card_order::SEntry *pPlacement = qm_card_registry::FindDefaultPlacement("qm:better_scoreboard");
 	ASSERT_NE(pPlacement, nullptr);
-	EXPECT_STREQ(pPlacement->m_pDefaultTab, "qm-tools");
+	EXPECT_STREQ(pPlacement->m_pDefaultTab, "hud");
 	EXPECT_GT(pPlacement->m_Column, 0);
 	EXPECT_GE(pPlacement->m_OrderInColumn, 0);
 }
@@ -189,7 +189,7 @@ TEST(QmCardRegistry, BetterScoreboardSearchTargetsItsToolsCard)
 			return Result.m_pStableId != nullptr && std::string(Result.m_pStableId) == "qm:better_scoreboard";
 		});
 		ASSERT_NE(It, vResults.end()) << pQuery;
-		EXPECT_STREQ(It->m_Target.m_pTab, "qm-tools");
+		EXPECT_STREQ(It->m_Target.m_pTab, "hud");
 		EXPECT_STREQ(It->m_Target.m_pStableId, "qm:better_scoreboard");
 	}
 }
@@ -271,7 +271,7 @@ TEST(QmCardRegistry, TClientCardsAreAvailableFromTheirDestinationDecks)
 		{"tclient:input", "ddnet-prediction"},
 		{"tclient:anti-latency-tools", "ddnet-prediction"},
 		{"tclient:improved-anti-ping", "ddnet-prediction"},
-		{"tclient:voting", "qm-tools"},
+		{"tclient:voting", "hud"},
 		{"tclient:player-indicator", "appearance-hud"},
 		{"tclient:pet", "tee-effects"},
 		{"tclient:hud", "appearance-hud"},
@@ -279,8 +279,8 @@ TEST(QmCardRegistry, TClientCardsAreAvailableFromTheirDestinationDecks)
 		{"tclient:ghost-tools", "ddnet"},
 		{"tclient:rainbow", "tee-effects"},
 		{"tclient:tee-trails", "tee-effects"},
-		{"tclient:background-draw", "qm-tools"},
-		{"tclient:finish-name", "qm-tools"},
+		{"tclient:background-draw", "visual"},
+		{"tclient:finish-name", "hud"},
 		{"tclient:font", "graphics-visual"},
 		{"deck:tclient-configs-actions", "controls-configs"},
 	};
@@ -627,7 +627,7 @@ TEST(QmCardRegistry, PageDefaultPlacementSurvivesSerialization)
 	ASSERT_TRUE(Source.Serialize(aSerialized, sizeof(aSerialized)));
 	qm_card_order::CModel Reloaded;
 	ASSERT_TRUE(Reloaded.LoadMerged(aSerialized, Defaults));
-	for(const char *pTab : {"visual", "hud", "qm-gameplay", "qm-social", "qm-tools", "controls", "controls-configs", "general", "player", "tee", "tee-effects", "graphics", "graphics-visual", "sound", "ddnet",
+	for(const char *pTab : {"visual", "hud", "qm-gameplay", "controls", "controls-configs", "general", "player", "tee", "tee-effects", "graphics", "graphics-visual", "sound", "ddnet",
 		    "appearance-chat", "appearance-hud", "appearance-name-plate", "appearance-laser", "appearance-hook-collision", "tclient-status-bar"})
 	{
 		SCOPED_TRACE(pTab);

@@ -393,7 +393,7 @@ bool qm_card_catalog::QmCardRenderHook::BuildTitleCard(const SQmCardBuildContext
 			const int ChatStyle = pMenus->DoSettingsDropDown(&ChatStyleControl, g_Config.m_QmSponsorChatStyle, s_apChatStyleNames.data(), s_apChatStyleNames.size(), s_ChatStyleState, ChatStyleProperties, &g_Config.m_QmSponsorChatStyle, nullptr, &Row);
 			if(!ReadOnly && ChatStyleProperties.m_Enabled)
 				g_Config.m_QmSponsorChatStyle = ChatStyle;
-			Hint(&g_Config.m_QmSponsorChatStyle, Row, Localize("Saved with your title and shared with other QmClient players."));
+			Hint(&g_Config.m_QmSponsorChatStyle, Row, Localize("Saved with your title and shared with other EXclient players."));
 		});
 
 		SLabelProperties SingleLineProps;
@@ -493,7 +493,7 @@ bool qm_card_catalog::QmCardRenderHook::BuildTitleCard(const SQmCardBuildContext
 					if(Flow.Input() && !ReadOnly && Selected >= 0)
 						g_Config.m_QmTitleBackdropShape = Selected;
 				});
-				Toggle(&g_Config.m_QmTitleShowLogo, "qm-title-show-logo", Localize("Show the QmClient logo on the title"));
+				Toggle(&g_Config.m_QmTitleShowLogo, "qm-title-show-logo", Localize("Show the EXclient logo on the title"));
 			}
 			const auto Picker = [&](CUIRect Row, CButtonContainer &Reset, const char *pLabel, unsigned &Color, ColorRGBA Default) {
 				SSettingsContentMetrics ColorMetrics = Metrics;

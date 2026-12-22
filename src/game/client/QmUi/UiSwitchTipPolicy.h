@@ -141,7 +141,7 @@ namespace ui_switch_tip
 			{"qm_ui_compact_list", "Use compact list view for config variables"},
 			{"qm_ui_favorite_icon_filled", "Draw the favorite star icon with the filled icon font style"},
 			{"qm_ui_friend_icon_filled", "Draw the friend heart icon with the filled icon font style"},
-			{"qm_ui_icon_custom_color_enabled", "Qm UI custom icon color"},
+			{"qm_ui_icon_custom_color_enabled", "EX UI custom icon color"},
 			{"qm_ui_only_modified", "Show only modified config variables"},
 			{"qm_warlist_allow_duplicates", "Allow duplicate enemy entries"},
 			{"qm_warlist_chat", "Show enemy color in chat"},

@@ -290,7 +290,7 @@ namespace
 		},
 		{
 			"deck:qmclient-contributors-community",
-			Localizable("Lists QmClient community groups and project links."),
+			Localizable("Lists EXclient community groups and project links."),
 			Localizable("Open a link to join the community."),
 			Localizable("Links open in the system browser."),
 		},
@@ -302,7 +302,7 @@ namespace
 		},
 		{
 			"deck:qmclient-contributors-sponsors",
-			Localizable("Shows the people supporting QmClient development."),
+			Localizable("Shows the people supporting EXclient development."),
 			Localizable("Scroll the list to see sponsors and support options."),
 			Localizable("Support is optional; nothing here changes client behavior."),
 		},
@@ -356,7 +356,7 @@ namespace
 		},
 		{
 			"deck:tclient-info-files",
-			Localizable("Open QmClient configuration file locations"),
+			Localizable("Open EXclient configuration file locations"),
 			Localizable("Select a configuration package to preview its contents."),
 			Localizable("An import replaces settings and binds and then restarts the client, so export your current setup first."),
 		},
@@ -411,7 +411,7 @@ namespace
 		{
 			"qm:appearance_preset",
 			Localizable("A ready-made look: the LXGW WenKai font, UI size, animations, panel transparency and UI colors, listed before you apply."),
-			Localizable("Read the listed rows, then press \"Apply Qm recommended appearance\"; if the font is missing, the panel says so and your current fonts stay."),
+			Localizable("Read the listed rows, then press \"Apply EX recommended appearance\"; if the font is missing, the panel says so and your current fonts stay."),
 			Localizable("Applying overwrites your font, UI scale, animation and panel colors at once, so note the values you like first."),
 		},
 		{
@@ -537,7 +537,7 @@ namespace
 		{
 			"qm:mini_features",
 			Localizable("Convenience options for chat, the scoreboard and tune zones.", "card-wiki"),
-			Localizable("Switch on only the ones you recognize; chat completion affects the chat input, and \"Show Qm badge\" adds the Qm marker next to names on the scoreboard."),
+			Localizable("Chat completion affects the chat input. Configure client badges in Visuals."),
 			Localizable("These options are independent, so enable only the features you use to keep chat and the scoreboard uncluttered."),
 		},
 #if defined(CONF_PLATFORM_ANDROID) || defined(CONF_PLATFORM_IOS) || defined(CONF_PLATFORM_HARMONYOS)

@@ -11,7 +11,7 @@
 
 void CClientBadges::OnInit()
 {
-	const char *apFiles[] = {"qmclient/best.png", "qmclient/best_dev.png", "qmclient/best_light.png", "qmclient/rushie.png", "qmclient/best_fake.png"};
+	const char *apFiles[] = {"qmclient/best.png", "qmclient/best_dev.png", "qmclient/best_light.png", "qmclient/rushie.png", "qmclient/best_fake.png", "qmclient/ex.png"};
 	static_assert(std::size(apFiles) == CBrowserCache::COUNT - 1);
 	for(size_t i = 0; i < std::size(apFiles); ++i)
 		m_aIcons[i] = Graphics()->LoadTexture(apFiles[i], IStorage::TYPE_ALL);
@@ -84,6 +84,8 @@ int CClientBadges::Badge(int ClientId) const
 	if(ClientId < 0 || ClientId >= MAX_CLIENTS || !GameClient()->m_aClients[ClientId].m_Active)
 		return 0;
 	const auto &Player = GameClient()->m_aClients[ClientId];
+	if(g_Config.m_QmClientShowBadge && GameClient()->ClientBrand(Player.m_aName) == EClientBrand::QM)
+		return CBrowserCache::EX;
 	return Identify(Client()->ServerInfo().m_aAddress, Player.m_aName, Player.m_ColorBody, Player.m_ColorFeet);
 }
 

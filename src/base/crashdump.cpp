@@ -125,7 +125,7 @@ size_t crashdump_format_fatal_report(char *pBuffer, size_t BufferSize, const SCr
 
 	CCrashReportText Text(pBuffer, BufferSize);
 	Text.Append(
-		"QmClient fatal crash report\n"
+		"EXclient fatal crash report\n"
 		"===========================\n"
 		"Program: ");
 	Text.Append(Report.m_pProgramName ? Report.m_pProgramName : "(unknown)");
@@ -635,7 +635,7 @@ static void AndroidFatalSignalHandler(int Signal, siginfo_t *pInfo, void *pConte
 #endif
 
 	SCrashFatalReport Report = {};
-	Report.m_pProgramName = "QmClient";
+	Report.m_pProgramName = "EXclient";
 	Report.m_pPlatform = CONF_PLATFORM_STRING;
 	Report.m_pStartTime = gs_aAndroidStartTime;
 	Report.m_pGraphicsBackend = crashdump_graphics_backend_for_report();
@@ -1310,7 +1310,7 @@ static bool WriteCrashReport(const SFatalCrashRequest &Request, const SMiniDumpR
 	SYSTEMTIME LocalTime{};
 	GetLocalTime(&LocalTime);
 
-	WriteRaw(Output, "QmClient fatal error report\r\n");
+	WriteRaw(Output, "EXclient fatal error report\r\n");
 	WriteRaw(Output, "Report type: fatal-crash\r\n");
 	str_format(aLine, sizeof(aLine), "Timestamp: %04u-%02u-%02u %02u:%02u:%02u.%03u\r\n",
 		(unsigned)LocalTime.wYear,

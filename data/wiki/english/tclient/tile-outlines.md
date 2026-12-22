@@ -17,7 +17,7 @@ Outlines the outer edges of hazardous tiles in the map: hookable and unhookable 
 - "Show all enabled outlines" is the master switch (off by default); each type also needs its own checkbox on its color row before it appears.
 - "Overlay entities" controls the opacity of the standard DDNet textures. Set it to zero to see the map art alone.
 - Choose a color and width (1–16) for each tile type. Hookable and unhookable walls have separate controls, as do freeze, deep freeze, unfreeze, deep unfreeze, death and teleport tiles.
-- "Outline opacity" multiplies everything once more; walls additionally have their own "Solid tile outline opacity" level.
+- Set each outline’s opacity with the alpha channel in its color picker.
 - With "Only show outlines in the entities layer" on, outlines only draw while the overlay entities layer is also on.
 - To compare walls, give hookable and unhookable tiles different colors. Start with a width of 1 or 2.
 

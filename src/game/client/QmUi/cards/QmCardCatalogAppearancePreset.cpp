@@ -46,7 +46,7 @@ void CMenus::RenderQmAppearancePresetContent(CUIRect &Content, const SSettingsCo
 	RenderNote("preset-font-status", FontAvailable ? pAvailable : pUnavailable);
 	CUIRect Row;
 	static CButtonContainer s_ApplyButton;
-	if(Flow.Control("preset-apply", Metrics.m_LineHeight, Row) && ui_widget::SecondaryButton(Ctx, &s_ApplyButton, Localize("Apply Qm recommended appearance"), Row, PrewarmOnly) && Flow.Input() && !ReadOnly)
+	if(Flow.Control("preset-apply", Metrics.m_LineHeight, Row) && ui_widget::SecondaryButton(Ctx, &s_ApplyButton, Localize("Apply EX recommended appearance"), Row, PrewarmOnly) && Flow.Input() && !ReadOnly)
 	{
 		if(QmAppearancePreset::Apply(g_Config, FontAvailable ? FontConfig.c_str() : nullptr))
 		{
@@ -67,7 +67,7 @@ namespace qm_card_catalog
 			Ctx,
 			qm_module::EQmModuleId::AppearancePreset,
 			"qm:appearance_preset",
-			"Qm recommended appearance",
+			"EX recommended appearance",
 			"Preview and apply a fixed appearance preset",
 			[Ctx](CUIRect &Content) { QmCardRenderHook::RenderQmAppearancePresetContent(Ctx.m_pMenus, Content, Ctx.m_Metrics, Ctx.m_ReadOnly); },
 			Out);

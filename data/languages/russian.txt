@@ -1124,8 +1124,8 @@ Apply a writable preset and edit first
 Apply Changes
 == Применить изменения
 
-Apply Qm recommended appearance
-== Применить рекомендуемый вид Qm
+Apply EX recommended appearance
+== Применить рекомендуемый вид EX
 
 Apply quick input to other Tees as well
 == Также применять быстрый ввод к другим Tee
@@ -2078,8 +2078,8 @@ Build the status text shown above Tees
 Built-in
 == Встроенный
 
-Built-in Shengyan LLM via QmClient service, no API key required.
-== Встроенный Shengyan LLM через сервис QmClient, API-ключ не требуется.
+Built-in Shengyan LLM via EXclient service, no API key required.
+== Встроенный Shengyan LLM через сервис EXclient, API-ключ не требуется.
 
 Bundled theme
 == Встроенная тема
@@ -3191,11 +3191,11 @@ Configure nameplate text, badges, and visibility
 Configure player identity and country
 == Настроить профиль игрока и флаг
 
-Configure QmClient gameplay helpers
-== Настроить игровые помощники QmClient
+Configure EXclient gameplay helpers
+== Настроить игровые помощники EXclient
 
-Configure QmClient HUD elements
-== Настроить элементы HUD QmClient
+Configure EXclient HUD elements
+== Настроить элементы HUD EXclient
 
 Configure remaining DDNet client preferences
 == Настройте остальные параметры DDNet
@@ -3872,8 +3872,8 @@ Customize interface appearance and previews
 Customize laser shape and effects
 == Настройте форму и эффекты лазеров
 
-Customize QmClient visuals and effects
-== Настроить визуальные эффекты QmClient
+Customize EXclient visuals and effects
+== Настроить визуальные эффекты EXclient
 
 Customize the position jump hint
 == Настройте подсказку для прыжков с края
@@ -5486,8 +5486,8 @@ Enable practice commands by default. Requires sv_test_cmds 1
 Enable practice mode for teams. Allows /rescue but scores not recorded
 == Включить тренировочный режим для команд. Разрешает /rescue, но очки не записываются
 
-Enable QmClient style background 3D particles
-== Включить фоновые 3D-частицы в стиле QmClient
+Enable EXclient style background 3D particles
+== Включить фоновые 3D-частицы в стиле EXclient
 
 Enable rainbow rendering for hook
 == Включить радужную отрисовку крюка
@@ -5827,9 +5827,6 @@ Entity Preview
 
 Entity render style
 == Стиль отрисовки сущностей
-
-Entity wall outline opacity
-== Непрозрачность контуров стен-сущностей
 
 entity_bg (Workshop)
 == entity_bg (Мастерская)
@@ -6353,8 +6350,8 @@ Find all ban records for the specified IP address
 Find CP
 == Найти CP
 
-Find QmClient communities and project links
-== Найдите сообщества и ссылки проекта QmClient
+Find EXclient communities and project links
+== Найдите сообщества и ссылки проекта EXclient
 
 Fine-tune improved anti-ping prediction
 == Настройте улучшенное предсказание AntiPing
@@ -8480,8 +8477,8 @@ Korean
 Kugou hook heartbeat timeout (milliseconds)
 == Тайм-аут heartbeat Kugou Hook (миллисекунды)
 
-Kugou hook helper path (empty=beside QmClient)
-== Путь к помощнику Kugou Hook (пусто = рядом с QmClient)
+Kugou hook helper path (empty=beside EXclient)
+== Путь к помощнику Kugou Hook (пусто = рядом с EXclient)
 
 l = Local time
 == l = Местное время
@@ -8828,8 +8825,8 @@ Lists DDNet contributors and staff credits.
 Lists every bound key, grouped by purpose such as Movement, Weapon, Chat or Dummy.
 == Перечисляет все привязанные клавиши, группируя их по назначению: движение, оружие, чат, dummy.
 
-Lists QmClient community groups and project links.
-== Перечисляет сообщества QmClient и ссылки на проект.
+Lists EXclient community groups and project links.
+== Перечисляет сообщества EXclient и ссылки на проект.
 
 Lists TClient developers, contributors and project links.
 == Перечисляет разработчиков, авторов и ссылки проекта TClient.
@@ -10076,8 +10073,8 @@ Net
 Netease hook heartbeat timeout (milliseconds)
 == Тайм-аут heartbeat Netease Hook (миллисекунды)
 
-Netease hook helper path (empty=beside QmClient)
-== Путь к помощнику Netease Hook (пусто = рядом с QmClient)
+Netease hook helper path (empty=beside EXclient)
+== Путь к помощнику Netease Hook (пусто = рядом с EXclient)
 
 Netlimit: exponential moving average alpha
 == Netlimit: альфа экспоненциального скользящего среднего
@@ -10826,7 +10823,7 @@ Open package folder
 Open pie menu
 == Открыть круговое меню
 
-Open QmClient configuration file locations
+Open EXclient configuration file locations
 == Откройте папки с настройками EXclient
 
 Open server browser
@@ -10990,12 +10987,6 @@ Outline
 
 Outline color count
 == Количество цветов контура
-
-Outline global opacity
-== Глобальная непрозрачность контуров
-
-Outline opacity
-== Непрозрачность контура
 
 Outline where freeze, deep freeze and death tiles take effect
 == Обводить зоны действия плиток заморозки, глубокой заморозки и смерти
@@ -12359,44 +12350,44 @@ Pyramid
 q = Connection quality
 == q = Качество соединения
 
-Qm recommended appearance
-== Рекомендуемый вид Qm
+EX recommended appearance
+== Рекомендуемый вид EX
 
-Qm UI custom icon color
-== Пользовательский цвет значков Qm UI
+EX UI custom icon color
+== Пользовательский цвет значков EX UI
 
-Qm UI icon color: 1=White, 2=Black, 3=Custom, 4=Rainbow
-== Цвет значков Qm UI: 1=белый, 2=черный, 3=пользовательский, 4=радуга
+EX UI icon color: 1=White, 2=Black, 3=Custom, 4=Rainbow
+== Цвет значков EX UI: 1=белый, 2=черный, 3=пользовательский, 4=радуга
 
-Qm UI icon style: 0=Regular, 1=Bold, 2=Light (legacy), 3=Fill, 4=Light, 5=Bold (legacy)
-== Стиль значков Qm UI: 0=обычный, 1=жирный, 2=лёгкий (старое значение), 3=заливка, 4=лёгкий, 5=жирный (старое значение)
+EX UI icon style: 0=Regular, 1=Bold, 2=Light (legacy), 3=Fill, 4=Light, 5=Bold (legacy)
+== Стиль значков EX UI: 0=обычный, 1=жирный, 2=лёгкий (старое значение), 3=заливка, 4=лёгкий, 5=жирный (старое значение)
 
 qm_profile_queue: index must be between 1 and %d
 == qm_profile_queue: индекс должен быть от 1 до %d
 
-QmClient
-== QmClient
+EXclient
+== EXclient
 
-QmClient chat log
-== Лог чата QmClient
+EXclient chat log
+== Лог чата EXclient
 
-QmClient Community
-== Сообщество QmClient
+EXclient Community
+== Сообщество EXclient
 
-QmClient community and project information
-== Сообщество и сведения о проекте QmClient
+EXclient community and project information
+== Сообщество и сведения о проекте EXclient
 
-QmClient information and project links
-== Информация и ссылки проекта QmClient
+EXclient information and project links
+== Информация и ссылки проекта EXclient
 
-QmClient sidebar module collapse state
+EXclient sidebar module collapse state
 == Состояние свёрнутости модулей боковой панели Qimeng
 
-QmClient sidebar module order
+EXclient sidebar module order
 == Порядок модулей боковой панели Qimeng
 
-QmClient Website
-== Сайт QmClient
+EXclient Website
+== Сайт EXclient
 
 QmUi animation intensity: 0=Off, 1=Reduced, 2=Full
 == Интенсивность анимации QmUi: 0=Выкл 1=Пониженная 2=Полная
@@ -12410,8 +12401,8 @@ QQ group: 1076765929 (click to copy)
 QQ Music hook heartbeat timeout (milliseconds)
 == Тайм-аут heartbeat QQ Music Hook (миллисекунды)
 
-QQ Music hook helper path (empty=beside QmClient)
-== Путь к помощнику QQ Music Hook (пусто = рядом с QmClient)
+QQ Music hook helper path (empty=beside EXclient)
+== Путь к помощнику QQ Music Hook (пусто = рядом с EXclient)
 
 QQ received a new message
 == Новое сообщение в QQ
@@ -12686,8 +12677,8 @@ Ratio threshold for local target language detection
 Read QQ messages from Windows notifications
 == Читать сообщения QQ из уведомлений Windows
 
-Read the listed rows, then press "Apply Qm recommended appearance"; if the font is missing, the panel says so and your current fonts stay.
-== Проверьте список и нажмите применить рекомендуемое оформление Qm; если шрифта нет, панель сообщит об этом, а текущие шрифты останутся.
+Read the listed rows, then press "Apply EX recommended appearance"; if the font is missing, the panel says so and your current fonts stay.
+== Проверьте список и нажмите применить рекомендуемое оформление EX; если шрифта нет, панель сообщит об этом, а текущие шрифты останутся.
 
 Ready
 == Готово
@@ -13730,8 +13721,8 @@ Save-function is disabled on this server
 Saved
 == Сохранено
 
-Saved with your title and shared with other QmClient players.
-== Сохраняется вместе с титулом и передаётся другим игрокам QmClient.
+Saved with your title and shared with other EXclient players.
+== Сохраняется вместе с титулом и передаётся другим игрокам EXclient.
 
 Saves and loads complete client profiles, including name, chat settings and bind wheel presets.
 == Сохраняет и загружает полные профили клиента: имя, настройки чата и пресеты колеса привязок.
@@ -14750,8 +14741,8 @@ Show existing saves
 Show eye wheel and expressions
 == Показывать колесо глаза и выражения
 
-Show feat-003 shared UI primitives dogfood page (takes over QmClient settings page, for visual verification of 11 primitives + spring/easing animations)
-== Показать страницу dogfood общих UI-примитивов feat-003 (заменяет страницу настроек QmClient для визуальной проверки 11 примитивов + анимации spring/easing)
+Show feat-003 shared UI primitives dogfood page (takes over EXclient settings page, for visual verification of 11 primitives + spring/easing animations)
+== Показать страницу dogfood общих UI-примитивов feat-003 (заменяет страницу настроек EXclient для визуальной проверки 11 примитивов + анимации spring/easing)
 
 Show filtered words in console
 == Показывать заблокированные слова в консоли
@@ -15236,20 +15227,20 @@ Show practice timer
 Show pressed keys
 == Показывать нажатые клавиши
 
-Show Qm antibot status
-== Показать состояние антибота Qm
+Show EX antibot status
+== Показать состояние антибота EX
 
-Show Qm badge
-== Показывать значок Qm
+Show EX badge
+== Показывать значок EX
 
-Show Qm badge: identify via central server and mark QmClient users on nameplate/scoreboard
-== Показывать значок Qm: идентификация через центральный сервер и отметка пользователей QmClient на табличке с именем/табло
+Show EX badge: identify via central server and mark EXclient users on nameplate/scoreboard
+== Показывать значок EX: идентификация через центральный сервер и отметка пользователей EXclient на табличке с именем/табло
 
-Show QmClient config variables
-== Показывать переменные конфигурации QmClient
+Show EXclient config variables
+== Показывать переменные конфигурации EXclient
 
-Show QmClient title in player nameplate (0 = hide)
-== Показывать титул QmClient на табличке с именем игрока (0 = скрыть)
+Show EXclient title in player nameplate (0 = hide)
+== Показывать титул EXclient на табличке с именем игрока (0 = скрыть)
 
 Show radial indicators of other Tees
 == Показывать радиальные индикаторы других Tee
@@ -15419,11 +15410,11 @@ Show the pet
 Show the practice run timer in the HUD
 == Показывать время текущего забега в HUD
 
-Show the QmClient logo on the title
-== Показывать логотип QmClient на титуле
+Show the EXclient logo on the title
+== Показывать логотип EXclient на титуле
 
-Show the QmClient logo on the title backdrop
-== Показывать логотип QmClient на фоне титула
+Show the EXclient logo on the title backdrop
+== Показывать логотип EXclient на фоне титула
 
 Show the reason in name plates
 == Показывать причину в табличке с именем
@@ -15602,8 +15593,8 @@ Shows the current song's lyric line in the Dynamic Island and lets you pick whic
 Shows the global points of a player beginning with name r (your rank by default)
 == Показывает глобальные очки игрока, имя которого начинается с r (по умолчанию ваш ранг)
 
-Shows the people supporting QmClient development.
-== Показывает людей, поддерживающих разработку QmClient.
+Shows the people supporting EXclient development.
+== Показывает людей, поддерживающих разработку EXclient.
 
 Shows the rank of player with name r (your rank by default)
 == Показывает ранг игрока с именем r (по умолчанию ваш ранг)
@@ -15929,8 +15920,8 @@ Social
 SodaMusic hook heartbeat timeout (milliseconds)
 == Тайм-аут heartbeat SodaMusic Hook (миллисекунды)
 
-SodaMusic hook helper path (empty=beside QmClient)
-== Путь к помощнику SodaMusic Hook (пусто = рядом с QmClient)
+SodaMusic hook helper path (empty=beside EXclient)
+== Путь к помощнику SodaMusic Hook (пусто = рядом с EXclient)
 
 Soft
 == Мягко
@@ -15946,9 +15937,6 @@ Solid favorite icon
 
 Solid friend icon
 == Значок друга заливкой
-
-Solid tile outline opacity
-== Непрозрачность контура сплошных плиток
 
 Solo
 == Соло
@@ -15998,8 +15986,8 @@ Sort by key
 Sort by number of friends
 == Сортировать по числу друзей
 
-Sort by number of QmClient players
-== Сортировать по числу игроков QmClient
+Sort by number of EXclient players
+== Сортировать по числу игроков EXclient
 
 Sort column in ghost list
 == Столбец сортировки в списке призраков
@@ -16553,8 +16541,8 @@ Switch failed
 Switch interval
 == Интервал переключения
 
-Switch on only the ones you recognize; chat completion affects the chat input, and "Show Qm badge" adds the Qm marker next to names on the scoreboard.
-== Включайте только то, что понимаете: автодополнение работает в поле чата, а «Показывать значок Qm» добавляет метку Qm рядом с именами в таблице счёта.
+Chat completion affects the chat input. Configure client badges in Visuals.
+== Автодополнение работает в чате. Значки клиентов настраиваются во вкладке визуальных эффектов.
 
 Switch on the status rows you need, then list the binds you want to watch.
 == Включите нужные переключатели состояний и укажите bind-команды для отслеживания в своём списке.
@@ -17081,8 +17069,8 @@ Texture memory
 Thank you for your company and trust. This is what gives me the courage to keep going.
 == Спасибо за вашу компанию и доверие. Именно это даёт мне смелость продолжать.
 
-Thanks for supporting QmClient
-== Спасибо за поддержку QmClient
+Thanks for supporting EXclient
+== Спасибо за поддержку EXclient
 
 That cfg file does not exist yet
 == Такого файла cfg ещё нет
@@ -18836,8 +18824,8 @@ View tele found (at offset) with given number
 View the developers, contributors, and project links
 == Разработчики, участники и ссылки на проект
 
-View the people supporting QmClient development
-== Посмотрите, кто поддерживает разработку QmClient
+View the people supporting EXclient development
+== Посмотрите, кто поддерживает разработку EXclient
 
 View the selected pose file
 == Просмотреть выбранный файл поз
@@ -19340,8 +19328,8 @@ Width of name column in server browser
 Width of players column in server browser
 == Ширина столбца игроков в списке серверов
 
-Width of Qm clients column in server browser
-== Ширина столбца клиентов Qm в браузере серверов
+Width of EX clients column in server browser
+== Ширина столбца клиентов EX в браузере серверов
 
 Width of type column in server browser
 == Ширина столбца типа в списке серверов
@@ -20052,12 +20040,12 @@ All players
 == %s (по умолчанию: %d, мин.: %d, макс.: %d)
 
 [data_version.h]
-You may have installed only DDNet.exe. Please use the full QmClient folder.
-== Возможно, вы установили только DDNet.exe. Пожалуйста, используйте полную папку QmClient.
+You may have installed only DDNet.exe. Please use the full EXclient folder.
+== Возможно, вы установили только DDNet.exe. Пожалуйста, используйте полную папку EXclient.
 
 [data_version.h]
-You may have replaced only DDNet.exe and skipped QmClient.zip.\nPlease install the full QmClient package.
-== Возможно, вы заменили только DDNet.exe и пропустили QmClient.zip.\nПожалуйста, установите полный пакет QmClient.
+You may have replaced only DDNet.exe and skipped EXclient.zip.\nPlease install the full EXclient package.
+== Возможно, вы заменили только DDNet.exe и пропустили EXclient.zip.\nПожалуйста, установите полный пакет EXclient.
 
 [Demo details]
 map not included

@@ -8,7 +8,7 @@ Everything here acts directly on graphics, input and sound, but changes do not t
 
 ## How to tune it
 
-1. Narrow with the three source toggles (DDNet, TClient, QmClient) and the ten tags (Visual, HUD, Input, Chat, Audio, Auto, Social, Camera, Gameplay, Misc), or type a variable name or description word into "Search".
+1. Narrow with the three source toggles (DDNet, TClient, EXclient) and the ten tags (Visual, HUD, Input, Chat, Audio, Auto, Social, Camera, Gameplay, Misc), or type a variable name or description word into "Search".
 2. A changed value only stages: the "Changes" counter goes up one and the row turns yellow.
 3. Press "Apply Changes" to write, or "Clear Changes" to drop everything.
 

@@ -35,7 +35,7 @@ namespace qm_browser_column
 		case DIFFICULTY: return 44.0f;
 		case FRIENDS: return 12.0f;
 		case PLAYERS: return 34.0f;
-		case QM_CLIENTS: return 20.0f;
+		case QM_CLIENTS: return 42.0f;
 		case PING: return 26.0f;
 		default: return 10.0f;
 		}

@@ -603,7 +603,7 @@ namespace qm_card_order
 			}
 
 			SEntry Entry = ParsedModel.Entry(ParsedIndex);
-			if(Entry.m_pDefaultTab == nullptr)
+			if(Entry.m_pDefaultTab == nullptr || SameTab(Entry.m_pDefaultTab, "qm-social") || SameTab(Entry.m_pDefaultTab, "qm-tools"))
 				Entry.m_pDefaultTab = Default.m_pDefaultTab;
 			vNormalizeIndices.push_back(Index);
 			vMerged.push_back(Entry);

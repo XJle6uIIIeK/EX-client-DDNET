@@ -2838,13 +2838,11 @@ public:
 	enum
 	{
 		QMCLIENT_SETTINGS_TAB_VISUAL = 0,
-		QMCLIENT_SETTINGS_TAB_HUD,
 		QMCLIENT_SETTINGS_TAB_GAMEPLAY,
-		QMCLIENT_SETTINGS_TAB_SOCIAL,
-		QMCLIENT_SETTINGS_TAB_TOOLS,
+		QMCLIENT_SETTINGS_TAB_HUD,
 		NUMBER_OF_QMCLIENT_SETTINGS_TABS,
 	};
-	static constexpr const char *ms_apQmClientSettingsTabKeys[] = {"visual", "hud", "qm-gameplay", "qm-social", "qm-tools"};
+	static constexpr const char *ms_apQmClientSettingsTabKeys[] = {"visual", "qm-gameplay", "hud"};
 	static_assert(std::size(ms_apQmClientSettingsTabKeys) == NUMBER_OF_QMCLIENT_SETTINGS_TABS);
 
 	enum

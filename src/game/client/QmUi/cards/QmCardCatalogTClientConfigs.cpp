@@ -287,7 +287,7 @@ qm_card_catalog::STClientCardResult CMenus::RunTClientConfigsCard(const qm_card_
 			{
 				// TClient 的配置项已迁到「栖梦」配置名下，这一项筛选项不再保留；配置变量本身不动。
 				FilterEntry(&g_Config.m_QmUiShowDDNet, "DDNet"),
-				FilterEntry(&g_Config.m_QmUiShowQm, "QmClient"),
+				FilterEntry(&g_Config.m_QmUiShowQm, "EXclient"),
 				FilterEntry(&g_Config.m_QmUiCompactList, "Compact"),
 				FilterEntry(&g_Config.m_QmUiOnlyModified, "Modified"),
 			},
@@ -536,7 +536,7 @@ qm_card_catalog::STClientCardResult CMenus::RunTClientConfigsCard(const qm_card_
 			{
 			case EConfigSource::DDNET: return "DDNet";
 			case EConfigSource::TCLIENT: return "TClient";
-			case EConfigSource::QM: return "QmClient";
+			case EConfigSource::QM: return "EXclient";
 			default: return "Other";
 			}
 		};

@@ -262,7 +262,7 @@ TEST(QmCatalogSearch, TileOutlinesResolveToTheirAppearanceEntityCard)
 {
 	qm_card_order::CModel Model;
 	Model.SetEntries(qm_card_registry::BuildDefaultEntries());
-	for(const char *pQuery : {"墙体轮廓", "Tile outlines", "描边不透明度", "Outline opacity", "可钩方块", "qm_outline", "qm_outline_alpha", "qm_outline_width_solid"})
+	for(const char *pQuery : {"墙体轮廓", "Tile outlines", "可钩方块", "qm_outline", "qm_outline_width_solid"})
 	{
 		SCOPED_TRACE(pQuery);
 		const auto Results = qm_card_catalog::SearchResultEntries(pQuery, Model);
@@ -748,11 +748,11 @@ TEST(QmCatalogSearch, MisspellingsAndTranspositionsKeepTheReferencedRow)
 {
 	qm_card_order::CModel Model;
 	Model.SetEntries(qm_card_registry::BuildDefaultEntries());
-	ExpectSearchRow(Model, "outlne", "tclient:tile-outlines", "Outline opacity");
+	ExpectSearchRow(Model, "outlne", "tclient:tile-outlines", "Tile outlines");
 	ExpectSearchRow(Model, "scoreborad", "deck:controls-miscellaneous", "Scoreboard");
 	ExpectSearchRow(Model, "frezee", "tclient:tile-outlines", "Freeze");
 	ExpectSearchRow(Model, "帧虑", "deck:graphics-display", "Render frame rate limit");
-	ExpectSearchRow(Model, "outlne opactiy", "tclient:tile-outlines", "Outline opacity");
+	ExpectSearchRow(Model, "tile outlne", "tclient:tile-outlines", "Tile outlines");
 	ExpectSearchRow(Model, "hdu", "deck:appearance-hud-ddrace", "HUD rainbow colors");
 }
 
@@ -814,13 +814,13 @@ TEST(QmCatalogSearch, LocateResultsReachTheReorganizedDecks)
 	const SCase aCases[] = {
 		{"qm_weapon_switch_anim", "qm:weapon_animation", "tee-effects"},
 		{"qm_gores", "qm:gores", "qm-gameplay"},
-		{"qm_scoreboard_scroll", "qm:better_scoreboard", "qm-tools"},
+		{"qm_scoreboard_scroll", "qm:better_scoreboard", "hud"},
 		{"qm_ui_compact_list", "deck:tclient-configs-actions", "controls-configs"},
 		{"qm_cursor_rotation", "deck:controls-mouse", "controls"},
 		{"qm_hook_countdown_warning_color", "qm:timers", "hud"},
 		{"qm_switch_countdown_mode", "qm:timers", "hud"},
 		{"qm_ui_scale", "deck:graphics-theme", "graphics-visual"},
-		{"qm_emoticon_shadow", "qm:emoticons", "qm-social"},
+		{"qm_emoticon_shadow", "qm:emoticons", "visual"},
 		{"qm_cycle_tee_hue_speed", "tclient:rainbow", "tee-effects"},
 		{"cl_prediction_margin", "deck:ddnet-prediction", "ddnet-prediction"},
 		{"qm_steam_auto_launch", "deck:general-client", "general"},
@@ -828,7 +828,7 @@ TEST(QmCatalogSearch, LocateResultsReachTheReorganizedDecks)
 		{"qm_execute_on_join_delay", "deck:ddnet-miscellaneous", "ddnet"},
 		{"qm_nameplate_ping_circle", "deck:appearance-name-plate-settings", "appearance-name-plate"},
 		{"qm_text_caret_style", "deck:graphics-interaction", "graphics-visual"},
-		{"qm_auto_reply_muted_message", "qm:qiafen", "qm-social"},
+		{"qm_auto_reply_muted_message", "qm:qiafen", "qm-gameplay"},
 		{"qm_cursor_in_spec_alpha", "deck:appearance-hud-main", "appearance-hud"},
 		{"qm_mini_vote_hud", "deck:appearance-hud-main", "appearance-hud"},
 		{"qm_show_center_width", "tclient:hud", "appearance-hud"},

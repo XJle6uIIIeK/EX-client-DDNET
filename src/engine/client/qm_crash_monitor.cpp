@@ -229,7 +229,7 @@ namespace QmCrashMonitor
 		}
 		else
 		{
-			Writer.WriteText("QmClient fatal error report\r\nReport type: fatal-crash\r\n"
+			Writer.WriteText("EXclient fatal error report\r\nReport type: fatal-crash\r\n"
 					 "Reason: Windows process exited without an in-process fatal report\r\n");
 		}
 		str_format(aReport, sizeof(aReport),

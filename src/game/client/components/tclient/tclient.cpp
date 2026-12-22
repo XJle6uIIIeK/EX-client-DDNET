@@ -347,7 +347,7 @@ void CTClient::OnInit()
 	if(MissingQmClientFolder || MissingGuiLogo)
 	{
 		str_format(aError, sizeof(aError), Localize("%s not found", DATA_VERSION_PATH), "data/qmclient/gui_logo.png");
-		SWarning Warning(aError, Localize("You may have replaced only DDNet.exe and skipped QmClient.zip.\nPlease install the full QmClient package.", "data_version.h"));
+		SWarning Warning(aError, Localize("You may have replaced only DDNet.exe and skipped EXclient.zip.\nPlease install the full EXclient package.", "data_version.h"));
 		Client()->AddWarning(Warning);
 	}
 	else
@@ -355,7 +355,7 @@ void CTClient::OnInit()
 		CheckDataVersion(aError, sizeof(aError), Storage()->OpenFile(DATA_VERSION_PATH, IOFLAG_READ, IStorage::TYPE_ALL));
 		if(aError[0] != '\0')
 		{
-			SWarning Warning(aError, Localize("You may have installed only DDNet.exe. Please use the full QmClient folder.", "data_version.h"));
+			SWarning Warning(aError, Localize("You may have installed only DDNet.exe. Please use the full EXclient folder.", "data_version.h"));
 			Client()->AddWarning(Warning);
 		}
 	}

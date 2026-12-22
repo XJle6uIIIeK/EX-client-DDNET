@@ -1232,8 +1232,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 		{
 			const auto Layout = ResolveSettingsSubTabLayout(MainView, ResolveSettingsContentMetrics(MainView.w).m_UiScale);
 			const char *const apTabs[] = {
-				Localize("Visuals"), Localize("HUD"), Localize("Gameplay", "Settings tab"),
-				Localize("Social", "Settings tab"), Localize("Tools"), Localize("Bind wheel"), Localize("War List")};
+				Localize("Visuals"), Localize("Gameplay", "Settings tab"), Localize("HUD"),
+				 Localize("Bind wheel"), Localize("War List")};
 			constexpr int FirstExtra = NUMBER_OF_QMCLIENT_SETTINGS_TABS;
 			constexpr int Search = std::size(apTabs);
 			constexpr int CountTabs = Search + 1;

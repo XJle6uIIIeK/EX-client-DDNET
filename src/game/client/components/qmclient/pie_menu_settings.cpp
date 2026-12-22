@@ -74,7 +74,7 @@ void CMenus::RenderQmFunctionPieMenuContent(CUIRect &Content, float UiScale, flo
 		if(Flow.Control(pTextId, LineHeight, Row, RowGap))
 		{
 			SplitSettingsControlRow(Row, CurrentSettingsContentMetrics(), &LabelColumn, &ControlColumn);
-			DoSettingsMenuLabel(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_SOCIAL, QMCLIENT_SETTINGS_TAB_SOCIAL, pTextId, &LabelColumn, Localize(pText), BodySize, TEXTALIGN_ML, {}, (int)LabelColumn.w);
+			DoSettingsMenuLabel(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_GAMEPLAY, QMCLIENT_SETTINGS_TAB_GAMEPLAY, pTextId, &LabelColumn, Localize(pText), BodySize, TEXTALIGN_ML, {}, (int)LabelColumn.w);
 			RenderQmSettingsSliderWithValueInput(pId, ControlColumn, pValue, Min, Max, pSuffix, !CanCommit);
 		}
 	};
@@ -94,7 +94,7 @@ void CMenus::RenderQmFunctionPieMenuContent(CUIRect &Content, float UiScale, flo
 	if(Flow.Control("pie-rename-queue", LineHeight, Row, RowGap))
 	{
 		SplitSettingsControlRow(Row, CurrentSettingsContentMetrics(), &LabelColumn, &ControlColumn);
-		DoSettingsMenuLabel(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_SOCIAL, QMCLIENT_SETTINGS_TAB_SOCIAL, "qmclient-pie-menu-rename-queue", &LabelColumn, Localize("Rename queue"), BodySize, TEXTALIGN_ML, {}, (int)LabelColumn.w);
+		DoSettingsMenuLabel(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_GAMEPLAY, QMCLIENT_SETTINGS_TAB_GAMEPLAY, "qmclient-pie-menu-rename-queue", &LabelColumn, Localize("Rename queue"), BodySize, TEXTALIGN_ML, {}, (int)LabelColumn.w);
 		static CLineInput s_PieMenuRenameQueue(g_Config.m_QmPieMenuRenameQueue, sizeof(g_Config.m_QmPieMenuRenameQueue));
 		if(CanCommit)
 			s_PieMenuRenameQueue.SetEmptyText(Localize("Example: A|B|C,D|E (C: main, D: dummy)"));
@@ -191,7 +191,7 @@ void CMenus::RenderQmFunctionPieMenuContent(CUIRect &Content, float UiScale, flo
 		const float ResetSide = std::min(LineHeight, Row.h);
 		HeadingRow.VSplitRight(ResetSide, &HeadingRow, &ResetButton);
 		HeadingRow.VSplitRight(ui_token::spacing::SM, &HeadingRow, nullptr);
-		DoSettingsMenuLabel(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_SOCIAL, QMCLIENT_SETTINGS_TAB_SOCIAL, "pie-preview-heading", &HeadingRow, Localize("Pie menu preview"), BodySize, TEXTALIGN_ML, {}, (int)HeadingRow.w);
+		DoSettingsMenuLabel(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_GAMEPLAY, QMCLIENT_SETTINGS_TAB_GAMEPLAY, "pie-preview-heading", &HeadingRow, Localize("Pie menu preview"), BodySize, TEXTALIGN_ML, {}, (int)HeadingRow.w);
 		static CButtonContainer s_ResetAppearance;
 		if(Ui()->DoButton_QmIcon(&s_ResetAppearance, EQmIcon::ARROW_ROTATE_RIGHT, FontIcons::FONT_ICON_ARROW_ROTATE_RIGHT, 0, &ResetButton, BUTTONFLAG_LEFT) && CanCommit)
 		{
@@ -286,7 +286,7 @@ void CMenus::RenderQmFunctionPieMenuContent(CUIRect &Content, float UiScale, flo
 		char aHeadingId[96];
 		str_format(aHeadingId, sizeof(aHeadingId), "%s-heading", pPoolId);
 		if(Flow.Control(aHeadingId, BodySize, Row, RowGap))
-			DoSettingsMenuLabel(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_SOCIAL, QMCLIENT_SETTINGS_TAB_SOCIAL, aHeadingId, &Row, Localize(pHeadingText), BodySize, TEXTALIGN_ML, {}, (int)Row.w);
+			DoSettingsMenuLabel(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_GAMEPLAY, QMCLIENT_SETTINGS_TAB_GAMEPLAY, aHeadingId, &Row, Localize(pHeadingText), BodySize, TEXTALIGN_ML, {}, (int)Row.w);
 		// 说明文本与池容器之间的间距必须是常规行距：写 0 会让标题贴住池的上边框，
 		// 两个池看起来像黏在一起的一整块。
 		if(Flow.Control(pPoolId, PoolHeight, Row, RowGap))

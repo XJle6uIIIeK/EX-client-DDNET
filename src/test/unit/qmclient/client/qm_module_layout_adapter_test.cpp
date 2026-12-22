@@ -577,7 +577,7 @@ TEST(QmModuleLayoutAdapter, MigrateGlobalCardOrderWritesPipeFormatAndMarksMigrat
 		str_format(aExpected, sizeof(aExpected), "%s|%s|%s|%d;", pStableId, pTab, pPlacement->m_Column == 1 ? "left" : "right", pPlacement->m_OrderInColumn);
 		EXPECT_NE(Result.find(aExpected), std::string::npos) << aExpected;
 	};
-	EXPECT_NE(Result.find("qm:qiafen|qm-social|"), std::string::npos);
+	EXPECT_NE(Result.find("qm:qiafen|qm-gameplay|"), std::string::npos);
 	ExpectPlacement("deck:sound-audio-pack", "sound");
 	EXPECT_NE(Result.find("|"), std::string::npos);
 	EXPECT_EQ(Result.find("chat_bubble:right"), std::string::npos);

@@ -1,6 +1,6 @@
 ## What this controls
 
-Eight site buttons in four rows: DDNet Workshop, DDNet Website, QmClient Website, shengyan Beijing server, the TeeData resource library, the DDStats statistics site, the Axiom community, and DDNet save sharing.
+Eight site buttons in four rows: DDNet Workshop, DDNet Website, EXclient Website, shengyan Beijing server, the TeeData resource library, the DDStats statistics site, the Axiom community, and DDNet save sharing.
 
 ## In game
 
@@ -14,7 +14,7 @@ Nothing to tune — click one, it opens.
 | --- | --- |
 | DDNet Workshop | ddrace.cn |
 | DDNet Website | ddnet.org |
-| QmClient Website | qmclient.icu |
+| EXclient Website | qmclient.icu |
 | shengyan Beijing server | shengyan.art |
 | TeeData resource library | teedata.net |
 | DDStats statistics site | ddstats.tw |
@@ -33,5 +33,5 @@ These are external sites; the client is not responsible for their content, and a
 
 ## Related
 
-- [QmClient community](deck:qmclient-contributors-community)
+- [EXclient community](deck:qmclient-contributors-community)
 - [DDNet](deck:qmclient-contributors-ddnet)

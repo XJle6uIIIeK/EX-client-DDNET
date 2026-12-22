@@ -8,6 +8,7 @@
 #include <array>
 #include <iterator>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace
@@ -392,7 +393,7 @@ TEST(QmCardTabRecovery, RetiredCardsFollowTheSavedHostWithoutRenderingAnotherCar
 		{"deck:tclient-chat-binds-warlist", "deck:tclient-bind-wheel-editor", "tclient-bind-wheel"},
 		{"deck:tclient-chat-binds-other", "deck:tclient-bind-wheel-editor", "tclient-bind-wheel"},
 		{"deck:controls-voting", "deck:controls-miscellaneous", "controls"},
-		{"tclient:auto-reply", "qm:qiafen", "qm-social"},
+		{"tclient:auto-reply", "qm:qiafen", "qm-gameplay"},
 	};
 	for(const auto &Case : aCases)
 	{
@@ -443,7 +444,7 @@ TEST(QmCardTabRecovery, ReorganizedTabsRestoreSavedCardsOnceAtTheirNewWidths)
 		{"qm:weapon_animation", "tee-effects"},
 		{"qm:coords", "appearance-name-plate"},
 		{"qm:gores", "qm-gameplay"},
-		{"qm:mini_features", "qm-tools"},
+		{"qm:mini_features", "qm-gameplay"},
 		{"tclient:tee-trails", "tee-effects"},
 		{"tclient:font", "graphics-visual"},
 		{"deck:tclient-configs-actions", "controls-configs", true},
@@ -474,4 +475,16 @@ TEST(QmCardTabRecovery, ReorganizedTabsRestoreSavedCardsOnceAtTheirNewWidths)
 	char aReloaded[32768];
 	ASSERT_TRUE(Reloaded.Serialize(aReloaded, sizeof(aReloaded)));
 	EXPECT_STREQ(aSaved, aReloaded);
+}
+
+TEST(ExSettings, RetiredTabsFollowCardDefaults)
+{
+	qm_card_order::CModel Model;
+	ASSERT_TRUE(Model.LoadMerged("qm:emoticons|qm-social|left|0;qm:better_scoreboard|qm-tools|right|0;qm:mini_features|qm-tools|left|1;", qm_card_registry::BuildDefaultEntries()));
+	for(const auto &[pId, pTab] : {std::pair{"qm:emoticons", "visual"}, std::pair{"qm:better_scoreboard", "hud"}, std::pair{"qm:mini_features", "qm-gameplay"}})
+	{
+		const int Index = Model.StateIndexForStableId(pId);
+		ASSERT_GE(Index, 0);
+		EXPECT_STREQ(Model.Entry(Index).m_pDefaultTab, pTab);
+	}
 }

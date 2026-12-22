@@ -64,7 +64,7 @@ void CMenus::RenderQmFunctionTranslateContent(CUIRect &Content, float LineHeight
 		return RenderQmFunctionCheckbox(pId, pTextId, pText, pValue, &CheckBoxRect, PrewarmOnly);
 	};
 	auto RenderLabel = [this](const char *pTextId, CUIRect *pRect, const char *pText, float FontSize, int TextAlign = TEXTALIGN_ML, const SLabelProperties &LabelProps = {}) {
-		DoSettingsMenuLabel(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_SOCIAL, QMCLIENT_SETTINGS_TAB_SOCIAL, pTextId, pRect, pText, FontSize, TextAlign, LabelProps, (int)pRect->w);
+		DoSettingsMenuLabel(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_GAMEPLAY, QMCLIENT_SETTINGS_TAB_GAMEPLAY, pTextId, pRect, pText, FontSize, TextAlign, LabelProps, (int)pRect->w);
 	};
 	auto RenderSliderWithValueInput = [this, PrewarmOnly, &Row, &LabelCol](const void *pId, const CUIRect &ControlColumn, int *pValue, int MinValue, int MaxValue, const char *pSuffix = "") {
 		GameClient()->m_Tooltips.DoSettingsToolTipForConfig(pId, &Row, pValue, &LabelCol);
@@ -130,7 +130,7 @@ void CMenus::RenderQmFunctionTranslateContent(CUIRect &Content, float LineHeight
 		if(Flow.Control("translate-row-12", LineHeight, Row, ui_token::settings::SubRowGap(LineSpacing)))
 		{
 			SplitSettingsControlRow(Row, Metrics, &LabelCol, &ControlCol);
-			CUIElement &TargetLanguageLabel = SettingsTextElement(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_SOCIAL, "qmclient-target-language");
+			CUIElement &TargetLanguageLabel = SettingsTextElement(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_GAMEPLAY, "qmclient-target-language");
 			DoSettingsLabelStreamed(TargetLanguageLabel, &LabelCol, Localize("Translate received messages to"), BodySize, TEXTALIGN_ML);
 
 			const auto &LangNames = NTranslateUi::LanguageNames();
@@ -217,7 +217,7 @@ void CMenus::RenderQmFunctionTranslateContent(CUIRect &Content, float LineHeight
 	if(Flow.Control("translate-row-5", LineHeight, Row, ui_token::settings::RowGap(LineSpacing)))
 	{
 		SplitSettingsControlRow(Row, Metrics, &LabelCol, &ControlCol);
-		CUIElement &TranslationServiceLabel = SettingsTextElement(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_SOCIAL, "qmclient-translation-service");
+		CUIElement &TranslationServiceLabel = SettingsTextElement(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_GAMEPLAY, "qmclient-translation-service");
 		DoSettingsLabelStreamed(TranslationServiceLabel, &LabelCol, Localize("Translation service"), BodySize, TEXTALIGN_ML);
 		const int BackendSelectedNew = DoSettingsDropDown(&ControlCol, BackendSelectedOld, TranslateBackendDropDownNames.data(), TranslateBackendDropDownNames.size(), s_TranslateBackendDropDownState, {}, g_Config.m_QmTranslateBackend, nullptr, &Row);
 		if(!PrewarmOnly && !Ui()->RenderOnly())
@@ -344,12 +344,12 @@ void CMenus::RenderQmFunctionTranslateContent(CUIRect &Content, float LineHeight
 
 		if(PendingTest)
 		{
-			if(DoSettingsButton_Menu(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_SOCIAL, QMCLIENT_SETTINGS_TAB_SOCIAL, &s_CancelTranslationTestButton, "translate-test-cancel", apActions[0], 0, &ButtonRect, Metrics) && !PrewarmOnly && !Ui()->RenderOnly())
+			if(DoSettingsButton_Menu(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_GAMEPLAY, QMCLIENT_SETTINGS_TAB_GAMEPLAY, &s_CancelTranslationTestButton, "translate-test-cancel", apActions[0], 0, &ButtonRect, Metrics) && !PrewarmOnly && !Ui()->RenderOnly())
 				m_TranslateProbe.Cancel();
 		}
 		else
 		{
-			if(DoSettingsButton_Menu(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_SOCIAL, QMCLIENT_SETTINGS_TAB_SOCIAL, &s_TestTranslationButton, "translate-test-start", apActions[0], 0, &ButtonRect, Metrics) && !PrewarmOnly && !Ui()->RenderOnly())
+			if(DoSettingsButton_Menu(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_GAMEPLAY, QMCLIENT_SETTINGS_TAB_GAMEPLAY, &s_TestTranslationButton, "translate-test-start", apActions[0], 0, &ButtonRect, Metrics) && !PrewarmOnly && !Ui()->RenderOnly())
 				m_TranslateProbe.Start(*Http(), "Hello, please hook me.", g_Config.m_QmTranslateTarget, "en");
 		}
 	}
@@ -477,7 +477,7 @@ void CMenus::RenderQmFunctionTranslateContent(CUIRect &Content, float LineHeight
 		if(Flow.Control("translate-row-19", LineHeight, Row))
 		{
 			SplitSettingsControlRow(Row, Metrics, &LabelCol, &ControlCol);
-			CUIElement &LlmProviderLabel = SettingsTextElement(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_SOCIAL, "qmclient-llm-provider");
+			CUIElement &LlmProviderLabel = SettingsTextElement(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_GAMEPLAY, "qmclient-llm-provider");
 			DoSettingsLabelStreamed(LlmProviderLabel, &LabelCol, Localize("LLM provider"), BodySize, TEXTALIGN_ML);
 			const int NewProvider = DoSettingsDropDown(&ControlCol, g_Config.m_QmTranslateLlmProvider, LlmProviderDropDownNames.data(), LlmProviderDropDownNames.size(), s_LlmProviderDropDownState, {}, &g_Config.m_QmTranslateLlmProvider, nullptr, &Row);
 			// 写回前校验范围，防止异常返回值（如越界防御收敛出的 -1）污染配置
@@ -486,7 +486,7 @@ void CMenus::RenderQmFunctionTranslateContent(CUIRect &Content, float LineHeight
 				g_Config.m_QmTranslateLlmProvider = NewProvider;
 			}
 			if(IsShengyanLlmProvider && !Flow.Declaring())
-				GameClient()->m_Tooltips.DoToolTipForRect(&s_LlmProviderDropDownState, &Row, Localize("Built-in Shengyan LLM via QmClient service, no API key required."));
+				GameClient()->m_Tooltips.DoToolTipForRect(&s_LlmProviderDropDownState, &Row, Localize("Built-in Shengyan LLM via EXclient service, no API key required."));
 		}
 		Flow.Space(ui_token::settings::RowGap(LineSpacing));
 

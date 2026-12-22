@@ -60,8 +60,6 @@ struct SQmOutlineDrawKey
 	ivec2 m_Begin{};
 	ivec2 m_End{};
 	int m_Rounding = 0, m_RoundingMode = 0, m_RoundingSteps = 0;
-	int m_Alpha = 0;
-	int m_SolidAlpha = 0;
 	std::array<SStyle, 8> m_aStyles{};
 	bool operator==(const SQmOutlineDrawKey &) const = default;
 };

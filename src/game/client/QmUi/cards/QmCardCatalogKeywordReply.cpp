@@ -398,7 +398,7 @@ void CMenus::RenderQmFunctionKeywordReplyContent(CUIRect &Content, float UiScale
 		if(Flow.Control("keyword-rule-title", Metrics.m_InputHeight, Row, RowGap))
 		{
 			SplitSettingsControlRow(Row, Metrics, &LabelColumn, &ControlColumn);
-			DoSettingsMenuLabel(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_SOCIAL, QMCLIENT_SETTINGS_TAB_SOCIAL, "qmclient-keyword-reply-rule-title", &LabelColumn, Localize("Keyword"), BodySize, TEXTALIGN_ML, {}, (int)LabelColumn.w);
+			DoSettingsMenuLabel(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_GAMEPLAY, QMCLIENT_SETTINGS_TAB_GAMEPLAY, "qmclient-keyword-reply-rule-title", &LabelColumn, Localize("Keyword"), BodySize, TEXTALIGN_ML, {}, (int)LabelColumn.w);
 			pRule->m_TriggerInput.SetEmptyText(Localize("Keyword reply"));
 			ui_widget::SInputFieldOptions Options;
 			Options.m_pPlaceholder = Localize("Keyword reply");
@@ -428,7 +428,7 @@ void CMenus::RenderQmFunctionKeywordReplyContent(CUIRect &Content, float UiScale
 		if(Flow.Control("keyword-rule-reply", Metrics.m_InputHeight, Row, RowGap))
 		{
 			SplitSettingsControlRow(Row, Metrics, &LabelColumn, &ControlColumn);
-			DoSettingsMenuLabel(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_SOCIAL, QMCLIENT_SETTINGS_TAB_SOCIAL, "qmclient-keyword-reply-rule-reply", &LabelColumn, Localize("Reply content"), BodySize, TEXTALIGN_ML, {}, (int)LabelColumn.w);
+			DoSettingsMenuLabel(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_GAMEPLAY, QMCLIENT_SETTINGS_TAB_GAMEPLAY, "qmclient-keyword-reply-rule-reply", &LabelColumn, Localize("Reply content"), BodySize, TEXTALIGN_ML, {}, (int)LabelColumn.w);
 			pRule->m_ReplyInput.SetEmptyText(Localize("Reply content"));
 			ui_widget::SInputFieldOptions Options;
 			Options.m_pPlaceholder = Localize("Reply content");
@@ -453,7 +453,7 @@ void CMenus::RenderQmFunctionKeywordReplyContent(CUIRect &Content, float UiScale
 	if(Flow.Control("keyword-cooldown", LineHeight, Row, RowGap))
 	{
 		SplitSettingsControlRow(Row, Metrics, &LabelColumn, &ControlColumn);
-		DoSettingsMenuLabel(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_SOCIAL, QMCLIENT_SETTINGS_TAB_SOCIAL, "qmclient-keyword-reply-auto-reply-cooldown", &LabelColumn, Localize("Auto reply cooldown"), BodySize, TEXTALIGN_ML, {}, (int)LabelColumn.w);
+		DoSettingsMenuLabel(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_GAMEPLAY, QMCLIENT_SETTINGS_TAB_GAMEPLAY, "qmclient-keyword-reply-auto-reply-cooldown", &LabelColumn, Localize("Auto reply cooldown"), BodySize, TEXTALIGN_ML, {}, (int)LabelColumn.w);
 		static int s_QmAutoReplyCooldownInputId;
 		RenderQmSettingsSliderWithValueInput(&s_QmAutoReplyCooldownInputId, ControlColumn, &g_Config.m_QmAutoReplyCooldown, 0, 30, "s", !CanEdit);
 	}
@@ -499,7 +499,7 @@ void CMenus::RenderQmFunctionKeywordReplyContent(CUIRect &Content, float UiScale
 		Flow.Space(RowGap);
 		Flow.Text("keyword-validation", pValidation, 0.0f, SmallSize, 0.0f, [this](const char *pText, float Width, float Size) { return TextRender()->TextBoundingBox(Size, pText, -1, Width).m_H; }, [this, SmallSize](const CUIRect &Rect, const char *pText) {
 				TextRender()->TextColor(ui_token::color::DANGER);
-				DoSettingsMenuLabel(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_SOCIAL, QMCLIENT_SETTINGS_TAB_SOCIAL, "qmclient-keyword-reply-rule-validation", &Rect, pText, SmallSize, TEXTALIGN_ML, {}, (int)Rect.w);
+				DoSettingsMenuLabel(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_GAMEPLAY, QMCLIENT_SETTINGS_TAB_GAMEPLAY, "qmclient-keyword-reply-rule-validation", &Rect, pText, SmallSize, TEXTALIGN_ML, {}, (int)Rect.w);
 				TextRender()->TextColor(TextRender()->DefaultTextColor()); }, LineHeight);
 	}
 }

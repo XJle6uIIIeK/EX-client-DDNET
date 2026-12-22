@@ -2521,7 +2521,7 @@ void CMenus::StartRankDemoDownload(const char *pMapName)
 	m_pRankDemoManifestRequest->LogProgress(HTTPLOG::FAILURE);
 	m_pRankDemoManifestRequest->FailOnErrorStatus(false);
 	m_pRankDemoManifestRequest->SkipByFileTime(false);
-	m_pRankDemoManifestRequest->HeaderString("User-Agent", "QmClient demo browser");
+	m_pRankDemoManifestRequest->HeaderString("User-Agent", "EXclient demo browser");
 	Http()->Run(m_pRankDemoManifestRequest);
 	m_RankDemoDownloadStage = ERankDemoDownloadStage::FETCH_MANIFEST;
 }
@@ -2613,7 +2613,7 @@ void CMenus::UpdateRankDemoDownload()
 		m_pRankDemoRequest->LogProgress(HTTPLOG::FAILURE);
 		m_pRankDemoRequest->FailOnErrorStatus(false);
 		m_pRankDemoRequest->SkipByFileTime(false);
-		m_pRankDemoRequest->HeaderString("User-Agent", "QmClient demo browser");
+		m_pRankDemoRequest->HeaderString("User-Agent", "EXclient demo browser");
 		Http()->Run(m_pRankDemoRequest);
 		m_RankDemoDownloadStage = ERankDemoDownloadStage::FETCH_DEMO;
 		return;

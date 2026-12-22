@@ -280,13 +280,7 @@ void COutlines::OnRender()
 
 	ColorRGBA aColors[OUTLINE_SOLID + 1];
 	for(int Type = OUTLINE_NONE; Type <= OUTLINE_SOLID; ++Type)
-	{
-		// Per-tile opacity is multiplied by the global and wall sliders.
 		aColors[Type] = color_cast<ColorRGBA>(ColorHSLA(aConfigs[Type].m_Color, true));
-		aColors[Type].a *= g_Config.m_QmOutlineAlpha / 100.0f;
-	}
-	aColors[OUTLINE_SOLID].a *= g_Config.m_QmOutlineSolidAlpha / 100.0f;
-	aColors[OUTLINE_NOHOOK].a *= g_Config.m_QmOutlineSolidAlpha / 100.0f;
 
 	std::array<bool, OUTLINE_SOLID + 1> aEnabled{};
 	for(int Type = OUTLINE_UNFREEZE; Type <= OUTLINE_SOLID; ++Type)
@@ -317,8 +311,6 @@ void COutlines::OnRender()
 	}
 	Key.m_Begin = Range->m_Begin;
 	Key.m_End = Range->m_End;
-	Key.m_Alpha = g_Config.m_QmOutlineAlpha;
-	Key.m_SolidAlpha = g_Config.m_QmOutlineSolidAlpha;
 	for(int Type = OUTLINE_UNFREEZE; Type <= OUTLINE_SOLID; ++Type)
 	{
 		if(!aEnabled[Type])
@@ -545,8 +537,7 @@ void COutlines::OnRender()
 				if(Old.m_Container < 0)
 					continue;
 				if(Old.m_Quads > Remaining || Old.m_Key.m_Rounding != Key.m_Rounding ||
-					Old.m_Key.m_RoundingMode != Key.m_RoundingMode || Old.m_Key.m_aStyles != Key.m_aStyles ||
-					Old.m_Key.m_Alpha != Key.m_Alpha || Old.m_Key.m_SolidAlpha != Key.m_SolidAlpha)
+					Old.m_Key.m_RoundingMode != Key.m_RoundingMode || Old.m_Key.m_aStyles != Key.m_aStyles)
 				{
 					Graphics()->DeleteQuadContainer(Old.m_Container);
 					Old = {};

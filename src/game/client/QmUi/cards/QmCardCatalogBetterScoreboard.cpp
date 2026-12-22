@@ -19,7 +19,7 @@ void CMenus::RenderQmFunctionBetterScoreboardContent(CUIRect &Content, float Lin
 		static CButtonContainer s_Reader, s_Clear;
 		DoLine_KeyReader(Row, s_Reader, s_Clear, Localize("Toggle scoreboard cursor"), "toggle_scoreboard_cursor", BodySize);
 	}
-	DoSettingsToggleGroup(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_TOOLS, QMCLIENT_SETTINGS_TAB_TOOLS, Content,
+	DoSettingsToggleGroup(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_HUD, QMCLIENT_SETTINGS_TAB_HUD, Content,
 		{
 			{&g_Config.m_QmScoreboardPoints, "Scoreboard point check", Localize("Scoreboard point check")},
 			{&g_Config.m_QmScoreboardPlaytime, "Scoreboard playtime", Localize("Scoreboard playtime"), nullptr, 0, Localize("Show total playtime from DDStats instead of points in scoreboard")},

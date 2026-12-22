@@ -117,8 +117,6 @@ MACRO_CONFIG_INT(BcEntitiesRounding, bc_entities_rounding, 0, 0, 100, CFGFLAG_CL
 MACRO_CONFIG_INT(BcEntitiesRoundingMode, bc_entities_rounding_mode, 2, 0, 2, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Entity rounding corners (0 = outer, 1 = inner, 2 = both)")
 MACRO_CONFIG_INT(QmOutline, qm_outline, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable tile outlines")
 MACRO_CONFIG_INT(QmOutlineEntities, qm_outline_in_entities, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show outlines only on entity layer")
-MACRO_CONFIG_INT(QmOutlineAlpha, qm_outline_alpha, 100, 0, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Outline global opacity")
-MACRO_CONFIG_INT(QmOutlineSolidAlpha, qm_outline_solid_alpha, 100, 0, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Entity wall outline opacity")
 
 MACRO_CONFIG_INT(QmOutlineSolid, qm_outline_solid, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show hookable tile outlines")
 MACRO_CONFIG_INT(QmOutlineNoHook, qm_outline_nohook, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show unhookable tile outlines")
@@ -342,6 +340,6 @@ MACRO_CONFIG_INT(QmDiscordRPC, qm_discord_rpc, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG
 // UI Settings
 MACRO_CONFIG_INT(QmUiShowTClient, qm_ui_show_tclient, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show TClient config variables")
 MACRO_CONFIG_INT(QmUiShowDDNet, qm_ui_show_ddnet, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show DDNet config variables")
-MACRO_CONFIG_INT(QmUiShowQm, qm_ui_show_qm, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show QmClient config variables")
+MACRO_CONFIG_INT(QmUiShowQm, qm_ui_show_qm, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show EXclient config variables")
 MACRO_CONFIG_INT(QmUiCompactList, qm_ui_compact_list, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Use compact list view for config variables")
 MACRO_CONFIG_INT(QmUiOnlyModified, qm_ui_only_modified, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show only modified config variables")

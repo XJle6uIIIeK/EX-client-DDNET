@@ -255,7 +255,7 @@ int RunQmScreenshotViewer(const char *pPath, const char *pErrorTitle, const char
 			MaskRoundedCorners(pRenderer.get(), SDL_FRect{Rect.m_X, Rect.m_Y, Rect.m_Width, Rect.m_Height}, 14.0f * (float)OutputWidth / 1600.0f, OutputWidth, OutputHeight);
 			SDL_RenderPresent(pRenderer.get());
 			char aTitle[IO_MAX_PATH_LENGTH + 64];
-			str_format(aTitle, sizeof(aTitle), "%s | %.0f%%%s | QmClient", fs_filename(pPath), Viewport.Scale() * 100.0f, PixelMode ? " | pixel (Ctrl)" : "");
+			str_format(aTitle, sizeof(aTitle), "%s | %.0f%%%s | EXclient", fs_filename(pPath), Viewport.Scale() * 100.0f, PixelMode ? " | pixel (Ctrl)" : "");
 			SDL_SetWindowTitle(pWindow.get(), aTitle);
 			Dirty = false;
 		}

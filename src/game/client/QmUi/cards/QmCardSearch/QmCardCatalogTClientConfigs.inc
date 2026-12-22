@@ -14,7 +14,7 @@ namespace
 		{Localizable("Input"), nullptr, "输入"},
 		{Localizable("Misc"), nullptr, "其他杂项"},
 		{Localizable("Modified"), nullptr, "仅已修改"},
-		{Localizable("QmClient"), nullptr, "栖梦"},
+		{Localizable("EXclient"), nullptr, "栖梦"},
 		{Localizable("Search"), nullptr, "搜索"},
 		{Localizable("Social"), nullptr, "社交功能"},
 		{Localizable("TClient"), nullptr, "TClient"},

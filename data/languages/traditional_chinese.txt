@@ -1124,7 +1124,7 @@ Apply a writable preset and edit first
 Apply Changes
 == 應用更改
 
-Apply Qm recommended appearance
+Apply EX recommended appearance
 == 套用栖夢推薦外觀
 
 Apply quick input to other Tees as well
@@ -2078,8 +2078,8 @@ Build the status text shown above Tees
 Built-in
 == 內置
 
-Built-in Shengyan LLM via QmClient service, no API key required.
-== 內建 Shengyan 大模型翻譯（經由 QmClient 服務代理，無需設定 API 金鑰）。
+Built-in Shengyan LLM via EXclient service, no API key required.
+== 內建 Shengyan 大模型翻譯（經由 EXclient 服務代理，無需設定 API 金鑰）。
 
 Bundled theme
 == 客戶端自帶的主題
@@ -3191,11 +3191,11 @@ Configure nameplate text, badges, and visibility
 Configure player identity and country
 == 設定玩家身分與國旗
 
-Configure QmClient gameplay helpers
-== 設定 QmClient 遊戲輔助功能
+Configure EXclient gameplay helpers
+== 設定 EXclient 遊戲輔助功能
 
-Configure QmClient HUD elements
-== 設定 QmClient HUD 元素
+Configure EXclient HUD elements
+== 設定 EXclient HUD 元素
 
 Configure remaining DDNet client preferences
 == Configure remaining DDNet client preferences
@@ -3872,8 +3872,8 @@ Customize interface appearance and previews
 Customize laser shape and effects
 == Customize laser shape and effects
 
-Customize QmClient visuals and effects
-== 自訂 QmClient 視覺與特效
+Customize EXclient visuals and effects
+== 自訂 EXclient 視覺與特效
 
 Customize the position jump hint
 == Customize the position jump hint
@@ -5486,8 +5486,8 @@ Enable practice commands by default. Requires sv_test_cmds 1
 Enable practice mode for teams. Allows /rescue but scores not recorded
 == 為隊伍啟用練習模式。意味著可以使用 /rescue，但成績不計入排行榜
 
-Enable QmClient style background 3D particles
-== 啟用 QmClient 風格背景 3D 粒子
+Enable EXclient style background 3D particles
+== 啟用 EXclient 風格背景 3D 粒子
 
 Enable rainbow rendering for hook
 == 啟用鉤子彩虹渲染
@@ -5827,9 +5827,6 @@ Entity Preview
 
 Entity render style
 == 實體渲染風格
-
-Entity wall outline opacity
-== 實體牆輪廓透明度
 
 entity_bg (Workshop)
 == entity_bg（Workshop）
@@ -6353,8 +6350,8 @@ Find all ban records for the specified IP address
 Find CP
 == 尋找 CP
 
-Find QmClient communities and project links
-== Find QmClient communities and project links
+Find EXclient communities and project links
+== Find EXclient communities and project links
 
 Fine-tune improved anti-ping prediction
 == Fine-tune improved anti-ping prediction
@@ -8480,8 +8477,8 @@ Korean
 Kugou hook heartbeat timeout (milliseconds)
 == 酷狗音樂 Hook 心跳逾時時間（毫秒）
 
-Kugou hook helper path (empty=beside QmClient)
-== 酷狗音樂 Hook 輔助程式路徑（留空則使用 QmClient 所在目錄中的程式）
+Kugou hook helper path (empty=beside EXclient)
+== 酷狗音樂 Hook 輔助程式路徑（留空則使用 EXclient 所在目錄中的程式）
 
 l = Local time
 == l = 本地時間
@@ -8828,8 +8825,8 @@ Lists DDNet contributors and staff credits.
 Lists every bound key, grouped by purpose such as Movement, Weapon, Chat or Dummy.
 == 列出所有已綁定的按鍵，並按移動、武器、聊天、dummy 等用途分組。
 
-Lists QmClient community groups and project links.
-== 列出 QmClient 的社群群組與專案連結。
+Lists EXclient community groups and project links.
+== 列出 EXclient 的社群群組與專案連結。
 
 Lists TClient developers, contributors and project links.
 == 列出 TClient 開發者、貢獻者與專案連結。
@@ -10076,8 +10073,8 @@ Net
 Netease hook heartbeat timeout (milliseconds)
 == 網易雲音樂 Hook 心跳逾時時間（毫秒）
 
-Netease hook helper path (empty=beside QmClient)
-== 網易雲音樂 Hook 輔助程式路徑（留空則使用 QmClient 所在目錄中的程式）
+Netease hook helper path (empty=beside EXclient)
+== 網易雲音樂 Hook 輔助程式路徑（留空則使用 EXclient 所在目錄中的程式）
 
 Netlimit: exponential moving average alpha
 == Netlimit：指數移動平均線的 Alpha
@@ -10826,8 +10823,8 @@ Open package folder
 Open pie menu
 == 打開餅菜單
 
-Open QmClient configuration file locations
-== Open QmClient configuration file locations
+Open EXclient configuration file locations
+== Open EXclient configuration file locations
 
 Open server browser
 == Open server browser
@@ -10990,12 +10987,6 @@ Outline
 
 Outline color count
 == 描邊顏色數量
-
-Outline global opacity
-== 輪廓全局透明度
-
-Outline opacity
-== 輪廓不透明度
 
 Outline where freeze, deep freeze and death tiles take effect
 == 描出地圖上凍結塊、深凍塊和死亡塊生效的邊緣
@@ -12362,44 +12353,44 @@ Pyramid
 q = Connection quality
 == q = 連接質量
 
-Qm recommended appearance
+EX recommended appearance
 == 栖夢推薦外觀
 
-Qm UI custom icon color
-== Qm 介面圖示自訂顏色
+EX UI custom icon color
+== EX 介面圖示自訂顏色
 
-Qm UI icon color: 1=White, 2=Black, 3=Custom, 4=Rainbow
-== Qm 介面圖示顏色：1=白色，2=黑色，3=自訂，4=彩虹
+EX UI icon color: 1=White, 2=Black, 3=Custom, 4=Rainbow
+== EX 介面圖示顏色：1=白色，2=黑色，3=自訂，4=彩虹
 
-Qm UI icon style: 0=Regular, 1=Bold, 2=Light (legacy), 3=Fill, 4=Light, 5=Bold (legacy)
-== Qm 介面圖示樣式：0=標準，1=粗體，2=輕體（舊值），3=填滿，4=輕體，5=粗體（舊值）
+EX UI icon style: 0=Regular, 1=Bold, 2=Light (legacy), 3=Fill, 4=Light, 5=Bold (legacy)
+== EX 介面圖示樣式：0=標準，1=粗體，2=輕體（舊值），3=填滿，4=輕體，5=粗體（舊值）
 
 qm_profile_queue: index must be between 1 and %d
 == qm_profile_queue：序號必須在 1 到 %d 之間
 
-QmClient
+EXclient
 == 棲夢
 
-QmClient chat log
-== QmClient 聊天記錄
+EXclient chat log
+== EXclient 聊天記錄
 
-QmClient Community
+EXclient Community
 == 棲夢社區
 
-QmClient community and project information
-== 查看 QmClient 社群與專案資訊
+EXclient community and project information
+== 查看 EXclient 社群與專案資訊
 
-QmClient information and project links
-== QmClient information and project links
+EXclient information and project links
+== EXclient information and project links
 
-QmClient sidebar module collapse state
+EXclient sidebar module collapse state
 == 棲夢側欄模塊摺疊狀態
 
-QmClient sidebar module order
+EXclient sidebar module order
 == 棲夢側欄模塊排序
 
-QmClient Website
-== QmClient 官網
+EXclient Website
+== EXclient 官網
 
 QmUi animation intensity: 0=Off, 1=Reduced, 2=Full
 == QmUi 動效強度：0=關閉 1=降低 2=完整
@@ -12413,8 +12404,8 @@ QQ group: 1076765929 (click to copy)
 QQ Music hook heartbeat timeout (milliseconds)
 == QQ 音樂 Hook 心跳逾時時間（毫秒）
 
-QQ Music hook helper path (empty=beside QmClient)
-== QQ 音樂 Hook 輔助程式路徑（留空則使用 QmClient 所在目錄中的程式）
+QQ Music hook helper path (empty=beside EXclient)
+== QQ 音樂 Hook 輔助程式路徑（留空則使用 EXclient 所在目錄中的程式）
 
 QQ received a new message
 == QQ 收到一則新訊息
@@ -12689,7 +12680,7 @@ Ratio threshold for local target language detection
 Read QQ messages from Windows notifications
 == 從 Windows 通知讀取 QQ 訊息
 
-Read the listed rows, then press "Apply Qm recommended appearance"; if the font is missing, the panel says so and your current fonts stay.
+Read the listed rows, then press "Apply EX recommended appearance"; if the font is missing, the panel says so and your current fonts stay.
 == 預設是一組字型、UI 縮放、動畫強度、面板透明度和介面顏色的固定值；應用時逐項寫入對應配置並立即過載介面。字型缺失時只跳過字型項，其餘值仍會應用，面板會列出實際寫入的每一項。
 
 Ready
@@ -13733,8 +13724,8 @@ Save-function is disabled on this server
 Saved
 == 已儲存
 
-Saved with your title and shared with other QmClient players.
-== 隨頭銜一起儲存，並同步給其他 QmClient 玩家。
+Saved with your title and shared with other EXclient players.
+== 隨頭銜一起儲存，並同步給其他 EXclient 玩家。
 
 Saves and loads complete client profiles, including name, chat settings and bind wheel presets.
 == 儲存與載入完整的客戶端配置文件，包含暱稱、聊天設定和綁定輪盤預設。
@@ -14753,8 +14744,8 @@ Show existing saves
 Show eye wheel and expressions
 == 顯示眼輪和表情
 
-Show feat-003 shared UI primitives dogfood page (takes over QmClient settings page, for visual verification of 11 primitives + spring/easing animations)
-== 展示 feat-003 共享 UI 原語 dogfood 頁面（接管 QmClient 設置頁，用於視覺驗證 11 個原語 + spring/easing 動畫）
+Show feat-003 shared UI primitives dogfood page (takes over EXclient settings page, for visual verification of 11 primitives + spring/easing animations)
+== 展示 feat-003 共享 UI 原語 dogfood 頁面（接管 EXclient 設置頁，用於視覺驗證 11 個原語 + spring/easing 動畫）
 
 Show filtered words in console
 == 控制台顯示被屏蔽詞
@@ -15239,20 +15230,20 @@ Show practice timer
 Show pressed keys
 == 顯示按下的按鍵
 
-Show Qm antibot status
-== 顯示 Qm 防機器人狀態
+Show EX antibot status
+== 顯示 EX 防機器人狀態
 
-Show Qm badge
-== 顯示 Qm 標識
+Show EX badge
+== 顯示 EX 標識
 
-Show Qm badge: identify via central server and mark QmClient users on nameplate/scoreboard
-== 顯示 Qm 標識：通過中心服識別並在名字板/計分板標記 QmClient 用戶
+Show EX badge: identify via central server and mark EXclient users on nameplate/scoreboard
+== 顯示 EX 標識：通過中心服識別並在名字板/計分板標記 EXclient 用戶
 
-Show QmClient config variables
+Show EXclient config variables
 == 顯示棲夢配置變量
 
-Show QmClient title in player nameplate (0 = hide)
-== 在玩家名字板顯示 QmClient 頭銜（0 = 隱藏）
+Show EXclient title in player nameplate (0 = hide)
+== 在玩家名字板顯示 EXclient 頭銜（0 = 隱藏）
 
 Show radial indicators of other Tees
 == 顯示其他 Tee 的徑向指示器
@@ -15422,11 +15413,11 @@ Show the pet
 Show the practice run timer in the HUD
 == 在 HUD 上顯示本次練習用時
 
-Show the QmClient logo on the title
-== 顯示頭銜上的 QmClient 標誌
+Show the EXclient logo on the title
+== 顯示頭銜上的 EXclient 標誌
 
-Show the QmClient logo on the title backdrop
-== 在頭銜底圖上顯示 QmClient 標誌
+Show the EXclient logo on the title backdrop
+== 在頭銜底圖上顯示 EXclient 標誌
 
 Show the reason in name plates
 == 名牌上顯示敵意原因
@@ -15605,8 +15596,8 @@ Shows the current song's lyric line in the Dynamic Island and lets you pick whic
 Shows the global points of a player beginning with name r (your rank by default)
 == 顯示名稱以 r 開頭玩家的全局積分（默認你的排名）
 
-Shows the people supporting QmClient development.
-== 顯示支持 QmClient 開發的人員。
+Shows the people supporting EXclient development.
+== 顯示支持 EXclient 開發的人員。
 
 Shows the rank of player with name r (your rank by default)
 == 顯示名稱為 r 的玩家排名（默認你的排名）
@@ -15932,8 +15923,8 @@ Social
 SodaMusic hook heartbeat timeout (milliseconds)
 == 汽水音樂 Hook 心跳逾時時間（毫秒）
 
-SodaMusic hook helper path (empty=beside QmClient)
-== 汽水音樂 Hook 輔助程式路徑（留空則使用 QmClient 所在目錄中的程式）
+SodaMusic hook helper path (empty=beside EXclient)
+== 汽水音樂 Hook 輔助程式路徑（留空則使用 EXclient 所在目錄中的程式）
 
 Soft
 == 柔和
@@ -15949,9 +15940,6 @@ Solid favorite icon
 
 Solid friend icon
 == 實心好友圖示
-
-Solid tile outline opacity
-== 牆體輪廓不透明度
 
 Solo
 == 單人
@@ -16001,8 +15989,8 @@ Sort by key
 Sort by number of friends
 == 按好友人數排序
 
-Sort by number of QmClient players
-== 按 QmClient 玩家人數排序
+Sort by number of EXclient players
+== 按 EXclient 玩家人數排序
 
 Sort column in ghost list
 == 幽靈列表中的排序列
@@ -16559,8 +16547,8 @@ Switch failed
 Switch interval
 == 切換間隔
 
-Switch on only the ones you recognize; chat completion affects the chat input, and "Show Qm badge" adds the Qm marker next to names on the scoreboard.
-== 這些開關彼此獨立：自動接受組隊邀請會傳送 /team 命令；訊息合併把兩秒內相同發言併成一行；隨機受擊表情、Qm 徽章、短伺服器名、tune 區域著色和隱藏進服資訊分別改一處顯示或行為；「輸入時不顯示氣泡」只去掉髮送輸入裡的正在輸入標記。
+Chat completion affects the chat input. Configure client badges in Visuals.
+== 聊天補全用於聊天輸入。用戶端標識可在視覺設定中配置。
 
 Switch on the status rows you need, then list the binds you want to watch.
 == 開啟需要的狀態開關，再在自訂清單裡填想監控的 bind。
@@ -17087,8 +17075,8 @@ Texture memory
 Thank you for your company and trust. This is what gives me the courage to keep going.
 == 感謝您的陪伴與信任。正是如此，才給了我繼續前行的勇氣
 
-Thanks for supporting QmClient
-== 感謝您為 QmClient 做出的貢獻
+Thanks for supporting EXclient
+== 感謝您為 EXclient 做出的貢獻
 
 That cfg file does not exist yet
 == 該 cfg 檔案還不存在
@@ -18842,8 +18830,8 @@ View tele found (at offset) with given number
 View the developers, contributors, and project links
 == 查看開發者、貢獻者與專案連結
 
-View the people supporting QmClient development
-== View the people supporting QmClient development
+View the people supporting EXclient development
+== View the people supporting EXclient development
 
 View the selected pose file
 == 檢視選取的合影檔案
@@ -19346,8 +19334,8 @@ Width of name column in server browser
 Width of players column in server browser
 == 伺服器瀏覽器中玩家列的寬度
 
-Width of Qm clients column in server browser
-== 伺服器瀏覽器 Qm 客戶端欄的寬度
+Width of EX clients column in server browser
+== 伺服器瀏覽器 EX 客戶端欄的寬度
 
 Width of type column in server browser
 == 伺服器瀏覽器中類型列的寬度
@@ -20058,12 +20046,12 @@ All players
 == %s（預設值：%d，最小值：%d，最大值：%d）
 
 [data_version.h]
-You may have installed only DDNet.exe. Please use the full QmClient folder.
-== 你可能只安裝了 DDNet.exe。請使用完整的 QmClient 文件夾。
+You may have installed only DDNet.exe. Please use the full EXclient folder.
+== 你可能只安裝了 DDNet.exe。請使用完整的 EXclient 文件夾。
 
 [data_version.h]
-You may have replaced only DDNet.exe and skipped QmClient.zip.\nPlease install the full QmClient package.
-== 你可能僅替換了 DDNet.exe 而跳過了 QmClient.zip。\n 請安裝完整的 QmClient 包。
+You may have replaced only DDNet.exe and skipped EXclient.zip.\nPlease install the full EXclient package.
+== 你可能僅替換了 DDNet.exe 而跳過了 EXclient.zip。\n 請安裝完整的 EXclient 包。
 
 [Demo details]
 map not included
@@ -20491,4 +20479,4 @@ Included
 
 [Translation credits: Add your own name here when you update translations]
 English translation by the DDNet Team
-== 簡體中文翻譯由 DDNet 團隊和 QmClient 貢獻者維護
+== 簡體中文翻譯由 DDNet 團隊和 EXclient 貢獻者維護

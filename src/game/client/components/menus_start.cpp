@@ -328,8 +328,8 @@ void CMenusStart::RenderStartMenuImpl(CUIRect MainView, bool UseV2Layout)
 			const std::chrono::nanoseconds StageStart = StartMenuPerfNow(TrackPerf);
 			// 高 UI 缩放/矮屏时主按钮组会顶到 logo：保持水平居中，必要时等比缩小并
 			// 贴到主按钮上方，避免按钮压住图标。正常高度下仍是原来的 360x103。
-			float LogoW = 360.0f;
 			float LogoH = 103.0f;
+			float LogoW = LogoH * (2170.0f / 725.0f);
 			const float LogoCenterX = MainView.w / 2.0f;
 			float LogoX = LogoCenterX - LogoW / 2.0f;
 			float LogoY = 60.0f;

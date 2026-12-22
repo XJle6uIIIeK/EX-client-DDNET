@@ -390,8 +390,6 @@ TEST(SettingsCardDeck, ProductionPageProjectionsCoverEveryActiveCardOnce)
 		"visual",
 		"hud",
 		"qm-gameplay",
-		"qm-social",
-		"qm-tools",
 		"tee",
 		"tee-effects",
 		"tclient-profiles",

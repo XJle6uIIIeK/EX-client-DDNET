@@ -225,7 +225,7 @@ void CMenus::RenderSettingsContributors(CUIRect MainView, bool PrewarmOnly)
 	const SSettingsPageLayoutFrame Page = SettingsPageLayout(MainView, UiScale);
 	static CButtonContainer s_aPageTabs[CREDITS_SETTINGS_TAB_NUM] = {};
 	const char *apCreditsTabNames[CREDITS_SETTINGS_TAB_NUM] = {
-		Localize("QmClient"),
+		Localize("EXclient"),
 		Localize("Friend links"),
 	};
 	{
@@ -525,7 +525,7 @@ void CMenus::AppendFriendLinkCards(std::vector<SSettingsCardDefinition> &vCards,
 		if(Flow.Control("friend-link-actions-1", LineHeight, Row, LineSpacing))
 		{
 			Row.VSplitMid(&LeftButton, &RightButton, LineSpacing);
-			if(DoSettingsButton_Menu(SETTINGS_CONTRIBUTORS, -1, -1, &s_QmClientWebsiteButton, "credits-links-qmclient-website", Localize("QmClient Website"), 0, &LeftButton, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, ui_token::radius::BASE, ColorRGBA(1.0f, 1.0f, 1.0f, 0.5f), 0.0f, -1.0f, EQmIcon::HOUSE, FONT_ICON_HOUSE, &s_aSiteIcons[ICON_QMCLIENT]) && Flow.Input() && !ReadOnly && !Ui()->RenderOnly())
+			if(DoSettingsButton_Menu(SETTINGS_CONTRIBUTORS, -1, -1, &s_QmClientWebsiteButton, "credits-links-qmclient-website", Localize("EXclient Website"), 0, &LeftButton, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, ui_token::radius::BASE, ColorRGBA(1.0f, 1.0f, 1.0f, 0.5f), 0.0f, -1.0f, EQmIcon::HOUSE, FONT_ICON_HOUSE, &s_aSiteIcons[ICON_QMCLIENT]) && Flow.Input() && !ReadOnly && !Ui()->RenderOnly())
 				Client()->ViewLink("https://qmclient.icu");
 			if(DoSettingsButton_Menu(SETTINGS_CONTRIBUTORS, -1, -1, &s_ShengyanButton, "credits-links-shengyan", "shengyan 北京服", 0, &RightButton, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, ui_token::radius::BASE, ColorRGBA(1.0f, 1.0f, 1.0f, 0.5f), 0.0f, -1.0f, EQmIcon::NETWORK_WIRED, FONT_ICON_NETWORK_WIRED, &s_aSiteIcons[ICON_SHENGYAN]) && Flow.Input() && !ReadOnly && !Ui()->RenderOnly())
 				Client()->ViewLink("https://shengyan.art/");
@@ -569,7 +569,7 @@ void CMenus::AppendQmClientContributorCards(std::vector<SSettingsCardDefinition>
 	vCards.reserve(vCards.size() + 4);
 
 	SSettingsCardDefinition Community;
-	Community.m_Spec = {"deck:qmclient-contributors-community", Localize("QmClient Community"), Localize("Official community links")};
+	Community.m_Spec = {"deck:qmclient-contributors-community", Localize("EXclient Community"), Localize("Official community links")};
 	Community.m_RenderMeasured = [this, LineHeight, LineSpacing, TipSize, ReadOnly](CUIRect &Content) {
 		CSettingsContentLayoutFlow Flow(Content);
 		CUIRect Row;
@@ -615,7 +615,7 @@ void CMenus::AppendQmClientContributorCards(std::vector<SSettingsCardDefinition>
 	vCards.push_back(std::move(Community));
 
 	SSettingsCardDefinition Sponsors;
-	Sponsors.m_Spec = {"deck:qmclient-contributors-sponsors", Localize("Sponsor support"), Localize("Thanks for supporting QmClient")};
+	Sponsors.m_Spec = {"deck:qmclient-contributors-sponsors", Localize("Sponsor support"), Localize("Thanks for supporting EXclient")};
 	Sponsors.m_RenderMeasured = [this, Metrics, UiScale, BodySize, LineHeight, LineSpacing, TipSize, ReadOnly, HasSponsorDeveloper](CUIRect &Content) {
 		CSettingsContentLayoutFlow Flow(Content);
 		CUIRect Row;

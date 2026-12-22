@@ -358,15 +358,6 @@ float CMenus::LayoutTClientTileOutlinesCard(const qm_card_catalog::SQmCardBuildC
 	{
 		DoSettingsButton_CheckBoxAutoVMarginAndSet(SETTINGS_APPEARANCE, APPEARANCE_TAB_ENTITY, &g_Config.m_QmOutlineEntities, "tclient-outline-entities", Localize("Only show outlines in the entities layer"), &g_Config.m_QmOutlineEntities, &Row, RowHeight, 0.0f, BodySize);
 	}
-	// 全局透明度作用于所有类型，属于主行，不能和某个类型的具体参数混在一起。
-	if(Flow.Control("outline-opacity", RowHeight, Row, ui_token::settings::RowGap(RowGapPx)))
-	{
-		DoSettingsScrollbarOption(SETTINGS_APPEARANCE, APPEARANCE_TAB_ENTITY, "tclient-outline-opacity", &g_Config.m_QmOutlineAlpha, &g_Config.m_QmOutlineAlpha, &Row, Localize("Outline opacity"), 0, 100, &CUi::ms_LinearScrollbarScale, 0, "%");
-	}
-	if(Flow.Control("outline-solid-opacity", RowHeight, Row, ui_token::settings::RowGap(RowGapPx)))
-	{
-		DoSettingsScrollbarOption(SETTINGS_APPEARANCE, APPEARANCE_TAB_ENTITY, "tclient-outline-solid-opacity", &g_Config.m_QmOutlineSolidAlpha, &g_Config.m_QmOutlineSolidAlpha, &Row, Localize("Solid tile outline opacity"), 0, 100, &CUi::ms_LinearScrollbarScale, 0, "%");
-	}
 	// 开启类型后用整行调色板。关闭时仍可从主行查看和修改首色。
 	static CButtonContainer s_aOutlineResetButtons[(int)qm_outline::EType::COUNT];
 	const auto OutlineType = [&](qm_outline::EType Type, const char *pId, const char *pName, int &Enabled, int &Width, unsigned ColorDefault) {

@@ -104,6 +104,8 @@ qm_card_catalog::STClientCardResult CMenus::RunTClientMainCard(const qm_card_cat
 			Ui()->DoLabel(&Row, Localize("Frame capture unavailable. Check MSAA and renderer."), ContentMetrics.m_BodySize, TEXTALIGN_ML);
 		if(g_Config.m_BcMotionBlur && Flow.Control("blur-strength", LineSize, Row, RowSpacing))
 			DoSettingsScrollbarOption(SETTINGS_TEE, -1, -1, "blur-strength", &g_Config.m_BcMotionBlurStrength, &g_Config.m_BcMotionBlurStrength, &Row, Localize("Motion blur strength"), 0, 95, &CUi::ms_LinearScrollbarScale, 0, "%");
+		if(Flow.Control("DetectEx", LineSize, Row, RowSpacing))
+			DoTClientSettingsButton_CheckBoxAutoVMarginAndSet(&g_Config.m_QmClientShowBadge, "DetectEx", Localize("Show EX badge"), &g_Config.m_QmClientShowBadge, &Row, LineSize);
 		if(Flow.Control("DetectBest", LineSize, Row, RowSpacing))
 			DoTClientSettingsButton_CheckBoxAutoVMarginAndSet(&g_Config.m_ExDetectBest, "DetectBest", Localize("BestClient (online player list)"), &g_Config.m_ExDetectBest, &Row, LineSize);
 		if(Flow.Control("DetectRush", LineSize, Row, RowSpacing))

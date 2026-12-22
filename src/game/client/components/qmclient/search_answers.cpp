@@ -60,7 +60,7 @@ namespace qm_search_answers
 				{"Вылет игры", "游戏崩溃了怎么办？", "游戏崩溃", "游戏崩溃了", "客户端崩溃", "崩溃", "闪退", "崩溃报告", "crash"}, {}, nullptr, "dumps/QmClient_Crash"},
 			{"steam-start", "Start Steam automatically",
 				"Enable automatic startup in Steam integration and restart the client.",
-				{"Автозапуск Steam", "怎么启动 QmClient 的同时拉起 Steam？", "启动qmclient的同时拉起steam", "同时拉起steam", "自动启动steam", "拉起steam", "qm_steam_auto_launch", "steam自动启动", "联动steam"}, {"qm:steam"}, "qm_steam_auto_launch 1"},
+				{"Автозапуск Steam", "怎么启动 EXclient 的同时拉起 Steam？", "启动qmclient的同时拉起steam", "同时拉起steam", "自动启动steam", "拉起steam", "qm_steam_auto_launch", "steam自动启动", "联动steam"}, {"qm:steam"}, "qm_steam_auto_launch 1"},
 			{"bug-report", "Report a bug",
 				"Include the version, steps, expected result and what happened. Attach a screenshot if possible.",
 				{"Сообщить об ошибке", "有 BUG 怎么办？", "有bug", "bug", "bug反馈", "反馈bug", "反馈问题", "报告问题", "功能异常"}, {}},

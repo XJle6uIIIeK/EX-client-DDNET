@@ -37,7 +37,7 @@ namespace
 	SCrashFatalReport MakeReport()
 	{
 		SCrashFatalReport Report = {};
-		Report.m_pProgramName = "QmClient";
+		Report.m_pProgramName = "EXclient";
 		Report.m_pVersion = "3.13.0";
 		Report.m_pPlatform = "android arm64";
 		Report.m_pStartTime = "2026-11-03 19-12-00";
@@ -79,7 +79,7 @@ TEST(QmCrashdumpFatalReport, ReportCarriesSignalRegistersAndFaultAddress)
 	EXPECT_EQ(aBuffer[Length], '\0');
 
 	const std::string Text(aBuffer);
-	EXPECT_NE(Text.find("QmClient fatal crash report"), std::string::npos);
+	EXPECT_NE(Text.find("EXclient fatal crash report"), std::string::npos);
 	EXPECT_NE(Text.find("Version: 3.13.0"), std::string::npos);
 	EXPECT_NE(Text.find("Platform: android arm64"), std::string::npos);
 	EXPECT_NE(Text.find("Graphics backend: Vulkan"), std::string::npos);
@@ -123,12 +123,12 @@ TEST(QmCrashdumpFatalReport, TruncationStopsBeforeAnIncompleteUtf8Character)
 {
 	SCrashFatalReport Report = MakeReport();
 	Report.m_pProgramName = "\xE4\xB8\xAD";
-	char aBuffer[sizeof("QmClient fatal crash report\n===========================\nProgram: ") + 1];
+	char aBuffer[sizeof("EXclient fatal crash report\n===========================\nProgram: ") + 1];
 
 	const size_t Length = crashdump_format_fatal_report(aBuffer, sizeof(aBuffer), Report);
 
 	EXPECT_EQ(Length, sizeof(aBuffer) - 2);
-	EXPECT_STREQ(aBuffer, "QmClient fatal crash report\n===========================\nProgram: ");
+	EXPECT_STREQ(aBuffer, "EXclient fatal crash report\n===========================\nProgram: ");
 }
 
 TEST(QmCrashdumpFatalReport, EmptyBufferIsRejectedWithoutWriting)

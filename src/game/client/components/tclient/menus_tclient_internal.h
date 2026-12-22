@@ -34,7 +34,7 @@ namespace qm_tclient_menu
 	inline constexpr int LEGACY_QM_CONFIGS_TAB = 4;
 	constexpr int QmClientTabToSession(int Tab)
 	{
-		constexpr int aSessionTabs[] = {0, 2, 1, 5, 6};
+		constexpr int aSessionTabs[] = {0, 1, 2};
 		static_assert(std::size(aSessionTabs) == CMenus::NUMBER_OF_QMCLIENT_SETTINGS_TABS);
 		return Tab >= 0 && Tab < CMenus::NUMBER_OF_QMCLIENT_SETTINGS_TABS ? aSessionTabs[Tab] : aSessionTabs[CMenus::QMCLIENT_SETTINGS_TAB_VISUAL];
 	}

@@ -245,7 +245,7 @@ void CMenus::RenderQmConsoleContent(CUIRect &Content, const SSettingsContentMetr
 		Cursor.m_FontSize = FontSize;
 		Cursor.m_LineWidth = Row.w;
 		Cursor.m_MaxLines = 2;
-		const char *pPreview = "> echo \"QmClient\"; player_color 42\nhttps://ddnet.org";
+		const char *pPreview = "> echo \"EXclient\"; player_color 42\nhttps://ddnet.org";
 		QmConsoleText::CColorPreparation Colors;
 		Colors.Prepare(pPreview, Cursor.m_vColorSplits, [&](auto &vColors, const auto &vLinks) {
 			if(g_Config.m_QmConsoleHighlightCommands)
