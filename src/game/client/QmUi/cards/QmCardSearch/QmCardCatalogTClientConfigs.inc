@@ -22,7 +22,7 @@ namespace
 		{Localizable("default"), nullptr, "默认"},
 		{Localizable("maximum"), nullptr, "最大值"},
 		{Localizable("minimum"), nullptr, "最小值"},
-		{nullptr, "qm_ui_compact_list", nullptr},
+		{nullptr, "ex_ui_compact_list", nullptr},
 	};
 	QM_CARD_SEARCH_REGISTER("deck:tclient-configs-actions", deck_tclient_configs_actions);
 }

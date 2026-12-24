@@ -981,7 +981,7 @@ bool CMenus::RenderLanguageSelection(CUIRect MainView, const SSettingsContentMet
 			s_HoverFeedback.Observe((int)i);
 		const float HoverAlpha = s_HoverFeedback.Alpha((int)i);
 		// 整行胶囊：圆角取自行高，宽高与绘制都走公共 DrawRoundedSurface。
-		// 悬浮与选中同一份强调色（QmControlTheme().m_Selected 由 qm_ui_accent_color 派生，
+		// 悬浮与选中同一份强调色（QmControlTheme().m_Selected 由 ex_ui_accent_color 派生，
 		// 由强调色派生、alpha 0.22），都按 token 原色整行填充、不加描边；悬浮先画、
 		// 选中后叠。白色 token（LIST_ITEM_HOVER）不再参与行反馈——实机反馈「悬浮颜色
 		// 要跟强调色走，别硬编码成白的」。
@@ -1060,7 +1060,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 	if(g_Config.m_UiSettingsPage == SETTINGS_CONTRIBUTORS)
 		g_Config.m_UiSettingsPage = SETTINGS_QMCLIENT;
 	const auto ClientSection = [](int Page) {
-		return Page == SETTINGS_QMCLIENT || Page == SETTINGS_TCLIENT || Page == SETTINGS_SEARCH;
+		return Page == SETTINGS_QMCLIENT || Page == SETTINGS_TCLIENT;
 	};
 	const bool SettingsPerfEnabled = PerfDebugEnabled() && !CollectingMenuTextPlan;
 	const int64_t SettingsRenderStartTime = PerfDebugStartTime();
@@ -1211,7 +1211,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 			if(SettingsPageVisibleInRightTabBar(i))
 				++VisibleTabCount;
 		}
-		const float TabSlotNeeded = VisibleTabCount * (ui_token::settings::TAB_HEIGHT + ui_token::settings::TAB_GAP);
+		const float TabSlotNeeded = (VisibleTabCount + 1) * (ui_token::settings::TAB_HEIGHT + ui_token::settings::TAB_GAP);
 		const float TabSlotFit = (TabSlotNeeded > TabBar.h && TabSlotNeeded > 0.0f) ? TabBar.h / TabSlotNeeded : 1.0f;
 		const float TabSlotHeight = ui_token::settings::TAB_HEIGHT * TabSlotFit;
 		const float TabSlotGap = ui_token::settings::TAB_GAP * TabSlotFit;
@@ -1224,8 +1224,11 @@ void CMenus::RenderSettings(CUIRect MainView)
 			TabBar.HSplitTop(TabSlotHeight, &aSlots[Count], &TabBar);
 			aPages[Count++] = i;
 		}
+		TabBar.HSplitTop(TabSlotGap, nullptr, &TabBar);
+		TabBar.HSplitTop(TabSlotHeight, &aSlots[Count], &TabBar);
+		aPages[Count++] = SETTINGS_SEARCH;
 		const int Pressed = ui_widget::CapsuleTabBarPressedIndex(TabBarUiContext(), aSlots.data(), Count, 0.0f);
-		if(Interactive && Pressed >= 0 && (aPages[Pressed] != SETTINGS_QMCLIENT || !ClientSection(g_Config.m_UiSettingsPage)))
+		if(Interactive && Pressed >= 0 && aPages[Pressed] != g_Config.m_UiSettingsPage && (aPages[Pressed] != SETTINGS_QMCLIENT || !ClientSection(g_Config.m_UiSettingsPage)))
 			SelectSettingsPage(aPages[Pressed]);
 
 		if(ClientSection(g_Config.m_UiSettingsPage))
@@ -1235,47 +1238,40 @@ void CMenus::RenderSettings(CUIRect MainView)
 				Localize("Visuals"), Localize("Gameplay", "Settings tab"), Localize("HUD"),
 				 Localize("Bind wheel"), Localize("War List")};
 			constexpr int FirstExtra = NUMBER_OF_QMCLIENT_SETTINGS_TABS;
-			constexpr int Search = std::size(apTabs);
-			constexpr int CountTabs = Search + 1;
+			constexpr int CountTabs = std::size(apTabs);
 			static CButtonContainer s_aTabs[CountTabs];
-			const int Current = g_Config.m_UiSettingsPage == SETTINGS_SEARCH  ? Search :
-					    g_Config.m_UiSettingsPage == SETTINGS_TCLIENT ? FirstExtra + std::clamp(m_TClientSettingsTab, 0, Search - FirstExtra - 1) :
+			const int Current = g_Config.m_UiSettingsPage == SETTINGS_TCLIENT ? FirstExtra + std::clamp(m_TClientSettingsTab, 0, CountTabs - FirstExtra - 1) :
 											    m_QmClientSettingsTab;
 			CUIRect aSlots[CountTabs];
 			CUIRect Remaining = Layout.m_TabBarRect;
-			Remaining.VSplitRight(Remaining.h * 1.35f, &Remaining, &aSlots[Search]);
-			const float TabWidth = Remaining.w / Search;
-			for(int i = 0; i < Search; ++i)
+
+			const float TabWidth = Remaining.w / CountTabs;
+			for(int i = 0; i < CountTabs; ++i)
 				Remaining.VSplitLeft(TabWidth, &aSlots[i], &Remaining);
 			const int Selected = ui_widget::CapsuleTabBar(TabBarUiContext(), MakeUiScopeHash("settings_exclient_tabs"), aSlots, CountTabs, Current, SettingsCapsuleTabBarStyle());
 			for(int i = 0; i < CountTabs; ++i)
 			{
-				const char *pLabel = i == Search ? "" : apTabs[i];
+				const char *pLabel = apTabs[i];
 				const float Font = ui_token::settings::TAB_FONT_SIZE;
 				const float LabelWidth = TextRender()->TextWidth(Font, pLabel);
 				const float Size = Font * std::min(1.0f, std::max(1.0f, aSlots[i].w - 6.0f) / std::max(1.0f, LabelWidth));
 				DoButton_MenuTab(&s_aTabs[i], pLabel, Current == i, &aSlots[i], IGraphics::CORNER_ALL, nullptr, nullptr, nullptr, nullptr, 4.0f, nullptr, nullptr, Size, true);
 			}
-			Ui()->DoLabel_QmIcon(&aSlots[Search], EQmIcon::SEARCH, FONT_ICON_MAGNIFYING_GLASS, ui_token::settings::TAB_FONT_SIZE, TEXTALIGN_MC);
-			GameClient()->m_Tooltips.DoToolTip(&s_aTabs[Search], &aSlots[Search], Localize("Search"));
-			if(Interactive && Selected != Current && Selected >= 0 && Selected <= Search)
+			if(Interactive && Selected != Current && Selected >= 0 && Selected < CountTabs)
 			{
 				if(Selected < FirstExtra)
 					m_QmClientSettingsTab = Selected;
-				else if(Selected < Search)
+				else
 					m_TClientSettingsTab = Selected - FirstExtra;
-				SelectSettingsPage(Selected == Search ? SETTINGS_SEARCH : Selected < FirstExtra ? SETTINGS_QMCLIENT :
-														  SETTINGS_TCLIENT);
+				SelectSettingsPage(Selected < FirstExtra ? SETTINGS_QMCLIENT : SETTINGS_TCLIENT);
 			}
-			if(g_Config.m_UiSettingsPage == SETTINGS_SEARCH)
-				MainView = Layout.m_ContentRect;
 		}
 
 		for(int Index = 0; Index < Count; ++Index)
 		{
 			const int Page = aPages[Index];
 			// 一级页签、预热缓存和子页签共用 TAB_FONT_SIZE。
-			DoButton_MenuTab(&m_aSettingsTabButtons[Page], m_SettingsTabLabels.Get(Page), (Page == SETTINGS_QMCLIENT ? ClientSection(g_Config.m_UiSettingsPage) : g_Config.m_UiSettingsPage == Page), &aSlots[Index], IGraphics::CORNER_ALL, &m_aAnimatorsSettingsTab[Page], nullptr, &SettingsNavigationSelected, &SettingsNavigationHover, ui_token::radius::PILL, nullptr, &m_aSettingsTabLabelElements[Page], ui_token::settings::TAB_FONT_SIZE);
+			DoButton_MenuTab(&m_aSettingsTabButtons[Page], Page == SETTINGS_SEARCH ? Localize("Search") : m_SettingsTabLabels.Get(Page), (Page == SETTINGS_QMCLIENT ? ClientSection(g_Config.m_UiSettingsPage) : g_Config.m_UiSettingsPage == Page), &aSlots[Index], IGraphics::CORNER_ALL, &m_aAnimatorsSettingsTab[Page], nullptr, &SettingsNavigationSelected, &SettingsNavigationHover, ui_token::radius::PILL, nullptr, &m_aSettingsTabLabelElements[Page], ui_token::settings::TAB_FONT_SIZE);
 		}
 
 		if(SettingsPerfEnabled)
@@ -1763,7 +1759,7 @@ void CMenus::RenderSettingsDDNet(CUIRect MainView)
 {
 	// DDNet 页内子页签（不是一级页签）：常规 / 网络补偿。
 	// 写法与外观页同源：ResolveSettingsSubTabLayout 让出页签高度，胶囊页签条统一由
-	// ui_widget::CapsuleTabBar 画滑块、DoButton_MenuTab 画文字，选中项写回 qm_ddnet_tab。
+	// ui_widget::CapsuleTabBar 画滑块、DoButton_MenuTab 画文字，选中项写回 ex_ddnet_tab。
 	const SSettingsSubTabLayoutFrame DDNetSubTabs = ResolveSettingsSubTabLayout(MainView, ResolveSettingsContentMetrics(MainView.w).m_UiScale);
 	MainView = DDNetSubTabs.m_ContentRect;
 	const CUIRect TabBar = DDNetSubTabs.m_TabBarRect;

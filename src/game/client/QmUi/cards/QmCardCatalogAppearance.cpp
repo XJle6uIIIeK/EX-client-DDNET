@@ -1,3 +1,4 @@
+#include <game/client/components/ex_display.h>
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 #include <base/log.h>
@@ -334,7 +335,8 @@ uint64_t CMenus::BuildAppearanceSettingsCards(const qm_card_catalog::SQmCardBuil
 	const bool RenderOnly = Ctx.m_ReadOnly;
 	const auto ResolveNamePlatePreviewMeasureRevision = [this]() {
 		const int aInputs[] = {
-			g_Config.m_QmNameplateShowScope,
+			g_Config.m_QmNameplatePingCircle,
+			ExDisplay::Wifi,
 			g_Config.m_ClNamePlatesClan,
 			g_Config.m_ClNamePlatesFriendMark,
 			g_Config.m_ClNamePlatesIds,

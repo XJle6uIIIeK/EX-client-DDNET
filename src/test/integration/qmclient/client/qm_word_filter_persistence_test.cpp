@@ -35,8 +35,8 @@ namespace
 	{
 		auto pConsole = CreateConsole(CFGFLAG_CLIENT);
 		SInlineList List;
-		pConsole->Register("qm_block_words_list", "?r", CFGFLAG_CLIENT, SetList, &List, "");
-		pConsole->Register("qm_block_words_list_append", "s", CFGFLAG_CLIENT, AppendList, &List, "");
+		pConsole->Register("ex_block_words_list", "?r", CFGFLAG_CLIENT, SetList, &List, "");
+		pConsole->Register("ex_block_words_list_append", "s", CFGFLAG_CLIENT, AppendList, &List, "");
 		std::vector<std::string> vLines;
 		ASSERT_TRUE(QmWordFilterList::SerializeInline(Original.c_str(), vLines));
 		for(const std::string &Line : vLines)

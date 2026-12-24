@@ -8,7 +8,7 @@
 #include <game/client/QmUi/QmAnim.h>
 
 // 临时把动效等级提到 Full，作用域结束恢复基座值（CRealUiFixture 默认为 0）。
-// 用于显式测动画语义的用例：真实客户端由 qm_ui_motion_level 全局裁决，
+// 用于显式测动画语义的用例：真实客户端由 ex_ui_motion_level 全局裁决，
 // 测试想观察动画就必须显式提升，与生产门控语义一致。
 class CScopedQmFullMotion
 {

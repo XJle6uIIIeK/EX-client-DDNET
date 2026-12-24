@@ -1,3 +1,4 @@
+#include <game/client/components/ex_display.h>
 #include <engine/shared/ex_visuals.h>
 #include "nameplates.h"
 
@@ -74,13 +75,13 @@ enum class EHookStrongWeakState
 
 // 核心行枚举与行数常量已提取到 nameplate_layout.h（本次吸收）。
 static constexpr std::array<ENameplateCoreRow, kNameplateCoreRowCount> s_aDefaultNameplateCoreRowsTopToBottom = {
+	ENameplateCoreRow::HOOK,
 	ENameplateCoreRow::WATER_HOOK,
 	ENameplateCoreRow::WATER_HAMMER,
 	ENameplateCoreRow::KEYS_LEFT,
 	ENameplateCoreRow::KEYS_UP,
 	ENameplateCoreRow::KEYS_RIGHT,
 	ENameplateCoreRow::COORDS,
-	ENameplateCoreRow::HOOK,
 	ENameplateCoreRow::CLAN,
 	ENameplateCoreRow::TITLE,
 	ENameplateCoreRow::NAME};
@@ -173,7 +174,7 @@ static ColorRGBA HookStrongWeakColor(EHookStrongWeakState State, float Alpha)
 	return ColorRGBA(1.0f, 1.0f, 1.0f, Alpha);
 }
 
-// QmClient：名牌文字特效的自适应降级状态（qm_nameplate_effect_auto_lod）。
+// QmClient：名牌文字特效的自适应降级状态（ex_nameplate_effect_auto_lod）。
 // 只在渲染线程、且只在 OnRender 的名牌渲染段内有效：档位每帧开场算一次，同一帧内所有名牌共用，
 // 因此不会出现同屏不同玩家效果不一致。OnRender 之外（设置页预览等）读到的是满档。
 static int s_QmNameplateEffectLodSmoothed = 0; // 平滑后的同屏名牌数
@@ -1252,7 +1253,7 @@ public:
 				Show ping if ping circle and name enabled
 		*/
 		m_Radius = Data.m_FontSize / 3.0f;
-		m_Size = vec2(m_Radius, m_Radius) * 1.5f;
+		m_Size = vec2(m_Radius, m_Radius) * (ExDisplay::Wifi ? 2.8f : 2.0f);
 		m_Visible = Data.m_InGame ? (
 						    (g_Config.m_QmNameplatePingCircle > 0 ||
 							    (This.m_Scoreboard.IsActive() && pInfo && !pInfo->m_Local))) :
@@ -1267,7 +1268,26 @@ public:
 		This.Graphics()->TextureClear();
 		This.Graphics()->QuadsBegin();
 		This.Graphics()->SetColor(m_Color);
-		This.Graphics()->DrawCircle(Pos.x, Pos.y, m_Radius, 24);
+		if(ExDisplay::Wifi)
+		{
+			const vec2 Origin = Pos + vec2(0, m_Radius * 0.81f);
+			This.Graphics()->DrawCircle(Origin.x, Origin.y, m_Radius * 0.21f, 16);
+			for(int Ring = 1; Ring <= 3; ++Ring)
+			{
+				const float Radius = m_Radius * 0.6f * Ring;
+				const auto Point = [&](int i, float Edge) {
+					const float Angle = i * 0.154f;
+					return Origin + vec2(std::sin(Angle), -std::cos(Angle)) * (Radius + Edge * m_Radius);
+				};
+				for(int i = -5; i < 5; ++i)
+				{
+					const IGraphics::CFreeformItem Part(Point(i, -0.13f), Point(i + 1, -0.13f), Point(i, 0.13f), Point(i + 1, 0.13f));
+					This.Graphics()->QuadsDrawFreeform(&Part, 1);
+				}
+			}
+		}
+		else
+			This.Graphics()->DrawCircle(Pos.x, Pos.y, m_Radius, 24);
 		This.Graphics()->QuadsEnd();
 	}
 	CNamePlatePartPing(CGameClient &This) :
@@ -1490,9 +1510,18 @@ private:
 			for(const auto Row : s_aDefaultNameplateCoreRowsTopToBottom)
 				aOffsets[static_cast<size_t>(Row)] = NameplateCoreRowOffset(Row, m_Dummy);
 		}
-		if(NameplateFreeMoveEnabled())
-			return QmNameplateCoreRowPositions(LayoutSizes(pLayoutReference), aOffsets);
-		return QmCompactNameplatePositions(LayoutSizes(pLayoutReference), aOffsets);
+		auto Sizes = LayoutSizes(pLayoutReference);
+		const size_t Hook = static_cast<size_t>(ENameplateCoreRow::HOOK);
+		Sizes[Hook] = vec2(0, 0);
+		auto Positions = QmNameplateCoreRowPositions(Sizes);
+		float Top = 0.0f;
+		for(size_t i = 0; i < Sizes.size(); ++i)
+			if(Sizes[i].y > 0)
+				Top = std::min(Top, Positions[i].y - Sizes[i].y);
+		Positions[Hook] = vec2(0, Top);
+		for(size_t i = 0; i < Positions.size(); ++i)
+			Positions[i] += aOffsets[i];
+		return Positions;
 	}
 
 	void RenderLine(CGameClient &This, vec2 Pos, const CQmNameplateLines::SLine &Line) const
@@ -1588,7 +1617,6 @@ private:
 	void AddNameRow(CGameClient &This)
 	{
 		AddPart<CNamePlatePartCountry>(This); // TClient
-		AddPart<CNamePlatePartPing>(This); // TClient
 		AddPart<CNamePlatePartIgnoreMark>(This); // TClient
 		AddPart<CNamePlatePartFriendMark>(This);
 		AddPart<CNamePlatePartClientId>(This, false);
@@ -1598,8 +1626,8 @@ private:
 
 	void AddTitleRow(CGameClient &This)
 	{
-		AddPart<CNamePlatePartDeveloperBadge>(This);
-		AddPart<CNamePlatePartTitle>(This);
+		// The retired title row provides independent drag offsets for ping.
+		AddPart<CNamePlatePartPing>(This);
 	}
 
 	void AddClanModule(CGameClient &This)
@@ -2307,7 +2335,7 @@ void CNamePlates::RenderNamePlateGame(vec2 Position, const CNetObj_PlayerInfo *p
 	}
 }
 
-static void BuildNamePlatePreviewData(CGameClient &This, int DummyIdx, CNamePlateData &Data, bool ForceNameplateScopeAll = false)
+static void BuildNamePlatePreviewData(CGameClient &This, int DummyIdx, CNamePlateData &Data)
 {
 	const float FontSize = 18.0f + 20.0f * g_Config.m_ClNamePlatesSize / 100.0f;
 	const float FontSizeClan = 18.0f + 20.0f * g_Config.m_ClNamePlatesClanSize / 100.0f;
@@ -2323,12 +2351,8 @@ static void BuildNamePlatePreviewData(CGameClient &This, int DummyIdx, CNamePlat
 				    LocalClientId >= 0 && LocalClientId < MAX_CLIENTS && This.m_aClients[LocalClientId].m_Active;
 	Data.m_Color = NameplateTextColor(This, HasLocalClient ? LocalClientId : -1);
 	Data.m_Color.a = 1.0f;
-	const bool IsOwnPreview = DummyIdx == g_Config.m_ClDummy;
-	// 主号与分身都属于本机，显示范围中的「自己」跟随当前操控连接。
-	const bool NameplateScopeAllowsPreview = ForceNameplateScopeAll || ShouldShowQmNameplateName(g_Config.m_QmNameplateShowScope, IsOwnPreview, true);
-	const bool CoordModuleAllowsPreview = g_Config.m_QmNameplateCoordsOwn != 0;
-
-	Data.m_ShowName = NameplateScopeAllowsPreview;
+	// The editor always previews all enabled rows, independent of in-game visibility filters.
+	Data.m_ShowName = true;
 	SetNameplateTitle(This, Data, HasLocalClient ? LocalClientId : -1);
 	// 设置页预览必须展示当前选择的效果，不能受游戏中 Playing/Spectate/Demo scope 限制。
 	Data.m_UseTextEffects = g_Config.m_QmNameplateTextEffectsEnabled != 0 && g_Config.m_QmNameplateTextEffects != 0;
@@ -2351,7 +2375,7 @@ static void BuildNamePlatePreviewData(CGameClient &This, int DummyIdx, CNamePlat
 		str_copy(Data.m_aQmTitle, Localize("Player titles"));
 		Data.m_TitleAppearance = SQmTitleAppearance{};
 	}
-	Data.m_ShowFriendMark = Data.m_ShowName && g_Config.m_ClNamePlatesFriendMark && HasLocalClient && This.m_aClients[LocalClientId].m_Friend;
+	Data.m_ShowFriendMark = Data.m_ShowName && g_Config.m_ClNamePlatesFriendMark;
 
 	Data.m_ShowClientId = Data.m_ShowName && (g_Config.m_Debug || g_Config.m_ClNamePlatesIds);
 	Data.m_ClientId = DummyIdx;
@@ -2366,7 +2390,7 @@ static void BuildNamePlatePreviewData(CGameClient &This, int DummyIdx, CNamePlat
 		str_copy(Data.m_aClan, Localize("Clan Name"));
 	Data.m_FontSizeClan = FontSizeClan;
 
-	Data.m_ShowCoords = CoordModuleAllowsPreview;
+	Data.m_ShowCoords = g_Config.m_QmNameplateCoordsOwn || g_Config.m_QmNameplateCoords;
 	Data.m_ShowCoordX = Data.m_ShowCoords && g_Config.m_QmNameplateCoordX != 0;
 	Data.m_ShowCoordY = Data.m_ShowCoords && g_Config.m_QmNameplateCoordY != 0;
 	Data.m_Coords = vec2(12.34f + DummyIdx, 56.78f + DummyIdx);
@@ -2376,27 +2400,7 @@ static void BuildNamePlatePreviewData(CGameClient &This, int DummyIdx, CNamePlat
 	Data.m_CoordXAligned = false;
 	Data.m_CoordXAlignColor = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmNameplateCoordXAlignHintColor));
 
-	// Preview has no player info; treat the active dummy as local (mirrors pPlayerInfo->m_Local),
-	// so Others/Only self show different direction across the two dummies.
-	const bool PreviewIsLocal = DummyIdx == g_Config.m_ClDummy;
-	switch(g_Config.m_ClShowDirection)
-	{
-	case 0: // Off
-		Data.m_ShowDirection = false;
-		break;
-	case 1: // Others
-		Data.m_ShowDirection = !PreviewIsLocal;
-		break;
-	case 2: // Everyone
-		Data.m_ShowDirection = true;
-		break;
-	case 3: // Only self
-		Data.m_ShowDirection = PreviewIsLocal;
-		break;
-	default:
-		Data.m_ShowDirection = false;
-		dbg_assert_failed("ShowDirectionConfig invalid");
-	}
+	Data.m_ShowDirection = g_Config.m_ClShowDirection != 0;
 	// 预览用示例按键状态，便于拖动图标位置。
 	Data.m_WaterIcons = SQmWaterHeldState{g_Config.m_QmWaterHammerHighlight != 0, g_Config.m_QmWaterHammerHighlight != 0}
 				    .VisibleIcons(g_Config.m_QmWaterHammerIcon, g_Config.m_QmWaterHookIcon);
@@ -2406,19 +2410,9 @@ static void BuildNamePlatePreviewData(CGameClient &This, int DummyIdx, CNamePlat
 	Data.m_FontSizeHookStrongWeak = FontSizeHookStrongWeak;
 	Data.m_HookStrongWeakId = Data.m_ClientId;
 	Data.m_HookStrongWeakRowHeight = qm_demo_display::Resolve(g_Config, false, false).m_StrongWeakRowHeight;
-	Data.m_ShowHookStrongWeakId = NameplateScopeAllowsPreview && g_Config.m_ClNamePlatesStrong == 2;
-	if(DummyIdx == g_Config.m_ClDummy)
-	{
-		Data.m_HookStrongWeakState = EHookStrongWeakState::NEUTRAL;
-		Data.m_ShowHookStrongWeak = NameplateScopeAllowsPreview && (Data.m_ShowHookStrongWeakId || (g_Config.m_ClNamePlatesStrong > 0 && ShouldShowQmHookStrongWeakScope(g_Config.m_QmNameplateHookStrongWeakScope, true, false, false)));
-	}
-	else
-	{
-		Data.m_HookStrongWeakState = Data.m_HookStrongWeakId == 2 ? EHookStrongWeakState::STRONG : EHookStrongWeakState::WEAK;
-		const bool Strong = Data.m_HookStrongWeakState == EHookStrongWeakState::STRONG;
-		const bool Weak = Data.m_HookStrongWeakState == EHookStrongWeakState::WEAK;
-		Data.m_ShowHookStrongWeak = NameplateScopeAllowsPreview && g_Config.m_ClNamePlatesStrong > 0 && ShouldShowQmHookStrongWeakScope(g_Config.m_QmNameplateHookStrongWeakScope, false, Strong, Weak);
-	}
+	Data.m_ShowHookStrongWeakId = g_Config.m_ClNamePlatesStrong == 2;
+	Data.m_ShowHookStrongWeak = g_Config.m_ClNamePlatesStrong != 0;
+	Data.m_HookStrongWeakState = DummyIdx ? EHookStrongWeakState::WEAK : EHookStrongWeakState::STRONG;
 
 	// TClient
 	Data.m_Local = false;
@@ -2442,7 +2436,7 @@ float CNamePlates::MeasurePreviewAreaHeight() const
 			   if(NameplateFreeMoveEnabled())
 			   {
 				   CNamePlateData FrameData;
-				   BuildNamePlatePreviewData(*GameClient(), Dummy, FrameData, true);
+				   BuildNamePlatePreviewData(*GameClient(), Dummy, FrameData);
 				   CNamePlate &FramePlate = m_pData->m_aPreviewFrameReferences[Dummy];
 				   if(!FramePlate.Update(*GameClient(), FrameData))
 					   return false;
@@ -2482,7 +2476,7 @@ void CNamePlates::RenderNamePlatePreview(const CUIRect &PreviewArea, int Dummy)
 	if(NameplateFreeMoveEnabled())
 	{
 		CNamePlateData FrameData;
-		BuildNamePlatePreviewData(*GameClient(), Dummy, FrameData, true);
+		BuildNamePlatePreviewData(*GameClient(), Dummy, FrameData);
 		CNamePlate &FrameNamePlate = m_pData->m_aPreviewFrameReferences[Dummy];
 		if(!FrameNamePlate.Update(*GameClient(), FrameData))
 			return;

@@ -120,8 +120,8 @@ TEST(SettingsWarmupLoadingContract, SettingsPrewarmDefaultEnabled)
 
 	// 默认打开：关闭时首次打开设置页会整帧冻结（实测 435ms），开启后 6ms。
 	// 保留 0/1 取值范围，用户仍可手动关掉。
-	EXPECT_NE(Config.find("MACRO_CONFIG_INT(QmSettingsPrewarm, qm_settings_prewarm, 1, 0, 1,"), std::string::npos);
-	EXPECT_EQ(Config.find("MACRO_CONFIG_INT(QmSettingsPrewarm, qm_settings_prewarm, 0, 0, 1,"), std::string::npos);
+	EXPECT_NE(Config.find("MACRO_CONFIG_INT(QmSettingsPrewarm, ex_settings_prewarm, 1, 0, 1,"), std::string::npos);
+	EXPECT_EQ(Config.find("MACRO_CONFIG_INT(QmSettingsPrewarm, ex_settings_prewarm, 0, 0, 1,"), std::string::npos);
 }
 
 TEST(SettingsWarmupLoadingContract, SettingsPageCachePrewarmRespectsDisabledConfigAtUnifiedEntry)

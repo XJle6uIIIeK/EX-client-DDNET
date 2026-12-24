@@ -341,7 +341,7 @@ namespace
 
 	int CServerBrowserPingCache::GetPing(const NETADDR *pAddrs, int NumAddrs) const
 	{
-		// 超过 qm_ping_cache_max_age_hours 的记录按"未知"处理：延迟列回落到地区估算，
+		// 超过 ex_ping_cache_max_age_hours 的记录按"未知"处理：延迟列回落到地区估算，
 		// 不再把很久以前的测量（或时间未知的旧记录）当成当前延迟显示。
 		const int MaxAgeHours = g_Config.m_QmPingCacheMaxAgeHours;
 		const int64_t Now = time_timestamp();

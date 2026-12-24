@@ -630,7 +630,7 @@ bool CCommandProcessorFragment_OpenGL::InitOpenGL(const SCommand_Init *pCommand)
 	pCommand->m_pCapabilities->m_RenderTargetMSAA = pCommand->m_pCapabilities->m_RenderTargets && IsNewApi();
 	pCommand->m_pCapabilities->m_RenderTargetDepth = pCommand->m_pCapabilities->m_RenderTargets && IsNewApi();
 	// 离屏多采样的上限来自设备（GL_MAX_SAMPLES），与窗口 FSAA 配置无关：
-	// 视频导出要在窗口不开 AA 的机器上按 qm_video_fsaa 请求离屏 MSAA。
+	// 视频导出要在窗口不开 AA 的机器上按 ex_video_fsaa 请求离屏 MSAA。
 	if(pCommand->m_pCapabilities->m_RenderTargetMSAA)
 	{
 		GLint MaxRenderTargetSamples = 0;

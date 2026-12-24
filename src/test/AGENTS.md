@@ -24,7 +24,7 @@ C++ 测试按层级和功能域组织；生产接口与测试名保持稳定，�
 | `support/`     | 共享 fixture、fake、源码合同读取器和链接 stub，不计为独立测试场景                       |
 | `benchmark/`   | Google Benchmark，直接测量生产实现，不并入 Google Test 数量                             |
 
-各层内部按 `base`、`engine`、`client`、`server` 和 `qmclient/<功能域>` 区分。`test.cpp`、`test.h` 是公共入口。`QmAnimDropdownTest.cpp` 已归入 `unit/qmclient/ui/`。
+各层内部按 `base`、`engine`、`client`、`server` 和 `exclient/<功能域>` 区分。`test.cpp`、`test.h` 是公共入口。`QmAnimDropdownTest.cpp` 已归入 `unit/qmclient/ui/`。
 
 新增测试应通过生产接口观察输出或状态变化，在根 `CMakeLists.txt` 的对应目标显式注册。新增公共辅助代码放在 `support/`，使用 `<test/support/文件名.h>`；使用公共入口时包含 `<test/test.h>`。跨进程测试仍放在 `qmclient_scripts/integration/`。
 

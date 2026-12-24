@@ -1,3 +1,5 @@
+#include <game/client/components/qmclient/friend_toast.h>
+#include <game/client/components/qmclient/unspec_command.h>
 #include "tclient.h"
 
 #include "swap_countdown_message.h"
@@ -109,7 +111,7 @@ static const char *ResolveFriendEnterLocalizeText(const char *pConfigText, const
 			return Localize("Hi!");
 		return Localize(pDefaultEnglish);
 	}
-	return Localize(pConfigText);
+	return pConfigText;
 }
 
 namespace
@@ -337,16 +339,16 @@ void CTClient::OnInit()
 	m_pGraphics = Kernel()->RequestInterface<IEngineGraphics>();
 	QueueAspectApply();
 
-	// 先在 qmclient/ 目录找，找不到再返回上一级目录找
-	const bool MissingQmClientFolder = !Storage()->FolderExists("qmclient", IStorage::TYPE_ALL);
+	// 先在 exclient/ 目录找，找不到再返回上一级目录找
+	const bool MissingQmClientFolder = !Storage()->FolderExists("exclient", IStorage::TYPE_ALL);
 	const bool MissingGuiLogo =
-		!Storage()->FileExists("qmclient/gui_logo.png", IStorage::TYPE_ALL) &&
+		!Storage()->FileExists("exclient/gui_logo.png", IStorage::TYPE_ALL) &&
 		!Storage()->FileExists("gui_logo.png", IStorage::TYPE_ALL);
 
 	char aError[512] = "";
 	if(MissingQmClientFolder || MissingGuiLogo)
 	{
-		str_format(aError, sizeof(aError), Localize("%s not found", DATA_VERSION_PATH), "data/qmclient/gui_logo.png");
+		str_format(aError, sizeof(aError), Localize("%s not found", DATA_VERSION_PATH), "data/exclient/gui_logo.png");
 		SWarning Warning(aError, Localize("You may have replaced only DDNet.exe and skipped EXclient.zip.\nPlease install the full EXclient package.", "data_version.h"));
 		Client()->AddWarning(Warning);
 	}
@@ -462,9 +464,13 @@ try
 		return;
 	const int Sender = pMsg->m_ClientId;
 	const bool OwnMessage = GameClient()->IsLocalClientId(Sender);
+	const auto &Player = GameClient()->m_aClients[Sender];
+	if(!OwnMessage && Connection == g_Config.m_ClDummy && Player.m_Active && Player.m_Friend && !Player.m_ChatIgnore &&
+		g_Config.m_QmFriendEnterBroadcast && !g_Config.m_ClStreamerMode && !g_Config.m_QmStreamerHideNames &&
+		(pMsg->m_Team == 0 || pMsg->m_Team == 1) && FriendToast::IsGreeting(pMsg->m_pMessage))
+		FriendToast::Push({FriendToast::EKind::GREETING, Player.m_aName, Client()->GetCurrentMap(), pMsg->m_pMessage});
 	if(!qm_auto_reply::ShouldHandle(Connection, g_Config.m_ClDummy, pMsg->m_Team, OwnMessage))
 		return;
-	const auto &Player = GameClient()->m_aClients[Sender];
 	if(!Player.m_Active)
 		return;
 	const bool MutedEnabled = g_Config.m_QmAutoReplyMuted != 0;
@@ -555,13 +561,7 @@ void CTClient::OnMessage(int MsgType, void *pRawMsg)
 		int ClientId = pMsg->m_ClientId;
 		TryHandleRedPacketAutoClaim(pMsg);
 
-		if(ClientId < 0)
-		{
-			HandleFriendEnterMessage(ClientId, pMsg->m_Team, pMsg->m_pMessage);
-			return;
-		}
-
-		if(ClientId >= MAX_CLIENTS)
+		if(ClientId < 0 || ClientId >= MAX_CLIENTS)
 			return;
 		int LocalId = GameClient()->m_Snap.m_LocalClientId;
 		const auto IsOwnClientId = [&](int Id) {
@@ -1069,7 +1069,7 @@ void CTClient::OnConsoleInit()
 	ConfigManager()->RegisterCallback(ConfigSaveFavoriteMaps, this);
 
 	Console()->Chain(
-		"qm_allow_any_res", [](IConsole::IResult *pResult, void *pUserData, IConsole::FCommandCallback pfnCallback, void *pCallbackUserData) {
+		"ex_allow_any_res", [](IConsole::IResult *pResult, void *pUserData, IConsole::FCommandCallback pfnCallback, void *pCallbackUserData) {
 			pfnCallback(pResult, pCallbackUserData);
 			((CTClient *)pUserData)->QueueAspectApply();
 		},
@@ -1079,12 +1079,12 @@ void CTClient::OnConsoleInit()
 		pfnCallback(pResult, pCallbackUserData);
 		((CTClient *)pUserData)->QueueAspectApply();
 	};
-	Console()->Chain("qm_aspect_preset", AspectConchain, this);
-	Console()->Chain("qm_aspect_ratio", AspectConchain, this);
-	Console()->Chain("qm_aspect_scope", AspectConchain, this);
+	Console()->Chain("ex_aspect_preset", AspectConchain, this);
+	Console()->Chain("ex_aspect_ratio", AspectConchain, this);
+	Console()->Chain("ex_aspect_scope", AspectConchain, this);
 
 	Console()->Chain(
-		"qm_gores", [](IConsole::IResult *pResult, void *pUserData, IConsole::FCommandCallback pfnCallback, void *pCallbackUserData) {
+		"ex_gores", [](IConsole::IResult *pResult, void *pUserData, IConsole::FCommandCallback pfnCallback, void *pCallbackUserData) {
 			pfnCallback(pResult, pCallbackUserData);
 			((CTClient *)pUserData)->ApplyGoresFastInputLink();
 		},
@@ -1094,7 +1094,7 @@ void CTClient::OnConsoleInit()
 	// 缺了这一步重启后过滤规则会静默失效。
 	ApplyRegexChatIgnore(g_Config.m_QmRegexChatIgnore);
 	Console()->Chain(
-		"qm_regex_chat_ignore", [](IConsole::IResult *pResult, void *pUserData, IConsole::FCommandCallback pfnCallback, void *pCallbackUserData) {
+		"ex_regex_chat_ignore", [](IConsole::IResult *pResult, void *pUserData, IConsole::FCommandCallback pfnCallback, void *pCallbackUserData) {
 			if(pResult->NumArguments() == 1)
 				((CTClient *)pUserData)->ApplyRegexChatIgnore(pResult->GetString(0));
 			pfnCallback(pResult, pCallbackUserData);
@@ -1113,7 +1113,7 @@ void CTClient::ApplyRegexChatIgnore(const char *pPattern)
 	auto Re = Regex(pPattern);
 	if(!Re.error().empty())
 	{
-		log_error("qmclient", "Invalid regex in qm_regex_chat_ignore: %s", Re.error().c_str());
+		log_error("qmclient", "Invalid regex in ex_regex_chat_ignore: %s", Re.error().c_str());
 		return;
 	}
 	m_RegexChatIgnore = std::move(Re);
@@ -1586,6 +1586,12 @@ void CTClient::CheckHammerWakeupActions()
 		str_format(aCommand, sizeof(aCommand), "cl_dummy %d", Decision.m_SwitchToConnection);
 		Console()->ExecuteLine(aCommand);
 	}
+	if((Decision.m_aUnspec[0] || Decision.m_aUnspec[1]) && ExUnspec::g_aCommand[0])
+	{
+		char aCommand[sizeof(ExUnspec::g_aCommand)];
+		str_copy(aCommand, ExUnspec::g_aCommand);
+		Console()->ExecuteLine(aCommand);
+	}
 }
 
 bool CTClient::HasFreezeWakeupPopups() const
@@ -1785,10 +1791,32 @@ void CTClient::CheckFriendOnline()
 	}
 	// 仅在同一来源的整轮扫描后提交快照，首次看到某服务器时只建立静默基线。
 	m_FriendOnlineNotifier.Update(pSnapshot->m_vFriends, pSnapshot->m_AvailableServers, Now, [&](const qm_friend_notify::CFriend &Friend) {
-		char aBuf[256];
-		const char *pMap = Friend.m_Map.empty() ? Localize("Unknown") : Friend.m_Map.c_str();
-		str_format(aBuf, sizeof(aBuf), Localize("Your friend %s is online and currently on map %s!"), Friend.m_Name.c_str(), pMap);
-		GameClient()->m_Chat.Echo(aBuf);
+		if(g_Config.m_ClStreamerMode || g_Config.m_QmStreamerHideNames)
+			return;
+		FriendToast::SToast Toast{FriendToast::EKind::ONLINE, Friend.m_Name, Friend.m_Map, Localize("Online")};
+		for(int Index = 0; Index < pServerBrowser->NumHttpServers(); ++Index)
+		{
+			const auto *pServer = pServerBrowser->HttpGet(Index);
+			if(!pServer || !pServer->m_NumAddresses || Friend.m_Map != pServer->m_aMap)
+				continue;
+			char aAddress[NETADDR_MAXSTRSIZE];
+			net_addr_str(&pServer->m_aAddresses[0], aAddress, sizeof(aAddress), true);
+			if(Friend.m_Server != aAddress)
+				continue;
+			Toast.m_Detail = pServer->m_aName;
+			for(const auto &Player : pServer->m_vClients)
+			{
+				if(Friend.m_Name != Player.m_aName || !Player.m_aSkin[0])
+					continue;
+				Toast.m_Skin = Player.m_aSkin;
+				Toast.m_Custom = Player.m_CustomSkinColors;
+				Toast.m_Body = Player.m_CustomSkinColorBody;
+				Toast.m_Feet = Player.m_CustomSkinColorFeet;
+				break;
+			}
+			break;
+		}
+		FriendToast::Push(Toast);
 	});
 	m_FriendOnlineScanner.Reset();
 	m_FriendNotifyNextCheck = Now + 1.0f;
@@ -1843,9 +1871,12 @@ void CTClient::CheckFriendEnterGreet()
 	});
 }
 
-void CTClient::HandleFriendEnterMessage(int Sender, int Team, const char *pMessage)
+void CTClient::UpdateFriendPresence()
 {
-	if(Sender != -1 || Team != 0 || pMessage == nullptr || !SyncFriendEnterSettings())
+	// Compare roster entries, not characters (death, freeze and spectating are not joins).
+	const auto &Snap = GameClient()->m_Snap;
+	const int LocalId = Snap.m_LocalClientId;
+	if(!SyncFriendEnterSettings() || LocalId < 0 || LocalId >= MAX_CLIENTS || !Snap.m_apPrevPlayerInfos[LocalId])
 		return;
 
 	const auto LocalName = [&](int Connection) -> const char * {
@@ -1857,7 +1888,40 @@ void CTClient::HandleFriendEnterMessage(int Sender, int Team, const char *pMessa
 		return Connection == IClient::CONN_MAIN ? g_Config.m_PlayerName : g_Config.m_ClDummyName;
 	};
 	const qm_friend_notify::CEnterNotifier::CSettings Settings{g_Config.m_QmFriendEnterAutoGreet != 0, g_Config.m_QmFriendEnterGreetText[0] != '\0', g_Config.m_QmFriendEnterBroadcast != 0};
-	m_FriendEnterNotifier.OnMessage(Settings, qm_friend_notify::CGreetQueue::CClock::now(), [&](qm_friend_notify::CEnterTracker &Tracker) { return Tracker.OnMessage(Sender, Team, pMessage, *GameClient()->Friends(), LocalName(IClient::CONN_MAIN), LocalName(IClient::CONN_DUMMY)); }, [&](const std::string &Name) { return BuildFriendEnterBroadcastText(ResolveFriendEnterLocalizeText(g_Config.m_QmFriendEnterBroadcastText, s_pFriendEnterBroadcastDefaultText), Name); }, [&](const std::string &Text) { GameClient()->m_Broadcast.DoBroadcast(Text.c_str()); });
+	const auto Observe = [&](qm_friend_notify::EPresenceEvent Event, const char *pName) {
+		std::string JoinedName;
+		m_FriendEnterNotifier.OnMessage(Settings, qm_friend_notify::CGreetQueue::CClock::now(),
+			[&](qm_friend_notify::CEnterTracker &Tracker) {
+				return Tracker.OnPresence({Event, pName, {}}, *GameClient()->Friends(), LocalName(IClient::CONN_MAIN), LocalName(IClient::CONN_DUMMY));
+			},
+			[&](const std::string &Name) {
+				JoinedName = Name;
+				return BuildFriendEnterBroadcastText(ResolveFriendEnterLocalizeText(g_Config.m_QmFriendEnterBroadcastText, s_pFriendEnterBroadcastDefaultText), Name);
+			},
+			[&](const std::string &Text) {
+				if(!g_Config.m_ClStreamerMode && !g_Config.m_QmStreamerHideNames)
+					FriendToast::Push({FriendToast::EKind::JOIN, JoinedName, Client()->GetCurrentMap(), Text});
+			});
+	};
+
+	// Process departures before arrivals so a reconnect can reuse a slot.
+	const int Count = Client()->SnapNumItems(IClient::SNAP_PREV);
+	for(int i = 0; i < Count; ++i)
+	{
+		const auto Item = Client()->SnapGetItem(IClient::SNAP_PREV, i);
+		if(Item.m_Type != NETOBJTYPE_CLIENTINFO || Item.m_Id < 0 || Item.m_Id >= MAX_CLIENTS)
+			continue;
+		const auto *pInfo = static_cast<const CNetObj_ClientInfo *>(Item.m_pData);
+		char aName[MAX_NAME_LENGTH];
+		if(IntsToStr(pInfo->m_aName, std::size(pInfo->m_aName), aName, sizeof(aName)) &&
+			(!Snap.m_apPlayerInfos[Item.m_Id] || str_comp(aName, GameClient()->m_aClients[Item.m_Id].m_aName) != 0))
+			Observe(qm_friend_notify::EPresenceEvent::LEAVE, aName);
+	}
+	for(int Id = 0; Id < MAX_CLIENTS; ++Id)
+	{
+		if(Snap.m_apPlayerInfos[Id] && !Snap.m_apPrevPlayerInfos[Id] && !GameClient()->IsLocalClientId(Id))
+			Observe(qm_friend_notify::EPresenceEvent::ENTER, GameClient()->m_aClients[Id].m_aName);
+	}
 }
 
 void CTClient::QueueAspectApply()
@@ -2011,6 +2075,7 @@ void CTClient::CheckDuoPracticeRescue()
 
 void CTClient::OnNewSnapshot()
 {
+	UpdateFriendPresence();
 	CheckDuoPracticeRescue();
 	CheckHammerWakeupActions();
 	// snapshot 处理期间不能同步触发全局 resize，延迟到下一次常规更新处理。
@@ -3015,13 +3080,13 @@ void CTClient::ApplyFocusModeEffects()
 		{"cl_showhud", &g_Config.m_ClShowhud, 0, Focus.m_HideHud, &m_FocusHudOverrideState},
 		// 名字文本行：禅模式"隐藏名字"与"隐藏名字板"都会隐藏它；坐标行只跟随"隐藏名字板"。
 		// 昵称显示范围是六档枚举，隐藏时压到 0（无）；旧的两开关保留在同表内，避免残留接管状态。
-		{"qm_nameplate_show_scope", &g_Config.m_QmNameplateShowScope, 0, Focus.m_HideNames || Focus.m_HideNameplates, &m_FocusNameplateShowScopeOverrideState},
+		{"ex_nameplate_show_scope", &g_Config.m_QmNameplateShowScope, 0, Focus.m_HideNames || Focus.m_HideNameplates, &m_FocusNameplateShowScopeOverrideState},
 		{"cl_nameplates", &g_Config.m_ClNamePlates, 0, Focus.m_HideNames || Focus.m_HideNameplates, &m_FocusNamePlatesOverrideState},
 		{"cl_nameplates_own", &g_Config.m_ClNamePlatesOwn, 0, Focus.m_HideNames || Focus.m_HideNameplates, &m_FocusNamePlatesOwnOverrideState},
-		{"qm_nameplate_coords", &g_Config.m_QmNameplateCoords, 0, Focus.m_HideNameplates, &m_FocusNameplateCoordsOverrideState},
-		{"qm_nameplate_coords_own", &g_Config.m_QmNameplateCoordsOwn, 0, Focus.m_HideNameplates, &m_FocusNameplateCoordsOwnOverrideState},
-		{"qm_nameplate_coord_x", &g_Config.m_QmNameplateCoordX, 0, Focus.m_HideNameplates, &m_FocusNameplateCoordXOverrideState},
-		{"qm_nameplate_coord_y", &g_Config.m_QmNameplateCoordY, 0, Focus.m_HideNameplates, &m_FocusNameplateCoordYOverrideState},
+		{"ex_nameplate_coords", &g_Config.m_QmNameplateCoords, 0, Focus.m_HideNameplates, &m_FocusNameplateCoordsOverrideState},
+		{"ex_nameplate_coords_own", &g_Config.m_QmNameplateCoordsOwn, 0, Focus.m_HideNameplates, &m_FocusNameplateCoordsOwnOverrideState},
+		{"ex_nameplate_coord_x", &g_Config.m_QmNameplateCoordX, 0, Focus.m_HideNameplates, &m_FocusNameplateCoordXOverrideState},
+		{"ex_nameplate_coord_y", &g_Config.m_QmNameplateCoordY, 0, Focus.m_HideNameplates, &m_FocusNameplateCoordYOverrideState},
 		{"cl_show_direction", &g_Config.m_ClShowDirection, 0, Focus.m_HideDirectionIndicators, &m_FocusDirectionOverrideState},
 		// 禅模式只接管实时观感，不接管录像配置（cl_video_showhud / cl_video_show_direction）：
 		// 那两个是录像输出的独立偏好，进出禅模式时改动它们会让录制中途画面突变。
@@ -3076,7 +3141,7 @@ void CTClient::ApplyGoresFastInputLink()
 	const bool StateWasKnown = m_GoresModeStateKnown;
 	const bool GoresGameMode = IsGoresGameMode();
 	// 状态未知时也必须以"当前确实处于 Gores 模式"为准，否则进入任意服务器
-	// 都会被当成进入 Gores 模式，从而误触发 qm_gores 自动开启。
+	// 都会被当成进入 Gores 模式，从而误触发 ex_gores 自动开启。
 	const bool GoresGameModeEntered = GoresGameMode && (!m_GoresGameModeStateKnown || !m_PrevGoresGameMode);
 	const bool GoresGameModeLeft = m_GoresGameModeStateKnown && m_PrevGoresGameMode && !GoresGameMode;
 	// 与禅模式同理：临时接管生效期间必须登记写盘覆盖，否则在 Gores 状态下退出会把这几个
@@ -3094,7 +3159,7 @@ void CTClient::ApplyGoresFastInputLink()
 		g_Config.m_QmGores = GoresEnabled;
 	// 总开关是一次性启用：进入 Gores 服务器时打开一次即撒手，之后用户可随手关，
 	// 只保留"退出不把自动值写进配置"的落盘保护。
-	ApplyGoresSaveOverride("qm_gores", m_GoresAutoEnableOverride, GoresAutoEnableOwnedBefore, nullptr);
+	ApplyGoresSaveOverride("ex_gores", m_GoresAutoEnableOverride, GoresAutoEnableOwnedBefore, nullptr);
 	m_GoresGameModeStateKnown = true;
 	m_PrevGoresGameMode = GoresGameMode;
 	if(!m_GoresModeStateKnown)
@@ -3112,11 +3177,11 @@ void CTClient::ApplyGoresFastInputLink()
 	if(TcFastInputOthersChanged)
 		g_Config.m_QmFastInputOthers = QmFastInputOthers;
 	// 快速输入联动随 Gores 模式持续强制，保持灰化与来源提示。
-	ApplyGoresSaveOverride("qm_fast_input", m_GoresFastInputOverride, TcFastInputOwnedBefore, "qm_gores_mode");
-	ApplyGoresSaveOverride("qm_fast_input_others", m_GoresFastInputOthersOverride, TcFastInputOthersOwnedBefore, "qm_gores_mode");
+	ApplyGoresSaveOverride("ex_fast_input", m_GoresFastInputOverride, TcFastInputOwnedBefore, "qm_gores_mode");
+	ApplyGoresSaveOverride("ex_fast_input_others", m_GoresFastInputOthersOverride, TcFastInputOthersOwnedBefore, "qm_gores_mode");
 	// 分身锤只在"进入 Gores 模式"那一帧关一次，之后不再持续接管 cl_dummy_hammer：
 	// 持续覆盖会让用户重新打开的分身锤被反复压回 0，看起来像开关被锁住。
-	// 激活/去激活边界：qm_gores 0→1 视为进入（含自动启用在连服首帧打开的情况），1→0 视为退出。
+	// 激活/去激活边界：ex_gores 0→1 视为进入（含自动启用在连服首帧打开的情况），1→0 视为退出。
 	const bool GoresModeActivated = GoresActive && !m_PrevGoresModeActive;
 	const bool GoresModeDeactivated = StateWasKnown && m_PrevGoresModeActive && !GoresActive;
 	const bool DummyHammerOwnedBefore = m_GoresDummyHammerOverride.m_AutoChangedValue;
@@ -3155,9 +3220,9 @@ void CTClient::ResetGoresConfigOverrides()
 	g_Config.m_QmFastInputOthers = ResetQmConfigOverride(m_GoresFastInputOthersOverride, g_Config.m_QmFastInputOthers, 1, Changed);
 	g_Config.m_ClDummyHammer = ResetQmConfigOverride(m_GoresDummyHammerOverride, g_Config.m_ClDummyHammer, 0, Changed);
 	// 恢复之后必须解除写盘覆盖，否则这些配置项会一直按接管前的旧值保存。
-	ConfigManager()->SetSaveValueOverride("qm_gores", false);
-	ConfigManager()->SetSaveValueOverride("qm_fast_input", false);
-	ConfigManager()->SetSaveValueOverride("qm_fast_input_others", false);
+	ConfigManager()->SetSaveValueOverride("ex_gores", false);
+	ConfigManager()->SetSaveValueOverride("ex_fast_input", false);
+	ConfigManager()->SetSaveValueOverride("ex_fast_input_others", false);
 	ConfigManager()->SetSaveValueOverride("cl_dummy_hammer", false);
 	m_GoresGameModeStateKnown = false;
 	m_PrevGoresGameMode = false;
@@ -3230,7 +3295,7 @@ bool CTClient::BuildGoresDebugRoute(std::vector<vec2> &vRoutePoints, int Dummy, 
 	{
 		if(!pCollision)
 			return false;
-		if(!m_aQmDDraceProgress[GoresMapProgressSlot(Dummy)].BuildRoute(m_vDDraceDebugRouteIndices))
+		if(!m_aQmDDraceProgress[GoresMapProgressSlot(Dummy)].BuildFinishRoute(m_vDDraceDebugRouteIndices))
 			return false;
 		for(const int Index : m_vDDraceDebugRouteIndices)
 			vRoutePoints.push_back(pCollision->GetPos(Index));
@@ -3279,8 +3344,8 @@ void CTClient::RenderGoresDebugRoute()
 	{
 		const auto &Progress = m_aQmDDraceProgress[Slot];
 		Key.m_StartIndex = Progress.RouteIndex();
-		Key.m_Revision = Progress.RouteRevision();
-		Key.m_Segment = Progress.UsesSegmentRoute();
+		Key.m_Revision = Progress.FinishRevision();
+		Key.m_Segment = false;
 	}
 	else
 	{
@@ -3515,9 +3580,11 @@ void CTClient::UpdateDDraceMapProgress()
 		m_aQmDDraceProgressPreviousPos[Dummy] = Pos;
 		m_aQmDDraceProgressHasPreviousPos[Dummy] = true;
 		// 观战只按当前位置到终点估算，不把已观察到的计时 CP 当作进度依据。
+		const auto PreviousEstimate = Progress.Estimate();
 		Progress.Update(m_QmDDraceProgressMap, Index, m_aQmDDraceTeleCheckpoint[Dummy], GORES_DISTANCE_FIELD_DIJKSTRA_BUDGET, Dummy < NUM_DUMMIES);
-		m_aGoresMapProgressValid[Dummy] = Progress.Estimate().m_Valid;
-		m_aGoresMapProgress[Dummy] = Progress.Estimate().m_Progress;
+		const auto Estimate = Progress.Estimate().m_Valid ? Progress.Estimate() : PreviousEstimate;
+		m_aGoresMapProgressValid[Dummy] = Estimate.m_Valid;
+		m_aGoresMapProgress[Dummy] = Estimate.m_Progress;
 	}
 }
 

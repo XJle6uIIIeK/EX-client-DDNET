@@ -436,7 +436,7 @@ TEST_F(QmConsoleSettingsScrollIntegration, BackgroundValidOffsetPreservesPending
 TEST_F(QmConsoleSettingsScrollIntegration, BackgroundValidOffsetPreservesPausedScrollAnimation)
 {
 	// 本测试验证滚动机械的暂停/保速语义，与动效分级无关；滚动平滑时长现已
-	// 统一走 qm_ui_motion_level（0 档即时），故此处钉住完整动效等级。
+	// 统一走 ex_ui_motion_level（0 档即时），故此处钉住完整动效等级。
 	CScopedQmFullMotion FullMotion;
 	const CUIRect View{40, 40, 240, 240};
 	DrawResizingRegion(900.0f, View);

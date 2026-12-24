@@ -83,7 +83,7 @@ namespace QmFestiveReportText
 		if(Line == L"If this did not resolve the issue, please take a screenshot and report this error.")
 			return L"如果问题仍然存在，请截图并反馈此错误。";
 		if(Line.starts_with(L"Please also share the assert log"))
-			return L"反馈时请同时提供配置目录 dumps/QmClient_Crash 中的断言日志和崩溃日志。";
+			return L"反馈时请同时提供配置目录 dumps/exclient_crash 中的断言日志和崩溃日志。";
 		if(Line == L"EXclient fatal error report")
 			return L"EXclient 致命错误报告";
 		if(Line == L"EXclient hang diagnostic report")

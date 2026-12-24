@@ -11,7 +11,7 @@
 
 void CClientBadges::OnInit()
 {
-	const char *apFiles[] = {"qmclient/best.png", "qmclient/best_dev.png", "qmclient/best_light.png", "qmclient/rushie.png", "qmclient/best_fake.png", "qmclient/ex.png"};
+	const char *apFiles[] = {"exclient/best.png", "exclient/best_dev.png", "exclient/best_light.png", "exclient/rushie.png", "exclient/best_fake.png", "exclient/ex.png"};
 	static_assert(std::size(apFiles) == CBrowserCache::COUNT - 1);
 	for(size_t i = 0; i < std::size(apFiles); ++i)
 		m_aIcons[i] = Graphics()->LoadTexture(apFiles[i], IStorage::TYPE_ALL);
@@ -19,7 +19,43 @@ void CClientBadges::OnInit()
 
 void CClientBadges::OnUpdate()
 {
-	// No external player directory.
+	if(!g_Config.m_ExDetectBest)
+	{
+		if(m_pRequest)
+			m_pRequest->Abort();
+		m_pRequest.reset();
+		if(m_Expiry)
+			m_Cache.Clear();
+		m_Expiry = 0;
+		return;
+	}
+	const int64_t Now = time_get();
+	if(m_Expiry && Now >= m_Expiry)
+	{
+		m_Cache.Clear();
+		m_Expiry = 0;
+	}
+	if(m_pRequest && m_pRequest->Done())
+	{
+		if(m_pRequest->State() == EHttpState::DONE)
+		{
+			if(json_value *pJson = m_pRequest->ResultJson())
+			{
+				if(m_Cache.Load(*pJson))
+					m_Expiry = Now + time_freq() * 60;
+				json_value_free(pJson);
+			}
+		}
+		m_pRequest.reset();
+	}
+	if(!m_pRequest && Now >= m_Refresh)
+	{
+		m_Refresh = Now + time_freq() * 15;
+		m_pRequest = HttpGet(INDICATOR_SERVER_URL);
+		m_pRequest->MaxResponseSize(8 * 1024 * 1024);
+		m_pRequest->Timeout(CTimeout{10000, 0, 500, 5});
+		Http()->Run(m_pRequest);
+	}
 }
 
 void CClientBadges::OnShutdown()

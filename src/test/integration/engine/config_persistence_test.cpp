@@ -27,7 +27,7 @@
 
 namespace
 {
-	constexpr const char *SETTINGS_PATH = "qmclient/settings.cfg";
+	constexpr const char *SETTINGS_PATH = "exclient/settings.cfg";
 
 	std::string EncodeUtf16(std::u16string_view Text, bool BigEndian)
 	{
@@ -112,7 +112,7 @@ namespace
 		{
 			m_pStorage = m_Info.CreateTestStorage();
 			ASSERT_NE(m_pStorage, nullptr);
-			ASSERT_TRUE(m_pStorage->CreateFolder("qmclient", IStorage::TYPE_SAVE));
+			ASSERT_TRUE(m_pStorage->CreateFolder("exclient", IStorage::TYPE_SAVE));
 			ASSERT_TRUE(m_pStorage->CreateFolder(qm_storage::CONFIG_DIR, IStorage::TYPE_SAVE));
 		}
 
@@ -397,14 +397,14 @@ TEST_F(CConfigPersistence, LegacyConfigCanBeLoadedAndSavedToMergedFile)
 	CConfigSession Session(m_pStorage.get());
 	ASSERT_TRUE(Session.Load("settings_qmclient.cfg"));
 	ASSERT_TRUE(Session.Config()->Save(true));
-	EXPECT_NE(Read().find("qm_show_chat_client 0"), std::string::npos);
+	EXPECT_NE(Read().find("ex_show_chat_client 0"), std::string::npos);
 	EXPECT_EQ(Read().find("tc_show_chat_client"), std::string::npos);
 }
 
 TEST_F(CConfigPersistence, PartialV2MigrationPreservesPreviousQmSettings)
 {
 	constexpr const char *pLegacyPath = "settings_qmclient.cfg";
-	Write("qmclient/settings_ddnet.cfg", "cl_showhud 0\n");
+	Write("exclient/settings_ddnet.cfg", "cl_showhud 0\n");
 	Write(pLegacyPath, "tc_auto_reply_muted_message \"legacy reply\"\n");
 
 	CConfigSession Session(m_pStorage.get());
@@ -436,14 +436,14 @@ TEST_F(CConfigPersistence, SaveRejectsPathThatWouldAliasTheMainConfig)
 	const char *apArgs[] = {ExecutablePath.c_str()};
 	m_pStorage = CreateTempStorage(Root.c_str(), std::size(apArgs), apArgs);
 	ASSERT_NE(m_pStorage, nullptr);
-	ASSERT_TRUE(m_pStorage->CreateFolder("qmclient", IStorage::TYPE_SAVE));
+	ASSERT_TRUE(m_pStorage->CreateFolder("exclient", IStorage::TYPE_SAVE));
 	Write(SETTINGS_PATH, "cl_showhud 0\n");
 
 	CConfigSession Session(m_pStorage.get());
 	ASSERT_TRUE(Session.Load());
 	g_Config.m_ClShowhud = 1;
 	EXPECT_FALSE(Session.Config()->Save());
-	EXPECT_STREQ(Session.Config()->LastSaveError(), "stage=path path=qmclient/settings.cfg");
+	EXPECT_STREQ(Session.Config()->LastSaveError(), "stage=path path=exclient/settings.cfg");
 	EXPECT_EQ(Read(), "cl_showhud 0\n");
 }
 #endif
@@ -523,7 +523,7 @@ TEST_F(CConfigPersistence, ReencodingDuringSerializationKeepsExternalSettings)
 		m_pStorage.get());
 
 	EXPECT_FALSE(Session.Config()->Save(true));
-	EXPECT_STREQ(Session.Config()->LastSaveError(), "stage=read path=qmclient/settings.cfg");
+	EXPECT_STREQ(Session.Config()->LastSaveError(), "stage=read path=exclient/settings.cfg");
 	EXPECT_EQ(Read(), "cl_showhud 0\n");
 }
 

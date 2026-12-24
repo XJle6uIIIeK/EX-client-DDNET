@@ -48,7 +48,7 @@ namespace
 		try
 		{
 			std::filesystem::path Directory(std::wstring(aPath, Length));
-			Directory /= L"QmClient";
+			Directory /= L"exclient";
 			Directory /= L"soda-hook";
 			std::filesystem::create_directories(Directory);
 			HANDLE hFile = CreateFileW((Directory / L"helper.log").c_str(), FILE_APPEND_DATA, FILE_SHARE_READ, nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
@@ -78,7 +78,7 @@ namespace
 		try
 		{
 			std::filesystem::path Directory(std::wstring(aPath, Length));
-			Directory /= L"QmClient";
+			Directory /= L"exclient";
 			Directory /= L"soda-hook";
 			std::filesystem::create_directories(Directory);
 			return Directory.wstring();

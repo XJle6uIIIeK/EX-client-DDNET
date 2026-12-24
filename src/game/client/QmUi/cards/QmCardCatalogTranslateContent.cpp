@@ -205,14 +205,24 @@ void CMenus::RenderQmFunctionTranslateContent(CUIRect &Content, float LineHeight
 		}
 	}
 
-	const auto TranslateBackendDropDownNames = NTranslateUi::BackendNames();
+	const std::array<const char *, 5> TranslateBackendDropDownNames = {"Google Translate", "LibreTranslate", Localize("MyMemory (free)"), Localize("DeepL API"), Localize("LLM API")};
+	constexpr std::array<const char *, 5> aBackendCodes = {"google", "libretranslate", "mymemory", "deepl", "llm"};
 	if(!PrewarmOnly && !Ui()->RenderOnly())
 		NTranslateUi::NormalizeBackend(g_Config.m_QmTranslateBackend, sizeof(g_Config.m_QmTranslateBackend));
 	static CUi::SDropDownState s_TranslateBackendDropDownState;
 	static CScrollRegion s_TranslateBackendDropDownScrollRegion;
 	s_TranslateBackendDropDownState.m_SelectionPopupContext.m_pScrollRegion = &s_TranslateBackendDropDownScrollRegion;
 
-	const int BackendSelectedOld = NTranslateUi::BackendIndexForDisplay(g_Config.m_QmTranslateBackend);
+	int BackendSelectedOld = 0;
+	for(int i = 0; i < (int)aBackendCodes.size(); ++i)
+		if(!str_comp_nocase(g_Config.m_QmTranslateBackend, aBackendCodes[i]))
+			BackendSelectedOld = i;
+	if(!PrewarmOnly && !Ui()->RenderOnly())
+	{
+		str_copy(g_Config.m_QmTranslateBackend, aBackendCodes[BackendSelectedOld]);
+		if(g_Config.m_QmTranslateLlmProvider != 2 && g_Config.m_QmTranslateLlmProvider != 3)
+			g_Config.m_QmTranslateLlmProvider = 2;
+	}
 
 	if(Flow.Control("translate-row-5", LineHeight, Row, ui_token::settings::RowGap(LineSpacing)))
 	{
@@ -221,7 +231,7 @@ void CMenus::RenderQmFunctionTranslateContent(CUIRect &Content, float LineHeight
 		DoSettingsLabelStreamed(TranslationServiceLabel, &LabelCol, Localize("Translation service"), BodySize, TEXTALIGN_ML);
 		const int BackendSelectedNew = DoSettingsDropDown(&ControlCol, BackendSelectedOld, TranslateBackendDropDownNames.data(), TranslateBackendDropDownNames.size(), s_TranslateBackendDropDownState, {}, g_Config.m_QmTranslateBackend, nullptr, &Row);
 		if(!PrewarmOnly && !Ui()->RenderOnly())
-			NTranslateUi::CommitBackend(g_Config.m_QmTranslateBackend, sizeof(g_Config.m_QmTranslateBackend), BackendSelectedOld, BackendSelectedNew);
+			NTranslateUi::CommitSelection(g_Config.m_QmTranslateBackend, sizeof(g_Config.m_QmTranslateBackend), aBackendCodes, BackendSelectedOld, BackendSelectedNew);
 	}
 	const bool IsTencentCloudBackend = str_comp_nocase(g_Config.m_QmTranslateBackend, "tencentcloud") == 0;
 	const bool IsLibreTranslateBackend = str_comp_nocase(g_Config.m_QmTranslateBackend, "libretranslate") == 0;
@@ -464,12 +474,7 @@ void CMenus::RenderQmFunctionTranslateContent(CUIRect &Content, float LineHeight
 	if(const auto LlmBackendRevealScope = SettingsDependentRows::Reveal("llm-backend", this, Flow, IsLlmBackend))
 	{
 		// LLM Provider 选择
-		const std::array<const char *, 5> LlmProviderDropDownNames = {
-			Localize("Zhipu AI"),
-			Localize("DeepSeek"),
-			Localize("OpenAI"),
-			Localize("Custom"),
-			"Shengyan"};
+		const std::array<const char *, 2> LlmProviderDropDownNames = {Localize("OpenAI"), Localize("Custom")};
 		static CUi::SDropDownState s_LlmProviderDropDownState;
 		static CScrollRegion s_LlmProviderDropDownScrollRegion;
 		s_LlmProviderDropDownState.m_SelectionPopupContext.m_pScrollRegion = &s_LlmProviderDropDownScrollRegion;
@@ -479,11 +484,11 @@ void CMenus::RenderQmFunctionTranslateContent(CUIRect &Content, float LineHeight
 			SplitSettingsControlRow(Row, Metrics, &LabelCol, &ControlCol);
 			CUIElement &LlmProviderLabel = SettingsTextElement(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_GAMEPLAY, "qmclient-llm-provider");
 			DoSettingsLabelStreamed(LlmProviderLabel, &LabelCol, Localize("LLM provider"), BodySize, TEXTALIGN_ML);
-			const int NewProvider = DoSettingsDropDown(&ControlCol, g_Config.m_QmTranslateLlmProvider, LlmProviderDropDownNames.data(), LlmProviderDropDownNames.size(), s_LlmProviderDropDownState, {}, &g_Config.m_QmTranslateLlmProvider, nullptr, &Row);
+			const int NewProvider = DoSettingsDropDown(&ControlCol, g_Config.m_QmTranslateLlmProvider - 2, LlmProviderDropDownNames.data(), LlmProviderDropDownNames.size(), s_LlmProviderDropDownState, {}, &g_Config.m_QmTranslateLlmProvider, nullptr, &Row);
 			// 写回前校验范围，防止异常返回值（如越界防御收敛出的 -1）污染配置
-			if(!PrewarmOnly && !Ui()->RenderOnly() && NewProvider != g_Config.m_QmTranslateLlmProvider && NewProvider >= 0 && NewProvider < static_cast<int>(LlmProviderDropDownNames.size()))
+			if(!PrewarmOnly && !Ui()->RenderOnly() && NewProvider + 2 != g_Config.m_QmTranslateLlmProvider && NewProvider >= 0 && NewProvider < static_cast<int>(LlmProviderDropDownNames.size()))
 			{
-				g_Config.m_QmTranslateLlmProvider = NewProvider;
+				g_Config.m_QmTranslateLlmProvider = NewProvider + 2;
 			}
 			if(IsShengyanLlmProvider && !Flow.Declaring())
 				GameClient()->m_Tooltips.DoToolTipForRect(&s_LlmProviderDropDownState, &Row, Localize("Built-in Shengyan LLM via EXclient service, no API key required."));

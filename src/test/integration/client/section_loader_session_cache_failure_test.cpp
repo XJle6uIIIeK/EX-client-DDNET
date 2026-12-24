@@ -89,7 +89,7 @@ class SectionLoaderSessionCacheFailure : public ::testing::Test
 protected:
 	std::unique_ptr<IStorage> m_pStorage;
 	SSessionUiCache m_Saved;
-	static constexpr const char *PATH = "qmclient/session.cfg";
+	static constexpr const char *PATH = "exclient/session.cfg";
 	void SetUp() override
 	{
 		m_pStorage = m_Info.CreateTestStorage();

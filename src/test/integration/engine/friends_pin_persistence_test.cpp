@@ -24,7 +24,7 @@ namespace
 		{
 			m_pStorage = m_Info.CreateTestStorage();
 			ASSERT_NE(m_pStorage, nullptr);
-			ASSERT_TRUE(m_pStorage->CreateFolder("qmclient", IStorage::TYPE_SAVE));
+			ASSERT_TRUE(m_pStorage->CreateFolder("exclient", IStorage::TYPE_SAVE));
 		}
 
 		void TearDown() override { g_Config = m_PreviousConfig; }
@@ -108,8 +108,8 @@ TEST_F(CFriendsPinPersistence, ConsoleCommandTogglesExplicitPlayersPin)
 {
 	CFriendsConfigSession Session(m_pStorage.get());
 	Session.Console()->ExecuteLine("add_friend Alice Clan");
-	Session.Console()->ExecuteLine("qm_friend_pin Alice Clan 1");
+	Session.Console()->ExecuteLine("ex_friend_pin Alice Clan 1");
 	EXPECT_TRUE(Session.Friends()->IsFriendPinned("Alice", "Clan"));
-	Session.Console()->ExecuteLine("qm_friend_pin Alice Clan 0");
+	Session.Console()->ExecuteLine("ex_friend_pin Alice Clan 0");
 	EXPECT_FALSE(Session.Friends()->IsFriendPinned("Alice", "Clan"));
 }

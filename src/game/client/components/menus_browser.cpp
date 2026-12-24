@@ -1,3 +1,7 @@
+#include <engine/client/client_badge_sort.h>
+#include <engine/http.h>
+#include <engine/shared/json.h>
+#include <unordered_set>
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 #include "menus.h"
@@ -145,8 +149,8 @@ static void StyleFriendsSelectionPopup(CUi::SSelectionPopupContext &Context)
 	Context.m_Width = 220.0f;
 }
 
-// 浏览器内灰度描边/覆盖色的统一透明通道：灰度色按「界面表面」（qm_ui_color）
-// 染色，alpha 跟随「界面背景」透明度（qm_ui_opacity）。
+// 浏览器内灰度描边/覆盖色的统一透明通道：灰度色按「界面表面」（ex_ui_color）
+// 染色，alpha 跟随「界面背景」透明度（ex_ui_opacity）。
 static ColorRGBA BrowserOpacityColor(ColorRGBA Color, float AlphaScale = 1.0f)
 {
 	if(Color.r == Color.g && Color.g == Color.b)
@@ -854,6 +858,109 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 	};
 
 	// 每帧按配置顺序重排（地址稳定的静态工作数组，热项/激活项指针不悬空）。
+	// E-Gores publishes player records separately from the DDNet rank list.
+	struct SEgoRecords
+	{
+		std::string m_Player;
+		std::unordered_set<std::string> m_Maps;
+		std::shared_ptr<IHttpRequest> m_pRequest;
+		int64_t m_Next = 0;
+	};
+	static SEgoRecords s_Ego;
+	const char *pPlayer = g_Config.m_BrIndicateFinished ? Client()->PlayerName() : "";
+	if(s_Ego.m_Player != pPlayer)
+	{
+		if(s_Ego.m_pRequest)
+			s_Ego.m_pRequest->Abort();
+		s_Ego = {};
+		s_Ego.m_Player = pPlayer;
+	}
+	if(s_Ego.m_pRequest && s_Ego.m_pRequest->Done())
+	{
+		if(s_Ego.m_pRequest->State() == EHttpState::DONE && s_Ego.m_pRequest->StatusCode() == 200)
+		{
+			if(json_value *pRoot = s_Ego.m_pRequest->ResultJson())
+			{
+				const json_value *pRecords = json_object_get(pRoot, "records");
+				if(pRecords && pRecords->type == json_array)
+				{
+					s_Ego.m_Maps.clear();
+					for(unsigned i = 0; i < pRecords->u.array.length; ++i)
+					{
+						const auto *pRecord = pRecords->u.array.values[i];
+						if(!pRecord || pRecord->type != json_object)
+							continue;
+						const auto *pName = json_object_get(pRecord, "raw_map_name");
+						if(!pName || pName->type != json_string)
+							pName = json_object_get(pRecord, "map_name");
+						if(pName && pName->type == json_string)
+							s_Ego.m_Maps.emplace(pName->u.string.ptr);
+					}
+					s_Ego.m_Next = time_get() + 300 * time_freq();
+				}
+				json_value_free(pRoot);
+			}
+		}
+		s_Ego.m_pRequest.reset();
+	}
+	if(!s_Ego.m_Player.empty() && !s_Ego.m_pRequest && time_get() >= s_Ego.m_Next)
+	{
+		char aNick[256], aUrl[512];
+		EscapeUrl(aNick, sizeof(aNick), pPlayer);
+		str_format(aUrl, sizeof(aUrl), "https://eternal-gores.com/api/profiles/by-nick/%s", aNick);
+		s_Ego.m_pRequest = HttpGet(aUrl);
+		s_Ego.m_pRequest->MaxResponseSize(4 * 1024 * 1024);
+		s_Ego.m_pRequest->Timeout(CTimeout{8000, 15000, 500, 5});
+		Http()->Run(s_Ego.m_pRequest);
+		s_Ego.m_Next = time_get() + 60 * time_freq();
+	}
+	const auto Finished = [&](const CServerInfo *pServer) {
+		if(pServer->m_HasRank == CServerInfo::RANK_RANKED)
+			return true;
+		if((!str_comp_nocase(pServer->m_aGameType, "E-Gores") || !str_comp_nocase(pServer->m_aCommunityId, "ego")) &&
+			s_Ego.m_Maps.contains(pServer->m_aMap))
+			return true;
+		for(const auto &Entry : GameClient()->m_TClient.GetMapHistory().Entries())
+			if(Entry.m_Finished && Entry.m_MapName == pServer->m_aMap)
+				return true;
+		return false;
+	};
+
+	const auto ClientCounts = [&](const CServerInfo *pItem) {
+		int Best = 0, Rush = 0;
+		if(g_Config.m_ExDetectBest || g_Config.m_ExDetectRush)
+		{
+			for(const auto &Player : pItem->m_vClients)
+			{
+				const int Badge = GameClient()->m_ClientBadges.Identify(pItem->m_aAddress, Player.m_aName,
+					Player.m_CustomSkinColors ? Player.m_CustomSkinColorBody : 0, Player.m_CustomSkinColorFeet);
+				if(Badge == CBrowserCache::RUSH)
+					++Rush;
+				else if(Badge && Badge != CBrowserCache::FAKE)
+					++Best;
+			}
+		}
+		return std::array<int, 3>{pItem->m_QmClientCount, Best, Rush};
+	};
+	static int64_t s_NextRefresh = 0;
+	const auto RefreshBadgeSort = [&]() {
+		std::map<std::string, int, std::less<>> Counts;
+		if(ClientBadgeSort::g_Selected != 0)
+			for(int i = 0; i < ServerBrowser()->NumServers(); ++i)
+			{
+				const auto *pServer = ServerBrowser()->Get(i);
+				if(!pServer || pServer->m_vClients.empty())
+					continue;
+				const int Count = ClientCounts(pServer)[ClientBadgeSort::g_Selected];
+				if(Count > 0)
+					Counts.emplace(pServer->m_aAddress, Count);
+			}
+		s_NextRefresh = time_get() + time_freq();
+		if(Counts == ClientBadgeSort::g_Counts)
+			return false;
+		ClientBadgeSort::g_Counts.swap(Counts);
+		return true;
+	};
 	const auto DrawClientIcons = [&](const CUIRect &Rect, const int *pCounts) {
 		constexpr int aBadges[] = {CBrowserCache::EX, CBrowserCache::BEST, CBrowserCache::RUSH};
 		const float Width = Rect.w / std::size(aBadges);
@@ -1128,6 +1235,8 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 
 	const int SortColumn = ServerBrowser()->GetSortColumn();
 	const int SortOrder = ServerBrowser()->GetSortOrder();
+	if(SortColumn == IServerBrowser::SORT_QM_CLIENTS && ClientBadgeSort::g_Selected != 0 && time_get() >= s_NextRefresh && RefreshBadgeSort())
+		ServerBrowser()->SetSort(SortColumn, SortOrder);
 	const bool PlayersOrPing = (SortColumn == IServerBrowser::SORT_NUMPLAYERS || SortColumn == IServerBrowser::SORT_PING);
 
 	// 表头拖拽换列：按住内容列表头横移超过阈值进入换列（竖线指示落点），
@@ -1209,7 +1318,36 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 		}
 		if(BlockHeaderButton)
 			Ui()->BeginBackgroundRender(true);
-		const bool HeaderClicked = DoButton_GridHeader(&Col.m_Id, pCaption, Checked, &HeaderButtonRect, SortOrder != 0, Col.m_TextAlign, QmBrowserTableLabelProperties(HeaderButtonRect.w));
+		bool HeaderClicked = false;
+		if(Col.m_Id == COL_QM_CLIENTS)
+		{
+			static CButtonContainer s_aClientHeaders[3];
+			const char *apTips[] = {Localize("Sort by number of EXclient players"), Localize("Sort by BestClient players"), Localize("Sort by RushieClient players")};
+			const float Width = HeaderButtonRect.w / 3.0f;
+			for(int i = 0; i < 3; ++i)
+			{
+				const CUIRect Cell{HeaderButtonRect.x + Width * i, HeaderButtonRect.y, Width, HeaderButtonRect.h};
+				const bool Active = Checked && ClientBadgeSort::g_Selected == i;
+				if(Active)
+				{
+					Cell.Draw(ColorRGBA(1, 1, 1, 0.24f), IGraphics::CORNER_ALL, 3.0f);
+					CUIRect Bar = Cell;
+					Bar.h = 1.5f;
+					if(SortOrder == 0)
+						Bar.y += Cell.h - Bar.h;
+					Bar.Draw(ColorRGBA(0.65f, 0.82f, 1, 1), IGraphics::CORNER_ALL, 0.7f);
+				}
+				if(Ui()->DoButtonLogic(&s_aClientHeaders[i], Active, &Cell, BUTTONFLAG_LEFT) && !BlockHeaderButton && s_HeaderGesture.AllowsSort())
+				{
+					ClientBadgeSort::g_Selected = i;
+					RefreshBadgeSort();
+					ServerBrowser()->SetSort(Col.m_Sort, Active ? 1 - (SortOrder != 0) : 0);
+				}
+				GameClient()->m_Tooltips.DoToolTip(&s_aClientHeaders[i], &Cell, apTips[i]);
+			}
+		}
+		else
+			HeaderClicked = DoButton_GridHeader(&Col.m_Id, pCaption, Checked, &HeaderButtonRect, SortOrder != 0, Col.m_TextAlign, QmBrowserTableLabelProperties(HeaderButtonRect.w));
 		if(BlockHeaderButton)
 			Ui()->EndBackgroundRender(true);
 		if(HeaderClicked)
@@ -1244,7 +1382,6 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 		else if(Col.m_Id == COL_QM_CLIENTS)
 		{
 			DrawClientIcons(HeaderButtonRect, nullptr);
-			GameClient()->m_Tooltips.DoToolTip(&Col.m_Id, &Col.m_Rect, Localize("Sort by number of EXclient players"));
 		}
 		// 调宽/换列手势只屏蔽表头排序，不应让悬浮热区把收藏按钮整颗隐藏。
 		if(HasHeaderFavorite)
@@ -1934,7 +2071,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 					}
 					// 完赛旗槽位紧随预览图标之后（条件显示，无旗时留白一行宽）。
 					Button.VSplitLeft(std::min(std::max(0.0f, Button.w), std::max(0.0f, Button.h)), &Icon, &Button);
-					if(Icon.w > 4.0f && g_Config.m_BrIndicateFinished && pItem->m_HasRank == CServerInfo::RANK_RANKED)
+					if(Icon.w > 4.0f && g_Config.m_BrIndicateFinished && Finished(pItem))
 					{
 						Icon.Margin(2.0f, &Icon);
 						RenderBrowserIcons(*pUiElement->Rect(UI_ELEM_FINISH_ICON), &Icon, TextRender()->DefaultTextColor(), TextRender()->DefaultTextOutlineColor(), EQmIcon::FLAG_CHECKERED, FONT_ICON_FLAG_CHECKERED, TEXTALIGN_MC);
@@ -2009,21 +2146,8 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 			}
 			else if(Id == COL_QM_CLIENTS)
 			{
-				int Best = 0, Rush = 0;
-				if(g_Config.m_ExDetectBest || g_Config.m_ExDetectRush)
-				{
-					for(const auto &Player : pItem->m_vClients)
-					{
-						const int Badge = GameClient()->m_ClientBadges.Identify(pItem->m_aAddress, Player.m_aName,
-							Player.m_CustomSkinColors ? Player.m_CustomSkinColorBody : 0, Player.m_CustomSkinColorFeet);
-						if(Badge == CBrowserCache::RUSH)
-							++Rush;
-						else if(Badge && Badge != CBrowserCache::FAKE)
-							++Best;
-					}
-				}
-				const int aCounts[] = {pItem->m_QmClientCount, Best, Rush};
-				DrawClientIcons(Button, aCounts);
+				const auto Counts = ClientCounts(pItem);
+				DrawClientIcons(Button, Counts.data());
 			}
 			else if(Id == COL_PING)
 			{
@@ -2702,7 +2826,7 @@ void CMenus::RenderServerbrowserDDNetFilter(CUIRect View,
 			// 悬浮是整格胶囊，只填充不描边：白色描边只属于卡片内的小控件，列表行/格不用。
 			// 填充取主题选中色（与 CListBox 的选中/悬浮同一份 m_Selected，alpha 0.22），
 			// 不掺白色 token、也不乘任何系数；更不能过 BrowserOpacityColor——那是背板
-			// 与描边的表面染色，会把 alpha 再乘一档 qm_ui_opacity（默认 12%），
+			// 与描边的表面染色，会把 alpha 再乘一档 ex_ui_opacity（默认 12%），
 			// 悬浮因此几乎看不出来。
 			const ColorRGBA HoverFill = Ui()->QmControlTheme().m_Selected;
 			DrawRoundedSurface(Ui(), Cell, HoverFill.WithAlpha(HoverFill.a * Ui()->ControlAlphaScale()), ColorRGBA(), CellRadius);
@@ -3119,7 +3243,7 @@ void CMenus::RenderServerbrowserInfo(CUIRect View)
 	// 引擎里 CFavorites::Add() 给新收藏项写死 m_AllowPing = false、Remove() 整条删除，
 	// 所以「取消收藏 → 再收藏」必然回到不暴露；而 m_FavoriteAllowPing 只在当前是收藏时
 	// 有意义（IsPingAllowed 对非收藏地址返回 ALL，对「收藏但不暴露」返回 NONE）。
-	// 未收藏时改用持久化的 qm_browser_favorite_expose_ip 作为这次收藏的默认策略。
+	// 未收藏时改用持久化的 ex_browser_favorite_expose_ip 作为这次收藏的默认策略。
 	const bool WasFavorite = pSelectedServer->m_Favorite != TRISTATE::NONE;
 	const bool ObservedExposeIp = WasFavorite ? pSelectedServer->m_FavoriteAllowPing != TRISTATE::NONE : g_Config.m_QmBrowserFavoriteExposeIp != 0;
 	static char s_aIntentServerAddress[NETADDR_MAXSTRSIZE] = "";
@@ -5911,6 +6035,8 @@ void CMenus::RenderServerbrowserFavoriteMaps(CUIRect View)
 
 			// 仅借用到列表结束后的同步删除；删除入口已保证erase后不再读取目标ID。
 			const std::string *pRemoveMapId = nullptr;
+			static std::vector<CButtonContainer> s_vPreviewButtons;
+			s_vPreviewButtons.resize(s_vHistoryRecordIndices.size());
 			for(size_t HistoryIndex = 0; HistoryIndex < s_vHistoryRecordIndices.size(); ++HistoryIndex)
 			{
 				const QmMapHistory::SMapHistoryRecord &Record = HistoryEntries[s_vHistoryRecordIndices[HistoryIndex]];
@@ -5953,6 +6079,17 @@ void CMenus::RenderServerbrowserFavoriteMaps(CUIRect View)
 
 				CUIRect MapName, Status, RemoveButton;
 				CardHeader.VSplitRight(CardHeader.h, &CardHeader, &RemoveButton);
+				CUIRect Preview;
+				CardHeader.VSplitLeft(CardHeader.h, &Preview, &CardHeader);
+				if(Ui()->DoButton_QmIcon(&s_vPreviewButtons[HistoryIndex], EQmIcon::SEARCH, FONT_ICON_MAGNIFYING_GLASS, 0, &Preview, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL))
+				{
+					CQmMapPreviewPanel::STarget Target{};
+					str_copy(Target.m_aMapName, Record.m_MapName.c_str());
+					str_copy(Target.m_aCaption, Localize("Map play history"));
+					Target.m_AllowDownload = true;
+					m_MapPreviewPanel.Init(GameClient());
+					m_MapPreviewPanel.Open(ui_widget::ControlContext(Ui()), &m_MapPreviewPopupContext, Target);
+				}
 				const float StatusWidth = std::clamp(CardHeader.w * 0.28f, 48.0f, 68.0f);
 				CardHeader.VSplitRight(StatusWidth, &MapName, &Status);
 				MapName.VSplitRight(CardGap * 0.40f, &MapName, nullptr);

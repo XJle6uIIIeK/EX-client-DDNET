@@ -1,3 +1,4 @@
+#include <game/client/components/qmclient/ego_maps.h>
 #include "QmFinishSummary.h"
 
 #include "QmColorGradient.h"
@@ -802,7 +803,20 @@ bool qm_finish_summary::Render(IGraphics &Graphics, ITextRender &TextRender, CRe
 	RenderRankColumn(16.0f, RankWidth, Localize("Server rank"), EField::LOCAL_RANK, 101u,
 		Snapshot.m_LocalRank, Snapshot.m_PreviousLocalRank, Snapshot.m_LocalRankChange, &Snapshot.m_LocalRankTotal,
 		Content.m_LocalRank, Gold, false);
-	RenderRankColumn(250.0f, RankWidth, Ddnet ? Localize("Global rank") : Localize("Axiom rank"), EField::RANK, 167u,
+	if(Snapshot.m_Community == ECommunity::EGO)
+	{
+		if(const auto *pMap = FindEgoMap(Snapshot.m_Map))
+		{
+			char aTime[64];
+			str_time(pMap->m_AverageMs / 10, TIME_HOURS_CENTISECS, aTime, sizeof(aTime));
+			Painter.Label(Box(250, 126, 112, 15), 12 * Scale, Localize("Finishes"), White);
+			Painter.Label(Box(250, 142, 112, 20), 15 * Scale, Number(pMap->m_Finishes).c_str(), Gold);
+			Painter.Label(Box(364, 126, 110, 15), 12 * Scale, Localize("Average time"), White);
+			Painter.Label(Box(364, 142, 110, 20), 15 * Scale, pMap->m_AverageMs > 0 ? aTime : "-", White);
+		}
+	}
+	else
+		RenderRankColumn(250.0f, RankWidth, Ddnet ? Localize("Global rank") : Localize("Axiom rank"), EField::RANK, 167u,
 		Snapshot.m_Rank, Snapshot.m_PreviousRank, Snapshot.m_RankChange, nullptr,
 		Content.m_Rank, White, true);
 
@@ -858,7 +872,13 @@ bool qm_finish_summary::Render(IGraphics &Graphics, ITextRender &TextRender, CRe
 		const int64_t ToPoints = ValidPoints ? Snapshot.m_Points.m_Value : FromPoints;
 		const bool HasPointRoll = ValidPoints && (ToPoints > FromPoints || ValidGain);
 
-		if(!ValidPoints)
+		if(!ValidPoints && Snapshot.m_Community == ECommunity::EGO && FindEgoMap(Snapshot.m_Map))
+		{
+			const int Points = FindEgoMap(Snapshot.m_Map)->m_Info.m_Points;
+			Painter.Label(Box(332, 179, 132, 16), 12 * Scale, Localize("Map points"), White.WithAlpha(PtsAlpha), 1.0f);
+			Painter.Label(Box(332, 194, 132, 18), 16 * Scale, Number(Points).c_str(), Gold.WithAlpha(PtsAlpha), 1.0f);
+		}
+		else if(!ValidPoints)
 		{
 			const std::string PtShown = MaybeScramble(Content.m_Points, EField::POINTS, 263u);
 			Painter.Label(Box(332, 179, 132, 16), 12.0f * Scale, PtShown.c_str(), White.WithAlpha(PtsAlpha), 1.0f);

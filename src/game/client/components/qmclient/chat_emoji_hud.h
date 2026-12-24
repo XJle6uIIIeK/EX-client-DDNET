@@ -720,7 +720,7 @@ private:
 		SQmChatCommandUsage m_Usage;
 	};
 
-	static constexpr const char *USAGE_FILE = "qmclient/state/chat_inline_emoji_usage.txt";
+	static constexpr const char *USAGE_FILE = "exclient/state/chat_inline_emoji_usage.txt";
 	CQmChatUsage m_Usage;
 	bool m_Dirty = false;
 	std::vector<SChoice> m_vChoices;

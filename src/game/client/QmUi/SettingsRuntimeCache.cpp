@@ -22,13 +22,13 @@ namespace
 	{
 		uint64_t Hash = 1469598103934665603ull;
 #define MACRO_CONFIG_INT(Name, ScriptName, Def, Min, Max, Save, Desc) \
-	if(str_startswith(#ScriptName, "qm_")) \
+	if(str_startswith(#ScriptName, "ex_")) \
 		Hash = HashValueFnv1a64(Hash, g_Config.m_##Name);
 #define MACRO_CONFIG_COL(Name, ScriptName, Def, Save, Desc) \
-	if(str_startswith(#ScriptName, "qm_")) \
+	if(str_startswith(#ScriptName, "ex_")) \
 		Hash = HashValueFnv1a64(Hash, g_Config.m_##Name);
 #define MACRO_CONFIG_STR(Name, ScriptName, Len, Def, Save, Desc) \
-	if(str_startswith(#ScriptName, "qm_")) \
+	if(str_startswith(#ScriptName, "ex_")) \
 		Hash = HashStringFnv1a64(Hash, g_Config.m_##Name);
 #define SET_CONFIG_DOMAIN(ConfigDomain) ;
 #include <engine/shared/config_includes.h>

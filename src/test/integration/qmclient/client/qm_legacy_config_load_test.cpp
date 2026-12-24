@@ -72,15 +72,15 @@ TEST_F(CQmLegacyConfigLoad, OldFileLoadsIntegerStringAndColorThenSavesOnlyNewNam
 	ASSERT_NE(pText, nullptr);
 	const std::string Saved = pText;
 	free(pText);
-	EXPECT_NE(Saved.find("qm_show_chat_client 0"), std::string::npos);
-	EXPECT_NE(Saved.find("qm_auto_reply_muted_message \"old text\""), std::string::npos);
+	EXPECT_NE(Saved.find("ex_show_chat_client 0"), std::string::npos);
+	EXPECT_NE(Saved.find("ex_auto_reply_muted_message \"old text\""), std::string::npos);
 	EXPECT_EQ(Saved.find("tc_show_chat_client"), std::string::npos);
 	EXPECT_EQ(Saved.find("tc_frozen_tees_hud_"), std::string::npos);
 }
 
 TEST_F(CQmLegacyConfigLoad, NewKeyWinsInEitherOrderEvenWhenItExplicitlySetsTheDefault)
 {
-	WriteConfig("mixed.cfg", "qm_show_chat_client 1\ntc_show_chat_client 0\ntc_frozen_tees_hud 0\nqm_frozen_tees_hud 1\n");
+	WriteConfig("mixed.cfg", "ex_show_chat_client 1\ntc_show_chat_client 0\ntc_frozen_tees_hud 0\nqm_frozen_tees_hud 1\n");
 	LoadConfig("mixed.cfg");
 	EXPECT_EQ(g_Config.m_QmShowChatClient, 1);
 	EXPECT_EQ(g_Config.m_QmShowFrozenHud, 1);
@@ -92,7 +92,7 @@ TEST_F(CQmLegacyConfigLoad, NewKeyWinsInEitherOrderEvenWhenItExplicitlySetsTheDe
 TEST_F(CQmLegacyConfigLoad, NestedOldFileCannotReplaceNewValueOrSkipFollowingCommands)
 {
 	WriteConfig("nested.cfg", "tc_show_chat_client 0; cl_showhud 0\n");
-	WriteConfig("outer.cfg", "qm_show_chat_client 1\nexec nested.cfg\n");
+	WriteConfig("outer.cfg", "ex_show_chat_client 1\nexec nested.cfg\n");
 	LoadConfig("outer.cfg");
 	EXPECT_EQ(g_Config.m_QmShowChatClient, 1);
 	EXPECT_EQ(g_Config.m_ClShowhud, 0);
@@ -102,7 +102,7 @@ TEST_F(CQmLegacyConfigLoad, NestedOldFileCannotReplaceNewValueOrSkipFollowingCom
 
 TEST_F(CQmLegacyConfigLoad, InvalidNewValueDoesNotSuppressValidLegacyValue)
 {
-	WriteConfig("invalid.cfg", "qm_show_chat_client invalid\ntc_show_chat_client 0\n");
+	WriteConfig("invalid.cfg", "ex_show_chat_client invalid\ntc_show_chat_client 0\n");
 	LoadConfig("invalid.cfg");
 	EXPECT_EQ(g_Config.m_QmShowChatClient, 0);
 }
@@ -117,21 +117,21 @@ TEST_F(CQmLegacyConfigLoad, LegacyToggleResetAndCommandLookupUseCanonicalVariabl
 	EXPECT_EQ(g_Config.m_QmShowChatClient, DefaultConfig::QmShowChatClient);
 	const auto *pInfo = m_pConsole->GetCommandInfo("tc_show_chat_client", CFGFLAG_CLIENT, false);
 	ASSERT_NE(pInfo, nullptr);
-	EXPECT_STREQ(pInfo->Name(), "qm_show_chat_client");
+	EXPECT_STREQ(pInfo->Name(), "ex_show_chat_client");
 }
 
 TEST_F(CQmLegacyConfigLoad, LegacyWriteRunsCanonicalCommandChainAndMarksExplicitValue)
 {
 	int Changes = 0;
-	m_pConsole->Chain("qm_custom_font", [](IConsole::IResult *pResult, void *pUser, IConsole::FCommandCallback pfnCallback, void *pCallbackUser) {
+	m_pConsole->Chain("ex_custom_font", [](IConsole::IResult *pResult, void *pUser, IConsole::FCommandCallback pfnCallback, void *pCallbackUser) {
 		pfnCallback(pResult, pCallbackUser);
 		if(pResult->NumArguments() > 0)
 			++*static_cast<int *>(pUser); }, &Changes);
-	EXPECT_FALSE(QmConfigValueWasExplicitlySet(*m_pConfigManager, "qm_custom_font"));
-	m_pConsole->ExecuteLine("qm_custom_font");
-	EXPECT_FALSE(QmConfigValueWasExplicitlySet(*m_pConfigManager, "qm_custom_font"));
+	EXPECT_FALSE(QmConfigValueWasExplicitlySet(*m_pConfigManager, "ex_custom_font"));
+	m_pConsole->ExecuteLine("ex_custom_font");
+	EXPECT_FALSE(QmConfigValueWasExplicitlySet(*m_pConfigManager, "ex_custom_font"));
 	m_pConsole->ExecuteLine("tc_custom_font \"chosen font\"");
-	EXPECT_TRUE(QmConfigValueWasExplicitlySet(*m_pConfigManager, "qm_custom_font"));
+	EXPECT_TRUE(QmConfigValueWasExplicitlySet(*m_pConfigManager, "ex_custom_font"));
 	EXPECT_EQ(Changes, 1);
 	QmInitializeDefaultProfile(g_Config, true, [this](const char *pName) { return QmConfigValueWasExplicitlySet(*m_pConfigManager, pName); });
 	EXPECT_STREQ(g_Config.m_QmCustomFont, "chosen font");
@@ -144,7 +144,7 @@ TEST_F(CQmLegacyConfigLoad, LegacyToggleRestoreKeepsNewHoldStartedDuringRelease)
 		IConsole *m_pConsole;
 		bool m_StartNewHold = false;
 	} Context{m_pConsole.get()};
-	m_pConsole->Chain("qm_frozen_tees_hud", [](IConsole::IResult *pResult, void *pUser, IConsole::FCommandCallback pfnCallback, void *pCallbackUser) {
+	m_pConsole->Chain("ex_frozen_tees_hud", [](IConsole::IResult *pResult, void *pUser, IConsole::FCommandCallback pfnCallback, void *pCallbackUser) {
 		pfnCallback(pResult, pCallbackUser);
 		auto &Context = *static_cast<SContext *>(pUser);
 		if(Context.m_StartNewHold && pResult->NumArguments() > 0 && pResult->GetInteger(0) == 0)

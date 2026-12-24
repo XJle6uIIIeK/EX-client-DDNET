@@ -1288,7 +1288,7 @@ namespace
 		try
 		{
 			std::filesystem::path Directory(std::wstring(aPath, Length));
-			Directory /= L"QmClient";
+			Directory /= L"exclient";
 			Directory /= L"netease-hook";
 			std::filesystem::create_directories(Directory);
 			return Directory.wstring();

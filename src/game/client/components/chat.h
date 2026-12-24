@@ -276,8 +276,8 @@ private:
 	bool m_LastPresentationShowLargeArea;
 	int m_PendingConsoleLineIndex;
 
-	// echo 合并：与玩家消息合并（qm_message_merge）无关，始终生效。
-	// 相同文本在 qm_echo_merge_window_ms 内连续出现时只计数，等这一段结束后补一行带 [N] 的统计。
+	// echo 合并：与玩家消息合并（ex_message_merge）无关，始终生效。
+	// 相同文本在 ex_echo_merge_window_ms 内连续出现时只计数，等这一段结束后补一行带 [N] 的统计。
 	char m_aPendingEchoRepeat[1024];
 	int64_t m_PendingEchoRepeatTime;
 	int m_PendingEchoRepeatCount;
@@ -678,9 +678,9 @@ public:
 	void UnregisterCommand(const char *pName);
 	void Echo(const char *pString);
 	void Echo(const char *pString, bool ForceVisible);
-	// echo 合并闸门：相同文本在 qm_echo_merge_window_ms 内再次出现时返回 true，
+	// echo 合并闸门：相同文本在 ex_echo_merge_window_ms 内再次出现时返回 true，
 	// 调用方直接跳过，控制台聊天栏与通知栏都不会收到这一条。
-	// 同时负责在换文本时把上一段的 [N] 统计收口。始终生效，不受 qm_message_merge 影响。
+	// 同时负责在换文本时把上一段的 [N] 统计收口。始终生效，不受 ex_message_merge 影响。
 	bool GateEchoRepeat(const char *pString);
 
 	void OnWindowResize() override;
@@ -707,7 +707,7 @@ public:
 	void EnsureCoherentFontSize() const;
 	void EnsureCoherentWidth() const;
 
-	// 聊天使用独立的 300 高虚拟屏，不随 qm_ui_scale 放大；手机端默认把字号整体提高，
+	// 聊天使用独立的 300 高虚拟屏，不随 ex_ui_scale 放大；手机端默认把字号整体提高，
 	// 让聊天正文和输入行与 1.3 倍的菜单尺度接近。
 	static constexpr float QM_CHAT_MOBILE_FONT_SCALE = 1.3f;
 	float FontSize() const { return g_Config.m_ClChatFontSize / 10.0f * (QmUiMobilePlatform() ? QM_CHAT_MOBILE_FONT_SCALE : 1.0f); }

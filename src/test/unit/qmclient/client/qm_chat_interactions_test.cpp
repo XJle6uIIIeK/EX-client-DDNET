@@ -838,7 +838,7 @@ TEST(QmChatHistoryScroll, IrregularFrameIntervalsStayContinuousAcrossLineBoundar
 TEST(QmChatHistoryScroll, OverscrollPastBothEndsReboundsIntoLegalRange)
 {
 	SQmScrollConfig Config = QmChatHistoryScrollConfig();
-	// 橡皮筋距离显式给一档：生产值来自 qm_ui_scroll_bounce，测试不依赖本机配置。
+	// 橡皮筋距离显式给一档：生产值来自 ex_ui_scroll_bounce，测试不依赖本机配置。
 	Config.m_MaxOverscroll = 8.0f;
 	const SQmScrollMetrics Metrics = QmChatHistoryScrollMetrics(100, 10);
 	ASSERT_FLOAT_EQ(Metrics.MaxOffset(), 90.0f);

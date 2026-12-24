@@ -23,7 +23,7 @@ namespace
 
 		void WriteCache(std::string_view Content)
 		{
-			IOHANDLE File = m_pStorage->OpenFile("qmclient/cache/remote/public_word_filter.txt", IOFLAG_WRITE, IStorage::TYPE_SAVE);
+			IOHANDLE File = m_pStorage->OpenFile("exclient/cache/remote/public_word_filter.txt", IOFLAG_WRITE, IStorage::TYPE_SAVE);
 			ASSERT_NE(File, nullptr);
 			EXPECT_EQ(io_write(File, Content.data(), static_cast<unsigned>(Content.size())), Content.size());
 			EXPECT_EQ(io_close(File), 0);

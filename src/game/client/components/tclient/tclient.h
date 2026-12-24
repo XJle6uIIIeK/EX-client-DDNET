@@ -497,7 +497,7 @@ public:
 	void OnWindowResize() override;
 	void OnMessage(int MsgType, void *pRawMsg) override;
 	void OnChatMessage(const CNetMsg_Sv_Chat *pMsg, int Connection);
-	void HandleFriendEnterMessage(int Sender, int Team, const char *pMessage);
+	void UpdateFriendPresence();
 	void OnConsoleInit() override;
 	void OnUpdate() override;
 	void OnRender() override;
@@ -505,7 +505,7 @@ public:
 	bool ShouldAppendGoresPrevWeapon() const;
 	// Gores 自动切锤是否正在接管武器（锤后自动切回，或拿到额外武器后的脉冲模式）。
 	bool IsGoresWeaponCycleActive() const;
-	// Gores 自动切锤引起的锤子切换是否要跳过切换动画（受 qm_gores_suppress_switch_anim 控制）。
+	// Gores 自动切锤引起的锤子切换是否要跳过切换动画（受 ex_gores_suppress_switch_anim 控制）。
 	bool ShouldSkipGoresHammerSwitchAnimation(int ClientId, int PreviousWeapon, int CurrentWeapon) const;
 	bool IsGoresGameMode() const;
 	bool IsFinishRenamePending(int Dummy) const { return Dummy >= 0 && Dummy < NUM_DUMMIES && m_aFinishRenamePending[Dummy]; }
@@ -519,7 +519,7 @@ public:
 	bool PrepareForShutdown(bool Force);
 	const char *UpdateShutdownMessage() const;
 	bool IsPreparingUpdateForShutdown() const { return m_UpdateShutdownRequested; }
-	// 用户明确点了「退出并安装」：一次性的意图，优先于 qm_update_install_on_exit 开关。
+	// 用户明确点了「退出并安装」：一次性的意图，优先于 ex_update_install_on_exit 开关。
 	void RequestQmClientUpdateInstallOnExit() { m_UpdateInstallOnExitRequested = true; }
 
 	std::shared_ptr<IHttpRequest> m_pQmClientUpdateInfoTask = nullptr;

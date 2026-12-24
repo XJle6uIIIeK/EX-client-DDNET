@@ -1,0 +1,3 @@
+storage.cfg -text whitespace=cr-at-eol
+license.txt -text whitespace=cr-at-eol
+steam_appid.txt -text whitespace=cr-at-eol

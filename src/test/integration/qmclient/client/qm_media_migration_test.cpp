@@ -122,7 +122,7 @@ TEST_F(CQmMediaMigrationTest, RejectsStorageRootAsMediaRoot)
 
 TEST_F(CQmMediaMigrationTest, RejectsReservedClientFolders)
 {
-	const std::string Source = Absolute("qmclient/config");
+	const std::string Source = Absolute("exclient/config");
 	Write(Source + "/settings_ddnet.cfg", "settings");
 	const std::string Target = Absolute("safe-target");
 	const auto Result = qmclient::media_migration::Migrate(m_pStorage.get(), Source, Target, nullptr);

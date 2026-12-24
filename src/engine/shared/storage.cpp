@@ -173,7 +173,7 @@ namespace
 
 			static constexpr const char *COMMON_DIRS[] = {
 				"dumps",
-				"dumps/QmClient_Crash",
+				"dumps/exclient_crash",
 				"demos",
 				"demos/auto",
 				"demos/auto/race",

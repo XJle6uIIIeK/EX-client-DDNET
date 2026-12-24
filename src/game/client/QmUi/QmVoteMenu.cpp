@@ -143,57 +143,33 @@ void CMenus::RenderServerControl(CUIRect MainView)
 	MainView.HSplitTop(ui_token::panel::GAP, nullptr, &MainView);
 	AddMenuHitRegion(Navigation);
 	AddMenuHitRegion(MainView);
-	// 预览地图放在页签行最右端：见方的图标按钮，三张子页共用同一个入口，
-	// 地图库看选中的图，服务端投票 / 踢人 / 观战看当前地图。
-	CUIRect PreviewButton;
-	Navigation.VSplitRight(Navigation.h, &Navigation, &PreviewButton);
-	Navigation.VSplitRight(ui_token::spacing::SM, &Navigation, nullptr);
-	if(HasLibrary)
+	if(Client()->RconAuthed() && Voting.IsVoting())
 	{
-		CUIRect SwitchView;
-		Navigation.VSplitRight(std::min(140.0f, Navigation.w * 0.25f), &Navigation, &SwitchView);
-		Navigation.VSplitRight(8.0f, &Navigation, nullptr);
-		static CButtonContainer s_SwitchView;
-		if(ui_widget::SecondaryButton(ui_widget::ControlContext(Ui()), &s_SwitchView, State.m_Mode.UseMapLibrary() ? Localize("Restore legacy votes") : Localize("Map"), SwitchView))
-		{
-			ModeChanged = State.m_Mode.ToggleServerOptions();
-			State.m_Page = EQmVoteMenuPage::OPTIONS;
-		}
+		static CButtonContainer s_Yes, s_No;
+		CUIRect Actions, Yes, No;
+		Navigation.VSplitRight(std::min(184.0f, Navigation.w * 0.32f), &Navigation, &Actions);
+		Navigation.VSplitRight(6.0f, &Navigation, nullptr);
+		Actions.VSplitMid(&Yes, &No, 4.0f);
+		if(ui_widget::SecondaryButton(ui_widget::ControlContext(Ui()), &s_Yes, Localize("Force yes"), Yes))
+			Client()->Rcon("vote yes");
+		if(ui_widget::SecondaryButton(ui_widget::ControlContext(Ui()), &s_No, Localize("Force no"), No))
+			Client()->Rcon("vote no");
 	}
-	Navigation.w = std::min(540.0f, Navigation.w);
-	// 预览目标：地图库取选中项，其余子页（服务端投票 / 踢人 / 观战）一律取当前地图；
-	// 传空串给 TargetName 让它回落到当前地图，避免在别的子页预览到上次选中的图。
-	const bool PreviewSelection = State.m_Page == EQmVoteMenuPage::OPTIONS && State.m_Mode.UseMapLibrary();
-	const char *pPreviewName = qm_vote_map_preview::TargetName(PreviewSelection ? State.m_SelectedName.c_str() : "", Client()->GetCurrentMap());
-	// 元数据每帧重建：目录与详情是异步到达的，只比名字会让面板长期停在「只有名字、
-	// 说明全是破折号」，直到换图才补齐。目录里能查到就补齐作者 / 难度 / 分数。
-	qm_vote_map_preview::SInfo Info;
-	const auto &vPreviewMaps = Axiom ? State.m_AxiomMenu.m_vMaps : State.m_vMaps;
-	for(const auto &Candidate : vPreviewMaps)
-	{
-		if(Candidate.m_Name == pPreviewName)
-		{
-			Info.m_Mapper = Candidate.m_Mapper;
-			Info.m_Stars = Candidate.m_Stars;
-			Info.m_Points = Candidate.m_Points;
-			break;
-		}
-	}
-	char aCaption[192];
-	qm_vote_map_preview::FormatCaption(Info, aCaption, sizeof(aCaption));
-	CQmMapPreviewPanel::STarget Target;
-	str_copy(Target.m_aMapName, pPreviewName, sizeof(Target.m_aMapName));
-	str_copy(Target.m_aCaption, aCaption, sizeof(Target.m_aCaption));
-	// Axiom 地图没有公开下载 API：只预览本地缓存，玩家进服后再由客户端缓存。
-	Target.m_AllowDownload = !Axiom;
-	m_MapPreviewPanel.Init(GameClient());
-	m_MapPreviewPanel.DoIconButton(ui_widget::ControlContext(Ui()), &State.m_MapPreviewButton, &State.m_MapPreview, PreviewButton, Target, pPreviewName[0] != '\0');
-	GameClient()->m_Tooltips.DoToolTip(&State.m_MapPreviewButton, &PreviewButton, Localize("Map preview"));
-	static CButtonContainer s_aPages[3];
-	const bool ShowLibrary = HasLibrary && State.m_Mode.UseMapLibrary();
-	const char *apPages[] = {ShowLibrary ? Localize("Map") : Localize("Server votes"), Localize("Kick player"), Localize("Move player to spectators")};
+	static CButtonContainer s_aPages[4];
+	const char *apPages[] = {Localize("Map"), Localize("Server votes"), Localize("Kick player"), Localize("Spectate")};
+	const int First = HasLibrary ? 0 : 1;
+	const int Current = State.m_Page == EQmVoteMenuPage::OPTIONS && HasLibrary && State.m_Mode.UseMapLibrary() ? 0 : static_cast<int>(State.m_Page) + 1;
 	const auto Style = CapsuleTabBarStyleFor(MenuPanelColor());
-	State.m_Page = static_cast<EQmVoteMenuPage>(DoNavigationTabs(s_aPages, apPages, std::size(apPages), static_cast<int>(State.m_Page), Navigation, ui_token::radius::PILL, &Style, ui_token::settings::TAB_FONT_SIZE));
+	const int Choice = DoSegmentedChoice(s_aPages + First, apPages + First, 4 - First, Current - First, Navigation,
+		ui_token::radius::PILL, &Style, ui_token::settings::TAB_FONT_SIZE, nullptr, nullptr, false);
+	if(Choice >= 0 && Choice < 4 - First)
+	{
+		const int Selected = Choice + First;
+		if(HasLibrary && Selected <= 1 && (Selected == 0) != State.m_Mode.UseMapLibrary())
+			ModeChanged |= State.m_Mode.ToggleServerOptions();
+		State.m_Page = static_cast<EQmVoteMenuPage>(std::max(0, Selected - 1));
+	}
+	const bool ShowLibrary = HasLibrary && State.m_Mode.UseMapLibrary();
 	if(ModeChanged || State.m_Page != PreviousPage)
 	{
 		Ui()->ClosePopupMenus();
@@ -800,6 +776,27 @@ void CMenus::RenderVoteMapLibrary(CUIRect MainView)
 	CUIRect CallButton;
 	Bottom.VSplitRight(std::min(112.0f, Bottom.w * 0.3f), &Bottom, &CallButton);
 	Bottom.VSplitRight(8.0f, &Bottom, nullptr);
+	const bool CanForce = Client()->RconAuthed();
+	int ForceOption = -1;
+	if(CanForce)
+	{
+		CUIRect ForceButton;
+		Bottom.VSplitRight(std::min(112.0f, Bottom.w * 0.4f), &Bottom, &ForceButton);
+		Bottom.VSplitRight(8.0f, &Bottom, nullptr);
+		if(pSelected && !Voting.IsReceivingOptions())
+			ForceOption = Axiom ? (State.m_AxiomRevision == Voting.OptionsRevision() ? pSelected->m_VoteOption : -1) :
+				QmVoteMaps::FindOption(Voting.FirstOption(), pSelected->m_Name.c_str());
+		static CButtonContainer s_Force;
+		if(ui_widget::SecondaryButton(Ctx, &s_Force, Localize("Force vote"), ForceButton, ForceOption < 0) && ForceOption >= 0)
+		{
+			Voting.ClearUnfinishedMapVoteChain();
+			Voting.CallvoteOption(ForceOption, Axiom ? m_CallvoteReasonInput.GetString() : "", true);
+			m_CallvoteReasonInput.Clear();
+			if(g_Config.m_UiCloseWindowAfterChangingSetting)
+				SetActive(false);
+			return;
+		}
+	}
 	if(Axiom)
 	{
 		CUIRect Reason;

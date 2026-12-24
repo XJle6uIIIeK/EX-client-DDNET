@@ -1,6 +1,7 @@
 #include "map_view.h"
 
 #include "editor.h"
+#include "steam_collab.h"
 
 #include <engine/keys.h>
 #include <engine/shared/config.h>
@@ -847,6 +848,64 @@ void CEditor::DoMapEditor(CUIRect View)
 	}
 
 	Ui()->MapScreen();
+	if(m_pSteamCollab && m_CollabState == ECollabState::CONNECTED && IsCollabMapActive() && !m_ShowPicker)
+	{
+		const auto Op = Map()->m_MapViewState.m_ActiveOp;
+		using EOp = CMapView::EActiveOp;
+		const int Action = Op == EOp::BRUSH_DRAW ? 1 : Op == EOp::BRUSH_GRAB ? 2 : Op == EOp::BRUSH_PAINT ? 3 : Ui()->MouseButton(0) ? 4 : 0;
+		float BrushWidth = 0, BrushHeight = 0;
+		if(!m_pBrush->IsEmpty())
+			m_pBrush->GetSize(&BrushWidth, &BrushHeight);
+		m_pSteamCollab->UpdateCursor(Inside && Map()->SelectedGroup() != nullptr, vec2(wx, wy), Map()->m_SelectedGroup, Action, (int)BrushWidth, (int)BrushHeight, g_Config.m_PlayerName[0] ? g_Config.m_PlayerName : "Player");
+		const auto Screen = *Ui()->Screen();
+		Ui()->ClipEnable(&View);
+		for(const auto &[User, Cursor] : m_pSteamCollab->m_Cursors)
+		{
+			if(Cursor.m_Group < 0 || (size_t)Cursor.m_Group >= Map()->m_vpGroups.size())
+				continue;
+			float aBounds[4];
+			Map()->m_vpGroups[Cursor.m_Group]->Mapping(aBounds);
+			if(aBounds[2] <= aBounds[0] || aBounds[3] <= aBounds[1])
+				continue;
+			const vec2 Scale(Screen.w / (aBounds[2] - aBounds[0]), Screen.h / (aBounds[3] - aBounds[1]));
+			const vec2 Origin(aBounds[0], aBounds[1]);
+			const vec2 Pos = (Cursor.m_Pos - Origin) * Scale;
+			if(!View.Inside(Pos))
+				continue;
+			const ColorRGBA Tint = CSteamCollab::Color(Cursor.m_Color);
+			if(Cursor.m_Width && Cursor.m_Height)
+			{
+				const vec2 Corner = (vec2(std::floor(Cursor.m_Pos.x / 32), std::floor(Cursor.m_Pos.y / 32)) * 32.0f - Origin) * Scale;
+				CUIRect Brush{Corner.x, Corner.y, Cursor.m_Width * Scale.x, Cursor.m_Height * Scale.y};
+				Brush.Draw(Tint.WithAlpha(Cursor.m_Action ? 0.28f : 0.10f), IGraphics::CORNER_NONE, 0);
+				Brush.DrawOutline(Tint);
+			}
+			const char *apActions[] = {"", Localize("Draw"), Localize("Select"), Localize("Fill"), Localize("Edit")};
+			char aLabel[96];
+			str_format(aLabel, sizeof(aLabel), "%s%s%s", Cursor.m_Name.c_str(), Cursor.m_Action ? "  ·  " : "", apActions[Cursor.m_Action]);
+			Graphics()->TextureClear();
+			Graphics()->QuadsBegin();
+			const auto Arrow = [&](vec2 Tip, float Size, ColorRGBA Color) {
+				const vec2 Right = Tip + vec2(12, 9) * Size;
+				const vec2 Base = Tip + vec2(6, 9) * Size;
+				const vec2 Left = Tip + vec2(1, 15) * Size;
+				const IGraphics::CFreeformItem aParts[] = {{Tip, Right, Base, Base}, {Tip, Base, Left, Left}};
+				Graphics()->SetColor(Color);
+				Graphics()->QuadsDrawFreeform(aParts, 2);
+			};
+			Arrow(Pos, 1.25f, ColorRGBA(0, 0, 0, 0.95f));
+			Arrow(Pos + vec2(1.4f, 2.6f), 0.89f, Tint);
+			Graphics()->QuadsEnd();
+			const float Width = std::min(View.w, TextRender()->TextWidth(10, aLabel) + 10);
+			CUIRect Label{std::clamp(Pos.x + 11, View.x, View.x + View.w - Width), Pos.y + 28 > View.y + View.h ? Pos.y - 17 : Pos.y + 13, Width, 15};
+			Label.Draw(ColorRGBA(0.04f, 0.05f, 0.08f, 0.91f), IGraphics::CORNER_ALL, 5);
+			const auto Prev = TextRender()->GetTextColor();
+			TextRender()->TextColor(Tint);
+			Ui()->DoLabel(&Label, aLabel, 10, TEXTALIGN_MC);
+			TextRender()->TextColor(Prev);
+		}
+		Ui()->ClipDisable();
+	}
 }
 
 void CMapView::UpdateMouseWorld()

@@ -9,6 +9,7 @@
 #include <engine/graphics.h>
 
 #include <game/client/component.h>
+#include "tclient/moving_tiles.h"
 #include <game/map/map_load_task.h>
 #include <game/map/render_interfaces.h>
 #include <game/mapitems.h>
@@ -128,6 +129,7 @@ public:
 	void LoadBackground(class CLayers *pLayers, class IMap *pMap);
 
 	// DDRace
+	ColorRGBA MovingTileColor(EQType Type) const;
 	IGraphics::CTextureHandle GetEntities(EMapImageEntityLayerType EntityLayerType) override;
 	// 实体纹理跨地图保留；worker 只做 CPU 解码/复制/着色，主线程逐层提交
 	// 纹理上传，避免首次进服或加载画面出现一次性 219ms 阻塞。
@@ -175,6 +177,7 @@ private:
 	CMapLoadTask m_ImageLoad;
 	std::shared_ptr<IJob> m_pMapImageDecode;
 
+	ColorRGBA m_aaMovingTileColors[MAP_IMAGE_MOD_TYPE_COUNT][(int)EQType::NUM]{};
 	bool m_aEntitiesIsLoaded[MAP_IMAGE_MOD_TYPE_COUNT * 2];
 	bool m_SpeedupArrowIsLoaded;
 	bool m_TuneColorsIsLoaded;

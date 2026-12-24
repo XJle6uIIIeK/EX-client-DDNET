@@ -5,7 +5,7 @@
 
 namespace qm_bind_studio
 {
-	// 枚举顺序与 qm_bind_studio_2d_model 保存的配列编号一致。
+	// 枚举顺序与 ex_bind_studio_2d_model 保存的配列编号一致。
 	enum class EKeyboardModelId
 	{
 		PRO_75 = 0,

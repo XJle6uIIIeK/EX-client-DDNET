@@ -1,3 +1,4 @@
+#include <game/client/components/ex_display.h>
 #include "QmCardCatalogInternal.h"
 
 #include <base/lock.h>
@@ -94,11 +95,9 @@ void CMenus::RenderQmHudDynamicIslandContent(CUIRect &Content, float LineHeight,
 	DeclaredCheckbox(Content, LineHeight, LineSpacing, &g_Config.m_QmHudIslandShowTeam, "Show team", Localize("Show team"), &g_Config.m_QmHudIslandShowTeam);
 	// 来源开关决定是否读取系统媒体会话（Windows SMTC / Linux MPRIS，含网易云、
 	// Spotify、LX Music 等来源）；显示开关只控制 HUD 是否绘制歌曲信息。两者语义不同。
-	DeclaredCheckbox(Content, LineHeight, LineSpacing, &g_Config.m_QmSmtcEnable, "Enable system media control", Localize("Enable system media control"), &g_Config.m_QmSmtcEnable);
-	DeclaredCheckbox(Content, LineHeight, LineSpacing, &g_Config.m_QmSmtcShowHud, "Show system media info on HUD", Localize("Show system media info on HUD"), &g_Config.m_QmSmtcShowHud);
 
 	DeclaredCheckbox(Content, LineHeight, LineSpacing, &g_Config.m_QmFinishSummary, "Show finish summary", Localize("Show finish summary"), &g_Config.m_QmFinishSummary);
-	DeclaredCheckbox(Content, LineHeight, LineSpacing, &g_Config.m_QmHudIslandAlwaysShowTrackDetails, "Always show song title and artist", Localize("Always show song title and artist"), &g_Config.m_QmHudIslandAlwaysShowTrackDetails);
+	DeclaredCheckbox(Content, LineHeight, LineSpacing, &ExDisplay::ClassicVote, "Use classic vote HUD on the left", Localize("Use classic vote HUD on the left"), &ExDisplay::ClassicVote);
 	DeclaredCheckbox(Content, LineHeight, ui_token::settings::SectionGap(LineSpacing), &g_Config.m_QmHudIslandSaveMessages, "Save and restore notifications", Localize("Save and restore notifications"), &g_Config.m_QmHudIslandSaveMessages);
 	DeclaredCheckbox(Content, LineHeight, LineSpacing, &g_Config.m_QmHudIslandHighlights, "Highlight save notifications", Localize("Highlight save notifications"), &g_Config.m_QmHudIslandHighlights);
 	char aLastLabel[256];
@@ -327,6 +326,10 @@ void CMenus::RenderQmHudLyricsContent(CUIRect &Content, float LineHeight, float 
 		static CUi::SDropDownState s_Language, s_Style, s_Color, s_Anchor, s_Layer;
 		static CScrollRegion s_LanguageScroll, s_StyleScroll, s_ColorScroll, s_AnchorScroll, s_LayerScroll;
 		Choice("qmclient-lyrics-language", Localize("Lyrics language"), g_Config.m_QmLyricsLanguage, s_Language, s_LanguageScroll, apLanguages);
+		static CUi::SDropDownState s_Target;
+		static CScrollRegion s_TargetScroll;
+		const char *apTargets[] = {"Русский", "English", "Deutsch", "Français", "Español", "Українська", "Polski", "日本語", "한국어", "Português"};
+		Choice("ex-lyrics-target", Localize("Lyrics translation language"), g_Config.m_ExLyricsTarget, s_Target, s_TargetScroll, apTargets);
 		Choice("qm-world-lyrics-style", Localize("World lyrics style"), g_Config.m_QmWorldLyricsStyle, s_Style, s_StyleScroll, apStyles);
 		Choice("qm-world-lyrics-color", Localize("World lyrics color"), g_Config.m_QmWorldLyricsColor, s_Color, s_ColorScroll, apColors);
 		Choice("qm-world-lyrics-anchor", Localize("World lyrics anchor"), g_Config.m_QmWorldLyricsAnchor, s_Anchor, s_AnchorScroll, apAnchors);

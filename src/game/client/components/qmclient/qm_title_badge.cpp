@@ -19,7 +19,7 @@ void CQmTitleBadge::Init(IGraphics *pGraphics)
 	m_LogoGraphicsVersion = pGraphics->GraphicsResourcesResetVersion();
 	m_Logo.Init(pGraphics);
 	CImageInfo Image;
-	if(pGraphics->LoadPng(Image, "qmclient/title_badges/logo_sdf.png", IStorage::TYPE_ALL))
+	if(pGraphics->LoadPng(Image, "exclient/title_badges/logo_sdf.png", IStorage::TYPE_ALL))
 	{
 		// 距离值不能经过普通颜色 mipmap 平均，否则小尺寸下耳朵和眼睛的轮廓会消失。
 		m_LogoDistance = pGraphics->LoadTextureRawMove(Image, IGraphics::TEXLOAD_NO_MIPMAPS, "qm_title_logo_sdf");

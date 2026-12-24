@@ -1540,7 +1540,7 @@ void CSkins::OnConsoleInit()
 	ConfigManager()->RegisterCallback(CSkins::ConfigSaveCallback, this);
 	ConfigManager()->RegisterCallback(CSkins::ConfigSaveQueueCallback, this, ConfigDomain::QMCLIENT);
 	ConfigManager()->RegisterCallback(CSkins::ConfigSaveRecentSkinsCallback, this, ConfigDomain::QMCLIENT);
-	Console()->Register("qm_recent_tee_skin", "s[skin_name] i[use_custom_color] i[color_body] i[color_feet]", CFGFLAG_CLIENT, ConRecentSkin, this, "Restore a recently used Tee skin");
+	Console()->Register("ex_recent_tee_skin", "s[skin_name] i[use_custom_color] i[color_body] i[color_feet]", CFGFLAG_CLIENT, ConRecentSkin, this, "Restore a recently used Tee skin");
 	Console()->Register("add_favorite_skin", "s[skin_name]", CFGFLAG_CLIENT, ConAddFavoriteSkin, this, "Add a skin as a favorite");
 	Console()->Register("remove_favorite_skin", "s[skin_name]", CFGFLAG_CLIENT, ConRemFavoriteSkin, this, "Remove a skin from the favorites");
 	Console()->Register("add_skin_queue", "s[skin_name]", CFGFLAG_CLIENT, ConAddSkinQueue, this, "Add a skin to the queue");
@@ -1553,7 +1553,7 @@ void CSkins::OnConsoleInit()
 	Console()->Register("add_dummy_skin_queue_preset_item", "i[preset_index] s[skin_name]", CFGFLAG_CLIENT, ConAddDummySkinQueuePresetItem, this, "Add a skin to a dummy queue preset");
 	Console()->Register("add_skin_queue_preset_item_ex", "i[preset_index] s[skin_name] i[use_custom_color] i[color_body] i[color_feet]", CFGFLAG_CLIENT, ConAddSkinQueuePresetItemEx, this, "Add a colored skin to a queue preset");
 	Console()->Register("add_dummy_skin_queue_preset_item_ex", "i[preset_index] s[skin_name] i[use_custom_color] i[color_body] i[color_feet]", CFGFLAG_CLIENT, ConAddDummySkinQueuePresetItemEx, this, "Add a colored skin to a dummy queue preset");
-	Console()->Register("qm_skin_queue_applied_preset", "i[dummy] i[preset_index]", CFGFLAG_CLIENT, ConAppliedSkinQueuePreset, this, "Restore the applied skin queue preset");
+	Console()->Register("ex_skin_queue_applied_preset", "i[dummy] i[preset_index]", CFGFLAG_CLIENT, ConAppliedSkinQueuePreset, this, "Restore the applied skin queue preset");
 	Console()->Register("random_skin_queue", "", CFGFLAG_CLIENT, ConRandomSkinQueue, this, "Apply a random skin from the queue");
 	Console()->Register("random_dummy_skin_queue", "", CFGFLAG_CLIENT, ConRandomDummySkinQueue, this, "Apply a random skin from the dummy queue");
 
@@ -5216,7 +5216,7 @@ void CSkins::OnQueueConfigSave(IConfigManager *pConfigManager)
 	for(int Dummy = 0; Dummy < NUM_DUMMIES; ++Dummy)
 	{
 		char aBuffer[96];
-		str_format(aBuffer, sizeof(aBuffer), "qm_skin_queue_applied_preset %d %d", Dummy, AppliedSkinQueuePresetIndex(Dummy));
+		str_format(aBuffer, sizeof(aBuffer), "ex_skin_queue_applied_preset %d %d", Dummy, AppliedSkinQueuePresetIndex(Dummy));
 		pConfigManager->WriteLine(aBuffer, ConfigDomain::QMCLIENT);
 	}
 }

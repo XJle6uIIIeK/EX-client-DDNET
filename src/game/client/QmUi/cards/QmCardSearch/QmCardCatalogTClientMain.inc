@@ -9,12 +9,12 @@ namespace
 		{Localizable("Maximum reduction"), nullptr, "最大降低量"},
 		{Localizable("Reduce prediction while frozen"), nullptr, "冻结时降低预测量"},
 		{Localizable("Use a fixed prediction margin while frozen"), nullptr, "冻结时使用固定预测量"},
-		{nullptr, "qm_pred_margin_in_freeze", nullptr},
-		{nullptr, "qm_pred_margin_in_freeze_amount", nullptr},
-		{nullptr, "qm_remove_anti", nullptr},
-		{nullptr, "qm_remove_anti_delay_ticks", nullptr},
-		{nullptr, "qm_remove_anti_ticks", nullptr},
-		{nullptr, "qm_unpred_others_in_freeze", nullptr},
+		{nullptr, "ex_pred_margin_in_freeze", nullptr},
+		{nullptr, "ex_pred_margin_in_freeze_amount", nullptr},
+		{nullptr, "ex_remove_anti", nullptr},
+		{nullptr, "ex_remove_anti_delay_ticks", nullptr},
+		{nullptr, "ex_remove_anti_ticks", nullptr},
+		{nullptr, "ex_unpred_others_in_freeze", nullptr},
 	};
 	QM_CARD_SEARCH_REGISTER("tclient:anti-latency-tools", tclient_anti_latency_tools);
 }
@@ -30,9 +30,9 @@ namespace
 		{Localizable("Draw where mouse is"), nullptr, "绘制鼠标所在位置"},
 		{Localizable("Stroke fade time"), nullptr, "笔画消失时间"},
 		{Localizable("Width"), nullptr, "宽度"},
-		{nullptr, "qm_bg_draw_color", nullptr},
-		{nullptr, "qm_bg_draw_fade_time", nullptr},
-		{nullptr, "qm_bg_draw_width", nullptr},
+		{nullptr, "ex_bg_draw_color", nullptr},
+		{nullptr, "ex_bg_draw_fade_time", nullptr},
+		{nullptr, "ex_bg_draw_width", nullptr},
 	};
 	QM_CARD_SEARCH_REGISTER("tclient:background-draw", tclient_background_draw);
 }
@@ -44,8 +44,8 @@ namespace
 		{Localizable("Attempt to change your name when near finish"), nullptr, "过终点前尝试改名"},
 		{Localizable("Finish Name"), nullptr, "终点前改名"},
 		{Localizable("Finish Name:"), nullptr, "恰分名称："},
-		{nullptr, "qm_change_name_near_finish", nullptr},
-		{nullptr, "qm_finish_name", nullptr},
+		{nullptr, "ex_change_name_near_finish", nullptr},
+		{nullptr, "ex_finish_name", nullptr},
 	};
 	QM_CARD_SEARCH_REGISTER("tclient:finish-name", tclient_finish_name);
 }
@@ -87,11 +87,11 @@ namespace
 		{Localizable("Total fonts:"), nullptr, "字体总数："},
 		{Localizable("Show system fonts"), nullptr, "显示系统字体"},
 		{nullptr, "cl_text_entities_size", nullptr},
-		{nullptr, "qm_custom_font", nullptr},
-		{nullptr, "qm_custom_font_cjk", nullptr},
-		{nullptr, "qm_custom_font_icons", nullptr},
-		{nullptr, "qm_custom_font_weight", nullptr},
-		{nullptr, "qm_custom_font_weight_cjk", nullptr},
+		{nullptr, "ex_custom_font", nullptr},
+		{nullptr, "ex_custom_font_cjk", nullptr},
+		{nullptr, "ex_custom_font_icons", nullptr},
+		{nullptr, "ex_custom_font_weight", nullptr},
+		{nullptr, "ex_custom_font_weight_cjk", nullptr},
 	};
 	QM_CARD_SEARCH_REGISTER("tclient:font", tclient_font);
 }
@@ -109,13 +109,13 @@ namespace
 		{Localizable("Swap ghosts with regular players"), nullptr, "交换影子与普通玩家"},
 		{Localizable("Toggle ghost key"), nullptr, "切换影子键"},
 		{Localizable("Unpredicted ghost opacity"), nullptr, "未预测影子不透明度"},
-		{nullptr, "qm_hide_frozen_ghosts", nullptr},
-		{nullptr, "qm_ghost_view_feedback", nullptr},
-		{nullptr, "qm_pred_ghosts_alpha", nullptr},
-		{nullptr, "qm_render_ghost_as_circle", nullptr},
-		{nullptr, "qm_show_others_ghosts", nullptr},
-		{nullptr, "qm_swap_ghosts", nullptr},
-		{nullptr, "qm_unpred_ghosts_alpha", nullptr},
+		{nullptr, "ex_hide_frozen_ghosts", nullptr},
+		{nullptr, "ex_ghost_view_feedback", nullptr},
+		{nullptr, "ex_pred_ghosts_alpha", nullptr},
+		{nullptr, "ex_render_ghost_as_circle", nullptr},
+		{nullptr, "ex_show_others_ghosts", nullptr},
+		{nullptr, "ex_swap_ghosts", nullptr},
+		{nullptr, "ex_unpred_ghosts_alpha", nullptr},
 	};
 	QM_CARD_SEARCH_REGISTER("tclient:ghost-tools", tclient_ghost_tools);
 }
@@ -129,10 +129,10 @@ namespace
 		{Localizable("Screen center line width"), nullptr, "屏幕中心线宽度"},
 		{Localizable("Show position and angle (mini debug)"), nullptr, "显示位置和角度（小型调试）"},
 		{Localizable("Show the screen center line"), nullptr, "显示屏幕中心线"},
-		{nullptr, "qm_mini_debug", nullptr},
-		{nullptr, "qm_show_center", nullptr},
-		{nullptr, "qm_show_center_color", nullptr},
-		{nullptr, "qm_show_center_width", nullptr},
+		{nullptr, "ex_mini_debug", nullptr},
+		{nullptr, "ex_show_center", nullptr},
+		{nullptr, "ex_show_center_color", nullptr},
+		{nullptr, "ex_show_center_width", nullptr},
 	};
 	QM_CARD_SEARCH_REGISTER("tclient:hud", tclient_hud);
 }
@@ -146,10 +146,10 @@ namespace
 		{Localizable("Optimistic prediction along stable direction"), nullptr, "沿稳定方向更乐观的预测"},
 		{Localizable("Uncertainty duration"), nullptr, "不确定性持续时间"},
 		{Localizable("Use new smoothing algorithm"), nullptr, "使用新的平滑算法"},
-		{nullptr, "qm_antiping_improved", nullptr},
-		{nullptr, "qm_antiping_negative_buffer", nullptr},
-		{nullptr, "qm_antiping_stable_direction", nullptr},
-		{nullptr, "qm_antiping_uncertainty_scale", nullptr},
+		{nullptr, "ex_antiping_improved", nullptr},
+		{nullptr, "ex_antiping_negative_buffer", nullptr},
+		{nullptr, "ex_antiping_stable_direction", nullptr},
+		{nullptr, "ex_antiping_uncertainty_scale", nullptr},
 	};
 	QM_CARD_SEARCH_REGISTER("tclient:improved-anti-ping", tclient_improved_anti_ping);
 }
@@ -157,31 +157,40 @@ namespace
 // 声明式搜索索引：文案随所属卡片声明，静态初始化时自动注册。
 namespace
 {
+	constexpr qm_card_registry::SCardSettingSearch s_aQmSearch_tclient_motion_blur[] = {
+		{Localizable("Motion blur"), "ex_motion_blur", "motion blur"},
+		{Localizable("Motion blur strength"), "ex_motion_blur_strength", "blur"},
+	};
+	QM_CARD_SEARCH_REGISTER("tclient:motion-blur", tclient_motion_blur);
 	constexpr qm_card_registry::SCardSettingSearch s_aQmSearch_tclient_client_visuals[] = {
-		{Localizable("Motion blur"), "bc_motion_blur", "motion blur"},
-		{Localizable("Motion blur strength"), "bc_motion_blur_strength", "blur"},
-		{Localizable("Show EX badge"), "qm_client_show_badge", "EXclient"},
+		{Localizable("Show EX badge"), "ex_client_show_badge", "EXclient"},
 		{Localizable("Detect RushieClient"), "ex_detect_rush", "rush"},
 		{Localizable("BestClient (online player list)"), "ex_detect_best", "best"},
 		{Localizable("Client icons in nameplates"), "ex_client_badges", "badges"},
 		{Localizable("Client icons in scoreboard"), "ex_score_badges", "badges"},
 	};
 	QM_CARD_SEARCH_REGISTER("tclient:client-visuals", tclient_client_visuals);
+	constexpr qm_card_registry::SCardSettingSearch s_aQmSearch_tclient_key_input[] = {
+		{Localizable("Snap Tap"), "ex_snap_tap", "snaptap"},
+		{Localizable("Direction switch delay"), "ex_snap_tap_delay", "snap tap"},
+		{Localizable("Sub-Tick aiming"), nullptr, "Sub-Tick 瞄准"},
+		{nullptr, "cl_sub_tick_aiming", nullptr},
+		{Localizable("Preserve short presses (Eternal Gores)"), "ex_input_debounce", nullptr},
+	};
+	QM_CARD_SEARCH_REGISTER("tclient:key-input", tclient_key_input);
 	constexpr qm_card_registry::SCardSettingSearch s_aQmSearch_tclient_input[] = {
-		{Localizable("Snap Tap"), "bc_snap_tap", "snaptap"},
-		{Localizable("Prediction mode"), "bc_inputs", "best fast input snow next cloud saiko delta meow"},
-		{Localizable("Direction switch delay"), "bc_snap_tap_delay", "snap tap"},
+		{Localizable("Separate hook prediction"), "ex_snow_input_hook_amount_enabled", nullptr},
+		{Localizable("Hook prediction"), "ex_snow_input_hook_amount", nullptr},
+		{Localizable("Prediction mode"), "ex_inputs", "best fast input snow next cloud saiko delta meow"},
 		{Localizable("Amount"), nullptr, "预测量"},
 		{Localizable("Auto margin"), nullptr, "自动边距"},
 		{Localizable("Fast input (reduce visual latency)"), nullptr, "快速输入（降低视觉延迟）"},
 		{Localizable("Fast input others"), nullptr, "快速输入其他玩家"},
 		{Localizable("Input"), nullptr, "输入"},
-		{Localizable("Sub-Tick aiming"), nullptr, "Sub-Tick 瞄准"},
-		{nullptr, "cl_sub_tick_aiming", nullptr},
-		{nullptr, "qm_auto_margin", nullptr},
-		{nullptr, "qm_fast_input", nullptr},
-		{nullptr, "qm_fast_input_amount", nullptr},
-		{nullptr, "qm_fast_input_others", nullptr},
+		{nullptr, "ex_auto_margin", nullptr},
+		{nullptr, "ex_fast_input", nullptr},
+		{nullptr, "ex_fast_input_amount", nullptr},
+		{nullptr, "ex_fast_input_others", nullptr},
 	};
 	QM_CARD_SEARCH_REGISTER("tclient:input", tclient_input);
 }
@@ -195,10 +204,10 @@ namespace
 		{Localizable("Pet alpha"), nullptr, "宠物透明度"},
 		{Localizable("Pet size"), nullptr, "宠物大小"},
 		{Localizable("Show the pet"), nullptr, "显示宠物"},
-		{nullptr, "qm_pet_alpha", nullptr},
-		{nullptr, "qm_pet_show", nullptr},
-		{nullptr, "qm_pet_size", nullptr},
-		{nullptr, "qm_pet_skin", nullptr},
+		{nullptr, "ex_pet_alpha", nullptr},
+		{nullptr, "ex_pet_show", nullptr},
+		{nullptr, "ex_pet_size", nullptr},
+		{nullptr, "ex_pet_skin", nullptr},
 	};
 	QM_CARD_SEARCH_REGISTER("tclient:pet", tclient_pet);
 }
@@ -227,25 +236,25 @@ namespace
 		{Localizable("Show only freeze Players"), nullptr, "仅显示冻结玩家"},
 		{Localizable("Use warlist colors instead of regular colors"), nullptr, "使用敌对列表颜色而不是常规颜色"},
 		{Localizable("Use warlist groups for indicator"), nullptr, "使用敌对列表作为指示器"},
-		{nullptr, "qm_indicator_alive", nullptr},
-		{nullptr, "qm_indicator_dead", nullptr},
-		{nullptr, "qm_indicator_freeze", nullptr},
-		{nullptr, "qm_indicator_hide_visible_tees", nullptr},
-		{nullptr, "qm_indicator_inteam", nullptr},
-		{nullptr, "qm_indicator_offset", nullptr},
-		{nullptr, "qm_indicator_offset_max", nullptr},
-		{nullptr, "qm_indicator_opacity", nullptr},
-		{nullptr, "qm_indicator_radius", nullptr},
-		{nullptr, "qm_indicator_tees", nullptr},
-		{nullptr, "qm_indicator_variable_distance", nullptr},
-		{nullptr, "qm_indicator_variable_max_distance", nullptr},
-		{nullptr, "qm_player_indicator", nullptr},
-		{nullptr, "qm_player_indicator_freeze", nullptr},
-		{nullptr, "qm_warlist_indicator", nullptr},
-		{nullptr, "qm_warlist_indicator_all", nullptr},
-		{nullptr, "qm_warlist_indicator_colors", nullptr},
-		{nullptr, "qm_warlist_indicator_enemy", nullptr},
-		{nullptr, "qm_warlist_indicator_team", nullptr},
+		{nullptr, "ex_indicator_alive", nullptr},
+		{nullptr, "ex_indicator_dead", nullptr},
+		{nullptr, "ex_indicator_freeze", nullptr},
+		{nullptr, "ex_indicator_hide_visible_tees", nullptr},
+		{nullptr, "ex_indicator_inteam", nullptr},
+		{nullptr, "ex_indicator_offset", nullptr},
+		{nullptr, "ex_indicator_offset_max", nullptr},
+		{nullptr, "ex_indicator_opacity", nullptr},
+		{nullptr, "ex_indicator_radius", nullptr},
+		{nullptr, "ex_indicator_tees", nullptr},
+		{nullptr, "ex_indicator_variable_distance", nullptr},
+		{nullptr, "ex_indicator_variable_max_distance", nullptr},
+		{nullptr, "ex_player_indicator", nullptr},
+		{nullptr, "ex_player_indicator_freeze", nullptr},
+		{nullptr, "ex_warlist_indicator", nullptr},
+		{nullptr, "ex_warlist_indicator_all", nullptr},
+		{nullptr, "ex_warlist_indicator_colors", nullptr},
+		{nullptr, "ex_warlist_indicator_enemy", nullptr},
+		{nullptr, "ex_warlist_indicator_team", nullptr},
 	};
 	QM_CARD_SEARCH_REGISTER("tclient:player-indicator", tclient_player_indicator);
 }
@@ -257,22 +266,22 @@ namespace
 		{Localizable("Black"), nullptr, "黑色"},
 		{Localizable("Pulse"), nullptr, "脉冲"},
 		{Localizable("Rainbow"), nullptr, "彩虹"},
-		{Localizable("Rainbow Tees"), "qm_rainbow_tees", "彩虹色 Tee"},
+		{Localizable("Rainbow Tees"), "ex_rainbow_tees", "彩虹色 Tee"},
 		{Localizable("Legacy team colors"), nullptr, "旧版队伍配色"},
 		{Localizable("Rainbow hook"), nullptr, "彩虹色钩索"},
 		{Localizable("Rainbow others"), nullptr, "将彩虹带给每个人！"},
 		{Localizable("Rainbow speed"), nullptr, "颜色变化速度"},
 		{Localizable("Rainbow weapons"), nullptr, "彩虹色武器"},
 		{Localizable("Random"), nullptr, "随机"},
-		{nullptr, "qm_rainbow_hook", nullptr},
-		{nullptr, "qm_rainbow_mode", nullptr},
-		{nullptr, "qm_rainbow_others", nullptr},
-		{nullptr, "qm_rainbow_speed", nullptr},
-		{nullptr, "qm_old_team_colors", nullptr},
-		{nullptr, "qm_rainbow_weapon", nullptr},
-		{Localizable("Also apply to dummy"), "qm_cycle_tee_hue_dummy", "同时应用到分身"},
-		{Localizable("Cycle custom Tee hue"), "qm_cycle_tee_hue", "循环自定义 Tee 色调"},
-		{Localizable("Hue speed"), "qm_cycle_tee_hue_speed", "变色速度"},
+		{nullptr, "ex_rainbow_hook", nullptr},
+		{nullptr, "ex_rainbow_mode", nullptr},
+		{nullptr, "ex_rainbow_others", nullptr},
+		{nullptr, "ex_rainbow_speed", nullptr},
+		{nullptr, "ex_old_team_colors", nullptr},
+		{nullptr, "ex_rainbow_weapon", nullptr},
+		{Localizable("Also apply to dummy"), "ex_cycle_tee_hue_dummy", "同时应用到分身"},
+		{Localizable("Cycle custom Tee hue"), "ex_cycle_tee_hue", "循环自定义 Tee 色调"},
+		{Localizable("Hue speed"), "ex_cycle_tee_hue_speed", "变色速度"},
 	};
 	QM_CARD_SEARCH_REGISTER("tclient:rainbow", tclient_rainbow);
 }
@@ -289,12 +298,12 @@ namespace
 		{Localizable("Tee size"), nullptr, "Tee 大小"},
 		{Localizable("Tee status bar"), nullptr, "Tee 状态栏"},
 		{Localizable("Use custom skins instead of the ninja tee"), nullptr, "使用自定义皮肤代替忍者 Tee"},
-		{nullptr, "qm_frozen_tees_hud", nullptr},
-		{nullptr, "qm_frozen_tees_hud_skins", nullptr},
-		{nullptr, "qm_frozen_tees_max_rows", nullptr},
-		{nullptr, "qm_frozen_tees_only_inteam", nullptr},
-		{nullptr, "qm_frozen_tees_size", nullptr},
-		{nullptr, "qm_frozen_tees_text", nullptr},
+		{nullptr, "ex_frozen_tees_hud", nullptr},
+		{nullptr, "ex_frozen_tees_hud_skins", nullptr},
+		{nullptr, "ex_frozen_tees_max_rows", nullptr},
+		{nullptr, "ex_frozen_tees_only_inteam", nullptr},
+		{nullptr, "ex_frozen_tees_size", nullptr},
+		{nullptr, "ex_frozen_tees_text", nullptr},
 	};
 	QM_CARD_SEARCH_REGISTER("tclient:tee-status-bar", tclient_tee_status_bar);
 }
@@ -304,7 +313,7 @@ namespace
 {
 	constexpr qm_card_registry::SCardSettingSearch s_aQmSearch_tclient_tile_outlines[] = {
 		{Localizable("Overlay entities"), "cl_overlay_entities", "实体层透明度"},
-		{Localizable("Deep freeze"), "qm_outline_deep_freeze", "深度冻结 深冻图块轮廓颜色"},
+		{Localizable("Deep freeze"), "ex_outline_deep_freeze", "深度冻结 深冻图块轮廓颜色"},
 		{Localizable("Deep unfreeze"), nullptr, "深度解冻"},
 		{Localizable("Freeze"), nullptr, "冻结"},
 		{Localizable("Kill"), nullptr, "自杀"},
@@ -312,32 +321,32 @@ namespace
 		{Localizable("Show all enabled outlines"), nullptr, "显示所有启用的轮廓"},
 		{Localizable("Solid"), nullptr, "纯色"},
 		{Localizable("Tele"), nullptr, "传送轮廓"},
-		{Localizable("Tile rounding"), "bc_entities_rounding", "rounded tiles rounded outlines"},
-		{Localizable("Outer corners"), "bc_entities_rounding_mode", nullptr},
+		{Localizable("Tile rounding"), "ex_entities_rounding", "rounded tiles rounded outlines"},
+		{Localizable("Outer corners"), "ex_entities_rounding_mode", nullptr},
 		{Localizable("Inner corners"), nullptr, nullptr},
 		{Localizable("All corners"), nullptr, nullptr},
 		{Localizable("Tile outlines"), nullptr, "墙体轮廓"},
 		{Localizable("Unfreeze"), nullptr, "解冻"},
 		{Localizable("Width", "Outlines"), nullptr, "宽度", "Outlines"},
-		{nullptr, "qm_outline", nullptr},
-		{nullptr, "qm_outline_color_deep_freeze", nullptr},
-		{nullptr, "qm_outline_color_deep_unfreeze", nullptr},
-		{nullptr, "qm_outline_color_freeze", nullptr},
-		{nullptr, "qm_outline_color_kill", nullptr},
-		{nullptr, "qm_outline_color_solid", nullptr},
-		{nullptr, "qm_outline_color_tele", nullptr},
-		{nullptr, "qm_outline_color_unfreeze", nullptr},
-		{nullptr, "qm_outline_freeze", nullptr},
-		{nullptr, "qm_outline_in_entities", nullptr},
-		{nullptr, "qm_outline_kill", nullptr},
-		{nullptr, "qm_outline_solid", nullptr},
-		{nullptr, "qm_outline_tele", nullptr},
-		{nullptr, "qm_outline_unfreeze", nullptr},
-		{nullptr, "qm_outline_width_freeze", nullptr},
-		{nullptr, "qm_outline_width_kill", nullptr},
-		{nullptr, "qm_outline_width_solid", nullptr},
-		{nullptr, "qm_outline_width_tele", nullptr},
-		{nullptr, "qm_outline_width_unfreeze", nullptr},
+		{nullptr, "ex_outline", nullptr},
+		{nullptr, "ex_outline_color_deep_freeze", nullptr},
+		{nullptr, "ex_outline_color_deep_unfreeze", nullptr},
+		{nullptr, "ex_outline_color_freeze", nullptr},
+		{nullptr, "ex_outline_color_kill", nullptr},
+		{nullptr, "ex_outline_color_solid", nullptr},
+		{nullptr, "ex_outline_color_tele", nullptr},
+		{nullptr, "ex_outline_color_unfreeze", nullptr},
+		{nullptr, "ex_outline_freeze", nullptr},
+		{nullptr, "ex_outline_in_entities", nullptr},
+		{nullptr, "ex_outline_kill", nullptr},
+		{nullptr, "ex_outline_solid", nullptr},
+		{nullptr, "ex_outline_tele", nullptr},
+		{nullptr, "ex_outline_unfreeze", nullptr},
+		{nullptr, "ex_outline_width_freeze", nullptr},
+		{nullptr, "ex_outline_width_kill", nullptr},
+		{nullptr, "ex_outline_width_solid", nullptr},
+		{nullptr, "ex_outline_width_tele", nullptr},
+		{nullptr, "ex_outline_width_unfreeze", nullptr},
 	};
 	QM_CARD_SEARCH_REGISTER("tclient:tile-outlines", tclient_tile_outlines);
 }
@@ -358,14 +367,14 @@ namespace
 		{Localizable("Self"), nullptr, "自身"},
 		{Localizable("Smaller tees"), nullptr, "小尺寸 Tee"},
 		{Localizable("Tiny Tee Size"), nullptr, "迷你 Tee 大小"},
-		{nullptr, "qm_fake_ctf_flags", nullptr},
-		{nullptr, "qm_indicator_tees_size", nullptr},
-		{nullptr, "qm_jelly_tee", nullptr},
-		{nullptr, "qm_jelly_tee_duration", nullptr},
-		{nullptr, "qm_jelly_tee_others", nullptr},
-		{nullptr, "qm_jelly_tee_strength", nullptr},
-		{nullptr, "qm_tiny_tees", nullptr},
-		{nullptr, "qm_tiny_tees_others", nullptr},
+		{nullptr, "ex_fake_ctf_flags", nullptr},
+		{nullptr, "ex_indicator_tees_size", nullptr},
+		{nullptr, "ex_jelly_tee", nullptr},
+		{nullptr, "ex_jelly_tee_duration", nullptr},
+		{nullptr, "ex_jelly_tee_others", nullptr},
+		{nullptr, "ex_jelly_tee_strength", nullptr},
+		{nullptr, "ex_tiny_tees", nullptr},
+		{nullptr, "ex_tiny_tees_others", nullptr},
 	};
 	QM_CARD_SEARCH_REGISTER("tclient:visual-effects", tclient_visual_effects);
 }
@@ -383,9 +392,9 @@ namespace
 		{Localizable("Minimum time"), nullptr, "最短时间"},
 		{Localizable("Off"), nullptr, "关"},
 		{Localizable("Voting"), nullptr, "投票"},
-		{nullptr, "qm_auto_vote_when_far", nullptr},
-		{nullptr, "qm_auto_vote_when_far_message", nullptr},
-		{nullptr, "qm_auto_vote_when_far_time", nullptr},
+		{nullptr, "ex_auto_vote_when_far", nullptr},
+		{nullptr, "ex_auto_vote_when_far_message", nullptr},
+		{nullptr, "ex_auto_vote_when_far_time", nullptr},
 	};
 	QM_CARD_SEARCH_REGISTER("tclient:voting", tclient_voting);
 }

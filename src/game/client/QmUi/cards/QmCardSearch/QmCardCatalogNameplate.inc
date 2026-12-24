@@ -15,9 +15,9 @@ namespace
 		{Localizable("Weak hook color"), nullptr, "弱钩颜色"},
 		{nullptr, "cl_nameplates_strong", nullptr},
 		{nullptr, "cl_nameplates_strong_size", nullptr},
-		{nullptr, "qm_nameplate_hook_strong_weak_scope", nullptr},
-		{nullptr, "qm_nameplate_strong_hook_color", nullptr},
-		{nullptr, "qm_nameplate_weak_hook_color", nullptr},
+		{nullptr, "ex_nameplate_hook_strong_weak_scope", nullptr},
+		{nullptr, "ex_nameplate_strong_hook_color", nullptr},
+		{nullptr, "ex_nameplate_weak_hook_color", nullptr},
 	};
 	QM_CARD_SEARCH_REGISTER("deck:appearance-name-plate-hook-strength", deck_appearance_name_plate_hook_strength);
 }
@@ -70,10 +70,11 @@ namespace
 		{nullptr, "cl_nameplates_offset", nullptr},
 		{nullptr, "cl_nameplates_size", nullptr},
 		{nullptr, "cl_nameplates_teamcolors", nullptr},
-		{nullptr, "qm_nameplate_show_scope", nullptr},
-		{Localizable("Show country flags in nameplates"), "qm_nameplate_country", "在玩家昵称旁显示国旗"},
-		{Localizable("Show ping colored circle in nameplates"), "qm_nameplate_ping_circle", "在玩家昵称旁显示延迟颜色圆圈"},
-		{Localizable("Show skin names in nameplate"), "qm_nameplate_skins", "在玩家昵称旁显示皮肤名"},
+		{nullptr, "ex_nameplate_show_scope", nullptr},
+		{Localizable("Show country flags in nameplates"), "ex_nameplate_country", "在玩家昵称旁显示国旗"},
+		{Localizable("Wi-Fi signal icon"), nullptr, "wifi ping сигнал"},
+		{Localizable("Show ping"), "ex_nameplate_ping_circle", "在玩家昵称旁显示延迟颜色圆圈"},
+		{Localizable("Show skin names in nameplate"), "ex_nameplate_skins", "在玩家昵称旁显示皮肤名"},
 	};
 	QM_CARD_SEARCH_REGISTER("deck:appearance-name-plate-settings", deck_appearance_name_plate_settings);
 }
@@ -111,19 +112,19 @@ namespace
 		{Localizable("Spectate effects"), nullptr, "观战特效"},
 		{Localizable("Spectated player"), nullptr, "被观战玩家"},
 		{Localizable("Spectated player and friends"), nullptr, "被观战的玩家与好友"},
-		{nullptr, "qm_nameplate_effect_auto_lod", nullptr},
-		{nullptr, "qm_nameplate_effect_lod_threshold", nullptr},
-		{nullptr, "qm_nameplate_text_effects_enabled", nullptr},
-		{nullptr, "qm_nameplate_text_border_color", nullptr},
-		{nullptr, "qm_nameplate_text_border_range", nullptr},
-		{nullptr, "qm_nameplate_text_demo_mode", nullptr},
-		{nullptr, "qm_nameplate_text_demo_target", nullptr},
-		{nullptr, "qm_nameplate_text_effects", nullptr},
-		{nullptr, "qm_nameplate_text_glow_color", nullptr},
-		{nullptr, "qm_nameplate_text_glow_range", nullptr},
-		{nullptr, "qm_nameplate_text_gradient_color", nullptr},
-		{nullptr, "qm_nameplate_text_playing_scope", nullptr},
-		{nullptr, "qm_nameplate_text_spectate_scope", nullptr},
+		{nullptr, "ex_nameplate_effect_auto_lod", nullptr},
+		{nullptr, "ex_nameplate_effect_lod_threshold", nullptr},
+		{nullptr, "ex_nameplate_text_effects_enabled", nullptr},
+		{nullptr, "ex_nameplate_text_border_color", nullptr},
+		{nullptr, "ex_nameplate_text_border_range", nullptr},
+		{nullptr, "ex_nameplate_text_demo_mode", nullptr},
+		{nullptr, "ex_nameplate_text_demo_target", nullptr},
+		{nullptr, "ex_nameplate_text_effects", nullptr},
+		{nullptr, "ex_nameplate_text_glow_color", nullptr},
+		{nullptr, "ex_nameplate_text_glow_range", nullptr},
+		{nullptr, "ex_nameplate_text_gradient_color", nullptr},
+		{nullptr, "ex_nameplate_text_playing_scope", nullptr},
+		{nullptr, "ex_nameplate_text_spectate_scope", nullptr},
 	};
 	QM_CARD_SEARCH_REGISTER("deck:appearance-name-plate-text", deck_appearance_name_plate_text);
 }

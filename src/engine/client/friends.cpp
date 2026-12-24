@@ -233,11 +233,11 @@ void CFriends::Init(bool Foes)
 	pConsole->Register("add_friend", "s[name] ?s[clan] ?s[category]", CFGFLAG_CLIENT, ConAddFriend, this, "Add a friend");
 	pConsole->Register("remove_friend", "s[name] ?s[clan]", CFGFLAG_CLIENT, ConRemoveFriend, this, "Remove a friend");
 	pConsole->Register("friend_category_add", "s[category]", CFGFLAG_CLIENT, ConAddFriendCategory, this, "Add a friend category");
-	pConsole->Register("qm_friend_category_move", "s[category] i[position]", CFGFLAG_CLIENT, ConMoveFriendCategory, this, "Move a friend category to a position");
+	pConsole->Register("ex_friend_category_move", "s[category] i[position]", CFGFLAG_CLIENT, ConMoveFriendCategory, this, "Move a friend category to a position");
 	pConsole->Register("friend_category_rename", "s[old_category] s[new_category]", CFGFLAG_CLIENT, ConRenameFriendCategory, this, "Rename a friend category");
 	pConsole->Register("friend_category_remove", "s[category]", CFGFLAG_CLIENT, ConRemoveFriendCategory, this, "Remove a friend category");
 	pConsole->Register("set_friend_category", "s[name] s[clan] s[category]", CFGFLAG_CLIENT, ConSetFriendCategory, this, "Set friend category");
-	pConsole->Register("qm_friend_pin", "s[name] s[clan] i[pinned]", CFGFLAG_CLIENT, ConSetFriendPinned, this, "Set whether a friend is pinned");
+	pConsole->Register("ex_friend_pin", "s[name] s[clan] i[pinned]", CFGFLAG_CLIENT, ConSetFriendPinned, this, "Set whether a friend is pinned");
 	pConsole->Register("set_friend_note", "s[name] s[clan] r[note]", CFGFLAG_CLIENT, ConSetFriendNote, this, "Set friend note");
 	pConsole->Register("clear_friend_note", "s[name] s[clan]", CFGFLAG_CLIENT, ConClearFriendNote, this, "Clear friend note");
 	pConsole->Register("friends", "", CFGFLAG_CLIENT, ConFriends, this, "List friends");
@@ -629,7 +629,7 @@ void CFriends::ConfigSaveCallback(IConfigManager *pConfigManager, void *pUserDat
 		// 先创建自定义分组，再按名称恢复包括内置分组在内的完整顺序。
 		for(int CategoryIndex = 0; CategoryIndex < pSelf->m_NumCategories; ++CategoryIndex)
 		{
-			str_copy(aBuf, "qm_friend_category_move \"");
+			str_copy(aBuf, "ex_friend_category_move \"");
 			char *pDst = aBuf + str_length(aBuf);
 			str_escape(&pDst, pSelf->m_aaCategories[CategoryIndex], pEnd);
 			char aPosition[16];
@@ -668,7 +668,7 @@ void CFriends::ConfigSaveCallback(IConfigManager *pConfigManager, void *pUserDat
 
 		if(!pSelf->m_Foes && pSelf->m_aFriends[i].m_Pinned)
 		{
-			str_copy(aBuf, "qm_friend_pin \"");
+			str_copy(aBuf, "ex_friend_pin \"");
 			char *pPinDst = aBuf + str_length(aBuf);
 			str_escape(&pPinDst, pSelf->m_aFriends[i].m_aName, pEnd);
 			str_append(aBuf, "\" \"");

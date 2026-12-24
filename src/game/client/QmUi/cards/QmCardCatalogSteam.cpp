@@ -1,3 +1,6 @@
+#include <game/client/components/qmclient/bind_index.h>
+#include <game/client/QmUi/SettingsBindCache.h>
+#include <game/client/QmUi/UiTokens.h>
 #include "QmCardCatalogInternal.h"
 #include "QmSteamProbeState.h"
 #include <engine/shared/ex_peers.h>
@@ -33,78 +36,74 @@ void CMenus::RenderQmSteamSettings(CSettingsContentLayoutFlow &Flow, const SSett
 {
 	const bool ReadOnly = !Flow.Input() || Ui()->RenderOnly();
 	DoSettingsSectionHeading(Ui(), Flow, "qm-steam-heading", "Steam", Metrics);
-	static CSteamProbeState s_Probe;
-	// 已有路径或自动回填一次后，清空路径会保留自动探测模式。
-	static bool s_AllowAutoFill = true;
-	static CLineInputBuffered<1024> s_ManualPathInput;
-	static CButtonContainer s_DetectButton;
-	if(Flow.Input() && !s_ManualPathInput.IsActive() && str_comp(s_ManualPathInput.GetString(), g_Config.m_QmSteamClientPath) != 0)
-		s_ManualPathInput.Set(g_Config.m_QmSteamClientPath);
-	if(!ReadOnly && s_AllowAutoFill && g_Config.m_QmSteamClientPath[0] != '\0')
-		s_AllowAutoFill = false;
-	const bool AutoFillPath = s_AllowAutoFill && !s_ManualPathInput.IsActive();
-	if(!ReadOnly && s_Probe.Finish(g_Config.m_QmSteamClientPath, AutoFillPath, NormalizeSteamDriveLetter) && AutoFillPath && s_Probe.Info().m_aPath[0] != '\0')
-	{
-		// 完整检查键已与本次结果一起发布，回填只复制固定缓冲，不再分配。
-		str_copy(g_Config.m_QmSteamClientPath, s_Probe.Info().m_aPath);
-		s_ManualPathInput.Set(s_Probe.Info().m_aPath);
-		s_AllowAutoFill = false;
-	}
-	IUiContext Ctx = SettingsUiContext("settings_steam", Metrics.m_UiScale);
 	CUIRect Row;
 	if(Flow.Control("qm-steam-auto-launch", Metrics.m_LineHeight, Row, ui_token::settings::RowGap(Metrics.m_LineSpacing)))
 		RenderQmFunctionCheckbox(&g_Config.m_QmSteamAutoLaunch, "qm-steam-auto-launch", Localize("Launch Steam automatically when starting externally"), &g_Config.m_QmSteamAutoLaunch, &Row, ReadOnly);
-	if(Flow.Control("ex-steam-p2p", Metrics.m_LineHeight, Row, ui_token::settings::RowGap(Metrics.m_LineSpacing)))
-		RenderQmFunctionCheckbox(&ExPeers::Enabled, "ex-steam-p2p", Localize("Steam P2P with EX players (packs, emotes, voice, editor)"), &ExPeers::Enabled, &Row, ReadOnly);
-	if(Flow.Control("ex-steam-voice", Metrics.m_LineHeight, Row, ui_token::settings::RowGap(Metrics.m_LineSpacing)))
-		RenderQmFunctionCheckbox(&ExPeers::VoiceEnabled, "ex-steam-voice", Localize("Steam voice (bind a key to +ex_talk)"), &ExPeers::VoiceEnabled, &Row, ReadOnly);
-	const char *pPathLabel = Localize("Steam client path (leave empty to detect automatically)");
-	// 输入框为空时给路径参考示例（占位文本），不再用单独一行说明文字重复交代。
-#if defined(CONF_FAMILY_WINDOWS)
-	const char *pPathPlaceholder = Localize("e.g. D:\\Steam\\steam.exe");
-#elif defined(CONF_PLATFORM_MACOS)
-	const char *pPathPlaceholder = Localize("e.g. /Applications/Steam.app");
-#else
-	const char *pPathPlaceholder = Localize("e.g. /usr/bin/steam");
-#endif
-	const auto PathPresentation = ResolveSettingsLabelPresentation("qm-steam-client-path", pPathLabel, [](const char *pKey) { return Localize(pKey); });
-	// 路径行压成一行：标签在左、输入框在右，重新检测收成输入框右侧的方形图标按钮，不再各占一行。
-	if(Flow.Control("qm-steam-client-path", Metrics.m_LineHeight, Row, ui_token::settings::RowGap(Metrics.m_LineSpacing)))
+}
+
+void qm_card_catalog::QmCardRenderHook::RenderExPeerSettings(CMenus *pMenus, CUIRect &Content, bool Voice, bool ReadOnly)
+{
+	pMenus->RenderExPeerSettings(Content, Voice, ReadOnly);
+}
+
+void CMenus::RenderExPeerSettings(CUIRect &Content, bool Voice, bool ReadOnly)
+{
+	CSettingsContentLayoutFlow Flow(Content);
+	const auto Metrics = CurrentSettingsContentMetrics();
+	CUIRect Row, Label, Control;
+	const auto Next = [&](const char *pText) {
+		return Flow.Control(pText, Metrics.m_LineHeight, Row, ui_token::settings::RowGap(Metrics.m_LineSpacing));
+	};
+	const auto Check = [&](const char *pText, int &Value) {
+		if(Next(pText))
+			RenderQmFunctionCheckbox(&Value, pText, Localize(pText), &Value, &Row, ReadOnly);
+	};
+	const auto Field = [&](const char *pText) {
+		if(!Next(pText))
+			return false;
+		SplitSettingsControlRow(Row, Metrics, &Label, &Control);
+		DoSettingsMenuLabel(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_GAMEPLAY, QMCLIENT_SETTINGS_TAB_GAMEPLAY, pText, &Label, Localize(pText), Metrics.m_BodySize, TEXTALIGN_ML, {}, (int)Label.w);
+		return true;
+	};
+	const auto Slider = [&](const char *pText, int &Value, int Min, int Max, const char *pUnit) {
+		if(Field(pText))
+			RenderQmSettingsSliderWithValueInput(&Value, Control, &Value, Min, Max, pUnit, ReadOnly);
+	};
+	if(!Voice)
 	{
-		CUIRect PathLabel, PathControls, PathInput, PathDetectButton;
-		SplitSettingsControlRow(Row, Metrics, &PathLabel, &PathControls);
-		const auto InputActions = ResolveSettingsInputActionsLayout(PathControls, 1, Metrics, Metrics.m_ButtonHeight);
-		PathInput = InputActions.m_Input;
-		PathDetectButton = InputActions.m_Actions.m_aButtons[0];
-		SLabelProperties Props;
-		Props.m_MaxWidth = PathLabel.w;
-		DoSettingsMenuLabel(SETTINGS_GENERAL, -1, -1, "qm-steam-client-path", &PathLabel, PathPresentation.m_pText, Metrics.m_BodySize, TEXTALIGN_ML, Props);
-		if(ui_widget::InputField(Ctx, &s_ManualPathInput, PathInput, pPathPlaceholder, Metrics.m_BodySize, nullptr, true) && !ReadOnly)
-			str_copy(g_Config.m_QmSteamClientPath, s_ManualPathInput.GetString());
-		// 重新检测只留图标，说明走悬浮提示，和卡片里其它刷新图标保持一致。
-		if(Ui()->DoButton_QmIcon(&s_DetectButton, EQmIcon::ARROW_ROTATE_RIGHT, FontIcons::FONT_ICON_ARROW_ROTATE_RIGHT, 0, &PathDetectButton, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, !ReadOnly && !s_Probe.Pending()) && Flow.Input() && !ReadOnly)
-			s_Probe.RequestRefresh();
-		GameClient()->m_Tooltips.DoToolTip(&s_DetectButton, &PathDetectButton, Localize("Detect Steam again"));
+		Check(Localizable("Enable synchronization"), ExPeers::Enabled);
+		if(const auto Scope = SettingsDependentRows::Reveal("ex-sync-options", this, Flow, ExPeers::Enabled))
+		{
+			Check(Localizable("Gun packs"), g_Config.m_ExSyncGuns);
+			Check(Localizable("Emoticons"), g_Config.m_ExSyncEmotes);
+		}
+		return;
 	}
-	if(!ReadOnly)
-		s_Probe.TryStart(g_Config.m_QmSteamClientPath, !s_ManualPathInput.IsActive(), [](const char *pPath) { return std::make_shared<CSteamProbeJob>(pPath, SteamInspectClient); }, [this](const auto &pJob) { return Engine()->TryAddJob(pJob); });
-	const SSteamClientInfo &Info = s_Probe.Info();
-	const char *pStatus;
-	if(s_Probe.Pending() || !s_Probe.HasResult())
-		pStatus = Localize("Checking Steam...");
-	else if(Info.m_aPath[0] == '\0')
-		pStatus = Localize("Steam not found");
-	else if(Info.m_Running)
-		pStatus = Localize("Steam is running");
-	else if(Info.m_RunningKnown)
-		pStatus = Localize("Steam is installed but not running");
-	else
-		pStatus = Localize("Steam is installed");
-	// 状态（含手动路径无效时的提示）合成一行说明文本：小字 + 次级色，不再单开一行讲解。
-	if(s_Probe.HasResult() && Info.m_ManualPathRejected)
-		pStatus = Localize("Manual Steam path is invalid; using automatic detection");
-	Flow.Text("qm-steam-status", pStatus, 0.0f, Metrics.m_SmallSize, ui_token::settings::RowGap(Metrics.m_LineSpacing), [this](const char *pValue, float Width, float FontSize) { return TextRender()->TextBoundingBox(FontSize, pValue, -1, Width).m_H + FontSize * 0.25f; }, [this, &Metrics](const CUIRect &TextRect, const char *pValue) {
-			SLabelProperties Props;
-			Props.m_MaxWidth = TextRect.w;
-			QmDrawSettingsSecondaryLabel(*Ui(), *TextRender(), TextRect, pValue, Metrics.m_SmallSize, TEXTALIGN_ML, Props); }, Metrics.m_LineHeight);
+
+	Check(Localizable("Enable voice chat"), ExPeers::VoiceEnabled);
+	if(const auto Scope = SettingsDependentRows::Reveal("ex-voice-options", this, Flow, ExPeers::VoiceEnabled))
+	{
+		Check(Localizable("Enable microphone"), g_Config.m_ExVoiceMic);
+		if(const auto Mic = SettingsDependentRows::Reveal("ex-mic-options", this, Flow, g_Config.m_ExVoiceMic))
+		{
+			if(Field(Localizable("Push to talk")))
+			{
+				static CButtonContainer s_Record, s_Clear;
+				const CBindSlot Bind = QmLookupCommandBind(GameClient()->m_Binds, "+ex_talk");
+				const auto Result = GameClient()->m_KeyBinder.DoKeyReader(&s_Record, &s_Clear, &Control, Bind, false);
+				if(Flow.Input() && !ReadOnly && !Ui()->RenderOnly() && !(Result.m_Bind == Bind))
+					GameClient()->m_Binds.Rebind(Bind, Result.m_Bind, "+ex_talk");
+			}
+			Slider(Localizable("Microphone gain"), g_Config.m_ExVoiceGain, 0, 200, "%");
+			Slider(Localizable("Noise gate"), g_Config.m_ExVoiceGate, 0, 100, "%");
+			Slider(Localizable("Voice bitrate"), g_Config.m_ExVoiceBitrate, 8, 96, "kbps");
+		}
+		Check(Localizable("Mute incoming voice"), g_Config.m_ExVoiceMute);
+		if(!g_Config.m_ExVoiceMute)
+			Slider(Localizable("Voice volume"), g_Config.m_ExVoiceVolume, 0, 200, "%");
+		Check(Localizable("Friends only"), g_Config.m_ExVoiceFriends);
+		Check(Localizable("Proximity voice"), g_Config.m_ExVoiceNearby);
+		if(const auto Nearby = SettingsDependentRows::Reveal("ex-voice-range", this, Flow, g_Config.m_ExVoiceNearby))
+			Slider(Localizable("Voice range"), g_Config.m_ExVoiceRange, 1, 200, Localize("tiles"));
+	}
 }

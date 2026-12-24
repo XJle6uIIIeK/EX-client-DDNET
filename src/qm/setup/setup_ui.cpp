@@ -1046,7 +1046,7 @@ namespace
 				PWSTR pLocal = nullptr;
 				if(FAILED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &pLocal)))
 					return 1;
-				m_Directory = std::wstring(pLocal) + L"\\Programs\\QmClient";
+				m_Directory = std::wstring(pLocal) + L"\\Programs\\exclient";
 				CoTaskMemFree(pLocal);
 			}
 			// 新版 DPI API 动态读取，旧系统仍可使用现有安装内核支持的路径。

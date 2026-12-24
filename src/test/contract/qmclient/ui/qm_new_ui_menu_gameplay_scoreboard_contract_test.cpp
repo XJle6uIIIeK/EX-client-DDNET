@@ -81,7 +81,7 @@ TEST(QmNewUiMenuGameplayScoreboardContract, NewColorControlsUseIndependentUiDoma
 	const std::string ScoreboardSource = ReadTextFile("src/game/client/components/scoreboard.cpp");
 	const std::string UiThemeSource = ReadTextFile("src/game/client/QmUi/UiTheme.h");
 
-	EXPECT_NE(ConfigSource.find("MACRO_CONFIG_COL(QmUiColor, qm_ui_color"), std::string::npos);
+	EXPECT_NE(ConfigSource.find("MACRO_CONFIG_COL(QmUiColor, ex_ui_color"), std::string::npos);
 	EXPECT_EQ(ConfigSource.find("MACRO_CONFIG_COL(QmMapBrowserColor, qm_map_browser_color"), std::string::npos);
 	// 计分板表面已并入界面表面：不再有独立配置项。
 	EXPECT_EQ(ConfigSource.find("MACRO_CONFIG_COL(QmScoreboardColor, qm_scoreboard_color"), std::string::npos);

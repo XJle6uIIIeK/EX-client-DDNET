@@ -87,10 +87,10 @@ namespace
 		{
 			Localizable("Message merging"),
 			Localizable("Merges chat messages repeated within a short time into a single line."),
-			Localizable("Turn on \"Message merging\" in Dream Features."),
+			Localizable("Turn on \"Message merging\" in Chat input and messages."),
 			Localizable("Gameplay"),
 			"qm-gameplay",
-			"qm:mini_features",
+			"tclient:chat-input",
 		},
 	};
 
@@ -720,54 +720,7 @@ void CMenus::RenderQmUpdatePopup(CUIRect Screen)
 			Client()->ViewLink(qm_update::MANUAL_DOWNLOAD_URL);
 		if(Ctx.m_pTooltips != nullptr)
 			Ctx.m_pTooltips->DoToolTipForRect(&s_ReleasePageButton, &ReleaseIcon, Localize("Open the release page in a browser"));
-		// 自动检查只在后台查版本元数据，不会下载或安装；退出安装只处理已下载好的更新。
-		// 标题右侧按实际开着的开关点明是哪一种自动行为，并直接告诉玩家去设置里关，
-		// 而不是笼统写「自动更新已开启」让他以为会自动下载安装。
-		float CaptionRight = ReleaseIcon.x - PanelMetrics.m_Spacing;
-		const auto AutoHint = ResolveQmClientUpdateAutoHint(g_Config.m_QmUpdateAutoCheck != 0, g_Config.m_QmUpdateInstallOnExit != 0, Update.IsUpdateDownloading());
-		if(AutoHint != EQmClientUpdateAutoHint::NONE)
-		{
-			// 提示右侧的齿轮直接跳到设置页的「更新」卡片，并高亮自动检查开关；
-			// 不要求玩家先记住开关藏在哪个设置页。
-			CUIRect SettingsIcon = ReleaseIcon;
-			SettingsIcon.x -= SettingsIcon.w + PanelMetrics.m_Spacing;
-			static CButtonContainer s_UpdateSettingsButton;
-			if(ui_widget::IconButton(Ctx, &s_UpdateSettingsButton, EQmIcon::GEAR, FontIcons::FONT_ICON_GEAR, SettingsIcon))
-			{
-				qm_card_registry::SCardNavigationTarget Target;
-				Target.m_pTab = "general";
-				Target.m_pStableId = "deck:general-update";
-				if(NavigateToSettingsCard(Target, "deck:general-update", {"general-update-auto-check"}))
-				{
-					Update.m_UpdatePopupRequested = false;
-					m_Popup = POPUP_NONE;
-					SetShowStart(false);
-					SetMenuPage(PAGE_SETTINGS);
-					return;
-				}
-			}
-			if(Ctx.m_pTooltips != nullptr)
-				Ctx.m_pTooltips->DoToolTipForRect(&s_UpdateSettingsButton, &SettingsIcon, Localize("Open settings"));
-
-			CaptionRight = SettingsIcon.x - PanelMetrics.m_Spacing;
-			const char *pHint = AutoHint == EQmClientUpdateAutoHint::DOWNLOADING                    ? Localize("Downloading an update in the background · turn it off in Settings") :
-					    AutoHint == EQmClientUpdateAutoHint::AUTO_CHECK_AND_INSTALL_ON_EXIT ? Localize("Auto-check on · downloaded updates install when you quit · turn them off in Settings") :
-					    AutoHint == EQmClientUpdateAutoHint::INSTALL_ON_EXIT                ? Localize("Downloaded updates install when you quit · turn it off in Settings") :
-														  Localize("Auto-check on · checks for new versions in the background, no download · turn it off in Settings");
-			const float HintSize = PanelMetrics.m_FontSize * 0.8f;
-			const float NaturalWidth = TextRender()->TextWidth(HintSize, pHint);
-			const float HintWidth = std::min(std::max(0.0f, CaptionRight - HeaderLayout.m_Title.x), NaturalWidth);
-			if(HintWidth > 0.0f)
-			{
-				const CUIRect HintRect{CaptionRight - HintWidth, HeaderLayout.m_Title.y, HintWidth, HeaderLayout.m_Title.h};
-				TextRender()->TextColor(PanelForeground.WithMultipliedAlpha(0.6f));
-				Ui()->DoLabel(&HintRect, pHint, HintSize, TEXTALIGN_MR, {.m_MaxWidth = HintRect.w, .m_EllipsisAtEnd = true});
-				TextRender()->TextColor(PanelForeground);
-				CaptionRight = HintRect.x - PanelMetrics.m_Spacing;
-			}
-		}
-		// 版本与状态跟标题同一行，字号比标题小一号：正文第一行留给真正的更新内容，
-		// 小字也不会被右侧图标压住（放不下就省略右端）。
+		const float CaptionRight = ReleaseIcon.x - PanelMetrics.m_Spacing;
 		char aVersionLine[192];
 		if(State == static_cast<int>(EQmClientUpdateStatus::CURRENT))
 			str_format(aVersionLine, sizeof(aVersionLine), Localize("%s · Up to date"), CLIENT_RELEASE_VERSION);

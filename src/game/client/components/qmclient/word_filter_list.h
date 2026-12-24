@@ -16,7 +16,7 @@ namespace QmWordFilterList
 	constexpr size_t MAX_FILE_BYTES = 2 * 1024 * 1024;
 	constexpr size_t MAX_FILE_WORDS = 100000;
 
-	// 与 qm_block_words_mode 共用取值。
+	// 与 ex_block_words_mode 共用取值。
 	enum class EWordFilterMode
 	{
 		REGEX = 0,

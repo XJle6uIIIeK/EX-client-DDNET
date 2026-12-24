@@ -14,13 +14,13 @@ namespace
 
 	protected:
 		std::unique_ptr<IStorage> m_pStorage;
-		static constexpr const char *CACHE_PATH = "qmclient/glyph_prewarm.txt";
+		static constexpr const char *CACHE_PATH = "exclient/glyph_prewarm.txt";
 		void SetUp() override
 		{
 			m_Info.m_DeleteTestStorageFilesOnSuccess = false;
 			m_pStorage = m_Info.CreateTestStorage();
 			ASSERT_NE(m_pStorage, nullptr);
-			ASSERT_TRUE(m_pStorage->CreateFolder("qmclient", IStorage::TYPE_SAVE));
+			ASSERT_TRUE(m_pStorage->CreateFolder("exclient", IStorage::TYPE_SAVE));
 		}
 		void Write(const std::string &Text)
 		{

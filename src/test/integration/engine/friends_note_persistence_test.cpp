@@ -24,7 +24,7 @@ namespace
 			m_Info.m_DeleteTestStorageFilesOnSuccess = false;
 			m_pStorage = m_Info.CreateTestStorage();
 			ASSERT_NE(m_pStorage, nullptr);
-			ASSERT_TRUE(m_pStorage->CreateFolder("qmclient", IStorage::TYPE_SAVE));
+			ASSERT_TRUE(m_pStorage->CreateFolder("exclient", IStorage::TYPE_SAVE));
 		}
 		void TearDown() override { g_Config = m_PreviousConfig; }
 	};

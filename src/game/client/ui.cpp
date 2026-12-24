@@ -37,6 +37,7 @@
 #include <engine/client.h>
 #include <engine/client/optional_backdrop.h>
 #include <engine/graphics.h>
+#include <game/client/native_ui_viewport.h>
 #include <engine/input.h>
 #include <engine/keys.h>
 #include <engine/shared/config.h>
@@ -75,6 +76,8 @@ namespace
 	{
 		const float Aspect = pGraphics->ScreenAspect();
 		const float Height = QmUiVirtualScreenHeight(g_Config.m_QmUiScale);
+		if(CScopedNativeUiViewport::Active() && pGraphics->ScreenHeight() > 0)
+			return vec2(Height * pGraphics->ScreenWidth() / pGraphics->ScreenHeight(), Height);
 		if(g_Config.m_QmAspectScope == 2 && g_Config.m_QmAspectPreset != 0 && pGraphics->ScreenHeight() > 0 && Aspect > 0.0f)
 		{
 			// Preserve the native menu column breakpoints while stretching the viewport.
@@ -986,9 +989,9 @@ void CUi::RenderGaussianBlur(const CUIRect &Rect, float Alpha, int Corners, floa
 #endif
 		}
 	}
-	// 调用方（模糊作用域与 HUD 背景）只看作用域，不看 qm_gaussian_blur，因此功能关闭时
+	// 调用方（模糊作用域与 HUD 背景）只看作用域，不看 ex_gaussian_blur，因此功能关闭时
 	// 每个半透明矩形仍会走到这里。关闭是用户的正常选择、不是失败，不能打 trace——
-	// 否则 qm_graphics_trace 一开，加载界面/主菜单每帧都会刷满 "prepare failed"。
+	// 否则 ex_graphics_trace 一开，加载界面/主菜单每帧都会刷满 "prepare failed"。
 	// 预布局输入趟与测量趟只跑逻辑，不能提交任何外观；否则控件底色被 DrawingSuppressed
 	// 拦下后，单独提交的模糊层会留在旧位置，表现为拖拽卡片时左侧出现一条条“骨架”。
 	if(DrawingSuppressed() || m_GaussianBlurSuppressionDepth > 0 || Rect.w <= 0.0f || Rect.h <= 0.0f || Alpha <= 0.0f || !PrepareGaussianBlur())

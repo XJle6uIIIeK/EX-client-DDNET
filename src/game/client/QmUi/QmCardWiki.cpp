@@ -214,7 +214,7 @@ namespace
 			"deck:general-client",
 			Localizable("Whether the main menu is skipped, plus the menu theme list and its themes folder shortcut.", "card-wiki"),
 			Localizable("Tick \"Skip the main menu\"; use the folder icon next to the \"Theme\" header to open the themes directory, and the refresh icon to rescan it.", "card-wiki"),
-			Localizable("Leave the path empty to auto-detect; fill it in only when the status says \"Steam not found\"."),
+			Localizable("Steam opens via steam://open/main."),
 		},
 		{
 			"deck:general-game",
@@ -233,12 +233,6 @@ namespace
 			Localizable("Automatic demos, game-end screenshots and CSV exports, their file limits and save folders, plus screenshot watermarks."),
 			Localizable("Turn on \"Automatically record demos\" or a screenshot option, set \"Max demos\" or \"Max Screenshots\", and fill \"Demo directory\" or \"Screenshot directory\" to move the files."),
 			Localizable("Old files are deleted once the save limit is reached, so copy any demo you want to keep somewhere else. The pose screenshot pixel budget is not here: it is a render option in the .poses file dialog.", "card-wiki"),
-		},
-		{
-			"deck:general-update",
-			Localizable("The update channel, automatic update checks, install-on-exit behavior and the current update status."),
-			Localizable("Pick \"Stable\" or \"Preview\", enable or disable \"Check for updates automatically\", then use \"Check for updates\" to open the update panel."),
-			Localizable("Preview builds may be less stable; switch back to \"Stable\" if you see unexpected behavior."),
 		},
 		{
 			"deck:global-search-input",
@@ -536,9 +530,9 @@ namespace
 		},
 		{
 			"qm:mini_features",
-			Localizable("Convenience options for chat, the scoreboard and tune zones.", "card-wiki"),
-			Localizable("Chat completion affects the chat input. Configure client badges in Visuals."),
-			Localizable("These options are independent, so enable only the features you use to keep chat and the scoreboard uncluttered."),
+			Localizable("Manage team invitations and server information."),
+			Localizable("Choose whether to accept invitations automatically or hide server messages when joining."),
+			Localizable("Short server names reduce clutter in the server list."),
 		},
 #if defined(CONF_PLATFORM_ANDROID) || defined(CONF_PLATFORM_IOS) || defined(CONF_PLATFORM_HARMONYOS)
 		{
@@ -664,9 +658,9 @@ namespace
 		},
 		{
 			"tclient:input",
-			Localizable("Groups input helpers: fast input, automatic margin, sub-tick aiming and cursor behavior."),
-			Localizable("Enable fast input if your key presses feel late; turn on auto margin to stop the cursor sticking to screen edges."),
-			Localizable("Fast input changes how inputs are timed, so disable it if a server reports unusual behavior."),
+			Localizable("Adjust input prediction and automatic margin."),
+			Localizable("Choose a prediction mode under Fast input."),
+			Localizable("Find Snap Tap and Sub-Tick aiming in Controls."),
 		},
 		{
 			"tclient:pet",
@@ -718,9 +712,9 @@ namespace
 		},
 		{
 			"tclient:voting",
-			Localizable("Changes how the vote menu looks and how you interact with running votes."),
-			Localizable("Adjust the display options; open a vote to check the layout before joining a busy server."),
-			Localizable("This only affects your own screen; votes still follow the server rules."),
+			Localizable("Respond to map votes automatically."),
+			Localizable("Choose whether to agree or reject, then set the minimum time and optional message."),
+			Localizable("To change the vote display, open Dynamic island."),
 		},
 
 	};

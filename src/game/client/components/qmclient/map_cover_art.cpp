@@ -230,10 +230,23 @@ namespace
 	}
 } // namespace
 
+static const char *EgoThumbnailId(const char *pUrl)
+{
+	const char *pId = str_startswith(pUrl, "https://eternal-gores.com/api/maps/");
+	if(!pId || *pId < '1' || *pId > '9')
+		return nullptr;
+	const char *p = pId;
+	while(*p >= '0' && *p <= '9' && p - pId < 9)
+		++p;
+	return str_comp(p, "/thumb") == 0 ? pId : nullptr;
+}
+
 bool QmMapCover::ValidThumbnailUrl(const char *pUrl)
 {
 	if(pUrl == nullptr)
 		return false;
+	if(EgoThumbnailId(pUrl))
+		return true;
 	const size_t PrefixLength = str_length(THUMBNAIL_URL_PREFIX);
 	if(str_startswith(pUrl, THUMBNAIL_URL_PREFIX) == nullptr)
 		return false;
@@ -265,6 +278,15 @@ bool QmMapCover::ThumbnailCacheFileName(const char *pUrl, char *pOut, size_t Out
 	pOut[0] = '\0';
 	if(!ValidThumbnailUrl(pUrl))
 		return false;
+	if(const char *pId = EgoThumbnailId(pUrl))
+	{
+		char aPath[256];
+		str_format(aPath, sizeof(aPath), "%s/%sego_%.*s.webp", CACHE_FOLDER, CACHE_FILE_PREFIX, int(str_length(pId)) - 6, pId);
+		if(OutSize <= str_length(aPath))
+			return false;
+		str_copy(pOut, aPath, OutSize);
+		return true;
+	}
 	const char *pLeaf = pUrl + str_length(THUMBNAIL_URL_PREFIX);
 	// str_format 会静默截断，先按完整长度校验，避免把残缺路径当成缓存位置。
 	const size_t Required = str_length(CACHE_FOLDER) + 1 + str_length(CACHE_FILE_PREFIX) + str_length(pLeaf) + 1;
@@ -430,7 +452,8 @@ QmMapCover::EPrepareResult QmMapCover::DecodeAndComposeChecked(const void *pPngD
 	if(pPngData == nullptr || DataSize < 8)
 		return EPrepareResult::INVALID;
 	static constexpr uint8_t s_aPngSignature[8] = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'};
-	if(mem_comp(pPngData, s_aPngSignature, sizeof(s_aPngSignature)) != 0)
+	const bool WebP = DataSize >= 12 && !mem_comp(pPngData, "RIFF", 4) && !mem_comp(static_cast<const char *>(pPngData) + 8, "WEBP", 4);
+	if(!WebP && mem_comp(pPngData, s_aPngSignature, sizeof(s_aPngSignature)) != 0)
 		return EPrepareResult::INVALID;
 
 	CImageInfo Source;
@@ -439,6 +462,12 @@ QmMapCover::EPrepareResult QmMapCover::DecodeAndComposeChecked(const void *pPngD
 		CImageInfo &m_Image;
 		~SFreeSource() { m_Image.Free(); }
 	} FreeSource{Source};
+	if(WebP)
+	{
+		if(!CImageLoader::LoadWebP(pPngData, DataSize, "ego_cover", Source, MAX_DECODED_BYTES))
+			return EPrepareResult::INVALID;
+		return ComposeChecked(Source, OutWidth, OutHeight, Art, Out, pOutputAllocation);
+	}
 	const auto Decoded = CImageLoader::LoadPngChecked(pPngData, DataSize, pContextName != nullptr ? pContextName : "map_cover", Source, MAX_DECODED_BYTES, pPngAllocator);
 	if(Decoded == CImageLoader::EPngLoadResult::RESOURCE_ERROR)
 		return EPrepareResult::RESOURCE_ERROR;

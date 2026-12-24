@@ -787,7 +787,7 @@ void CTClient::FinishUpdateDownloads()
 		Fail(aError);
 		return;
 	}
-	if(!Storage()->CreateFolder("qmclient", IStorage::TYPE_SAVE))
+	if(!Storage()->CreateFolder("exclient", IStorage::TYPE_SAVE))
 	{
 		Fail("Failed to create the update working directory", false);
 		return;
@@ -843,7 +843,7 @@ void CTClient::FinishUpdateDownloads()
 		Fail("Failed to create the update working directory", false);
 		return;
 	}
-	str_format(m_aUpdateInstallerTmp, sizeof(m_aUpdateInstallerTmp), "%s/qmclient/QmClient-Updater-%d.exe", m_aUpdateAssetDirectory, pid());
+	str_format(m_aUpdateInstallerTmp, sizeof(m_aUpdateInstallerTmp), "%s/exclient/QmClient-Updater-%d.exe", m_aUpdateAssetDirectory, pid());
 	Storage()->GetCompletePath(IStorage::TYPE_SAVE, m_aUpdateInstallerTmp, aInstallerPath, sizeof(aInstallerPath));
 	str_copy(m_aUpdateInstallerTmp, aInstallerPath, sizeof(m_aUpdateInstallerTmp));
 	Storage()->RemoveFile(aInstallerPath, IStorage::TYPE_ABSOLUTE);
@@ -946,7 +946,7 @@ bool CTClient::PrepareForShutdown(bool Force)
 	}
 	// 已下载完成时是否顺手安装由开关决定：关掉后退出只是退出，更新留到下次启动。
 	// 用户显式点了「退出并安装」则不看开关——那是本次退出的一次性明确意图。
-	const bool InstallOnExit = g_Config.m_QmUpdateInstallOnExit != 0 || m_UpdateInstallOnExitRequested;
+	const bool InstallOnExit = m_UpdateInstallOnExitRequested;
 	if((m_UpdateReady && InstallOnExit) || (Updating && !m_UpdateCheckFailed))
 	{
 		m_UpdateShutdownRequested = true;

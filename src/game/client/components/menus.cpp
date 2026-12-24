@@ -1,3 +1,4 @@
+#include <game/client/native_ui_viewport.h>
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 
@@ -238,7 +239,7 @@ namespace
 	// ---- ESC 菜单滑入/滑出 ----
 	// 整块壳层（顶部导航 + 内容区）从屏幕上方滑下来，关闭时原路收回上方。
 	// 位置只由一条 POS_Y 弹簧轨道承担：ζ<1 才有落位回弹，「曲线速率」来自弹簧
-	// 解析解，不是分段手写缓动。弹性档由 qm_menu_slide_feel 配置（设置-图像-视觉效果）。
+	// 解析解，不是分段手写缓动。弹性档由 ex_menu_slide_feel 配置（设置-图像-视觉效果）。
 	// 弹簧只按「响应周期 + 阻尼比」这两个直觉量调，不按刚度/阻尼试错
 	// （与 SUiSpringConfig::FromResponse 的 Apple Fluid Interfaces 范式同一套）。
 	SUiSpringConfig MenuSlideSpring(bool Opening)
@@ -442,7 +443,7 @@ namespace
 	}
 
 	// 胶囊 Tabbar：整排共用一个容器胶囊，激活位置由一枚滑块胶囊标记。
-	// 容器与服务器列表面板同源（qm_ui_color / qm_ui_opacity「界面表面」，
+	// 容器与服务器列表面板同源（ex_ui_color / ex_ui_opacity「界面表面」，
 	// 与 CMenus::BrowserPanelColor(1.0f) 一致），保证导航栏和下方列表底色一致，
 	// 并统一跟随设置页「界面背景」配置；
 	// 滑块与文字按容器明暗自适应 —— 默认暗色界面是「深容器 + 亮滑块 + 深字」，
@@ -1501,7 +1502,7 @@ int CMenus::MenuShellCorners() const
 	return IGraphics::CORNER_ALL;
 }
 
-// 服务器列表面板底色：跟随设置页「界面表面」（qm_ui_color / qm_ui_opacity），
+// 服务器列表面板底色：跟随设置页「界面表面」（ex_ui_color / ex_ui_opacity），
 // 与主导航胶囊容器（MenuCapsuleSurfaceColor）同源。
 ColorRGBA CMenus::QmMenuTabDefaultColor() const { return MenuTabDefaultColor(); }
 ColorRGBA CMenus::QmMenuTabActiveColor() const { return MenuTabActiveColor(); }
@@ -4305,16 +4306,16 @@ void CMenus::RenderStatistics(CUIRect MainView)
 
 	auto RenderInfoRow = [this](CUIRect &View, const char *pLabel, const char *pValue) {
 		CUIRect Row;
-		View.HSplitTop(24.0f, &Row, &View);
+		View.HSplitTop(19.0f, &Row, &View);
 		Row.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.04f), IGraphics::CORNER_ALL, ui_token::radius::PILL);
 		Row.VMargin(8.0f, &Row);
 
 		CUIRect Label, Value;
 		Row.VSplitLeft(Row.w * 0.58f, &Label, &Value);
-		Ui()->DoLabel(&Label, pLabel, 12.0f, TEXTALIGN_ML);
-		Ui()->DoLabel(&Value, pValue, 12.0f, TEXTALIGN_MR);
+		Ui()->DoLabel(&Label, pLabel, 10.5f, TEXTALIGN_ML);
+		Ui()->DoLabel(&Value, pValue, 10.5f, TEXTALIGN_MR);
 
-		View.HSplitTop(4.0f, nullptr, &View);
+		View.HSplitTop(2.0f, nullptr, &View);
 	};
 
 	CUIRect LeftContent = BottomLeft;
@@ -4327,6 +4328,18 @@ void CMenus::RenderStatistics(CUIRect MainView)
 	RenderInfoRow(LeftContent, Localize("Total friends"), aFriendsText);
 	RenderInfoRow(LeftContent, Localize("Online friends"), aOnlineFriendsText);
 	RenderInfoRow(LeftContent, Localize("Finish data source"), aFinishSourceText);
+
+	const auto &History = GameClient()->m_TClient.GetMapHistory().Entries();
+	int64_t Deaths = 0;
+	size_t Finished = 0;
+	for(const auto &Entry : History)
+	{
+		Deaths += Entry.m_DeathCount;
+		Finished += Entry.m_Finished ? 1 : 0;
+	}
+	char aHistory[96];
+	str_format(aHistory, sizeof(aHistory), "%d/%d   ·   %lld", (int)Finished, (int)History.size(), (long long)Deaths);
+	RenderInfoRow(LeftContent, Localize("History finishes · deaths"), aHistory);
 
 	CUIRect RightContent = BottomRight;
 	RightContent.Margin(10.0f, &RightContent);
@@ -4459,7 +4472,7 @@ void CMenus::OnInit()
 	ResetDemoBrowserFolder();
 	GameClient()->FrameScheduler()->Reset();
 	m_MapDifficultyCatalog.Load(Storage(), Console());
-	// ESC 菜单滑入手感由 qm_menu_slide_feel 承担（配置宏自动注册同名控制台命令），
+	// ESC 菜单滑入手感由 ex_menu_slide_feel 承担（配置宏自动注册同名控制台命令），
 	// 设置页与控制台改的是同一个值，不再另设临时全局。
 
 	if(g_Config.m_ClShowWelcome)
@@ -4830,9 +4843,7 @@ void CMenus::Render()
 		Screen.Margin(ui_token::panel::MARGIN, &Screen);
 	}
 
-	if(ClientState == IClient::STATE_OFFLINE && QmNewsShouldAnnounce(true, m_ShowStart, m_Popup != POPUP_NONE,
-							    str_comp(g_Config.m_QmNewsReadRelease, CLIENT_RELEASE_VERSION) != 0, GameClient()->m_QmClient.HasUnreadQmNews()))
-		ShowQmNewFeaturesPopup();
+
 	// 业务只请求面板，输入、父子关闭、动画与焦点由公共弹层栈管理。
 	static SPopupMenuId s_QmNewsPanel, s_QmUpdatePanel;
 	const bool PanelState = ClientState == IClient::STATE_OFFLINE || ClientState == IClient::STATE_ONLINE || ClientState == IClient::STATE_DEMOPLAYBACK;
@@ -5395,8 +5406,7 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 		pTitle = Localize("Quit");
 		// 更新已就绪时，退出会顺手安装：先把这件事讲清楚，别让用户以为是普通退出。
 		// 显式「退出并安装」同样走这里，所以文案对两种情况都成立。
-		const bool InstallsUpdate = m_QuitInstallsUpdate ||
-					    (GameClient()->m_TClient.QmClientUpdateStatus() == EQmClientUpdateStatus::READY && g_Config.m_QmUpdateInstallOnExit);
+		const bool InstallsUpdate = m_QuitInstallsUpdate;
 		if(InstallsUpdate)
 			pExtraText = Localize("An update is ready. Quitting now installs it; the client will restart when the installer finishes.");
 		else
@@ -5573,7 +5583,7 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 			else
 			{
 				// 安装意图必须在退出前落到 TClient：退出流程只看得到那个标志，
-				// 否则关掉 qm_update_install_on_exit 时点「退出并安装」只会退出。
+				// 否则关掉 ex_update_install_on_exit 时点「退出并安装」只会退出。
 				const bool InstallUpdate = m_Popup == POPUP_QUIT && m_QuitInstallsUpdate;
 				m_QuitInstallsUpdate = false;
 				m_Popup = POPUP_NONE;
@@ -7288,7 +7298,7 @@ void CMenus::OnShutdown()
 	m_MapPreviewPanel.Shutdown();
 
 	// QmClient: 保存“最近缺失字形”集合，供下次启动后立即预热（详见 text.cpp）。
-	Storage()->CreateFolder("qmclient", IStorage::TYPE_SAVE);
+	Storage()->CreateFolder("exclient", IStorage::TYPE_SAVE);
 	TextRender()->QmSaveRecentGlyphs(Storage(), qm_storage::GLYPH_PREWARM_FILE);
 }
 
@@ -7886,6 +7896,12 @@ void CMenus::DoMenuLabelStreamed(EMenuTextScope Scope, CUIElement &Element, cons
 
 	// 背景趟是模糊后的静态副本，不能和可见趟共用文本池：同一 key 在
 	// 两趟里可能使用不同的括号拆分布局，逐帧互相覆盖会持续重建容器。
+	if(Scope == MENU_TEXT_SCOPE_SETTINGS && CScopedNativeUiViewport::Active() && !IsActive())
+	{
+		if(Render && pRect)
+			Ui()->DoLabel(pRect, pText, Size, Align, LabelProps);
+		return;
+	}
 	if(Ui()->BackgroundRender())
 	{
 		if(Render && pRect != nullptr)
@@ -10084,6 +10100,7 @@ void CMenus::OnUpdate()
 
 void CMenus::OnRender()
 {
+	const CScopedNativeUiViewport NativeViewport;
 	qm_ui_undo::SetPageKey(qm_ui_undo::HashPageContext(TooltipContext()));
 #if defined(CONF_VIDEORECORDER)
 	if(m_DemoExport.m_Running && IVideo::Current() && IVideo::Current()->IsRecording())
@@ -10721,7 +10738,7 @@ void CMenus::SetShowStart(bool ShowStart)
 void CMenus::ShowQuitPopup(bool InstallUpdate)
 {
 	// 显式「退出并安装」和普通退出共用同一个确认框（未保存地图、触控编辑都要照常拦），
-	// 但确认后要绕过 qm_update_install_on_exit 直接安装，所以意图跟着弹窗走。
+	// 但确认后要绕过 ex_update_install_on_exit 直接安装，所以意图跟着弹窗走。
 	m_QuitInstallsUpdate = InstallUpdate && GameClient()->m_TClient.QmClientUpdateStatus() == EQmClientUpdateStatus::READY;
 	m_Popup = POPUP_QUIT;
 }

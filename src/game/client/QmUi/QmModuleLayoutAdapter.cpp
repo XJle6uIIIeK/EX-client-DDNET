@@ -111,6 +111,8 @@ namespace qm_module
 		case EQmModuleId::EntityOverlay: return "qm:entity_overlay";
 		case EQmModuleId::Laser: return "qm:laser";
 		case EQmModuleId::PlayerStats: return "qm:map_progress";
+		case EQmModuleId::Synchronization: return "qm:sync";
+		case EQmModuleId::VoiceChat: return "qm:voice_chat";
 		case EQmModuleId::HJAssist: return "qm:hj_assist";
 		case EQmModuleId::InputOverlay: return "qm:input_overlay";
 		case EQmModuleId::HudNotifications: return "qm:hud_notifications";

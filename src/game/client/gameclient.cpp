@@ -1,3 +1,7 @@
+#include <game/client/animstate.h>
+#include <game/client/components/qmclient/friend_toast.h>
+#include <game/client/components/qmclient/unspec_command.h>
+#include <game/client/components/ex_display.h>
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 
@@ -443,7 +447,7 @@ namespace
 	}
 
 	// 自定义单图资源（gui_cursor / arrow / strong_weak）以整张纹理 + sprite 子区域绘制，
-	// 没法像 sprite 纹理那样逐个回退。这里按 qm_blank_asset_fallback 的语义，先把自定义图里
+	// 没法像 sprite 纹理那样逐个回退。这里按 ex_blank_asset_fallback 的语义，先把自定义图里
 	// 全透明的 sprite 区域用内置默认图补齐，再整张上传，效果与 LoadSpriteTexture 一致。
 	// 两张图的像素尺寸允许不同：sprite 位置按各自画布的格比例换算（格数量相同），
 	// 因此换成别的分辨率的材质仍然能取到对应格，而不是要求像素尺寸一致。
@@ -647,7 +651,7 @@ void CGameClient::OnConsoleInit()
 		}
 	}, this, "Toggle the HUD editor or search its elements");
 	m_pConsole->Register("+ex_talk", "", CFGFLAG_CLIENT, [](IConsole::IResult *p, void *) {
-		ExPeers::Talking = ExPeers::Enabled && ExPeers::VoiceEnabled && p->GetInteger(0) != 0;
+		ExPeers::Talking = ExPeers::VoiceEnabled && p->GetInteger(0) != 0;
 	}, this, "Hold to talk to EX players on this server");
 	m_pConsole->Register("ex_steam_voice", "i[enable]", CFGFLAG_CLIENT, [](IConsole::IResult *p, void *) {
 		ExPeers::VoiceEnabled = p->GetInteger(0) != 0;
@@ -655,6 +659,14 @@ void CGameClient::OnConsoleInit()
 	m_pConsole->Register("ex_steam_p2p", "i[enable]", CFGFLAG_CLIENT, [](IConsole::IResult *p, void *) {
 		ExPeers::Enabled = p->GetInteger(0) != 0;
 	}, this, "Exchange packs, emotes and voice with EX players on this server");
+	m_pConsole->Register("ex_unspec_command", "r[command]", CFGFLAG_CLIENT, [](IConsole::IResult *p, void *) {
+		str_copy(ExUnspec::g_aCommand, p->GetString(0));
+		str_sanitize_cc(ExUnspec::g_aCommand);
+	}, this, "Local console command to run on automatic unspec");
+	m_pConsole->Register("ex_display", "i[classic_vote] i[wifi]", CFGFLAG_CLIENT, [](IConsole::IResult *p, void *) {
+		ExDisplay::ClassicVote = p->GetInteger(0) != 0;
+		ExDisplay::Wifi = p->GetInteger(1) != 0;
+	}, this, "Vote HUD and ping icon");
 	m_pConsole->Register("ex_visual_settings", "i[flying] i[hide_line] i[lift] i[drag] i[follow] i[gradient] i[end_color] i[speed]", CFGFLAG_CLIENT, [](IConsole::IResult *p, void *) {
 		g_ExVisuals = {p->GetInteger(0) != 0, p->GetInteger(1) != 0, std::clamp(p->GetInteger(2), 0, 120),
 			std::clamp(p->GetInteger(3), 0, 200), std::clamp(p->GetInteger(4), 1, 100), p->GetInteger(5) != 0,
@@ -662,9 +674,20 @@ void CGameClient::OnConsoleInit()
 	}, this, "Floating nameplates and custom UI text gradient");
 	if(auto *pManager = Kernel()->RequestInterface<IConfigManager>())
 		pManager->RegisterCallback([](IConfigManager *pConfig, void *) {
+			if(ExUnspec::g_aCommand[0])
+			{
+				char aCommandLine[2 * sizeof(ExUnspec::g_aCommand) + 32] = "ex_unspec_command \"";
+				char *pEnd = aCommandLine + str_length(aCommandLine);
+				str_escape(&pEnd, ExUnspec::g_aCommand, aCommandLine + sizeof(aCommandLine) - 1);
+				*pEnd++ = '"';
+				*pEnd = '\0';
+				pConfig->WriteLine(aCommandLine, ConfigDomain::QMCLIENT);
+			}
 			const auto &V = g_ExVisuals;
 			char aLine[128];
 			str_format(aLine, sizeof(aLine), "ex_visual_settings %d %d %d %d %d %d %u %d", V.m_Flying, V.m_HideLine, V.m_Lift, V.m_Drag, V.m_Follow, V.m_Gradient, V.m_EndColor, V.m_Speed);
+			pConfig->WriteLine(aLine, ConfigDomain::QMCLIENT);
+			str_format(aLine, sizeof(aLine), "ex_display %d %d", ExDisplay::ClassicVote, ExDisplay::Wifi);
 			pConfig->WriteLine(aLine, ConfigDomain::QMCLIENT);
 			pConfig->WriteLine(ExPeers::Enabled ? "ex_steam_p2p 1" : "ex_steam_p2p 0", ConfigDomain::QMCLIENT);
 			pConfig->WriteLine(ExPeers::VoiceEnabled ? "ex_steam_voice 1" : "ex_steam_voice 0", ConfigDomain::QMCLIENT);
@@ -930,8 +953,8 @@ void CGameClient::OnConsoleInit()
 	pConsole->Chain("cl_skin_prefix", ConchainRefreshSkins, this);
 	pConsole->Chain("cl_download_skins", ConchainRefreshSkins, this);
 	pConsole->Chain("cl_download_community_skins", ConchainRefreshSkins, this);
-	pConsole->Chain("qm_download_ddstats_skins", ConchainRefreshSkins, this);
-	pConsole->Chain("qm_ddstats_skin_download_url", ConchainRefreshSkins, this);
+	pConsole->Chain("ex_download_ddstats_skins", ConchainRefreshSkins, this);
+	pConsole->Chain("ex_ddstats_skin_download_url", ConchainRefreshSkins, this);
 	pConsole->Chain("cl_vanilla_skins_only", ConchainRefreshSkins, this);
 	pConsole->Chain("events", ConchainRefreshEventSkins, this);
 
@@ -951,7 +974,7 @@ static void MigrateSettingsPrewarmDefault()
 	g_Config.m_QmSettingsPrewarmMigrated = 1;
 }
 
-// 昵称显示从 cl_nameplates / cl_nameplates_own 两开关改成 qm_nameplate_show_scope 六档。
+// 昵称显示从 cl_nameplates / cl_nameplates_own 两开关改成 ex_nameplate_show_scope 六档。
 // 远程直接换档、不做迁移，原本关掉名牌的玩家升级后会突然看到所有人；这里把旧意图
 // 一次性映射到对应档位，之后用户在新分段控件里的选择不再被覆盖。
 static void MigrateNameplateShowScopeConfig()
@@ -1167,6 +1190,7 @@ void CGameClient::OnInit()
 	m_LastBlankAssetFallback = g_Config.m_QmBlankAssetFallback;
 
 	m_GameWorld.Init(Collision(), m_aTuningList, &m_MapBugs);
+	m_GameWorld.SetQuadZones(&m_QuadZones);
 	if(!m_pJellyTee)
 		m_pJellyTee = std::make_unique<CQmJelly>(this);
 	OnReset();
@@ -2229,6 +2253,8 @@ void CGameClient::OnConnected()
 
 	LogConnectStage("components_map_load_total");
 	ConfigManager()->ResetGameSettings();
+	m_QuadZones.OnMapLoad(Map());
+	m_MapMovingTiles = m_QuadZones.HasZones();
 	LoadMapSettings();
 	m_QmSpeedupReverseHint.OnMapLoad();
 	LogConnectStage("map_settings");
@@ -2530,7 +2556,7 @@ void CGameClient::OnRender()
 	UpdateQmAxiomPrediction();
 	m_HudEditor.BeginRenderFrame();
 	CQmIconFrameColorClock::BeginFrame(static_cast<double>(time_get()) / static_cast<double>(time_freq()));
-	// qm_blank_asset_fallback 兜底轮询：设置页直改 g_Config、控制台命令等任何来源改值后，
+	// ex_blank_asset_fallback 兜底轮询：设置页直改 g_Config、控制台命令等任何来源改值后，
 	// 下一帧在这里触发自定义素材热重载（-1 表示初始素材尚未加载）。
 	if(m_LastBlankAssetFallback >= 0 && g_Config.m_QmBlankAssetFallback != m_LastBlankAssetFallback)
 	{
@@ -2678,6 +2704,63 @@ void CGameClient::OnRender()
 			Graphics()->m_RenderingGameHud = false;
 			CPerfTimer StageTimer(PerfEnabled);
 			pComponent->OnRender();
+			auto &Queue = FriendToast::g_Queue;
+			if(g_Config.m_ClStreamerMode || g_Config.m_QmStreamerHideNames)
+				Queue.clear();
+			const auto Now = FriendToast::TClock::now();
+			while(!Queue.empty() && Now - Queue.front().m_Start >= std::chrono::seconds(5))
+				Queue.pop_front();
+			if(!Queue.empty() && (m_Menus.IsActive() || g_Config.m_ClShowhud))
+			{
+				float X0, Y0, X1, Y1;
+				Graphics()->GetScreen(&X0, &Y0, &X1, &Y1);
+				Ui()->MapScreen();
+				const auto Screen = *Ui()->Screen();
+				const float Width = std::min(218.0f, Screen.w - 16.0f);
+				float Bottom = Screen.y + Screen.h - 10.0f;
+				for(auto It = Queue.rbegin(); It != Queue.rend(); ++It)
+				{
+					const auto &Toast = *It;
+					if(!(Toast.m_Kind == FriendToast::EKind::ONLINE ? g_Config.m_QmFriendOnlineNotify : g_Config.m_QmFriendEnterBroadcast))
+						continue;
+					const float Age = std::chrono::duration<float>(Now - Toast.m_Start).count();
+					const float T = std::clamp(std::min(Age / 0.22f, (5.0f - Age) / 0.32f), 0.0f, 1.0f);
+					const float Alpha = T * T * (3.0f - 2.0f * T);
+					CUIRect Card = {Screen.x + Screen.w - Width - 10.0f + (Width + 10.0f) * (1.0f - Alpha), Bottom - 54.0f, Width, 54.0f};
+					Card.Draw(ColorRGBA(0.055f, 0.078f, 0.12f, 0.96f * Alpha), IGraphics::CORNER_ALL, 8.0f);
+					CUIRect Avatar = {Card.x + 7, Card.y + 8, 38, 38};
+					CTeeRenderInfo Info;
+					bool Found = false;
+					if(Toast.m_Kind != FriendToast::EKind::ONLINE && Client()->State() == IClient::STATE_ONLINE)
+						for(const auto &Player : m_aClients)
+							if(Player.m_Active && Player.m_Friend && Toast.m_Name == Player.m_aName)
+							{
+								Info = Player.m_RenderInfo;
+								Found = true;
+								break;
+							}
+					if(!Found)
+					{
+						Info.Apply(m_Skins.Find(Toast.m_Skin.c_str()));
+						Info.ApplyColors(Toast.m_Custom, Toast.m_Body, Toast.m_Feet);
+					}
+					Info.m_Size = 31.0f;
+					RenderTools()->RenderTee(CAnimState::GetIdle(), &Info, EMOTE_HAPPY, vec2(1, 0), Avatar.Center(), Alpha);
+					auto Line = [&](float Y, const char *pText, float Size, ColorRGBA Color) {
+						CUIRect Row = {Card.x + 53, Card.y + Y, Width - 62, 15};
+						SLabelProperties Props;
+						Props.m_MaxWidth = Row.w;
+						Props.m_EllipsisAtEnd = true;
+						Props.SetColor(Color.WithAlpha(Alpha));
+						Ui()->DoLabel(&Row, pText, Size, TEXTALIGN_ML, Props);
+					};
+					Line(5, Toast.m_Name.c_str(), 12, ColorRGBA(0.57f, 0.89f, 1, 1));
+					Line(20, Toast.m_Map.empty() ? Localize("Online") : Toast.m_Map.c_str(), 10, ColorRGBA(0.73f, 0.94f, 0.54f, 1));
+					Line(34, Toast.m_Detail.c_str(), 9, ColorRGBA(0.81f, 0.85f, 0.9f, 1));
+					Bottom -= 60.0f;
+				}
+				Graphics()->MapScreen(X0, Y0, X1, Y1);
+			}
 			LogPerfStage(this, "component_menus", StageTimer.ElapsedMs());
 		}
 		else
@@ -7514,7 +7597,7 @@ void CGameClient::UpdateQmSelfKillProtection()
 	if(!m_QmSelfKillProtection.Update(DeltaSeconds))
 		return;
 	// 自动开启进入拦截态，回显一次让玩家知道 K 键已被接管；
-	// 不写回 qm_self_kill_enabled，重启后不会"自己开着"。
+	// 不写回 ex_self_kill_enabled，重启后不会"自己开着"。
 	char aBuf[256];
 	str_copy(aBuf, Localize("Self-kill protection enabled automatically"), sizeof(aBuf));
 	if(!m_QmHudNotifications.QueueEcho(aBuf, g_Config.m_ClMessageClientColor))
@@ -9121,10 +9204,17 @@ void CGameClient::LoadMapSettings()
 		{
 			const int Size = pMap->GetDataSize(SettingsIndex);
 			IConsole *pConsole = Console();
+			bool GivesDj = false, FreezePath = true;
 			pConsole->SetUnknownCommandCallback(UnknownMapSettingCallback, nullptr);
-			ForEachMapSetting(static_cast<const char *>(pSettings), Size, [pConsole](const char *pCommand) {
+			ForEachMapSetting(static_cast<const char *>(pSettings), Size, [this, pConsole, &GivesDj, &FreezePath](const char *pCommand) {
+				if(!str_comp_nocase(pCommand, "sv_qstopa_gives_dj 1"))
+					GivesDj = true;
+				if(!str_comp_nocase(pCommand, "sv_quad_freeze_path 0"))
+					FreezePath = false;
 				pConsole->ExecuteLine(pCommand, IConsole::CLIENT_ID_GAME);
 			});
+			m_QuadZones.SetStopAGivesDj(GivesDj);
+			m_QuadZones.SetFreezePath(FreezePath);
 			pConsole->SetUnknownCommandCallback(IConsole::EmptyUnknownCommandCallback, nullptr);
 		}
 		if(!BorrowedByCollision)

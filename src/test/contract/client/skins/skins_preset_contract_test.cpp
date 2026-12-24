@@ -198,7 +198,7 @@ TEST(SkinsContract, AppliedSkinQueuePresetIdentityIsPersisted)
 	std::stringstream SourceBuffer;
 	SourceBuffer << SourceFile.rdbuf();
 	const std::string Source = SourceBuffer.str();
-	EXPECT_NE(Source.find("Console()->Register(\"qm_skin_queue_applied_preset\""), std::string::npos);
+	EXPECT_NE(Source.find("Console()->Register(\"ex_skin_queue_applied_preset\""), std::string::npos);
 
 	const std::string AppliedBody = FunctionBody(Source, "int CSkins::AppliedSkinQueuePresetIndex(int Dummy) const");
 	const std::string DirtyBody = FunctionBody(Source, "bool CSkins::SkinQueueDirty(int Dummy) const");
@@ -212,7 +212,7 @@ TEST(SkinsContract, AppliedSkinQueuePresetIdentityIsPersisted)
 	EXPECT_NE(DirtyBody.find("if(m_aSkinQueuePresetIdentityKnown[Dummy])"), std::string::npos);
 	EXPECT_NE(RestoreBody.find("PresetIndex < -1 || PresetIndex >= (int)pSelf->m_vSkinQueuePresets.size()"), std::string::npos);
 	EXPECT_NE(RestoreBody.find("m_aSkinQueuePresetIdentityKnown[Dummy] = true"), std::string::npos);
-	EXPECT_NE(SaveBody.find("\"qm_skin_queue_applied_preset %d %d\""), std::string::npos);
+	EXPECT_NE(SaveBody.find("\"ex_skin_queue_applied_preset %d %d\""), std::string::npos);
 	EXPECT_NE(SaveBody.find("AppliedSkinQueuePresetIndex(Dummy)"), std::string::npos);
 }
 

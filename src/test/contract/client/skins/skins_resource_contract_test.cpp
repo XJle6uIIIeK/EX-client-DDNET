@@ -88,8 +88,8 @@ TEST(SkinsContract, TeeSkinListSortModeKeepsFavoritesPinnedThenUsesOfficialDate)
 	ASSERT_NE(ComparePos, std::string::npos);
 	const std::string CompareBody = Source.substr(ComparePos, 1200);
 
-	EXPECT_NE(ConfigSource.find("MACRO_CONFIG_INT(QmSkinSortMode, qm_skin_sort_mode, 0, 0, 1"), std::string::npos);
-	EXPECT_NE(ConfigSource.find("MACRO_CONFIG_INT(QmSkinShowMetadata, qm_skin_show_metadata, 0, 0, 1"), std::string::npos);
+	EXPECT_NE(ConfigSource.find("MACRO_CONFIG_INT(QmSkinSortMode, ex_skin_sort_mode, 0, 0, 1"), std::string::npos);
+	EXPECT_NE(ConfigSource.find("MACRO_CONFIG_INT(QmSkinShowMetadata, ex_skin_show_metadata, 0, 0, 1"), std::string::npos);
 	EXPECT_NE(Header.find("time_t m_LastModified"), std::string::npos);
 	EXPECT_NE(Header.find("time_t LastModified() const"), std::string::npos);
 	EXPECT_NE(Header.find("int m_OfficialReleaseDate"), std::string::npos);

@@ -19,7 +19,7 @@ A background brush: hold the bound key and the mouse leaves strokes on the map b
 
 - Drawing works only while connected to a server or watching a replay; in the main menu you can neither draw nor read strokes.
 - Saves are keyed by map name plus map hash, so maps with the same name but different content each get their own copy. After switching maps the previous map's strokes are hidden; go back to the original map to read them.
-- The item limit defaults to 128; past it, the oldest strokes drop first. The limit is not on the card — the only way to change it is the config qm_bg_draw_max_items; setting 0 stops strokes from being drawn at all.
+- The item limit defaults to 128; past it, the oldest strokes drop first. The limit is not on the card — the only way to change it is the config ex_bg_draw_max_items; setting 0 stops strokes from being drawn at all.
 
 ## Related
 

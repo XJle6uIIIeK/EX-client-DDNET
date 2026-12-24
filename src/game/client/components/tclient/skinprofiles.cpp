@@ -60,7 +60,7 @@ void CSkinProfiles::OnConsoleInit()
 	Console()->Register("add_profile", "i[body] i[feet] i[flag] i[emote] s[skin] s[name] s[clan]", CFGFLAG_CLIENT, ConAddProfile, this, "Add a profile");
 	Console()->Register("add_profile_atomic", "i[fields] i[custom_colors] i[body] i[feet] i[flag] i[emote] s[label] s[skin] s[name] s[clan]", CFGFLAG_CLIENT, ConAddProfileAtomic, this, "Add an atomic profile");
 	Console()->Register("qm_profile_queue", "i[index]", CFGFLAG_CLIENT, ConProfileQueue, this, "Apply a saved profile by 1-based index to the current tee");
-	Console()->Register("qm_profile_clan", "?s[clan]", CFGFLAG_CLIENT, ConProfileClan, this, "Load an identity clan list entry");
+	Console()->Register("ex_profile_clan", "?s[clan]", CFGFLAG_CLIENT, ConProfileClan, this, "Load an identity clan list entry");
 }
 
 void CSkinProfiles::ConProfileClan(IConsole::IResult *pResult, void *pUserData)
@@ -205,10 +205,10 @@ void CSkinProfiles::ConfigSaveCallback(IConfigManager *pConfigManager, void *pUs
 	CSkinProfiles *pThis = (CSkinProfiles *)pUserData;
 	if(pThis->m_ProfileClansInitialized)
 	{
-		pConfigManager->WriteLine("qm_profile_clan", ConfigDomain::TCLIENTPROFILES);
+		pConfigManager->WriteLine("ex_profile_clan", ConfigDomain::TCLIENTPROFILES);
 		for(const std::string &Clan : pThis->m_vProfileClans)
 		{
-			const std::string Line = "qm_profile_clan " + qm_bind_editor::QuoteArgument(Clan);
+			const std::string Line = "ex_profile_clan " + qm_bind_editor::QuoteArgument(Clan);
 			pConfigManager->WriteLine(Line.c_str(), ConfigDomain::TCLIENTPROFILES);
 		}
 	}

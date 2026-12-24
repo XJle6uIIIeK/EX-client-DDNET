@@ -47,7 +47,7 @@
 #include <vector>
 
 // 实体背景地图（.map）缩略图：只在首次需要时渲染一次，输出 WebP/PNG
-// 到 qmclient/cache/maps/previews/entity_bg，后续直接走图片预览缓存。
+// 到 exclient/cache/maps/previews/entity_bg，后续直接走图片预览缓存。
 // 渲染管线与游戏内实体背景一致，使用 BACKGROUND_FORCE，只包含游戏层之前的
 // 背景设计层，不画墙体、前景和实体层。
 // 可玩地图按出生点附近的游戏视野取景，纯背景场景保留设计框取景。
@@ -142,7 +142,7 @@ inline bool QmSaveEntityBgPreviewImage(IStorage *pStorage, const char *pPath, co
 {
 	if(pPath == nullptr || pPath[0] == '\0')
 		return false;
-	if(!qm_storage::EnsureFolder(pStorage, "qmclient/cache/maps/previews/entity_bg"))
+	if(!qm_storage::EnsureFolder(pStorage, "exclient/cache/maps/previews/entity_bg"))
 		return false;
 	return QmWriteEntityBgPreviewImage(pStorage, pPath, Image, str_comp(QmEntityBgPreviewCacheExtension(), ".webp") == 0);
 }

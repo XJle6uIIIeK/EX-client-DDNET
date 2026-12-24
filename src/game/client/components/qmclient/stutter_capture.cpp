@@ -20,7 +20,7 @@ namespace
 		if(pVariable == nullptr || pVariable->m_Type != SConfigVariable::VAR_INT)
 			return;
 		const char *pName = pVariable->m_pScriptName;
-		if(!str_startswith(pName, "qm_") && !str_startswith(pName, "tc_") && !str_startswith(pName, "cl_"))
+		if(!str_startswith(pName, "ex_") && !str_startswith(pName, "tc_") && !str_startswith(pName, "cl_"))
 			return;
 		const auto &Variable = static_cast<const SIntConfigVariable &>(*pVariable);
 		if(Variable.m_Max <= 0 || Variable.m_Min != 0 || *Variable.m_pVariable == 0)
@@ -214,7 +214,7 @@ bool CQmStutterCapture::EmitWindow(const SFrame &Frame, const SQmStutterFrameDec
 
 	for(const auto &[Name, Value] : m_Features.m_vValues)
 	{
-		const char *pOwner = str_startswith(Name.c_str(), "qm_") != nullptr ? "qmclient" :
+		const char *pOwner = str_startswith(Name.c_str(), "ex_") != nullptr ? "exclient" :
 				     str_startswith(Name.c_str(), "tc_") != nullptr ? "tclient" :
 										      "ddnet";
 		char aFeaturePayload[512];

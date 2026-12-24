@@ -44,7 +44,7 @@ namespace QmMapCover
 
 	// 只接受 ddnet.org 官方地图缩略图：https://ddnet.org/ranks/maps/<文件名>.png
 	bool ValidThumbnailUrl(const char *pUrl);
-	// 生成缓存文件名（相对存储根）：qmclient/cache/maps/covers/cover_<文件>.png。
+	// 生成缓存文件名（相对存储根）：exclient/cache/maps/covers/cover_<文件>.png。
 	bool ThumbnailCacheFileName(const char *pUrl, char *pOut, size_t OutSize);
 
 	// 条目封面图的形状参数。

@@ -1,3 +1,4 @@
+#include "quad_zones.h"
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 
@@ -258,6 +259,8 @@ bool CGameWorld::TrySetSwitchState(int Number, int Team, int Type, int Delay)
 
 void CGameWorld::Tick()
 {
+	if(m_pQuadZones)
+		m_pQuadZones->UpdateTo(GameTick());
 	CQmAxiomQuadTimeScope QuadTime(m_pCollision, GameTick(), GameTickSpeed());
 	// update all objects
 	for(int i = 0; i < NUM_ENTTYPES; i++)
@@ -293,6 +296,13 @@ void CGameWorld::Tick()
 		}
 	}
 
+	if(m_pQuadZones && m_pQuadZones->Active())
+	{
+		CEntityIterator Iterator(this, ENTTYPE_CHARACTER);
+		while(CCharacter *pChr = static_cast<CCharacter *>(Iterator.Next()))
+			if(!pChr->m_MarkedForDestroy)
+				pChr->QuadZoneTick();
+	}
 	RemoveEntities();
 
 	// update switch state
@@ -841,6 +851,7 @@ bool CGameWorld::TryCopyWorld(CGameWorld *pFrom, bool LinkCopy) noexcept
 		CGameWorld Candidate;
 		Candidate.m_GameTick = pFrom->m_GameTick;
 		Candidate.m_pCollision = pFrom->m_pCollision;
+		Candidate.m_pQuadZones = pFrom->m_pQuadZones;
 		Candidate.m_WorldConfig = pFrom->m_WorldConfig;
 		Candidate.m_pTuningList = pFrom->m_pTuningList;
 		Candidate.m_pMapBugs = pFrom->m_pMapBugs;
@@ -913,6 +924,7 @@ void CGameWorld::AdoptCleanWorld(CGameWorld &Candidate) noexcept
 	Clear();
 	m_GameTick = Candidate.m_GameTick;
 	m_pCollision = Candidate.m_pCollision;
+	m_pQuadZones = Candidate.m_pQuadZones;
 	m_WorldConfig = Candidate.m_WorldConfig;
 	m_pTuningList = Candidate.m_pTuningList;
 	m_pMapBugs = Candidate.m_pMapBugs;

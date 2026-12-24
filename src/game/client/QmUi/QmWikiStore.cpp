@@ -144,6 +144,8 @@ std::string qm_wiki_store::IdToRelativePath(const char *pId)
 		else
 			Path += '_';
 	}
+	if(Path.starts_with("qm/"))
+		Path.replace(0, 2, "exclient");
 	return Path;
 }
 

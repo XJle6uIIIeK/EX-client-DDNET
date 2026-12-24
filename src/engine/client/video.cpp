@@ -170,7 +170,7 @@ bool CVideo::Start()
 	}
 	const char *pWholePath = m_pOutput->TargetPath();
 
-	// 容器格式按输出文件名后缀推断（M6）：.mp4/.mov/.mkv 由 qm_video_container 决定，
+	// 容器格式按输出文件名后缀推断（M6）：.mp4/.mov/.mkv 由 ex_video_container 决定，
 	// format_name 传 nullptr 让 libavformat 自行匹配，避免容器与后缀不一致。
 	const int FormatAllocResult = avformat_alloc_output_context2(&m_pFormatContext, nullptr, nullptr, pWholePath);
 	if(FormatAllocResult < 0 || !m_pFormatContext)
@@ -1122,7 +1122,7 @@ bool CVideo::AddStream(COutputStream *pStream, AVFormatContext *pFormatContext, 
 			// 实际 OpenVideo 按输出参数初始化并报告失败，不静默回退软件编码器。
 			if(!video_encoder::ResolveEncoderAlias(pConfigured, aEncoder, sizeof(aEncoder)))
 			{
-				log_error("videorecorder", "Video encoder '%s' is unknown or has no usable implementation on this machine; clear qm_video_encoder or pick one from the export settings.", pConfigured);
+				log_error("videorecorder", "Video encoder '%s' is unknown or has no usable implementation on this machine; clear ex_video_encoder or pick one from the export settings.", pConfigured);
 				return false;
 			}
 			HaveEncoder = true;
@@ -1276,14 +1276,14 @@ bool CVideo::AddStream(COutputStream *pStream, AVFormatContext *pFormatContext, 
 		// 全帧内导出同样禁用 B 帧：I 帧之间没有参考帧，B 帧没有收益。
 		if(m_Segmented || g_Config.m_QmVideoSegmentSeconds > 0 || RequestedGop <= 1)
 			pContext->max_b_frames = 0;
-		// 像素格式协商（M4/M6）：家族默认列表叠加 qm_video_pixfmt 偏好。
+		// 像素格式协商（M4/M6）：家族默认列表叠加 ex_video_pixfmt 偏好。
 		const video_encoder::EPixelFormat PixFmtPreference = (video_encoder::EPixelFormat)std::clamp(g_Config.m_QmVideoPixelFormat, 0, 3);
 		const AVPixelFormat *pWanted = video_encoder::WantedPixelFormatsForPreference(
 			(*ppCodec)->name, PixFmtPreference, video_encoder::WantedPixelFormatsFor((*ppCodec)->name));
 		pContext->pix_fmt = video_encoder::NegotiatePixelFormat(*ppCodec, pContext, pWanted);
 		if(pContext->pix_fmt == AV_PIX_FMT_NONE)
 		{
-			log_error("videorecorder", "Encoder '%s' does not support the requested pixel format (qm_video_pixfmt %d)", (*ppCodec)->name, g_Config.m_QmVideoPixelFormat);
+			log_error("videorecorder", "Encoder '%s' does not support the requested pixel format (ex_video_pixfmt %d)", (*ppCodec)->name, g_Config.m_QmVideoPixelFormat);
 			return false;
 		}
 		// ProRes profile 必须与像素格式匹配：4444 配 422 输入会让编码器补成 12bit 422
@@ -1313,7 +1313,7 @@ bool CVideo::AddStream(COutputStream *pStream, AVFormatContext *pFormatContext, 
 			pContext->mb_decision = 2;
 		}
 		// 质量参数按编码器家族映射（M4）：x264 用 CRF/preset，NVENC 用 CQ，AMF/QSV/VideoToolbox 用各自参数。
-		// qm_video_quality >= 0 时为统一质量值，-1 沿用 cl_video_crf（既有行为）。
+		// ex_video_quality >= 0 时为统一质量值，-1 沿用 cl_video_crf（既有行为）。
 		// 选项被编码器拒绝时明确失败（原 dbg_assert 会在非法组合下崩溃）。
 		{
 			const int QualityValue = g_Config.m_QmVideoQuality >= 0 ? g_Config.m_QmVideoQuality : g_Config.m_ClVideoX264Crf;

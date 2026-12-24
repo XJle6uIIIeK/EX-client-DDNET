@@ -13,8 +13,8 @@ TEST(QmCameraEffectsContract, DynamicFovAndZoomKeepScopedState)
 	const std::string OnReset = FunctionBody(Source, "void CCamera::OnReset()");
 	const std::string GameClient = ReadTextFile("src/game/client/gameclient.cpp");
 
-	EXPECT_NE(Config.find("MACRO_CONFIG_INT(QmCinematicCamera, qm_cinematic_camera"), std::string::npos);
-	EXPECT_NE(Config.find("MACRO_CONFIG_INT(QmCinematicCameraSmoothness, qm_cinematic_camera_smoothness"), std::string::npos);
+	EXPECT_NE(Config.find("MACRO_CONFIG_INT(QmCinematicCamera, ex_cinematic_camera"), std::string::npos);
+	EXPECT_NE(Config.find("MACRO_CONFIG_INT(QmCinematicCameraSmoothness, ex_cinematic_camera_smoothness"), std::string::npos);
 	EXPECT_NE(ScaleZoom.find("RemoveDynamicFovZoom();"), std::string::npos);
 	EXPECT_NE(ChangeZoom.find("RemoveDynamicFovZoom();"), std::string::npos);
 	EXPECT_NE(UpdateCamera.find("RemoveDynamicFovZoom();"), std::string::npos);
@@ -26,6 +26,6 @@ TEST(QmCameraEffectsContract, DynamicFovAndZoomKeepScopedState)
 	EXPECT_NE(GameClient.find("m_Camera.BaseZoom()"), std::string::npos);
 	EXPECT_EQ(GameClient.find("float ShowDistanceZoom = m_Camera.m_Zoom;"), std::string::npos);
 
-	EXPECT_NE(Config.find("MACRO_CONFIG_INT(QmZoomInstantReverse, qm_zoom_instant_reverse, 1, 0, 1"), std::string::npos);
+	EXPECT_NE(Config.find("MACRO_CONFIG_INT(QmZoomInstantReverse, ex_zoom_instant_reverse, 1, 0, 1"), std::string::npos);
 	EXPECT_NE(ChangeZoom.find("QmCameraEffects::ZoomDerivativeOnRetarget(Current, m_ZoomSmoothing.Derivative(Progress), Target, IsUser && g_Config.m_QmZoomInstantReverse != 0)"), std::string::npos);
 }

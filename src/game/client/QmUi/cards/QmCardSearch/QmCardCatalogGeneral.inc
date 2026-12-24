@@ -6,29 +6,9 @@ namespace
 		{Localizable("Themes directory"), nullptr, "主题目录"},
 		{nullptr, "cl_menu_map", nullptr},
 		{nullptr, "cl_skip_start_menu", nullptr},
-		{Localizable("Checking Steam..."), nullptr, "正在检测 Steam…"},
-		{Localizable("e.g. D:\\Steam\\steam.exe"), "qm_steam_client_path", "Steam 路径示例 输入框提示 steam.exe 路径 启动参数"},
-		{Localizable("Launch Steam automatically when starting externally"), "qm_steam_auto_launch", "从外部启动时自动启动 Steam"},
-		{Localizable("Manual Steam path is invalid; using automatic detection"), nullptr, "手动填写的 Steam 路径无效，已使用自动检测"},
-		{Localizable("Steam client path (leave empty to detect automatically)"), "qm_steam_client_path", "Steam 客户端路径（留空自动检测）"},
-		{Localizable("Steam is installed"), nullptr, "Steam 已安装"},
-		{Localizable("Steam is installed but not running"), nullptr, "Steam 已安装，尚未启动"},
-		{Localizable("Steam is running"), nullptr, "Steam 已运行"},
-		{Localizable("Steam not found"), nullptr, "未找到 Steam"},
+		{Localizable("Launch Steam automatically when starting externally"), "ex_steam_auto_launch", "从外部启动时自动启动 Steam"},
 	};
 	QM_CARD_SEARCH_REGISTER("deck:general-client", deck_general_client);
-}
-
-// 声明式搜索索引：文案随所属卡片声明，静态初始化时自动注册。
-namespace
-{
-	constexpr qm_card_registry::SCardSettingSearch s_aQmSearch_deck_general_update[] = {
-		{Localizable("Update channel"), "qm_update_preview_channel", "更新通道 正式版 预览"},
-		{Localizable("Check for updates automatically"), "qm_update_auto_check", "自动检查更新"},
-		{Localizable("Install downloaded updates when quitting"), "qm_update_install_on_exit", "退出时自动更新客户端 退出安装更新"},
-		{Localizable("Check for updates"), nullptr, "检查更新"},
-	};
-	QM_CARD_SEARCH_REGISTER("deck:general-update", deck_general_update);
 }
 
 // 声明式搜索索引：文案随所属卡片声明，静态初始化时自动注册。
@@ -64,7 +44,7 @@ namespace
 {
 	constexpr qm_card_registry::SCardSettingSearch s_aQmSearch_deck_general_recording[] = {
 #if defined(CONF_FAMILY_WINDOWS)
-		{Localizable("Automatically copy manual screenshots to clipboard"), "qm_screenshot_clipboard", "手动截图 自动复制 剪贴板 剪切板 F10 clipboard screenshot"},
+		{Localizable("Automatically copy manual screenshots to clipboard"), "ex_screenshot_clipboard", "手动截图 自动复制 剪贴板 剪切板 F10 clipboard screenshot"},
 #endif
 		{Localizable("Automatically add a watermark to screenshots"), nullptr, "截图自动水印 时间戳 地图名 自定义文本"},
 		{Localizable("Custom watermark text"), nullptr, "截图水印文本"},
@@ -75,11 +55,11 @@ namespace
 		{Localizable("Bottom right"), nullptr, "右下"},
 		{Localizable("Top left"), nullptr, "左上"},
 		{Localizable("Top right"), nullptr, "右上"},
-		{nullptr, "qm_screenshot_watermark", nullptr},
-		{nullptr, "qm_screenshot_watermark_timestamp", nullptr},
-		{nullptr, "qm_screenshot_watermark_map", nullptr},
-		{nullptr, "qm_screenshot_watermark_position", nullptr},
-		{nullptr, "qm_screenshot_watermark_text", nullptr},
+		{nullptr, "ex_screenshot_watermark", nullptr},
+		{nullptr, "ex_screenshot_watermark_timestamp", nullptr},
+		{nullptr, "ex_screenshot_watermark_map", nullptr},
+		{nullptr, "ex_screenshot_watermark_position", nullptr},
+		{nullptr, "ex_screenshot_watermark_text", nullptr},
 		{Localizable("Automatically create statboard csv"), nullptr, "自动将计分板导出为 CSV 文件"},
 		{Localizable("Automatically record demos"), nullptr, "自动录制回放"},
 		{Localizable("Start recording only on connect"), "cl_auto_demo_on_connect", "整次连接录为一个回放"},
@@ -90,10 +70,10 @@ namespace
 		{Localizable("Max automatic screenshots"), nullptr, "最大自动截图数"},
 		{Localizable("Max statboard screenshots"), nullptr, "最大计分板截图数"},
 		{Localizable("Max demos"), nullptr, "最大回放数"},
-		{Localizable("Demo directory"), "qm_demo_directory", "回放保存目录 路径 demos"},
-		{Localizable("Video directory"), "qm_video_directory", "视频导出目录 路径 videos"},
-		{Localizable("Screenshot directory"), "qm_screenshot_directory", "截图保存目录 路径 screenshots"},
-		{Localizable("Ghosts directory"), "qm_ghost_directory", "影子目录 影子保存目录 路径 ghosts"},
+		{Localizable("Demo directory"), "ex_demo_directory", "回放保存目录 路径 demos"},
+		{Localizable("Video directory"), "ex_video_directory", "视频导出目录 路径 videos"},
+		{Localizable("Screenshot directory"), "ex_screenshot_directory", "截图保存目录 路径 screenshots"},
+		{Localizable("Ghosts directory"), "ex_ghost_directory", "影子目录 影子保存目录 路径 ghosts"},
 		{nullptr, "cl_auto_csv", nullptr},
 		{nullptr, "cl_auto_csv_max", nullptr},
 		{nullptr, "cl_auto_demo_max", nullptr},
@@ -102,7 +82,7 @@ namespace
 		{nullptr, "cl_auto_screenshot_max", nullptr},
 		{nullptr, "cl_auto_statboard_screenshot", nullptr},
 		{nullptr, "cl_auto_statboard_screenshot_max", nullptr},
-		{nullptr, "qm_ghost_directory", nullptr},
+		{nullptr, "ex_ghost_directory", nullptr},
 	};
 	QM_CARD_SEARCH_REGISTER("deck:general-recording", deck_general_recording);
 }

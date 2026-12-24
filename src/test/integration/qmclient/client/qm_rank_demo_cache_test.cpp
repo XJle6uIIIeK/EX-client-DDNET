@@ -21,7 +21,7 @@ namespace
 	protected:
 		CTestInfo m_Info;
 		std::unique_ptr<IStorage> m_pStorage;
-		// CConfig 体积很大，放堆上；值初始化保证 qm_demo_directory 为空（回落到默认 demos/）
+		// CConfig 体积很大，放堆上；值初始化保证 ex_demo_directory 为空（回落到默认 demos/）
 		std::unique_ptr<CConfig> m_pConfig;
 
 		void SetUp() override

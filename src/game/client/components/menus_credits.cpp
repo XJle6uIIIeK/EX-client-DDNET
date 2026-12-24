@@ -478,9 +478,9 @@ void CMenus::AppendFriendLinkCards(std::vector<SSettingsCardDefinition> &vCards,
 		static IGraphics::CTextureHandle s_aSiteIcons[ICON_COUNT];
 		static bool s_aSiteIconsAttempted[ICON_COUNT] = {};
 		static const char *apSiteIconPaths[ICON_COUNT] = {
-			"qmclient/friendlinks/ddnet.webp",
-			"qmclient/friendlinks/teedata.webp",
-			"qmclient/friendlinks/ddstats.webp",
+			"exclient/friendlinks/ddnet.webp",
+			"exclient/friendlinks/teedata.webp",
+			"exclient/friendlinks/ddstats.webp",
 		};
 		CSettingsContentLayoutFlow Flow(Content);
 		for(int i = 0; i < ICON_COUNT; ++i)

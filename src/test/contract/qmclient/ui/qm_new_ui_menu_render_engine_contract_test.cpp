@@ -53,7 +53,7 @@ TEST(QmNewUiMenuRenderEngineContract, ImplausibleRefreshRatesAreNotPersisted)
 
 TEST(QmNewUiMenuRenderEngineContract, QmClientLanguageReadmeDescribesChineseSourceKeys)
 {
-	EXPECT_FALSE(fs_is_dir(TestSourcePath("data/qmclient/languages").c_str()));
+	EXPECT_FALSE(fs_is_dir(TestSourcePath("data/exclient/languages").c_str()));
 }
 
 TEST(QmNewUiMenuRenderEngineContract, TClientQueuesAspectRefreshFromSnapshots)

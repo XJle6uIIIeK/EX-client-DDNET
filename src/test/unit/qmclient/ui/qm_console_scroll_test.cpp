@@ -148,7 +148,7 @@ TEST(QmConsoleScroll, WheelWithoutBounceStopsAtTheEnd)
 	AdvanceFrames(Runtime, 1, TOTAL_LINES, Config);
 	const float MaxOffset = Runtime.MaxOffset();
 
-	// 橡皮筋关闭（qm_ui_scroll_bounce = 0，默认）时滚轮到顶就停，不留下负向或越界目标。
+	// 橡皮筋关闭（ex_ui_scroll_bounce = 0，默认）时滚轮到顶就停，不留下负向或越界目标。
 	for(int i = 0; i < 40; ++i)
 		Runtime.Wheel(1);
 	const auto Frame = AdvanceFrames(Runtime, 120, TOTAL_LINES, Config);

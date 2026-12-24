@@ -607,7 +607,7 @@ TEST(QmModuleLayoutAdapter, MigrateGlobalCardOrderPreservesRegistryOnlyQmCards)
 }
 
 // 意图：首次迁移不能只把 Qm 旧排序合入全局配置；一旦 registry 默认 Tclient 卡片写入
-// qm_global_card_order，Tclient 页面就会停止读取旧 qm_settings_card_order。必须在同一迁移内保留老用户顺序。
+// ex_global_card_order，Tclient 页面就会停止读取旧 ex_settings_card_order。必须在同一迁移内保留老用户顺序。
 TEST(QmModuleLayoutAdapter, MigrateGlobalCardOrderPreservesLegacyTClientOrder)
 {
 	SConfigBackup Backup;
@@ -633,7 +633,7 @@ TEST(QmModuleLayoutAdapter, MigrateGlobalCardOrderPreservesLegacyTClientOrder)
 }
 
 // 意图：迁移只有完整写出全局配置后才能覆盖 config 和标记完成；
-// 如果默认注册表未来超过固定 buffer，不能留下半截 qm_global_card_order。
+// 如果默认注册表未来超过固定 buffer，不能留下半截 ex_global_card_order。
 TEST(QmModuleLayoutAdapter, MigrateGlobalCardOrderDoesNotMarkOrMutateOnSerializeFailure)
 {
 	SConfigBackup Backup;

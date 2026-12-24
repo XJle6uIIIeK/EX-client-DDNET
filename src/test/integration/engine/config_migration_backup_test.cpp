@@ -27,11 +27,11 @@ TEST(ConfigMigrationBackup, FinalizePreservesLinkedBackupAndExternalContents)
 	auto pStorage = Info.CreateTestStorage();
 	ASSERT_NE(pStorage, nullptr);
 	const auto Root = std::filesystem::absolute(Info.StoragePath());
-	std::filesystem::create_directories(Root / "qmclient");
+	std::filesystem::create_directories(Root / "exclient");
 	std::filesystem::create_directories(Root / "external");
-	std::ofstream(Root / "qmclient/settings.cfg") << "qm_fast_input 1\n";
+	std::ofstream(Root / "exclient/settings.cfg") << "ex_fast_input 1\n";
 	std::ofstream(Root / "external/keep.txt") << "user data";
-	const auto Link = Root / "qmclient/migration_backup_v2";
+	const auto Link = Root / "exclient/migration_backup_v2";
 	std::error_code Error;
 	std::filesystem::create_directory_symlink(Root / "external", Link, Error);
 	if(Error)
@@ -55,15 +55,15 @@ TEST(ConfigMigrationBackup, FinalizeKeepsCurrentProfilesWhenLegacyDirectoryIsAnA
 	CTestInfo Info;
 	auto pStorage = Info.CreateTestStorage();
 	ASSERT_NE(pStorage, nullptr);
-	ASSERT_TRUE(pStorage->CreateFolder("QmClient", IStorage::TYPE_SAVE));
-	const auto Legacy = std::filesystem::absolute(Info.StoragePath()) / "QmClient";
-	const auto Current = Legacy.parent_path() / "qmclient";
+	ASSERT_TRUE(pStorage->CreateFolder("exclient", IStorage::TYPE_SAVE));
+	const auto Legacy = std::filesystem::absolute(Info.StoragePath()) / "exclient";
+	const auto Current = Legacy.parent_path() / "exclient";
 	std::error_code Error;
 	std::filesystem::create_directory_symlink(Legacy, Current, Error);
 	if(Error)
 		GTEST_SKIP() << "directory alias unavailable: " << Error.message();
 	SRemoveLink RemoveLink{Current};
-	std::ofstream(Current / "settings.cfg") << "qm_fast_input 1\n";
+	std::ofstream(Current / "settings.cfg") << "ex_fast_input 1\n";
 	std::ofstream(Current / "qmclient_profiles.cfg") << "# current profile\n";
 
 	ASSERT_TRUE(QmFinalizeConfigMigration(pStorage.get()));

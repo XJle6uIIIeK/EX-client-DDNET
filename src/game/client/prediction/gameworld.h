@@ -80,6 +80,8 @@ public:
 	int GameTickSpeed() const { return SERVER_TICK_SPEED; }
 	const CCollision *Collision() const { return m_pCollision; }
 	CCollision *Collision() { return m_pCollision; }
+	class CQuadZones *QuadZones() { return m_pQuadZones; }
+	void SetQuadZones(class CQuadZones *pZones) { m_pQuadZones = pZones; }
 	CTeamsCore *Teams() { return &m_Teams; }
 	std::vector<SSwitchers> &Switchers() { return m_Core.m_vSwitchers; }
 	[[nodiscard]] bool TrySetSwitchState(int Number, int Team, int Type, int Delay);
@@ -218,6 +220,7 @@ private:
 	CCharacter *m_apCharacters[MAX_CLIENTS];
 
 	CCollision *m_pCollision;
+	class CQuadZones *m_pQuadZones = nullptr;
 	CTuningParams *m_pTuningList;
 	const CMapBugs *m_pMapBugs;
 };

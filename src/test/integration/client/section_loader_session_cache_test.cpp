@@ -28,10 +28,10 @@ TEST(SectionLoader, SessionCacheRoundTripsLastTabAndScroll)
 	Saved.m_RuntimeKey.m_WindowHash = 55;
 	Saved.m_Valid = true;
 
-	ASSERT_TRUE(CSectionLoader::SaveSessionCache(Saved, "qmclient/settings_section_cache_metadata.cfg", pStorage.get()));
+	ASSERT_TRUE(CSectionLoader::SaveSessionCache(Saved, "exclient/settings_section_cache_metadata.cfg", pStorage.get()));
 
 	SSessionUiCache Loaded;
-	ASSERT_TRUE(CSectionLoader::LoadSessionCache(Loaded, "qmclient/settings_section_cache_metadata.cfg", pStorage.get()));
+	ASSERT_TRUE(CSectionLoader::LoadSessionCache(Loaded, "exclient/settings_section_cache_metadata.cfg", pStorage.get()));
 	EXPECT_EQ(Loaded.m_LastSettingsPage, 8);
 	EXPECT_EQ(Loaded.m_LastTClientTab, 0);
 	EXPECT_EQ(Loaded.m_LastQmTab, -1);
@@ -102,9 +102,9 @@ TEST(SectionLoaderSessionCache, MaximumScalarWidthsRoundTripEveryRuntimeKeyField
 	{
 		SCOPED_TRACE(Scroll);
 		Saved.m_LastScrollY = Scroll;
-		ASSERT_TRUE(CSectionLoader::SaveSessionCache(Saved, "qmclient/full_width.cfg", pStorage.get()));
+		ASSERT_TRUE(CSectionLoader::SaveSessionCache(Saved, "exclient/full_width.cfg", pStorage.get()));
 		SSessionUiCache Loaded;
-		ASSERT_TRUE(CSectionLoader::LoadSessionCache(Loaded, "qmclient/full_width.cfg", pStorage.get()));
+		ASSERT_TRUE(CSectionLoader::LoadSessionCache(Loaded, "exclient/full_width.cfg", pStorage.get()));
 		EXPECT_EQ(Loaded.m_LastSettingsPage, Saved.m_LastSettingsPage);
 		EXPECT_EQ(Loaded.m_LastTClientTab, Saved.m_LastTClientTab);
 		EXPECT_EQ(Loaded.m_LastQmTab, Saved.m_LastQmTab);
@@ -131,16 +131,16 @@ TEST(SectionLoaderSessionCache, ReloadingLongMetadataReplacesThePreviousComplete
 	Saved.m_RuntimeKey.m_BackendHash = std::numeric_limits<uint64_t>::max() - 3;
 	Saved.m_RuntimeKey.m_WindowHash = std::numeric_limits<uint64_t>::max() - 4;
 	Saved.m_Valid = true;
-	ASSERT_TRUE(CSectionLoader::SaveSessionCache(Saved, "qmclient/reload.cfg", pStorage.get()));
+	ASSERT_TRUE(CSectionLoader::SaveSessionCache(Saved, "exclient/reload.cfg", pStorage.get()));
 	SSessionUiCache Loaded;
-	ASSERT_TRUE(CSectionLoader::LoadSessionCache(Loaded, "qmclient/reload.cfg", pStorage.get()));
+	ASSERT_TRUE(CSectionLoader::LoadSessionCache(Loaded, "exclient/reload.cfg", pStorage.get()));
 	ASSERT_TRUE(Loaded.m_RuntimeKey == Saved.m_RuntimeKey);
 	Saved.m_LastScrollY = -480;
 	Saved.m_RuntimeKey.m_FontHash = std::numeric_limits<uint64_t>::max() - 5;
 	Saved.m_RuntimeKey.m_BackendHash = std::numeric_limits<uint64_t>::max() - 6;
 	Saved.m_RuntimeKey.m_WindowHash = std::numeric_limits<uint64_t>::max() - 7;
-	ASSERT_TRUE(CSectionLoader::SaveSessionCache(Saved, "qmclient/reload.cfg", pStorage.get()));
-	ASSERT_TRUE(CSectionLoader::LoadSessionCache(Loaded, "qmclient/reload.cfg", pStorage.get()));
+	ASSERT_TRUE(CSectionLoader::SaveSessionCache(Saved, "exclient/reload.cfg", pStorage.get()));
+	ASSERT_TRUE(CSectionLoader::LoadSessionCache(Loaded, "exclient/reload.cfg", pStorage.get()));
 	EXPECT_FLOAT_EQ(Loaded.m_LastScrollY, -480);
 	EXPECT_TRUE(Loaded.m_RuntimeKey == Saved.m_RuntimeKey);
 }

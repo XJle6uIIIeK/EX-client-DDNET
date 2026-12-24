@@ -1,3 +1,4 @@
+#include <game/client/prediction/quad_zones.h>
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 #include "character.h"
@@ -667,6 +668,8 @@ void CCharacter::TickDeferred()
 {
 	if(m_PredictedDead)
 		return;
+	m_QuadSweepFrom = m_Core.m_Pos;
+	m_QuadSweepTick = GameWorld()->GameTick();
 	m_Core.Move();
 	m_Core.Quantize();
 	m_Pos = m_Core.m_Pos;
@@ -1883,4 +1886,362 @@ void CCharacter::HandleQmAxiomQuads()
 		// QKill 与 QFinish 可供碰撞查询，死亡和过关仍由服务端确认。
 	}
 	m_LastQmAxiomRefillJumps = Refill;
+}
+
+// FoxNet moving zones, Entity Client 5746937.
+void CCharacter::QuadZonePush(CQuadZones *pQuadZones, int Tick, int Index, const std::vector<CFoxQuadData> &vQuads, vec2 QuadMotion, bool GivesDj)
+{
+	const CFoxQuadData &Quad = vQuads[Index];
+	const float Radius = m_ProximityRadius * 0.55f;
+	const vec2 Pos = m_Pos;
+
+	const vec2 *pPoints = Quad.m_aPoints;
+	const vec2 aA[4] = {pPoints[0], pPoints[1], pPoints[2], pPoints[3]};
+	const vec2 aB[4] = {pPoints[1], pPoints[2], pPoints[3], pPoints[0]};
+
+	bool Buried = true;
+	for(int i = 0; i < 4; i++)
+	{
+		const vec2 Edge = aB[i] - aA[i];
+		if(dot(Edge, Edge) <= 1e-6f)
+			continue;
+
+		if(dot(Pos - aA[i], normalize(vec2(-Edge.y, Edge.x))) < 0.0f)
+		{
+			Buried = false;
+			break;
+		}
+	}
+
+	// Only a quad overlapping this one can hide one of its edges, and those are settled at load
+	std::vector<const CFoxQuadData *> &vpNeighbours = m_vpQuadNeighbours;
+	vpNeighbours.clear();
+	pQuadZones->QueryNeighbours(EPredictedZone::StopA, Tick, Index, m_vQuadNeighbourIds);
+	for(int OtherIndex : m_vQuadNeighbourIds)
+		vpNeighbours.push_back(&vQuads[OtherIndex]);
+
+	const auto BuriedAt = [&](const vec2 &Point) {
+		for(const CFoxQuadData *pOther : vpNeighbours)
+		{
+			if(pOther->Contains(Point))
+				return true;
+		}
+		return false;
+	};
+
+	const auto SeamEdge = [&](const vec2 &A, const vec2 &B, const vec2 &Outward) {
+		if(vpNeighbours.empty())
+			return false;
+		for(int Sample = 1; Sample <= 3; Sample++)
+		{
+			if(!BuriedAt(mix(A, B, Sample * 0.25f) + Outward))
+				return false;
+		}
+		return true;
+	};
+
+	vec2 PushDir = vec2(0.0f, 0.0f);
+	float PushDepth = 0.0f;
+	vec2 BestEdge = vec2(0.0f, 0.0f);
+	int BestEdgeIndex = -1;
+
+	if(Buried)
+	{
+		// Inside, the shallowest edge is the way out, and the seams are not ways out at all
+		float MinPenetration = std::numeric_limits<float>::infinity();
+		vec2 BestInwardNormal = vec2(0.0f, 0.0f);
+
+		for(int i = 0; i < 4; i++)
+		{
+			const vec2 Edge = aB[i] - aA[i];
+			if(dot(Edge, Edge) <= 1e-6f)
+				continue;
+
+			const vec2 InwardNormal = normalize(vec2(-Edge.y, Edge.x));
+
+			if(SeamEdge(aA[i], aB[i], -InwardNormal))
+				continue;
+
+			const float Penetration = dot(Pos - aA[i], InwardNormal) + Radius;
+			if(Penetration < MinPenetration)
+			{
+				MinPenetration = Penetration;
+				BestInwardNormal = InwardNormal;
+				BestEdge = Edge;
+				BestEdgeIndex = i;
+			}
+		}
+
+		if(BestEdgeIndex < 0 || MinPenetration <= 0.0f)
+			return;
+
+		PushDepth = MinPenetration;
+		PushDir = -BestInwardNormal;
+	}
+	else
+	{
+		float Nearest = std::numeric_limits<float>::max();
+		vec2 NearestPoint = vec2(0.0f, 0.0f);
+
+		for(int i = 0; i < 4; i++)
+		{
+			const vec2 Edge = aB[i] - aA[i];
+			const float Len2 = dot(Edge, Edge);
+			if(Len2 <= 1e-6f)
+				continue;
+
+			const vec2 Point = aA[i] + Edge * std::clamp(dot(Pos - aA[i], Edge) / Len2, 0.0f, 1.0f);
+			const float Dist = distance(Pos, Point);
+			if(Dist < Nearest)
+			{
+				Nearest = Dist;
+				NearestPoint = Point;
+				BestEdge = Edge;
+				BestEdgeIndex = i;
+			}
+		}
+
+		if(BestEdgeIndex < 0 || Nearest >= Radius)
+			return; // only the box around the entity ever reached this quad
+
+		const vec2 InwardNormal = normalize(vec2(-BestEdge.y, BestEdge.x));
+		if(BuriedAt(NearestPoint - InwardNormal))
+			return; // touching this quad through the neighbour that covers it
+
+		PushDepth = Radius - Nearest;
+		PushDir = Nearest > 0.0001f ? (Pos - NearestPoint) / Nearest : -InwardNormal;
+	}
+
+	const vec2 Mtv = PushDir * PushDepth;
+
+	const auto CanPlace = [&](const vec2 &Place) {
+		return !Collision()->TestBox(Place, vec2(m_ProximityRadius, m_ProximityRadius));
+	};
+
+	// Gives up as much of the push as it takes to stay out of the map, rather than all of it
+	const auto MoveAxis = [&](vec2 &Place, const vec2 &Delta) {
+		if(Delta.x == 0.0f && Delta.y == 0.0f)
+			return vec2(0.0f, 0.0f);
+
+		if(CanPlace(Place + Delta))
+		{
+			Place += Delta;
+			return Delta;
+		}
+
+		float Low = 0.0f;
+		float High = 1.0f;
+		for(int i = 0; i < 10; i++)
+		{
+			const float Mid = (Low + High) * 0.5f;
+			if(CanPlace(Place + Delta * Mid))
+				Low = Mid;
+			else
+				High = Mid;
+		}
+		if(Low > 0.0f)
+		{
+			const vec2 Applied = Delta * Low;
+			Place += Applied;
+			return Applied;
+		}
+		return vec2(0.0f, 0.0f);
+	};
+
+	vec2 NewPos = m_Pos;
+	const vec2 AppliedX = MoveAxis(NewPos, vec2(Mtv.x, 0.0f));
+	const vec2 AppliedY = MoveAxis(NewPos, vec2(0.0f, Mtv.y));
+
+	const vec2 Vel = m_Core.m_Vel;
+	m_Pos = NewPos;
+	m_Core.m_Pos = NewPos;
+
+	vec2 NewVel = Vel;
+
+	const vec2 SurfaceNormal = PushDir;
+	const float SurfaceSpeed = dot(QuadMotion, SurfaceNormal);
+	const float Target = std::max(SurfaceSpeed, 0.0f);
+	const float Along = dot(NewVel, SurfaceNormal);
+	if(Along < Target)
+		NewVel += SurfaceNormal * (Target - Along);
+
+	if(AppliedX.x == 0.0f && Mtv.x != 0.0f)
+		NewVel.x = 0.0f;
+	if(AppliedY.y == 0.0f && Mtv.y != 0.0f)
+		NewVel.y = 0.0f;
+
+	SetRawVelocity(NewVel);
+
+	m_Core.Quantize();
+	m_Pos = m_Core.m_Pos;
+
+	if(!GivesDj || BestEdgeIndex < 0)
+		return;
+
+	const float EdgeLength = length(BestEdge);
+	const float EdgeSlope = EdgeLength > 1e-6f ? absolute(BestEdge.y) / EdgeLength : 1.0f;
+	if(PushDir.y <= -0.35f && EdgeSlope <= 0.60f && AppliedY.y < 0.0f && Vel.y >= 0.0f)
+	{
+		m_Core.m_JumpedTotal = 0;
+		m_Core.m_Jumped = 0;
+	}
+}
+// FoxNet>
+
+/*
+ * How far apart the travel may be sampled. The push sends the character out by the nearest edge,
+ * so to be sent back the way it came, a sample has to land while it is still outside the face it
+ * is about to cross and within Radius of it. That band is Radius deep outside the face and half
+ * the quad's waist inside it, so a step no larger than that always puts a sample in it. Caught on
+ * the far side instead, the nearest edge is the one it was leaving by and the push would shove it
+ * the rest of the way through. Mirrors CCollidableZone::SampleStep.
+ */
+float CCharacter::QuadSampleStep(CQuadZones *pQuadZones, int Tick, const vec2 &From, const vec2 &To)
+{
+	const float Radius = m_ProximityRadius * 0.55f;
+	const std::vector<CFoxQuadData> &vQuads = pQuadZones->Quads(EPredictedZone::StopA, Tick);
+
+	pQuadZones->QueryQuads(EPredictedZone::StopA, Tick,
+		vec2(std::min(From.x, To.x) - Radius, std::min(From.y, To.y) - Radius),
+		vec2(std::max(From.x, To.x) + Radius, std::max(From.y, To.y) + Radius),
+		m_vQuadSweepCandidates);
+
+	float Step = std::numeric_limits<float>::max();
+	for(int Index : m_vQuadSweepCandidates)
+		Step = std::min(Step, Radius + vQuads[Index].m_Waist * 0.5f);
+
+	if(Step == std::numeric_limits<float>::max())
+		return 0.0f; // nothing on the path, so the whole travel is one step
+
+	return std::max(Step, ms_MinQuadSampleStep);
+}
+
+void CCharacter::QuadZoneSweep(CQuadZones *pQuadZones, int Tick)
+{
+	if(m_QuadSweepTick != Tick)
+	{
+		QuadResolveOverlaps(pQuadZones, Tick); // nothing recorded this tick, no path to walk
+		return;
+	}
+
+	const vec2 To = m_Pos;
+	const vec2 From = m_QuadSweepFrom;
+	const vec2 Travel = To - From;
+	const float Length = length(Travel);
+
+	int Steps = 1;
+	if(Length > m_ProximityRadius * 0.55f)
+	{
+		const float Step = QuadSampleStep(pQuadZones, Tick, From, To);
+		if(Step > 0.0f)
+			Steps = std::clamp((int)std::ceil(Length / Step), 1, ms_MaxQuadSampleSteps);
+	}
+
+	// One step is the end of the travel, which is where this has always acted -- so slow enough
+	// to be in no danger of stepping over a quad, nothing about this changes a thing
+	if(Steps <= 1)
+	{
+		QuadResolveOverlaps(pQuadZones, Tick);
+		return;
+	}
+
+	vec2 Offset = vec2(0.0f, 0.0f);
+	for(int Step = 1; Step <= Steps; Step++)
+	{
+		const vec2 Target = From + Travel * ((float)Step / (float)Steps) + Offset;
+		m_Pos = Target;
+		m_Core.m_Pos = Target;
+		QuadResolveOverlaps(pQuadZones, Tick);
+		// Carry what the push changed into the rest of the travel, so it keeps sliding along a
+		// surface instead of being dragged back onto the original line
+		Offset += m_Pos - Target;
+	}
+
+	/*
+	 * A push quantizes where it lands, but a sample that pushed nothing leaves the carried offset
+	 * on the position as it stands. Ending a tick on a fractional position is something no other
+	 * path here does, and the snapshot this is reconciled against carries whole units, so settle
+	 * it -- the server settles the same way, see CCollidableZone::SweepResolve.
+	 */
+	if(Offset != vec2(0.0f, 0.0f))
+	{
+		m_Core.Quantize();
+		m_Pos = m_Core.m_Pos;
+	}
+}
+
+// The push pass, unchanged but for being narrowed by the bounds scan and taken in map order
+void CCharacter::QuadResolveOverlaps(CQuadZones *pQuadZones, int Tick)
+{
+	const vec2 Size = vec2(m_ProximityRadius, m_ProximityRadius) * 0.55f;
+	const std::vector<CFoxQuadData> &vStopA = pQuadZones->Quads(EPredictedZone::StopA, Tick);
+	if(vStopA.empty())
+		return;
+
+	// Twice the box, so a quad that a push of this pass moves this into is already listed
+	const vec2 Margin = Size * 2.0f;
+	pQuadZones->QueryQuads(EPredictedZone::StopA, Tick,
+		vec2(m_Pos.x - Margin.x, m_Pos.y - Margin.y),
+		vec2(m_Pos.x + Margin.x, m_Pos.y + Margin.y),
+		m_vQuadCandidates);
+
+	// Map order, as the walk of the whole layer had: the pushes are cumulative, so which quad
+	// goes first is part of the answer and the scan hands them back in bounds order
+	std::sort(m_vQuadCandidates.begin(), m_vQuadCandidates.end());
+
+	for(int Index : m_vQuadCandidates)
+	{
+		const CFoxQuadData &Quad = vStopA[Index];
+		// Re-read, since every push of this loop moves this character
+		const vec2 TestPos = m_Pos;
+		if(!Quad.Overlaps(TestPos, Size))
+			continue;
+
+		QuadZonePush(pQuadZones, Tick, Index, vStopA, Quad.MotionAt(TestPos), pQuadZones->StopAGivesDj());
+	}
+}
+
+void CCharacter::QuadZoneTick()
+{
+	CQuadZones *pQuadZones = GameWorld()->QuadZones();
+
+	m_InsideQuadFreeze = false;
+
+	if(!pQuadZones || !pQuadZones->Active() || !GameWorld()->m_WorldConfig.m_PredictDDRace)
+		return;
+
+	const int Tick = GameWorld()->GameTick();
+
+	/*
+	 * The whole path of this tick, not only where it ended: a quad thinner than one tick of
+	 * travel was otherwise passed straight through at speed. A map can put that back with
+	 * sv_quad_freeze_path 0, and then the original point test comes back with it rather than a
+	 * path of no length, so the edges answer exactly as they used to -- see CFreezeZone.
+	 */
+	const bool QuadPath = pQuadZones->FreezePath();
+	const vec2 QuadFrom = QuadPath && m_QuadSweepTick == Tick ? m_QuadSweepFrom : m_Pos;
+
+	const auto InsideQuadZone = [&](EPredictedZone Zone) {
+		return QuadPath ? pQuadZones->SegmentInside(Zone, QuadFrom, m_Pos, Tick) :
+				  pQuadZones->Inside(Zone, m_Pos, Tick);
+	};
+
+	if(!m_Core.m_IsInFreeze && !m_Core.m_DeepFrozen && !m_Core.m_LiveFrozen)
+	{
+		if(m_TileIndex != TILE_UNFREEZE && m_TileFIndex != TILE_UNFREEZE &&
+			InsideQuadZone(EPredictedZone::Freeze))
+		{
+			Freeze();
+			m_InsideQuadFreeze = true;
+		}
+
+		if((m_FreezeTime != 0 || m_InsideQuadFreeze) &&
+			InsideQuadZone(EPredictedZone::Unfreeze))
+		{
+			Unfreeze();
+			m_InsideQuadFreeze = false;
+		}
+	}
+
+	QuadZoneSweep(pQuadZones, Tick);
 }

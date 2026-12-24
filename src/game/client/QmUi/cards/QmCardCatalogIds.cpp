@@ -38,6 +38,8 @@ namespace qm_card_catalog
 			"qm:block_words",
 			"qm:qiafen",
 			"qm:pie_menu",
+			"qm:sync",
+			"qm:voice_chat",
 			"qm:hj_assist",
 			"qm:solo_split",
 		};
@@ -99,7 +101,6 @@ namespace qm_card_catalog
 			"deck:general-game",
 			"deck:general-language",
 			"deck:general-client",
-			"deck:general-update",
 			"deck:general-recording",
 			"deck:tclient-info-files",
 		};

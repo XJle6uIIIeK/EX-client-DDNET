@@ -25,8 +25,8 @@ namespace
 		{nullptr, "cl_message_team_color", nullptr},
 		{nullptr, "cl_message_team_gradient", nullptr},
 		{nullptr, "cl_show_chat_system", nullptr},
-		{nullptr, "qm_chat_hide_system_prefix", nullptr},
-		{nullptr, "qm_show_chat_client", nullptr},
+		{nullptr, "ex_chat_hide_system_prefix", nullptr},
+		{nullptr, "ex_show_chat_client", nullptr},
 	};
 	QM_CARD_SEARCH_REGISTER("deck:appearance-chat-messages", deck_appearance_chat_messages);
 }
@@ -59,7 +59,7 @@ namespace
 		{Localizable("Custom pressed hook line colors"), nullptr, "自定义按下钩线颜色"},
 		{nullptr, "cl_hook_coll_alpha", nullptr},
 		{nullptr, "cl_hook_coll_alpha_other", nullptr},
-		{nullptr, "qm_revert_hook_line", nullptr},
+		{nullptr, "ex_revert_hook_line", nullptr},
 		{nullptr, "cl_hook_coll_color_hookable_coll", nullptr},
 		{nullptr, "cl_hook_coll_color_no_coll", nullptr},
 		{nullptr, "cl_hook_coll_color_tee_coll", nullptr},
@@ -68,11 +68,11 @@ namespace
 		{nullptr, "cl_hook_coll_tip_color", nullptr},
 		{nullptr, "cl_show_hook_coll_other", nullptr},
 		{nullptr, "cl_show_hook_coll_own", nullptr},
-		{nullptr, "qm_hook_coll_pressed_custom", nullptr},
-		{nullptr, "qm_hook_coll_pressed_hookable", nullptr},
-		{nullptr, "qm_hook_coll_pressed_no_coll", nullptr},
-		{nullptr, "qm_hook_coll_pressed_tee", nullptr},
-		{nullptr, "qm_hook_coll_pressed_tip", nullptr},
+		{nullptr, "ex_hook_coll_pressed_custom", nullptr},
+		{nullptr, "ex_hook_coll_pressed_hookable", nullptr},
+		{nullptr, "ex_hook_coll_pressed_no_coll", nullptr},
+		{nullptr, "ex_hook_coll_pressed_tee", nullptr},
+		{nullptr, "ex_hook_coll_pressed_tip", nullptr},
 	};
 	QM_CARD_SEARCH_REGISTER("deck:appearance-hook-collision-main", deck_appearance_hook_collision_main);
 }
@@ -127,9 +127,9 @@ namespace
 		{nullptr, "cl_showhud_player_position", nullptr},
 		{nullptr, "cl_showhud_player_speed", nullptr},
 		{nullptr, "cl_showhud_spectator_count", nullptr},
-		{nullptr, "qm_showhud_dummy_angle", nullptr},
-		{nullptr, "qm_showhud_dummy_position", nullptr},
-		{nullptr, "qm_showhud_dummy_speed", nullptr},
+		{nullptr, "ex_showhud_dummy_angle", nullptr},
+		{nullptr, "ex_showhud_dummy_position", nullptr},
+		{nullptr, "ex_showhud_dummy_speed", nullptr},
 	};
 	QM_CARD_SEARCH_REGISTER("deck:appearance-hud-ddrace", deck_appearance_hud_ddrace);
 }
@@ -146,15 +146,15 @@ namespace
 		{Localizable("Show spectator cursor"), nullptr, "显示旁观者光标"},
 		{Localizable("Show votes window after voting"), nullptr, "投票后不关闭投票窗口"},
 		{nullptr, "cl_show_local_time_always", nullptr},
-		{nullptr, "qm_show_local_time_seconds", nullptr},
+		{nullptr, "ex_show_local_time_seconds", nullptr},
 		{nullptr, "cl_show_votes_after_voting", nullptr},
 		{nullptr, "cl_showhud", nullptr},
 		{nullptr, "cl_showhud_healthammo", nullptr},
 		{nullptr, "cl_showhud_score", nullptr},
 		{nullptr, "cl_spec_cursor", nullptr},
-		{Localizable("Freeview cursor opacity"), "qm_cursor_in_spec_alpha", "自由旁观光标不透明度"},
-		{Localizable("Show compact vote HUD"), "qm_mini_vote_hud", "显示小型投票 HUD"},
-		{Localizable("Show the cursor while free spectating"), "qm_cursor_in_spec", "自由观战时显示光标"},
+		{Localizable("Freeview cursor opacity"), "ex_cursor_in_spec_alpha", "自由旁观光标不透明度"},
+		{Localizable("Show compact vote HUD"), "ex_mini_vote_hud", "显示小型投票 HUD"},
+		{Localizable("Show the cursor while free spectating"), "ex_cursor_in_spec", "自由观战时显示光标"},
 	};
 	QM_CARD_SEARCH_REGISTER("deck:appearance-hud-main", deck_appearance_hud_main);
 }
@@ -212,18 +212,18 @@ namespace
 		{Localizable("Glow intensity"), nullptr, "辉光强度"},
 		{Localizable("Laser effect enhancement"), nullptr, "激光效果增强"},
 		{Localizable("Laser size"), nullptr, "激光大小"},
-		{Localizable("Laser style"), "qm_laser_style", "激光样式 jiguang yangshi 光学辉光 guangxue huiguang 能量流光 nengliang liuguang 离子电弧 lizi dianhu 锐利晶棱 ruili jingleng Optical glow Pulse Surge Plasma Arc Prism"},
+		{Localizable("Laser style"), "ex_laser_style", "激光样式 jiguang yangshi 光学辉光 guangxue huiguang 能量流光 nengliang liuguang 离子电弧 lizi dianhu 锐利晶棱 ruili jingleng Optical glow Pulse Surge Plasma Arc Prism"},
 		{Localizable("Opacity"), nullptr, "不透明度"},
 		{Localizable("Pulse amplitude"), nullptr, "脉冲幅度"},
 		{Localizable("Pulse speed"), nullptr, "脉冲速度"},
 		{Localizable("Rounded caps"), nullptr, "圆角端点"},
-		{nullptr, "qm_laser_alpha", nullptr},
-		{nullptr, "qm_laser_enhanced", nullptr},
-		{nullptr, "qm_laser_glow_intensity", nullptr},
-		{nullptr, "qm_laser_pulse_amplitude", nullptr},
-		{nullptr, "qm_laser_pulse_speed", nullptr},
-		{nullptr, "qm_laser_round_caps", nullptr},
-		{nullptr, "qm_laser_size", nullptr},
+		{nullptr, "ex_laser_alpha", nullptr},
+		{nullptr, "ex_laser_enhanced", nullptr},
+		{nullptr, "ex_laser_glow_intensity", nullptr},
+		{nullptr, "ex_laser_pulse_amplitude", nullptr},
+		{nullptr, "ex_laser_pulse_speed", nullptr},
+		{nullptr, "ex_laser_round_caps", nullptr},
+		{nullptr, "ex_laser_size", nullptr},
 	};
 	QM_CARD_SEARCH_REGISTER("deck:appearance-laser-enhanced", deck_appearance_laser_enhanced);
 }

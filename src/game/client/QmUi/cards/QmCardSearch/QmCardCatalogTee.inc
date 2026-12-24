@@ -11,11 +11,11 @@ namespace
 		{Localizable("Tee color"), nullptr, "Tee 颜色"},
 		{Localizable("Team tee glow intensity"), nullptr, "队伍 Tee 发光强度"},
 		{Localizable("Team tee glow halo size"), nullptr, "队伍 Tee 光晕大小"},
-		{nullptr, "qm_team_tee_glow", nullptr},
-		{nullptr, "qm_team_tee_glow_color", nullptr},
-		{nullptr, "qm_team_tee_glow_team0_mode", nullptr},
-		{nullptr, "qm_team_tee_glow_strength", nullptr},
-		{nullptr, "qm_team_tee_glow_size", nullptr},
+		{nullptr, "ex_team_tee_glow", nullptr},
+		{nullptr, "ex_team_tee_glow_color", nullptr},
+		{nullptr, "ex_team_tee_glow_team0_mode", nullptr},
+		{nullptr, "ex_team_tee_glow_strength", nullptr},
+		{nullptr, "ex_team_tee_glow_size", nullptr},
 	};
 	QM_CARD_SEARCH_REGISTER("deck:tee-glow", deck_tee_glow);
 }
@@ -50,7 +50,7 @@ namespace
 		{nullptr, "player_default_eyes", nullptr},
 		{nullptr, "player_skin", nullptr},
 		{nullptr, "player_use_custom_color", nullptr},
-		{nullptr, "qm_ui_motion_level", nullptr},
+		{nullptr, "ex_ui_motion_level", nullptr},
 		{Localizable("Name"), "player_name", "名称 本体昵称"},
 		{Localizable("Clan"), "player_clan", "战队"},
 		{Localizable("Choose country flag"), "player_country", "国旗"},
@@ -98,10 +98,10 @@ namespace
 		{nullptr, "player_default_eyes", nullptr},
 		{nullptr, "player_skin", nullptr},
 		{nullptr, "player_use_custom_color", nullptr},
-		{nullptr, "qm_settings_prewarm", nullptr},
-		{nullptr, "qm_skin_list_filter", nullptr},
-		{nullptr, "qm_skin_show_metadata", nullptr},
-		{nullptr, "qm_skin_sort_mode", nullptr},
+		{nullptr, "ex_settings_prewarm", nullptr},
+		{nullptr, "ex_skin_list_filter", nullptr},
+		{nullptr, "ex_skin_show_metadata", nullptr},
+		{nullptr, "ex_skin_sort_mode", nullptr},
 	};
 	QM_CARD_SEARCH_REGISTER("deck:tee-skin-list", deck_tee_skin_list);
 }
@@ -116,9 +116,9 @@ namespace
 		{Localizable("Show skin date and author"), nullptr, "显示皮肤日期和作者"},
 		{nullptr, "cl_download_community_skins", nullptr},
 		{nullptr, "cl_download_skins", nullptr},
-		{nullptr, "qm_ddstats_skin_download_url", nullptr},
-		{nullptr, "qm_download_ddstats_skins", nullptr},
-		{nullptr, "qm_skin_show_metadata", nullptr},
+		{nullptr, "ex_ddstats_skin_download_url", nullptr},
+		{nullptr, "ex_download_ddstats_skins", nullptr},
+		{nullptr, "ex_skin_show_metadata", nullptr},
 	};
 	QM_CARD_SEARCH_REGISTER("deck:tee-skin-options", deck_tee_skin_options);
 }
@@ -152,14 +152,14 @@ namespace
 		{nullptr, "player_color_feet", nullptr},
 		{nullptr, "player_skin", nullptr},
 		{nullptr, "player_use_custom_color", nullptr},
-		{nullptr, "qm_dummy_skin_queue_enabled", nullptr},
-		{nullptr, "qm_dummy_skin_queue_index", nullptr},
-		{nullptr, "qm_dummy_skin_queue_interval", nullptr},
-		{nullptr, "qm_dummy_skin_queue_random_join", nullptr},
-		{nullptr, "qm_skin_queue_enabled", nullptr},
-		{nullptr, "qm_skin_queue_index", nullptr},
-		{nullptr, "qm_skin_queue_interval", nullptr},
-		{nullptr, "qm_skin_queue_random_join", nullptr},
+		{nullptr, "ex_dummy_skin_queue_enabled", nullptr},
+		{nullptr, "ex_dummy_skin_queue_index", nullptr},
+		{nullptr, "ex_dummy_skin_queue_interval", nullptr},
+		{nullptr, "ex_dummy_skin_queue_random_join", nullptr},
+		{nullptr, "ex_skin_queue_enabled", nullptr},
+		{nullptr, "ex_skin_queue_index", nullptr},
+		{nullptr, "ex_skin_queue_interval", nullptr},
+		{nullptr, "ex_skin_queue_random_join", nullptr},
 	};
 	QM_CARD_SEARCH_REGISTER("deck:tee-skin-queue", deck_tee_skin_queue);
 }

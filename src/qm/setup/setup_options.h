@@ -40,7 +40,7 @@ namespace QmSetup
 		const bool DriveRoot = Directory.size() == 3 && std::iswalpha(Directory[0]) && Directory[1] == L':' &&
 				       (Directory[2] == L'\\' || Directory[2] == L'/');
 		if(DriveRoot)
-			Directory += L"QmClient";
+			Directory += L"exclient";
 		return Directory;
 	}
 

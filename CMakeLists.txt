@@ -2382,68 +2382,68 @@ set(EXPECTED_DATA
   menuimages/play_game.png
   menuimages/settings.png
   particles.png
-  qmclient/water_hammer.png
-  qmclient/water_hook.png
-  qmclient/builtinscripts/sayemoticon.chai
-  qmclient/friendlinks/ddnet.webp
-  qmclient/friendlinks/ddrace.webp
-  qmclient/friendlinks/ddstats.webp
-  qmclient/friendlinks/kexusama.webp
-  qmclient/friendlinks/qmclient.webp
-  qmclient/friendlinks/shengyan.webp
-  qmclient/friendlinks/teedata.webp
-  qmclient/chat_emojis/agree.webp
-  qmclient/chat_emojis/angry.webp
-  qmclient/chat_emojis/awkward.webp
-  qmclient/chat_emojis/cute.webp
-  qmclient/chat_emojis/dead.webp
-  qmclient/chat_emojis/hehe.webp
-  qmclient/chat_emojis/insult.webp
-  qmclient/chat_emojis/kneel.webp
-  qmclient/chat_emojis/love.webp
-  qmclient/chat_emojis/no.webp
-  qmclient/chat_emojis/oppose.webp
-  qmclient/chat_emojis/question.webp
-  qmclient/chat_emojis/shocked.webp
-  qmclient/chat_emojis/smell.webp
-  qmclient/chat_emojis/support.webp
-  qmclient/chat_emojis/surrender.webp
-  qmclient/ex.png
-  qmclient/best.png
-  qmclient/best_dev.png
-  qmclient/best_fake.png
-  qmclient/best_light.png
-  qmclient/rushie.png
-  qmclient/rushie_license.txt
-  qmclient/developer_badge.png
-  qmclient/gui_logo.png
-  qmclient/search_logo.png
-  qmclient/search_logo_signed.png
-  qmclient/search_logo_silver_ear.png
-  qmclient/map_difficulty.sql
-  qmclient/title_badges/logo_sdf.png
-  qmclient/ui/bind_keycaps.png
-  qmclient/ui/password_icon_bold.png
-  qmclient/ui/password_icon_light.png
-  qmclient/ui/password_icon_regular.png
-  qmclient/ui/chevron_swap_bold.png
-  qmclient/ui/chevron_swap_light.png
-  qmclient/ui/chevron_swap_regular.png
-  qmclient/ui/clear_undo_swap_bold.png
-  qmclient/ui/clear_undo_swap_light.png
-  qmclient/ui/clear_undo_swap_regular.png
-  qmclient/ui/play_pause_swap_bold.png
-  qmclient/ui/play_pause_swap_light.png
-  qmclient/ui/play_pause_swap_regular.png
-  qmclient/ui/play_stop_swap_bold.png
-  qmclient/ui/play_stop_swap_light.png
-  qmclient/ui/play_stop_swap_regular.png
-  qmclient/ui/star_favorite_swap_bold.png
-  qmclient/ui/star_favorite_swap_light.png
-  qmclient/ui/star_favorite_swap_regular.png
-  qmclient/ui/plus_minus_swap_bold.png
-  qmclient/ui/plus_minus_swap_light.png
-  qmclient/ui/plus_minus_swap_regular.png
+  exclient/water_hammer.png
+  exclient/water_hook.png
+  exclient/builtinscripts/sayemoticon.chai
+  exclient/friendlinks/ddnet.webp
+  exclient/friendlinks/ddrace.webp
+  exclient/friendlinks/ddstats.webp
+  exclient/friendlinks/kexusama.webp
+  exclient/friendlinks/qmclient.webp
+  exclient/friendlinks/shengyan.webp
+  exclient/friendlinks/teedata.webp
+  exclient/chat_emojis/agree.webp
+  exclient/chat_emojis/angry.webp
+  exclient/chat_emojis/awkward.webp
+  exclient/chat_emojis/cute.webp
+  exclient/chat_emojis/dead.webp
+  exclient/chat_emojis/hehe.webp
+  exclient/chat_emojis/insult.webp
+  exclient/chat_emojis/kneel.webp
+  exclient/chat_emojis/love.webp
+  exclient/chat_emojis/no.webp
+  exclient/chat_emojis/oppose.webp
+  exclient/chat_emojis/question.webp
+  exclient/chat_emojis/shocked.webp
+  exclient/chat_emojis/smell.webp
+  exclient/chat_emojis/support.webp
+  exclient/chat_emojis/surrender.webp
+  exclient/ex.png
+  exclient/best.png
+  exclient/best_dev.png
+  exclient/best_fake.png
+  exclient/best_light.png
+  exclient/rushie.png
+  exclient/rushie_license.txt
+  exclient/developer_badge.png
+  exclient/gui_logo.png
+  exclient/search_logo.png
+  exclient/search_logo_signed.png
+  exclient/search_logo_silver_ear.png
+  exclient/map_difficulty.sql
+  exclient/title_badges/logo_sdf.png
+  exclient/ui/bind_keycaps.png
+  exclient/ui/password_icon_bold.png
+  exclient/ui/password_icon_light.png
+  exclient/ui/password_icon_regular.png
+  exclient/ui/chevron_swap_bold.png
+  exclient/ui/chevron_swap_light.png
+  exclient/ui/chevron_swap_regular.png
+  exclient/ui/clear_undo_swap_bold.png
+  exclient/ui/clear_undo_swap_light.png
+  exclient/ui/clear_undo_swap_regular.png
+  exclient/ui/play_pause_swap_bold.png
+  exclient/ui/play_pause_swap_light.png
+  exclient/ui/play_pause_swap_regular.png
+  exclient/ui/play_stop_swap_bold.png
+  exclient/ui/play_stop_swap_light.png
+  exclient/ui/play_stop_swap_regular.png
+  exclient/ui/star_favorite_swap_bold.png
+  exclient/ui/star_favorite_swap_light.png
+  exclient/ui/star_favorite_swap_regular.png
+  exclient/ui/plus_minus_swap_bold.png
+  exclient/ui/plus_minus_swap_light.png
+  exclient/ui/plus_minus_swap_regular.png
   race_flag.png
   shader/gaussian_blur.frag
   shader/gaussian_blur.vert
@@ -4579,6 +4579,8 @@ if(CLIENT)
     prediction/entity.h
     prediction/gameworld.cpp
     prediction/gameworld.h
+    prediction/quad_zones.cpp
+    prediction/quad_zones.h
     prediction/tick_shift.h
     projectile_data.cpp
     projectile_data.h
@@ -7830,6 +7832,7 @@ src/game/client/components/settings_runtime_cache.cpp
       src/test/integration/client/prediction_world_copy_test.cpp
       src/game/client/prediction/entity.cpp
       src/game/client/prediction/gameworld.cpp
+      src/game/client/prediction/quad_zones.cpp
       src/game/client/prediction/entities/character.cpp
       src/game/client/prediction/entities/door.cpp
       src/game/client/prediction/entities/dragger.cpp

@@ -23,7 +23,7 @@
 #include <utility>
 
 // 展开状态按稳定卡片 ID 保存，搜索页与分类页共用同一份；同时负责读写
-// qm_expanded_sections（格式 "stableId=1;stableId2=0;"）。稳定 ID 里含冒号
+// ex_expanded_sections（格式 "stableId=1;stableId2=0;"）。稳定 ID 里含冒号
 // （例如 qm:lyrics），所以分段只能用 '=' 与 ';'。
 class CSettingsPersonalizationState
 {

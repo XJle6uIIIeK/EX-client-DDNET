@@ -1,3 +1,4 @@
+#include <engine/shared/ex_peers.h>
 #ifndef GAME_CLIENT_QMUI_CARDS_QMCARDMEASUREREVISION_H
 #define GAME_CLIENT_QMUI_CARDS_QMCARDMEASUREREVISION_H
 
@@ -60,6 +61,8 @@ namespace qm_card_catalog
 		case EQmModuleId::QiaFen:
 			return (Layout.m_KeywordRulesRevision << 2) | (g_Config.m_QmAutoReplyMuted ? 1u : 0u) | (g_Config.m_QmAutoReplyMinimized ? 2u : 0u);
 		case EQmModuleId::PieMenu: return (g_Config.m_QmPieMenuEnabled ? 1u : 0u) | (Layout.m_CrossServerFollowActive ? 2u : 0u);
+		case EQmModuleId::Synchronization: return ExPeers::Enabled;
+		case EQmModuleId::VoiceChat: return ExPeers::VoiceEnabled | (g_Config.m_ExVoiceMic << 1) | (g_Config.m_ExVoiceNearby << 2) | (g_Config.m_ExVoiceMute << 3);
 		case EQmModuleId::HJAssist: return (g_Config.m_QmAutoTeamLock ? 1u : 0u) | (g_Config.m_QmPausedSpectatorFade ? 2u : 0u) | (g_Config.m_QmDummyDistanceLink ? 4u : 0u);
 		case EQmModuleId::ChatBubble: return (g_Config.m_QmChatBubble ? 1u : 0u) | (g_Config.m_QmChatBubbleCustomColors ? 2u : 0u);
 		case EQmModuleId::CameraView:

@@ -825,7 +825,7 @@ public:
 	// 把全部已渲染段流复制拼接为最终输出（后台线程）；段缺失时跳过并保留独立片段。
 	// 线程为可 join 成员：析构时等待完成（防止退出撕裂输出文件）；进行中拒绝新的拼接请求。
 	void StartSegmentConcat(const CVideoExportTask *pTask, int OutputIndex = -1);
-	// 导出容器扩展名（M6）：qm_video_container 的合法值（mp4/mov/mkv），非法回退 mp4。
+	// 导出容器扩展名（M6）：ex_video_container 的合法值（mp4/mov/mkv），非法回退 mp4。
 	const char *ContainerName() const;
 	// 拼接 muxer 格式名：mkv 对应 libavformat 的 "matroska"，mp4/mov 同名。
 	const char *ConcatFormatName() const;
@@ -940,7 +940,7 @@ public:
 	// 抓帧前的皮肤闸门：就绪或超时才放行，期间负责推进皮肤加载。
 	bool PoseSkinsReadyForCapture();
 
-	// 视频导出离屏帧：导出 FSAA（qm_video_fsaa）或输出大于窗口时，整段录制把
+	// 视频导出离屏帧：导出 FSAA（ex_video_fsaa）或输出大于窗口时，整段录制把
 	// 每帧画面画进跨帧复用的离屏目标（可选多采样），读回后经 SubmitOffscreenFrame
 	// 提交编码；窗口照常回绘预览。Begin 失败时一次性降级回读窗口帧缓冲的旧路径。
 	SVideoOffscreenPlan m_VideoOffscreenPlan;

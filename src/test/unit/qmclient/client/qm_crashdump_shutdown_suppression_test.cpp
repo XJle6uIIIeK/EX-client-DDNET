@@ -33,7 +33,7 @@ TEST(QmCrashdumpBackendAttribution, KnownNamesAreCanonicalAndUnknownIsNotReporte
 // QmClient: 退出阶段图形驱动故障抑制的行为合同。
 //
 // 背景：退出清理销毁图形后端时，NVIDIA 的 nvoglv64.dll 会在 vkDestroyDevice
-// 内部访问已释放内存（见 dumps/QmClient_Crash 下的退出期报告，异常模块
+// 内部访问已释放内存（见 dumps/exclient_crash 下的退出期报告，异常模块
 // nvoglv64.dll + 0x106D939）。此时进程本来就要结束，弹窗与几十 MB 完整转储
 // 对用户没有价值，因此客户端在清理前后用 crashdump_mark_shutdown_begin/end
 // 限定一个“退出窗口”，窗口内落在已知图形驱动模块中的异常转为日志。

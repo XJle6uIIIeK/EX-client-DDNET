@@ -822,6 +822,16 @@ namespace QmMapProgress
 			DiscardFields();
 		}
 
+		uint64_t FinishRevision() const
+		{
+			return (m_Global.Revision() << 1) | static_cast<uint64_t>(m_Global.Settled(m_CurrentIndex));
+		}
+
+		bool BuildFinishRoute(std::vector<int> &vRoute) const
+		{
+			return m_Global.BuildRoute(m_CurrentIndex, vRoute);
+		}
+
 		int RouteIndex() const { return m_CurrentIndex; }
 		bool UsesSegmentRoute() const { return m_UseSegmentForRoute; }
 		uint64_t RouteRevision() const

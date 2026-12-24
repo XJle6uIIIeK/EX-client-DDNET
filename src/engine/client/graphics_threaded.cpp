@@ -519,7 +519,7 @@ IGraphics::CTextureHandle CGraphics_Threaded::LoadSpriteTexture(const CImageInfo
 	}
 
 	// 检查不可见纹理（可能是过时的游戏资源，或用户故意留白的屏蔽材质）。
-	// qm_blank_asset_fallback 开启时回退默认资源（官方行为）；
+	// ex_blank_asset_fallback 开启时回退默认资源（官方行为）；
 	// 关闭时保持不可见，让空白材质屏蔽雪花等粒子特效的意图生效。
 	if(FallbackImageInfo.has_value() && g_Config.m_QmBlankAssetFallback != 0 && IsImageSubFullyTransparent(FromImageInfo, (int)x, (int)y, (int)w, (int)h))
 	{
@@ -793,7 +793,7 @@ bool CGraphics_Threaded::IsBackbufferCaptureSupported() const
 bool CGraphics_Threaded::IsMultisampleRenderTargetSupported() const
 {
 	// 上限来自设备能力（GL_MAX_SAMPLES / 交换链采样数），不依赖窗口 FSAA 配置：
-	// 窗口不开 AA 的机器也要能按 qm_video_fsaa 请求离屏多采样。
+	// 窗口不开 AA 的机器也要能按 ex_video_fsaa 请求离屏多采样。
 	return m_GLRenderTargetsSupported && m_GLRenderTargetMSAASupported && m_RenderTargetMaxSamples > 1;
 }
 

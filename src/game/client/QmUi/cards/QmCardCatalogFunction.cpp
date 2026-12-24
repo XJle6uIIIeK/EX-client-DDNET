@@ -1,3 +1,4 @@
+#include <game/client/components/qmclient/unspec_command.h>
 #include "QmCardCatalogFunctionMetrics.h"
 #include "QmCardCatalogInternal.h"
 
@@ -159,23 +160,23 @@ void CMenus::RenderQmFunctionHJAssistContent(CUIRect &Content, float LineHeight,
 		if(Flow.Control(pText, LineHeight, Row, ui_token::settings::RowGap(LineSpacing)))
 			RenderQmFunctionCheckbox(pValue, pText, Localize(pText), pValue, &Row, PrewarmOnly);
 	};
-	DoSettingsToggleGroup(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_GAMEPLAY, QMCLIENT_SETTINGS_TAB_GAMEPLAY, Content,
+	RenderCheckbox(Localizable("Auto unspec on unfreeze"), &g_Config.m_QmAutoUnspecOnUnfreeze);
+	RenderCheckbox(Localizable("Auto unspec both tees when either is hammered awake"), &g_Config.m_QmAutoUnspecBothOnUnfreeze);
+	if(const auto UnspecRows = SettingsDependentRows::Reveal("unspec-command", this, Flow, g_Config.m_QmAutoUnspecOnUnfreeze || g_Config.m_QmAutoUnspecBothOnUnfreeze))
+	{
+		if(Flow.Control("unspec-command-input", LineHeight, Row, ui_token::settings::RowGap(LineSpacing)))
 		{
-			{&g_Config.m_QmAutoUnspecOnUnfreeze, Localizable("Auto unspec on unfreeze"), Localize("Auto unspec on unfreeze")},
-			{&g_Config.m_QmAutoUnspecBothOnUnfreeze, Localizable("Auto unspec both tees when either is hammered awake"), Localize("Auto unspec both tees when either is hammered awake")},
-			{&g_Config.m_QmAutoSwitchOnUnfreeze, Localizable("Auto switch to the tee that got unfrozen"), Localize("Auto switch to the tee that got unfrozen")},
-			{&g_Config.m_QmAutoCloseChatOnUnfreeze, Localizable("Automatically close the current chat after waking from freeze"), Localize("Automatically close the current chat after waking from freeze")},
-			{&g_Config.m_QmFreezeWakeupPopup, Localizable("Show wake-up popup on the other tee"), Localize("Show wake-up popup on the other tee")},
-			{&g_Config.m_QmAutoTeamLock, Localizable("Auto-lock after joining lockable team"), Localize("Auto-lock after joining lockable team")},
-		},
-		CurrentSettingsContentMetrics(), !PrewarmOnly);
-	DoSettingsToggleGroup(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_GAMEPLAY, QMCLIENT_SETTINGS_TAB_GAMEPLAY, Content,
-		{
-			{&g_Config.m_QmPausedSpectatorFade, "Fade spectators in water", Localize("Fade spectators in water")},
-			{&g_Config.m_QmDummyDistanceLink, Localizable("Show dummy distance link"), Localize("Show dummy distance link")},
-		},
-		CurrentSettingsContentMetrics(), !PrewarmOnly);
-
+			SplitSettingsControlRow(Row, CurrentSettingsContentMetrics(), &LabelColumn, &ControlColumn);
+			DoSettingsMenuLabel(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_GAMEPLAY, QMCLIENT_SETTINGS_TAB_GAMEPLAY, "unspec-command-label", &LabelColumn, Localize("Unspec command"), BodySize, TEXTALIGN_ML);
+			static CLineInput s_UnspecCommand(ExUnspec::g_aCommand, sizeof(ExUnspec::g_aCommand));
+			auto InputCtx = SettingsUiContext("hj_unspec_command", BodySize / ui_token::font::BODY);
+			ui_widget::InputField(InputCtx, &s_UnspecCommand, ControlColumn, "zoom", BodySize, nullptr, true);
+		}
+	}
+	RenderCheckbox(Localizable("Auto switch to the tee that got unfrozen"), &g_Config.m_QmAutoSwitchOnUnfreeze);
+	RenderCheckbox(Localizable("Automatically close the current chat after waking from freeze"), &g_Config.m_QmAutoCloseChatOnUnfreeze);
+	RenderCheckbox(Localizable("Show wake-up popup on the other tee"), &g_Config.m_QmFreezeWakeupPopup);
+	RenderCheckbox(Localizable("Auto-lock after joining lockable team"), &g_Config.m_QmAutoTeamLock);
 	if(const auto AutoTeamLockRevealScope = SettingsDependentRows::Reveal("auto-team-lock", this, Flow, g_Config.m_QmAutoTeamLock))
 	{
 		if(Flow.Control("hj-assist-1", LineHeight, Row, ui_token::settings::RowGap(LineSpacing)))
@@ -186,6 +187,7 @@ void CMenus::RenderQmFunctionHJAssistContent(CUIRect &Content, float LineHeight,
 			RenderQmSettingsSliderWithValueInput(&s_QmAutoTeamLockDelayInputId, ControlColumn, &g_Config.m_QmAutoTeamLockDelay, 0, 30, "s", PrewarmOnly);
 		}
 	}
+	RenderCheckbox(Localizable("Fade spectators in water"), &g_Config.m_QmPausedSpectatorFade);
 	if(const auto PausedSpectatorFadeRevealScope = SettingsDependentRows::Reveal("paused-spectator-fade", this, Flow, g_Config.m_QmPausedSpectatorFade))
 	{
 		if(Flow.Control("hj-assist-2", LineHeight, Row, ui_token::settings::RowGap(LineSpacing)))
@@ -196,6 +198,7 @@ void CMenus::RenderQmFunctionHJAssistContent(CUIRect &Content, float LineHeight,
 			RenderQmSettingsSliderWithValueInput(&s_QmPausedSpectatorAlphaInputId, ControlColumn, &g_Config.m_QmPausedSpectatorAlpha, 0, 100, "%", PrewarmOnly);
 		}
 	}
+	RenderCheckbox(Localizable("Show dummy distance link"), &g_Config.m_QmDummyDistanceLink);
 	if(const auto RevealScope = SettingsDependentRows::Reveal("distance-link", this, Flow, g_Config.m_QmDummyDistanceLink))
 	{
 		if(Flow.Control("hj-assist-link-style", LineHeight, Row, ui_token::settings::RowGap(LineSpacing)))
@@ -263,7 +266,7 @@ namespace qm_card_catalog
 			Add(Id, "qm:gores", "Gores Mode", "Gores auto weapon switch", [pMenus, LineHeight, BodySize, LineSpacing, LabelWidth, ReadOnly](CUIRect &Content) { qm_card_catalog::QmCardRenderHook::RenderQmFunctionGoresContent(pMenus, Content, LineHeight, BodySize, LineSpacing, LabelWidth, ReadOnly); });
 			return true;
 		case EQmModuleId::AxiomGores:
-			Add(Id, "qm:axiom_gores", "Axiom Server (Gores)", "Axiom server moving tiles and login", [pMenus, LineHeight, BodySize, LineSpacing, LabelWidth, ReadOnly](CUIRect &Content) { qm_card_catalog::QmCardRenderHook::RenderQmFunctionAxiomGoresContent(pMenus, Content, LineHeight, BodySize, LineSpacing, LabelWidth, ReadOnly); });
+			Add(Id, "qm:axiom_gores", "Moving tiles", "Moving tiles and prediction", [pMenus, LineHeight, BodySize, LineSpacing, LabelWidth, ReadOnly](CUIRect &Content) { qm_card_catalog::QmCardRenderHook::RenderQmFunctionAxiomGoresContent(pMenus, Content, LineHeight, BodySize, LineSpacing, LabelWidth, ReadOnly); });
 			return true;
 		case EQmModuleId::Emoticons:
 			Add(Id, "qm:emoticons", "Emoticons", "Large emoticons and launch mode", [pMenus, LineHeight, BodySize, LineSpacing, LabelWidth](CUIRect &Content) { qm_card_catalog::QmCardRenderHook::RenderQmFunctionEmoticonsContent(pMenus, Content, LineHeight, BodySize, LineSpacing, LabelWidth); });
@@ -273,7 +276,7 @@ namespace qm_card_catalog
 			const auto RenderMiniFeatures = [pMenus, LineHeight, BodySize, LineSpacing, LabelWidth](CUIRect &Content, const bool PrewarmOnly) {
 				QmCardRenderHook::RenderQmFunctionMiniFeaturesContent(pMenus, Content, LineHeight, BodySize, LineSpacing, LabelWidth, PrewarmOnly);
 			};
-			Add(Id, "qm:mini_features", "Dream Features", "Only what you can't imagine, nothing Dream can't do",
+			Add(Id, "qm:mini_features", "Teams and servers", "Manage invitations and server messages",
 				[RenderMiniFeatures, ReadOnly](CUIRect &Content) { RenderMiniFeatures(Content, ReadOnly); });
 			return true;
 		}
@@ -305,6 +308,14 @@ namespace qm_card_catalog
 				qm_card_catalog::QmCardRenderHook::RenderQmFunctionPieMenuContent(pMenus, Content, UiScale, LineHeight, BodySize, LineSpacing, LabelWidth, ButtonHeight, CardPadding, CardCornerRadius, ReadOnly);
 			});
 			return true;
+		case EQmModuleId::Synchronization:
+		case EQmModuleId::VoiceChat:
+		{
+			const bool Voice = Id == EQmModuleId::VoiceChat;
+			Add(Id, Voice ? "qm:voice_chat" : "qm:sync", Voice ? "Voice chat" : "Synchronization", Voice ? "Steam voice chat" : "Share packs with EX players",
+				[pMenus, Voice, ReadOnly](CUIRect &Content) { qm_card_catalog::QmCardRenderHook::RenderExPeerSettings(pMenus, Content, Voice, ReadOnly); });
+			return true;
+		}
 		case EQmModuleId::HJAssist:
 		{
 			const auto RenderHJAssist = [pMenus, LineHeight, BodySize, LineSpacing, LabelWidth](CUIRect &Content, const bool PrewarmOnly) { qm_card_catalog::QmCardRenderHook::RenderQmFunctionHJAssistContent(pMenus, Content, LineHeight, BodySize, LineSpacing, LabelWidth, PrewarmOnly); };

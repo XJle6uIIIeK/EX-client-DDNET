@@ -2,7 +2,7 @@
 #define ENGINE_CLIENT_QM_TRACY_H
 
 // Tracy 集成入口：构建期开关 QMCLIENT_ENABLE_TRACY 决定是否链接 Tracy 客户端库；
-// 运行时配置 qm_tracy（默认关）决定是否真正发出标记。宏在调用点统一书写，
+// 运行时配置 ex_tracy（默认关）决定是否真正发出标记。宏在调用点统一书写，
 // 任一层关闭时为空转（禁用路径的头文件不依赖 Tracy 头）。
 
 #include <cstdint>
@@ -20,7 +20,7 @@ namespace qm_tracy
 namespace qm_tracy
 {
 	// 条件构造区：Enabled() 为 false 时对象为空转（连静态源位置都不取），
-	// 保证 qm_tracy=0 时近零开销；为 true 时内部即 Tracy 的 ScopedZone。
+	// 保证 ex_tracy=0 时近零开销；为 true 时内部即 Tracy 的 ScopedZone。
 	struct CScopedZone
 	{
 		tracy::ScopedZone *m_pImpl = nullptr;

@@ -347,18 +347,18 @@ bool QmWordFilterList::SerializeInline(const char *pList, std::vector<std::strin
 			return false;
 		std::vector<std::string> vPrepared;
 		if(Remaining.size() <= 2048 && Remaining.find_first_of("\r\n") == std::string_view::npos)
-			vPrepared.push_back("qm_block_words_list " + Quote(Remaining));
+			vPrepared.push_back("ex_block_words_list " + Quote(Remaining));
 		else
 		{
 			// 大列表用十六进制分段保留换行、引号和反斜杠，不改变 cfg 的命令格式。
-			vPrepared.emplace_back("qm_block_words_list \"\"");
+			vPrepared.emplace_back("ex_block_words_list \"\"");
 			constexpr char HEX[] = "0123456789abcdef";
 			while(!Remaining.empty())
 			{
 				size_t Length = std::min(Remaining.size(), size_t{2048});
 				while(Length < Remaining.size() && (static_cast<unsigned char>(Remaining[Length]) & 0xc0) == 0x80)
 					--Length;
-				std::string Line = "qm_block_words_list_append ";
+				std::string Line = "ex_block_words_list_append ";
 				for(unsigned char Byte : Remaining.substr(0, Length))
 				{
 					Line += HEX[Byte >> 4];

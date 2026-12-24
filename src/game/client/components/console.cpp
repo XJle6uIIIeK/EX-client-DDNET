@@ -58,7 +58,7 @@
 #include <vector>
 
 static constexpr float LINE_SPACING_BASE = 1.0f;
-// 控制台日志行距：基准 1.0 再按 qm_console_line_spacing 百分比放宽，
+// 控制台日志行距：基准 1.0 再按 ex_console_line_spacing 百分比放宽，
 // 字号、行高、光标与选区命中都读这一个函数，不会各写一份。
 static float ConsoleLineSpacing(float FontSize)
 {
@@ -842,7 +842,7 @@ bool CGameConsole::CInstance::OnInput(const IInput::CEvent &Event)
 		else if(Event.m_Key == KEY_MOUSE_WHEEL_UP)
 		{
 			// 每档滚多行。行数以控制台语义基准乘全站倍率，再由公共滚动物理逐帧逼近
-			// （见 QmConsoleScroll.h）；不再把 qm_ui_scroll_step 当像素步长除以行高。
+			// （见 QmConsoleScroll.h）；不再把 ex_ui_scroll_step 当像素步长除以行高。
 			m_Scroll.Wheel(1, m_pGameConsole->Input()->AltIsPressed());
 			Handled = true;
 		}
@@ -2550,7 +2550,7 @@ void CGameConsole::OnRender()
 			if(CaretCharacter && SelectionCursor.m_HasCursorRenderedPosition)
 			{
 				// 日志只显示定位光标，键盘输入仍由命令输入框接收。
-				// 几何与相位都走公共光标组件：线宽、圆角、样式来自 Token 与 qm_text_caret_style。
+				// 几何与相位都走公共光标组件：线宽、圆角、样式来自 Token 与 ex_text_caret_style。
 				const vec2 Position = pConsole->m_LogCaretMotion.Resolve(pConsole->m_Selection.CursorPosition(), SelectionCursor.m_CursorRenderedPosition,
 					SelectionCursor.m_AlignedFontSize, time_get_nanoseconds(), g_Config.m_QmUiMotionLevel, pConsole->m_Selection.HasSelection());
 				LogCaretRendered = true;

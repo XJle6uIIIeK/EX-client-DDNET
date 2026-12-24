@@ -1,3 +1,4 @@
+#include "steam_collab.h"
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 
@@ -424,6 +425,24 @@ CUi::EPopupMenuFunctionResult CEditor::PopupCollab(void *pContext, CUIRect View,
 		pEditor->SetCollabStatus(Localizable("Room code copied", "Editor"));
 	}
 
+	View.HSplitTop(GROUP_GAP, nullptr, &View);
+	View.HSplitTop(ACTION_HEIGHT, &Slot, &View);
+	Slot.VSplitLeft(Slot.w * 0.35f, &Label, &Slot);
+	pEditor->Ui()->DoLabel(&Label, Localize("Cursor color"), ui_token::font::BODY, TEXTALIGN_ML);
+	static int s_aColors[8];
+	const float Step = Slot.w / 8;
+	for(int i = 0; i < 8; ++i)
+	{
+		CUIRect Button{Slot.x + Step * i, Slot.y, Step, Slot.h};
+		const float Size = std::min(Step, Slot.h);
+		CUIRect Swatch{Button.Center().x - Size / 2, Button.Center().y - Size / 2, Size, Size};
+		if(pEditor->Ui()->DoButtonLogic(&s_aColors[i], 0, &Button, BUTTONFLAG_LEFT))
+			CSteamCollab::s_Color = i;
+		if(i == CSteamCollab::s_Color)
+			Swatch.Draw(ColorRGBA(1, 1, 1, 1), IGraphics::CORNER_ALL, Size / 2);
+		Swatch.Margin(2, &Swatch);
+		Swatch.Draw(CSteamCollab::Color(i), IGraphics::CORNER_ALL, Size / 2);
+	}
 	View.HSplitTop(GROUP_GAP, nullptr, &View);
 	View.HSplitTop(ACTION_HEIGHT, &Slot, &View);
 	CUIRect Create, Join, Leave;

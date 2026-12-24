@@ -75,7 +75,7 @@ inline float UiRainbowTextPhase()
 }
 
 // 强调色的 RGB（满透明）。选中项、滑块、行反馈都从这里取，避免每处各自
-// 把 qm_ui_accent_color 与 qm_ui_accent_opacity 各拼一次。
+// 把 ex_ui_accent_color 与 ex_ui_accent_opacity 各拼一次。
 inline ColorRGBA ResolveConfiguredAccentColor()
 {
 	return color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmUiAccentColor)).WithAlpha(1.0f);
@@ -86,7 +86,7 @@ inline ColorRGBA ResolveConfiguredTextColor()
 	return ResolveUiTextColor(g_Config.m_QmUiTextColorMode, g_Config.m_QmUiTextCustomColor, UiRainbowTextPhase());
 }
 
-// 游戏内界面表面（计分板、投票 HUD、绑定菜单等）与菜单共用 qm_ui_color / qm_ui_opacity。
+// 游戏内界面表面（计分板、投票 HUD、绑定菜单等）与菜单共用 ex_ui_color / ex_ui_opacity。
 // ColorScale 只改变同一配置色的明暗档，不另行引入一套角色色；所有需要与计分板
 // 保持同一底色的 HUD 都从这一个入口取，避免面板之间出现两种透明度或色相。
 inline ColorRGBA ResolveConfiguredInterfaceSurface(float AlphaScale = 1.0f, float ColorScale = 1.0f)

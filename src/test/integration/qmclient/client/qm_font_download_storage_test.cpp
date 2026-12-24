@@ -61,18 +61,18 @@ TEST_F(CQmFontDownloadStorage, FreshSaveRootCreatesParentsAndUsesFontsStore)
 
 TEST_F(CQmFontDownloadStorage, LegacyFilesAreNotInstalledAndRemainUntouched)
 {
-	ASSERT_TRUE(m_pStorage->CreateFolder("qmclient", IStorage::TYPE_SAVE));
-	ASSERT_TRUE(m_pStorage->CreateFolder("qmclient/fonts", IStorage::TYPE_SAVE));
-	WriteFile("qmclient/fonts/Old.ttf", "old-font");
-	WriteFile("qmclient/fonts/personal-data.bin", "unknown-user-data");
+	ASSERT_TRUE(m_pStorage->CreateFolder("exclient", IStorage::TYPE_SAVE));
+	ASSERT_TRUE(m_pStorage->CreateFolder("exclient/fonts", IStorage::TYPE_SAVE));
+	WriteFile("exclient/fonts/Old.ttf", "old-font");
+	WriteFile("exclient/fonts/personal-data.bin", "unknown-user-data");
 	EXPECT_FALSE(qm_font_download::Installed(*m_pStorage, "Old.ttf"));
 	EXPECT_FALSE(qm_font_download::Installed(*m_pStorage, "Missing.ttf"));
 	ASSERT_TRUE(qm_font_download::EnsureDirectory(*m_pStorage));
 	WriteFile("fonts/fonts_store/Old.ttf", "new-font");
 	EXPECT_TRUE(qm_font_download::Installed(*m_pStorage, "Old.ttf"));
-	EXPECT_EQ(ReadFile("qmclient/fonts/Old.ttf"), "old-font");
+	EXPECT_EQ(ReadFile("exclient/fonts/Old.ttf"), "old-font");
 	EXPECT_EQ(ReadFile("fonts/fonts_store/Old.ttf"), "new-font");
-	EXPECT_EQ(ReadFile("qmclient/fonts/personal-data.bin"), "unknown-user-data");
+	EXPECT_EQ(ReadFile("exclient/fonts/personal-data.bin"), "unknown-user-data");
 }
 
 TEST_F(CQmFontDownloadStorage, ParentFileFailureClearsOpenDirectoryPathAndPreservesFile)
@@ -108,6 +108,6 @@ TEST_F(CQmFontDownloadStorage, UnreleasedDownloadDirectoryIsNotInstalledAndIsNot
 	ASSERT_TRUE(qm_font_download::EnsureDirectory(*m_pStorage));
 	EXPECT_FALSE(qm_font_download::Installed(*m_pStorage, "Previous.otf"));
 	EXPECT_FALSE(m_pStorage->FileExists("fonts/fonts_store/Previous.otf", IStorage::TYPE_SAVE));
-	EXPECT_FALSE(m_pStorage->FolderExists("qmclient/fonts", IStorage::TYPE_SAVE));
+	EXPECT_FALSE(m_pStorage->FolderExists("exclient/fonts", IStorage::TYPE_SAVE));
 	EXPECT_EQ(ReadFile("fonts/downloaded_fonts/Previous.otf"), "previous-font");
 }

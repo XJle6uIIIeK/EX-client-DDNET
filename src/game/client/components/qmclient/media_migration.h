@@ -209,7 +209,7 @@ namespace qmclient::media_migration
 			++Start;
 		const size_t End = Relative.find('/', Start);
 		const std::string First = Relative.substr(Start, End == std::string::npos ? std::string::npos : End - Start);
-		for(const char *pReserved : {"qmclient", "themes", "skins", "maps", "downloadedmaps"})
+		for(const char *pReserved : {"exclient", "themes", "skins", "maps", "downloadedmaps"})
 		{
 			if(EqualPath(First, pReserved))
 				return true;

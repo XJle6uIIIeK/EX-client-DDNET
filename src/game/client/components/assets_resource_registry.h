@@ -69,7 +69,7 @@ bool IsProtectedDefaultAsset(std::string_view AssetName);
 bool AssetResourceNameLess(std::string_view LeftName, std::string_view RightName);
 void EnsureDefaultAssetVisible(std::vector<std::string> &vAssetNames);
 // 客户端自带的空白材质（虚拟条目，不对应文件）：选中它表示该类资源故意留空，
-// 用户不必自己造透明图；开启 qm_blank_asset_fallback 时绘制默认资源，保留选择。
+// 用户不必自己造透明图；开启 ex_blank_asset_fallback 时绘制默认资源，保留选择。
 void EnsureBlankAssetVisible(std::vector<std::string> &vAssetNames);
 
 inline constexpr const char *QM_BLANK_ASSET_NAME = "blank";

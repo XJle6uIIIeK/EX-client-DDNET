@@ -26,7 +26,7 @@ namespace qm_bind_studio
 
 	inline float ResolveBindStudioScale(float ScreenW)
 	{
-		// 虚拟屏高本身已按 qm_ui_scale 缩放，仅在超窄视口（例如 4:3 小窗口）时温和收敛宽度系数。
+		// 虚拟屏高本身已按 ex_ui_scale 缩放，仅在超窄视口（例如 4:3 小窗口）时温和收敛宽度系数。
 		if(!std::isfinite(ScreenW) || ScreenW <= 0.0f)
 			return 1.0f;
 		return std::clamp(ScreenW / 960.0f, 0.78f, 1.0f);

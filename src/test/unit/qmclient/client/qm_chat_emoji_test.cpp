@@ -13,22 +13,22 @@ TEST(QmChatEmoji, MatchesAllBuiltInCodes)
 		const char *m_pTexturePath;
 	};
 	const STestCase aCases[] = {
-		{":ax", EQmChatEmoji::LOVE, "qmclient/chat_emojis/love.webp"},
-		{":bx", EQmChatEmoji::NO, "qmclient/chat_emojis/no.webp"},
-		{":fd", EQmChatEmoji::OPPOSE, "qmclient/chat_emojis/oppose.webp"},
-		{":gg", EQmChatEmoji::AWKWARD, "qmclient/chat_emojis/awkward.webp"},
-		{":gx", EQmChatEmoji::KNEEL, "qmclient/chat_emojis/kneel.webp"},
-		{":hh", EQmChatEmoji::HEHE, "qmclient/chat_emojis/hehe.webp"},
-		{":mr", EQmChatEmoji::INSULT, "qmclient/chat_emojis/insult.webp"},
-		{":mm", EQmChatEmoji::CUTE, "qmclient/chat_emojis/cute.webp"},
-		{":sq", EQmChatEmoji::ANGRY, "qmclient/chat_emojis/angry.webp"},
-		{":sd", EQmChatEmoji::DEAD, "qmclient/chat_emojis/dead.webp"},
-		{":ty", EQmChatEmoji::AGREE, "qmclient/chat_emojis/agree.webp"},
-		{":tx", EQmChatEmoji::SURRENDER, "qmclient/chat_emojis/surrender.webp"},
-		{":wd", EQmChatEmoji::SMELL, "qmclient/chat_emojis/smell.webp"},
-		{":wh", EQmChatEmoji::QUESTION, "qmclient/chat_emojis/question.webp"},
-		{":zj", EQmChatEmoji::SHOCKED, "qmclient/chat_emojis/shocked.webp"},
-		{":zc", EQmChatEmoji::SUPPORT, "qmclient/chat_emojis/support.webp"},
+		{":ax", EQmChatEmoji::LOVE, "exclient/chat_emojis/love.webp"},
+		{":bx", EQmChatEmoji::NO, "exclient/chat_emojis/no.webp"},
+		{":fd", EQmChatEmoji::OPPOSE, "exclient/chat_emojis/oppose.webp"},
+		{":gg", EQmChatEmoji::AWKWARD, "exclient/chat_emojis/awkward.webp"},
+		{":gx", EQmChatEmoji::KNEEL, "exclient/chat_emojis/kneel.webp"},
+		{":hh", EQmChatEmoji::HEHE, "exclient/chat_emojis/hehe.webp"},
+		{":mr", EQmChatEmoji::INSULT, "exclient/chat_emojis/insult.webp"},
+		{":mm", EQmChatEmoji::CUTE, "exclient/chat_emojis/cute.webp"},
+		{":sq", EQmChatEmoji::ANGRY, "exclient/chat_emojis/angry.webp"},
+		{":sd", EQmChatEmoji::DEAD, "exclient/chat_emojis/dead.webp"},
+		{":ty", EQmChatEmoji::AGREE, "exclient/chat_emojis/agree.webp"},
+		{":tx", EQmChatEmoji::SURRENDER, "exclient/chat_emojis/surrender.webp"},
+		{":wd", EQmChatEmoji::SMELL, "exclient/chat_emojis/smell.webp"},
+		{":wh", EQmChatEmoji::QUESTION, "exclient/chat_emojis/question.webp"},
+		{":zj", EQmChatEmoji::SHOCKED, "exclient/chat_emojis/shocked.webp"},
+		{":zc", EQmChatEmoji::SUPPORT, "exclient/chat_emojis/support.webp"},
 	};
 
 	for(const auto &TestCase : aCases)

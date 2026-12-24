@@ -31,7 +31,7 @@ namespace qm_bind_studio
 
 		static IGraphics::CTextureHandle LoadAtlas(IGraphics &Graphics)
 		{
-			constexpr const char *pPath = "qmclient/ui/bind_keycaps.png";
+			constexpr const char *pPath = "exclient/ui/bind_keycaps.png";
 			struct SImage
 			{
 				CImageInfo m_Image;

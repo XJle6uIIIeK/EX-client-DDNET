@@ -295,7 +295,7 @@ namespace QmCrashMonitor
 		fs_normalize_path(Path->data());
 		const char *pBase = fs_filename(Path->c_str());
 		const std::string_view Directory(Path->c_str(), pBase - Path->c_str());
-		if(!Directory.ends_with("/dumps/QmClient_Crash/") || !str_valid_filename(pBase) || !str_startswith(pBase, GAME_NAME "_"))
+		if(!Directory.ends_with("/dumps/exclient_crash/") || !str_valid_filename(pBase) || !str_startswith(pBase, GAME_NAME "_"))
 			return 2;
 		if(GetFileAttributesW(aPath) != INVALID_FILE_ATTRIBUTES)
 			return 0;

@@ -28,7 +28,7 @@ class IStorage;
 struct SVideoOffscreenPlan
 {
 	// 离屏改画的触发条件（任一成立）：
-	//  - qm_video_fsaa 显式设置（含显式 0：压过全局 FSAA，导出不要窗口的 AA）；
+	//  - ex_video_fsaa 显式设置（含显式 0：压过全局 FSAA，导出不要窗口的 AA）；
 	//  - 输出大于窗口（真分辨率导出，M7 只支持向下超采样）。
 	bool m_Offscreen = false;
 	// 输出在任一维上大于窗口：离屏不可降级（窗口帧缓冲只有窗口大，
@@ -43,7 +43,7 @@ struct SVideoOffscreenPlan
 };
 
 // 计算导出离屏参数（纯函数，单测直接覆盖）：
-// - FsaaSetting：qm_video_fsaa（-1 跟随全局，0 关，2/4/8 显式档位）；
+// - FsaaSetting：ex_video_fsaa（-1 跟随全局，0 关，2/4/8 显式档位）；
 // - GlobalFsaa：gfx_fsaa_samples（跟随全局且需要离屏时按它采样，导出画质不低于游玩）；
 // - MaxRenderTargetSamples：后端报告的离屏目标采样上限（不支持为 1，请求被压回单采样）。
 // 采样预算：目标像素 × 采样数超过 1.28 亿时逐级降档（2/4/8 → 更小），

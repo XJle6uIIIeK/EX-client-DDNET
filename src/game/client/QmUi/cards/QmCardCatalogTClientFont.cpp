@@ -81,7 +81,7 @@ using namespace qm_tclient_cards;
 // 字体族（族名/分类/google/fonts 仓库路径），随包发行且用户目录同名文件可整体
 // 覆盖。字体文件本体不随包——搜索命中后按需下载安装到 fonts/fonts_store（逐文件
 // 串行，镜像链 ghproxy.net → ghfast.top → raw.githubusercontent.com）；预览按需
-// 下载到 qmclient/cache/fonts/previews 并临时加载为预览面（不进字体族列表）。安装与预览
+// 下载到 exclient/cache/fonts/previews 并临时加载为预览面（不进字体族列表）。安装与预览
 // 共用“同一时刻最多一个下载”的串行通道，安装任务优先。
 namespace fontstore
 {

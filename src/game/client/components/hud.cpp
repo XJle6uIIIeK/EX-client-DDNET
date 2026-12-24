@@ -1,3 +1,4 @@
+#include "ghost_pace.h"
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 #include <game/client/components/bestclient/cursor_trail.h>
@@ -3772,12 +3773,13 @@ void CHud::RenderMediaIsland(bool ShowMessage)
 		Vote.m_AnimatedNo = ResolveVote("vote_no", Vote.m_No / Total);
 	}
 
-	const bool VoteOnly = ShowIslandVote && !ScoreboardExpanded && Vote.m_TakenChoice == 0;
-	const bool DrawVotePanel = VoteOnly || (ScoreboardExpanded && AnimState.m_VoteActive);
+	const bool CompactVoteOnly = ShowIslandVote && !ScoreboardExpanded && Vote.m_TakenChoice == 0;
+	const bool ExpandedVoteOnly = ScoreboardExpanded && IslandTakesVote && AnimState.m_VoteActive && !RenderFinish;
+	const bool VoteOnly = CompactVoteOnly || ExpandedVoteOnly;
 	const bool ShowRoster = ShowFrozenRoster(FrozenInfo);
 
 	const bool HasRace = TimerCapsule.m_Visible || ShowRoster || ShowFrozenSummary || ShowTeam || ShowLocalTime || ShowSpectator;
-	if(!ShowMessage && !HasRace && !HasMediaState && !ShowLyricsIslandLine && !CountdownInputCount && !ShowMapProgress && !RenderFinish && !SwapSliceActive && !DrawVotePanel)
+	if(!ShowMessage && !HasRace && !HasMediaState && !ShowLyricsIslandLine && !CountdownInputCount && !ShowMapProgress && !RenderFinish && !SwapSliceActive && !VoteOnly)
 	{
 		RelaxMediaIslandEntranceSprings(GameClient()->UiRuntimeV2()->AnimRuntime());
 		m_MediaIslandAnimState.Reset();
@@ -3843,7 +3845,11 @@ void CHud::RenderMediaIsland(bool ShowMessage)
 	const int CountdownColumns = std::min(CountdownInputCount, 5);
 	const float CountdownStep = ScoreboardExpanded ? 24.0f : 10.0f;
 	const float InlineWidth = InlineCountdown ? CountdownStep * CountdownInputCount + Gap : 0.0f;
-	const float RaceWidth = InlineWidth + TimeWidth + (Recording ? 5.0f : 0.0f) +
+	char aPace[32] = "";
+	const auto Delta = GhostPace::Run.m_Delta;
+	if(Delta && g_Config.m_ClRaceGhost && TimerCapsule.m_Visible && !GameClient()->m_Snap.m_SpecInfo.m_Active)
+		str_format(aPace, sizeof(aPace), "%+.2fs", *Delta);
+	const float RaceWidth = Slot(aPace) + InlineWidth + TimeWidth + (Recording ? 5.0f : 0.0f) +
 		Slot(aCheckpointBuf) + Slot(aPercent) + TeamWidth + Slot(aExtra) + (ShowTeam ? Slot(aTeamBuf) : 0.0f) +
 		(ShowFrozenSummary ? Slot(aFrozenSummaryBuf) : 0.0f) + (ShowLocalTime ? Slot(aTimeBuf) : 0.0f) +
 		(ShowSpectator ? Slot(aSpectatorBuf) + 7.0f : 0.0f);
@@ -3854,36 +3860,39 @@ void CHud::RenderMediaIsland(bool ShowMessage)
 	const float LineWidth = Media ? std::clamp(TextRender()->TextWidth(LineFont, pLine) + 1.0f, 15.0f, std::clamp(m_Width * 0.52f - RaceWidth, 30.0f, 115.0f)) : 0.0f;
 	const float RaceHeight = std::max(12.6f, Rows * IconSize + 4.0f);
 	const float CompactWidth = Pad * 2 + RaceWidth + (Media ? 21.0f + LineWidth + (RaceWidth > 0 ? Gap * 2 : 0) : 0);
-	const bool Expand = ScoreboardExpanded || (HasMediaState && g_Config.m_QmHudIslandAlwaysShowTrackDetails);
+	const bool Expand = ScoreboardExpanded || (!VoteOnly && HasMediaState && g_Config.m_QmHudIslandAlwaysShowTrackDetails);
 	const bool Motion = g_Config.m_QmUiMotionLevel > 0;
 	SUiSpringConfig Fit;
 	Fit.m_Stiffness = 150.0f;
 	Fit.m_Damping = 21.0f;
 	Fit.m_RestEpsilon = 0.015f;
 	Fit.m_RestVelocity = 0.12f;
-	const float Open = DrawVotePanel ? 0.0f : Motion ? std::clamp(ResolveUiPresentationStateValue(AnimRuntime, HudMediaIslandNodeKey("player_open"), EUiAnimProperty::ALPHA, Expand ? 1.0f : 0.0f, Fit, 3, 0.001f), 0.0f, 1.0f) : (Expand ? 1.0f : 0.0f);
+	const float Open = Motion ? std::clamp(ResolveUiPresentationStateValue(AnimRuntime, HudMediaIslandNodeKey("player_open"), EUiAnimProperty::ALPHA, Expand ? 1.0f : 0.0f, Fit, 3, 0.001f), 0.0f, 1.0f) : (Expand ? 1.0f : 0.0f);
 
 	// An unanswered vote owns the collapsed header until the player chooses.
 	const int MotionLevel = std::clamp(g_Config.m_QmUiMotionLevel, 0, 2);
-	const float PanelWidth = DrawVotePanel && ScoreboardExpanded ? 157.0f : IslandPanelWidth(SwapSliceActive, DrawVotePanel);
+	const float PanelWidth = ExpandedVoteOnly ? 157.0f : IslandPanelWidth(SwapSliceActive, VoteOnly);
 	const float CountdownWidth = !InlineCountdown && CountdownInputCount ? CountdownStep * CountdownColumns + Pad * 2 : 0.0f;
-	const bool InlineMessage = ShowMessage && !RenderFinish;
+	const bool LastBubble = ShowMessage && !RenderFinish && GameClient()->m_IslandMessages.Current().m_Kind == QmIslandMessages::EKind::LAST;
+	const bool InlineMessage = ShowMessage && !RenderFinish && !LastBubble;
 	const float MessageHeight = InlineMessage ? 13.0f : 0.0f;
 	const float EventWidth = std::max({PanelWidth, CountdownWidth, InlineMessage ? 118.0f : 0.0f});
 	const float TargetWidth = VoteOnly ? PanelWidth : std::max(EventWidth, Expand ? std::max(122.0f, RaceWidth + Pad * 2) : CompactWidth);
-	const float MinimumWidth = VoteOnly ? PanelWidth : std::max(EventWidth, RaceWidth + Pad * 2 + (Media ? 28.0f : 0.0f));
+	const float MinimumWidth = VoteOnly ? 36.0f : std::max(36.0f, RaceWidth + Pad * 2 + (Media ? 28.0f : 0.0f));
 	const float Width = Motion ? std::max(MinimumWidth, ResolveUiPresentationStateValue(AnimRuntime, HudMediaIslandNodeKey("player_width"), EUiAnimProperty::WIDTH, TargetWidth, Fit, 3, 0.01f)) : TargetWidth;
 	const float ExtraHeight = Media ? 21.0f : 10.0f;
 	const float CountdownHeight = CountdownWidth > 0 ? 11.0f * ((CountdownInputCount + CountdownColumns - 1) / CountdownColumns) : 0.0f;
-	const float VoteHeight = VoteOnly ? 12.6f : DrawVotePanel ? 14.0f : 0.0f;
+	const float VoteHeight = VoteOnly ? (ScoreboardExpanded ? 16.0f : 12.6f) : 0.0f;
 	const bool ShowPlayer = Media || RaceWidth > 0;
-	if(!ShowMessage && !ShowPlayer && !RenderFinish && !SwapSliceActive && !CountdownInputCount && !DrawVotePanel)
+	if(!ShowMessage && !ShowPlayer && !RenderFinish && !SwapSliceActive && !CountdownInputCount && !VoteOnly)
 	{
 		m_MediaIslandLastVisibleRectValid = false;
 		return;
 	}
-	const float PlayerHeight = (ShowPlayer || SwapSliceActive) ? RaceHeight + Open * ExtraHeight : 0;
-	const float H = VoteOnly ? VoteHeight : std::max(12.6f, PlayerHeight + CountdownHeight + VoteHeight + MessageHeight);
+	const float FullPlayerHeight = (ShowPlayer || SwapSliceActive) ? RaceHeight + (Expand ? ExtraHeight : 0.0f) : 0.0f;
+	const float TargetHeight = VoteOnly ? VoteHeight : std::max(12.6f, FullPlayerHeight + CountdownHeight + VoteHeight + MessageHeight);
+	const float H = Motion ? std::max(12.6f, ResolveUiPresentationStateValue(AnimRuntime, HudMediaIslandNodeKey("event_height"), EUiAnimProperty::HEIGHT, TargetHeight, Fit, 3, 0.01f)) : TargetHeight;
+	const float PlayerHeight = (ShowPlayer || SwapSliceActive) ? std::max(VoteOnly ? 0.0f : RaceHeight, H - CountdownHeight - VoteHeight - MessageHeight) : 0.0f;
 	const CUIRect Bar{(m_Width - Width) * 0.5f, 3.0f, Width, H};
 	const CUIRect Anchor = QmHudMediaIslandEditorTransformRect(Bar);
 	CUIRect Visible = Bar;
@@ -3985,7 +3994,13 @@ void CHud::RenderMediaIsland(bool ShowMessage)
 			return;
 		}
 	}
+	// Use the same transformed pixel grid for the shell and the halo during expansion.
+	float GlowX0, GlowY0, GlowX1, GlowY1;
+	Graphics()->GetScreen(&GlowX0, &GlowY0, &GlowX1, &GlowY1);
+	const float IslandPixel = std::min(std::abs(GlowX1 - GlowX0) / std::max(1, Graphics()->ScreenWidth()),
+		std::abs(GlowY1 - GlowY0) / std::max(1, Graphics()->ScreenHeight()));
 	SRoundedGlowParams Glow;
+	Glow.m_PixelSize = IslandPixel;
 	Glow.m_Radius = Radius;
 	Glow.m_Spread = 2.6f;
 	Glow.m_Falloff = 2.0f;
@@ -3993,11 +4008,22 @@ void CHud::RenderMediaIsland(bool ShowMessage)
 	DrawRoundedSurfaceGlow(Graphics(), Bar, Accent.WithAlpha(0.17f * Opacity), Glow);
 	SRoundedSurfaceParams Shell;
 	Shell.m_Radius = Radius;
-	Shell.m_BorderWidth = 0.35f;
+	Shell.m_PixelSize = IslandPixel;
+	Shell.m_BorderWidth = std::max(0.35f, IslandPixel);
 	Shell.m_Corners = Scope.m_Corners;
 	if(!DrawRoundedSurface(Graphics(), Bar, Panel.WithAlpha(Opacity * 0.95f), ColorRGBA(1, 1, 1, 0.18f * Opacity), Shell))
 		DrawSmoothRoundedRect(Graphics(), Bar.x, Bar.y, Width, H, Radius, Panel.WithAlpha(Opacity), Scope.m_Corners);
 
+	if(LastBubble && !ExpandedVoteOnly)
+	{
+		const auto &Message = GameClient()->m_IslandMessages.Current();
+		const float Enter = MotionLevel ? std::clamp((time_get() - Message.m_Start) / (0.20f * time_freq()), 0.0f, 1.0f) : 1.0f;
+		const float BubbleWidth = std::clamp(TextRender()->TextWidth(4.5f, g_Config.m_QmNotifyWhenLastText) + 22.0f, 34.0f, 120.0f);
+		const float Offset = (VoteOnly ? 12.0f : 0.0f) + 2.0f - 6.0f * (1.0f - Enter) * (1.0f - Enter);
+		const CUIRect Bubble{Bar.x + (Width - BubbleWidth) * 0.5f, Bar.y + Bar.h + Offset, BubbleWidth, 11.0f};
+		QmRenderIslandMessage(*Graphics(), *TextRender(), *Ui(), {Bubble, 5.5f, 0.0f, Opacity}, false, Message, m_QqIcon);
+		m_MessageSurfaceDrawn = true;
+	}
 	const auto DrawVote = [&](float RowY) {
 		qm_island_vote::SVoteRenderInput Input = Vote;
 		const auto &Binds = GameClient()->m_Binds;
@@ -4014,7 +4040,7 @@ void CHud::RenderMediaIsland(bool ShowMessage)
 		Input.m_ShowTopDivider = RowY > Bar.y;
 		Input.m_Scale = QmHudMediaIslandDesignScale;
 		qm_island_vote::Render(*Graphics(), *TextRender(), {Bar.x, RowY, Width, VoteHeight}, Input);
-		if(VoteOnly)
+		if(CompactVoteOnly)
 		{
 			const vec2 Center(Bar.x + 8.0f, Bar.y + Bar.h * 0.5f);
 			const auto Color = Vote.m_SecondsLeft <= 5 ? ColorRGBA(1.0f, 0.48f, 0.53f, 1.0f) : Accent;
@@ -4177,6 +4203,8 @@ void CHud::RenderMediaIsland(bool ShowMessage)
 			TextRender()->Text(X, Y - ClockFont * 0.5f, ClockFont, TimerCapsule.m_aText, -1.0f);
 			X += TimeWidth;
 		}
+		if(aPace[0])
+			Label(aPace, *Delta <= 0 ? ColorRGBA(0.38f, 0.94f, 0.72f, 1) : ColorRGBA(1, 0.51f, 0.55f, 1));
 		Label(aCheckpointBuf, Muted);
 		Label(aPercent, Accent);
 		if(ShowSpectator)
@@ -4233,11 +4261,7 @@ void CHud::RenderMediaIsland(bool ShowMessage)
 		DrawCountdowns(0.0f);
 		RowY += CountdownHeight;
 	}
-	if(DrawVotePanel)
-	{
-		DrawVote(RowY);
-		RowY += VoteHeight;
-	}
+
 	if(InlineMessage)
 	{
 		const CUIRect Row{Bar.x + 2.0f, RowY + 0.5f, Width - 4.0f, MessageHeight - 2.0f};

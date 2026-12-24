@@ -162,16 +162,6 @@ float CMenus::LayoutTClientInputCard(const qm_card_catalog::SQmCardBuildContext 
 	}
 	if(Flow.Control("auto-margin", LineSize, Row, RowSpacing))
 		DoTClientSettingsButton_CheckBoxAutoVMarginAndSet(&g_Config.m_QmAutoMargin, "qm-auto-margin", Localize("Auto margin"), &g_Config.m_QmAutoMargin, &Row, LineSize);
-	Toggle("debounce", Localize("Preserve short presses (Eternal Gores)"), g_Config.m_BcInputDebounce);
-	if(Flow.Control("sub-tick", LineSize, Row, RowSpacing))
-		DoTClientSettingsButton_CheckBoxAutoVMarginAndSet(&g_Config.m_ClSubTickAiming, "tclient-sub-tick-aiming", Localize("Sub-Tick aiming"), &g_Config.m_ClSubTickAiming, &Row, LineSize);
-	Toggle("snap-tap", Localize("Snap Tap"), g_Config.m_BcSnapTap);
-	if(const auto SnapRows = SettingsDependentRows::Reveal("snap-tap-settings", this, Flow, g_Config.m_BcSnapTap))
-	{
-		Number("snap-delay", Localize("Direction switch delay"), g_Config.m_BcSnapTapDelay, 0, 200, "ms");
-		if(Client()->State() == IClient::STATE_ONLINE && GameClient()->m_SnapTap.IsBlockedByCommunity() && Flow.Control("snap-blocked", LineSize, Row, RowSpacing))
-			Ui()->DoLabel(&Row, Localize("Snap Tap is disabled on this server"), CurrentSettingsContentMetrics().m_BodySize, TEXTALIGN_ML);
-	}
 	if(MeasureScope)
 	{
 		CSettingsContentLayoutCache Cache;

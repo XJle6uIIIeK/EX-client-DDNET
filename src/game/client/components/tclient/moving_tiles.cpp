@@ -141,14 +141,13 @@ CMapLoadTask CMovingTiles::PrepareMap()
 	for(int GroupIndex = 0; GroupIndex < GroupsNum; GroupIndex++)
 	{
 		CMapItemGroup *pGroup = static_cast<CMapItemGroup *>(pMap->GetItem(GroupsStart + GroupIndex));
+		if(!pGroup || pMap->GetItemSize(GroupsStart + GroupIndex) < (int)sizeof(CMapItemGroup) ||
+			pGroup->m_StartLayer < 0 || pGroup->m_NumLayers < 0 || pGroup->m_StartLayer > LayersNum - pGroup->m_NumLayers)
+			continue;
 		for(int LayerIndex = 0; LayerIndex < pGroup->m_NumLayers; LayerIndex++)
 		{
 			if(SliceBudget.Expired())
 				co_await std::suspend_always{};
-			CMapItemLayer *pLayer = static_cast<CMapItemLayer *>(pMap->GetItem(LayersStart + pGroup->m_StartLayer + LayerIndex));
-			if(pLayer->m_Type != LAYERTYPE_QUADS)
-				continue;
-
 			const int ItemIndex = LayersStart + pGroup->m_StartLayer + LayerIndex;
 			CMapItemLayerQuads *pQuadLayer = MapRenderItems::QuadLayer(*pMap, ItemIndex);
 			if(pQuadLayer == nullptr)
@@ -215,7 +214,7 @@ void CMovingTiles::OnRender()
 			Reset();
 		return;
 	}
-	if(g_Config.m_ClOverlayEntities != 100 || (Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK))
+	if(g_Config.m_ClOverlayEntities <= 0 || (Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK))
 		return;
 	if(!m_MapPreparation.Advance(Graphics()->ScreenRefreshRate(), [this] { return PrepareMap(); }) || m_vQuads.empty())
 		return;
@@ -307,7 +306,7 @@ void CMovingTiles::OnRender()
 				continue;
 			}
 
-			if(pLayer->m_Image >= 0 && pLayer->m_Image < GameClient()->m_MapImages.Num())
+			if(g_Config.m_QmMovingTilesEntities != 2 && pLayer->m_Image >= 0 && pLayer->m_Image < GameClient()->m_MapImages.Num())
 				Graphics()->TextureSet(GameClient()->m_MapImages.Get(pLayer->m_Image));
 			else
 				Graphics()->TextureClear();
@@ -327,8 +326,13 @@ void CMovingTiles::OnRender()
 					continue;
 
 				ColorRGBA Color(1.0f, 1.0f, 1.0f, 1.0f);
-				EvalEnvelope(pQuad->m_ColorEnvOffset, pQuad->m_ColorEnv, Color, 4);
-				Color.a *= AlphaScale;
+				if(g_Config.m_QmMovingTilesEntities != 2)
+					EvalEnvelope(pQuad->m_ColorEnvOffset, pQuad->m_ColorEnv, Color, 4);
+				const bool UseAsset = g_Config.m_QmMovingTilesEntities > 1 ||
+					std::all_of(std::begin(pQuad->m_aColors), std::end(pQuad->m_aColors), [](const auto &Corner) { return Corner.a <= 0; });
+				if(UseAsset)
+					Color = Color.Multiply(GameClient()->m_MapImages.MovingTileColor(QuadData.m_Type));
+				Color.a *= AlphaScale * g_Config.m_ClOverlayEntities * 0.01f;
 				if(Color.a <= 0.0f)
 					continue;
 
@@ -350,7 +354,10 @@ void CMovingTiles::OnRender()
 					IGraphics::CColorVertex(2, ColorRGBA(pQuad->m_aColors[2].r, pQuad->m_aColors[2].g, pQuad->m_aColors[2].b, pQuad->m_aColors[2].a).Multiply(Color).Multiply(ColorConv)),
 					IGraphics::CColorVertex(3, ColorRGBA(pQuad->m_aColors[3].r, pQuad->m_aColors[3].g, pQuad->m_aColors[3].b, pQuad->m_aColors[3].a).Multiply(Color).Multiply(ColorConv)),
 				};
-				Graphics()->SetColorVertex(aColors, std::size(aColors));
+				if(UseAsset)
+					Graphics()->SetColor(Color);
+				else
+					Graphics()->SetColorVertex(aColors, std::size(aColors));
 
 				vec2 aPoints[4] = {
 					QuadData.m_Pos[0],

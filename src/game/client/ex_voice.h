@@ -3,6 +3,9 @@
 #include <engine/shared/ex_peers.h>
 #include <SDL3/SDL.h>
 #include <opus.h>
+#include <engine/shared/config.h>
+#include <algorithm>
+#include <cstdlib>
 #include <map>
 #include <memory>
 
@@ -59,6 +62,7 @@ public:
 		}
 		if(!m_Input)
 			return;
+		opus_encoder_ctl(m_Encoder.get(), OPUS_SET_BITRATE(g_Config.m_ExVoiceBitrate * 1000));
 		opus_int16 aSamples[SAMPLES];
 		if(SDL_GetAudioStreamAvailable(m_Input.get()) > 10 * (int)sizeof(aSamples))
 			SDL_ClearAudioStream(m_Input.get());
@@ -66,6 +70,14 @@ public:
 		{
 			if(SDL_GetAudioStreamData(m_Input.get(), aSamples, sizeof(aSamples)) != sizeof(aSamples))
 				break;
+			int Peak = 0;
+			for(auto &Sample : aSamples)
+			{
+				Sample = static_cast<opus_int16>(std::clamp(Sample * g_Config.m_ExVoiceGain / 100, -32768, 32767));
+				Peak = std::max(Peak, std::abs(static_cast<int>(Sample)));
+			}
+			if(Peak == 0 || Peak * 100 < g_Config.m_ExVoiceGate * 32767)
+				continue;
 			uint8_t aBuffer[1000];
 			const int Length = opus_encode(m_Encoder.get(), aSamples, SAMPLES, aBuffer, sizeof(aBuffer));
 			if(Length > 1)

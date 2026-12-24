@@ -22045,3 +22045,123 @@ Motion blur and client icons
 
 Configure motion blur and client detection
 == Настройка размытия в движении и определения клиентов
+
+Moving tiles
+== Движущиеся тайлы
+
+Moving tiles and prediction
+== Отображение и предсказание движущихся тайлов
+
+Predict moving tiles
+== Предсказывать движение тайлов
+
+Combined
+== Вместе
+
+Entity overlay
+== Слой тайлов
+
+Lyrics translation language
+== Язык перевода песни
+
+History finishes · deaths
+== История финишей · смерти
+
+Average time
+== Среднее время
+
+Finishes
+== Финиши
+
+Teams and servers
+== Команды и серверы
+
+Chat input and messages
+== Ввод и сообщения чата
+
+Map guides
+== Подсказки на карте
+
+System media
+== Системный плеер
+
+Key presses and aiming
+== Нажатия клавиш и прицел
+
+Auto voting
+== Автоголосование
+
+Asset visibility
+== Видимость текстур
+
+Show ping
+== Показывать пинг
+
+Wi-Fi signal icon
+== Значок сигнала Wi-Fi
+
+Unspec command
+== Команда при выходе из наблюдения
+
+Friend join and greeting notifications
+== Уведомления о входе и приветствиях друзей
+
+Join notification text
+== Текст при входе друга
+
+Force yes
+== Принять
+
+Force no
+== Отклонить
+
+Sort by BestClient players
+== По числу игроков BestClient
+
+Sort by RushieClient players
+== По числу игроков RushieClient
+
+Synchronization
+== Синхронизация
+
+Enable synchronization
+== Включить синхронизацию
+
+Gun packs
+== Ганпаки
+
+Enable microphone
+== Включить микрофон
+
+Push to talk
+== Клавиша разговора
+
+Microphone gain
+== Усиление микрофона
+
+Noise gate
+== Порог шума
+
+Voice volume
+== Громкость голоса
+
+Mute incoming voice
+== Отключить звук собеседников
+
+Proximity voice
+== Голос по расстоянию
+
+Voice range
+== Радиус слышимости
+
+tiles
+== тайлов
+
+Share packs with EX players
+== Обмен паками с игроками EX
+
+Steam voice chat
+== Голосовой чат Steam
+
+Configure Steam voice chat
+== Настроить голосовой чат Steam

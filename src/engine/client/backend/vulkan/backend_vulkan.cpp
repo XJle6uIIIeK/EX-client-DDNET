@@ -1256,7 +1256,7 @@ class CCommandProcessorFragment_Vulkan : public CCommandProcessorFragment_GLBase
 	uint64_t m_LastFrameProfileLogFrame = 0;
 	VkQueryPool m_FrameTimestampQueryPool = VK_NULL_HANDLE;
 #if defined(QMCLIENT_TRACY_ENABLED)
-	// Tracy GPU 上下文（per-pass GPU 时间）：仅构建开启且启动时 qm_tracy 开启才创建，
+	// Tracy GPU 上下文（per-pass GPU 时间）：仅构建开启且启动时 ex_tracy 开启才创建，
 	// 创建失败保持空，下面的 QM_GPU_ZONE 全部空转。中途开关配置不中途创建/销毁（避免池生命周期竞态）。
 	tracy::VkCtx *m_pTracyVkCtx = nullptr;
 	tracy::VkCtxScope *m_pTracyGpuFrameScope = nullptr;
@@ -3085,7 +3085,7 @@ protected:
 #if defined(QMCLIENT_TRACY_ENABLED)
 		// 诊断测量期间强制单线程录制：命令流标记区依赖录制顺序，线程池复用会跨线程错配区栈。
 		// 只影响录制调度（GPU 执行的工作量不变），且仅在 Tracy GPU 上下文存在时生效。
-		// qm_tracy_force_single_thread=0 时不强制，用于核验多线程拆分本身的开销。
+		// ex_tracy_force_single_thread=0 时不强制，用于核验多线程拆分本身的开销。
 		if(m_pTracyVkCtx != nullptr && g_Config.m_QmTracyForceSingleThread != 0)
 			m_ForceSingleThreadedRender = true;
 #endif

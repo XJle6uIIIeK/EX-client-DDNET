@@ -40,7 +40,7 @@ namespace
 
 	std::string_view ConfigBody(std::string_view Text)
 	{
-		if(Text.starts_with("qm_") || Text.starts_with("cl_"))
+		if(Text.starts_with("ex_") || Text.starts_with("cl_"))
 			Text.remove_prefix(3);
 		return Text;
 	}

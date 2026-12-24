@@ -186,12 +186,12 @@ TEST(QmWordFilterAllocation, InvalidUtf8AndOversizedListsDoNotPublishAClearPrefi
 	EXPECT_FALSE(QmWordFilterList::SerializeInline(Oversized.c_str(), Lines));
 	EXPECT_EQ(Lines, (std::vector<std::string>{"old output"}));
 	ASSERT_TRUE(QmWordFilterList::SerializeInline("recovered", Lines));
-	EXPECT_EQ(Lines, (std::vector<std::string>{"qm_block_words_list \"recovered\""}));
+	EXPECT_EQ(Lines, (std::vector<std::string>{"ex_block_words_list \"recovered\""}));
 }
 
 TEST(QmWordFilterAllocation, EmptyListStillSerializesAnExplicitClearCommand)
 {
 	std::vector<std::string> Lines{"old output"};
 	ASSERT_TRUE(QmWordFilterList::SerializeInline("", Lines));
-	EXPECT_EQ(Lines, (std::vector<std::string>{"qm_block_words_list \"\""}));
+	EXPECT_EQ(Lines, (std::vector<std::string>{"ex_block_words_list \"\""}));
 }

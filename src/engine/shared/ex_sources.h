@@ -10,6 +10,20 @@ inline bool Blocked(std::string_view Url)
 		Url.remove_prefix(1);
 	if(Url.starts_with("//"))
 		Url.remove_prefix(2);
+	if(Url == "https://www.ddrace.cn/api/community/v1/textures" || Url == "https://www.ddrace.cn/data/assets-all.json")
+		return false;
+	constexpr std::string_view AssetBase = "https://up.muui.cn/DDNet/assets/hash/";
+	if(Url.starts_with(AssetBase))
+	{
+		const auto File = Url.substr(AssetBase.size());
+		const auto End = File.find_first_not_of("0123456789abcdefABCDEF");
+		if(End >= 8 && End <= 64)
+		{
+			const auto Suffix = File.substr(End);
+			if(Suffix == ".png" || Suffix == ".map" || Suffix == ".png!/format/webp" || Suffix == ".webp")
+				return false;
+		}
+	}
 	auto Host = HttpUrlHost(Url);
 	while(!Host.empty() && Host.back() == '.')
 		Host.pop_back();

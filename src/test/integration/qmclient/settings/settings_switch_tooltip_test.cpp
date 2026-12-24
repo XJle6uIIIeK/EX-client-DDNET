@@ -98,7 +98,7 @@ TEST_F(SettingsSwitchTooltipIntegration, AuditedSwitchesLeaveOnlyTheSearchComman
 
 TEST_F(SettingsSwitchTooltipIntegration, MechanismDescriptionsSurviveInFullOnBothPages)
 {
-	for(const auto &[pName, pLabel] : {std::pair{"qm_auto_margin", "Auto margin"}, {"qm_nameplate_coord_x_align_hint_strict", "Strict alignment"}, {"qm_freeze_wakeup_popup", "Freeze wakeup popup"}, {"qm_blank_asset_fallback", "Blank asset auto fallback"}, {"qm_self_kill_enabled", "Self-kill protection"}, {"qm_solo_split_auto_team_lock", "Lock team"}, {"qm_unpred_others_in_freeze", "Dont predict other players if you are frozen"}})
+	for(const auto &[pName, pLabel] : {std::pair{"ex_auto_margin", "Auto margin"}, {"ex_nameplate_coord_x_align_hint_strict", "Strict alignment"}, {"ex_freeze_wakeup_popup", "Freeze wakeup popup"}, {"ex_blank_asset_fallback", "Blank asset auto fallback"}, {"ex_self_kill_enabled", "Self-kill protection"}, {"ex_solo_split_auto_team_lock", "Lock team"}, {"ex_unpred_others_in_freeze", "Dont predict other players if you are frozen"}})
 	{
 		SCOPED_TRACE(pName);
 		const auto *pVariable = m_pConfig->FindVariable(pName);
@@ -120,7 +120,7 @@ TEST_F(SettingsSwitchTooltipIntegration, ConfigFiltersRegisterLabeledSearchComma
 	const SSettingsToggleEntry aEntries[] = {
 		{&g_Config.m_QmUiCompactList, "Compact", "Compact"},
 		{&g_Config.m_QmUiOnlyModified, "Modified", "Modified"}};
-	const char *apCommands[] = {"qm_ui_compact_list", "qm_ui_only_modified"};
+	const char *apCommands[] = {"ex_ui_compact_list", "ex_ui_only_modified"};
 	CSettingsContentLayoutCache Cache;
 	const auto pLayout = Cache.Resolve({{"filters", "", 24.0f}}, 200.0f, 0, {});
 	for(ESettingsContentPass Pass : {ESettingsContentPass::INPUT, ESettingsContentPass::DRAW})
@@ -181,7 +181,7 @@ TEST_F(SettingsSwitchTooltipIntegration, ScrollRowKeepsCommandWithOverrideSpecif
 		});
 		const char *pCommand = QmUiConfigCommand(g_Config, Ui.m_pValue);
 		ASSERT_EQ(Ui.m_pBoundId, &Id);
-		ASSERT_STREQ(pCommand, "qm_scoreboard_scroll");
+		ASSERT_STREQ(pCommand, "ex_scoreboard_scroll");
 		EXPECT_STREQ(Ui.m_pDescription, Case.m_pExpected);
 		if(Case.m_pExpected)
 			EXPECT_EQ(Ui.m_pDescriptionId, Ui.m_pBoundId);

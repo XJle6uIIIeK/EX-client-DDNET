@@ -1,3 +1,4 @@
+#include <map>
 #include "music_lyrics_presentation.h"
 
 #include "music_lyrics_display.h"
@@ -19,6 +20,7 @@
 
 namespace
 {
+	std::string s_CurrentText;
 	int NextGroupDelayMs()
 	{
 		// 组间按整秒随机等待 360～1200 秒，组内句间隔仍为 3 秒。
@@ -72,6 +74,9 @@ void CQmLyricsPresentation::ConSing(IConsole::IResult *pResult, void *pUserData)
 
 void CQmLyricsPresentation::OnReset()
 {
+	m_pTranslation.reset();
+	m_OriginalLine.clear();
+	m_TranslatedLine.clear();
 	m_CommunityLyrics.Reset();
 	m_Frame = {};
 	m_DisplayHold.Reset();
@@ -89,6 +94,9 @@ void CQmLyricsPresentation::OnMapLoad()
 
 void CQmLyricsPresentation::OnShutdown()
 {
+	m_pTranslation.reset();
+	m_OriginalLine.clear();
+	m_TranslatedLine.clear();
 	m_CommunityLyrics.Reset();
 	OnMapLoad();
 }
@@ -109,7 +117,7 @@ void CQmLyricsPresentation::OnRender()
 	{
 		int SourceId;
 		const auto Raw = RawSource(SourceId);
-		const auto Source = m_CommunityLyrics.Apply(SourceId, Raw);
+		const auto Source = WithTranslation(m_CommunityLyrics.Apply(SourceId, Raw));
 		QmMusicLyrics::SWorldLyricSettings Settings;
 		Settings.m_Follow = g_Config.m_QmWorldLyricsAnchor != 0;
 		Settings.m_Effects = g_Config.m_QmWorldLyricsEffects != 0;
@@ -218,7 +226,7 @@ QmMusicLyrics::SSourceSnapshot CQmLyricsPresentation::RawSource(int &SourceId) c
 QmMusicLyrics::SSourceSnapshot CQmLyricsPresentation::CurrentSource(int &SourceId) const
 {
 	const auto Source = RawSource(SourceId);
-	return m_CommunityLyrics.Apply(SourceId, Source);
+	return WithTranslation(m_CommunityLyrics.Apply(SourceId, Source));
 }
 
 void CQmLyricsPresentation::SynchronizeSinging(const QmMusicLyrics::SSourceSnapshot &Source, int SourceId)
@@ -261,13 +269,16 @@ void CQmLyricsPresentation::OnUpdate()
 					 g_Config.m_QmSinging || g_Config.m_QmHumming || m_LastPreviewTick != 0;
 		m_CommunityLyrics.Update(SourceId, Raw, NeedsLyrics,
 			time_get() / (time_freq() / 1000), Storage(), Engine(), Http());
-		const auto Source = m_CommunityLyrics.Apply(SourceId, Raw);
+		const auto Line = m_CommunityLyrics.Apply(SourceId, Raw);
+		if(NeedsLyrics)
+			UpdateTranslation(Line);
+		const auto &Source = Line;
 		SynchronizeSinging(Source, SourceId);
 
 		m_Frame = {};
 		if(g_Config.m_QmLyricsInMediaIsland)
 		{
-			const auto Resolved = m_DisplayHold.Resolve(SourceId, Source, g_Config.m_QmLyricsLanguage);
+			const auto Resolved = m_DisplayHold.Resolve(SourceId, WithTranslation(Source), g_Config.m_QmLyricsLanguage);
 			m_Frame.m_Active = Resolved.m_Active;
 			m_Frame.m_Progress = Resolved.m_Progress;
 			const auto &Rows = Resolved.m_Rows;
@@ -315,4 +326,76 @@ void CQmLyricsPresentation::OnUpdate()
 		const bool Sent = GameClient()->m_Chat.SendAutomaticChat(Connection, pMessage->c_str());
 		m_Humming.FinishLine(Sent, NowMs, NextGroupDelayMs());
 	}
+}
+
+void CQmLyricsPresentation::UpdateTranslation(const QmMusicLyrics::SSourceSnapshot &Source)
+{
+	static constexpr const char *s_apCodes[] = {"ru", "en", "de", "fr", "es", "uk", "pl", "ja", "ko", "pt"};
+	const int Target = std::clamp(g_Config.m_ExLyricsTarget, 0, static_cast<int>(std::size(s_apCodes)) - 1);
+	static std::map<std::string, std::string, std::less<>> s_Cache;
+	static uint64_t s_Song = 0;
+	static int s_Target = -1;
+	if(!g_Config.m_QmLyricsLanguage || !Source.m_Active || s_Song != Source.m_SongId || s_Target != Target)
+	{
+		s_Cache.clear();
+		s_Song = Source.m_SongId;
+		s_Target = Target;
+		m_pTranslation.reset();
+		m_NextTranslation = 0;
+		m_OriginalLine.clear();
+		m_TranslatedLine.clear();
+	}
+	if(!g_Config.m_QmLyricsLanguage || !Source.m_Active)
+		return;
+	m_TranslationTarget = Target;
+	const int64_t Now = time_get();
+	if(m_pTranslation)
+	{
+		CTranslateResponse Response;
+		if(const auto Result = m_pTranslation->Update(Response); Result.has_value())
+		{
+			if(*Result && !Response.m_Error && Response.m_Text[0])
+				s_Cache[m_OriginalLine] = Response.m_Text;
+			else
+				m_NextTranslation = Now + time_freq() * 2;
+			m_pTranslation.reset();
+		}
+	}
+	s_CurrentText = Source.m_Original;
+	const auto Current = s_Cache.find(Source.m_Original);
+	m_TranslatedLine = Current == s_Cache.end() ? "" : Current->second;
+	if(m_pTranslation || Now < m_NextTranslation)
+		return;
+	const auto Queue = [&](std::string_view Line) {
+		if(Line.empty() || Line.size() > 900 || s_Cache.contains(Line))
+			return false;
+		if(s_Cache.size() >= 512)
+			s_Cache.clear();
+		m_OriginalLine = Line;
+		m_pTranslation = CreateLyricsTranslator(*Http(), m_OriginalLine.c_str(), s_apCodes[Target]);
+		m_NextTranslation = Now + time_freq() / 2;
+		return true;
+	};
+	if(Queue(Source.m_Original) || !Source.m_pData)
+		return;
+	const auto &Lines = Source.m_pData->m_Timeline.m_vLines;
+	auto It = std::upper_bound(Lines.begin(), Lines.end(), Source.m_PositionMs,
+		[](int64_t Time, const auto &Line) { return Time < Line.m_StartMs; });
+	for(int i = 0; i < 4 && It != Lines.end(); ++i, ++It)
+		if(Queue(It->m_Text))
+			break;
+}
+
+QmMusicLyrics::SSourceSnapshot CQmLyricsPresentation::WithTranslation(QmMusicLyrics::SSourceSnapshot Source) const
+{
+	if(g_Config.m_QmLyricsLanguage)
+		Source.m_Translation = m_TranslationTarget == g_Config.m_ExLyricsTarget && Source.m_Original == s_CurrentText ?
+			std::string_view(m_TranslatedLine) : std::string_view();
+	if(g_Config.m_QmLyricsLanguage == 1 && Source.m_Translation.empty())
+	{
+		Source.m_Original = {};
+		Source.m_pData = nullptr;
+		Source.m_Active = false;
+	}
+	return Source;
 }

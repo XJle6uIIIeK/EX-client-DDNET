@@ -298,7 +298,7 @@ const char *CGraphicsBackend_Threaded::GetFatalError() const
 {
 	// 沿用已有未知错误建议；低内存路径不再分配或调用翻译器。
 	if(m_FatalErrorTextUnavailable)
-		return "Unknown error. Try to change gfx_backend to OpenGL or Vulkan in qmclient/settings.cfg in the config directory and try again.";
+		return "Unknown error. Try to change gfx_backend to OpenGL or Vulkan in exclient/settings.cfg in the config directory and try again.";
 	return m_FatalError.c_str();
 }
 

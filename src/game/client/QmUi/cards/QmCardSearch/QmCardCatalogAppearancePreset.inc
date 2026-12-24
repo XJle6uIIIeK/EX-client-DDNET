@@ -7,10 +7,10 @@ namespace
 		{Localizable("LXGW WenKai is available."), nullptr, "霞鹜文楷可用。"},
 		{Localizable("LXGW WenKai is unavailable. Current fonts and weights will be kept."), nullptr, "未找到霞鹜文楷，将保留当前字体和字重。"},
 		{Localizable("Latin font"), nullptr, "拉丁文字字体"},
-		{nullptr, "qm_custom_font", nullptr},
-		{nullptr, "qm_custom_font_cjk", nullptr},
-		{nullptr, "qm_custom_font_weight", nullptr},
-		{nullptr, "qm_custom_font_weight_cjk", nullptr},
+		{nullptr, "ex_custom_font", nullptr},
+		{nullptr, "ex_custom_font_cjk", nullptr},
+		{nullptr, "ex_custom_font_weight", nullptr},
+		{nullptr, "ex_custom_font_weight_cjk", nullptr},
 	};
 	QM_CARD_SEARCH_REGISTER("qm:appearance_preset", qm_appearance_preset);
 }

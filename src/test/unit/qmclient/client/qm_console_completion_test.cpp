@@ -87,12 +87,12 @@ TEST(QmConsoleCompletion, UsesModifierEnumConfigAndFileSources)
 
 TEST(QmConsoleCompletion, RanksExactPrefixBoundaryAndSubstring)
 {
-	std::vector<std::string> vCandidates{"aacons_font", "qm_console_font_size", "cons_font_face", "cons_font", "miss"};
+	std::vector<std::string> vCandidates{"aacons_font", "ex_console_font_size", "cons_font_face", "cons_font", "miss"};
 	RankCandidates(vCandidates, "CONS_FONT");
-	EXPECT_EQ(vCandidates, (std::vector<std::string>{"cons_font", "cons_font_face", "qm_console_font_size", "aacons_font"}));
-	vCandidates = {"mycons_font", "qm_console_font_size", "cons_font_face", "cons"};
+	EXPECT_EQ(vCandidates, (std::vector<std::string>{"cons_font", "cons_font_face", "ex_console_font_size", "aacons_font"}));
+	vCandidates = {"mycons_font", "ex_console_font_size", "cons_font_face", "cons"};
 	RankCandidates(vCandidates, "cons");
-	EXPECT_EQ(vCandidates, (std::vector<std::string>{"cons", "cons_font_face", "qm_console_font_size", "mycons_font"}));
+	EXPECT_EQ(vCandidates, (std::vector<std::string>{"cons", "cons_font_face", "ex_console_font_size", "mycons_font"}));
 }
 
 TEST(QmConsoleCompletion, TabExtendsCommonPrefixThenCyclesInBothDirections)

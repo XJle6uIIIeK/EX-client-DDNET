@@ -34,7 +34,7 @@ namespace
 
 	std::filesystem::path UpdaterPath(uint32_t SessionPid)
 	{
-		return std::filesystem::current_path() / "qm-update-test-save" / "qmclient" / (L"QmClient-Updater-" + std::to_wstring(SessionPid) + L".exe");
+		return std::filesystem::current_path() / "qm-update-test-save" / "exclient" / (L"QmClient-Updater-" + std::to_wstring(SessionPid) + L".exe");
 	}
 
 	std::vector<std::wstring> SetupArguments(const wchar_t *pPid)

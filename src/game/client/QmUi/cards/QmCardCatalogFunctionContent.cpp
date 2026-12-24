@@ -102,11 +102,11 @@ void CMenus::RenderQmFunctionGoresContent(CUIRect &Content, float LineHeight, fl
 	SplitSettingsControlRow(Row, CurrentSettingsContentMetrics(), &BindLabel, &BindKey);
 	DoSettingsMenuLabel(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_GAMEPLAY, QMCLIENT_SETTINGS_TAB_GAMEPLAY, "qmclient-gores-mode-key", &BindLabel, Localize("Gores mode key"), BodySize, TEXTALIGN_ML, {}, (int)BindLabel.w);
 	// 直接读绑定表，键位行与主世界控制页看到的是同一份数据。
-	const CBindSlot GoresBind = QmLookupCommandBind(GameClient()->m_Binds, "toggle qm_gores 0 1");
+	const CBindSlot GoresBind = QmLookupCommandBind(GameClient()->m_Binds, "toggle ex_gores 0 1");
 	const auto Result = GameClient()->m_KeyBinder.DoKeyReader(&s_ReaderButtonGoresToggle, &s_ClearButtonGoresToggle, &BindKey, GoresBind, false);
 	if(!Flow.Input() || PrewarmOnly || Ui()->RenderOnly() || Result.m_Bind == GoresBind)
 		return;
-	GameClient()->m_Binds.Rebind(GoresBind, Result.m_Bind, "toggle qm_gores 0 1");
+	GameClient()->m_Binds.Rebind(GoresBind, Result.m_Bind, "toggle ex_gores 0 1");
 	(void)PrewarmOnly;
 }
 
@@ -119,8 +119,18 @@ void CMenus::RenderQmFunctionAxiomGoresContent(CUIRect &Content, float LineHeigh
 			RenderQmFunctionCheckbox(pId, pTextId, Localize(pText), pValue, &Row, PrewarmOnly);
 	};
 	RenderCheckbox(&g_Config.m_QmAxiomQuadPrediction, "qmclient-axiom-gores-quad-prediction", "Moving block and freeze prediction (experimental)", &g_Config.m_QmAxiomQuadPrediction);
-	RenderCheckbox(&g_Config.m_QmMovingTilesEntities, "qmclient-axiom-gores-moving-tiles-entities", "Show moving tiles in entities", &g_Config.m_QmMovingTilesEntities);
-
+	RenderCheckbox(&g_Config.m_ExPredictMovingTiles, "ex-foxnet-moving-prediction", "Predict moving tiles", &g_Config.m_ExPredictMovingTiles);
+	if(Flow.Control("qmclient-axiom-gores-moving-tiles-entities", LineHeight, Row, ui_token::settings::RowGap(LineSpacing)))
+	{
+		CUIRect Label, Choice;
+		SplitSettingsControlRow(Row, CurrentSettingsContentMetrics(), &Label, &Choice, ESettingsControlWidth::LONG_CHOICE);
+		DoSettingsMenuLabel(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_GAMEPLAY, QMCLIENT_SETTINGS_TAB_GAMEPLAY, "qmclient-axiom-gores-moving-tiles-entities", &Label, Localize("Entity overlay"), BodySize, TEXTALIGN_ML, {}, (int)Label.w);
+		static CButtonContainer s_aModes[4];
+		const char *apModes[] = {Localize("Off"), Localize("Map"), Localize("Assets"), Localize("Combined")};
+		const int Selected = DoSegmentedChoice(s_aModes, apModes, 4, g_Config.m_QmMovingTilesEntities, Choice, ui_token::radius::BASE, nullptr, BodySize, &g_Config.m_QmMovingTilesEntities);
+		if(Selected >= 0 && Flow.Input() && !PrewarmOnly && !Ui()->RenderOnly())
+			g_Config.m_QmMovingTilesEntities = Selected;
+	}
 }
 
 void CMenus::RenderQmFunctionSoloSplitContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly)
@@ -208,36 +218,28 @@ void CMenus::RenderQmFunctionFriendNotifyContent(CUIRect &Content, float LineHei
 
 	static int s_QmFriendAutoFollowDelayInputId;
 	static int s_QmFriendOnlineRefreshSecondsInputId;
-	DoSettingsToggleGroup(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_GAMEPLAY, QMCLIENT_SETTINGS_TAB_GAMEPLAY, Content,
-		{
-			{&g_Config.m_QmFriendLastSeen, "Show friends' last seen dates (DDStats)", Localize("Show friends' last seen dates (DDStats)")},
-			{&g_Config.m_QmFriendOnlineNotify, "Notify when friends come online", Localize("Notify when friends come online")},
-			{&g_Config.m_QmFriendOnlineAutoRefresh, "Auto refresh server list", Localize("Auto refresh server list")},
-		},
-		CurrentSettingsContentMetrics(), !PrewarmOnly);
-	DoSettingsToggleGroup(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_GAMEPLAY, QMCLIENT_SETTINGS_TAB_GAMEPLAY, Content,
-		{
-			{&g_Config.m_QmFriendEnterAutoGreet, "Auto greet friends entering map", Localize("Auto greet friends entering map")},
-			{&g_Config.m_QmFriendEnterBroadcast, "Large text announcement for friend joining", Localize("Large text announcement for friend joining")},
-		},
-		CurrentSettingsContentMetrics(), !PrewarmOnly);
-	if(const auto FriendAnnouncementRows = SettingsDependentRows::Reveal("friend-announcement", this, Flow, g_Config.m_QmFriendEnterBroadcast))
-	{
-		static CLineInput s_FriendEnterBroadcastText(g_Config.m_QmFriendEnterBroadcastText, sizeof(g_Config.m_QmFriendEnterBroadcastText));
-		RenderText("qmclient-friend-notifications-large-text-content", "Large text content", &s_FriendEnterBroadcastText, "Please use %s as friend name");
-	}
+	RenderCheckbox(&g_Config.m_QmFriendLastSeen, "Show friends' last seen dates (DDStats)", Localizable("Show friends' last seen dates (DDStats)"), &g_Config.m_QmFriendLastSeen);
+	RenderCheckbox(&g_Config.m_QmFriendOnlineNotify, "Notify when friends come online", Localizable("Notify when friends come online"), &g_Config.m_QmFriendOnlineNotify);
+	RenderCheckbox(&g_Config.m_QmFriendOnlineAutoRefresh, "Auto refresh server list", Localizable("Auto refresh server list"), &g_Config.m_QmFriendOnlineAutoRefresh);
+	if(const auto RefreshIntervalRows = SettingsDependentRows::Reveal("refresh-interval", this, Flow, g_Config.m_QmFriendOnlineAutoRefresh))
+		RenderValue("qmclient-friend-notifications-refresh-interval", "Refresh interval", &s_QmFriendOnlineRefreshSecondsInputId, &g_Config.m_QmFriendOnlineRefreshSeconds, 5, 300, "s");
+	RenderCheckbox(&g_Config.m_QmFriendEnterAutoGreet, "Auto greet friends entering map", Localizable("Auto greet friends entering map"), &g_Config.m_QmFriendEnterAutoGreet);
 	if(const auto FriendGreetingRows = SettingsDependentRows::Reveal("friend-greeting", this, Flow, g_Config.m_QmFriendEnterAutoGreet))
 	{
 		static CLineInput s_FriendEnterGreetText(g_Config.m_QmFriendEnterGreetText, sizeof(g_Config.m_QmFriendEnterGreetText));
 		RenderText("qmclient-friend-notifications-greeting-text", "Greeting text", &s_FriendEnterGreetText, "Leave empty to disable");
+	}
+	RenderCheckbox(&g_Config.m_QmFriendEnterBroadcast, "Friend join and greeting notifications", Localizable("Friend join and greeting notifications"), &g_Config.m_QmFriendEnterBroadcast);
+	if(const auto FriendAnnouncementRows = SettingsDependentRows::Reveal("friend-announcement", this, Flow, g_Config.m_QmFriendEnterBroadcast))
+	{
+		static CLineInput s_FriendEnterBroadcastText(g_Config.m_QmFriendEnterBroadcastText, sizeof(g_Config.m_QmFriendEnterBroadcastText));
+		RenderText("qmclient-friend-notifications-large-text-content", "Join notification text", &s_FriendEnterBroadcastText, "Please use %s as friend name");
 	}
 	float SectionReveal = 0.0f;
 	if(qm_card_catalog::QmCardRenderHook::PersonalizationReveal(this, Content, "qm:friend_notify", CurrentSettingsContentMetrics(), &SectionReveal, PrewarmOnly))
 	{
 		const CSettingsContentRevealScope SectionRevealScope(Ui(), Flow, SectionReveal);
 		RenderValue("qmclient-friend-auto-follow-delay", "Auto-follow delay", &s_QmFriendAutoFollowDelayInputId, &g_Config.m_QmFriendAutoFollowDelay, 0, 30, "s");
-		if(const auto RefreshIntervalRows = SettingsDependentRows::Reveal("refresh-interval", this, Flow, g_Config.m_QmFriendOnlineAutoRefresh))
-			RenderValue("qmclient-friend-notifications-refresh-interval", "Refresh interval", &s_QmFriendOnlineRefreshSecondsInputId, &g_Config.m_QmFriendOnlineRefreshSeconds, 5, 300, "s");
 	}
 }
 
@@ -254,6 +256,10 @@ void CMenus::RenderQmFunctionEmoticonsContent(CUIRect &Content, float LineHeight
 		RenderQmFunctionCheckbox(&g_Config.m_QmShowOtherSuperEmotes, "Show other players' large emoticons", Localize("Show other players' large emoticons"), &g_Config.m_QmShowOtherSuperEmotes, &Row, false);
 	if(Flow.Control("emoticon-2", LineHeight, Row, ui_token::settings::RowGap(LineSpacing)))
 		RenderQmFunctionCheckbox(&g_Config.m_QmShowOtherLaunchEmotes, "Show other players' launched emoticons", Localize("Show other players' launched emoticons"), &g_Config.m_QmShowOtherLaunchEmotes, &Row, false);
+	if(Flow.Control("QmRandomEmoteOnHit", LineHeight, Row, ui_token::settings::RowGap(LineSpacing)))
+		RenderQmFunctionCheckbox(&g_Config.m_QmRandomEmoteOnHit, "Random emoticon", Localize("Random emoticon"), &g_Config.m_QmRandomEmoteOnHit, &Row, false);
+	if(Flow.Control("QmSayNoPop", LineHeight, Row, ui_token::settings::RowGap(LineSpacing)))
+		RenderQmFunctionCheckbox(&g_Config.m_QmSayNoPop, "Hide input emoticon", Localize("Hide input emoticon"), &g_Config.m_QmSayNoPop, &Row, false);
 	if(Flow.Control("emoticon-shadow", LineHeight, Row, ui_token::settings::RowGap(LineSpacing)))
 		RenderQmFunctionCheckbox(&g_Config.m_QmEmoticonShadow, "Emoticon shadow", Localize("Emoticon shadow"), &g_Config.m_QmEmoticonShadow, &Row, false, Localize("Draw shadow behind emote"));
 	if(Flow.Control("qmclient-emoticon-projectile-duration", LineHeight, Row, ui_token::settings::RowGap(LineSpacing)))
@@ -272,41 +278,11 @@ void CMenus::RenderQmFunctionEmoticonsContent(CUIRect &Content, float LineHeight
 
 void CMenus::RenderQmFunctionMiniFeaturesContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly)
 {
-	CSettingsContentLayoutFlow Flow(Content);
-	DoSettingsToggleGroup(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_GAMEPLAY, QMCLIENT_SETTINGS_TAB_GAMEPLAY, Content,
-		{{&g_Config.m_QmChatCommandCompletion, "Show command completion in chat", Localize("Show command completion in chat")},
-			{&g_Config.m_QmChatEmojiCompletion, "Chat emoji completion", Localize("Chat emoji completion")},
-			{&g_Config.m_QmChatInlineEmoji, "Inline emoji suggestions", Localize("Inline emoji suggestions")}},
-		CurrentSettingsContentMetrics(), !PrewarmOnly);
-	DoSettingsToggleGroup(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_GAMEPLAY, QMCLIENT_SETTINGS_TAB_GAMEPLAY, Content,
-		{{&g_Config.m_QmAutoAcceptTeamInvite, "Auto-accept team invites", Localize("Auto-accept team invites")}},
-		CurrentSettingsContentMetrics(), !PrewarmOnly);
-	// 计分板相关的 5 项（更好的计分板/积分检查/死亡后显示/滚轮滚动/过滤器）只在 qm:better_scoreboard 卡里渲染一次，
-	// 这里不再重复，避免同一条配置在两张卡里各出现一遍。
 	DoSettingsToggleGroup(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_GAMEPLAY, QMCLIENT_SETTINGS_TAB_GAMEPLAY, Content,
 		{
+			{&g_Config.m_QmAutoAcceptTeamInvite, "Auto-accept team invites", Localize("Auto-accept team invites")},
 			{&g_Config.m_QmHideJoinServerInfo, "Hide server information on join", Localize("Hide server information on join")},
-			{&g_Config.m_QmShowTuneZoneColors, "Show tune zone colors", Localize("Show tune zone colors"), nullptr, 0, Localize("Color map tune zones by their tune zone number")},
-			{&g_Config.m_QmCheckpointGuide, "CP guide", Localize("CP guide"), nullptr, 0, Localize("Guide to nearby uncollected teleport checkpoints and warn near checkpoint teleporters")},
-			{&g_Config.m_QmBlankAssetFallback, "Blank asset auto fallback", Localize("Blank asset auto fallback"), nullptr, 0, Localize("Automatically fall back to the default asset when a custom asset sprite is fully transparent; turn off to keep blank sprites invisible (e.g. to hide effects)")},
-		},
-		CurrentSettingsContentMetrics(), !PrewarmOnly);
-	DoSettingsToggleGroup(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_GAMEPLAY, QMCLIENT_SETTINGS_TAB_GAMEPLAY, Content,
-		{
-			{&g_Config.m_QmMessageMerge, "Message merging", Localize("Message merging")},
 			{&g_Config.m_QmShortServerNames, "Short server names", Localize("Short server names")},
-		},
-		CurrentSettingsContentMetrics(), !PrewarmOnly);
-	DoSettingsToggleGroup(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_GAMEPLAY, QMCLIENT_SETTINGS_TAB_GAMEPLAY, Content,
-		{
-			{&g_Config.m_QmRepeatEnabled, "Enable repeat", Localize("Enable repeat")},
-			{&g_Config.m_QmRandomEmoteOnHit, "Random emoticon", Localize("Random emoticon")},
-		},
-		CurrentSettingsContentMetrics(), !PrewarmOnly);
-	// 两个表情开关已迁入 qm:emoticons 卡（RenderQmFunctionEmoticonsContent），此处不再重复渲染。
-	DoSettingsToggleGroup(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_GAMEPLAY, QMCLIENT_SETTINGS_TAB_GAMEPLAY, Content,
-		{
-			{&g_Config.m_QmSayNoPop, "Hide input emoticon", Localize("Hide input emoticon")},
 		},
 		CurrentSettingsContentMetrics(), !PrewarmOnly);
 }

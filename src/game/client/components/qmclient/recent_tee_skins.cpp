@@ -35,7 +35,7 @@ void CSkins::ConfigSaveRecentSkinsCallback(IConfigManager *pConfigManager, void 
 		char *pDst = aEscaped;
 		str_escape(&pDst, Entry.m_Name.c_str(), aEscaped + sizeof(aEscaped));
 		char aLine[MAX_SKIN_LENGTH * 2 + 96];
-		str_format(aLine, sizeof(aLine), "qm_recent_tee_skin \"%s\" %d %u %u", aEscaped, Entry.m_UseCustomColor ? 1 : 0, Entry.m_ColorBody, Entry.m_ColorFeet);
+		str_format(aLine, sizeof(aLine), "ex_recent_tee_skin \"%s\" %d %u %u", aEscaped, Entry.m_UseCustomColor ? 1 : 0, Entry.m_ColorBody, Entry.m_ColorFeet);
 		pConfigManager->WriteLine(aLine, ConfigDomain::QMCLIENT);
 	});
 }

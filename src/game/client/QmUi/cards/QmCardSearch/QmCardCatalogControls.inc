@@ -37,12 +37,12 @@ namespace
 		{Localizable("UI mouse sens."), nullptr, "鼠标灵敏度（界面）"},
 		{nullptr, "cl_mouse_max_distance", nullptr},
 		{nullptr, "cl_mouse_min_distance", nullptr},
-		{nullptr, "qm_scale_mouse_distance", nullptr},
-		{nullptr, "qm_limit_mouse_to_screen", nullptr},
+		{nullptr, "ex_scale_mouse_distance", nullptr},
+		{nullptr, "ex_limit_mouse_to_screen", nullptr},
 		{nullptr, "inp_mousesens", nullptr},
 		{nullptr, "ui_mousesens", nullptr},
-		{Localizable("Ingame cursor scale"), "qm_cursor_scale", "游戏内光标缩放"},
-		{Localizable("Ingame cursor rotation"), "qm_cursor_rotation", "游戏内光标旋转"},
+		{Localizable("Ingame cursor scale"), "ex_cursor_scale", "游戏内光标缩放"},
+		{Localizable("Ingame cursor rotation"), "ex_cursor_rotation", "游戏内光标旋转"},
 		{Localizable("Visual: Cursor"), nullptr, "视觉：光标"},
 	};
 	QM_CARD_SEARCH_REGISTER("deck:controls-mouse", deck_controls_mouse);
@@ -54,7 +54,7 @@ namespace
 namespace
 {
 	constexpr qm_card_registry::SCardSettingSearch s_aQmSearch_qm_mobile_spectator_mode[] = {
-		{Localizable("Treat this device as a spectator client"), "qm_mobile_spectator_mode", "手机 平板 移动端 观战端 观战模式 旁观 spectator client mobile mode"},
+		{Localizable("Treat this device as a spectator client"), "ex_mobile_spectator_mode", "手机 平板 移动端 观战端 观战模式 旁观 spectator client mobile mode"},
 	};
 	QM_CARD_SEARCH_REGISTER("qm:mobile_spectator_mode", qm_mobile_spectator_mode);
 }

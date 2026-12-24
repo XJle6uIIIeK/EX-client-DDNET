@@ -183,13 +183,13 @@ TEST(QmConfigHint, ResolvesClientIntegerColorAndStringBindingsWithoutReadingValu
 	CConfig Config{};
 	Config.m_QmScreenshotWatermark = 1;
 	str_copy(Config.m_QmScreenshotWatermarkText, "private watermark text");
-	EXPECT_STREQ(QmUiConfigCommand(Config, &Config.m_QmScreenshotWatermark), "qm_screenshot_watermark");
-	EXPECT_STREQ(QmUiConfigCommand(Config, &Config.m_QmUiColor), "qm_ui_color");
-	EXPECT_STREQ(QmUiConfigCommand(Config, Config.m_QmScreenshotWatermarkText), "qm_screenshot_watermark_text");
+	EXPECT_STREQ(QmUiConfigCommand(Config, &Config.m_QmScreenshotWatermark), "ex_screenshot_watermark");
+	EXPECT_STREQ(QmUiConfigCommand(Config, &Config.m_QmUiColor), "ex_ui_color");
+	EXPECT_STREQ(QmUiConfigCommand(Config, Config.m_QmScreenshotWatermarkText), "ex_screenshot_watermark_text");
 	EXPECT_STREQ(QmUiConfigCommand(Config, &Config.m_ClShowhud), "cl_showhud");
-	EXPECT_STREQ(QmUiConfigCommand(Config, Config.m_QmCustomFont), "qm_custom_font");
+	EXPECT_STREQ(QmUiConfigCommand(Config, Config.m_QmCustomFont), "ex_custom_font");
 	Config.m_QmScreenshotWatermark = 0;
-	EXPECT_STREQ(QmUiConfigCommand(Config, &Config.m_QmScreenshotWatermark), "qm_screenshot_watermark");
+	EXPECT_STREQ(QmUiConfigCommand(Config, &Config.m_QmScreenshotWatermark), "ex_screenshot_watermark");
 }
 
 TEST(QmConfigHint, RejectsServerVariablesInteriorPointersAndUnboundControls)
@@ -207,9 +207,9 @@ TEST(QmConfigHintText, PreservesDescriptionAndAppendsOnlyCommandNames)
 {
 	CUiConfigHintText Hint;
 	Hint.SetDescription("Automatically add a watermark");
-	Hint.SetCommands("qm_screenshot_watermark");
+	Hint.SetCommands("ex_screenshot_watermark");
 	EXPECT_STREQ(Hint.Text(), "Automatically add a watermark\nqm_screenshot_watermark");
-	Hint.SetCommands("qm_screenshot_watermark");
+	Hint.SetCommands("ex_screenshot_watermark");
 	Hint.SetDescription(nullptr);
 	EXPECT_STREQ(Hint.Text(), "Automatically add a watermark\nqm_screenshot_watermark");
 }
@@ -217,7 +217,7 @@ TEST(QmConfigHintText, PreservesDescriptionAndAppendsOnlyCommandNames)
 TEST(QmConfigHintText, OwnsDescriptionAndReflectsLanguageChanges)
 {
 	CUiConfigHintText Hint;
-	Hint.SetCommands("qm_screenshot_watermark");
+	Hint.SetCommands("ex_screenshot_watermark");
 	char aDescription[] = "Watermark";
 	Hint.SetDescription(aDescription);
 	aDescription[0] = 'w';
@@ -229,21 +229,21 @@ TEST(QmConfigHintText, OwnsDescriptionAndReflectsLanguageChanges)
 TEST(QmConfigHintText, GroupedSettingsShowBothCommandsAndDeduplicateIdenticalBindings)
 {
 	CUiConfigHintText Hint;
-	Hint.SetCommands("qm_ui_color", "qm_ui_opacity");
-	EXPECT_STREQ(Hint.Text(), "qm_ui_color\nqm_ui_opacity");
-	Hint.SetCommands("qm_ui_color", "qm_ui_color");
-	EXPECT_STREQ(Hint.Text(), "qm_ui_color");
-	Hint.SetCommands(nullptr, "qm_ui_opacity");
-	EXPECT_STREQ(Hint.Text(), "qm_ui_opacity");
+	Hint.SetCommands("ex_ui_color", "ex_ui_opacity");
+	EXPECT_STREQ(Hint.Text(), "ex_ui_color\nqm_ui_opacity");
+	Hint.SetCommands("ex_ui_color", "ex_ui_color");
+	EXPECT_STREQ(Hint.Text(), "ex_ui_color");
+	Hint.SetCommands(nullptr, "ex_ui_opacity");
+	EXPECT_STREQ(Hint.Text(), "ex_ui_opacity");
 }
 
 TEST(QmConfigHintText, RebindingAndClearingDoNotKeepPreviousOptionHelp)
 {
 	CUiConfigHintText Hint;
-	Hint.SetCommands("qm_ui_color");
+	Hint.SetCommands("ex_ui_color");
 	Hint.SetDescription("Button color");
-	Hint.SetCommands("qm_ui_opacity");
-	EXPECT_STREQ(Hint.Text(), "qm_ui_opacity");
+	Hint.SetCommands("ex_ui_opacity");
+	EXPECT_STREQ(Hint.Text(), "ex_ui_opacity");
 	Hint.SetDescription("Button opacity");
 	Hint.SetCommands(nullptr);
 	EXPECT_STREQ(Hint.Text(), "");
@@ -252,7 +252,7 @@ TEST(QmConfigHintText, RebindingAndClearingDoNotKeepPreviousOptionHelp)
 TEST(QmConfigHintText, UsesCurrentCardOverviewUntilOptionDescriptionIsAvailable)
 {
 	CUiConfigHintText Hint;
-	Hint.SetCommands("qm_screenshot_watermark");
+	Hint.SetCommands("ex_screenshot_watermark");
 	Hint.SetFallbackDescription("Screenshot settings");
 	EXPECT_STREQ(Hint.Text(), "Screenshot settings\nqm_screenshot_watermark");
 	Hint.SetFallbackDescription("截图设置");
@@ -267,7 +267,7 @@ TEST(QmConfigHintText, UsesCurrentCardOverviewUntilOptionDescriptionIsAvailable)
 TEST(QmConfigHintText, HidingCommandsPreservesSpecificHelp)
 {
 	CUiConfigHintText Hint;
-	Hint.SetCommands("qm_show_tune_zone_colors");
+	Hint.SetCommands("ex_show_tune_zone_colors");
 	Hint.SetFallbackDescription("Toolbox");
 	Hint.SetDescription("Color map tune zones by their tune zone number");
 	EXPECT_STREQ(Hint.Text(false), "Color map tune zones by their tune zone number");
@@ -276,7 +276,7 @@ TEST(QmConfigHintText, HidingCommandsPreservesSpecificHelp)
 TEST(QmConfigHintText, HidingCommandsPreservesCurrentFallbackHelp)
 {
 	CUiConfigHintText Hint;
-	Hint.SetCommands("qm_show_tune_zone_colors");
+	Hint.SetCommands("ex_show_tune_zone_colors");
 	Hint.SetFallbackDescription("Toolbox");
 	EXPECT_STREQ(Hint.Text(false), "Toolbox");
 	Hint.SetFallbackDescription("百宝箱");
@@ -286,16 +286,16 @@ TEST(QmConfigHintText, HidingCommandsPreservesCurrentFallbackHelp)
 TEST(QmConfigHintText, CommandOnlyHintsAreEmptyWhenCommandsAreHidden)
 {
 	CUiConfigHintText Hint;
-	Hint.SetCommands("qm_show_tune_zone_colors");
+	Hint.SetCommands("ex_show_tune_zone_colors");
 	EXPECT_STREQ(Hint.Text(false), "");
-	EXPECT_STREQ(Hint.Text(true), "qm_show_tune_zone_colors");
+	EXPECT_STREQ(Hint.Text(true), "ex_show_tune_zone_colors");
 	EXPECT_STREQ(Hint.Text(false), "");
 }
 
 TEST(QmConfigHintText, SwitchingCommandVisibilityKeepsBothBindingsAndCurrentHelp)
 {
 	CUiConfigHintText Hint;
-	Hint.SetCommands("qm_ui_color", "qm_ui_opacity");
+	Hint.SetCommands("ex_ui_color", "ex_ui_opacity");
 	Hint.SetDescription("Button background");
 	EXPECT_STREQ(Hint.Text(false), "Button background");
 	EXPECT_STREQ(Hint.Text(true), "Button background\nqm_ui_color\nqm_ui_opacity");

@@ -456,7 +456,7 @@ TEST(QmCardOrderModel, StateIndexIsOLookupByStableId)
 	EXPECT_EQ(M.StateIndexForStableId("qm:unknown"), -1);
 }
 
-// 意图：页面运行时不应该各自手写解析 qm_global_card_order。
+// 意图：页面运行时不应该各自手写解析 ex_global_card_order。
 // 公共模型需要能按 stableId 命名空间 + tab + column 导出顺序，供 Tclient/deck 等页面复用。
 TEST(QmCardOrderModel, StableIdOrderFiltersByPrefixTabAndColumn)
 {

@@ -58,7 +58,7 @@ namespace
 TEST(QmCardRegistrySearch, MapRouteSettingFindsItsPlayerStatsCardBeforeOpeningIt)
 {
 	const auto Model = RegistryModelAfterRoundTrip();
-	for(const char *pQuery : {"地图", "地图点状调试路径", "Show dotted map route debug", "Progress bar location", "qm_player_stats_map_progress_dbg_route"})
+	for(const char *pQuery : {"地图", "地图点状调试路径", "Show dotted map route debug", "Progress bar location", "ex_player_stats_map_progress_dbg_route"})
 	{
 		SCOPED_TRACE(pQuery);
 		const auto Results = qm_card_registry::SearchCards(pQuery, Model);
@@ -81,11 +81,11 @@ TEST(QmCardRegistrySearch, InternalSettingLabelsAndConfigNamesFindTheContainingC
 	};
 	const SCase aCases[] = {
 		{"Emoticon projectile duration", "qm:emoticons"},
-		{"qm_emoticon_projectile_duration", "qm:emoticons"},
+		{"ex_emoticon_projectile_duration", "qm:emoticons"},
 		{"Skin outline for other players", "qm:skin_appearance"},
-		{"qm_skin_outline_others", "qm:skin_appearance"},
+		{"ex_skin_outline_others", "qm:skin_appearance"},
 		{"Show key press counts", "qm:input_overlay"},
-		{"qm_input_overlay_key_counts", "qm:input_overlay"},
+		{"ex_input_overlay_key_counts", "qm:input_overlay"},
 	};
 	for(const auto &Case : aCases)
 	{
@@ -810,10 +810,10 @@ TEST(QmCardRegistry, GlobalCardOrderMaximumValueFitsConsoleCommand)
 {
 	auto pConsole = CreateConsole(CFGFLAG_CLIENT);
 	std::string ParsedValue;
-	pConsole->Register("qm_global_card_order", "s", CFGFLAG_CLIENT, [](IConsole::IResult *pResult, void *pUser) { *static_cast<std::string *>(pUser) = pResult->GetString(0); }, &ParsedValue, "");
+	pConsole->Register("ex_global_card_order", "s", CFGFLAG_CLIENT, [](IConsole::IResult *pResult, void *pUser) { *static_cast<std::string *>(pUser) = pResult->GetString(0); }, &ParsedValue, "");
 
 	std::string Value(sizeof(g_Config.m_QmGlobalCardOrder) - 1, 'a');
-	const std::string Command = "qm_global_card_order \"" + Value + "\"";
+	const std::string Command = "ex_global_card_order \"" + Value + "\"";
 	pConsole->ExecuteLine(Command.c_str());
 	EXPECT_EQ(ParsedValue, Value);
 }
@@ -1148,10 +1148,10 @@ TEST(QmCardRegistrySearch, SkinSettingsSearchFindsOwningCard)
 	};
 	for(const char *pQuery : {"皮肤描边", "skin outline"})
 		ExpectOwner(pQuery, "qm:skin_appearance", "qm:skin_transition", "tee");
-	ExpectOwner("qm_cycle_tee_hue", "tclient:rainbow", "qm:skin_appearance", "tee-effects");
+	ExpectOwner("ex_cycle_tee_hue", "tclient:rainbow", "qm:skin_appearance", "tee-effects");
 	for(const char *pQuery : {"皮肤切换", "换皮", "skin transition animation"})
 		ExpectOwner(pQuery, "qm:skin_transition", "qm:skin_appearance", "tee");
-	ExpectOwner("qm_hammer_swap_skin", "qm:skin_appearance", "qm:skin_transition", "tee");
+	ExpectOwner("ex_hammer_swap_skin", "qm:skin_appearance", "qm:skin_transition", "tee");
 	const auto EmoteShadowResults = qm_card_registry::SearchCards("表情阴影", Model);
 	EXPECT_TRUE(std::any_of(EmoteShadowResults.begin(), EmoteShadowResults.end(), [](const auto &Result) {
 		return std::string(Result.m_pStableId) == "qm:emoticons";
@@ -1221,7 +1221,7 @@ TEST(QmCardRegistry, SearchResultsCarryHostingCardTarget)
 	ExpectSearchTarget("激光", "deck:appearance-laser-enhanced", "appearance-laser", "deck:appearance-laser-enhanced");
 	ExpectSearchTarget("名牌", "deck:appearance-name-plate-text", "appearance-name-plate", "deck:appearance-name-plate-text");
 	ExpectSearchTarget("歌词", "qm:lyrics", "hud", "qm:lyrics");
-	for(const char *pQuery : {"唱歌", "哼歌", "qm_singing", "qm_humming", "qm_sing", "世界歌词", "qm_world_lyrics", "qm_world_lyrics_style", "qm_world_lyrics_color", "qm_world_lyrics_anchor", "qm_world_lyrics_layer", "qm_world_lyrics_effects", "流光卡拉 OK", "亮橙渐变", "薄荷绿渐变", "景深背景", "星尘微粒"})
+	for(const char *pQuery : {"唱歌", "哼歌", "ex_singing", "ex_humming", "qm_sing", "世界歌词", "ex_world_lyrics", "ex_world_lyrics_style", "ex_world_lyrics_color", "ex_world_lyrics_anchor", "ex_world_lyrics_layer", "ex_world_lyrics_effects", "流光卡拉 OK", "亮橙渐变", "薄荷绿渐变", "景深背景", "星尘微粒"})
 	{
 		ExpectSearchTarget(pQuery, "qm:lyrics", "hud", "qm:lyrics");
 		const auto vResults = qm_card_registry::SearchCards(pQuery, Model);
@@ -1319,7 +1319,7 @@ TEST(QmCardRegistrySearch, FastPracticeBindingSearchShowsTheControlsCard)
 {
 	const auto Model = RegistryModelAfterRoundTrip();
 	EXPECT_EQ(qm_card_registry::FindByStableId("qm:fast_practice"), nullptr);
-	for(const char *pQuery : {"practice_restart", "Stop and save recording", "Toggle main-world ghost", "qm_fast_practice_show_main_world", "Main-world ghost opacity", "Show practice timer", "qm_duo_practice_auto_rescue", "双冻"})
+	for(const char *pQuery : {"practice_restart", "Stop and save recording", "Toggle main-world ghost", "ex_fast_practice_show_main_world", "Main-world ghost opacity", "Show practice timer", "ex_duo_practice_auto_rescue", "双冻"})
 	{
 		SCOPED_TRACE(pQuery);
 		const auto Results = qm_card_registry::SearchCards(pQuery, Model);

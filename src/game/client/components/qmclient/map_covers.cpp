@@ -20,9 +20,11 @@
 
 namespace
 {
-	bool PngHeaderMatches(const unsigned char *pData, size_t DataSize)
+	bool CoverHeaderMatches(const unsigned char *pData, size_t DataSize)
 	{
 		static constexpr unsigned char s_aPngSignature[8] = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'};
+		if(pData && DataSize >= 12 && !mem_comp(pData, "RIFF", 4) && !mem_comp(pData + 8, "WEBP", 4))
+			return true;
 		return pData != nullptr && DataSize >= sizeof(s_aPngSignature) && mem_comp(pData, s_aPngSignature, sizeof(s_aPngSignature)) == 0;
 	}
 } // namespace
@@ -428,7 +430,7 @@ void CQmMapCovers::PollDownloads()
 		{
 			Download.m_pRequest->Result(&pData, &Length);
 		}
-		const bool Success = PngHeaderMatches(pData, Length) && Length <= static_cast<size_t>(MAX_RESPONSE_BYTES);
+		const bool Success = CoverHeaderMatches(pData, Length) && Length <= static_cast<size_t>(MAX_RESPONSE_BYTES);
 		if(Success)
 		{
 			if((int)m_vJobs.size() >= MAX_JOBS)
@@ -495,7 +497,7 @@ void CQmMapCovers::StartQueued()
 		if(Read == IStorage::EReadFileResult::SUCCESS)
 		{
 			const bool Valid = pFileData != nullptr && FileSize >= 8 && FileSize <= static_cast<size_t>(MAX_RESPONSE_BYTES) &&
-					   PngHeaderMatches(static_cast<const unsigned char *>(pFileData), FileSize);
+					   CoverHeaderMatches(static_cast<const unsigned char *>(pFileData), FileSize);
 			if(Valid)
 			{
 				if(!StartComposeJob(Task, static_cast<const unsigned char *>(pFileData), FileSize))

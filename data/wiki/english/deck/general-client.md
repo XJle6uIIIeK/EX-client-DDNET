@@ -10,7 +10,7 @@ Themes only swap the map and icons behind the main menu — invisible once in a 
 
 1. If you play often, check "Skip the main menu" and you land on the page you last visited right after login.
 2. Once a new theme is in the themes directory, it appears only after clicking "Refresh" above the list.
-3. "Settings file" opens qmclient/settings.cfg, "Saves file" opens ddnet-saves.txt; "Config directory" opens the folder holding those files, "Themes directory" opens the themes folder and creates it first if missing.
+3. "Settings file" opens exclient/settings.cfg, "Saves file" opens ddnet-saves.txt; "Config directory" opens the folder holding those files, "Themes directory" opens the themes folder and creates it first if missing.
 
 ## Watch out
 

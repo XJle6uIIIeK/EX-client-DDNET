@@ -51,7 +51,7 @@ namespace ui_widget
 			if(pAnim == nullptr || Ctx.m_pUi->AnimationsBlocked())
 				return DrawRect;
 			const uint64_t NodeKey = BuildUiAnimNodeKey(Ctx.m_ScopeHash, reinterpret_cast<uint64_t>(pId));
-			// 悬浮反馈形态由 qm_ui_hover_style 决定：0 = 缩放，1 = 只有边框高亮（不缩）。
+			// 悬浮反馈形态由 ex_ui_hover_style 决定：0 = 缩放，1 = 只有边框高亮（不缩）。
 			const bool BorderHoverOnly = g_Config.m_QmUiHoverStyle != 0;
 			const float TargetScale = BorderHoverOnly ? 1.0f : (Pressed ? 0.97f : 1.0f);
 			const float Scale = std::clamp(ResolveUiAnimSpringValue(*pAnim, NodeKey, EUiAnimProperty::SCALE, TargetScale, ui_token::motion::TWITCH_SPRING, 2), 0.90f, 1.05f);

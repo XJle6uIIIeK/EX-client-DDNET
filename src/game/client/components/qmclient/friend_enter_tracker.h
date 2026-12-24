@@ -78,7 +78,6 @@ namespace qm_friend_notify
 		return {};
 	}
 
-	// 只有服务端出入提示改变状态，不再从玩家快照和本地计时推断入服。
 	class CEnterTracker
 	{
 		std::vector<std::string> m_vPresentNames;
@@ -90,7 +89,12 @@ namespace qm_friend_notify
 		CPresenceMessage OnMessage(int Sender, int Team, std::string_view Text, const IFriends &Friends,
 			std::string_view MainName, std::string_view DummyName)
 		{
-			CPresenceMessage Message = ParsePresenceMessage(Sender, Team, Text);
+			return OnPresence(ParsePresenceMessage(Sender, Team, Text), Friends, MainName, DummyName);
+		}
+
+		CPresenceMessage OnPresence(CPresenceMessage Message, const IFriends &Friends,
+			std::string_view MainName, std::string_view DummyName)
+		{
 			if(Message.m_Event == EPresenceEvent::LEAVE)
 			{
 				m_vPresentNames.erase(std::remove(m_vPresentNames.begin(), m_vPresentNames.end(), Message.m_Name), m_vPresentNames.end());

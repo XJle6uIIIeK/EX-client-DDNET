@@ -294,7 +294,7 @@ TEST(QmCardTabRecovery, ChatBubbleRepairSurvivesReloadAndSearchTargetsChat)
 	EXPECT_FALSE(qm_card_registry::RepairLegacyChatBubbleTab(Reloaded));
 	EXPECT_EQ(DeckColumns(Reloaded, "appearance-chat", qm_card_catalog::CatalogPageStableIds("appearance-chat")),
 		DeckColumns(Model, "appearance-chat", qm_card_catalog::CatalogPageStableIds("appearance-chat")));
-	const auto Results = qm_card_registry::SearchCards("qm_chat_bubble", Reloaded);
+	const auto Results = qm_card_registry::SearchCards("ex_chat_bubble", Reloaded);
 	const auto It = std::find_if(Results.begin(), Results.end(), [](const auto &Result) {
 		return std::string(Result.m_pStableId) == "qm:chat_bubble";
 	});

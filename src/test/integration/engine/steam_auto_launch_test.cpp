@@ -13,6 +13,7 @@
 #include <sys/wait.h>
 #include <test/test.h>
 
+#include <cstdlib>
 #include <cerrno>
 #include <chrono>
 #include <csignal>
@@ -23,30 +24,25 @@
 
 namespace
 {
-	class CSteamPathOverride
+	class CScopedOpener
 	{
-		char m_aOriginal[sizeof(g_Config.m_QmSteamClientPath)];
+		std::string m_Path = std::getenv("PATH") ? std::getenv("PATH") : "";
 
 	public:
-		explicit CSteamPathOverride(const char *pPath)
+		explicit CScopedOpener(const std::filesystem::path &Directory)
 		{
-			str_copy(m_aOriginal, g_Config.m_QmSteamClientPath);
-			str_copy(g_Config.m_QmSteamClientPath, pPath);
+			setenv("PATH", (Directory.string() + ":" + m_Path).c_str(), 1);
 		}
-
-		~CSteamPathOverride()
-		{
-			str_copy(g_Config.m_QmSteamClientPath, m_aOriginal);
-		}
+		~CScopedOpener() { setenv("PATH", m_Path.c_str(), 1); }
 	};
 }
 
-TEST(SteamAutoLaunch, ExitedClientProcessIsReaped)
+TEST(SteamAutoLaunch, SteamUriIsOpenedAndProcessReaped)
 {
 	CTestInfo Info;
 	const auto pStorage = Info.CreateTestStorage();
 	ASSERT_NE(pStorage, nullptr);
-	const auto Executable = std::filesystem::absolute(Info.StoragePath()) / "steam.sh";
+	const auto Executable = std::filesystem::absolute(Info.StoragePath()) / "xdg-open";
 	const auto PidFile = Executable.string() + ".pid";
 	{
 		std::ofstream Script(Executable);
@@ -55,14 +51,7 @@ TEST(SteamAutoLaunch, ExitedClientProcessIsReaped)
 		ASSERT_TRUE(Script);
 	}
 	ASSERT_EQ(chmod(Executable.c_str(), S_IRUSR | S_IWUSR | S_IXUSR), 0);
-	ASSERT_LT(Executable.native().size(), sizeof(g_Config.m_QmSteamClientPath));
-	const CSteamPathOverride Override(Executable.c_str());
-
-	char aSelected[IO_MAX_PATH_LENGTH];
-	ESteamClientSource Source;
-	ASSERT_TRUE(SteamFindClient(aSelected, sizeof(aSelected), &Source, Executable.c_str()));
-	ASSERT_EQ(Source, ESteamClientSource::MANUAL);
-	ASSERT_STREQ(aSelected, Executable.c_str());
+	const CScopedOpener Override(Executable.parent_path());
 	ASSERT_TRUE(SteamOpenClient());
 
 	using namespace std::chrono_literals;
@@ -83,7 +72,7 @@ TEST(SteamAutoLaunch, ExitedClientProcessIsReaped)
 	if(!Reaped && Child > 0)
 		waitpid(Child, nullptr, WNOHANG);
 	EXPECT_GT(Child, 0) << "The test Steam process did not report its PID";
-	EXPECT_EQ(Argument, "-silent");
+	EXPECT_EQ(Argument, "steam://open/main");
 	EXPECT_TRUE(Reaped) << "The exited Steam process remained in the process table";
 }
 

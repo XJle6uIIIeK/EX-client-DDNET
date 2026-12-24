@@ -313,7 +313,7 @@ fn validate_install_root(install: &Path) -> Result<(), String> {
     if !metadata.is_dir() || is_reparse_point(&metadata) {
         return Err("the QmClient install directory is not a regular directory".into());
     }
-    for marker in ["DDNet.exe", "data/qmclient/gui_logo.png"] {
+    for marker in ["DDNet.exe", "data/exclient/gui_logo.png"] {
         if validate_install_target(install, Path::new(marker))?.is_some() {
             return Err(format!(
                 "the QmClient install directory is missing {marker}"
@@ -1572,7 +1572,7 @@ mod tests {
             "data/invalid?.txt",
             "data/tab\tfile.txt",
             "profile/settings.cfg",
-            "PROFILE/qmclient/settings.cfg",
+            "PROFILE/exclient/settings.cfg",
         ] {
             assert!(validate_relative_path(path).is_err(), "accepted {path}");
         }
@@ -1692,9 +1692,9 @@ mod tests {
             .unwrap();
             let install = root.path().join("install");
             fs::create_dir_all(install.join("profile")).unwrap();
-            fs::create_dir_all(install.join("data/qmclient")).unwrap();
+            fs::create_dir_all(install.join("data/exclient")).unwrap();
             fs::write(
-                install.join("data/qmclient/gui_logo.png"),
+                install.join("data/exclient/gui_logo.png"),
                 b"installed logo",
             )
             .unwrap();
@@ -2001,8 +2001,8 @@ mod tests {
         fs::create_dir_all(&backup).unwrap();
         fs::create_dir_all(install.join("data")).unwrap();
         fs::write(install.join("DDNet.exe"), b"client").unwrap();
-        fs::create_dir_all(install.join("data/qmclient")).unwrap();
-        fs::write(install.join("data/qmclient/gui_logo.png"), b"logo").unwrap();
+        fs::create_dir_all(install.join("data/exclient")).unwrap();
+        fs::write(install.join("data/exclient/gui_logo.png"), b"logo").unwrap();
         fs::write(staging.join("DDNet.exe"), b"new client").unwrap();
         fs::create_dir_all(staging.join("data/new/assets")).unwrap();
         fs::write(staging.join("data/new/assets/extra.txt"), b"asset").unwrap();
@@ -2039,7 +2039,7 @@ mod tests {
         assert_eq!(fs::read(install.join("DDNet.exe")).unwrap(), b"old client");
         assert_eq!(fs::read(install.join("DDNet.old")).unwrap(), b"legacy backup");
         assert_eq!(
-            fs::read(install.join("data/qmclient/gui_logo.png")).unwrap(),
+            fs::read(install.join("data/exclient/gui_logo.png")).unwrap(),
             b"logo"
         );
         assert!(!install.join("data/new").exists());
@@ -2095,11 +2095,11 @@ mod tests {
     fn install_root_requires_existing_qmclient_layout() {
         let root = tempdir().unwrap();
         let install = root.path().join("install");
-        fs::create_dir_all(install.join("data/qmclient")).unwrap();
+        fs::create_dir_all(install.join("data/exclient")).unwrap();
         assert!(validate_install_root(&install).is_err());
         fs::write(install.join("DDNet.exe"), b"client").unwrap();
         assert!(validate_install_root(&install).is_err());
-        fs::write(install.join("data/qmclient/gui_logo.png"), b"logo").unwrap();
+        fs::write(install.join("data/exclient/gui_logo.png"), b"logo").unwrap();
         assert!(validate_install_root(&install).is_ok());
     }
 
@@ -2127,9 +2127,9 @@ mod tests {
         let install = root.path().join("install");
         let shared = root.path().join("shared");
         fs::create_dir(&install).unwrap();
-        fs::create_dir_all(shared.join("qmclient")).unwrap();
+        fs::create_dir_all(shared.join("exclient")).unwrap();
         fs::write(install.join("DDNet.exe"), b"client").unwrap();
-        fs::write(shared.join("qmclient/gui_logo.png"), b"logo").unwrap();
+        fs::write(shared.join("exclient/gui_logo.png"), b"logo").unwrap();
         symlink(&shared, install.join("data")).unwrap();
 
         let error = validate_install_root(&install).unwrap_err();

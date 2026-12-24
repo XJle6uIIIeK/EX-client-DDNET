@@ -37,9 +37,9 @@ namespace
 		{
 			// 距离场 Logo 与开发者徽章 SDF 是当前正常读取的贴图；几何用例让它们
 			// 读取失败，从而走几何胶囊。其它 PNG 仍然代表回退到旧贴图管线。
-			if(strcmp(pPath, "qmclient/title_badges/logo_sdf.png") == 0 ||
-				strcmp(pPath, "qmclient/title_badges/developer_wordmark_sdf.png") == 0 ||
-				strcmp(pPath, "qmclient/title_badges/developer_icon_sdf.png") == 0)
+			if(strcmp(pPath, "exclient/title_badges/logo_sdf.png") == 0 ||
+				strcmp(pPath, "exclient/title_badges/developer_wordmark_sdf.png") == 0 ||
+				strcmp(pPath, "exclient/title_badges/developer_icon_sdf.png") == 0)
 				return false;
 			ADD_FAILURE() << "徽章几何不应读取 PNG: " << pPath;
 			return false;

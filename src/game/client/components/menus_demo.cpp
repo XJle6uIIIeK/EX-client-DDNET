@@ -543,7 +543,7 @@ void CMenus::RenderDemoPlayer(CUIRect MainView)
 		Ui()->SetActiveItem(nullptr);
 	}
 	const IDemoPlayer::CInfo *pInfo = PlaybackPlayer()->BaseInfo();
-	// 回放控制卡的强调色跟随 qm_ui_accent_color；不能再用写死的蓝色。
+	// 回放控制卡的强调色跟随 ex_ui_accent_color；不能再用写死的蓝色。
 	const ColorRGBA ReplayAccent = Ui()->QmControlTheme().m_Accent;
 	SyncDemoClips();
 	const bool ShowCutControls = !m_DemoWorkbench.m_Source.empty();
@@ -1815,7 +1815,7 @@ void CMenus::DemolistApplyEntries(std::vector<qm_demo_list::SEntry> &&vEntries, 
 		m_vDemos.push_back(Item);
 	}
 
-	// QmClient: 顶层追加 Rank 1 回放缓存入口（文件存放在 qmclient/content/rank1/demos，不在 demos/ 下建目录）
+	// QmClient: 顶层追加 Rank 1 回放缓存入口（文件存放在 exclient/content/rank1/demos，不在 demos/ 下建目录）
 	if(str_comp(m_aCurrentDemoFolder, pBaseFolder) == 0 && Storage()->FolderExists(CRankGhost::DEMO_CACHE_DIR, IStorage::TYPE_SAVE))
 	{
 		CDemoItem Item;
@@ -3284,7 +3284,7 @@ void CMenus::RenderDemoBrowserButtons(CUIRect ButtonsView, bool WasListboxItemAc
 		if(ParentFolder) // 上级目录
 		{
 			// QmClient: Rank 1 缓存目录（含其子目录）是挂在顶层的链接入口，
-			// .. 直接回到 demos 根目录，不逐级穿过 qmclient/ 等内部目录
+			// .. 直接回到 demos 根目录，不逐级穿过 exclient/ 等内部目录
 			const size_t RankCacheDirLen = str_length(CRankGhost::DEMO_CACHE_DIR);
 			const bool InRankCacheFolder = str_startswith(m_aCurrentDemoFolder, CRankGhost::DEMO_CACHE_DIR) &&
 						       (m_aCurrentDemoFolder[RankCacheDirLen] == '\0' || m_aCurrentDemoFolder[RankCacheDirLen] == '/');

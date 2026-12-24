@@ -344,7 +344,7 @@ TEST_F(CQmScriptingExecution, RegexReplacementCallbackCanKeepReadOnlyGroups)
 
 TEST_F(CQmScriptingExecution, BuiltInEmoticonPassesOneLiteralMessageToSay)
 {
-	const std::string Source = TestSourcePath("data/qmclient/builtinscripts/sayemoticon.chai");
+	const std::string Source = TestSourcePath("data/exclient/builtinscripts/sayemoticon.chai");
 	const auto Target = fs_path_from_utf8(m_Info.StoragePath()) / "sayemoticon.chai";
 	ASSERT_TRUE(std::filesystem::copy_file(fs_path_from_utf8(Source), Target));
 

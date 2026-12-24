@@ -11,7 +11,7 @@ void CQmDeveloperBadge::Init(IGraphics *pGraphics)
 	m_Icon.Init(pGraphics);
 	m_Lettering.Init(pGraphics);
 	m_DistanceGraphicsVersion = pGraphics->GraphicsResourcesResetVersion();
-	static const char *s_apPaths[] = {"qmclient/title_badges/developer_wordmark_sdf.png", "qmclient/title_badges/developer_icon_sdf.png"};
+	static const char *s_apPaths[] = {"exclient/title_badges/developer_wordmark_sdf.png", "exclient/title_badges/developer_icon_sdf.png"};
 	for(size_t i = 0; i < m_aDistanceTextures.size(); ++i)
 	{
 		CImageInfo Image;

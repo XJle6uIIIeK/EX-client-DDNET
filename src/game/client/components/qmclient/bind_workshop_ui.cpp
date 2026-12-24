@@ -764,7 +764,7 @@ void CMenus::RenderSettingsBindWorkshop(CUIRect MainView, const bool PrewarmOnly
 	}
 
 	// ---- 滚动：与设置页列表同一套（SETTINGS_OUTER 策略 → CScrollRegion） ----
-	// 同一份滚轮档位（qm_ui_scroll_step × QmPanelWheelStepMultiplier）、同一档平滑
+	// 同一份滚轮档位（ex_ui_scroll_step × QmPanelWheelStepMultiplier）、同一档平滑
 	// 时长（qm_ui_smooth_scroll_time）、同一个强调色滑块、同一套滚轮归属抢占（一帧
 	// 只会被一个滚动区消费）。以前这里走 ui_widget::ScrollContainer：它直接读原始
 	// 滚轮键，预热趟与渲染趟各加一次冲量、动画也各推进一次，一格滚轮因此跑出双倍

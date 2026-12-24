@@ -1599,28 +1599,28 @@ public:
 
 std::vector<std::pair<std::string, int>> CTranslateBackendLlm::s_vLlmApiStyleMemory;
 
+std::unique_ptr<ITranslateBackend> CreateLyricsTranslator(IHttp &Http, const char *pText, const char *pTarget)
+{
+	return std::make_unique<CTranslateBackendGoogle>(Http, pText, pTarget, "auto", CreateHttpRequest);
+}
+
 std::unique_ptr<ITranslateBackend> CreateTranslateBackend(IHttp &Http, const char *pText, const char *pTarget, const char *pSource, FTranslateRequestFactory pCreateRequest)
 {
-	if(str_comp_nocase(g_Config.m_QmTranslateBackend, "baidu") == 0)
-		return CreateBaiduTranslateBackend(Http, pText, pTarget, pSource, pCreateRequest);
 	if(str_comp_nocase(g_Config.m_QmTranslateBackend, "google") == 0)
 		return std::make_unique<CTranslateBackendGoogle>(Http, pText, pTarget, pSource, pCreateRequest);
-	if(str_comp_nocase(g_Config.m_QmTranslateBackend, "auto") == 0)
+	if(!str_comp_nocase(g_Config.m_QmTranslateBackend, "auto") || !str_comp_nocase(g_Config.m_QmTranslateBackend, "baidu") ||
+		!str_comp_nocase(g_Config.m_QmTranslateBackend, "ftapi") || !str_comp_nocase(g_Config.m_QmTranslateBackend, "tencentcloud"))
 		return std::make_unique<CTranslateBackendGoogle>(Http, pText, pTarget, pSource, pCreateRequest);
 	if(str_comp_nocase(g_Config.m_QmTranslateBackend, "libretranslate") == 0)
 		return std::make_unique<CTranslateBackendLibretranslate>(Http, pText, pTarget, pSource, pCreateRequest);
-	if(str_comp_nocase(g_Config.m_QmTranslateBackend, "ftapi") == 0)
-		return std::make_unique<CTranslateBackendFtapi>(Http, pText, pTarget, pCreateRequest);
 	if(str_comp_nocase(g_Config.m_QmTranslateBackend, "mymemory") == 0)
 		return std::make_unique<CTranslateBackendMymemory>(Http, pText, pTarget, pSource, pCreateRequest);
 	if(str_comp_nocase(g_Config.m_QmTranslateBackend, "deepl") == 0)
 		return std::make_unique<CTranslateBackendDeepl>(Http, pText, pTarget, pSource, pCreateRequest);
-	if(str_comp_nocase(g_Config.m_QmTranslateBackend, "tencentcloud") == 0)
-		return std::make_unique<CTranslateBackendTencentCloud>(Http, pText, pTarget, pSource, pCreateRequest);
 	if(str_comp_nocase(g_Config.m_QmTranslateBackend, "llm") == 0)
 	{
-		if(g_Config.m_QmTranslateLlmProvider == static_cast<int>(ELlmProvider::SHENGYAN))
-			return CreateTranslateBackendShengyan(Http, pText, pTarget, pSource, pCreateRequest);
+		if(g_Config.m_QmTranslateLlmProvider != 2 && g_Config.m_QmTranslateLlmProvider != 3)
+			return std::make_unique<CTranslateBackendGoogle>(Http, pText, pTarget, pSource, pCreateRequest);
 		return std::make_unique<CTranslateBackendLlm>(Http, pText, pTarget, pSource, pCreateRequest);
 	}
 	return nullptr;

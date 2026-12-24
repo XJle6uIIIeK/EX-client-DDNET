@@ -69,7 +69,7 @@ namespace ui_token::color
 	inline constexpr ColorRGBA LIST_ITEM_HOVER{1.0f, 1.0f, 1.0f, 0.08f};
 
 	// ── 强调色（accent）──
-	// 强调色族的兜底值；用户配置了 qm_ui_accent_color 时由 UiTheme 覆盖，这里只做默认。
+	// 强调色族的兜底值；用户配置了 ex_ui_accent_color 时由 UiTheme 覆盖，这里只做默认。
 	// 主强调色：选中滑块、焦点环、主按钮描边、滑条填充都取这一档。
 	inline constexpr ColorRGBA ACCENT_PRIMARY{0.4f, 0.753f, 0.957f, 1.0f};
 	// 悬停档：比主色更亮，用于悬停反馈。
@@ -193,7 +193,7 @@ namespace ui_token::color
 } // namespace ui_token::color
 
 // 回放控制卡（demo 播放与 Rank 1 / 练习组查看模式共用）的组件内部角色色。
-// 强调色不在这里：它跟随 UiTheme.m_Accent，也就是 qm_ui_accent_color。
+// 强调色不在这里：它跟随 UiTheme.m_Accent，也就是 ex_ui_accent_color。
 namespace ui_token::replay
 {
 	// 控制卡外壳：投影、描边、内底；模糊不可用时不透明档兜底。
@@ -1516,7 +1516,7 @@ namespace ui_token::chat
 	// 滑块最长占轨道的比例：内容刚超过一屏时，滑块仍要留出可见行程，
 	// 不能几乎铺满整条轨道而看起来没有滚动空间。
 	inline constexpr float SCROLLBAR_MAX_THUMB_RATIO = 0.82f;
-	// 一档滚轮的基础行数：聊天偏移单位是行，用户调 qm_ui_scroll_step 时
+	// 一档滚轮的基础行数：聊天偏移单位是行，用户调 ex_ui_scroll_step 时
 	// 以这里为基准等比缩放。视口上限与最大行数由公共行数解析器兜底。
 	inline constexpr int WHEEL_LINES_PER_STEP = 3;
 	// 滑块最长占轨道的比例：内容只比一屏多一点时，按「可见/内容」比例算出来的滑块
@@ -2256,7 +2256,7 @@ namespace ui_token::hud::debug_graph
 // 由 ResolveConfiguredInterfaceSurface() 从界面表面配置解析，与计分板保持同一份。
 namespace ui_token::vote_hud
 {
-	// 常规面板宽度。计分板内投票始终使用这一档，不受 qm_mini_vote_hud 影响。
+	// 常规面板宽度。计分板内投票始终使用这一档，不受 ex_mini_vote_hud 影响。
 	inline constexpr float PANEL_WIDTH = 320.0f;
 	inline constexpr float PANEL_HEIGHT = 60.0f;
 	// 旧小投票 HUD 的紧凑几何：保留原来的信息密度，不再套用完整面板的 320×60。

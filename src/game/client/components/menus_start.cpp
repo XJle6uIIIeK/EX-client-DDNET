@@ -318,10 +318,6 @@ void CMenusStart::RenderStartMenuImpl(CUIRect MainView, bool UseV2Layout)
 					      QmUpdateStatus == EQmClientUpdateStatus::DOWNLOADING ||
 					      (QmUpdateStatus == EQmClientUpdateStatus::AVAILABLE && GameClient()->m_TClient.CanDownloadQmClientUpdate());
 		ComputeMainButtons(Menu, UseV2Layout, QmUiMobilePlatform(), aMenuButtons, NewFeaturesButton);
-		// 有新版本时，新功能那一行改画「新功能 | 更新」的单一按钮双区域（同一颗胶囊、
-		// 中间一条缝），右侧绿色区段承担下载/安装；常态仍是普通的新功能按钮。
-		const CUIRect NewFeaturesRect = NewFeaturesButton;
-		const char *pNewsLabel = GameClient()->m_QmClient.HasUnreadQmNews() ? Localize("New features (unread)") : Localize("New features");
 
 		// render logo
 		{
@@ -383,8 +379,7 @@ void CMenusStart::RenderStartMenuImpl(CUIRect MainView, bool UseV2Layout)
 			if(Activate)
 			{
 				// 更新就绪时退出会顺手安装，强制过一次确认，把这件事说清楚。
-				const bool QmUpdatePending = QmUpdateStatus == EQmClientUpdateStatus::READY && g_Config.m_QmUpdateInstallOnExit;
-				if(UsedEscape || EditorDirty || QmUpdatePending || (GameClient()->CurrentRaceTime() / 60 >= g_Config.m_ClConfirmQuitTime && g_Config.m_ClConfirmQuitTime >= 0))
+				if(UsedEscape || EditorDirty || (GameClient()->CurrentRaceTime() / 60 >= g_Config.m_ClConfirmQuitTime && g_Config.m_ClConfirmQuitTime >= 0))
 				{
 					GameClient()->m_Menus.ShowQuitPopup();
 				}
@@ -398,10 +393,6 @@ void CMenusStart::RenderStartMenuImpl(CUIRect MainView, bool UseV2Layout)
 			if(ui_widget::SecondaryButton(Ctx, &s_SettingsButton, Localize("Settings"), aMenuButtons[1]) || CheckHotKey(KEY_S))
 				NewPage = CMenus::PAGE_SETTINGS;
 
-			// 有更新时这一行整体交给「新功能 | 更新」双区域按钮绘制。
-			static CButtonContainer s_QmNewFeaturesButton;
-			if(!ShowUpdateButton && ui_widget::SecondaryButton(Ctx, &s_QmNewFeaturesButton, pNewsLabel, NewFeaturesRect))
-				GameClient()->m_Menus.ShowQmNewFeaturesPopup();
 
 			// 与 legacy 同一套分段按钮和同一条进度：V2 版式不带主菜单插画，只换两段文字与底色。
 			static CButtonContainer s_LocalServerButton, s_LocalServerStopButton;
@@ -528,8 +519,7 @@ void CMenusStart::RenderStartMenuImpl(CUIRect MainView, bool UseV2Layout)
 			if(Activate)
 			{
 				// 更新就绪时退出会顺手安装，强制过一次确认，把这件事说清楚。
-				const bool QmUpdatePending = QmUpdateStatus == EQmClientUpdateStatus::READY && g_Config.m_QmUpdateInstallOnExit;
-				if(UsedEscape || EditorDirty || QmUpdatePending || (GameClient()->CurrentRaceTime() / 60 >= g_Config.m_ClConfirmQuitTime && g_Config.m_ClConfirmQuitTime >= 0))
+				if(UsedEscape || EditorDirty || (GameClient()->CurrentRaceTime() / 60 >= g_Config.m_ClConfirmQuitTime && g_Config.m_ClConfirmQuitTime >= 0))
 				{
 					GameClient()->m_Menus.ShowQuitPopup();
 				}
@@ -544,10 +534,6 @@ void CMenusStart::RenderStartMenuImpl(CUIRect MainView, bool UseV2Layout)
 			if(GameClient()->m_Menus.DoButton_Menu(&s_SettingsButton, Localize("Settings"), 0, &ScaledButton, BUTTONFLAG_LEFT, g_Config.m_ClShowStartMenuImages ? "settings" : nullptr, IGraphics::CORNER_ALL, Rounding, 0.5f, ColorRGBA(0.0f, 0.0f, 0.0f, 0.25f), ButtonLabelCache(1), -1.0f, &aMenuButtons[1]) || CheckHotKey(KEY_S))
 				NewPage = CMenus::PAGE_SETTINGS;
 
-			// 有更新时这一行整体交给「新功能 | 更新」双区域按钮绘制。
-			static CButtonContainer s_QmNewFeaturesButton;
-			if(!ShowUpdateButton && GameClient()->m_Menus.DoButton_Menu(&s_QmNewFeaturesButton, pNewsLabel, 0, &NewFeaturesRect, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, Rounding, 0.5f, ColorRGBA(0.0f, 0.0f, 0.0f, 0.25f), nullptr, RowLabelSize))
-				GameClient()->m_Menus.ShowQmNewFeaturesPopup();
 
 			ScaledButton = ScaleButtonRect(aMenuButtons[2], s_aMenuButtonScale[2]);
 			// 沿用主菜单按钮的字号、悬浮与按下反馈。
@@ -623,19 +609,8 @@ void CMenusStart::RenderStartMenuImpl(CUIRect MainView, bool UseV2Layout)
 				str_format(aUpdateLabel, sizeof(aUpdateLabel), "%d%%", Percent);
 			else
 				str_copy(aUpdateLabel, Localize("Update"), sizeof(aUpdateLabel));
-			ui_widget::SSplitActionOptions UpdateOptions;
-			// 右段固定成一颗「更新」按钮的宽度，左段吃掉剩余部分。
-			const float UpdateWidth = std::clamp(NewFeaturesButton.h * 2.9f, 0.0f, NewFeaturesButton.w * 0.5f);
-			UpdateOptions.m_Progress = 1.0f;
-			UpdateOptions.m_LeftFraction = (NewFeaturesButton.w - UpdateWidth) / NewFeaturesButton.w;
-			UpdateOptions.m_RightSurface = BlendUiButtonSurface(ControlSurface, ui_token::color::SUCCESS.WithAlpha(0.35f));
-			UpdateOptions.m_LabelSize = GameClient()->m_Menus.MenuButtonLabelSize(NewFeaturesButton);
-			static CButtonContainer s_QmNewsLeft, s_QmUpdateRight;
-			const int UpdateAction = ui_widget::SplitActionButton(ui_widget::ControlContext(Ui()), &s_QmNewsLeft, pNewsLabel, &s_QmUpdateRight, aUpdateLabel, NewFeaturesButton, false, false, EUiButtonGeometry::START_MENU, nullptr, nullptr, UpdateOptions);
-			if(UpdateAction == 0)
-				GameClient()->m_Menus.ShowQmNewFeaturesPopup();
-			// 下载中点右段等同「查看进度」，重复触发下载只会打断当前任务。
-			else if(UpdateAction == 1)
+			static CButtonContainer s_Update;
+			if(GameClient()->m_Menus.DoButton_Menu(&s_Update, aUpdateLabel, 0, &NewFeaturesButton))
 			{
 				if(Downloading)
 					GameClient()->m_Menus.ShowQmUpdatePopup();

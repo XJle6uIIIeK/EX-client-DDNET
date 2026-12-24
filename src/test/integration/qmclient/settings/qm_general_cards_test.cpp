@@ -24,12 +24,12 @@ TEST(QmGeneralCards, InternalSettingsCanFindTheirSharedCardBeforeOpeningThePage)
 		{"cl_languagefile", "deck:general-language"},
 		{"cl_refresh_rate", "deck:graphics-display"},
 		{"省电", "deck:graphics-display"},
-		{"qm_net_qos", "deck:ddnet-prediction"},
+		{"ex_net_qos", "deck:ddnet-prediction"},
 		{"cl_auto_demo_max", "deck:general-recording"},
 		{"Automatically take statboard screenshot", "deck:general-recording"},
 		{"自动录像", "deck:general-recording"},
 #if defined(CONF_FAMILY_WINDOWS)
-		{"qm_screenshot_clipboard", "deck:general-recording"},
+		{"ex_screenshot_clipboard", "deck:general-recording"},
 		{"Automatically copy manual screenshots to clipboard", "deck:general-recording"},
 		{"剪贴板", "deck:general-recording"},
 #endif

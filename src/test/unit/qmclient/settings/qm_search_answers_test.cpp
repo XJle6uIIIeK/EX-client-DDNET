@@ -191,8 +191,8 @@ TEST(QmSearchAnswers, ConfirmedCommandAnswersOfferTheirDocumentedCommands)
 		const char *m_pCommand;
 	};
 	for(const auto &Case : {
-		    SCase{"钩子倒计时", "qm_hook_countdown 1"},
-		    SCase{"顶部头像", "qm_frozen_tees_hud 0"},
+		    SCase{"钩子倒计时", "ex_hook_countdown 1"},
+		    SCase{"顶部头像", "ex_frozen_tees_hud 0"},
 		    SCase{"名字前面的数字", "cl_show_ids 0"},
 		    SCase{"大表情绑定", "bind key \"super_emote 0\""}})
 	{
@@ -207,7 +207,7 @@ TEST(QmSearchAnswers, ChatExportAnswerOpensTheExportDirectory)
 {
 	const auto Result = qm_search_answers::Search("导出聊天记录");
 	ASSERT_NE(Result.m_pAnswer, nullptr);
-	EXPECT_STREQ(Result.m_pAnswer->m_pDirectory, "qmclient/content/chat_logs");
+	EXPECT_STREQ(Result.m_pAnswer->m_pDirectory, "exclient/content/chat_logs");
 	EXPECT_EQ(Result.m_pAnswer->m_pCommand, nullptr);
 }
 
@@ -372,14 +372,14 @@ TEST(QmSearchAnswers, StartingSteamWithClientOffersEnablingAutoLaunch)
 {
 	const auto Steam = qm_search_answers::Search("自动启动Steam");
 	ASSERT_NE(Steam.m_pAnswer, nullptr);
-	EXPECT_STREQ(Steam.m_pAnswer->m_pCommand, "qm_steam_auto_launch 1");
+	EXPECT_STREQ(Steam.m_pAnswer->m_pCommand, "ex_steam_auto_launch 1");
 }
 
 TEST(QmSearchAnswers, CrashAnswerOpensReportsWithoutExecutingCommands)
 {
 	const auto Crash = qm_search_answers::Search("闪退");
 	ASSERT_NE(Crash.m_pAnswer, nullptr);
-	EXPECT_STREQ(Crash.m_pAnswer->m_pDirectory, "dumps/QmClient_Crash");
+	EXPECT_STREQ(Crash.m_pAnswer->m_pDirectory, "dumps/exclient_crash");
 	EXPECT_EQ(Crash.m_pAnswer->m_pCommand, nullptr);
 }
 

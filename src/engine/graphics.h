@@ -1327,7 +1327,7 @@ public:
 	}
 
 	// 视频导出离屏帧：与静帧离屏同一思路，但目标跨帧复用（整段录制只建一次），
-	// 且可选多采样（SampleCount > 1 时按 qm_video_fsaa 请求 MSAA，后端在结束时 resolve）。
+	// 且可选多采样（SampleCount > 1 时按 ex_video_fsaa 请求 MSAA，后端在结束时 resolve）。
 	// 期间 ScreenWidth()/ScreenHeight() 报告目标尺寸，几何与文字按导出分辨率光栅化。
 	// 必须在帧的绘制命令之前调用，同一帧用 EndVideoFrame 收尾；录制结束时调 StopVideoFrame。
 	// 默认实现返回 false：后端不支持时调用方退回读窗口帧缓冲的旧路径。

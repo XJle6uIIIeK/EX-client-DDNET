@@ -1,5 +1,5 @@
 // qm_steam_benchmark.cpp：Steam 客户端探测链微基准（Google Benchmark）
-// 被测职责：qm_steam_auto_launch 启动路径每进程一次的 SteamFindClient 生产扫描，
+// 被测职责：ex_steam_auto_launch 启动路径每进程一次的 SteamFindClient 生产扫描，
 // 以及注册表全部未命中时冷路径的主导项（运行中进程快照层）。
 // 结果取决于本机是否安装 Steam 及其安装形态：装有 Steam 的机器上热路径命中
 // 注册表用户级记录；未安装的机器上同一 case 即完整冷路径。数值均为系统调用

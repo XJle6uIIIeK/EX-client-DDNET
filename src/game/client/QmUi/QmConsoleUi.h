@@ -501,7 +501,7 @@ namespace QmConsoleUi
 	// 相位参数由调用点每帧现算：时间取 qm_text_caret::NowSeconds()（全站同一条进程单调时钟），
 	// 不允许把时间缓存成静态值或把相位钳成常量——那正是控制台光标之前常亮不闪的原因。
 	// 只有两种时刻才传 m_Blink=false：光标此刻不该闪（拖选、输入法组合），
-	// 以及 qm_ui_motion_level = 0（动效关闭 → 取亮相终点恒亮，唯一例外）。
+	// 以及 ex_ui_motion_level = 0（动效关闭 → 取亮相终点恒亮，唯一例外）。
 	inline void DrawCaret(CUi *pUi, const qm_text_caret::SCaretParams &Params, ColorRGBA Color)
 	{
 		if(pUi == nullptr)

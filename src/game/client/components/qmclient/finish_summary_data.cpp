@@ -858,7 +858,7 @@ namespace QmFinishSummary
 		const bool FirstFinish = HistoryKnown && !PreviousBest &&
 					 (Axiom || Snapshot.m_Comparison == EComparison::FIRST || Snapshot.m_Comparison == EComparison::UNKNOWN);
 		Snapshot.m_Mapper = After.m_Mapper.empty() ? Before.m_Mapper : After.m_Mapper;
-		Snapshot.m_Thumbnail = Snapshot.m_Community == ECommunity::DDNET ? (After.m_Thumbnail.empty() ? Before.m_Thumbnail : After.m_Thumbnail) : std::string();
+		Snapshot.m_Thumbnail = (Snapshot.m_Community == ECommunity::DDNET || Snapshot.m_Community == ECommunity::EGO) ? (After.m_Thumbnail.empty() ? Before.m_Thumbnail : After.m_Thumbnail) : std::string();
 		Snapshot.m_Category = After.m_Category.empty() ? Before.m_Category : After.m_Category;
 		Snapshot.m_Stars = After.m_Stars >= 0 ? After.m_Stars : Before.m_Stars;
 		const auto RankValue = [&](std::optional<int64_t> Current, std::optional<int64_t> Previous, std::optional<int64_t> Best) {

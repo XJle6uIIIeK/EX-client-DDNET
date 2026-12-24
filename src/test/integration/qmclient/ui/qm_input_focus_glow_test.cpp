@@ -275,7 +275,7 @@ TEST_F(CInputFocusGlow, HaloFadesOutAfterTheFieldLosesFocus)
 
 TEST_F(CInputFocusGlow, ToggleOffSuppressesTheHaloAndKeepsFocusFeedback)
 {
-	// 「图像 → 视觉效果 → 界面主题 → 启用聚焦光晕」对应 qm_ui_focus_glow。
+	// 「图像 → 视觉效果 → 界面主题 → 启用聚焦光晕」对应 ex_ui_focus_glow。
 	// 关掉后光晕整体消失；焦点描边与文本焦点保留，玩家不会因此失去焦点提示。
 	// 先用未聚焦的描边透明度做基线：开关不能把「描边变亮」这件事一起关掉。
 	float RestingBorderAlpha = 0.0f;

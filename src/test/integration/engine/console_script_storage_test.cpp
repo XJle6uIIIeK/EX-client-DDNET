@@ -189,9 +189,9 @@ TEST_F(CConsoleScriptStorage, NonCommandAllStorageLoadingDoesNotUseProgramSiblin
 TEST_F(CConsoleScriptStorage, SaveOnlyLoadingDoesNotUseProgramSiblingFallback)
 {
 	Write(m_ExecutableDirectory / "autoexec.cfg", "script_value 8\n");
-	Write(m_ExecutableDirectory / "qmclient/settings.cfg", "script_value 9\n");
+	Write(m_ExecutableDirectory / "exclient/settings.cfg", "script_value 9\n");
 	EXPECT_FALSE(Console()->ExecuteFile("autoexec.cfg", IConsole::CLIENT_ID_UNSPECIFIED, false, IStorage::TYPE_SAVE));
-	EXPECT_FALSE(Console()->ExecuteFile("qmclient/settings.cfg", IConsole::CLIENT_ID_UNSPECIFIED, false, IStorage::TYPE_SAVE));
+	EXPECT_FALSE(Console()->ExecuteFile("exclient/settings.cfg", IConsole::CLIENT_ID_UNSPECIFIED, false, IStorage::TYPE_SAVE));
 	EXPECT_TRUE(m_vValues.empty());
 }
 

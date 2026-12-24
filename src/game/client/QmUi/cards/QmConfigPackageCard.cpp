@@ -460,7 +460,7 @@ bool qm_card_catalog::QmCardRenderHook::BuildConfigFilesCard(const SQmCardBuildC
 				const char *pPath = qm_config_package::PACKAGE_DIRECTORY;
 				if(!Storage.FolderExists(pPath, IStorage::TYPE_SAVE))
 				{
-					Storage.CreateFolder("qmclient", IStorage::TYPE_SAVE);
+					Storage.CreateFolder("exclient", IStorage::TYPE_SAVE);
 					Storage.CreateFolder(pPath, IStorage::TYPE_SAVE);
 				}
 				if(!Storage.FolderExists(pPath, IStorage::TYPE_SAVE) || !ViewPath(pPath))

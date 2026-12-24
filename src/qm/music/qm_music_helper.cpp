@@ -52,7 +52,7 @@ namespace
 		const DWORD Length = GetEnvironmentVariableW(L"LOCALAPPDATA", aPath, (DWORD)std::size(aPath));
 		if(Length == 0 || Length >= std::size(aPath))
 			return {};
-		std::filesystem::path Directory = std::filesystem::path(aPath) / L"QmClient" / (Kugou ? L"kugou-hook" : L"qqmusic-hook");
+		std::filesystem::path Directory = std::filesystem::path(aPath) / L"exclient" / (Kugou ? L"kugou-hook" : L"qqmusic-hook");
 		std::error_code Error;
 		std::filesystem::create_directories(Directory, Error);
 		return Error ? std::filesystem::path() : Directory;

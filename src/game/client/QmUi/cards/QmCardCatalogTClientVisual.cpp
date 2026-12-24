@@ -452,7 +452,7 @@ float CMenus::LayoutTClientGhostToolsCard(const qm_card_catalog::SQmCardBuildCon
 	if(Flow.Control("toggle-ghost-key", LineSize, Row, RowSpacing))
 	{
 		static CButtonContainer s_ReaderButtonGhost, s_ClearButtonGhost;
-		DoLine_KeyReader(Row, s_ReaderButtonGhost, s_ClearButtonGhost, Localize("Toggle ghost key"), "toggle qm_show_others_ghosts 0 1");
+		DoLine_KeyReader(Row, s_ReaderButtonGhost, s_ClearButtonGhost, Localize("Toggle ghost key"), "toggle ex_show_others_ghosts 0 1");
 	}
 	if(Flow.Control("predicted-ghost-opacity", LineSize, Row, RowSpacing))
 	{

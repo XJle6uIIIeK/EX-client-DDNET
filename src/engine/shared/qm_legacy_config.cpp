@@ -23,7 +23,7 @@ namespace QmLegacyConfig
 
 		const SAlias *FindAlias(const char *pName, bool Canonical)
 		{
-			if(str_comp_nocase_num(pName, Canonical ? "qm_" : "tc_", 3) != 0)
+			if(str_comp_nocase_num(pName, Canonical ? "ex_" : "tc_", 3) != 0)
 				return nullptr;
 			// 映射只替换 tc_ 前缀，旧名称与新名称的排序一致。
 			const auto *pFound = std::lower_bound(std::begin(s_aAliases), std::end(s_aAliases), pName, [Canonical](const SAlias &Alias, const char *pValue) {

@@ -148,7 +148,7 @@ inline CUIRect QmVoteHudDefaultRect(EVoteHudMode Mode, float CoordScale = 1.0f)
 inline SQmVoteHudLayout QmScoreboardVoteLayout(const CUIRect &Screen, const CUIRect &Scoreboard)
 {
 	namespace Token = ui_token::vote_hud;
-	// 计分板内投票不属于小 HUD：qm_mini_vote_hud 只影响非计分板场景。
+	// 计分板内投票不属于小 HUD：ex_mini_vote_hud 只影响非计分板场景。
 	const float PanelWidth = Token::PANEL_WIDTH;
 	const float AvailableWidth = std::max(0.0f, std::min(Scoreboard.w, Screen.w - 2.0f * Token::SCREEN_MARGIN));
 	const float AvailableHeight = std::max(0.0f, std::min(Scoreboard.y - Token::PANEL_GAP, Screen.y + Screen.h - Token::SCREEN_MARGIN) - (Screen.y + Token::SCREEN_MARGIN));

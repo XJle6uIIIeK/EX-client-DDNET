@@ -469,7 +469,7 @@ public:
 
 bool QmConfigMigrationPending(class IStorage *pStorage);
 bool QmFinalizeConfigMigration(class IStorage *pStorage);
-// v3：收集变量配置的候选读取路径（qmclient/settings.cfg 优先，否则按 v2 → v1 → v0 回退）。
+// v3：收集变量配置的候选读取路径（exclient/settings.cfg 优先，否则按 v2 → v1 → v0 回退）。
 void QmGetVariableConfigLoadPaths(class IStorage *pStorage, std::vector<const char *> &vOut);
 
 #endif

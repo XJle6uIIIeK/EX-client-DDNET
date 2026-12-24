@@ -31,7 +31,7 @@ TEST(QmSpectatorCards, FreeviewAndDemoSearchTermsNavigateToTheSpectatorSettings)
 {
 	qm_card_order::CModel Model;
 	Model.SetEntries(qm_card_registry::BuildDefaultEntries());
-	for(const char *pQuery : {"Spectate mode", "观战模式", "freeview", "demo", "Smooth free spectator camera", "Cinematic smoothness", "qm_cinematic_camera", "qm_cinematic_camera_smoothness"})
+	for(const char *pQuery : {"Spectate mode", "观战模式", "freeview", "demo", "Smooth free spectator camera", "Cinematic smoothness", "ex_cinematic_camera", "ex_cinematic_camera_smoothness"})
 	{
 		SCOPED_TRACE(pQuery);
 		const auto Results = qm_card_registry::SearchCards(pQuery, Model);
@@ -40,7 +40,7 @@ TEST(QmSpectatorCards, FreeviewAndDemoSearchTermsNavigateToTheSpectatorSettings)
 		EXPECT_STREQ(It->m_Target.m_pTab, "visual");
 		EXPECT_STREQ(It->m_Target.m_pStableId, SPECTATOR_CARD);
 	}
-	const auto Results = qm_card_registry::SearchCards("qm_cinematic_camera_smoothness", Model);
+	const auto Results = qm_card_registry::SearchCards("ex_cinematic_camera_smoothness", Model);
 	EXPECT_FALSE(std::any_of(Results.begin(), Results.end(), [](const auto &Result) { return std::string(Result.m_pStableId) == "qm:camera_view"; }));
 }
 

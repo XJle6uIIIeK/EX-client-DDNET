@@ -119,7 +119,16 @@ namespace QmIslandMessages
 								if(!App)
 									return false;
 								const auto Id = App.AppUserModelId();
-								return IsQqApp(std::wstring_view(Id.c_str(), Id.size()));
+								if(IsQqApp(std::wstring_view(Id.c_str(), Id.size())) ||
+									_wcsicmp(Id.c_str(), L"com.tencent.qq") == 0 || _wcsicmp(Id.c_str(), L"com.tencent.qqnt") == 0 ||
+									_wcsicmp(Id.c_str(), L"Tencent.QQ") == 0 || _wcsicmp(Id.c_str(), L"Tencent.QQNT") == 0)
+									return true;
+								const auto Display = App.DisplayInfo();
+								if(!Display)
+									return false;
+								const auto Name = Display.DisplayName();
+								return IsQqApp(std::wstring_view(Name.c_str(), Name.size())) ||
+									_wcsicmp(Name.c_str(), L"QQNT") == 0 || _wcsicmp(Name.c_str(), L"腾讯QQ") == 0;
 							};
 							if(ConsiderQqToast(m_Cursor, Created, Item.Id(), IsQq))
 								Latest = Item;

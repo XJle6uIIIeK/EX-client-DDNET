@@ -48,7 +48,7 @@ inline SRoundedRectGeometry ResolveRoundedRectGeometry(const float X, const floa
 
 // 圆角曲线档位：0 = 原圆弧（旧外观，不扩展），1 = 超椭圆（p 范数），
 // 2 = 五次贝塞尔（端点曲率 0），3 = 圆锥贝塞尔（有理二次，端点曲率不为 0）。
-// 数值与 qm_ui_corner_curve 一致，着色器里用同一个枚举顺序。
+// 数值与 ex_ui_corner_curve 一致，着色器里用同一个枚举顺序。
 enum
 {
 	ROUNDED_CORNER_CURVE_CLASSIC = 0,

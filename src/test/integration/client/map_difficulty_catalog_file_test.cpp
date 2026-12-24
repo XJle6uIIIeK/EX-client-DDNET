@@ -14,7 +14,7 @@
 
 namespace
 {
-	constexpr const char *PATH = "qmclient/map_difficulty.sql";
+	constexpr const char *PATH = "exclient/map_difficulty.sql";
 	constexpr const char *SQL = "CREATE TABLE map_difficulty(map_name TEXT,category TEXT,stars INTEGER);"
 				    "INSERT INTO map_difficulty VALUES('New','Brutal',4);";
 	constexpr size_t MAX_BYTES = 2 * 1024 * 1024;
@@ -31,7 +31,7 @@ namespace
 			m_Info.m_DeleteTestStorageFilesOnSuccess = false;
 			m_pStorage = m_Info.CreateTestStorage();
 			ASSERT_NE(m_pStorage, nullptr);
-			ASSERT_TRUE(m_pStorage->CreateFolder("qmclient", IStorage::TYPE_SAVE));
+			ASSERT_TRUE(m_pStorage->CreateFolder("exclient", IStorage::TYPE_SAVE));
 			constexpr char aOld[] = "CREATE TABLE map_difficulty(map_name TEXT,category TEXT,stars INTEGER);"
 						"INSERT INTO map_difficulty VALUES('Old','Novice',1);";
 			ASSERT_TRUE(m_Catalog.LoadSqlText(aOld, sizeof(aOld) - 1));
@@ -129,7 +129,7 @@ TEST_F(MapDifficultyCatalogFile, NonFileInFirstStorageRootKeepsOldRowsUntilRemov
 	for(const char *pDirectory : {"catalog_save", "catalog_save/qmclient", "catalog_app",
 		    "catalog_app/data", "catalog_app/data/mapres", "catalog_app/data/qmclient"})
 		ASSERT_TRUE(m_pStorage->CreateFolder(pDirectory, IStorage::TYPE_SAVE));
-	ASSERT_NO_FATAL_FAILURE(Write(SQL, "catalog_app/data/qmclient/map_difficulty.sql"));
+	ASSERT_NO_FATAL_FAILURE(Write(SQL, "catalog_app/data/exclient/map_difficulty.sql"));
 	char aSave[IO_MAX_PATH_LENGTH], aExecutable[IO_MAX_PATH_LENGTH];
 	m_pStorage->GetCompletePath(IStorage::TYPE_SAVE, "catalog_save", aSave, sizeof(aSave));
 	m_pStorage->GetCompletePath(IStorage::TYPE_SAVE, "catalog_app/client.exe", aExecutable, sizeof(aExecutable));

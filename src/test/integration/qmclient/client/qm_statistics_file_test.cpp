@@ -40,26 +40,26 @@ TEST(QmStatisticsFile, DistinguishesMissingInvalidAndValidDocuments)
 	CTestInfo Info;
 	std::unique_ptr<IStorage> pStorage = Info.CreateTestStorage();
 	ASSERT_NE(pStorage, nullptr);
-	ASSERT_TRUE(pStorage->CreateFolder("qmclient", IStorage::TYPE_SAVE));
+	ASSERT_TRUE(pStorage->CreateFolder("exclient", IStorage::TYPE_SAVE));
 
 	json_value *pRoot = nullptr;
-	EXPECT_EQ(QmLoadStatisticsFile(pStorage.get(), "qmclient/statistics.json", &pRoot), EQmStatisticsFileLoadResult::NOT_FOUND);
+	EXPECT_EQ(QmLoadStatisticsFile(pStorage.get(), "exclient/statistics.json", &pRoot), EQmStatisticsFileLoadResult::NOT_FOUND);
 	EXPECT_EQ(pRoot, nullptr);
 
 	const char *pInvalidJson = "{\"local\":";
-	WriteStorageFile(pStorage.get(), "qmclient/statistics.json", pInvalidJson);
-	EXPECT_EQ(QmLoadStatisticsFile(pStorage.get(), "qmclient/statistics.json", &pRoot), EQmStatisticsFileLoadResult::INVALID);
+	WriteStorageFile(pStorage.get(), "exclient/statistics.json", pInvalidJson);
+	EXPECT_EQ(QmLoadStatisticsFile(pStorage.get(), "exclient/statistics.json", &pRoot), EQmStatisticsFileLoadResult::INVALID);
 	EXPECT_EQ(pRoot, nullptr);
-	EXPECT_EQ(ReadStorageFile(pStorage.get(), "qmclient/statistics.json"), pInvalidJson);
+	EXPECT_EQ(ReadStorageFile(pStorage.get(), "exclient/statistics.json"), pInvalidJson);
 
 	const char *pInvalidStructure = "{\"local\":{}}";
-	WriteStorageFile(pStorage.get(), "qmclient/statistics.json", pInvalidStructure);
-	EXPECT_EQ(QmLoadStatisticsFile(pStorage.get(), "qmclient/statistics.json", &pRoot), EQmStatisticsFileLoadResult::INVALID);
+	WriteStorageFile(pStorage.get(), "exclient/statistics.json", pInvalidStructure);
+	EXPECT_EQ(QmLoadStatisticsFile(pStorage.get(), "exclient/statistics.json", &pRoot), EQmStatisticsFileLoadResult::INVALID);
 	EXPECT_EQ(pRoot, nullptr);
-	EXPECT_EQ(ReadStorageFile(pStorage.get(), "qmclient/statistics.json"), pInvalidStructure);
+	EXPECT_EQ(ReadStorageFile(pStorage.get(), "exclient/statistics.json"), pInvalidStructure);
 
-	WriteStorageFile(pStorage.get(), "qmclient/statistics.json", "{\"local\":{\"modes\":[]},\"remote\":{}}");
-	ASSERT_EQ(QmLoadStatisticsFile(pStorage.get(), "qmclient/statistics.json", &pRoot), EQmStatisticsFileLoadResult::VALID);
+	WriteStorageFile(pStorage.get(), "exclient/statistics.json", "{\"local\":{\"modes\":[]},\"remote\":{}}");
+	ASSERT_EQ(QmLoadStatisticsFile(pStorage.get(), "exclient/statistics.json", &pRoot), EQmStatisticsFileLoadResult::VALID);
 	ASSERT_NE(pRoot, nullptr);
 	EXPECT_EQ(json_object_get(json_object_get(pRoot, "local"), "modes")->type, json_array);
 	json_value_free(pRoot);
@@ -69,7 +69,7 @@ TEST(QmStatisticsFile, ClearsOutputForInvalidArguments)
 {
 	json_value DummyRoot;
 	json_value *pRoot = &DummyRoot;
-	EXPECT_EQ(QmLoadStatisticsFile(nullptr, "qmclient/statistics.json", &pRoot), EQmStatisticsFileLoadResult::INVALID);
+	EXPECT_EQ(QmLoadStatisticsFile(nullptr, "exclient/statistics.json", &pRoot), EQmStatisticsFileLoadResult::INVALID);
 	EXPECT_EQ(pRoot, nullptr);
 
 	pRoot = &DummyRoot;
@@ -79,7 +79,7 @@ TEST(QmStatisticsFile, ClearsOutputForInvalidArguments)
 	pRoot = &DummyRoot;
 	EXPECT_EQ(QmLoadStatisticsFile(nullptr, "", &pRoot), EQmStatisticsFileLoadResult::INVALID);
 	EXPECT_EQ(pRoot, nullptr);
-	EXPECT_EQ(QmLoadStatisticsFile(nullptr, "qmclient/statistics.json", nullptr), EQmStatisticsFileLoadResult::INVALID);
+	EXPECT_EQ(QmLoadStatisticsFile(nullptr, "exclient/statistics.json", nullptr), EQmStatisticsFileLoadResult::INVALID);
 }
 
 TEST(QmStatisticsFile, UnreadableDirectoryIsInvalidRatherThanMissing)
@@ -87,12 +87,12 @@ TEST(QmStatisticsFile, UnreadableDirectoryIsInvalidRatherThanMissing)
 	CTestInfo Info;
 	auto pStorage = Info.CreateTestStorage();
 	ASSERT_NE(pStorage, nullptr);
-	ASSERT_TRUE(pStorage->CreateFolder("qmclient", IStorage::TYPE_SAVE));
-	ASSERT_TRUE(pStorage->CreateFolder("qmclient/statistics.json", IStorage::TYPE_SAVE));
+	ASSERT_TRUE(pStorage->CreateFolder("exclient", IStorage::TYPE_SAVE));
+	ASSERT_TRUE(pStorage->CreateFolder("exclient/statistics.json", IStorage::TYPE_SAVE));
 	json_value *pRoot = nullptr;
-	EXPECT_EQ(QmLoadStatisticsFile(pStorage.get(), "qmclient/statistics.json", &pRoot), EQmStatisticsFileLoadResult::INVALID);
+	EXPECT_EQ(QmLoadStatisticsFile(pStorage.get(), "exclient/statistics.json", &pRoot), EQmStatisticsFileLoadResult::INVALID);
 	EXPECT_EQ(pRoot, nullptr);
-	EXPECT_TRUE(pStorage->FolderExists("qmclient/statistics.json", IStorage::TYPE_SAVE));
+	EXPECT_TRUE(pStorage->FolderExists("exclient/statistics.json", IStorage::TYPE_SAVE));
 }
 
 TEST(QmStatisticsFile, EmbeddedZeroIsRejectedWithoutChangingFile)
@@ -100,13 +100,13 @@ TEST(QmStatisticsFile, EmbeddedZeroIsRejectedWithoutChangingFile)
 	CTestInfo Info;
 	auto pStorage = Info.CreateTestStorage();
 	ASSERT_NE(pStorage, nullptr);
-	ASSERT_TRUE(pStorage->CreateFolder("qmclient", IStorage::TYPE_SAVE));
+	ASSERT_TRUE(pStorage->CreateFolder("exclient", IStorage::TYPE_SAVE));
 	const std::string Bytes = std::string(R"({"local":{},"remote":{}})") + '\0' + "other";
-	ASSERT_NO_FATAL_FAILURE(WriteStorageFile(pStorage.get(), "qmclient/statistics.json", Bytes));
+	ASSERT_NO_FATAL_FAILURE(WriteStorageFile(pStorage.get(), "exclient/statistics.json", Bytes));
 	json_value *pRoot = nullptr;
-	EXPECT_EQ(QmLoadStatisticsFile(pStorage.get(), "qmclient/statistics.json", &pRoot), EQmStatisticsFileLoadResult::INVALID);
+	EXPECT_EQ(QmLoadStatisticsFile(pStorage.get(), "exclient/statistics.json", &pRoot), EQmStatisticsFileLoadResult::INVALID);
 	EXPECT_EQ(pRoot, nullptr);
-	EXPECT_EQ(ReadStorageFile(pStorage.get(), "qmclient/statistics.json"), Bytes);
+	EXPECT_EQ(ReadStorageFile(pStorage.get(), "exclient/statistics.json"), Bytes);
 }
 
 TEST(QmStatisticsFile, EmptyExistingFileIsInvalidRatherThanMissing)
@@ -114,12 +114,12 @@ TEST(QmStatisticsFile, EmptyExistingFileIsInvalidRatherThanMissing)
 	CTestInfo Info;
 	auto pStorage = Info.CreateTestStorage();
 	ASSERT_NE(pStorage, nullptr);
-	ASSERT_TRUE(pStorage->CreateFolder("qmclient", IStorage::TYPE_SAVE));
-	ASSERT_NO_FATAL_FAILURE(WriteStorageFile(pStorage.get(), "qmclient/statistics.json", ""));
+	ASSERT_TRUE(pStorage->CreateFolder("exclient", IStorage::TYPE_SAVE));
+	ASSERT_NO_FATAL_FAILURE(WriteStorageFile(pStorage.get(), "exclient/statistics.json", ""));
 	json_value *pRoot = nullptr;
-	EXPECT_EQ(QmLoadStatisticsFile(pStorage.get(), "qmclient/statistics.json", &pRoot), EQmStatisticsFileLoadResult::INVALID);
+	EXPECT_EQ(QmLoadStatisticsFile(pStorage.get(), "exclient/statistics.json", &pRoot), EQmStatisticsFileLoadResult::INVALID);
 	EXPECT_EQ(pRoot, nullptr);
-	EXPECT_TRUE(pStorage->FileExists("qmclient/statistics.json", IStorage::TYPE_SAVE));
+	EXPECT_TRUE(pStorage->FileExists("exclient/statistics.json", IStorage::TYPE_SAVE));
 }
 
 TEST(QmStatisticsFile, StoredDdnetDecimalStringKeepsPrecisionThroughFileReader)
@@ -127,11 +127,11 @@ TEST(QmStatisticsFile, StoredDdnetDecimalStringKeepsPrecisionThroughFileReader)
 	CTestInfo Info;
 	auto pStorage = Info.CreateTestStorage();
 	ASSERT_NE(pStorage, nullptr);
-	ASSERT_TRUE(pStorage->CreateFolder("qmclient", IStorage::TYPE_SAVE));
+	ASSERT_TRUE(pStorage->CreateFolder("exclient", IStorage::TYPE_SAVE));
 	constexpr char JSON[] = R"({"local":{"modes":[]},"remote":{"ddnet":{"players":[{"name":"player","points":"9007199254740993","points_total":"9223372036854775807","finishes":1}]}}})";
-	ASSERT_NO_FATAL_FAILURE(WriteStorageFile(pStorage.get(), "qmclient/statistics.json", JSON));
+	ASSERT_NO_FATAL_FAILURE(WriteStorageFile(pStorage.get(), "exclient/statistics.json", JSON));
 	json_value *pRoot = nullptr;
-	ASSERT_EQ(QmLoadStatisticsFile(pStorage.get(), "qmclient/statistics.json", &pRoot), EQmStatisticsFileLoadResult::VALID);
+	ASSERT_EQ(QmLoadStatisticsFile(pStorage.get(), "exclient/statistics.json", &pRoot), EQmStatisticsFileLoadResult::VALID);
 	std::unique_ptr<json_value, decltype(&json_value_free)> Root(pRoot, json_value_free);
 	const auto *pPlayers = qm_json::Field(qm_json::Field(qm_json::Field(Root.get(), "remote"), "ddnet"), "players");
 	const auto *pPlayer = json_array_get(pPlayers, 0);
@@ -147,8 +147,8 @@ TEST(QmStatisticsFile, OversizedOtherwiseValidDocumentRemainsOnDiskWithoutPublis
 	CTestInfo Info;
 	auto pStorage = Info.CreateTestStorage();
 	ASSERT_NE(pStorage, nullptr);
-	ASSERT_TRUE(pStorage->CreateFolder("qmclient", IStorage::TYPE_SAVE));
-	constexpr char PATH[] = "qmclient/statistics.json";
+	ASSERT_TRUE(pStorage->CreateFolder("exclient", IStorage::TYPE_SAVE));
+	constexpr char PATH[] = "exclient/statistics.json";
 	constexpr char DOCUMENT[] = R"({"local":{},"remote":{}})";
 	{
 		std::unique_ptr<void, decltype(&io_close)> File(pStorage->OpenFile(PATH, IOFLAG_WRITE, IStorage::TYPE_SAVE), io_close);
@@ -178,15 +178,15 @@ TEST(QmStatisticsFileDeathTest, FifoIsInvalidWithoutWaitingForWriterOrRemovingFi
 	CTestInfo Info;
 	auto pStorage = Info.CreateTestStorage();
 	ASSERT_NE(pStorage, nullptr);
-	ASSERT_TRUE(pStorage->CreateFolder("qmclient", IStorage::TYPE_SAVE));
+	ASSERT_TRUE(pStorage->CreateFolder("exclient", IStorage::TYPE_SAVE));
 	char aPath[IO_MAX_PATH_LENGTH];
-	pStorage->GetCompletePath(IStorage::TYPE_SAVE, "qmclient/statistics.json", aPath, sizeof(aPath));
+	pStorage->GetCompletePath(IStorage::TYPE_SAVE, "exclient/statistics.json", aPath, sizeof(aPath));
 	ASSERT_EQ(mkfifo(aPath, 0600), 0);
 	ASSERT_EXIT(
 		{
 			ArmRegularFileOpenChildTimeout();
 			json_value *pRoot = nullptr;
-			const auto Result = QmLoadStatisticsFile(pStorage.get(), "qmclient/statistics.json", &pRoot);
+			const auto Result = QmLoadStatisticsFile(pStorage.get(), "exclient/statistics.json", &pRoot);
 			const bool Invalid = Result == EQmStatisticsFileLoadResult::INVALID && pRoot == nullptr;
 			if(pRoot)
 				json_value_free(pRoot);

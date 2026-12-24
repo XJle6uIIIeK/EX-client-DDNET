@@ -5,8 +5,8 @@
 TEST(TClientConfigSource, RecognizesRenamedTClientVariables)
 {
 	EXPECT_TRUE(IsTClientConfigVariable("qm_statusbar_scheme"));
-	EXPECT_TRUE(IsTClientConfigVariable("qm_bg_draw_width"));
-	EXPECT_TRUE(IsTClientConfigVariable("qm_ui_show_tclient"));
+	EXPECT_TRUE(IsTClientConfigVariable("ex_bg_draw_width"));
+	EXPECT_TRUE(IsTClientConfigVariable("ex_ui_show_tclient"));
 }
 
 TEST(TClientConfigSource, DoesNotClassifyOtherQmOrDDNetVariablesAsTClient)

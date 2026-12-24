@@ -154,7 +154,7 @@ public:
 
 class CQmChatCommandUsage : public CQmChatUsage
 {
-	static constexpr const char *FILENAME = "qmclient/state/chat_command_usage.txt";
+	static constexpr const char *FILENAME = "exclient/state/chat_command_usage.txt";
 
 public:
 	bool Record(const char *pLine)

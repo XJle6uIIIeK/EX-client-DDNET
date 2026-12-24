@@ -325,7 +325,7 @@ void CLxMusicIntegration::PollStatusPipeline()
 			if(!m_pImpl->m_OpenApiRejected)
 			{
 				m_pImpl->m_OpenApiRejected = true;
-				log_info("lxmusic", "port %d does not expose LX Music open API (HTTP %d); enable it in LX Music settings or change qm_lxmusic_port", m_pImpl->m_ResolvedPort, StatusCode);
+				log_info("lxmusic", "port %d does not expose LX Music open API (HTTP %d); enable it in LX Music settings or change ex_lxmusic_port", m_pImpl->m_ResolvedPort, StatusCode);
 			}
 			char aError[192];
 			if(m_pImpl->m_ClientConfig.HasPortConflict())

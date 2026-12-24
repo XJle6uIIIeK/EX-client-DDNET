@@ -1066,7 +1066,7 @@ uint64_t CMenus::BuildGraphicsSettingsCards(const qm_card_catalog::SQmCardBuildC
 
 			// ---- 面板入场动效 ----
 			// 两处都是「形态偏好」，不是第二套动效开关：全局总闸仍是上面的 UI motion level。
-			// ESC 菜单壳层从顶部滑入/滑离的弹簧手感（控制台 qm_menu_slide_feel 同源）。
+			// ESC 菜单壳层从顶部滑入/滑离的弹簧手感（控制台 ex_menu_slide_feel 同源）。
 			RowAction("graphics-esc-slide-feel", GraphicsMetrics.m_LineHeight, [&](CUIRect SlideRow) {
 				CUIRect Label, Segments;
 				SplitSettingsControlRow(SlideRow, GraphicsMetrics, &Label, &Segments, ESettingsControlWidth::LONG_CHOICE);

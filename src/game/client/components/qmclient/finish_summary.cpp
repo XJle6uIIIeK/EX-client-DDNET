@@ -1,3 +1,5 @@
+#include <engine/shared/json.h>
+#include <game/client/components/qmclient/ego_maps.h>
 #include "finish_summary.h"
 
 #include "axiom_scores_data.h"
@@ -52,7 +54,33 @@ class CQmFinishSummary::CParseJob : public IJob
 		case EQuery::MAP:
 			m_Success = m_Community == ECommunity::DDNET ? ParseDdnetMap(pJson, Length, m_Map, m_Result) : ParseAxiomMap(pJson, Length, m_Map, m_Result, pMode);
 			break;
-		case EQuery::PLAYER: m_Success = ParseDdnetPlayer(pJson, Length, m_Player, m_Map, m_Result); break;
+		case EQuery::PLAYER:
+			if(m_Community != ECommunity::EGO)
+				m_Success = ParseDdnetPlayer(pJson, Length, m_Player, m_Map, m_Result);
+			else if(json_value *pRoot = m_pRequest->ResultJson())
+			{
+				auto Read = [](const json_value *pObject, const char *pKey) -> std::optional<int64_t> {
+					if(pObject && pObject->type == json_object)
+					{
+						const auto *p = json_object_get(pObject, pKey);
+						if(p && p->type == json_integer && p->u.integer >= 0 && p->u.integer <= 1000000000)
+							return p->u.integer;
+					}
+					return std::nullopt;
+				};
+				m_Result.m_Points = Read(pRoot, "total_points");
+				if(!m_Result.m_Points)
+					m_Result.m_Points = Read(pRoot, "points");
+				m_Success = m_Result.m_Points.has_value();
+				if(m_Success)
+				{
+					m_Result.m_ProgressCategory = m_Category;
+					m_Result.m_CompletedMaps = Read(json_object_get(pRoot, "counts"), m_Category.c_str());
+					m_Result.m_TotalMaps = Read(json_object_get(pRoot, "counts_total"), m_Category.c_str());
+				}
+				json_value_free(pRoot);
+			}
+			break;
 		case EQuery::CHINA_SNAPSHOT: m_Success = ParseDdqueryChinaRank(pJson, Length, m_Player, m_Map, m_Result); break;
 		case EQuery::CHINA: m_Success = ParseDdnetChinaRank(pJson, Length, m_Player, m_Map, m_Result); break;
 		case EQuery::IDENTITY: m_Success = ParseAxiomSearch(pJson, Length, m_Player, m_Result); break;
@@ -161,7 +189,9 @@ bool CQmFinishSummary::UpdateContext()
 			pCommunityServer = &*GameClient()->m_ConnectServerInfo;
 	}
 	ECommunity Community = ECommunity::NONE;
-	if(str_comp(pCommunityServer->m_aCommunityId, IServerBrowser::COMMUNITY_DDNET) == 0)
+	if(!str_comp_nocase(Server.m_aGameType, "E-Gores") || !str_comp_nocase(pCommunityServer->m_aCommunityId, "ego") || str_find_nocase(Server.m_aName, "EGO |"))
+		Community = ECommunity::EGO;
+	else if(str_comp(pCommunityServer->m_aCommunityId, IServerBrowser::COMMUNITY_DDNET) == 0)
 		Community = ECommunity::DDNET;
 	else if(GameClient()->m_QmAxiomAutoLogin.IsAxiomCommunity())
 	{
@@ -185,6 +215,18 @@ bool CQmFinishSummary::UpdateContext()
 		g_Config.m_QmFinishSummaryPreview = FirstPreview;
 		m_Community = Community;
 		m_Map = Server.m_aMap;
+		if(Community == ECommunity::EGO)
+		{
+			m_Data.m_Map = m_Map;
+			if(const auto *pMap = FindEgoMap(m_Map))
+			{
+				m_Data.m_Thumbnail = "https://eternal-gores.com/api/maps/" + std::to_string(pMap->m_Id) + "/thumb";
+				m_Data.m_Mapper = pMap->m_pAuthor;
+				m_Data.m_Category = pMap->m_Info.m_Category;
+				m_Data.m_Stars = pMap->m_Info.m_Stars;
+				m_Data.m_MapPoints = pMap->m_Info.m_Points;
+			}
+		}
 		m_Player = pPlayer;
 		m_ClientId = ClientId;
 		m_Connection = g_Config.m_ClDummy;
@@ -202,7 +244,8 @@ void CQmFinishSummary::PrepareRequests(bool AfterFinish)
 	for(size_t i = 0; i < m_aRequests.size(); ++i)
 	{
 		const EQuery Query = static_cast<EQuery>(i);
-		const bool Needed = m_Community == ECommunity::DDNET && (Query == EQuery::MAP || Query == EQuery::PLAYER);
+		const bool Needed = (m_Community == ECommunity::DDNET && (Query == EQuery::MAP || Query == EQuery::PLAYER)) ||
+			(m_Community == ECommunity::EGO && Query == EQuery::PLAYER);
 		m_aRequests[i].m_Done = !Needed;
 	}
 	// 首通可能已让此前的空快照失效，其余查询继续复用短期缓存。
@@ -219,6 +262,12 @@ void CQmFinishSummary::PrepareRequests(bool AfterFinish)
 
 std::string CQmFinishSummary::QueryUrl(EQuery Query) const
 {
+	if(m_Community == ECommunity::EGO && Query == EQuery::PLAYER)
+	{
+		char aNick[256];
+		EscapeUrl(aNick, sizeof(aNick), m_Player.c_str());
+		return std::string("https://eternal-gores.com/api/profiles/by-nick/") + aNick;
+	}
 	if(m_Community != ECommunity::DDNET || (Query != EQuery::MAP && Query != EQuery::PLAYER))
 		return {};
 	char aValue[3 * (MAX_MAP_LENGTH + MAX_NAME_LENGTH)];
@@ -438,6 +487,17 @@ void CQmFinishSummary::RefreshSnapshot()
 	Finalize(pSnapshot->m_ChinaRank, EQuery::CHINA);
 	if(Ddnet && pSnapshot->m_ChinaRank.m_Value < 0 && !m_aRequests[static_cast<size_t>(EQuery::CHINA_SNAPSHOT)].m_Done)
 		pSnapshot->m_ChinaRank.m_Status = EStatus::LOADING;
+	if(m_Community == ECommunity::EGO)
+	{
+		if(m_Data.m_Points)
+			pSnapshot->m_Points = {*m_Data.m_Points, EStatus::READY};
+		if(m_Data.m_CompletedMaps && m_Data.m_TotalMaps && *m_Data.m_CompletedMaps <= *m_Data.m_TotalMaps)
+		{
+			pSnapshot->m_CompletedMaps = {*m_Data.m_CompletedMaps, EStatus::READY};
+			pSnapshot->m_TotalMaps = {*m_Data.m_TotalMaps, EStatus::READY};
+		}
+		return;
+	}
 	Finalize(pSnapshot->m_Points, Ddnet ? EQuery::PLAYER : EQuery::POINTS);
 	Finalize(pSnapshot->m_CompletedMaps, Ddnet ? EQuery::PLAYER : EQuery::PROGRESS);
 	Finalize(pSnapshot->m_TotalMaps, Ddnet ? EQuery::PLAYER : EQuery::PROGRESS);
@@ -562,7 +622,7 @@ void CQmFinishSummary::UpdatePreview()
 			GameClient()->FormatStreamerClan(m_ClientId, aClan, sizeof(aClan));
 			Best.m_Clan = aClan;
 			Best.m_ClientId = m_ClientId;
-			Best.m_MaxStars = m_Community == ECommunity::AXIOM_GORES ? 3 : 5;
+			Best.m_MaxStars = m_Community == ECommunity::EGO && FindEgoMap(m_Map) ? FindEgoMap(m_Map)->m_Info.m_MaxStars : (m_Community == ECommunity::AXIOM_GORES ? 3 : 5);
 			Best.m_Comparison = EComparison::BEST;
 			Best.m_IsFirstFinish = true;
 			std::vector<SOnlineTime> vTimes;
@@ -591,7 +651,7 @@ void CQmFinishSummary::Finish(int64_t TimeMs, std::optional<int64_t> Difference,
 	GameClient()->FormatStreamerClan(m_ClientId, aClan, sizeof(aClan));
 	Snapshot.m_Clan = aClan;
 	Snapshot.m_ClientId = m_ClientId;
-	Snapshot.m_MaxStars = m_Community == ECommunity::AXIOM_GORES ? 3 : 5;
+	Snapshot.m_MaxStars = m_Community == ECommunity::EGO && FindEgoMap(m_Map) ? FindEgoMap(m_Map)->m_Info.m_MaxStars : (m_Community == ECommunity::AXIOM_GORES ? 3 : 5);
 	Snapshot.m_TimeMs = TimeMs;
 	Snapshot.m_IsServerBest = ServerRecord;
 	ResolveComparison(Snapshot, m_PreviousBest, m_PreviousHistoryKnown, Difference, PersonalRecord);

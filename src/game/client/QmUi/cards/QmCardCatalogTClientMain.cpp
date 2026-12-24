@@ -82,13 +82,21 @@ qm_card_catalog::STClientCardResult CMenus::RunTClientMainCard(const qm_card_cat
 	uint64_t Revision = HashTClientSettingsCardLayout(pStableId);
 	if(str_comp(pStableId, "tclient:font") == 0)
 		Revision = HashValueFnv1a64(Revision, TextRender()->GetCustomFaces()->size());
-	if(str_comp(pStableId, "tclient:client-visuals") == 0)
+	const bool Assets = str_comp(pStableId, "tclient:asset-visibility") == 0;
+	const bool Motion = str_comp(pStableId, "tclient:motion-blur") == 0;
+	const bool ChatInput = str_comp(pStableId, "tclient:chat-input") == 0;
+	const bool Guides = str_comp(pStableId, "tclient:map-guides") == 0;
+	const bool Media = str_comp(pStableId, "tclient:media") == 0;
+	const bool Keys = str_comp(pStableId, "tclient:key-input") == 0;
+	if(Keys)
+		Revision = HashValueFnv1a64(Revision, g_Config.m_BcSnapTap);
+	if(Motion)
 		Revision = HashValueFnv1a64(Revision, g_Config.m_BcMotionBlur);
 	if(Pass == qm_card_catalog::ETClientCardPass::REVISION)
 		return {0.0f, Revision};
 	const CTClientCardMetricsScope CardMetrics(Ctx.m_Metrics);
 	const bool Render = Pass == qm_card_catalog::ETClientCardPass::RENDER;
-	if(str_comp(pStableId, "tclient:client-visuals") == 0)
+	if(Assets || ChatInput || Guides || Media || Keys || Motion || str_comp(pStableId, "tclient:client-visuals") == 0)
 	{
 		const float StartY = Content.y;
 		std::vector<SSettingsContentRowDeclaration> vRows;
@@ -98,22 +106,72 @@ qm_card_catalog::STClientCardResult CMenus::RunTClientMainCard(const qm_card_cat
 		CSettingsContentLayoutFlow Flow(Content);
 		CUIRect Row;
 		const auto &ContentMetrics = Ctx.m_Metrics;
-		if(Flow.Control("motion-blur", LineSize, Row, RowSpacing))
-			DoTClientSettingsButton_CheckBoxAutoVMarginAndSet(&g_Config.m_BcMotionBlur, "motion-blur", Localize("Motion blur"), &g_Config.m_BcMotionBlur, &Row, LineSize);
-		if(g_Config.m_BcMotionBlur && !Graphics()->IsBackbufferCaptureSupported() && Flow.Control("blur-support", LineSize, Row, RowSpacing))
-			Ui()->DoLabel(&Row, Localize("Frame capture unavailable. Check MSAA and renderer."), ContentMetrics.m_BodySize, TEXTALIGN_ML);
-		if(g_Config.m_BcMotionBlur && Flow.Control("blur-strength", LineSize, Row, RowSpacing))
-			DoSettingsScrollbarOption(SETTINGS_TEE, -1, -1, "blur-strength", &g_Config.m_BcMotionBlurStrength, &g_Config.m_BcMotionBlurStrength, &Row, Localize("Motion blur strength"), 0, 95, &CUi::ms_LinearScrollbarScale, 0, "%");
-		if(Flow.Control("DetectEx", LineSize, Row, RowSpacing))
-			DoTClientSettingsButton_CheckBoxAutoVMarginAndSet(&g_Config.m_QmClientShowBadge, "DetectEx", Localize("Show EX badge"), &g_Config.m_QmClientShowBadge, &Row, LineSize);
-		if(Flow.Control("DetectBest", LineSize, Row, RowSpacing))
-			DoTClientSettingsButton_CheckBoxAutoVMarginAndSet(&g_Config.m_ExDetectBest, "DetectBest", Localize("BestClient (online player list)"), &g_Config.m_ExDetectBest, &Row, LineSize);
-		if(Flow.Control("DetectRush", LineSize, Row, RowSpacing))
-			DoTClientSettingsButton_CheckBoxAutoVMarginAndSet(&g_Config.m_ExDetectRush, "DetectRush", Localize("Detect RushieClient"), &g_Config.m_ExDetectRush, &Row, LineSize);
-		if(Flow.Control("ClientBadges", LineSize, Row, RowSpacing))
-			DoTClientSettingsButton_CheckBoxAutoVMarginAndSet(&g_Config.m_ExClientBadges, "ClientBadges", Localize("Client icons in nameplates"), &g_Config.m_ExClientBadges, &Row, LineSize);
-		if(Flow.Control("ScoreBadges", LineSize, Row, RowSpacing))
-			DoTClientSettingsButton_CheckBoxAutoVMarginAndSet(&g_Config.m_ExScoreBadges, "ScoreBadges", Localize("Client icons in scoreboard"), &g_Config.m_ExScoreBadges, &Row, LineSize);
+		auto Toggle = [&](const char *pId, const char *pLabel, int &Value) {
+			if(Flow.Control(pId, LineSize, Row, RowSpacing))
+				DoTClientSettingsButton_CheckBoxAutoVMarginAndSet(&Value, pId, pLabel, &Value, &Row, LineSize);
+		};
+		if(Motion)
+		{
+			if(Flow.Control("motion-blur", LineSize, Row, RowSpacing))
+				DoTClientSettingsButton_CheckBoxAutoVMarginAndSet(&g_Config.m_BcMotionBlur, "motion-blur", Localize("Motion blur"), &g_Config.m_BcMotionBlur, &Row, LineSize);
+			if(g_Config.m_BcMotionBlur && !Graphics()->IsBackbufferCaptureSupported() && Flow.Control("blur-support", LineSize, Row, RowSpacing))
+				Ui()->DoLabel(&Row, Localize("Frame capture unavailable. Check MSAA and renderer."), ContentMetrics.m_BodySize, TEXTALIGN_ML);
+			if(g_Config.m_BcMotionBlur && Flow.Control("blur-strength", LineSize, Row, RowSpacing))
+				DoSettingsScrollbarOption(SETTINGS_TEE, -1, -1, "blur-strength", &g_Config.m_BcMotionBlurStrength, &g_Config.m_BcMotionBlurStrength, &Row, Localize("Motion blur strength"), 0, 95, &CUi::ms_LinearScrollbarScale, 0, "%");
+		}
+		else if(Assets)
+		{
+			if(Flow.Control("blank-assets", LineSize, Row, RowSpacing))
+				RenderQmFunctionCheckbox(&g_Config.m_QmBlankAssetFallback, "Blank asset auto fallback", Localize("Blank asset auto fallback"), &g_Config.m_QmBlankAssetFallback, &Row, !Render, Localize("Automatically fall back to the default asset when a custom asset sprite is fully transparent; turn off to keep blank sprites invisible (e.g. to hide effects)"));
+		}
+		else if(ChatInput)
+		{
+			Toggle("QmChatCommandCompletion", Localize("Show command completion in chat"), g_Config.m_QmChatCommandCompletion);
+			Toggle("QmChatEmojiCompletion", Localize("Chat emoji completion"), g_Config.m_QmChatEmojiCompletion);
+			Toggle("QmChatInlineEmoji", Localize("Inline emoji suggestions"), g_Config.m_QmChatInlineEmoji);
+			Toggle("QmMessageMerge", Localize("Message merging"), g_Config.m_QmMessageMerge);
+			Toggle("QmRepeatEnabled", Localize("Enable repeat"), g_Config.m_QmRepeatEnabled);
+		}
+		else if(Guides)
+		{
+			if(Flow.Control("QmShowTuneZoneColors", LineSize, Row, RowSpacing))
+				RenderQmFunctionCheckbox(&g_Config.m_QmShowTuneZoneColors, "Show tune zone colors", Localize("Show tune zone colors"), &g_Config.m_QmShowTuneZoneColors, &Row, !Render, Localize("Color map tune zones by their tune zone number"));
+			if(Flow.Control("QmCheckpointGuide", LineSize, Row, RowSpacing))
+				RenderQmFunctionCheckbox(&g_Config.m_QmCheckpointGuide, "CP guide", Localize("CP guide"), &g_Config.m_QmCheckpointGuide, &Row, !Render, Localize("Guide to nearby uncollected teleport checkpoints and warn near checkpoint teleporters"));
+		}
+		else if(Media)
+		{
+			Toggle("QmSmtcEnable", Localize("Enable system media control"), g_Config.m_QmSmtcEnable);
+			Toggle("QmSmtcShowHud", Localize("Show system media info on HUD"), g_Config.m_QmSmtcShowHud);
+			Toggle("QmHudIslandAlwaysShowTrackDetails", Localize("Always show song title and artist"), g_Config.m_QmHudIslandAlwaysShowTrackDetails);
+		}
+		else if(Keys)
+		{
+			Toggle("debounce", Localize("Preserve short presses (Eternal Gores)"), g_Config.m_BcInputDebounce);
+			if(Flow.Control("sub-tick", LineSize, Row, RowSpacing))
+				DoTClientSettingsButton_CheckBoxAutoVMarginAndSet(&g_Config.m_ClSubTickAiming, "tclient-sub-tick-aiming", Localize("Sub-Tick aiming"), &g_Config.m_ClSubTickAiming, &Row, LineSize);
+			Toggle("snap-tap", Localize("Snap Tap"), g_Config.m_BcSnapTap);
+			if(const auto SnapRows = SettingsDependentRows::Reveal("snap-tap-settings", this, Flow, g_Config.m_BcSnapTap))
+			{
+				if(Flow.Control("snap-delay", LineSize, Row, RowSpacing))
+					DoSettingsScrollbarOption(SETTINGS_CONTROLS, -1, -1, "snap-delay", &g_Config.m_BcSnapTapDelay, &g_Config.m_BcSnapTapDelay, &Row, Localize("Direction switch delay"), 0, 200, &CUi::ms_LinearScrollbarScale, 0, "ms");
+				if(Client()->State() == IClient::STATE_ONLINE && GameClient()->m_SnapTap.IsBlockedByCommunity() && Flow.Control("snap-blocked", LineSize, Row, RowSpacing))
+					Ui()->DoLabel(&Row, Localize("Snap Tap is disabled on this server"), CurrentSettingsContentMetrics().m_BodySize, TEXTALIGN_ML);
+			}
+		}
+		else
+		{
+			if(Flow.Control("DetectEx", LineSize, Row, RowSpacing))
+				DoTClientSettingsButton_CheckBoxAutoVMarginAndSet(&g_Config.m_QmClientShowBadge, "DetectEx", Localize("Show EX badge"), &g_Config.m_QmClientShowBadge, &Row, LineSize);
+			if(Flow.Control("DetectBest", LineSize, Row, RowSpacing))
+				DoTClientSettingsButton_CheckBoxAutoVMarginAndSet(&g_Config.m_ExDetectBest, "DetectBest", Localize("BestClient (online player list)"), &g_Config.m_ExDetectBest, &Row, LineSize);
+			if(Flow.Control("DetectRush", LineSize, Row, RowSpacing))
+				DoTClientSettingsButton_CheckBoxAutoVMarginAndSet(&g_Config.m_ExDetectRush, "DetectRush", Localize("Detect RushieClient"), &g_Config.m_ExDetectRush, &Row, LineSize);
+			if(Flow.Control("ClientBadges", LineSize, Row, RowSpacing))
+				DoTClientSettingsButton_CheckBoxAutoVMarginAndSet(&g_Config.m_ExClientBadges, "ClientBadges", Localize("Client icons in nameplates"), &g_Config.m_ExClientBadges, &Row, LineSize);
+			if(Flow.Control("ScoreBadges", LineSize, Row, RowSpacing))
+				DoTClientSettingsButton_CheckBoxAutoVMarginAndSet(&g_Config.m_ExScoreBadges, "ScoreBadges", Localize("Client icons in scoreboard"), &g_Config.m_ExScoreBadges, &Row, LineSize);
+		}
 		if(MeasureScope)
 		{
 			CSettingsContentLayoutCache Cache;

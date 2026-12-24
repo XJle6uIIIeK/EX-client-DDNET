@@ -6,7 +6,7 @@
 #endif
 
 // QmClient v3：全部变量（DDNet 官方 + TClient + QmClient）合并进单一 QMCLIENT 域，
-// 统一保存到 qmclient/settings.cfg。
+// 统一保存到 exclient/settings.cfg。
 SET_CONFIG_DOMAIN(ConfigDomain::QMCLIENT)
 #include "config_variables.h"
 

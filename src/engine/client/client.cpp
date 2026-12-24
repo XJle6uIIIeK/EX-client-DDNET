@@ -503,7 +503,7 @@ static bool gs_QmTestMainThreadException = false;
 #endif
 // 进程回归注入最终清理卡死，验证隐藏窗口后的强制退出。
 static bool gs_QmTestShutdownCleanupStall = false;
-static constexpr const char *gs_pQmCrashDumpDir = "dumps/QmClient_Crash";
+static constexpr const char *gs_pQmCrashDumpDir = "dumps/exclient_crash";
 static constexpr const char *gs_pQmLifecycleMarkerFile = qm_storage::LIFECYCLE_MARKER_FILE;
 #if defined(CONF_FAMILY_WINDOWS)
 static constexpr const char *gs_pQmCrashReporterBaselineFile = qm_storage::CRASH_REPORTER_MARKER_FILE;
@@ -514,7 +514,7 @@ static QmCrashMonitor::CMonitor gs_CrashMonitor;
 static bool gs_aLoadedPreviousConfigPath[ConfigDomain::NUM] = {};
 
 // QmClient: 退出流程兜底。个别图形驱动会让进程停留在退出清理阶段不再响应，
-// 用户只能手动结束进程（证据见 dumps/QmClient_Crash 下的 hang report）。
+// 用户只能手动结束进程（证据见 dumps/exclient_crash 下的 hang report）。
 // 配置保存完成后启动本看门狗线程：清理若未在超时前解除看门狗，直接强制退出。
 static void StartForcedExitWatchdog()
 {
@@ -559,7 +559,7 @@ static bool IsQmCrashReporterPath(const char *pPath)
 	str_copy(aNormalizedPath, pPath);
 	fs_normalize_path(aNormalizedPath);
 	return !fs_is_relative_path(aNormalizedPath) &&
-	       str_find_nocase(aNormalizedPath, "/dumps/QmClient_Crash/") != nullptr &&
+	       str_find_nocase(aNormalizedPath, "/dumps/exclient_crash/") != nullptr &&
 	       IsQmCrashReporterFilename(fs_filename(aNormalizedPath));
 }
 
@@ -665,7 +665,7 @@ static bool WriteQmCrashReporterStartedAt(IStorage *pStorage, int64_t StartedAt)
 {
 	try
 	{
-		pStorage->CreateFolder("qmclient", IStorage::TYPE_SAVE);
+		pStorage->CreateFolder("exclient", IStorage::TYPE_SAVE);
 		char aPath[IO_MAX_PATH_LENGTH + 64];
 		pStorage->GetCompletePath(IStorage::TYPE_SAVE, gs_pQmCrashReporterBaselineFile, aPath, sizeof(aPath));
 		return QmCrashReportMarker::Save(aPath, StartedAt);
@@ -693,10 +693,10 @@ static void ShowPendingQmCrashReport(IStorage *pStorage)
 	if(Search.m_aPath[0] == '\0')
 		return;
 
-	// 默认不打扰：报告仍保留在 dumps/QmClient_Crash 供反馈问题时取用，打开开关才在启动时弹窗
+	// 默认不打扰：报告仍保留在 dumps/exclient_crash 供反馈问题时取用，打开开关才在启动时弹窗
 	if(g_Config.m_QmCrashReportOnStartup == 0)
 	{
-		log_info("crash_reporter", "pending crash report kept on disk: %s (set qm_crash_report_on_startup 1 to show it at startup)", Search.m_aPath);
+		log_info("crash_reporter", "pending crash report kept on disk: %s (set ex_crash_report_on_startup 1 to show it at startup)", Search.m_aPath);
 		return;
 	}
 
@@ -4687,7 +4687,7 @@ bool CClient::BeginPoseOffscreenCapture()
 	// 输出尺寸 = 窗口渲染尺寸 × N；超出后端上限时 ComputeCaptureSize 会逐级下调，
 	// 下调到 1 倍就不再走离屏（和普通截图完全一致，只少了放大）。
 	// 像素预算跟尺寸上限一起判：4K 窗口 4 倍会顶到 1.5 亿像素，显存与编码都会把主线程拖死。
-	// 像素预算可由 qm_pose_capture_max_megapixels 调整（0 = 不限）：上限取决于显存与
+	// 像素预算可由 ex_pose_capture_max_megapixels 调整（0 = 不限）：上限取决于显存与
 	// 编码耗时，不同机器差别很大，写死一个值要么浪费高端机、要么拖死低端机。
 	// 按「百万像素」换算：这里用 1000*1000，和配置项的说明一致。
 	const int64_t MaxPixels = qm_pose::ConfiguredPixelBudget(g_Config.m_QmPoseCaptureMaxMegapixels);
@@ -6653,7 +6653,7 @@ void CClient::FinishQmConfigMigration()
 		AddWarning(SWarning(Localize("Error saving settings")));
 		return;
 	}
-	log_info("config", "Merged managed client configs into qmclient/settings.cfg");
+	log_info("config", "Merged managed client configs into exclient/settings.cfg");
 }
 
 bool CClient::InitNetworkClient(char *pError, size_t ErrorSize)
@@ -7920,7 +7920,7 @@ void CClient::StartVideo(const char *pFilename, bool WithTimestamp)
 	// 分段导出使用任务启动时冻结的显示配置，整段直录在开始时捕获一份。
 	const SVideoDisplaySnapshot DisplaySnapshot = m_pVideoExportTask ? m_pVideoExportTask->DisplaySnapshot() : qm_demo_display::Capture(g_Config);
 	if(!StartVideoRecorder(*Sound(), [&] {
-		   // 输出分辨率（M7 超采样）：qm_video_width/height 为 0 时跟随渲染分辨率；
+		   // 输出分辨率（M7 超采样）：ex_video_width/height 为 0 时跟随渲染分辨率；
 		   // 离屏导出计划（导出 FSAA / 输出大于窗口）：离屏时 CVideo 的读回尺寸按目标尺寸
 		   // 建立（输出可大于窗口，M7 的"防上采样回退"由目标尺寸天然满足）；
 		   // 降级回窗口路径时按窗口读回，行为与旧实现一致。
@@ -9574,7 +9574,7 @@ int main(int argc, const char **argv)
 				pPreviewTitle = "Assertion Error";
 				pPreviewMessage =
 					"An assertion error occurred. Please take a screenshot and report this error.\n"
-					"Please also share the assert log and crash log found in the 'dumps/QmClient_Crash' folder in your config directory.\n\n"
+					"Please also share the assert log and crash log found in the 'dumps/exclient_crash' folder in your config directory.\n\n"
 					"menus.cpp(2048): popup state must have an active owner\n\n"
 					"Platform: win64 (little endian)\n"
 					"Configuration: development preview\n"
@@ -9613,7 +9613,7 @@ int main(int argc, const char **argv)
 					"Server address: 127.0.0.1:8303\n"
 					"OS version: Windows\n"
 					"Game version: QmClient development build\n"
-					"Report directory: dumps/QmClient_Crash";
+					"Report directory: dumps/exclient_crash";
 			}
 			std::vector<IGraphics::CMessageBoxButton> vPreviewButtons;
 			if(str_comp_nocase(pPreviewType, "graphics") == 0)
@@ -9759,7 +9759,7 @@ int main(int argc, const char **argv)
 #if defined(CONF_CRASHDUMP)
 				" and crash log"
 #endif
-				" found in the 'dumps/QmClient_Crash' folder in your config directory.\n\n";
+				" found in the 'dumps/exclient_crash' folder in your config directory.\n\n";
 			// This is more human readable and we don't care about the source location here,
 			// because all graphics assertions come from CGraphicsBackend_Threaded::ProcessError
 			// and the original message is also logged separately by the assertion system.
@@ -9774,7 +9774,7 @@ int main(int argc, const char **argv)
 #if defined(CONF_CRASHDUMP)
 				" and crash log"
 #endif
-				" found in the 'dumps/QmClient_Crash' folder in your config directory.\n\n";
+				" found in the 'dumps/exclient_crash' folder in your config directory.\n\n";
 			pPostamble = "";
 		}
 
@@ -9988,7 +9988,7 @@ int main(int argc, const char **argv)
 		std::vector<const char *> vConfigPaths;
 		if(ConfigDomain == ConfigDomain::QMCLIENT)
 		{
-			// 变量域（v3 合并）：优先 qmclient/settings.cfg，否则按 v2 → v1 → v0 回退读取旧文件
+			// 变量域（v3 合并）：优先 exclient/settings.cfg，否则按 v2 → v1 → v0 回退读取旧文件
 			QmGetVariableConfigLoadPaths(pStorage, vConfigPaths);
 		}
 		else if(const char *pConfigPath = GetConfigLoadPath(pStorage, s_aConfigDomains[ConfigDomain]); pConfigPath != nullptr)
@@ -10042,7 +10042,7 @@ int main(int argc, const char **argv)
 	}
 	if(LoadedClientConfig && g_Config.m_ClConfigVersion < 5)
 	{
-		// qm_graphics_mode 是新版新增配置。旧配置没有该字段时，按原 gfx_backend
+		// ex_graphics_mode 是新版新增配置。旧配置没有该字段时，按原 gfx_backend
 		// 推导模式，避免首次启动新版时把用户手动选择的 OpenGL/GLES 改成现代后端。
 		const char *pPerformanceBackend = graphics_backend::BackendNameForGraphicsMode(graphics_backend::GRAPHICS_MODE_PERFORMANCE);
 		g_Config.m_QmGraphicsMode = str_comp_nocase(g_Config.m_GfxBackend, pPerformanceBackend) == 0 ? graphics_backend::GRAPHICS_MODE_PERFORMANCE : graphics_backend::GRAPHICS_MODE_COMPATIBILITY;

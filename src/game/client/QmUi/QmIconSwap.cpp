@@ -44,7 +44,7 @@ namespace
 			return {FontIcons::FONT_ICON_SQUARE_PLUS, FontIcons::FONT_ICON_SQUARE_MINUS};
 		case EQmIconSwapPair::STAR_FAVORITE:
 			// 两端同一码位：A 端描边（强制 ICON_FONT），B 端由 DrawQmIcon 按
-			// qm_ui_favorite_icon_filled 自动切 ICON_FONT_FILL。
+			// ex_ui_favorite_icon_filled 自动切 ICON_FONT_FILL。
 			return {FontIcons::FONT_ICON_STAR, FontIcons::FONT_ICON_STAR};
 		case EQmIconSwapPair::EYE:
 		default:
@@ -95,7 +95,7 @@ namespace
 	// 共用单槽会在两者之间反复 Unload/Load。
 	//
 	// 纹理在运行时按「目标物理像素边长」重采样，而不是按 UI 单位。原因有两层：
-	//   1. 绘制单位是 UI 虚拟单位（高 600/qm_ui_scale），到物理像素还有一个倍率
+	//   1. 绘制单位是 UI 虚拟单位（高 600/ex_ui_scale），到物理像素还有一个倍率
 	//      （本机 1266 高的窗口约 2.1 倍）；纹理若按 UI 单位取边长，就会被 GPU
 	//      放大 2 倍，双线性把笔画摊平——无论源资产多清晰都一定糊。
 	//   2. 到了物理像素后仍需面积平均（box）而不是 GPU 三角滤波：64px 缩到 30px，
@@ -233,13 +233,13 @@ bool ui_widget::DrawIconSwap(const IUiContext &Ctx, const CUIRect &Rect, EQmIcon
 		return false;
 	const float Clamped = std::clamp(Progress, 0.0f, 1.0f);
 	// 取色与静止态同源：静止态走 DoLabel/DrawQmIcon，图标字形最终由
-	// ConfiguredQmUiIconColor 染色（默认 qm_ui_icon_color=1 即纯白）。帧条此前直接用
+	// ConfiguredQmUiIconColor 染色（默认 ex_ui_icon_color=1 即纯白）。帧条此前直接用
 	// 调用方颜色，于是「静止白、动画灰」——同一条管线只走一次，两边才对得上。
 	const ColorRGBA IconColor = ConfiguredQmUiIconColor(Color, IconForPair(Pair));
 
 	// 有资产走烘焙帧条：整帧替换字形，过渡靠帧序列而非 alpha 叠加。
 	// 纹理边长取「物理像素」，quad 仍按 UI 单位给尺寸：QmUi 画在虚拟分辨率上
-	// （高 600/qm_ui_scale），字形由 FreeType 按物理像素光栅化，帧条若按 UI 单位
+	// （高 600/ex_ui_scale），字形由 FreeType 按物理像素光栅化，帧条若按 UI 单位
 	// 取纹理就会被 GPU 放大同一倍率（本机约 2.1 倍），笔画立刻被摊平成「糊」。
 	const float Side = qm_password_icon::FrameSide(FontSize);
 	const float PhysicalScale = qm_password_icon::ResolvePhysicalScale(Ctx.m_pUi->PixelSize());

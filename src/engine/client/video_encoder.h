@@ -91,7 +91,7 @@ namespace video_encoder
 	// 负数表示未指定（按 HQ 处理）。profile 必须与像素格式匹配，见 WantedPixelFormatsForPreference。
 	bool ApplyQualityOptions(AVCodecContext *pContext, const char *pEncoderName, int QualityValue, int PresetIndex, int &QualityKindOut, int ProresProfile = -1);
 
-	// 色度/位深偏好（qm_video_pixfmt）。渲染读回是 8bit RGBA，源信息量不变；
+	// 色度/位深偏好（ex_video_pixfmt）。渲染读回是 8bit RGBA，源信息量不变；
 	// 4:4:4 保存的是完整色度分辨率（细线、彩色小字、描边），4:2:0→4:4:4 的
 	// 色度保真差距可达 13 dB 以上，而位深提升本身不产生新信息。
 	enum class EPixelFormat

@@ -1,3 +1,4 @@
+#include <game/client/components/ex_display.h>
 #include <engine/shared/ex_visuals.h>
 #include "QmCardCatalogInternal.h"
 
@@ -92,7 +93,9 @@ namespace qm_card_catalog
 					Metrics, Flow.Input());
 				CheckBox(Flow, "appearance-show-client-ids-name-plates", Localize("Show client IDs in name plates"), &g_Config.m_ClNamePlatesIds);
 
-				CheckBox(Flow, "tclient-nameplate-ping-circle", Localize("Show ping colored circle in nameplates"), &g_Config.m_QmNameplatePingCircle);
+				CheckBox(Flow, "tclient-nameplate-ping-circle", Localize("Show ping"), &g_Config.m_QmNameplatePingCircle);
+				if(const auto PingRows = SettingsDependentRows::Reveal("ping-icon", pMenus, Flow, g_Config.m_QmNameplatePingCircle))
+					CheckBox(Flow, "preview-wifi", Localize("Wi-Fi signal icon"), &ExDisplay::Wifi);
 				CheckBox(Flow, "tclient-nameplate-country", Localize("Show country flags in nameplates"), &g_Config.m_QmNameplateCountry);
 				CheckBox(Flow, "tclient-nameplate-skins", Localize("Show skin names in nameplate"), &g_Config.m_QmNameplateSkins);
 

@@ -1,3 +1,4 @@
+#include <engine/client/client_badge_sort.h>
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 #include "serverbrowser.h"
@@ -662,7 +663,11 @@ bool CServerBrowser::SortCompareFavoritesNumPlayersAndPing(int Index1, int Index
 
 bool CServerBrowser::SortCompareQmClients(int Index1, int Index2) const
 {
-	return m_vpServerlist[Index1]->m_Info.m_QmClientCount > m_vpServerlist[Index2]->m_Info.m_QmClientCount;
+	const auto Count = [&](int Index) {
+		const auto &Info = m_vpServerlist[Index]->m_Info;
+		return ClientBadgeSort::Count(Info.m_aAddress, Info.m_QmClientCount);
+	};
+	return Count(Index1) > Count(Index2);
 }
 
 bool CServerBrowser::SortCompareDifficulty(int Index1, int Index2, bool Descending) const
@@ -703,10 +708,13 @@ bool CServerBrowser::SetQmClientServerCounts(const std::unordered_map<std::strin
 			if(!Candidate.empty() && pEntry->m_Info.m_NumAddresses > 0)
 			{
 				char aAddress[NETADDR_MAXSTRSIZE];
-				net_addr_str(&pEntry->m_Info.m_aAddresses[0], aAddress, sizeof(aAddress), true);
-				const auto It = Candidate.find(aAddress);
-				if(It != Candidate.end())
-					Count = It->second;
+				for(int iAddr = 0; iAddr < pEntry->m_Info.m_NumAddresses; ++iAddr)
+				{
+					net_addr_str(&pEntry->m_Info.m_aAddresses[iAddr], aAddress, sizeof(aAddress), true);
+					const auto It = Candidate.find(aAddress);
+					if(It != Candidate.end())
+						Count = std::max(Count, It->second);
+				}
 			}
 			vCounts.push_back(Count);
 		}
@@ -729,9 +737,15 @@ int CServerBrowser::QmClientCountForServer(const CServerInfo &Info) const
 	if(m_QmClientServerCounts.empty() || Info.m_NumAddresses <= 0)
 		return 0;
 	char aAddress[NETADDR_MAXSTRSIZE];
-	net_addr_str(&Info.m_aAddresses[0], aAddress, sizeof(aAddress), true);
-	const auto It = m_QmClientServerCounts.find(aAddress);
-	return It == m_QmClientServerCounts.end() ? 0 : It->second;
+	int Count = 0;
+	for(int iAddr = 0; iAddr < Info.m_NumAddresses; ++iAddr)
+	{
+		net_addr_str(&Info.m_aAddresses[iAddr], aAddress, sizeof(aAddress), true);
+		const auto It = m_QmClientServerCounts.find(aAddress);
+		if(It != m_QmClientServerCounts.end())
+			Count = std::max(Count, It->second);
+	}
+	return Count;
 }
 
 const CCommunity *CServerBrowser::CurrentFavoriteCommunity() const

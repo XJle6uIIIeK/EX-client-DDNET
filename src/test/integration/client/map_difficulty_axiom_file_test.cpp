@@ -27,7 +27,7 @@ namespace
 			m_pStorage = m_Info.CreateTestStorage();
 			ASSERT_NE(m_pStorage, nullptr);
 			ASSERT_TRUE(qm_storage::EnsureFolder(m_pStorage.get(), qm_storage::CACHE_MAPS_DIR));
-			ASSERT_NO_FATAL_FAILURE(Write("qmclient/map_difficulty.sql", "CREATE TABLE map_difficulty(map_name,category,stars); INSERT INTO map_difficulty VALUES('Ddrace','Novice',1);"));
+			ASSERT_NO_FATAL_FAILURE(Write("exclient/map_difficulty.sql", "CREATE TABLE map_difficulty(map_name,category,stars); INSERT INTO map_difficulty VALUES('Ddrace','Novice',1);"));
 			ASSERT_TRUE(m_Catalog.RecordAxiomMotd(Server(), Motd("Old", "★☆☆").c_str()));
 		}
 		void Write(const char *pPath, const std::string &Text)
@@ -137,7 +137,7 @@ TEST_F(CMapDifficultyAxiomFile, MergesLegacyRootCacheIntoTheNewLocation)
 {
 	constexpr char aNewCache[] = R"({"version":2,"entries":[{"mode":"Gores","map":"New","category":"New","stars":2,"max_stars":5}]})";
 	ASSERT_NO_FATAL_FAILURE(Write(CACHE_PATH, aNewCache));
-	ASSERT_NO_FATAL_FAILURE(Write("qmclient/axiom_map_difficulty.json", OLD_CACHE));
+	ASSERT_NO_FATAL_FAILURE(Write("exclient/axiom_map_difficulty.json", OLD_CACHE));
 
 	CQmMapDifficultyCatalog Catalog;
 	ASSERT_TRUE(Catalog.Load(m_pStorage.get(), nullptr));

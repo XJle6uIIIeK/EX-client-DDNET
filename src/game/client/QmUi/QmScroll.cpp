@@ -156,8 +156,8 @@ SQmScrollContainerStyle QmScrollContainerStyleForSize(EQmScrollSize Size, float 
 
 namespace
 {
-	// 弹簧手感的参数直接来自设置界面（qm_ui_scroll_spring_response 毫秒、
-	// qm_ui_scroll_spring_damping 百分比），不再从平滑时长推导——后者是固定时长
+	// 弹簧手感的参数直接来自设置界面（ex_ui_scroll_spring_response 毫秒、
+	// ex_ui_scroll_spring_damping 百分比），不再从平滑时长推导——后者是固定时长
 	// 动画的结束时刻，拿它当弹簧的固有周期会让一档滚轮拖沓到 0.4s，而乘个系数
 	// 折算又不可见。响应周期决定"多快走到"，阻尼比只决定过冲与回稳方式。
 	SUiSpringConfig ScrollFeelSpringConfig(const SQmScrollConfig &Config)
@@ -203,7 +203,7 @@ SQmScrollConfig QmNativeWheelScrollConfig(float UiScale, float SmoothScrollTimeS
 	Config.m_Feel = static_cast<EQmScrollFeel>(std::clamp(g_Config.m_QmUiScrollFeel, 0, 2));
 	// 滚动平滑时长统一走引擎动效等级（qm_animation::ApplyMotionLevel，与弹层/
 	// 列表/气泡同一缩放口径）：0 档即时定位、1 档 ×0.45、2 档全额。此前滚动
-	// 是全站唯一不理会 qm_ui_motion_level 的动画。
+	// 是全站唯一不理会 ex_ui_motion_level 的动画。
 	Config.m_NativeWheelAnimationTime = qm_animation::ApplyMotionLevel(
 		SUiAnimTransition{.m_DurationSec = std::max(0.0f, SmoothScrollTimeSec), .m_Easing = EEasing::LINEAR},
 		g_Config.m_QmUiMotionLevel)

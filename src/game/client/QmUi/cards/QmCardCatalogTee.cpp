@@ -1580,7 +1580,7 @@ void CMenus::RenderSettingsTeeSkinList(CUIRect Content, const SSettingsContentMe
 	// 皮肤行高包含预览图，一格比普通设置行高得多；默认「每格两行」的滚轮步长
 	// 一下就滚过大半屏，减到一格一行又偏慢。0.7 ≈ 1.4 行/格，落在两者之间。
 	// 只作用于这一个列表的滚轮位移，键盘 PageUp/Down 与其它列表速度不变；
-	// 全局 qm_ui_scroll_step 仍作为等比基准生效。
+	// 全局 ex_ui_scroll_step 仍作为等比基准生效。
 	s_ListBox.SetWheelStepScale(0.7f);
 	s_ListBox.SetWheelOwnerPriority(EUiWheelOwnerPriority::COMPOSITE_CONTROL);
 	// 网格不是胶囊行，组件不会替它接管内边距，所以在调用点显式给同一份 token：

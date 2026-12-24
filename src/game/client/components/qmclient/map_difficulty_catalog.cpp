@@ -1,3 +1,4 @@
+#include <game/client/components/qmclient/ego_maps.h>
 #include "map_difficulty_catalog.h"
 
 #include "axiom_scores_data.h"
@@ -32,13 +33,13 @@
 
 namespace
 {
-	constexpr const char *MAP_DIFFICULTY_SQL = "qmclient/map_difficulty.sql";
+	constexpr const char *MAP_DIFFICULTY_SQL = "exclient/map_difficulty.sql";
 	constexpr size_t MAX_MAP_DIFFICULTY_SQL_BYTES = 2 * 1024 * 1024;
 	constexpr unsigned MAX_DDNET_CACHE_BYTES = 2 * 1024 * 1024;
 	constexpr size_t MAX_DDNET_ENTRIES = 4096;
 	constexpr const char *AXIOM_CACHE_PATH = qm_storage::MAP_DIFFICULTY_CACHE_FILE;
 	// 统一存档布局前的路径；迁移遇到内容冲突时会同时保留两份，这里负责并入缺失条目。
-	constexpr const char *LEGACY_AXIOM_CACHE_PATH = "qmclient/axiom_map_difficulty.json";
+	constexpr const char *LEGACY_AXIOM_CACHE_PATH = "exclient/axiom_map_difficulty.json";
 	constexpr unsigned MAX_AXIOM_CACHE_BYTES = 2 * 1024 * 1024;
 	constexpr size_t MAX_AXIOM_ENTRIES = 4096;
 
@@ -1174,6 +1175,11 @@ bool CQmMapDifficultyCatalog::Load(IStorage *pStorage, IConsole *pConsole)
 
 const CQmMapDifficultyCatalog::SEntry *CQmMapDifficultyCatalog::FindForServer(const CServerInfo &Server, const char *pCategoryHint) const
 {
+	if(str_comp_nocase(Server.m_aGameType, "E-Gores") == 0 || str_comp_nocase(Server.m_aCommunityId, "ego") == 0)
+	{
+		const auto *pMap = FindEgoMap(Server.m_aMap);
+		return pMap ? &pMap->m_Info : nullptr;
+	}
 	if(str_comp_nocase(Server.m_aCommunityId, "axiom") == 0)
 	{
 		const EAxiomMode Mode = AxiomMode(Server);

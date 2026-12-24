@@ -26,7 +26,7 @@ namespace QmRemovedConfig
 		return Token;
 	}
 
-	// 禅模式已恢复：不再把 qm_focus_mode* 当作已删除命令清洗。
+	// 禅模式已恢复：不再把 ex_focus_mode* 当作已删除命令清洗。
 	inline bool IsFocusCommand(std::string_view Command)
 	{
 		(void)Command;

@@ -7,6 +7,7 @@
 
 #include <engine/demo.h>
 #include <engine/graphics.h>
+#include <game/client/native_ui_viewport.h>
 #include <engine/serverbrowser.h>
 #include <engine/shared/config.h>
 #include <engine/shared/ex_visuals.h>
@@ -2322,6 +2323,7 @@ void CScoreboard::OnRender()
 		m_TextEntryElapsedSec = m_TextEntryStartTime > 0 ? (float)((double)(time_get() - m_TextEntryStartTime) / (double)time_freq()) : 0.0f;
 	}
 
+	const CScopedNativeUiViewport NativeViewport;
 	const bool ScoreboardUiInteractive = WantActive && !InputCovered;
 	m_RenderInteractions = ScoreboardUiInteractive && m_MouseUnlocked;
 	if(ScoreboardUiInteractive)

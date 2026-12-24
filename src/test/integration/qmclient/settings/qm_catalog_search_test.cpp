@@ -75,15 +75,15 @@ TEST(QmCatalogSearch, InternalLabelsAliasesAndConfigsResolveWithoutOpeningTheirP
 		const char *m_pCard;
 	};
 	const SCase aCases[] = {
-		{"qm_dummy_distance_link", "qm:hj_assist"},
-		{"qm_dummy_distance_link_style", "qm:hj_assist"},
+		{"ex_dummy_distance_link", "qm:hj_assist"},
+		{"ex_dummy_distance_link_style", "qm:hj_assist"},
 		{"水滴", "qm:hj_assist"},
 		{"inp_mousesens", "deck:controls-mouse"},
 		{"Maximum cursor distance", "deck:controls-mouse"},
 		{"inp_controller_tolerance", "deck:controls-controller"},
 		{"player_name", "deck:tee-identity"},
 		{"gfx_fsaa_samples", "deck:graphics-display"},
-		{"qm_background_refresh_mode", "deck:graphics-display"},
+		{"ex_background_refresh_mode", "deck:graphics-display"},
 		{"cl_refresh_rate_inactive", "deck:graphics-display"},
 		{"后台帧率", "deck:graphics-display"},
 		{"跟随显示器", "deck:graphics-display"},
@@ -94,35 +94,35 @@ TEST(QmCatalogSearch, InternalLabelsAliasesAndConfigsResolveWithoutOpeningTheirP
 		// 查询必须命中新卡，而不是继续指向搬走行的旧卡。
 		{"cl_predict_events", "deck:ddnet-prediction"},
 		{"Axiom dummy password", "qm:axiom_gores"},
-		{"qm_axiom_auto_login", "qm:axiom_gores"},
-		{"qm_auto_accept_team_invite", "qm:mini_features"},
+		{"ex_axiom_auto_login", "qm:axiom_gores"},
+		{"ex_auto_accept_team_invite", "qm:mini_features"},
 		{"Show dummy position in movement info HUD", "deck:appearance-hud-ddrace"},
-		{"qm_showhud_dummy_speed", "deck:appearance-hud-ddrace"},
+		{"ex_showhud_dummy_speed", "deck:appearance-hud-ddrace"},
 		{"cl_replay_length", "deck:ddnet-demo"},
 		{"预测余量", "deck:ddnet-prediction"},
 		{"最大包份数", "deck:ddnet-prediction"},
 		{"cl_background_entities", "deck:ddnet-background"},
 		{"cl_chat_size", "deck:appearance-chat-settings"},
-		{"qm_custom_font_cjk", "tclient:font"},
+		{"ex_custom_font_cjk", "tclient:font"},
 		{"CJK font weight:", "tclient:font"},
 		{"中日韩字体字重", "tclient:font"},
-		{"qm_cycle_tee_hue_dummy", "tclient:rainbow"},
+		{"ex_cycle_tee_hue_dummy", "tclient:rainbow"},
 		{"Vote yes", "deck:controls-miscellaneous"},
 		{"Vote no", "deck:controls-miscellaneous"},
 		{"+showweapontrajectory", "deck:controls-weapon"},
 		{"Replay ghost sounds and effects", "tclient:ghost-tools"},
-		{"qm_ghost_view_feedback", "tclient:ghost-tools"},
+		{"ex_ghost_view_feedback", "tclient:ghost-tools"},
 		{"影子回放音效", "tclient:ghost-tools"},
 		{"地图点状调试路径", "qm:map_progress"},
-		{"qm_player_stats_map_progress_dbg_route", "qm:map_progress"},
+		{"ex_player_stats_map_progress_dbg_route", "qm:map_progress"},
 		// 四张曾缺索引/索引措辞过期的卡片：界面上的原文必须能直接命中。
 		{"Lyrics language", "qm:lyrics"},
 		{"Show lyrics in Dynamic Island", "qm:lyrics"},
 		{"Enable Netease music Hook", "qm:lyrics"},
 		{"Infinity symbol", "qm:timers"},
 		{"Hook countdown size", "qm:timers"},
-		{"qm_smtc_enable", "qm:dynamic_island"},
-		{"qm_smtc_show_hud", "qm:dynamic_island"},
+		{"ex_smtc_enable", "qm:dynamic_island"},
+		{"ex_smtc_show_hud", "qm:dynamic_island"},
 		{"Enable system media control", "qm:dynamic_island"},
 		{"Show system media info on HUD", "qm:dynamic_island"},
 		// 索引标签改写后仍按界面当前文案命中：滚动手感改成三档后，旧标签
@@ -131,7 +131,7 @@ TEST(QmCatalogSearch, InternalLabelsAliasesAndConfigsResolveWithoutOpeningTheirP
 		{"Spring damping", "deck:graphics-interaction"},
 		{"End bounce", "deck:graphics-interaction"},
 		// 输入光标样式行落在「界面动效」卡：配置名、英文界面文案与中文检索词都要直达该卡。
-		{"qm_text_caret_style", "deck:graphics-interaction"},
+		{"ex_text_caret_style", "deck:graphics-interaction"},
 		{"Text caret style", "deck:graphics-interaction"},
 		{"输入光标样式", "deck:graphics-interaction"},
 		// 旧标签删掉后靠卡片关键词兜底，检索意图不能丢。
@@ -262,7 +262,7 @@ TEST(QmCatalogSearch, TileOutlinesResolveToTheirAppearanceEntityCard)
 {
 	qm_card_order::CModel Model;
 	Model.SetEntries(qm_card_registry::BuildDefaultEntries());
-	for(const char *pQuery : {"墙体轮廓", "Tile outlines", "可钩方块", "qm_outline", "qm_outline_width_solid"})
+	for(const char *pQuery : {"墙体轮廓", "Tile outlines", "可钩方块", "ex_outline", "ex_outline_width_solid"})
 	{
 		SCOPED_TRACE(pQuery);
 		const auto Results = qm_card_catalog::SearchResultEntries(pQuery, Model);
@@ -375,14 +375,14 @@ TEST(QmCatalogSearch, MatchingLabelUsesSurfaceAwareHighlightUntilDrawingFinishes
 TEST(QmCatalogSearch, RevealRequestMatchesOnlyTargetRowAndExpires)
 {
 	qm_settings_reveal::Clear();
-	qm_settings_reveal::Request("qm:lyrics", {"Lyrics language", "qm_lyrics_language"});
+	qm_settings_reveal::Request("qm:lyrics", {"Lyrics language", "ex_lyrics_language"});
 	ASSERT_TRUE(qm_settings_reveal::Pending());
 	qm_settings_reveal::BeginCard("qm:other", nullptr, true);
 	EXPECT_FALSE(qm_settings_reveal::ShouldReveal("Lyrics language", nullptr));
 	qm_settings_reveal::EndCard();
 
 	qm_settings_reveal::BeginCard("qm:lyrics", nullptr, true);
-	EXPECT_TRUE(qm_settings_reveal::ShouldReveal("qm_lyrics_language", nullptr));
+	EXPECT_TRUE(qm_settings_reveal::ShouldReveal("ex_lyrics_language", nullptr));
 	EXPECT_TRUE(qm_settings_reveal::ShouldReveal(nullptr, "Lyrics language"));
 	qm_settings_reveal::EndCard();
 	EXPECT_FALSE(qm_settings_reveal::ShouldReveal(nullptr, "Lyrics language"));
@@ -573,24 +573,24 @@ TEST(QmCatalogSearch, ResultCarriesMatchedSettingText)
 	}),
 		UpperResults.end());
 
-	const auto ConfigResults = qm_card_registry::SearchCards("qm_lyrics_language", Model);
+	const auto ConfigResults = qm_card_registry::SearchCards("ex_lyrics_language", Model);
 	const auto ConfigIt = std::find_if(ConfigResults.begin(), ConfigResults.end(), [](const auto &Result) {
 		return std::string(Result.m_pStableId) == "qm:lyrics";
 	});
 	ASSERT_NE(ConfigIt, ConfigResults.end());
 	ASSERT_FALSE(ConfigIt->m_vMatches.empty());
-	EXPECT_NE(std::find(ConfigIt->m_vMatches.begin(), ConfigIt->m_vMatches.end(), "qm_lyrics_language"), ConfigIt->m_vMatches.end());
-	EXPECT_NE(std::find(ConfigIt->m_vMatchKeys.begin(), ConfigIt->m_vMatchKeys.end(), std::string("qm_lyrics_language")), ConfigIt->m_vMatchKeys.end());
+	EXPECT_NE(std::find(ConfigIt->m_vMatches.begin(), ConfigIt->m_vMatches.end(), "ex_lyrics_language"), ConfigIt->m_vMatches.end());
+	EXPECT_NE(std::find(ConfigIt->m_vMatchKeys.begin(), ConfigIt->m_vMatchKeys.end(), std::string("ex_lyrics_language")), ConfigIt->m_vMatchKeys.end());
 	EXPECT_LE(ConfigIt->m_vMatches.size(), 3u);
 }
 
 TEST(QmCatalogSearch, RevealKeysMatchLabelOrLocalizedText)
 {
-	const std::vector<std::string> vKeys = {"Lyrics language", "qm_lyrics_language", "歌词语言"};
-	EXPECT_TRUE(qm_settings_reveal::KeyMatches(vKeys, "qm_lyrics_language", nullptr));
+	const std::vector<std::string> vKeys = {"Lyrics language", "ex_lyrics_language", "歌词语言"};
+	EXPECT_TRUE(qm_settings_reveal::KeyMatches(vKeys, "ex_lyrics_language", nullptr));
 	EXPECT_TRUE(qm_settings_reveal::KeyMatches(vKeys, nullptr, "歌词语言"));
 	EXPECT_FALSE(qm_settings_reveal::KeyMatches(vKeys, "other-config", "其他文案"));
-	EXPECT_FALSE(qm_settings_reveal::KeyMatches({}, "qm_lyrics_language", nullptr));
+	EXPECT_FALSE(qm_settings_reveal::KeyMatches({}, "ex_lyrics_language", nullptr));
 }
 
 TEST(QmCatalogSearch, AliasesAndCardLabelsProduceOneEditableResult)
@@ -611,7 +611,7 @@ TEST(QmCatalogSearch, LaserStyleQueriesFindTheEditableSelector)
 {
 	qm_card_order::CModel Model;
 	Model.SetEntries(qm_card_registry::BuildDefaultEntries());
-	for(const char *pQuery : {"qm_laser_style", "激光样式", "lizi dianhu", "Pulse Surge"})
+	for(const char *pQuery : {"ex_laser_style", "激光样式", "lizi dianhu", "Pulse Surge"})
 	{
 		SCOPED_TRACE(pQuery);
 		const auto Results = qm_card_registry::SearchCards(pQuery, Model);
@@ -620,7 +620,7 @@ TEST(QmCatalogSearch, LaserStyleQueriesFindTheEditableSelector)
 		});
 		ASSERT_NE(It, Results.end());
 		EXPECT_STREQ(It->m_Target.m_pStableId, "deck:appearance-laser-enhanced");
-		EXPECT_NE(std::find(It->m_vMatchKeys.begin(), It->m_vMatchKeys.end(), "qm_laser_style"), It->m_vMatchKeys.end());
+		EXPECT_NE(std::find(It->m_vMatchKeys.begin(), It->m_vMatchKeys.end(), "ex_laser_style"), It->m_vMatchKeys.end());
 	}
 }
 
@@ -689,7 +689,7 @@ TEST(QmCatalogSearch, LyricsUseTheirOwnControlsAndNavigationTarget)
 {
 	qm_card_order::CModel Model;
 	Model.SetEntries(qm_card_registry::BuildDefaultEntries());
-	ExpectSearchRow(Model, "qm_lyrics_enable", "qm:lyrics", "Enable lyrics");
+	ExpectSearchRow(Model, "ex_lyrics_enable", "qm:lyrics", "Enable lyrics");
 	ExpectSearchRow(Model, "自动识别 正在播放", "qm:lyrics", "Enable lyrics");
 	ExpectSearchRow(Model, "Enable Netease music Hook", "qm:lyrics", "Enable lyrics");
 	const auto Results = qm_card_registry::SearchCards("歌词", Model);
@@ -771,7 +771,7 @@ TEST(QmCatalogSearch, ConfigTyposUseTheSameKeyWithAndWithoutPrefix)
 	qm_card_order::CModel Model;
 	Model.SetEntries(qm_card_registry::BuildDefaultEntries());
 	for(const char *pQuery : {"qm_lyrcs_langauge", "lyrcs_langauge"})
-		ExpectSearchRow(Model, pQuery, "qm:lyrics", "qm_lyrics_language");
+		ExpectSearchRow(Model, pQuery, "qm:lyrics", "ex_lyrics_language");
 	for(const char *pQuery : {"cl_chat_backgruond_color", "chat_backgruond_color"})
 		ExpectSearchRow(Model, pQuery, "deck:appearance-chat-settings", "cl_chat_background_color");
 }
@@ -812,26 +812,26 @@ TEST(QmCatalogSearch, LocateResultsReachTheReorganizedDecks)
 		const char *m_pTab;
 	};
 	const SCase aCases[] = {
-		{"qm_weapon_switch_anim", "qm:weapon_animation", "tee-effects"},
-		{"qm_gores", "qm:gores", "qm-gameplay"},
-		{"qm_scoreboard_scroll", "qm:better_scoreboard", "hud"},
-		{"qm_ui_compact_list", "deck:tclient-configs-actions", "controls-configs"},
-		{"qm_cursor_rotation", "deck:controls-mouse", "controls"},
-		{"qm_hook_countdown_warning_color", "qm:timers", "hud"},
-		{"qm_switch_countdown_mode", "qm:timers", "hud"},
-		{"qm_ui_scale", "deck:graphics-theme", "graphics-visual"},
-		{"qm_emoticon_shadow", "qm:emoticons", "visual"},
-		{"qm_cycle_tee_hue_speed", "tclient:rainbow", "tee-effects"},
+		{"ex_weapon_switch_anim", "qm:weapon_animation", "tee-effects"},
+		{"ex_gores", "qm:gores", "qm-gameplay"},
+		{"ex_scoreboard_scroll", "qm:better_scoreboard", "hud"},
+		{"ex_ui_compact_list", "deck:tclient-configs-actions", "controls-configs"},
+		{"ex_cursor_rotation", "deck:controls-mouse", "controls"},
+		{"ex_hook_countdown_warning_color", "qm:timers", "hud"},
+		{"ex_switch_countdown_mode", "qm:timers", "hud"},
+		{"ex_ui_scale", "deck:graphics-theme", "graphics-visual"},
+		{"ex_emoticon_shadow", "qm:emoticons", "visual"},
+		{"ex_cycle_tee_hue_speed", "tclient:rainbow", "tee-effects"},
 		{"cl_prediction_margin", "deck:ddnet-prediction", "ddnet-prediction"},
-		{"qm_steam_auto_launch", "deck:general-client", "general"},
+		{"ex_steam_auto_launch", "deck:general-client", "general"},
 		{"cl_run_on_join", "deck:ddnet-miscellaneous", "ddnet"},
-		{"qm_execute_on_join_delay", "deck:ddnet-miscellaneous", "ddnet"},
-		{"qm_nameplate_ping_circle", "deck:appearance-name-plate-settings", "appearance-name-plate"},
-		{"qm_text_caret_style", "deck:graphics-interaction", "graphics-visual"},
-		{"qm_auto_reply_muted_message", "qm:qiafen", "qm-gameplay"},
-		{"qm_cursor_in_spec_alpha", "deck:appearance-hud-main", "appearance-hud"},
-		{"qm_mini_vote_hud", "deck:appearance-hud-main", "appearance-hud"},
-		{"qm_show_center_width", "tclient:hud", "appearance-hud"},
+		{"ex_execute_on_join_delay", "deck:ddnet-miscellaneous", "ddnet"},
+		{"ex_nameplate_ping_circle", "deck:appearance-name-plate-settings", "appearance-name-plate"},
+		{"ex_text_caret_style", "deck:graphics-interaction", "graphics-visual"},
+		{"ex_auto_reply_muted_message", "qm:qiafen", "qm-gameplay"},
+		{"ex_cursor_in_spec_alpha", "deck:appearance-hud-main", "appearance-hud"},
+		{"ex_mini_vote_hud", "deck:appearance-hud-main", "appearance-hud"},
+		{"ex_show_center_width", "tclient:hud", "appearance-hud"},
 	};
 	for(const auto &Case : aCases)
 	{

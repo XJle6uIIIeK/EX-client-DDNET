@@ -28,7 +28,7 @@ namespace qm_pose
 	// 像素预算：纹理上限拦不住显存与编码耗时。4K 窗口 4 倍 = 15360×8640，
 	// 颜色 + 深度 + 读回各 530 MB，PNG 编码在主线程要几十秒——实测直接触发
 	// 「客户端卡死」看门狗。这里的 8K（7680×4320）是配置项出现前的固定上限，
-	// 现在只作为参考值与单测基准；实际预算由 qm_pose_capture_max_megapixels 决定。
+	// 现在只作为参考值与单测基准；实际预算由 ex_pose_capture_max_megapixels 决定。
 	constexpr int64_t MAX_CAPTURE_PIXELS = 7680LL * 4320LL;
 
 	// 配置值换算成像素预算：按百万像素计，0 = 不限。

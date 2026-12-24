@@ -84,7 +84,7 @@ namespace
 		{
 			ASSERT_NE(m_pStorage, nullptr);
 			char aPath[IO_MAX_PATH_LENGTH];
-			m_pStorage->GetCompletePath(IStorage::TYPE_SAVE, "qmclient/news_cache.json", aPath, sizeof(aPath));
+			m_pStorage->GetCompletePath(IStorage::TYPE_SAVE, "exclient/news_cache.json", aPath, sizeof(aPath));
 			m_Path = aPath;
 		}
 		bool Submit(std::shared_ptr<IJob> pJob)
@@ -112,7 +112,7 @@ namespace
 		{
 			void *pData = nullptr;
 			unsigned Size = 0;
-			if(!m_pStorage->ReadFile("qmclient/news_cache.json", IStorage::TYPE_SAVE, &pData, &Size))
+			if(!m_pStorage->ReadFile("exclient/news_cache.json", IStorage::TYPE_SAVE, &pData, &Size))
 				return {};
 			std::unique_ptr<void, decltype(&free)> Owner(pData, free);
 			return std::string(static_cast<const char *>(pData), Size);
@@ -141,7 +141,7 @@ TEST_F(CMarkdownCacheTest, DeferredWriteKeepsNewestSnapshotAfterOwnerDestruction
 		ASSERT_TRUE(Enqueue(Writer, 11, Markdown));
 		EXPECT_EQ(m_pJob.get(), pFirst);
 		Markdown = "changed after enqueue";
-		EXPECT_FALSE(m_pStorage->FileExists("qmclient/news_cache.json", IStorage::TYPE_SAVE));
+		EXPECT_FALSE(m_pStorage->FileExists("exclient/news_cache.json", IStorage::TYPE_SAVE));
 	}
 	Run();
 	ExpectSnapshot(11, Expected.c_str());

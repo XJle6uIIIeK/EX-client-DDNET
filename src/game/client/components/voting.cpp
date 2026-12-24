@@ -1,3 +1,4 @@
+#include <game/client/components/ex_display.h>
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 #include "voting.h"
@@ -534,6 +535,8 @@ void CVoting::OnMessage(int MsgType, void *pRawMsg)
 EVoteHudSurface CVoting::GetVoteHudSurface() const
 {
 	const bool ScoreboardActive = GameClient()->m_Scoreboard.IsActive() && !GetQmFocusModeDecisions().m_HideScoreboard;
+	if(ExDisplay::ClassicVote)
+		return EVoteHudSurface::HUD;
 	return QmVoteHudSurface(QmUiMobilePlatform(), Client()->State() == IClient::STATE_ONLINE, GameClient()->m_HudEditor.IsActive(), ScoreboardActive);
 }
 

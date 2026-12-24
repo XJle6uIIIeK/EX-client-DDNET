@@ -248,7 +248,7 @@ namespace
 			{{"Hide ninja", "cl_show_ninja 0", {}}});
 		// 玩家昵称由显示范围控制，虚影仍读取旧开关。隐藏时保留准星距离偏好。
 		Add("nameplates", "Hide nameplates", "Hide names, clans and hook strength", ECategory::CAMERA, CBindSlot(KEY_UNKNOWN, KeyModifier::NONE), false,
-			{{"Hide all", "qm_nameplate_show_scope 0; cl_nameplates 0; cl_nameplates_own 0; cl_nameplates_clan 0; cl_nameplates_strong 0", {}}});
+			{{"Hide all", "ex_nameplate_show_scope 0; cl_nameplates 0; cl_nameplates_own 0; cl_nameplates_clan 0; cl_nameplates_strong 0", {}}});
 		Add("demo_render", "Demo rendering", "Set frame rate, quality and interface visibility", ECategory::CAMERA, CBindSlot(KEY_UNKNOWN, KeyModifier::NONE), false,
 			{{"Render", "cl_video_recorder_fps 60; cl_video_crf 18; cl_video_preset 5; cl_video_show_hook_coll_other 0; cl_video_show_direction 1; cl_video_showhud 0; cl_video_showchat 0; cl_video_sound_enable 0", {}}});
 		Add("change_name", "Change names", "Rename the main player and dummy", ECategory::UTILITY, CBindSlot(KEY_6, KeyModifier::NONE), false,

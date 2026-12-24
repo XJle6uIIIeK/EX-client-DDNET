@@ -386,7 +386,7 @@ void CGameClient::LoadEmoticonsSkin(const char *pPath, bool AsDir)
 
 	if(ImageValid)
 	{
-		// 表情属装饰性资源：默认（qm_blank_asset_fallback 关闭）时皮肤作者有意留空的格子保持空白；
+		// 表情属装饰性资源：默认（ex_blank_asset_fallback 关闭）时皮肤作者有意留空的格子保持空白；
 		// 打开开关才按官方行为用同图集默认图的同位置贴图补齐。回退成功的那条日志由引擎打印。
 		for(int i = 0; i < 16; ++i)
 		{
@@ -571,7 +571,7 @@ void CGameClient::LoadHudSkin(const char *pPath, bool AsDir)
 		// 语义：回退默认图会让作者有意留空（想隐藏某图标）的格子又冒出来，还会混入默认皮肤
 		// 的风格。因此这里有意偏离上游（上游会把全透明区域换成同图集默认图）——保持空白，
 		// 只在日志中提示，便于排查真正损坏的资源。
-		// 是否回退由 qm_blank_asset_fallback 决定：默认关闭时保持上面的「留空即隐藏某图标」语义，
+		// 是否回退由 ex_blank_asset_fallback 决定：默认关闭时保持上面的「留空即隐藏某图标」语义，
 		// 打开时按官方行为用同图集默认图同位置的贴图补齐空白格（回退成功的日志由引擎打印）。
 		for(int SpriteId = SPRITE_HUD_AIRJUMP; SpriteId <= SPRITE_HUD_TEAM0_MODE; SpriteId++)
 		{

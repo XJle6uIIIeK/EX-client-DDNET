@@ -20,7 +20,7 @@
 TEST(Keyboard2DModelTest, ShippedKeycapAtlasLoadsWithTransparencyAndWithoutPngliteWarnings)
 {
 	using namespace qm_bind_studio;
-	const std::string Path = TestSourcePath("data/qmclient/ui/bind_keycaps.png");
+	const std::string Path = TestSourcePath("data/exclient/ui/bind_keycaps.png");
 	CImageInfo Image;
 	int Incompatible = -1;
 	ASSERT_TRUE(CImageLoader::LoadPng(io_open(Path.c_str(), IOFLAG_READ), Path.c_str(), Image, Incompatible));

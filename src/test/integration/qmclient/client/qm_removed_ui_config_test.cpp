@@ -89,9 +89,9 @@ TEST_F(CQmRemovedUiConfig, RemovedBlurSwitchesCannotOverrideMasterAndAreNotSaved
 	EXPECT_EQ(Saved.find("qm_enhanced_blur 0"), std::string::npos);
 	EXPECT_EQ(Saved.find("QM_UI_POPUP_BLUR 0"), std::string::npos);
 	EXPECT_NE(Saved.find("qm_ui_popup_blur_extra 7"), std::string::npos);
-	m_pConsole->ExecuteLine("qm_gaussian_blur 0");
+	m_pConsole->ExecuteLine("ex_gaussian_blur 0");
 	EXPECT_EQ(g_Config.m_QmGaussianBlur, 0);
-	m_pConsole->ExecuteLine("qm_gaussian_blur 1");
+	m_pConsole->ExecuteLine("ex_gaussian_blur 1");
 	EXPECT_EQ(g_Config.m_QmGaussianBlur, 1);
 }
 

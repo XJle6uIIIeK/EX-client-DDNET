@@ -164,7 +164,7 @@ TEST_F(CQmTitleBadgeRender, DistanceLogoUsesItsOwnTextureWithoutColorMipmaps)
 	m_Badge.Init(&m_Graphics);
 	ASSERT_EQ(m_Graphics.m_vTextures.size(), 1u);
 	const auto &Distance = m_Graphics.m_vTextures[0];
-	EXPECT_EQ(Distance.m_Path, "qmclient/title_badges/logo_sdf.png");
+	EXPECT_EQ(Distance.m_Path, "exclient/title_badges/logo_sdf.png");
 	EXPECT_NE(Distance.m_Flags & IGraphics::TEXLOAD_NO_MIPMAPS, 0);
 	m_Badge.RenderSurface(&m_Graphics, m_Rect, {}, 1.0f, 0.0);
 	ASSERT_EQ(m_Graphics.m_vDistanceDraws.size(), 1u);
@@ -245,7 +245,7 @@ TEST_F(CQmTitleBadgeRender, UnsupportedTexturePipelineKeepsTheExistingGeometry)
 
 TEST_F(CQmTitleBadgeRender, MissingDistanceAssetKeepsTheExistingGeometry)
 {
-	m_Graphics.m_MissingPath = "qmclient/title_badges/logo_sdf.png";
+	m_Graphics.m_MissingPath = "exclient/title_badges/logo_sdf.png";
 	m_Badge.Init(&m_Graphics);
 	m_Badge.RenderSurface(&m_Graphics, m_Rect, {}, 1.0f, 0.0);
 	EXPECT_TRUE(m_Graphics.m_vDistanceDraws.empty());
@@ -522,8 +522,8 @@ TEST_F(CQmDeveloperBadgeRender, WordmarkAndIconUseSeparateDistanceTexturesWithou
 {
 	Init();
 	ASSERT_EQ(m_Graphics.m_vTextures.size(), 2u);
-	EXPECT_EQ(m_Graphics.m_vTextures[0].m_Path, "qmclient/title_badges/developer_wordmark_sdf.png");
-	EXPECT_EQ(m_Graphics.m_vTextures[1].m_Path, "qmclient/title_badges/developer_icon_sdf.png");
+	EXPECT_EQ(m_Graphics.m_vTextures[0].m_Path, "exclient/title_badges/developer_wordmark_sdf.png");
+	EXPECT_EQ(m_Graphics.m_vTextures[1].m_Path, "exclient/title_badges/developer_icon_sdf.png");
 	for(size_t i = 0; i < m_Graphics.m_vTextures.size(); ++i)
 		EXPECT_NE(m_Graphics.m_vTextures[i].m_Flags & IGraphics::TEXLOAD_NO_MIPMAPS, 0);
 	Render(0.4f);
@@ -595,7 +595,7 @@ TEST_F(CQmDeveloperBadgeRender, CameraZoomReusesBothFieldsWithoutUploadsOrContai
 
 TEST_F(CQmDeveloperBadgeRender, MissingEitherFieldFallsBackToTheCompleteLettering)
 {
-	for(const char *pMissing : {"qmclient/title_badges/developer_wordmark_sdf.png", "qmclient/title_badges/developer_icon_sdf.png"})
+	for(const char *pMissing : {"exclient/title_badges/developer_wordmark_sdf.png", "exclient/title_badges/developer_icon_sdf.png"})
 	{
 		SCOPED_TRACE(pMissing);
 		m_Graphics.m_MissingPath = pMissing;

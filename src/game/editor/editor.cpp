@@ -61,7 +61,7 @@ using namespace FontIcons;
 static constexpr const char *QM_EDITOR_COLLAB_SNAPSHOT_PATH = qm_storage::EDITOR_COLLAB_SNAPSHOT_FILE;
 static constexpr const char *QM_EDITOR_COLLAB_INCOMING_PATH = qm_storage::EDITOR_COLLAB_INCOMING_FILE;
 static constexpr int QM_EDITOR_COLLAB_MAX_MEMBERS = 4;
-static constexpr int QM_EDITOR_COLLAB_PUSH_DELAY_MS = 1000;
+static constexpr int QM_EDITOR_COLLAB_PUSH_DELAY_MS = 260;
 static constexpr int QM_EDITOR_COLLAB_MAX_MAP_BYTES = 18 * 1024 * 1024;
 
 
@@ -132,6 +132,7 @@ CEditor::CEditor() :
 
 CEditor::~CEditor()
 {
+	ExPeers::BackgroundEditor = {};
 	Ui()->OnReset();
 	// 界面只借用这些消息弹窗上下文。
 	for(const auto &Entry : m_PopupMessageContexts)
@@ -3801,11 +3802,12 @@ bool CEditor::IsCollabMapActive() const
 
 void CEditor::ResetCollabSession()
 {
+	ExPeers::BackgroundEditor = {};
 	if(m_pSteamCollab)
 	{
-		ExPeers::Transport.Drop();
-		ExPeers::Transport.m_Editor.clear();
-		ExPeers::Transport.m_Host = false;
+		ExPeers::EditorTransport.Drop();
+		ExPeers::EditorTransport.m_Editor.clear();
+		ExPeers::EditorTransport.m_Host = false;
 		m_pSteamCollab.reset();
 	}
 	m_pCollabSnapshotJob.reset();
@@ -3826,7 +3828,7 @@ void CEditor::ResetCollabSession()
 
 bool CEditor::EnsureCollabRealtime()
 {
-	if(!ExPeers::Enabled || !ExPeers::Transport.m_pNetwork)
+	if(!ExPeers::Enabled || !ExPeers::EditorTransport.m_pNetwork)
 	{
 		SetCollabStatus("Steam P2P unavailable. Enable Steam P2P and sign in to Steam.");
 		return false;
@@ -3877,7 +3879,7 @@ void CEditor::UpdateCollabRealtime()
 {
 	if(!m_pSteamCollab)
 		return;
-	auto &T = ExPeers::Transport;
+	auto &T = ExPeers::EditorTransport;
 	auto Session = m_pSteamCollab;
 	if(!EnsureCollabRealtime())
 	{
@@ -3903,9 +3905,20 @@ void CEditor::UpdateCollabRealtime()
 	const int Previous = m_CollabRevision;
 	const bool Ok = Session->Pump(m_CollabRevision, m_CollabMemberCount, [this](const std::string &Data, int Revision) {
 		const bool Joining = m_CollabState == ECollabState::JOINING;
-		if(m_CollabSnapshotSavePending || m_CollabSnapshotReady ||
-			(Joining ? Map()->m_Modified : Map()->m_LastModifiedTime > m_CollabLastUploadedModifiedTime))
+		if(m_CollabSnapshotSavePending || m_CollabSnapshotReady || (Joining && Map()->m_Modified))
 			return false;
+		if(!Joining && Map()->m_LastModifiedTime > m_CollabLastUploadedModifiedTime)
+		{
+			// Only replace a conflicting local map after its exact revision is on disk.
+			if(m_pSteamCollab->m_Host || !m_pSteamCollab->m_Waiting || Map()->m_LastModifiedTime != m_CollabPendingUploadedModifiedTime)
+				return false;
+			char aBackup[IO_MAX_PATH_LENGTH];
+			str_format(aBackup, sizeof(aBackup), "maps/collab-conflict-%lld.map", (long long)time_get());
+			if(Storage()->FileExists(aBackup, IStorage::TYPE_SAVE) || !Storage()->RenameFile(QM_EDITOR_COLLAB_SNAPSHOT_PATH, aBackup, IStorage::TYPE_SAVE))
+				return false;
+			m_CollabLastUploadedModifiedTime = m_CollabPendingUploadedModifiedTime;
+			log_warn("editor/collab", "Concurrent changes saved to %s", aBackup);
+		}
 		if(!ApplyCollabSnapshot(Data, Revision, !Joining))
 			return false;
 		m_CollabState = ECollabState::CONNECTED;
@@ -4055,10 +4068,7 @@ void CEditor::UpdateCollab()
 	if(!m_pSteamCollab)
 		return;
 	if(!IsCollabMapActive())
-	{
-		LeaveCollabRoom();
 		return;
-	}
 	UpdateCollabRealtime();
 	if(m_CollabState != ECollabState::CONNECTED || !m_pSteamCollab || !IsCollabMapActive())
 		return;
@@ -4066,7 +4076,7 @@ void CEditor::UpdateCollab()
 	if(m_CollabSnapshotReady && m_CollabJoinedTransport)
 	{
 		m_CollabSnapshotReady = false;
-		if(m_CollabSnapshotRevision == m_CollabRevision && m_pCollabMap->m_LastModifiedTime == m_CollabPendingUploadedModifiedTime)
+		if(m_CollabSnapshotRevision == m_CollabRevision)
 			UploadCollabSnapshot();
 	}
 	const int64_t Now = time_get();
@@ -4405,7 +4415,7 @@ void CEditor::RenderMenubar(CUIRect MenuBar)
 		{Localize("File", "Editor"), nullptr, PopupMenuFile, 60.0f, 200.0f, RowsHeight(12, 5)},
 		{Localize("Tools", "Editor"), nullptr, PopupMenuTools, 60.0f, 240.0f, RowsHeight(5)},
 		{Localize("Settings", "Editor"), nullptr, PopupMenuSettings, 60.0f, 300.0f, RowsHeight(10)},
-		{Localize("Collaboration", "Editor"), Localize("Create or join an editor collaboration room for up to 4 people.", "Editor"), PopupCollab, 84.0f, 380.0f, COLLAB_HEIGHT},
+		{Localize("Collaboration", "Editor"), Localize("Create or join an editor collaboration room for up to 4 people.", "Editor"), PopupCollab, 84.0f, 380.0f, COLLAB_HEIGHT + ACTION_HEIGHT + GROUP_GAP},
 	};
 	static int s_aButtonIds[std::size(aMenus)];
 	constexpr float UtilityButtonWidth = 15.0f;
@@ -5260,7 +5270,8 @@ void CEditor::RenderSwitchEntities(const std::shared_ptr<CLayerTiles> &pTiles)
 
 void CEditor::Reset(bool CreateDefault)
 {
-	Ui()->ClosePopupMenus();
+	if(!m_CollabApplyingRemoteSnapshot || !Ui()->IsPopupOpen(&m_MenubarPopupId))
+		Ui()->ClosePopupMenus();
 	m_DrawingTools.CancelDrawing();
 
 	for(CEditorComponent &Component : m_vComponents)
@@ -5527,8 +5538,7 @@ void CEditor::HandleWriterFinishJobs()
 		m_pCollabSnapshotJob.reset();
 		if(m_pCollabMap == nullptr)
 			return;
-		const bool MapUnchangedSinceSnapshot = m_pCollabMap->m_LastModifiedTime == m_CollabPendingUploadedModifiedTime;
-		if(m_CollabState == ECollabState::CONNECTED && IsCollabMapActive() && m_CollabJoinedTransport && MapUnchangedSinceSnapshot && m_CollabSnapshotRevision == m_CollabRevision)
+		if(m_CollabState == ECollabState::CONNECTED && IsCollabMapActive() && m_CollabJoinedTransport && m_CollabSnapshotRevision == m_CollabRevision)
 			m_CollabSnapshotReady = true;
 		return;
 	}
@@ -5552,6 +5562,8 @@ void CEditor::HandleWriterFinishJobs()
 
 void CEditor::OnUpdate()
 {
+	if(auto *pGame = static_cast<CGameClient *>(Kernel()->RequestInterface<IGameClient>()))
+		pGame->m_QmClient.OnUpdate();
 	CUIElementBase::Init(Ui()); // update static pointer because game and editor use separate UI
 
 	if(!m_EditorWasUsedBefore)
@@ -5661,6 +5673,7 @@ void CEditor::OnRender()
 
 void CEditor::OnActivate()
 {
+	ExPeers::BackgroundEditor = {};
 	Ui()->ResetPointerInputForHandoff();
 	Ui()->ClosePopupMenus(false);
 	ResetMentions();
@@ -5682,7 +5695,11 @@ void CEditor::OnClose()
 	if(auto *pGameClient = static_cast<CGameClient *>(Kernel()->RequestInterface<IGameClient>()))
 		pGameClient->Ui()->ResetPointerInputForHandoff();
 
-	ResetCollabSession();
+	if(m_pSteamCollab)
+		ExPeers::BackgroundEditor = [this] {
+			HandleWriterFinishJobs();
+			UpdateCollab();
+		};
 	m_ColorPipetteActive = false;
 	m_DrawingTools.CancelDrawing();
 
@@ -5737,8 +5754,8 @@ void CEditor::StartEntityBgExport(const char *pFilename)
 		return;
 	}
 
-	static constexpr const char *TEMP_MAP = "qmclient/cache/maps/previews/entity_bg/editor-export.map";
-	if(!qm_storage::EnsureFolder(Storage(), "qmclient/cache/maps/previews/entity_bg"))
+	static constexpr const char *TEMP_MAP = "exclient/cache/maps/previews/entity_bg/editor-export.map";
+	if(!qm_storage::EnsureFolder(Storage(), "exclient/cache/maps/previews/entity_bg"))
 	{
 		ShowFileDialogError(Localize("Failed to create the temporary map folder.", "Editor"));
 		return;
@@ -5921,6 +5938,21 @@ void CEditor::CloseMap(size_t Index, bool Confirm)
 	if(IsSaving(m_vpMaps[Index].get()))
 		return;
 
+	if(m_vpMaps[Index].get() == m_pCollabMap)
+	{
+		// Keep the room's document alive until Leave is pressed.
+		if(Index == m_SelectedMap)
+		{
+			Reset(false);
+			if(m_vpMaps.size() == 1)
+				AddDefaultMap();
+			else
+				m_SelectedMap = Index ? Index - 1 : 1;
+		}
+		SetCollabStatus("Room %s is still active. Leave the room to close its map.", m_aCollabRoomCode);
+		return;
+	}
+
 	if(Confirm && m_vpMaps[Index]->m_Modified)
 	{
 		m_SelectedMap = Index;
@@ -5935,12 +5967,6 @@ void CEditor::CloseMap(size_t Index, bool Confirm)
 	if(Index == m_SelectedMap)
 		Reset(false);
 
-	if(m_vpMaps[Index].get() == m_pCollabMap)
-	{
-		// 成员由服务端过期；旧请求和快照 job 不能指向随后新建的标签。
-		ResetCollabSession();
-		SetCollabStatus(Localizable("Not in a collaboration room", "Editor"));
-	}
 	if(m_vpMaps[Index].get() == m_pCloseMapAfterSave)
 		m_pCloseMapAfterSave = nullptr;
 	Ui()->ClosePopupMenu(&m_PopupMapTab);

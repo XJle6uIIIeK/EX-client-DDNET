@@ -203,7 +203,7 @@ namespace QmUpdate
 			return false;
 		const std::filesystem::path AssetDirectory = Package.parent_path();
 		return PathEquals(PackageSignature.parent_path(), AssetDirectory) && PathEquals(Manifest.parent_path(), AssetDirectory) &&
-		       PathEquals(ManifestSignature.parent_path(), AssetDirectory) && PathEquals(UpdaterPath.parent_path(), AssetDirectory / L"qmclient");
+		       PathEquals(ManifestSignature.parent_path(), AssetDirectory) && PathEquals(UpdaterPath.parent_path(), AssetDirectory / L"exclient");
 	}
 
 	inline bool IsPermissionError(const std::string &Error)

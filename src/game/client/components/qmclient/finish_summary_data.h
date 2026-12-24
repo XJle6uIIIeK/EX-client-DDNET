@@ -15,7 +15,8 @@ namespace QmFinishSummary
 		NONE,
 		DDNET,
 		AXIOM_GORES,
-		AXIOM_AXRACE
+		AXIOM_AXRACE,
+		EGO
 	};
 	enum class EStatus
 	{

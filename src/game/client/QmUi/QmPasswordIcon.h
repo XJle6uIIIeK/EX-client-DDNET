@@ -48,7 +48,7 @@ namespace qm_password_icon
 		return ConfigValue == STYLE_MORPH ? STYLE_MORPH : STYLE_FADE;
 	}
 
-	// UI 单位 -> 物理像素的倍率。QmUi 画在虚拟分辨率上（高 600 / qm_ui_scale），
+	// UI 单位 -> 物理像素的倍率。QmUi 画在虚拟分辨率上（高 600 / ex_ui_scale），
 	// CUi::PixelSize() 返回的正是它的倒数；字形由 FreeType 按「物理像素」光栅化
 	// （ActualSize = FontSize × FakeToScreen），帧条如果按 UI 单位取纹理，就会被
 	// GPU 放大同一倍率：14 单位见方的图标在 1266 高的窗口里实际显示约 30 物理像素，

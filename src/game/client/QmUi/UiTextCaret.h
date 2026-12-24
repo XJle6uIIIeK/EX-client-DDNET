@@ -34,7 +34,7 @@ namespace qm_text_caret
 		BLOCK = 2,
 	};
 
-	// 配置项 qm_text_caret_style 的合法区间（含两端）。
+	// 配置项 ex_text_caret_style 的合法区间（含两端）。
 	inline constexpr int STYLE_MIN = 0;
 	inline constexpr int STYLE_MAX = 2;
 
@@ -107,7 +107,7 @@ namespace qm_text_caret
 	//
 	// Blink=false 是「恒亮档」，只有两种来源，别拿它当默认值：
 	// 1) 光标此刻本来就不该闪：鼠标拖选、输入法组合输入，以及日志定位光标（选中位置标记）；
-	// 2) qm_ui_motion_level = 0 —— 这是全站唯一的「关掉动效反而更亮」的例外约定：
+	// 2) ex_ui_motion_level = 0 —— 这是全站唯一的「关掉动效反而更亮」的例外约定：
 	//    动效等级关闭时所有过渡都直接落到终点，光标取「亮相」这个终点，恒亮而不是灭相；
 	//    否则关掉动效会得到一个半周期才亮一次、几乎看不见的光标。该判断由调用点做，
 	//    组件自身不读配置，保持纯几何与纯相位。

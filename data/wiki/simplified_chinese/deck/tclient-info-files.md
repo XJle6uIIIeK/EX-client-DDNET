@@ -14,7 +14,7 @@
 | 留退路 | 展开「配置包」，选「导出配置包」 |
 | 换机器 | 把包放进配置包文件夹，切到「导入配置包」，选中后按「导入并重启」 |
 
-四份文件都在 `qmclient/` 下：`settings.cfg` 存全部设置（按键绑定也在里面），另外三份是 `qmclient_profiles.cfg`、`qmclient_warlist.cfg`、`qmclient_chatbinds.cfg`。导出时会先把当前设置存一次盘，再把四份文件和你在列表里勾选的额外 cfg 打进包。
+四份文件都在 `exclient/` 下：`settings.cfg` 存全部设置（按键绑定也在里面），另外三份是 `qmclient_profiles.cfg`、`qmclient_warlist.cfg`、`qmclient_chatbinds.cfg`。导出时会先把当前设置存一次盘，再把四份文件和你在列表里勾选的额外 cfg 打进包。
 
 ## 注意
 

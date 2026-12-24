@@ -23,7 +23,7 @@ public:
 	{
 	public:
 		virtual ~CFileOperations() = default;
-		virtual void CreateFolder(IStorage &Storage) { (void)Storage.CreateFolder("qmclient", IStorage::TYPE_SAVE); }
+		virtual void CreateFolder(IStorage &Storage) { (void)Storage.CreateFolder("exclient", IStorage::TYPE_SAVE); }
 		virtual IOHANDLE Open(IStorage &Storage, const char *pPath) { return Storage.OpenFile(pPath, IOFLAG_WRITE, IStorage::TYPE_SAVE); }
 		virtual unsigned Write(IOHANDLE File, const void *pData, unsigned Size) { return io_write(File, pData, Size); }
 		virtual int Sync(IOHANDLE File) { return io_sync(File); }

@@ -31,7 +31,7 @@ namespace
 		{Localizable("Show a ghost of your best time after crossing the start line"), nullptr, "越过起跑线后显示最佳成绩的影子 Tee"},
 		{nullptr, "cl_esc_replay_length_minutes", nullptr},
 		{nullptr, "cl_race_ghost", nullptr},
-		{nullptr, "qm_rank_ghost_show_direction", nullptr},
+		{nullptr, "ex_rank_ghost_show_direction", nullptr},
 		{nullptr, "cl_race_ghost_alpha", nullptr},
 		{nullptr, "cl_race_ghost_save_best", nullptr},
 		{nullptr, "cl_race_save_ghost", nullptr},
@@ -85,10 +85,10 @@ namespace
 		{nullptr, "cl_antiping_players", nullptr},
 		{nullptr, "cl_antiping_weapons", nullptr},
 		{nullptr, "cl_predict_events", nullptr},
-		{nullptr, "qm_net_qos", nullptr},
-		{nullptr, "qm_prediction_margin_smooth", nullptr},
-		{nullptr, "qm_upstream_redundancy", nullptr},
-		{nullptr, "qm_upstream_redundancy_max_copies", nullptr},
+		{nullptr, "ex_net_qos", nullptr},
+		{nullptr, "ex_prediction_margin_smooth", nullptr},
+		{nullptr, "ex_upstream_redundancy", nullptr},
+		{nullptr, "ex_upstream_redundancy_max_copies", nullptr},
 		{Localizable("Base prediction margin"), nullptr, "基础预测量"},
 	};
 	QM_CARD_SEARCH_REGISTER("deck:ddnet-prediction", deck_ddnet_prediction);
@@ -100,9 +100,9 @@ namespace
 	constexpr qm_card_registry::SCardSettingSearch s_aQmSearch_deck_ddnet_miscellaneous[] = {
 		{Localizable("Chat command (e.g. showall 1)"), nullptr, "聊天指令（例如：showall 1）"},
 		{Localizable("Run on join"), "cl_run_on_join", "进入时执行"},
-		{Localizable("Delay"), "qm_execute_on_join_delay", "延迟"},
-		{Localizable("Execute before connecting"), "qm_execute_on_connect", "连接前执行"},
-		{Localizable("Execute on connect"), "qm_execute_on_join", "连接时执行"},
+		{Localizable("Delay"), "ex_execute_on_join_delay", "延迟"},
+		{Localizable("Execute before connecting"), "ex_execute_on_connect", "连接前执行"},
+		{Localizable("Execute on connect"), "ex_execute_on_join", "连接时执行"},
 		{Localizable("New random timeout code"), nullptr, "生成随机超时码"},
 		{Localizable("Unregister protocol and file extensions"), nullptr, "取消注册协议与文件扩展名"},
 	};

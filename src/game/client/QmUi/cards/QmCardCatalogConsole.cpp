@@ -85,7 +85,7 @@ void CMenus::RenderQmConsoleContent(CUIRect &Content, const SSettingsContentMetr
 		// 行底色就是该方案自己的背景色：每行不再借用卡片底色，
 		// 浅色方案（One Half Light 等）才能真正"浅"起来。
 		const ColorRGBA RowFill = Preview.m_Background;
-		// 选中描边用玩家配置的强调色（qm_ui_accent_color），不是写死的 token 蓝；
+		// 选中描边用玩家配置的强调色（ex_ui_accent_color），不是写死的 token 蓝；
 		// 强调色带设置里的不透明度，作为前景反馈这里按不透明画。
 		const ColorRGBA AccentColor = Ctx.m_pTheme->m_Accent.WithAlpha(1.0f);
 		DrawRoundedSurface(Ui(), RowRect, RowFill, Selected ? AccentColor : ColorRGBA(),

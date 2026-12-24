@@ -1,3 +1,4 @@
+#include <game/quad_data.h>
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 #ifndef GAME_CLIENT_PREDICTION_ENTITIES_CHARACTER_H
@@ -34,6 +35,7 @@ public:
 	void PreTick() override;
 	void Tick() override;
 	void TickDeferred() override;
+	void QuadZoneTick();
 
 	bool IsGrounded();
 
@@ -227,6 +229,34 @@ private:
 	void HandleSkippableTiles(int Index);
 	void DDRaceTick();
 	void DDRacePostCoreTick();
+	bool m_InsideQuadFreeze = false;
+	void QuadZonePush(class CQuadZones *pQuadZones, int Tick, int Index, const std::vector<CFoxQuadData> &vQuads, vec2 QuadMotion, bool GivesDj);
+	// How far apart this tick's travel may be sampled without a quad on it being stepped over
+	float QuadSampleStep(class CQuadZones *pQuadZones, int Tick, const vec2 &From, const vec2 &To);
+	/*
+	 * Runs the push at points along the travel rather than only at its end, which is what keeps a
+	 * quad from being stepped over at speed. Travel short enough to be in no danger of that is one
+	 * sample at the end, which is the behaviour this always had.
+	 * Mirrors CCollidableZone::SweepResolve.
+	 */
+	void QuadZoneSweep(class CQuadZones *pQuadZones, int Tick);
+	void QuadResolveOverlaps(class CQuadZones *pQuadZones, int Tick);
+
+	// Floor on the sampling step, so a sliver of a quad cannot ask for an unbounded number
+	static constexpr float ms_MinQuadSampleStep = 4.0f;
+	// Ceiling on how many samples one tick of travel is cut into
+	static constexpr int ms_MaxQuadSampleSteps = 64;
+
+	// Where this character stood before the move of this tick, the line the sweep walks. Held
+	// against the tick so a sweep never runs on a stale one, as on the tick a snapshot places it.
+	vec2 m_QuadSweepFrom = vec2(0.0f, 0.0f);
+	int m_QuadSweepTick = -1;
+	// Scratch kept off the per-push path, which would otherwise allocate once per contact.
+	// Three lists because the passes nest: a push happens inside a walk of one of the others.
+	std::vector<int> m_vQuadCandidates;
+	std::vector<int> m_vQuadSweepCandidates;
+	std::vector<int> m_vQuadNeighbourIds;
+	std::vector<const CFoxQuadData *> m_vpQuadNeighbours;
 	void HandleTuneLayer();
 
 	uint8_t m_StrongWeakId;

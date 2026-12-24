@@ -125,7 +125,7 @@ inline constexpr SKnownBindAction s_aCommonBindActions[] = {
 
 inline constexpr auto s_aFastPracticeBindActions = [] {
 	std::array<SKnownBindAction, 1 + std::size(qm_practice_menu::s_aFastPracticeEntries)> aActions{};
-	aActions[0] = {EBindOptionGroup::FAST_PRACTICE, Localizable("Toggle main-world ghost"), "toggle qm_fast_practice_show_main_world 0 1"};
+	aActions[0] = {EBindOptionGroup::FAST_PRACTICE, Localizable("Toggle main-world ghost"), "toggle ex_fast_practice_show_main_world 0 1"};
 	size_t Index = 1;
 	for(const auto &Entry : qm_practice_menu::s_aFastPracticeEntries)
 		aActions[Index++] = {EBindOptionGroup::FAST_PRACTICE, Entry.m_pName, Entry.m_pCommand, Entry.m_pDescription};

@@ -425,7 +425,7 @@ namespace ui_widget
 	// 宽度按外壳高度取比例并夹取，非法矩形（宽或高 <= 0）不产生任何层。
 	// 与输入框模式无关：文本、搜索、多行三种模式共用同一份层表，
 	// 「哪个框亮」只由焦点决定，不由控件类型决定。
-	// Enabled 来自 qm_ui_focus_glow：关掉时返回两层全零，绘制路径与未聚焦完全一致，
+	// Enabled 来自 ex_ui_focus_glow：关掉时返回两层全零，绘制路径与未聚焦完全一致，
 	// 不会留下「描边还在、光晕没了」之外的多余分支。
 	inline std::array<SInputFocusGlowLayer, 2> ResolveInputFocusGlowLayers(const CUIRect &ShellRect, const float FocusAlpha, const bool Enabled = true)
 	{

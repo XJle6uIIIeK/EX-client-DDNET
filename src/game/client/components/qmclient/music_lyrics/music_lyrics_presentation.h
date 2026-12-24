@@ -8,6 +8,7 @@
 #include "music_world_lyrics.h"
 
 #include <engine/console.h>
+#include <game/client/components/qmclient/translate/translate_backend.h>
 
 #include <game/client/component.h>
 
@@ -56,6 +57,13 @@ private:
 	QmMusicLyrics::SSourceSnapshot CurrentSource(int &SourceId) const;
 	void SynchronizeSinging(const QmMusicLyrics::SSourceSnapshot &Source, int SourceId);
 
+	void UpdateTranslation(const QmMusicLyrics::SSourceSnapshot &Source);
+	QmMusicLyrics::SSourceSnapshot WithTranslation(QmMusicLyrics::SSourceSnapshot Source) const;
+	std::unique_ptr<ITranslateBackend> m_pTranslation;
+	std::string m_OriginalLine;
+	std::string m_TranslatedLine;
+	int m_TranslationTarget = -1;
+	int64_t m_NextTranslation = 0;
 	bool m_Enabled = false;
 	SFrame m_Frame;
 	QmMusicLyrics::CLyricDisplayHold m_DisplayHold;

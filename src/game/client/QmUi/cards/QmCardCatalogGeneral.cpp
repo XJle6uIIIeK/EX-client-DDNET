@@ -189,66 +189,6 @@ namespace qm_card_catalog
 			UseDeclared();
 			return true;
 		}
-		if(str_comp(pStableId, "deck:general-update") == 0)
-		{
-			Out.m_Render = [pMenus, GeneralMetrics](CUIRect Content) {
-				CSettingsContentLayoutFlow Flow(Content);
-				CUIRect Button;
-				auto &Update = pMenus->GameClient()->m_TClient;
-				CUIRect UpdateRow;
-				if(Flow.Control("general-update-channel", GeneralMetrics.m_LineHeight, UpdateRow, ui_token::settings::SectionGap(GeneralMetrics.m_LineSpacing)))
-				{
-					CUIRect UpdateLabel, UpdateControl;
-					SplitSettingsControlRow(UpdateRow, GeneralMetrics, &UpdateLabel, &UpdateControl);
-					SLabelProperties Props;
-					Props.m_MaxWidth = UpdateLabel.w;
-					pMenus->DoSettingsMenuLabel(CMenus::SETTINGS_GENERAL, -1, -1, "general-update-channel", &UpdateLabel, Localize("Update channel"), GeneralMetrics.m_BodySize, TEXTALIGN_ML, Props);
-					static CButtonContainer s_aUpdateChannelButtons[2];
-					const char *apChannelLabels[] = {Localize("Stable"), Localize("Preview")};
-					const int CurrentChannel = Update.UsePreviewUpdateChannel() ? 1 : 0;
-					const int NewChannel = pMenus->DoSegmentedChoice(s_aUpdateChannelButtons, apChannelLabels, 2, CurrentChannel, UpdateControl, ui_token::radius::BASE, nullptr, GeneralMetrics.m_BodySize, &g_Config.m_QmUpdatePreviewChannel);
-					if(NewChannel >= 0 && NewChannel != CurrentChannel && !Update.IsUpdateDownloading())
-					{
-						g_Config.m_QmUpdatePreviewChannel = NewChannel;
-						// 换通道后立刻重查，否则面板里还是另一条通道的结果。
-						Update.RequestQmClientUpdateCheck();
-					}
-				}
-				if(Flow.Control("general-update-auto-check", GeneralMetrics.m_LineHeight, Button, ui_token::settings::RowGap(GeneralMetrics.m_LineSpacing)) &&
-					pMenus->DoSettingsButton_CheckBox(CMenus::SETTINGS_GENERAL, -1, &g_Config.m_QmUpdateAutoCheck, "general-update-auto-check", Localize("Check for updates automatically"), g_Config.m_QmUpdateAutoCheck, &Button))
-				{
-					g_Config.m_QmUpdateAutoCheck ^= 1;
-					if(g_Config.m_QmUpdateAutoCheck)
-						Update.RequestQmClientUpdateCheck();
-				}
-				if(Flow.Control("general-update-install-on-exit", GeneralMetrics.m_LineHeight, Button, ui_token::settings::RowGap(GeneralMetrics.m_LineSpacing)) &&
-					pMenus->DoSettingsButton_CheckBox(CMenus::SETTINGS_GENERAL, -1, &g_Config.m_QmUpdateInstallOnExit, "general-update-install-on-exit", Localize("Install downloaded updates when quitting"), g_Config.m_QmUpdateInstallOnExit, &Button))
-					g_Config.m_QmUpdateInstallOnExit ^= 1;
-				CUIRect StatusRow, StatusLabel, UpdateButtonRect;
-				if(Flow.Control("general-update-status", GeneralMetrics.m_LineHeight, StatusRow, ui_token::settings::RowGap(GeneralMetrics.m_LineSpacing)))
-				{
-					static CButtonContainer s_CheckUpdateButton;
-					static ui_widget::SSettingsActionGroupState s_UpdateStatusWidths;
-					const char *apActions[] = {Localize("Check for updates")};
-					const auto Actions = ui_widget::PrepareSettingsActionGroup(*pMenus->Ui(), s_UpdateStatusWidths, StatusRow, apActions, 1, GeneralMetrics, ESettingsActionGroupWidth::CONTENT);
-					UpdateButtonRect = Actions.m_aButtons[0];
-					// 动作组默认从行首排（FILL 用），这里只有一个按钮，必须自己贴右，
-					// 否则会和左侧状态文字叠在同一段像素上。
-					UpdateButtonRect.x = StatusRow.x + std::max(0.0f, StatusRow.w - UpdateButtonRect.w);
-					StatusLabel = StatusRow;
-					StatusLabel.w = std::max(0.0f, StatusRow.w - UpdateButtonRect.w - GeneralMetrics.m_LineSpacing);
-					SLabelProperties Props;
-					Props.m_MaxWidth = StatusLabel.w;
-					Props.m_EllipsisAtEnd = true;
-					pMenus->DoSettingsMenuLabel(CMenus::SETTINGS_GENERAL, -1, -1, "general-update-status", &StatusLabel, Update.QmClientUpdateStatusText(), GeneralMetrics.m_BodySize, TEXTALIGN_ML, Props);
-					if(pMenus->DoSettingsButton_Menu(CMenus::SETTINGS_GENERAL, -1, -1, &s_CheckUpdateButton, "general-update-open", Localize("Check for updates"), 0, &UpdateButtonRect, GeneralMetrics))
-						pMenus->ShowQmUpdatePopup();
-				}
-			};
-
-			UseDeclared();
-			return true;
-		}
 		if(str_comp(pStableId, "deck:general-recording") == 0)
 		{
 			Out.m_Render = [pMenus, DoNumericField, GeneralMetrics, GeneralCardCtx](CUIRect Content) {

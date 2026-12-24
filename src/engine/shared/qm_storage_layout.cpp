@@ -68,39 +68,39 @@ namespace
 	};
 
 	constexpr SPathMove FILE_MOVES[] = {
-		{"qmclient/qmclient_profiles.cfg", qm_storage::PROFILES_FILE},
-		{"qmclient/qmclient_chatbinds.cfg", qm_storage::CHATBINDS_FILE},
-		{"qmclient/qmclient_warlist.cfg", qm_storage::WARLIST_FILE},
-		{"qmclient/developer_token.txt", qm_storage::DEVELOPER_TOKEN_FILE},
-		{"qmclient/title_token.txt", qm_storage::TITLE_TOKEN_FILE},
-		{"qmclient/playtime_client_id.txt", qm_storage::PLAYTIME_CLIENT_ID_FILE},
-		{"qmclient/voice_machine_id.txt", qm_storage::MACHINE_ID_FILE},
-		{"qmclient/news_draft.md", qm_storage::NEWS_DRAFT_FILE},
-		{"qmclient/sponsors_draft.md", qm_storage::SPONSORS_DRAFT_FILE},
-		{"qmclient/map_categories.json", qm_storage::MAP_CATEGORIES_FILE},
-		{"qmclient/map_history.json", qm_storage::MAP_HISTORY_FILE},
-		{"qmclient/map_notes.json", qm_storage::MAP_NOTES_FILE},
-		{"qmclient/axiom_map_difficulty.json", qm_storage::MAP_DIFFICULTY_CACHE_FILE},
-		{"qmclient/settings_section_cache_metadata.cfg", qm_storage::SETTINGS_METADATA_FILE},
-		{"qmclient/glyph_prewarm.txt", qm_storage::GLYPH_PREWARM_FILE},
-		{"qmclient/statistics.json", qm_storage::STATISTICS_FILE},
-		{"qmclient/score_cache.sqlite3", qm_storage::SCORE_CACHE_FILE},
-		{"qmclient/score_cache.sqlite3-wal", "qmclient/state/score_cache.sqlite3-wal"},
-		{"qmclient/score_cache.sqlite3-shm", "qmclient/state/score_cache.sqlite3-shm"},
-		{"qmclient/save_usage.sqlite3", qm_storage::SAVE_USAGE_FILE},
-		{"qmclient/save_usage.sqlite3-wal", "qmclient/state/legacy/save_usage.sqlite3-wal"},
-		{"qmclient/save_usage.sqlite3-shm", "qmclient/state/legacy/save_usage.sqlite3-shm"},
-		{"qmclient/markdown_broadcast.json", qm_storage::BROADCAST_CACHE_FILE},
-		{"qmclient/news_cache.json", qm_storage::NEWS_CACHE_FILE},
-		{"qmclient/sponsors_cache.json", qm_storage::SPONSORS_CACHE_FILE},
-		{"qmclient/public_word_filter.txt", qm_storage::WORD_FILTER_CACHE_FILE},
-		{"qmclient/workshop/local_asset_authors.json", qm_storage::WORKSHOP_AUTHOR_CACHE_FILE},
-		{"qmclient/lifecycle_pending.marker", qm_storage::LIFECYCLE_MARKER_FILE},
-		{"qmclient/crash_reporter_started_at.marker", qm_storage::CRASH_REPORTER_MARKER_FILE},
-		{"qmclient/graphics_recovery.marker", qm_storage::GRAPHICS_RECOVERY_MARKER_FILE},
-		{"qmclient/config_save.lock", qm_storage::CONFIG_SAVE_LOCK_FILE},
-		{"qmclient/editor_collab_snapshot.map", qm_storage::EDITOR_COLLAB_SNAPSHOT_FILE},
-		{"qmclient/editor_collab_incoming.map", qm_storage::EDITOR_COLLAB_INCOMING_FILE},
+		{"exclient/qmclient_profiles.cfg", qm_storage::PROFILES_FILE},
+		{"exclient/qmclient_chatbinds.cfg", qm_storage::CHATBINDS_FILE},
+		{"exclient/qmclient_warlist.cfg", qm_storage::WARLIST_FILE},
+		{"exclient/developer_token.txt", qm_storage::DEVELOPER_TOKEN_FILE},
+		{"exclient/title_token.txt", qm_storage::TITLE_TOKEN_FILE},
+		{"exclient/playtime_client_id.txt", qm_storage::PLAYTIME_CLIENT_ID_FILE},
+		{"exclient/voice_machine_id.txt", qm_storage::MACHINE_ID_FILE},
+		{"exclient/news_draft.md", qm_storage::NEWS_DRAFT_FILE},
+		{"exclient/sponsors_draft.md", qm_storage::SPONSORS_DRAFT_FILE},
+		{"exclient/map_categories.json", qm_storage::MAP_CATEGORIES_FILE},
+		{"exclient/map_history.json", qm_storage::MAP_HISTORY_FILE},
+		{"exclient/map_notes.json", qm_storage::MAP_NOTES_FILE},
+		{"exclient/axiom_map_difficulty.json", qm_storage::MAP_DIFFICULTY_CACHE_FILE},
+		{"exclient/settings_section_cache_metadata.cfg", qm_storage::SETTINGS_METADATA_FILE},
+		{"exclient/glyph_prewarm.txt", qm_storage::GLYPH_PREWARM_FILE},
+		{"exclient/statistics.json", qm_storage::STATISTICS_FILE},
+		{"exclient/score_cache.sqlite3", qm_storage::SCORE_CACHE_FILE},
+		{"exclient/score_cache.sqlite3-wal", "exclient/state/score_cache.sqlite3-wal"},
+		{"exclient/score_cache.sqlite3-shm", "exclient/state/score_cache.sqlite3-shm"},
+		{"exclient/save_usage.sqlite3", qm_storage::SAVE_USAGE_FILE},
+		{"exclient/save_usage.sqlite3-wal", "exclient/state/legacy/save_usage.sqlite3-wal"},
+		{"exclient/save_usage.sqlite3-shm", "exclient/state/legacy/save_usage.sqlite3-shm"},
+		{"exclient/markdown_broadcast.json", qm_storage::BROADCAST_CACHE_FILE},
+		{"exclient/news_cache.json", qm_storage::NEWS_CACHE_FILE},
+		{"exclient/sponsors_cache.json", qm_storage::SPONSORS_CACHE_FILE},
+		{"exclient/public_word_filter.txt", qm_storage::WORD_FILTER_CACHE_FILE},
+		{"exclient/workshop/local_asset_authors.json", qm_storage::WORKSHOP_AUTHOR_CACHE_FILE},
+		{"exclient/lifecycle_pending.marker", qm_storage::LIFECYCLE_MARKER_FILE},
+		{"exclient/crash_reporter_started_at.marker", qm_storage::CRASH_REPORTER_MARKER_FILE},
+		{"exclient/graphics_recovery.marker", qm_storage::GRAPHICS_RECOVERY_MARKER_FILE},
+		{"exclient/config_save.lock", qm_storage::CONFIG_SAVE_LOCK_FILE},
+		{"exclient/editor_collab_snapshot.map", qm_storage::EDITOR_COLLAB_SNAPSHOT_FILE},
+		{"exclient/editor_collab_incoming.map", qm_storage::EDITOR_COLLAB_INCOMING_FILE},
 		{"custom-communities-ddnet-info.json", qm_storage::CUSTOM_COMMUNITIES_CACHE_FILE},
 		{"qm_friend_last_seen.json", qm_storage::FRIEND_LAST_SEEN_CACHE_FILE},
 		{"qm_local_map_tags.txt", qm_storage::LOCAL_MAP_TAGS_FILE},
@@ -108,7 +108,7 @@ namespace
 
 	constexpr const char *SERVERLIST_CACHE_SOURCES[] = {
 		"cache/qm-serverlist.json",
-		"qmclient/cache/qm-serverlist.json",
+		"exclient/cache/qm-serverlist.json",
 	};
 
 	// 日志不是启动关键数据：文件被旧启动器占用时可以跳过，不能让 marker 永远不生成。
@@ -117,15 +117,15 @@ namespace
 	};
 
 	constexpr SPathMove DIRECTORY_MOVES[] = {
-		{"qmclient/config_packages", qm_storage::CONFIG_PACKAGES_DIR},
-		{"qmclient/fontcache", qm_storage::CACHE_FONT_PREVIEWS_DIR},
-		{"qmclient/workshop/thumbs", qm_storage::CACHE_WORKSHOP_THUMBS_DIR},
-		{"qmclient/mapcovers", qm_storage::CACHE_MAP_COVERS_DIR},
-		{"qmclient/rank1", qm_storage::CONTENT_RANK1_DIR},
-		{"qmclient/chat_log", qm_storage::CONTENT_CHAT_LOG_DIR},
-		{"qmclient/lyrics", qm_storage::CONTENT_LYRICS_DIR},
+		{"exclient/config_packages", qm_storage::CONFIG_PACKAGES_DIR},
+		{"exclient/fontcache", qm_storage::CACHE_FONT_PREVIEWS_DIR},
+		{"exclient/workshop/thumbs", qm_storage::CACHE_WORKSHOP_THUMBS_DIR},
+		{"exclient/mapcovers", qm_storage::CACHE_MAP_COVERS_DIR},
+		{"exclient/rank1", qm_storage::CONTENT_RANK1_DIR},
+		{"exclient/chat_log", qm_storage::CONTENT_CHAT_LOG_DIR},
+		{"exclient/lyrics", qm_storage::CONTENT_LYRICS_DIR},
 		{"wiki", qm_storage::CONTENT_WIKI_DIR},
-		{"fonts/downloaded_fonts", "qmclient/state/legacy/old_downloaded_fonts"},
+		{"fonts/downloaded_fonts", "exclient/state/legacy/old_downloaded_fonts"},
 		{"map_preview_cache", qm_storage::CACHE_MAP_PREVIEWS_DIR},
 	};
 
@@ -290,9 +290,9 @@ namespace
 		{
 			char aLegacy[IO_MAX_PATH_LENGTH];
 			if(Index == 0)
-				str_format(aLegacy, sizeof(aLegacy), "qmclient/state/legacy/cache/%s", pLeaf);
+				str_format(aLegacy, sizeof(aLegacy), "exclient/state/legacy/cache/%s", pLeaf);
 			else
-				str_format(aLegacy, sizeof(aLegacy), "qmclient/state/legacy/cache/%s.%d", pLeaf, Index);
+				str_format(aLegacy, sizeof(aLegacy), "exclient/state/legacy/cache/%s.%d", pLeaf, Index);
 			if(pStorage->FileExists(aLegacy, IStorage::TYPE_SAVE))
 				continue;
 			if(MoveFile(pStorage, pFrom, aLegacy))
@@ -566,7 +566,7 @@ namespace
 			char aOlder[IO_MAX_PATH_LENGTH];
 			char aTarget[IO_MAX_PATH_LENGTH];
 			str_format(aTarget, sizeof(aTarget), "%s/%s", qm_storage::CACHE_WORKSHOP_CATALOG_DIR, pName);
-			str_format(aOld, sizeof(aOld), "qmclient/cache/%s", pName);
+			str_format(aOld, sizeof(aOld), "exclient/cache/%s", pName);
 			str_format(aOlder, sizeof(aOlder), "cache/%s", pName);
 			const char *apSources[] = {aOld, aOlder};
 			Success &= MigrateNewestCacheFile(pStorage, apSources, 2, aTarget);
@@ -616,24 +616,24 @@ namespace qm_storage
 		for(const SPathMove &Move : DIRECTORY_MOVES)
 			Success &= MoveDirectory(pStorage, Move.m_pFrom, Move.m_pTo);
 		// 实时目录优先于历史归档；同时存在时不能让旧归档覆盖较新的用户字体。
-		Success &= MoveDirectoryPreservingConflicts(pStorage, "qmclient/fonts", qm_storage::FONT_DIR, "qmclient/state/legacy/font_conflicts");
-		Success &= MoveDirectoryPreservingConflicts(pStorage, "qmclient/content/fonts", qm_storage::FONT_STORE_DIR, "qmclient/state/legacy/content_font_conflicts");
-		// 6bf2 曾把 qmclient/fonts 暂存到 legacy；最后回迁历史归档，冲突文件保留在 legacy。
-		Success &= MoveDirectoryPreservingConflicts(pStorage, "qmclient/state/legacy/old_fonts", qm_storage::FONT_DIR, "qmclient/state/legacy/font_conflicts");
-		Success &= MoveDirectoryPreservingConflicts(pStorage, "qmclient/state/legacy/old_content_fonts", qm_storage::FONT_STORE_DIR, "qmclient/state/legacy/content_font_conflicts");
+		Success &= MoveDirectoryPreservingConflicts(pStorage, "exclient/fonts", qm_storage::FONT_DIR, "exclient/state/legacy/font_conflicts");
+		Success &= MoveDirectoryPreservingConflicts(pStorage, "exclient/content/fonts", qm_storage::FONT_STORE_DIR, "exclient/state/legacy/content_font_conflicts");
+		// 6bf2 曾把 exclient/fonts 暂存到 legacy；最后回迁历史归档，冲突文件保留在 legacy。
+		Success &= MoveDirectoryPreservingConflicts(pStorage, "exclient/state/legacy/old_fonts", qm_storage::FONT_DIR, "exclient/state/legacy/font_conflicts");
+		Success &= MoveDirectoryPreservingConflicts(pStorage, "exclient/state/legacy/old_content_fonts", qm_storage::FONT_STORE_DIR, "exclient/state/legacy/content_font_conflicts");
 		Success &= MigrateWorkshopCatalogs(pStorage);
 
 		// 这些文件是本项目旧版原子写的残留，只删除明确前缀的临时文件。
 		Success &= RemoveStaleFiles(pStorage, "cache", "qm-serverlist.json.", ".tmp");
-		Success &= RemoveStaleFiles(pStorage, "qmclient/cache", "qm-serverlist.json.", ".tmp");
-		Success &= RemoveStaleFiles(pStorage, "qmclient", ".save_probe_", "");
+		Success &= RemoveStaleFiles(pStorage, "exclient/cache", "qm-serverlist.json.", ".tmp");
+		Success &= RemoveStaleFiles(pStorage, "exclient", ".save_probe_", "");
 		Success &= RemoveStaleFiles(pStorage, "", "custom-communities-ddnet-info.json.", ".tmp");
 		Success &= RemoveStaleFiles(pStorage, "", "qm_friend_last_seen.json.", ".tmp");
 		// 强退或崩溃会留下 HTTP 原子写临时文件；本轮启动时进程尚未发起新请求，可安全清理。
 		Success &= RemoveStaleFiles(pStorage, "", "ddnet-info.json.", ".tmp");
 
 		// 只移除已搬空的旧容器，未知文件仍保留，函数失败时不写完成标记。
-		for(const char *pDirectory : {"qmclient/workshop", "qmclient/mapcovers"})
+		for(const char *pDirectory : {"exclient/workshop", "exclient/mapcovers"})
 		{
 			if(pStorage->FolderExists(pDirectory, IStorage::TYPE_SAVE))
 				pStorage->RemoveFolder(pDirectory, IStorage::TYPE_SAVE);

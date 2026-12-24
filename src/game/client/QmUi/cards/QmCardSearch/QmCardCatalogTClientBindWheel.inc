@@ -3,7 +3,7 @@ namespace
 {
 	constexpr qm_card_registry::SCardSettingSearch s_aQmSearch_deck_tclient_bind_wheel_editor[] = {
 		{Localizable("Trigger key"), nullptr, "触发键 绑定键 +bindwheel"},
-		{Localizable("Center the cursor when opening the wheel"), "qm_reset_bindwheel_mouse", "鼠标归中"},
+		{Localizable("Center the cursor when opening the wheel"), "ex_reset_bindwheel_mouse", "鼠标归中"},
 		{Localizable("Name"), nullptr, "名称"},
 		{Localizable("Command"), nullptr, "命令 add_bindwheel"},
 		{Localizable("Add bind"), nullptr, "新建"},

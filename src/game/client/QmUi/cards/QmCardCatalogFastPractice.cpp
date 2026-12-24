@@ -39,7 +39,7 @@ void CMenusSettingsControls::RenderFastPracticeSettings(CSettingsContentLayoutFl
 		}
 	}
 
-	// 计时与 HUD 上那一行共用 qm_fast_practice_timer：卡片只管开关，时间本身由
+	// 计时与 HUD 上那一行共用 ex_fast_practice_timer：卡片只管开关，时间本身由
 	// 分支世界推进的 tick 累计。
 	if(Flow.Control("fast-practice-timer", m_CardMetrics.m_LineHeight, Row, ui_token::settings::RowGap(m_CardMetrics.m_LineSpacing)))
 	{

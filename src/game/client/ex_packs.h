@@ -1,6 +1,7 @@
 #pragma once
 
 #include <engine/graphics.h>
+#include <engine/shared/config.h>
 #include <engine/shared/ex_peers.h>
 #include <generated/protocol.h>
 #include <array>
@@ -51,9 +52,13 @@ struct CPeer
 };
 inline std::map<Id, CPeer> Peers;
 inline std::array<CPack, 2> Local;
+inline bool SyncPack(int Kind)
+{
+	return Enabled && (Kind == 0 ? g_Config.m_ExSyncGuns : g_Config.m_ExSyncEmotes);
+}
 inline Texture Select(int Client, int Offset, Texture Fallback)
 {
-	if(Client >= 0 && Offset >= 0 && Offset < TEXTURE_COUNT)
+	if(Client >= 0 && Offset >= 0 && Offset < TEXTURE_COUNT && SyncPack(Offset >= NUM_WEAPONS && Offset < HOOK_HEAD))
 		for(auto &[User, Peer] : Peers)
 			if(Peer.m_Client == Client && Peer.m_Textures[Offset].IsValid())
 				return Peer.m_Textures[Offset];

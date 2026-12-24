@@ -6,7 +6,7 @@
 #include <engine/shared/config.h>
 
 // 默认值迁移版本：每加一次「老用户也要跟随的新默认」，版本号 +1。
-// 1 = ui_color / br_filter_login / qm_custom_font；2 = br_demo_fetch_info 默认改为常开。
+// 1 = ui_color / br_filter_login / ex_custom_font；2 = br_demo_fetch_info 默认改为常开。
 inline constexpr int QM_DEFAULTS_PROFILE_VERSION = 2;
 
 inline bool QmConfigValueWasExplicitlySet(IConfigManager &Manager, const char *pName)
@@ -37,7 +37,7 @@ bool QmInitializeDefaultProfile(CConfig &Config, bool HadQmConfig, TWasExplicitl
 				Config.m_UiColor = 0x4D000000;
 			if(!WasExplicitlySet("br_filter_login"))
 				Config.m_BrFilterLogin = 0;
-			if(!WasExplicitlySet("qm_custom_font"))
+			if(!WasExplicitlySet("ex_custom_font"))
 				str_copy(Config.m_QmCustomFont, "Source Han Sans SC");
 		}
 	}

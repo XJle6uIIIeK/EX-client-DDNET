@@ -1211,14 +1211,14 @@ static void Tick(CGameClient *pGame, IGraphics *pGraphics, const char *pServer, 
 	if(s_Server != pServer)
 		Clear(pGraphics);
 	const int Self = pGame->m_Snap.m_LocalClientId;
-	if(!Enabled || !T.m_pNetwork || !T.m_Lobby || !T.m_Editor.empty() || T.m_Server.empty() || T.m_Server != pServer || Self < 0 || Self >= MAX_CLIENTS)
+	if(!NetworkEnabled() || !T.m_pNetwork || !T.m_Lobby || !T.m_Editor.empty() || T.m_Server.empty() || T.m_Server != pServer || Self < 0 || Self >= MAX_CLIENTS)
 	{
 		if(!s_Server.empty())
 			Clear(pGraphics);
 		return;
 	}
 	s_Server = pServer;
-	if(SDL_GetKeyboardFocus() == nullptr || !VoiceEnabled)
+	if(SDL_GetKeyboardFocus() == nullptr || !VoiceEnabled || !g_Config.m_ExVoiceMic)
 		Talking = false;
 	const auto Now = time_get();
 	const auto Second = time_freq();
@@ -1233,9 +1233,9 @@ static void Tick(CGameClient *pGame, IGraphics *pGraphics, const char *pServer, 
 		T.Scan();
 		std::string Hello = "H";
 		Hello += static_cast<char>(Self);
-		for(const auto &Pack : Local)
+		for(int Kind = 0; Kind < 2; ++Kind)
 			for(int i = 0; i < 4; ++i)
-				Hello += static_cast<char>(Pack.m_Crc >> (8 * i));
+				Hello += static_cast<char>((SyncPack(Kind) ? Local[Kind].m_Crc : 0u) >> (8 * i));
 		Hello += static_cast<char>(VoiceEnabled != 0);
 		Hello += pGame->m_aClients[Self].m_aName;
 		for(Id User : T.m_vUsers)
@@ -1244,6 +1244,17 @@ static void Tick(CGameClient *pGame, IGraphics *pGraphics, const char *pServer, 
 			Send(User, CONTROL, Hello.data(), Hello.size());
 		}
 	}
+	const auto VoiceGain = [&](const CPeer &Peer) -> float {
+		const int Id = Peer.m_Client;
+		if(!VoiceEnabled || !Peer.m_Voice || !Valid(Id, Peer.m_Name) || (g_Config.m_ExVoiceFriends && !pGame->m_aClients[Id].m_Friend))
+			return 0.0f;
+		if(!g_Config.m_ExVoiceNearby)
+			return 1.0f;
+		if(!pGame->m_Snap.m_aCharacters[Self].m_Active || !pGame->m_Snap.m_aCharacters[Id].m_Active)
+			return 0.0f;
+		const float Range = 32.0f * g_Config.m_ExVoiceRange;
+		return std::max(0.0f, 1.0f - distance(pGame->m_aClients[Self].m_RenderPos, pGame->m_aClients[Id].m_RenderPos) / Range);
+	};
 	bool Ready = false;
 	for(auto It = Peers.begin(); It != Peers.end();)
 	{
@@ -1257,15 +1268,15 @@ static void Tick(CGameClient *pGame, IGraphics *pGraphics, const char *pServer, 
 		}
 		if(Peer.m_Client >= 0 && (!Valid(Peer.m_Client, Peer.m_Name) || Now - Peer.m_LastSeen > Second * 15))
 			Peer.Clear(pGraphics);
-		if(Peer.m_Client < 0 || !Peer.m_Voice || !VoiceEnabled)
+		const bool Audible = VoiceGain(Peer) > 0.0f;
+		if(!Audible || g_Config.m_ExVoiceMute || !g_Config.m_ExVoiceVolume)
 			Voice.Remove(It->first);
-		else
-			Ready = true;
+		Ready |= Audible;
 		++It;
 	}
-	Voice.Capture(Ready && Talking && g_Config.m_SndEnable, [](const uint8_t *pBytes, int Size) {
+	Voice.Capture(Ready && Talking && g_Config.m_SndEnable, [&](const uint8_t *pBytes, int Size) {
 		for(const auto &[User, Peer] : Peers)
-			if(Peer.m_Client >= 0 && Peer.m_Voice)
+			if(VoiceGain(Peer) > 0.0f)
 				Send(User, AUDIO, pBytes, Size);
 	});
 	if(Peers.empty())
@@ -1302,7 +1313,17 @@ static void Tick(CGameClient *pGame, IGraphics *pGraphics, const char *pServer, 
 					uint32_t Crc = 0;
 					for(int i = 0; i < 4; ++i)
 						Crc |= uint32_t(p[2 + Kind * 4 + i]) << (8 * i);
-					if(Crc && Crc != Peer.m_Crc[Kind])
+					if((!Crc || !SyncPack(Kind)) && Peer.m_Crc[Kind])
+					{
+						for(int Offset = 0; Offset < TEXTURE_COUNT; ++Offset)
+						{
+							auto &Texture = Peer.m_Textures[Offset];
+							if((Offset >= NUM_WEAPONS && Offset < HOOK_HEAD) == (Kind == 1) && Texture.IsValid())
+								pGraphics->UnloadTexture(&Texture);
+						}
+						Peer.m_Crc[Kind] = 0;
+					}
+					if(SyncPack(Kind) && Crc && Crc != Peer.m_Crc[Kind])
 					{
 						const uint8_t aRequest[] = {'R', Kind};
 						Send(User, CONTROL, aRequest, sizeof(aRequest));
@@ -1314,11 +1335,13 @@ static void Tick(CGameClient *pGame, IGraphics *pGraphics, const char *pServer, 
 				continue;
 			if(Channel == AUDIO)
 			{
-				if(VoiceEnabled && Peer.m_Voice && g_Config.m_SndEnable && ((SDL_GetKeyboardFocus() != nullptr) || !g_Config.m_SndNonactiveMute))
-					Voice.Play(User, p, Size, g_Config.m_SndVolume / 100.0f);
+				if(!g_Config.m_ExVoiceMute && VoiceEnabled && Peer.m_Voice && g_Config.m_SndEnable && ((SDL_GetKeyboardFocus() != nullptr) || !g_Config.m_SndNonactiveMute))
+					Voice.Play(User, p, Size, VoiceGain(Peer) * g_Config.m_SndVolume * g_Config.m_ExVoiceVolume / 10000.0f);
 				continue;
 			}
 			const int Kind = p[1];
+			if((p[0] == 'P' || p[0] == 'R') && (Kind >= 2 || !SyncPack(Kind)))
+				continue;
 			if(Channel == PACK && p[0] == 'P' && Kind < 2 && Now >= Peer.m_NextLoad[Kind])
 			{
 				Peer.m_NextLoad[Kind] = Now + 2 * Second;
@@ -1335,7 +1358,7 @@ static void Tick(CGameClient *pGame, IGraphics *pGraphics, const char *pServer, 
 					Send(User, PACK, p, Bytes.size() + 2);
 				}
 			}
-			else if(Channel == CONTROL && Size == 3 && p[0] == 'E' && Kind < NUM_EMOTICONS && p[2] <= 3 && Now >= Peer.m_NextEmote && Events.size() < 64)
+			else if(Channel == CONTROL && SyncPack(1) && Size == 3 && p[0] == 'E' && Kind < NUM_EMOTICONS && p[2] <= 3 && Now >= Peer.m_NextEmote && Events.size() < 64)
 			{
 				Peer.m_NextEmote = Now + Second / 4;
 				SQmRealtimeMessage Message;
@@ -1393,6 +1416,13 @@ void CQmClient::OnShutdown()
 
 void CQmClient::OnUpdate()
 {
+	if(g_Config.m_ClEditor)
+	{
+		UpdateQmAnonymousEmotes();
+		return;
+	}
+	if(auto Background = ExPeers::BackgroundEditor)
+		Background();
 	if(!g_Config.m_QmMapTags || Client()->State() != IClient::STATE_ONLINE)
 		m_MapTags.Clear();
 	else
@@ -1552,7 +1582,7 @@ void CQmClient::ApplyQmRealtimeServiceData(const SQmRealtimeMessage &Message)
 
 void CQmClient::ApplyQmRealtimeUsers(const SQmRealtimeMessage &Message)
 {
-	// 诊断日志（qm_websocket_log 1 时输出）：每条 USERS 事件到达时的客户端状态与
+	// 诊断日志（ex_websocket_log 1 时输出）：每条 USERS 事件到达时的客户端状态与
 	// payload 顶层 server_address。实测结论（2026-09-29）：后端以 "users" 标记全局
 	// 分布快照，菜单态(offline)也定时推送，users 数组人数实时增减。
 	if(g_Config.m_QmWebSocketLog)
@@ -2028,6 +2058,41 @@ void CQmClient::UpdateQmAnonymousEmotes()
 	if(Client()->State() == IClient::STATE_ONLINE && Client()->ServerAddress())
 		net_addr_str(Client()->ServerAddress(), aServer, sizeof(aServer), true);
 	ExPeers::Tick(GameClient(), Graphics(), aServer, m_QmRealtimeEmoticonEvents);
+
+	auto &Transport = ExPeers::Transport;
+	Transport.m_Browsing = GameClient()->m_Menus.IsActive();
+	static int64_t s_NextCounts = 0;
+	const int64_t Now = time_get();
+	if(!Transport.m_Browsing || Now < s_NextCounts || !ServerBrowser())
+		return;
+	s_NextCounts = Now + time_freq();
+	std::unordered_map<std::string, int> Counts;
+	if(ExPeers::Enabled && !Transport.m_Directory.empty())
+	{
+		for(int Index = 0; Index < ServerBrowser()->NumServers(); ++Index)
+		{
+			const CServerInfo *pInfo = ServerBrowser()->Get(Index);
+			if(!pInfo)
+				continue;
+			for(int i = 0; i < pInfo->m_NumAddresses; ++i)
+			{
+				char aAddress[NETADDR_MAXSTRSIZE];
+				net_addr_str(&pInfo->m_aAddresses[i], aAddress, sizeof(aAddress), true);
+				const auto It = Transport.m_Directory.find(ExPeers::CTransport::RoomKey(std::string("game:") + aAddress));
+				if(It != Transport.m_Directory.end())
+					Counts[aAddress] = It->second;
+			}
+		}
+	}
+	if(aServer[0])
+	{
+		int Local = 0;
+		for(const auto &Player : GameClient()->m_aClients)
+			if(Player.m_Active && GameClient()->ClientBrand(Player.m_aName) == EClientBrand::QM)
+				++Local;
+		Counts[aServer] = std::max(1, Local);
+	}
+	ServerBrowser()->SetQmClientServerCounts(Counts);
 }
 
 void CQmClient::EnqueueQmRealtimeMessage(const char *pData, size_t Size, bool Compressed)
@@ -2119,7 +2184,7 @@ bool CQmClient::PopQmRealtimeEmoticon(SQmRealtimeMessage &Message)
 
 void CQmClient::SendQmAnonymousEmoticon(int Emoticon, int PlayerId, bool LaunchMode, bool SuperLaunch)
 {
-	if(Emoticon < 0 || Emoticon >= NUM_EMOTICONS || PlayerId != GameClient()->m_Snap.m_LocalClientId || (!LaunchMode && !SuperLaunch))
+	if(!ExPeers::SyncPack(1) || Emoticon < 0 || Emoticon >= NUM_EMOTICONS || PlayerId != GameClient()->m_Snap.m_LocalClientId || (!LaunchMode && !SuperLaunch))
 		return;
 	const uint8_t aData[] = {'E', static_cast<uint8_t>(Emoticon), static_cast<uint8_t>((LaunchMode ? 1 : 0) | (SuperLaunch ? 2 : 0))};
 	for(const auto &[User, Peer] : ExPeers::Peers)
@@ -2769,7 +2834,7 @@ void CQmClient::RedeemTitleCode(const char *pCode)
 			m_aTitleToken[i * 2 + 1] = HEX[aRandom[i] & 15];
 		}
 		m_aTitleToken[64] = '\0';
-		Storage()->CreateFolder("qmclient", IStorage::TYPE_SAVE);
+		Storage()->CreateFolder("exclient", IStorage::TYPE_SAVE);
 		IOHANDLE File = Storage()->OpenFile(TITLE_TOKEN_FILE, IOFLAG_WRITE, IStorage::TYPE_SAVE);
 		bool Saved = false;
 		if(File)
@@ -2898,11 +2963,9 @@ const char *CQmClient::PlayerCustomTitle(int ClientId, bool ForNameplateLayout) 
 	return "";
 }
 
-bool CQmClient::ShouldShowPlayerTitle(int ClientId) const
+bool CQmClient::ShouldShowPlayerTitle(int) const
 {
-	return QmTitleVisibleForLocalConnection(ClientId,
-		GameClient()->m_aLocalIds[IClient::CONN_MAIN], GameClient()->m_aLocalIds[IClient::CONN_DUMMY],
-		g_Config.m_QmShowMainTitle != 0, g_Config.m_QmShowDummyTitle != 0);
+	return false;
 }
 
 const char *CQmClient::PlayerTitleStyle(int ClientId, bool ForNameplateLayout) const

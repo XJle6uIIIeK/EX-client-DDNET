@@ -45,7 +45,7 @@ namespace
 		bool Load()
 		{
 			m_pConsole->SetUnknownCommandCallback(StoreUnknownCommand, this);
-			const bool Result = m_pConsole->ExecuteFile("qmclient/settings.cfg", IConsole::CLIENT_ID_UNSPECIFIED, false, IStorage::TYPE_SAVE, true);
+			const bool Result = m_pConsole->ExecuteFile("exclient/settings.cfg", IConsole::CLIENT_ID_UNSPECIFIED, false, IStorage::TYPE_SAVE, true);
 			m_pConsole->SetUnknownCommandCallback(IConsole::EmptyUnknownCommandCallback, nullptr);
 			return Result;
 		}
@@ -63,8 +63,8 @@ namespace
 		{
 			m_pStorage = m_Info.CreateTestStorage();
 			ASSERT_NE(m_pStorage, nullptr);
-			ASSERT_TRUE(m_pStorage->CreateFolder("qmclient", IStorage::TYPE_SAVE));
-			IOHANDLE File = m_pStorage->OpenFile("qmclient/settings.cfg", IOFLAG_WRITE, IStorage::TYPE_SAVE);
+			ASSERT_TRUE(m_pStorage->CreateFolder("exclient", IStorage::TYPE_SAVE));
+			IOHANDLE File = m_pStorage->OpenFile("exclient/settings.cfg", IOFLAG_WRITE, IStorage::TYPE_SAVE);
 			ASSERT_NE(File, nullptr);
 			EXPECT_EQ(io_write(File, OLD, str_length(OLD)), static_cast<unsigned>(str_length(OLD)));
 			EXPECT_EQ(io_close(File), 0);
@@ -72,7 +72,7 @@ namespace
 		void TearDown() override { g_Config = m_Previous; }
 		std::string Read()
 		{
-			std::unique_ptr<char, decltype(&free)> Text(m_pStorage->ReadFileStr("qmclient/settings.cfg", IStorage::TYPE_SAVE), &free);
+			std::unique_ptr<char, decltype(&free)> Text(m_pStorage->ReadFileStr("exclient/settings.cfg", IStorage::TYPE_SAVE), &free);
 			EXPECT_NE(Text, nullptr);
 			return Text ? Text.get() : "";
 		}

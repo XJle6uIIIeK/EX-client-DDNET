@@ -34,7 +34,7 @@ TEST(QmConsoleCaret, NormalInputBlinksSoTheConsoleCaretIsNotHardcodedSolid)
 
 TEST(QmConsoleCaret, MotionLevelZeroKeepsTheCaretSolidAsTheOnlyException)
 {
-	// qm_ui_motion_level = 0 是全站唯一"关掉动效反而恒亮"的例外：光标取亮相终点。
+	// ex_ui_motion_level = 0 是全站唯一"关掉动效反而恒亮"的例外：光标取亮相终点。
 	EXPECT_FALSE(qm_text_caret::ShouldBlink(true, 0));
 	const double Period = ui_token::motion::CARET_BLINK_PERIOD_SEC;
 	// 灭相时刻也因为恒亮而可见。

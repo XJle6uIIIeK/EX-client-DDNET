@@ -25,7 +25,7 @@ int QmResolveWheelLineCount(int BaseLines, float StepScale, int VisibleLines, in
 
 // 面板级滚动面（设置主区、wiki 弹窗、统计页等整页容器）的滚轮档位倍率：
 // 这类容器行高远大于列表行，每档 = 默认 10 × StepScale × 该倍率，保持单屏节奏。
-// 全站滚轮距离都由 qm_ui_scroll_step 的同一位倍率驱动，此处只定义语义倍率，
+// 全站滚轮距离都由 ex_ui_scroll_step 的同一位倍率驱动，此处只定义语义倍率，
 // 不含第二处用户可调项。
 constexpr float QmPanelWheelStepMultiplier()
 {
@@ -54,7 +54,7 @@ inline bool QmScrollLineVisibleInViewportTop(float LineTop, float LineBottom, fl
 }
 
 // 滚轮手感档位。ORIGINAL 必须占 0：g_Config 在未跑配置加载时（测试环境）是零初始化，
-// 零初始化应解析为最保守的原版手感；生产默认档由 qm_ui_scroll_feel 的配置默认值
+// 零初始化应解析为最保守的原版手感；生产默认档由 ex_ui_scroll_feel 的配置默认值
 // 决定（当前 SPRING），需要真实手感断言的用例必须显式设置档位。档位在设置界面的
 // 展示顺序（原版 → 顺滑 → 弹簧）由卡片侧单独映射，不依赖枚举值大小。
 enum class EQmScrollFeel
@@ -70,8 +70,8 @@ struct SQmScrollConfig
 	bool m_NativeWheelStep = true;
 	float m_NativeWheelAnimationTime = 0.0f;
 	EQmScrollFeel m_Feel = EQmScrollFeel::ORIGINAL;
-	// 弹簧档的两个参数，直接来自设置界面（qm_ui_scroll_spring_response /
-	// qm_ui_scroll_spring_damping）。响应周期是弹簧的固有周期，与"固定时长动画
+	// 弹簧档的两个参数，直接来自设置界面（ex_ui_scroll_spring_response /
+	// ex_ui_scroll_spring_damping）。响应周期是弹簧的固有周期，与"固定时长动画
 	// 的结束时刻"不是同一个量，所以不再从 m_NativeWheelAnimationTime 推导。
 	// m_SpringResponse <= 0 表示立即吸附（动效等级 0 的瞬移语义）。
 	float m_SpringResponse = 0.30f;

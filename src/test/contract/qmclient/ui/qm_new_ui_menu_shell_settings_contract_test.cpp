@@ -50,13 +50,13 @@ TEST(QmNewUiMenuShellSettingsContract, QmLocalizationEnglishOverlayUsesExplicitE
 {
 	const std::string Source = ReadTextFile("src/game/client/gameclient.cpp");
 
-	EXPECT_EQ(Source.find("str_format(aBuf, sizeof(aBuf), \"qmclient/%s\", g_Config.m_ClLanguagefile);"), std::string::npos);
+	EXPECT_EQ(Source.find("str_format(aBuf, sizeof(aBuf), \"exclient/%s\", g_Config.m_ClLanguagefile);"), std::string::npos);
 	EXPECT_EQ(Source.find("static void LoadQmClientLanguageOverlay("), std::string::npos);
 	EXPECT_EQ(Source.find("const char *pQmLanguageFile = g_Config.m_ClLanguagefile[0] != '\\0' ? g_Config.m_ClLanguagefile : \"english.txt\";"), std::string::npos);
 	EXPECT_EQ(Source.find("const char *pQmLanguageFile = pLanguageFile[0] != '\\0' ? pLanguageFile : \"english.txt\";"), std::string::npos);
 	EXPECT_EQ(Source.find("if(str_comp(pLanguageFile, \"languages/simplified_chinese.txt\") == 0)"), std::string::npos);
 	EXPECT_EQ(Source.find("const char *pQmLanguageFile = pLanguageFile[0] != '\\0' ? pLanguageFile : \"languages/english.txt\";"), std::string::npos);
-	EXPECT_EQ(Source.find("str_format(aBuf, sizeof(aBuf), \"qmclient/%s\", pQmLanguageFile);"), std::string::npos);
+	EXPECT_EQ(Source.find("str_format(aBuf, sizeof(aBuf), \"exclient/%s\", pQmLanguageFile);"), std::string::npos);
 	EXPECT_EQ(Source.find("LoadQmClientLanguageOverlay(g_Localization, g_Config.m_ClLanguagefile, Storage(), Console());"), std::string::npos);
 	EXPECT_NE(Source.find("g_Localization.Load(g_Config.m_ClLanguagefile, Storage(), Console());"), std::string::npos);
 }

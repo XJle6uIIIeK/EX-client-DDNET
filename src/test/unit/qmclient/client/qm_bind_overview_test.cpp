@@ -42,7 +42,7 @@ TEST(QmBindOverview, FastPracticeMenuCommandsAndGhostToggleHaveTheirOwnGroup)
 {
 	for(const auto &Entry : qm_practice_menu::s_aFastPracticeEntries)
 		EXPECT_EQ(GroupForCommand(Entry.m_pCommand), EBindOptionGroup::FAST_PRACTICE) << Entry.m_pCommand;
-	EXPECT_EQ(GroupForCommand("toggle qm_fast_practice_show_main_world 0 1"), EBindOptionGroup::FAST_PRACTICE);
+	EXPECT_EQ(GroupForCommand("toggle ex_fast_practice_show_main_world 0 1"), EBindOptionGroup::FAST_PRACTICE);
 }
 
 TEST(QmBindOverview, CommandMatchIsExactNotPrefixOrCaseInsensitive)

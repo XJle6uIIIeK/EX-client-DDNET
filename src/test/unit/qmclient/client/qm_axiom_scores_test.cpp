@@ -1321,8 +1321,8 @@ TEST(QmAxiomScoresComponent, PersistentCacheRoundTripsDifficultyDataInSharedDocu
 	CTestInfo Info;
 	std::unique_ptr<IStorage> pStorage = Info.CreateTestStorage();
 	ASSERT_NE(pStorage, nullptr);
-	ASSERT_TRUE(pStorage->CreateFolder("qmclient", IStorage::TYPE_SAVE));
-	IOHANDLE File = pStorage->OpenFile("qmclient/statistics.json", IOFLAG_WRITE, IStorage::TYPE_SAVE);
+	ASSERT_TRUE(pStorage->CreateFolder("exclient", IStorage::TYPE_SAVE));
+	IOHANDLE File = pStorage->OpenFile("exclient/statistics.json", IOFLAG_WRITE, IStorage::TYPE_SAVE);
 	ASSERT_TRUE(File);
 	CJsonFileWriter Writer(File);
 	Writer.BeginObject();
@@ -1348,7 +1348,7 @@ TEST(QmAxiomScoresComponent, PersistentCacheRoundTripsDifficultyDataInSharedDocu
 	ASSERT_TRUE(Writer.Finish());
 
 	json_value *pRoot = nullptr;
-	ASSERT_EQ(QmLoadStatisticsFile(pStorage.get(), "qmclient/statistics.json", &pRoot), EQmStatisticsFileLoadResult::VALID);
+	ASSERT_EQ(QmLoadStatisticsFile(pStorage.get(), "exclient/statistics.json", &pRoot), EQmStatisticsFileLoadResult::VALID);
 	ASSERT_NE(pRoot, nullptr);
 	const json_value *pLocalModes = json_object_get(json_object_get(pRoot, "local"), "modes");
 	ASSERT_EQ(pLocalModes->type, json_array);

@@ -107,6 +107,6 @@ CAssertionLogger::CAssertionLogger(const char *pAssertLogPath, const char *pGame
 std::unique_ptr<ILogger> CreateAssertionLogger(IStorage *pStorage, const char *pGameName)
 {
 	char aAssertLogPath[IO_MAX_PATH_LENGTH];
-	pStorage->GetCompletePath(IStorage::TYPE_SAVE, "dumps/QmClient_Crash/", aAssertLogPath, sizeof(aAssertLogPath));
+	pStorage->GetCompletePath(IStorage::TYPE_SAVE, "dumps/exclient_crash/", aAssertLogPath, sizeof(aAssertLogPath));
 	return std::make_unique<CAssertionLogger>(aAssertLogPath, pGameName);
 }

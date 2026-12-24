@@ -1,3 +1,4 @@
+#include <base/os.h>
 #include "steam_client_path.h"
 #include "steam_probe.h"
 #include "steam_startup.h"
@@ -224,6 +225,9 @@ namespace
 					T.Filter && T.Distance && T.Search && T.ByIndex && T.Create && T.Join && T.Leave && T.Set &&
 					T.Get && T.Count && T.Member && T.Owner && T.Result)
 					T.m_pNetwork = Network();
+				ExPeers::EditorTransport = T;
+				T.m_pOther = &ExPeers::EditorTransport;
+				ExPeers::EditorTransport.m_pOther = &T;
 			}
 #endif
 			ReadLaunchCommandLine();
@@ -232,6 +236,8 @@ namespace
 		}
 		~CSteam() override
 		{
+			ExPeers::EditorTransport.Drop();
+			ExPeers::EditorTransport = {};
 			ExPeers::Transport.Drop();
 			ExPeers::Transport = {};
 			SteamAPI_Shutdown();
@@ -295,6 +301,7 @@ namespace
 
 		void Update() override
 		{
+			ExPeers::EditorTransport.Update();
 			ExPeers::Transport.Update();
 			SteamAPI_ManualDispatch_RunFrame(m_SteamPipe);
 			CallbackMsg_t Callback;
@@ -303,6 +310,7 @@ namespace
 				switch(Callback.m_iCallback)
 				{
 				case 703: // SteamAPICallCompleted_t
+					ExPeers::EditorTransport.Complete(m_SteamPipe, Callback.m_pubParam, Callback.m_cubParam);
 					ExPeers::Transport.Complete(m_SteamPipe, Callback.m_pubParam, Callback.m_cubParam);
 					break;
 				case 1202: // P2PSessionRequest_t
@@ -313,7 +321,10 @@ namespace
 					auto &T = ExPeers::Transport;
 					if(User && T.m_Lobby && !T.Allowed(User))
 						T.Scan();
-					if(User && T.Allowed(User))
+					auto &Editor = ExPeers::EditorTransport;
+					if(User && Editor.m_Lobby && !Editor.Allowed(User))
+						Editor.Scan();
+					if(User && (T.Allowed(User) || Editor.Allowed(User)))
 						T.Accept(T.m_pNetwork, User);
 					break;
 				}
@@ -470,33 +481,7 @@ bool SteamOpenClient()
 #if defined(CONF_PLATFORM_ANDROID)
 	return false;
 #else
-	// 智能识别：先定位 Steam 客户端再启动；未安装时直接放弃，
-	// 绝不把找不到的名字交给 shell，避免触发系统「找不到文件」弹窗。
-	ESteamClientSource Source;
-	std::string LaunchArguments;
-	return steam_startup::Open([&Source, &LaunchArguments](char *pPath, int Size) {
-		const bool Found = SteamFindClient(pPath, Size, &Source, g_Config.m_QmSteamClientPath, &LaunchArguments);
-		if(!Found)
-			dbg_msg("steam", "steam client not found, skip launch");
-		return Found; }, [&Source, &LaunchArguments](const char *pPath) {
-		if(g_Config.m_Debug)
-			dbg_msg("steam", "found steam client: '%s', source=%s", pPath, SteamSourceName(Source));
-#if defined(CONF_PLATFORM_MACOS)
-		// macOS 只能按路径打开 .app，启动参数没有透传入口，手动填写的参数在此忽略。
-		return os_open_link(pPath) != 0;
-#elif defined(CONF_FAMILY_WINDOWS)
-		return LaunchSteamWindows(pPath, LaunchArguments.c_str());
-#elif defined(CONF_FAMILY_UNIX) && !defined(CONF_PLATFORM_EMSCRIPTEN)
-		return LaunchSteamUnix(pPath, LaunchArguments.c_str());
-#else
-		std::vector<std::string> vArguments = SplitSteamLaunchArguments(LaunchArguments.c_str());
-		vArguments.emplace_back("-silent");
-		std::vector<const char *> apArguments;
-		for(const std::string &Argument : vArguments)
-			apArguments.push_back(Argument.c_str());
-		return shell_execute(pPath, EShellExecuteWindowState::BACKGROUND, apArguments.data(), (int)apArguments.size()) != INVALID_PROCESS;
-#endif
-	});
+	return os_open_link("steam://open/main") != 0;
 #endif
 }
 

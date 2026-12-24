@@ -16,7 +16,7 @@ namespace
 {
 	constexpr const char *SPOTIFY_USER_AGENT =
 		"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
-	constexpr const char *LRCLIB_USER_AGENT = "QmClient/1.0 (+https://github.com/Q1menG/QmClient)";
+	constexpr const char *LRCLIB_USER_AGENT = "exclient/1.0 (+https://github.com/Q1menG/QmClient)";
 	constexpr const char *SERVER_TIME_URL = "https://open.spotify.com/api/server-time";
 	constexpr const char *SECRET_MIRROR_URLS[3] = {
 		"https://code.thetadev.de/ThetaDev/spotify-secrets/raw/branch/main/secrets/secretDict.json",

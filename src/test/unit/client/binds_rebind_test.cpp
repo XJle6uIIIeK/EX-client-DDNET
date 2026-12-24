@@ -104,7 +104,7 @@ TEST_F(BindRebind, NotificationsObserveUnbindThenPreparedMigratedWrite)
 	EXPECT_EQ(aStages[1].m_Slot, TARGET);
 	EXPECT_EQ(aStages[1].m_Revision, Revision + 2);
 	EXPECT_STREQ(aStages[1].m_aOld, "");
-	EXPECT_STREQ(aStages[1].m_aTarget, "qm_frozen_tees_hud 1");
+	EXPECT_STREQ(aStages[1].m_aTarget, "ex_frozen_tees_hud 1");
 	EXPECT_STREQ(m_pBinds->Get(KEY_Z, KeyModifier::NONE), "+left");
 }
 

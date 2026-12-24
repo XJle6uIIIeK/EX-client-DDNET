@@ -14,7 +14,7 @@ This card does not touch the game. It manages "the same setup on another machine
 | Keep a way back | Expand "Configuration packages" and pick "Export configuration package" |
 | Move machines | Put the package into the package folder, switch to "Import configuration package", select it and press "Import and restart" |
 
-The four files live under `qmclient/`: `settings.cfg` holds all settings (key binds included), the other three are `qmclient_profiles.cfg`, `qmclient_warlist.cfg` and `qmclient_chatbinds.cfg`. On export the current settings are saved to disk first, then the four files plus the extra cfg files ticked in the list are packed.
+The four files live under `exclient/`: `settings.cfg` holds all settings (key binds included), the other three are `qmclient_profiles.cfg`, `qmclient_warlist.cfg` and `qmclient_chatbinds.cfg`. On export the current settings are saved to disk first, then the four files plus the extra cfg files ticked in the list are packed.
 
 ## Watch out
 

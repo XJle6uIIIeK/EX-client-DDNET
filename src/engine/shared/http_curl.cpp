@@ -125,7 +125,7 @@ curl_slist *CHttpRequestCurl::AppendRequestHeader(curl_slist *pHeaders, const ch
 bool CHttpRequestCurl::ConfigureHandle(CURL *pHandle)
 {
 	// 首次解析失败时尚未收到响应，重试继续使用已准备的文件和请求头。
-	if(ExSources::Blocked(m_aUrl) || m_RequestHeadersFailed || (m_DohMode != EDohMode::RETRY && !BeforeInit()))
+	if((str_comp(m_aUrl, INDICATOR_SERVER_URL) != 0 && ExSources::Blocked(m_aUrl)) || m_RequestHeadersFailed || (m_DohMode != EDohMode::RETRY && !BeforeInit()))
 	{
 		return false;
 	}

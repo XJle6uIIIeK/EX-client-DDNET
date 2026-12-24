@@ -1,3 +1,4 @@
+#include "ghost_pace.h"
 /* (c) Rajh, Redix and Sushi. */
 
 #include "ghost.h"
@@ -140,6 +141,10 @@ void CGhost::AddInfos(const CNetObj_Character *pChar, const CNetObj_DDNetCharact
 
 	CGhostCharacter GhostChar;
 	GetGhostCharacter(&GhostChar, pChar, pDDnetChar);
+	// Character reckoning ticks can stall while standing or frozen.
+	GhostChar.m_Tick = Client()->GameTick(g_Config.m_ClDummy);
+	if(GhostPace::Run.m_Owner == m_CurGhost.m_aPlayer)
+		GhostPace::Run.Update(vec2(GhostChar.m_X, GhostChar.m_Y), GhostChar.m_Tick - m_CurGhost.m_StartTick, Client()->GameTickSpeed());
 	if(!m_CurGhost.m_Path.Add(GhostChar))
 		return;
 	if(GhostRecorder()->IsRecording())
@@ -254,7 +259,8 @@ void CGhost::OnNewSnapshot()
 	// QmClient: 查看模式由手动时间线驱动，跑图起跑检测不参与
 	if(m_ManualMode)
 		return;
-	if(!GameClient()->m_GameInfo.m_Race || !g_Config.m_ClRaceGhost || Client()->State() != IClient::STATE_ONLINE)
+	if(!g_Config.m_ClRaceGhost || Client()->State() != IClient::STATE_ONLINE ||
+		(!GameClient()->m_GameInfo.m_Race && !(GameClient()->m_Snap.m_pGameInfoObj && (GameClient()->m_Snap.m_pGameInfoObj->m_GameStateFlags & GAMESTATEFLAG_RACETIME))))
 		return;
 	if(!GameClient()->m_Snap.m_pGameInfoObj || GameClient()->m_Snap.m_SpecInfo.m_Active || !GameClient()->m_Snap.m_pLocalCharacter || !GameClient()->m_Snap.m_pLocalPrevCharacter)
 		return;
@@ -275,7 +281,8 @@ void CGhost::OnNewPredictedSnapshot()
 {
 	if(m_ManualMode)
 		return;
-	if(!GameClient()->m_GameInfo.m_Race || !g_Config.m_ClRaceGhost || Client()->State() != IClient::STATE_ONLINE)
+	if(!g_Config.m_ClRaceGhost || Client()->State() != IClient::STATE_ONLINE ||
+		(!GameClient()->m_GameInfo.m_Race && !(GameClient()->m_Snap.m_pGameInfoObj && (GameClient()->m_Snap.m_pGameInfoObj->m_GameStateFlags & GAMESTATEFLAG_RACETIME))))
 		return;
 	if(!GameClient()->m_Snap.m_pGameInfoObj || GameClient()->m_Snap.m_SpecInfo.m_Active || !GameClient()->m_Snap.m_pLocalCharacter || !GameClient()->m_Snap.m_pLocalPrevCharacter)
 		return;
@@ -622,7 +629,7 @@ void CGhost::OnRender()
 		// QmClient：新格式在 m_VelY 写显式冻结标记；旧格式没有标记位时才回退到
 		// WEAPON_NINJA 判定（兼容旧幽灵文件，代价是旧文件里的真实忍者帧仍会被
 		// 当作冻结）。冻结表现完全复刻 demo 播放的玩家渲染（players.cpp）：
-		// 冰冻着色 + 隐藏武器、旧版卡塔纳手随 TClient 的 qm_frozen_katana、
+		// 冰冻着色 + 隐藏武器、旧版卡塔纳手随 TClient 的 ex_frozen_katana、
 		// 忍者皮肤随 cl_show_ninja
 		const CGhostCharacter *pCurFrame = Ghost.m_Path.Get(CurPos);
 		const bool GhostFrozen = QmGhostFrameFrozen(pCurFrame->m_VelY, pCurFrame->m_Weapon == WEAPON_NINJA);
@@ -632,7 +639,7 @@ void CGhost::OnRender()
 		{
 			FrozenFlags = TEE_EFFECT_FROZEN | TEE_NO_WEAPON;
 			// 数据中武器被用作冻结标记，还原为原始武器（DDRace 默认为锤）；
-			// 开启 qm_frozen_katana 时保留忍者武器以复现旧版卡塔纳手
+			// 开启 ex_frozen_katana 时保留忍者武器以复现旧版卡塔纳手
 			RenderWeapon = WEAPON_HAMMER;
 			if(g_Config.m_QmFreezeKatana > 0)
 			{
@@ -659,7 +666,7 @@ void CGhost::OnRender()
 					Draw.m_OwnRenderInfo.m_ColorBody = ColorRGBA(1, 1, 1);
 					Draw.m_OwnRenderInfo.m_ColorFeet = ColorRGBA(1, 1, 1);
 
-					// 与玩家侧 TClient 的彩色冻结皮肤一致（qm_color_freeze）
+					// 与玩家侧 TClient 的彩色冻结皮肤一致（ex_color_freeze）
 					if(g_Config.m_QmColorFreeze)
 					{
 						const CTeeRenderInfo &OwnInfo = *Draw.m_pSharedRenderInfo;
@@ -866,7 +873,17 @@ std::shared_ptr<CManagedTeeRenderInfo> CGhost::CreateRenderInfo(const CGhostItem
 void CGhost::StartRecord(int Tick)
 {
 	m_CurGhost.Reset();
+	GhostPace::Run.Restart();
 	m_CurGhost.m_StartTick = Tick;
+	if(GhostPace::Run.m_Owner != Client()->PlayerName())
+	{
+		for(auto &Ghost : m_aActiveGhosts)
+			if(!Ghost.Empty() && !str_comp(Ghost.m_aPlayer, Client()->PlayerName()))
+			{
+				GhostPace::Run.Remember(Ghost.m_Path, Ghost.m_StartTick, Ghost.m_aPlayer);
+				break;
+			}
+	}
 
 	const CGameClient::CClientData *pData = &GameClient()->m_aClients[GameClient()->m_Snap.m_LocalClientId];
 	str_copy(m_CurGhost.m_aPlayer, Client()->PlayerName());
@@ -876,6 +893,9 @@ void CGhost::StartRecord(int Tick)
 
 void CGhost::StopRecord(int Time)
 {
+	GhostPace::Run.Restart();
+	if(Time > 0 && m_Recording && m_CurGhost.m_Path.Size() > 1)
+		GhostPace::Run.Remember(m_CurGhost.m_Path, m_CurGhost.m_StartTick, m_CurGhost.m_aPlayer);
 	const bool WasRecording = m_Recording;
 	m_Recording = false;
 	const bool RecordingToFile = GhostRecorder() != nullptr && GhostRecorder()->IsRecording();
@@ -1451,6 +1471,7 @@ void CGhost::OnShutdown()
 
 void CGhost::OnMapLoad()
 {
+	GhostPace::Run = {};
 	OnReset();
 	m_PersonalBest.Reset();
 	UnloadAll();

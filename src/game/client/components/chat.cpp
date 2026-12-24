@@ -1,3 +1,4 @@
+#include <game/client/native_ui_viewport.h>
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 
@@ -1422,7 +1423,7 @@ void CChat::EchoLine(const char *pString, bool ForceVisible)
 
 bool CChat::GateEchoRepeat(const char *pString)
 {
-	// echo 合并始终生效（不受 qm_message_merge 影响）：相同文本在窗口内连续出现时返回 true，
+	// echo 合并始终生效（不受 ex_message_merge 影响）：相同文本在窗口内连续出现时返回 true，
 	// 调用方什么都不做——控制台聊天栏与通知栏都不会被刷屏。
 	const int WindowMs = std::clamp(g_Config.m_QmEchoMergeWindowMs, 0, 60000);
 	const int64_t Now = time();
@@ -1518,7 +1519,7 @@ void CChat::ReloadWordFilterFile(bool Streamer, bool Force)
 void CChat::OnConsoleInit()
 {
 	ConfigManager()->RegisterCallback(SaveBlockWords, this);
-	Console()->Register("qm_block_words_list_append", "s[hex]", CFGFLAG_CLIENT, ConAppendBlockWords, this, "Append saved word list chunk");
+	Console()->Register("ex_block_words_list_append", "s[hex]", CFGFLAG_CLIENT, ConAppendBlockWords, this, "Append saved word list chunk");
 	Console()->Register("qm_reload_word_files", "", CFGFLAG_CLIENT, ConReloadWordFiles, this, "Reload word list files");
 	Console()->Register("say", "r[message]", CFGFLAG_CLIENT, ConSay, this, "Say in chat");
 	Console()->Register("say_team", "r[message]", CFGFLAG_CLIENT, ConSayTeam, this, "Say in team chat");
@@ -1547,7 +1548,7 @@ void CChat::OnInit()
 		for(const char *pProperty : apProperties)
 		{
 			char aCommand[64];
-			str_format(aCommand, sizeof(aCommand), "qm_chat_%s_gradient_%s", pRole, pProperty);
+			str_format(aCommand, sizeof(aCommand), "ex_chat_%s_gradient_%s", pRole, pProperty);
 			Console()->Chain(aCommand, ConchainChatOld, this);
 		}
 	}
@@ -5007,6 +5008,7 @@ void CChat::OnRender()
 	// 渲染聊天相关弹窗（翻译设置、聊天行菜单、发送对象）。
 	if(m_Mode != MODE_NONE && (Ui()->IsPopupOpen(&m_LanguagePopupContext) || Ui()->IsPopupOpen(&m_ChatLinePopupContext) || Ui()->IsPopupOpen(&m_TargetPopupContext)))
 	{
+		const CScopedNativeUiViewport PopupViewport;
 		Ui()->StartCheck();
 		Ui()->Update();
 		Ui()->MapScreen();
@@ -5431,6 +5433,7 @@ void CChat::OpenLanguageMenu()
 	m_TouchTargetPressed = false;
 	// 翻译二级菜单是纯触控操作：弹出时必须收掉软键盘，否则菜单被键盘顶掉一半。
 	Input()->StopTextInput();
+	const CScopedNativeUiViewport PopupViewport;
 	const SQmChatViewport Viewport{m_ChatInputMapRect, vec2(std::max(1, Graphics()->WindowWidth()), std::max(1, Graphics()->WindowHeight()))};
 	const CUIRect Button = Viewport.ToUi({m_TranslateButton.m_X, m_TranslateButton.m_Y, m_TranslateButton.m_W, m_TranslateButton.m_H}, *Ui()->Screen());
 	m_Input.Deactivate();

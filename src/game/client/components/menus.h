@@ -1946,15 +1946,15 @@ protected:
 	// 分辨率下拉的会话选择：0 = 跟随窗口，1-4 = 固定档位，5 = 自定义。
 	// 自定义期间输入宽高也不会自动跳回固定档位，避免输入到标准值时输入框突然收起。
 	int m_DemoRenderResolutionPreset = -1;
-	// 关键帧间隔（M9 UI）：空 = 沿用 qm_video_gop；剪辑切点只能落在关键帧上
+	// 关键帧间隔（M9 UI）：空 = 沿用 ex_video_gop；剪辑切点只能落在关键帧上
 	CLineInputBuffered<8> m_DemoRenderGop;
-	// 预设选择（M6）：本会话（弹窗开→关）内的下拉状态，-1 = 未动过（跟随 qm_video_preset）。
+	// 预设选择（M6）：本会话（弹窗开→关）内的下拉状态，-1 = 未动过（跟随 ex_video_preset）。
 	// 仅确认导出时落盘；手动改编码器/容器自动回到 0（Custom），避免 Ok 时被预设兜底覆盖用户选择。
 	int m_DemoRenderPresetSel = -1;
-	// 色彩采样会话态：-1 = 未动过（跟随 qm_video_pixfmt）。切换预设会写入这里而不是
+	// 色彩采样会话态：-1 = 未动过（跟随 ex_video_pixfmt）。切换预设会写入这里而不是
 	// 直接改配置，Abort 或只是打开弹窗看一眼不会永久改掉全局配置。
 	int m_DemoRenderPixelFormat = -1;
-	// 导出抗锯齿会话态：-2 = 未动过（跟随 qm_video_fsaa）。取值即配置语义
+	// 导出抗锯齿会话态：-2 = 未动过（跟随 ex_video_fsaa）。取值即配置语义
 	// （-1 跟随全局 / 0 关 / 2/4/8 离屏多采样），只在确认导出时落盘。
 	int m_DemoRenderFsaa = -2;
 	// 弹窗打开时对编码器/质量/容器/分辨率/GOP 做一次性初始化（从当前配置回填）；
@@ -3720,6 +3720,7 @@ private:
 	CTranslateProbe m_TranslateProbe;
 	void RenderQmFunctionTranslateContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
 	void RenderQmFunctionPieMenuContent(CUIRect &Content, float UiScale, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, float ButtonHeight, float CardPadding, float CornerRadius, bool PrewarmOnly);
+	void RenderExPeerSettings(CUIRect &Content, bool Voice, bool ReadOnly);
 	void RenderQmFunctionHJAssistContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
 	void RenderQmHudInputOverlayContent(CUIRect &Content, const SSettingsContentMetrics &Metrics, float LabelWidth, bool PrewarmOnly);
 	void RenderQmHudDummyMiniViewContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool Expanded, bool PrewarmOnly);

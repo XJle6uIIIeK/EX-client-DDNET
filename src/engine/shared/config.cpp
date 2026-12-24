@@ -204,15 +204,12 @@ namespace
 		~CConfigSaveFlag() { m_InProgress = false; }
 	};
 	// v3 迁移需要删除的历史残留：
-	// - v2 时代 qmclient/ 下的两个旧变量文件（已合并进 settings.cfg）
-	// - v1 时代的大写 QmClient/ 目录（含 4 个旧文件）
+	// - v2 时代 exclient/ 下的两个旧变量文件（已合并进 settings.cfg）
 	// - v0 时代散落在配置根目录的 qm 专属文件（settings_ddnet.cfg 保留给官方客户端）
 	// - v2 迁移的备份目录与完成标记
-	constexpr const char *QM_CONFIG_V2_QMCLIENT_PATH = "qmclient/settings_qmclient.cfg";
-	constexpr const char *QM_CONFIG_V2_DDNET_PATH = "qmclient/settings_ddnet.cfg";
-	constexpr const char *QM_CONFIG_V1_DIR = "QmClient";
-	constexpr const char *QM_CONFIG_V1_QMCLIENT_PATH = "QmClient/settings_qmclient.cfg";
-	constexpr const char *QM_CONFIG_V2_MARKER = "qmclient/config_migration_v2.done";
+	constexpr const char *QM_CONFIG_V2_QMCLIENT_PATH = "exclient/settings_qmclient.cfg";
+	constexpr const char *QM_CONFIG_V2_DDNET_PATH = "exclient/settings_ddnet.cfg";
+	constexpr const char *QM_CONFIG_V2_MARKER = "exclient/config_migration_v2.done";
 	constexpr const char *QM_CONFIG_V0_QMCLIENT_PATH = "settings_qmclient.cfg";
 	constexpr const char *QM_CONFIG_V0_PROFILES_PATH = "qmclient_profiles.cfg";
 	constexpr const char *QM_CONFIG_V0_CHATBINDS_PATH = "qmclient_chatbinds.cfg";
@@ -266,12 +263,12 @@ namespace
 
 bool QmConfigMigrationPending(IStorage *pStorage)
 {
-	// v3：qmclient/settings.cfg 存在即视为配置已收敛，无需额外标记文件。
+	// v3：exclient/settings.cfg 存在即视为配置已收敛，无需额外标记文件。
 	return pStorage && !pStorage->FileExists(qm_storage::SETTINGS_FILE, IStorage::TYPE_SAVE);
 }
 
 // 读取变量配置的候选路径列表（v3 合并语义）：
-// 1. 优先 qmclient/settings.cfg（v3 合并文件）；
+// 1. 优先 exclient/settings.cfg（v3 合并文件）；
 // 2. 否则按 v2 → v1 → v0 顺序回退读取旧变量文件（存在才读），
 //    根目录 settings_ddnet.cfg 仍可作为官方配置来源，迁移后保留。
 void QmGetVariableConfigLoadPaths(IStorage *pStorage, std::vector<const char *> &vOut)
@@ -286,9 +283,7 @@ void QmGetVariableConfigLoadPaths(IStorage *pStorage, std::vector<const char *> 
 		return;
 	}
 
-	// v2 时代：qmclient/ 下两个旧变量文件（官方 + qm/tc）合并读取。
-	// 注意：Windows 文件系统大小写不敏感，QmClient/ 与 qmclient/ 是同一物理目录，
-	// v1 用户的 qm 文件在此也会被命中；此时官方配置可能仍在根目录，需要补读。
+	// v2 时代：exclient/ 下两个旧变量文件（官方 + qm/tc）合并读取。
 	const bool V2DdnetExists = pStorage->FileExists(QM_CONFIG_V2_DDNET_PATH, IStorage::TYPE_SAVE);
 	const bool V2QmclientExists = pStorage->FileExists(QM_CONFIG_V2_QMCLIENT_PATH, IStorage::TYPE_SAVE);
 	if(V2DdnetExists || V2QmclientExists)
@@ -298,20 +293,9 @@ void QmGetVariableConfigLoadPaths(IStorage *pStorage, std::vector<const char *> 
 		// v2 可能只写成了官方配置，仍需读取上一代的 Qm 设置。
 		if(V2QmclientExists)
 			vOut.push_back(QM_CONFIG_V2_QMCLIENT_PATH);
-		else if(pStorage->FileExists(QM_CONFIG_V1_QMCLIENT_PATH, IStorage::TYPE_SAVE))
-			vOut.push_back(QM_CONFIG_V1_QMCLIENT_PATH);
 		else if(pStorage->FileExists(QM_CONFIG_V0_QMCLIENT_PATH, IStorage::TYPE_SAVE))
 			vOut.push_back(QM_CONFIG_V0_QMCLIENT_PATH);
 		if(!V2DdnetExists && pStorage->FileExists("settings_ddnet.cfg", IStorage::TYPE_SAVE))
-			vOut.push_back("settings_ddnet.cfg");
-		return;
-	}
-
-	// v1 时代：大写 QmClient/ 目录（qm 专属文件）+ 根目录官方共享配置
-	if(pStorage->FileExists(QM_CONFIG_V1_QMCLIENT_PATH, IStorage::TYPE_SAVE))
-	{
-		vOut.push_back(QM_CONFIG_V1_QMCLIENT_PATH);
-		if(pStorage->FileExists("settings_ddnet.cfg", IStorage::TYPE_SAVE))
 			vOut.push_back("settings_ddnet.cfg");
 		return;
 	}
@@ -328,7 +312,7 @@ bool QmFinalizeConfigMigration(IStorage *pStorage)
 	if(!pStorage)
 		return false;
 
-	// 安全边界：只有合并文件 qmclient/settings.cfg 已生成（调用方 Save 成功）才清理旧文件，
+	// 安全边界：只有合并文件 exclient/settings.cfg 已生成（调用方 Save 成功）才清理旧文件，
 	// 防止保存失败时误删用户数据。调用时机在 Save(true) 之后，此时 settings.cfg 应已存在。
 	if(!pStorage->FileExists(qm_storage::SETTINGS_FILE, IStorage::TYPE_SAVE))
 	{
@@ -336,40 +320,10 @@ bool QmFinalizeConfigMigration(IStorage *pStorage)
 		return false;
 	}
 
-	// 变量文件已合并进 qmclient/settings.cfg（由调用方 Save 完成），
+	// 变量文件已合并进 exclient/settings.cfg（由调用方 Save 完成），
 	// 这里清理已知历史配置文件；备份与官方共享的 settings_ddnet.cfg 保留。
 	pStorage->RemoveFile(QM_CONFIG_V2_QMCLIENT_PATH, IStorage::TYPE_SAVE);
 	pStorage->RemoveFile(QM_CONFIG_V2_DDNET_PATH, IStorage::TYPE_SAVE);
-
-	// v1 时代目录。注意：Windows 文件系统大小写不敏感，QmClient/ 与 qmclient/ 是同一物理目录，
-	// 其中的 settings_qmclient.cfg 等与当前 qmclient/ 文件是同一文件（已在 v2 清理中合并删除），
-	// 而 qmclient_profiles.cfg 等无变量文件仍是当前生效配置，绝不能动。
-	// 只有确认 v1 目录独立存在，才删除其中的旧文件并移除目录。
-	char aV1DirPath[IO_MAX_PATH_LENGTH];
-	char aCurrentDirPath[IO_MAX_PATH_LENGTH];
-	pStorage->GetCompletePath(IStorage::TYPE_SAVE, QM_CONFIG_V1_DIR, aV1DirPath, sizeof(aV1DirPath));
-	pStorage->GetCompletePath(IStorage::TYPE_SAVE, "qmclient", aCurrentDirPath, sizeof(aCurrentDirPath));
-#if defined(CONF_FAMILY_WINDOWS) || defined(CONF_PLATFORM_MACOS)
-	const bool SeparateV1Directory = str_comp_nocase(aV1DirPath, aCurrentDirPath) != 0;
-#else
-	// 大小写不同的路径仍可能指向同一目录。旧目录是符号链接时也保留该目录。
-	struct stat V1Dir;
-	struct stat CurrentDir;
-	const bool SeparateV1Directory =
-		lstat(aV1DirPath, &V1Dir) == 0 && S_ISDIR(V1Dir.st_mode) &&
-		stat(aCurrentDirPath, &CurrentDir) == 0 && S_ISDIR(CurrentDir.st_mode) &&
-		(V1Dir.st_dev != CurrentDir.st_dev || V1Dir.st_ino != CurrentDir.st_ino);
-#endif
-	if(SeparateV1Directory)
-	{
-		pStorage->RemoveFile("QmClient/settings_ddnet.cfg", IStorage::TYPE_SAVE);
-		pStorage->RemoveFile(QM_CONFIG_V1_QMCLIENT_PATH, IStorage::TYPE_SAVE);
-		pStorage->RemoveFile("QmClient/qmclient_profiles.cfg", IStorage::TYPE_SAVE);
-		pStorage->RemoveFile("QmClient/qmclient_chatbinds.cfg", IStorage::TYPE_SAVE);
-		pStorage->RemoveFile("QmClient/qmclient_warlist.cfg", IStorage::TYPE_SAVE);
-		if(pStorage->FolderExists(QM_CONFIG_V1_DIR, IStorage::TYPE_SAVE))
-			pStorage->RemoveFolder(QM_CONFIG_V1_DIR, IStorage::TYPE_SAVE);
-	}
 
 	// v0 时代散落在根目录的 qm 专属文件（settings_ddnet.cfg 不删）
 	pStorage->RemoveFile(QM_CONFIG_V0_QMCLIENT_PATH, IStorage::TYPE_SAVE);
@@ -380,7 +334,7 @@ bool QmFinalizeConfigMigration(IStorage *pStorage)
 	// 历史备份保留供人工恢复，绝不递归清理可能包含目录链接的用户数据。
 	pStorage->RemoveFile(QM_CONFIG_V2_MARKER, IStorage::TYPE_SAVE);
 
-	log_info("config", "Merged managed client configs into qmclient/settings.cfg and cleaned up legacy files");
+	log_info("config", "Merged managed client configs into exclient/settings.cfg and cleaned up legacy files");
 	return true;
 }
 

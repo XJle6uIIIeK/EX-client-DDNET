@@ -193,7 +193,7 @@ void CUi::DoPopupMenu(const SPopupMenuId *pId, float X, float Y, float Width, fl
 			ResolvedProps.m_BorderColor = Theme.m_Border;
 		}
 		// 转场连续性默认启用，但受两重资格门控：
-		// 1. 动效等级 qm_ui_motion_level == 0 时全局硬切（分级动效规约，
+		// 1. 动效等级 ex_ui_motion_level == 0 时全局硬切（分级动效规约，
 		//    各封装弹窗的局部门控同义，统一收口到此裁决）；
 		// 2. 无动画运行时的环境（部分 UI 单测）没有轨道时钟，静默退化为硬切
 		//    （转场已由引擎 ALPHA 轨道驱动，依赖运行时而非 IClient 时钟）。

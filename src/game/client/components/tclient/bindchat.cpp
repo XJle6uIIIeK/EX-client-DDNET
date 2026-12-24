@@ -17,11 +17,11 @@ CBindChat::CBind::CBind(const char *pName, const char *pCommand)
 }
 
 static const CBindChat::CBind gs_aDefaultChatBinds[] = {
-	{"!shrug", "chai qmclient/builtinscripts/sayemoticon.chai ¯\\_(ツ)_/¯D"},
-	{"!flip", "chai qmclient/builtinscripts/sayemoticon.chai (╯°□°)╯︵ ┻━┻D"},
-	{"!unflip", "chai qmclient/builtinscripts/sayemoticon.chai ┬─┬ノ( º _ ºノ)D"},
-	{"!cute", "chai qmclient/builtinscripts/sayemoticon.chai ૮ ˶ᵔ ᵕ ᵔ˶ აD"},
-	{"!lenny", "chai qmclient/builtinscripts/sayemoticon.chai ( ͡° ͜ʖ ͡°)D"},
+	{"!shrug", "chai exclient/builtinscripts/sayemoticon.chai ¯\\_(ツ)_/¯D"},
+	{"!flip", "chai exclient/builtinscripts/sayemoticon.chai (╯°□°)╯︵ ┻━┻D"},
+	{"!unflip", "chai exclient/builtinscripts/sayemoticon.chai ┬─┬ノ( º _ ºノ)D"},
+	{"!cute", "chai exclient/builtinscripts/sayemoticon.chai ૮ ˶ᵔ ᵕ ᵔ˶ აD"},
+	{"!lenny", "chai exclient/builtinscripts/sayemoticon.chai ( ͡° ͜ʖ ͡°)D"},
 	{"!war", "war_name_index 1"},
 	{"!warclan", "war_clan_index 1"},
 	{"!team", "war_name_index 2"},

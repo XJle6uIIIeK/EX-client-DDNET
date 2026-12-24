@@ -20,7 +20,7 @@ TEST(QmChatCommandUsageStorage, RestartRestoresCountsAndMalformedFileDoesNotPubl
 	Restart.Record("/spec");
 	EXPECT_GT(Restart.Lookup("spec").m_LastUsedSeq, Restart.Lookup("rank").m_LastUsedSeq);
 
-	const char *pPath = "qmclient/state/chat_command_usage.txt";
+	const char *pPath = "exclient/state/chat_command_usage.txt";
 	auto File = pStorage->OpenFile(pPath, IOFLAG_WRITE, IStorage::TYPE_SAVE);
 	ASSERT_NE(File, nullptr);
 	constexpr char aBroken[] = "QmChatUsage1\nrank\t2\t1\nspec\tbad\t2\nend\n";

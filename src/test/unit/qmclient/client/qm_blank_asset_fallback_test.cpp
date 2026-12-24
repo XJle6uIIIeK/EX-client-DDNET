@@ -338,7 +338,7 @@ TEST(QmBlankAssetFallback, ExtractSpriteImageRejectsSpriteBeyondTheAtlasWithoutT
 	CImageInfo Atlas = MakeRgbaImage(QM_TEST_ATLAS_SIZE, QM_TEST_ATLAS_SIZE);
 
 	// 自定义图集比默认布局小时，越界精灵是预期情形：此处必须失败，
-	// 由调用方按 qm_blank_asset_fallback 决定回退默认资源还是保持不可见。
+	// 由调用方按 ex_blank_asset_fallback 决定回退默认资源还是保持不可见。
 	CDataSpriteset Set = MakeAtlasSet();
 	const CDataSprite Sprite = MakeSprite(&Set, 1, 0, 2, 1);
 

@@ -346,7 +346,7 @@ qm_card_catalog::STClientCardResult CMenus::RunTClientConfigsCard(const qm_card_
 		auto GetConfigSource = [&](const SConfigVariable *pVar) {
 			// v3 起所有变量合并进单一 QMCLIENT 域，按前缀区分来源
 			const char *pName = pVar->m_pScriptName ? pVar->m_pScriptName : "";
-			if(str_startswith(pName, "qm_"))
+			if(str_startswith(pName, "ex_"))
 				return EConfigSource::QM;
 			if(str_startswith(pName, "tc_"))
 				return EConfigSource::TCLIENT;

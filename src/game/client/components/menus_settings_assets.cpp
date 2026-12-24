@@ -1826,7 +1826,9 @@ static int s_CurCustomTab = ASSETS_TAB_ENTITIES;
 
 namespace
 {
+	constexpr const char *WORKSHOP_STATIC_CATALOG_URL = "https://www.ddrace.cn/data/assets-all.json";
 	// 紧凑目录同时提供贴图和实体背景的预览与下载信息。
+	constexpr const char *WORKSHOP_TEXTURES_URL = "https://www.ddrace.cn/api/community/v1/textures";
 	const char *AssetResourceCategoryIdByTab(int Tab)
 	{
 		if(Tab == ASSETS_TAB_ENTITIES)
@@ -2279,8 +2281,8 @@ namespace
 		if(Json.empty() || Json.size() > static_cast<size_t>(MAX_LOCAL_ASSET_AUTHOR_CACHE_BYTES))
 			return false;
 
-		Storage.CreateFolder("qmclient", IStorage::TYPE_SAVE);
-		Storage.CreateFolder("qmclient/workshop", IStorage::TYPE_SAVE);
+		Storage.CreateFolder("exclient", IStorage::TYPE_SAVE);
+		Storage.CreateFolder("exclient/workshop", IStorage::TYPE_SAVE);
 		demo_output::CTransaction Output;
 		if(!Output.Prepare(Storage, LOCAL_ASSET_AUTHOR_CACHE_FILENAME))
 			return false;
@@ -5016,7 +5018,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 
 	MainView.HSplitTop(10.0f, nullptr, &MainView);
 	const SAssetResourceCategory *pCurrentCategory = AssetResourceCategoryByTab(s_CurCustomTab);
-	const bool SupportsWorkshopSync = false;
+	const bool SupportsWorkshopSync = pCurrentCategory != nullptr && pCurrentCategory->m_WorkshopEnabled;
 	const bool SupportsAssetsEditor = s_CurCustomTab == ASSETS_TAB_ENTITIES || s_CurCustomTab == ASSETS_TAB_GAME ||
 					  s_CurCustomTab == ASSETS_TAB_EMOTICONS || s_CurCustomTab == ASSETS_TAB_PARTICLES ||
 					  s_CurCustomTab == ASSETS_TAB_HUD || s_CurCustomTab == ASSETS_TAB_GUI_CURSOR ||
@@ -6554,7 +6556,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 		const float LocalRowHeight = TextureHeight + AssetCardTextReserve + AssetCardFooterSpacing + Margin;
 		s_ListBox.SetCapsuleRows(ContentMetrics.m_BodySize);
 		s_ListBox.DoAutoSpacing(0.0f);
-		// 选中与悬浮反馈统一取主题强调色（qm_ui_accent_color）：白 8%/14%
+		// 选中与悬浮反馈统一取主题强调色（ex_ui_accent_color）：白 8%/14%
 		// 的旧 token 不再参与行反馈，两种反馈同一份颜色、强度由组件统一补偿。
 		const ColorRGBA LocalRowFeedbackColor = Ui()->QmControlTheme().m_Selected;
 		s_ListBox.SetItemColors(LocalRowFeedbackColor, LocalRowFeedbackColor, LocalRowFeedbackColor);
@@ -6980,7 +6982,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 				qm_ui::Toast(EQmToastKind::SUCCESS, aToastText);
 				ResetSelectedAssetToDefault(s_aPendingDeleteName);
 				// 本地 PNG 删除后，商店条目必须回到可下载区；缩略图 webp
-				// 属于商店缓存，保留在 qmclient/cache/workshop/thumbs 下供回迁后的卡片继续预览。
+				// 属于商店缓存，保留在 exclient/cache/workshop/thumbs 下供回迁后的卡片继续预览。
 				if(pWorkshopState != nullptr)
 				{
 					for(SWorkshopHudAsset &Asset : pWorkshopState->m_vAssets)
@@ -7188,9 +7190,17 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 			}
 		};
 
-		auto StartWorkshopListTask = [&](bool) {
+		auto StartWorkshopListTask = [&](bool StaticCatalog) {
+			WorkshopState.m_UsingStaticCatalog = StaticCatalog;
+			auto pTask = HttpGet(StaticCatalog ? WORKSHOP_STATIC_CATALOG_URL : WORKSHOP_TEXTURES_URL);
+			pTask->Timeout(CTimeout{10000, 20000, 200, 10});
+			pTask->LogProgress(HTTPLOG::FAILURE);
+			pTask->FailOnErrorStatus(false);
+			WorkshopState.m_pListTask = std::move(pTask);
 			WorkshopState.m_RefreshRequested = false;
-			WorkshopState.m_LoadFailed = true;
+			WorkshopState.m_LoadFailed = false;
+			str_copy(WorkshopState.m_aError, "");
+			Http()->Run(WorkshopState.m_pListTask);
 		};
 
 		// 缓存可先铺出目录，等待主动同步结果时也可以继续使用。
@@ -7208,7 +7218,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 			}
 		}
 
-		if(SupportsWorkshopSync && !WorkshopState.m_pListTask &&
+		if(pCategory->m_WorkshopEnabled && !WorkshopState.m_pListTask &&
 			(WorkshopState.m_RefreshRequested || (!WorkshopState.m_Requested && WorkshopState.m_vAssets.empty())))
 		{
 			StartWorkshopListTask(false);

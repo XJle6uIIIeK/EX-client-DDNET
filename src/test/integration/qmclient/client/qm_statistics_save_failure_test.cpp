@@ -10,7 +10,7 @@
 
 namespace
 {
-	constexpr char FILE_PATH[] = "qmclient/statistics.json";
+	constexpr char FILE_PATH[] = "exclient/statistics.json";
 	constexpr char OLD[] = "{\"local\":{},\"remote\":{}}";
 	constexpr char NEW[] = "{\"local\":{\"modes\":[]},\"remote\":{}}";
 	enum class EFault

@@ -88,7 +88,7 @@ void CCustomCommunities::OnConsoleInit()
 void CCustomCommunities::OnInit()
 {
 	Console()->Chain(
-		"qm_custom_communities_url", [](IConsole::IResult *pResult, void *pUserData, IConsole::FCommandCallback pfnCallback, void *pCallbackUserData) {
+		"ex_custom_communities_url", [](IConsole::IResult *pResult, void *pUserData, IConsole::FCommandCallback pfnCallback, void *pCallbackUserData) {
 			pfnCallback(pResult, pCallbackUserData);
 			if(pResult->NumArguments() > 0)
 				((CCustomCommunities *)pUserData)->DownloadCustomCommunitiesDDNetInfo();

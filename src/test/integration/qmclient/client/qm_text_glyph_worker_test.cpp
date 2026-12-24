@@ -249,8 +249,8 @@ TEST_F(QmTextGlyphWorker, BackgroundSubmissionStaysBoundedWhenJobsAreHeld)
 // 下次可见文本仍会在主线程同步光栅化。这里用 2048 个不同字号制造超容量输入。
 TEST_F(QmTextGlyphWorker, RecentPrewarmStopsAtPendingCapacityWithoutSkippingEntries)
 {
-	constexpr const char *PATH = "qmclient/glyph_prewarm_worker_test.txt";
-	ASSERT_TRUE(m_pStorage->CreateFolder("qmclient", IStorage::TYPE_SAVE));
+	constexpr const char *PATH = "exclient/glyph_prewarm_worker_test.txt";
+	ASSERT_TRUE(m_pStorage->CreateFolder("exclient", IStorage::TYPE_SAVE));
 
 	std::string Content;
 	for(int Chr = 'A'; Chr <= 'H'; ++Chr)

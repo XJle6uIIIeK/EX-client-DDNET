@@ -11,7 +11,7 @@
 // 未上传的像素由任务持有；上传后 CImageInfo 被移空，析构只回收剩余 CPU 数据。
 // 与远程的差别：越界精灵在本地是**预期情形**（空白材质包只做了图集的部分区域），
 // 故按精灵粒度记录可用性，任一提取失败都不让整批预备作废——主线程对缺失精灵
-// 仍需回落到 LoadSpriteTexture，以触发 qm_blank_asset_fallback 的空白素材回退。
+// 仍需回落到 LoadSpriteTexture，以触发 ex_blank_asset_fallback 的空白素材回退。
 class CQmPreparedSkinTextures
 {
 	std::array<std::array<CImageInfo, 12>, 2> m_aaImages;

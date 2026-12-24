@@ -21,7 +21,7 @@ namespace
 	constexpr float TRAIL_PIXEL_SIZE = 1.0f;
 	constexpr int TRAIL_SEED = 20261101;
 	constexpr float TRAIL_POINT_LIFE = 120.0f; // 导出后显式寿命，让每轮的剩余寿命分布完全一致
-	constexpr bool TRAIL_PRESET_PALETTE = true; // 与 qm_tee_trail_style_colors 默认值一致
+	constexpr bool TRAIL_PRESET_PALETTE = true; // 与 ex_tee_trail_style_colors 默认值一致
 
 	// 满长度输入下 BuildEffect 的采样步长已由 MAX_RENDER_POINTS 预算决定，PixelSize 只改变柔边宽度、
 	// 不改变每轮构建量，因此不再单列 0.25f 变体；需要观察屏幕空间细分时另建短轨迹 case。

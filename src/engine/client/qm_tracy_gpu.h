@@ -3,7 +3,7 @@
 
 // Vulkan GPU 区 shim：本头只在 Vulkan 后端 TU 内包含（通用头不引入 Vulkan 类型）。
 // 未启用构建时全部宏为空转；启用时 CGpuZoneScope 转发 Tracy 的 VkCtxScope，
-// 上下文为空或运行时 qm_tracy 关闭时为空转（连查询都不写）。
+// 上下文为空或运行时 ex_tracy 关闭时为空转（连查询都不写）。
 
 #if defined(QMCLIENT_TRACY_ENABLED) && defined(CONF_BACKEND_VULKAN)
 #ifndef TRACY_VK_USE_SYMBOL_TABLE

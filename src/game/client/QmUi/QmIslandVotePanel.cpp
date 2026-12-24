@@ -72,8 +72,26 @@ void qm_island_vote::Render(IGraphics &Graphics, ITextRender &TextRender, const 
 		Label(Edge - TimerW, TitleY, Sub, TimerW, aSeconds, Input.m_SecondsLeft <= 5 ? Coral : TIMER_TEXT, Alpha);
 		Edge -= TimerW + 4.0f;
 	}
-	Edge -= Choice(false, Edge, TitleY) + 4.0f;
-	Edge -= Choice(true, Edge, TitleY) + 4.0f;
+	if(Input.m_Expanded)
+	{
+		Edge -= Choice(false, Edge, TitleY) + 4.0f;
+		Edge -= Choice(true, Edge, TitleY) + 4.0f;
+	}
+	else
+	{
+		const float Center = SectionRect.x + SectionRect.w * 0.5f;
+		const float Y = SectionRect.y + H + 7.0f - 5.0f * (1.0f - Alpha);
+		for(bool Positive : {true, false})
+		{
+			const float X = Center + (Positive ? -19.0f : 19.0f);
+			const char *pKey = Positive ? Input.m_pYesKey : Input.m_pNoKey;
+			char aText[128];
+			str_format(aText, sizeof(aText), "%s %s  %d", pKey, Positive ? Localize("Yes") : Localize("No"), Positive ? Input.m_Yes : Input.m_No);
+			Pill(X - 18.0f, Y, 36.0f, 10.0f, ColorRGBA(0.035f, 0.044f, 0.067f, 0.96f), Alpha);
+			const float Size = std::min(31.0f, TextRender.TextWidth(Sub, aText) + 0.5f);
+			Label(X - Size * 0.5f, Y, Sub, Size, aText, Positive ? Mint : Coral, Alpha);
+		}
+	}
 	const float TitleX = Input.m_Expanded ? Left : SectionRect.x + 14.0f;
 	if(Input.m_Expanded && QmHudIslandVoteHasReason(Input.m_pReason, Localize("No reason given")))
 	{

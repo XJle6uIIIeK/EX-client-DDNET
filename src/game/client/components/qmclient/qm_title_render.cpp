@@ -142,7 +142,7 @@ void SQmTitleBadgePlacement::DeleteText(ITextRender *pTextRender)
 
 SQmTitleRenderStyle QmTitleResolveRenderStyle(const char *pServerStyleId)
 {
-	// 本地兜底 id 只在 qm_title_style_enabled 打开时才参与，语义与设置页下拉框一致。
+	// 本地兜底 id 只在 ex_title_style_enabled 打开时才参与，语义与设置页下拉框一致。
 	return QmTitleResolveRenderStyle(pServerStyleId, g_Config.m_QmTitleStyleEnabled != 0, g_Config.m_QmTitleStyle);
 }
 

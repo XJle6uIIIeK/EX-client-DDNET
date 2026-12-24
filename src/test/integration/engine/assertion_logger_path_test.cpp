@@ -24,7 +24,7 @@ namespace
 		auto pInfo = std::make_shared<CTestInfo>();
 		ASSERT_NE(pInfo->CreateTestStorage(), nullptr);
 
-		constexpr char aCrashLogDirectory[] = "/dumps/QmClient_Crash/";
+		constexpr char aCrashLogDirectory[] = "/dumps/exclient_crash/";
 		constexpr char aGameName[] = "TestGame";
 		// 让旧缓冲刚好装下游戏名，时间戳和进程号会被截掉。
 		constexpr size_t SavePathLength = IO_MAX_PATH_LENGTH - (sizeof(aCrashLogDirectory) - 1) - sizeof(aGameName);

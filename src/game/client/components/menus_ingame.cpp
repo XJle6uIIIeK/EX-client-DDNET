@@ -1251,14 +1251,14 @@ void CMenus::PrepareIngameServerInfoTextRuntime(const CUIRect *pMainView)
 	const CServerInfo &CurrentServerInfo = Client()->ServerInfo();
 
 	MainView.Margin(10.0f, &MainView);
-	const auto Layout = QmServerInfoGeometry::Layout(MainView, g_Config.m_QmMapTags != 0);
+	const auto Layout = QmServerInfoGeometry::Layout(MainView, false);
 	CUIRect ServerInfo = QmServerInfoGeometry::ContentRect(Layout.m_Server);
 	CUIRect GameInfo = QmServerInfoGeometry::ContentRect(Layout.m_Game);
 	CUIRect Motd = QmServerInfoGeometry::ContentRect(Layout.m_Motd);
 	const float ServerScale = QmServerInfoGeometry::FitScale(ServerInfo, 280.0f, QmServerInfoGeometry::ServerContentHeight(GameClient()->m_Snap.m_pLocalInfo != nullptr, ServerBrowser()->Community(CurrentServerInfo.m_aCommunityId) != nullptr));
 	const auto *pGameInfoObj = GameClient()->m_Snap.m_pGameInfoObj;
 	const int OptionalFields = pGameInfoObj ? (int)(pGameInfoObj->m_ScoreLimit != 0) + (int)(pGameInfoObj->m_TimeLimit != 0) + (int)(pGameInfoObj->m_RoundCurrent && pGameInfoObj->m_RoundNum) : 0;
-	const float GameScale = QmServerInfoGeometry::FitScale(GameInfo, 280.0f, QmServerInfoGeometry::GameContentHeight(OptionalFields, GameClient()->m_GameInfo.m_DDRaceTeam, CurrentServerInfo.m_aMap[0] != '\0'));
+	const float GameScale = QmServerInfoGeometry::FitScale(GameInfo, 280.0f, QmServerInfoGeometry::GameContentHeight(OptionalFields + 1, GameClient()->m_GameInfo.m_DDRaceTeam, CurrentServerInfo.m_aMap[0] != '\0'));
 	float FontSizeTitle = ui_token::server_info::TITLE_SIZE * ServerScale;
 	float FontSizeBody = ui_token::server_info::BODY_SIZE * ServerScale;
 	// 字段行高单独一档：字号缩小后行距不跟着缩到密排。
@@ -1306,6 +1306,7 @@ void CMenus::PrepareIngameServerInfoTextRuntime(const CUIRect *pMainView)
 	RequestServerInfoField("ingame-game-info-type-value", &Label, CurrentServerInfo.m_aGameType);
 	GameInfo.HSplitTop(GameFieldRowHeight, &Label, &GameInfo);
 	RequestServerInfoField("ingame-game-info-map-value", &Label, CurrentServerInfo.m_aMap);
+	GameInfo.HSplitTop(GameFieldRowHeight, nullptr, &GameInfo);
 
 	if(pGameInfoObj)
 	{
@@ -1764,8 +1765,7 @@ void CMenus::RenderServerInfo(CUIRect MainView)
 	AddMenuHitRegion(MainView);
 	MainView.Draw(ms_ColorTabbarActive, MenuShellCorners(), 10.0f);
 	MainView.Margin(10.0f, &MainView);
-	const bool ShowTags = g_Config.m_QmMapTags != 0;
-	const auto Layout = QmServerInfoGeometry::Layout(MainView, ShowTags);
+	const auto Layout = QmServerInfoGeometry::Layout(MainView, false);
 	CUIRect ServerInfo = Layout.m_Server;
 	CUIRect GameInfo = Layout.m_Game;
 	const CCommunity *pCommunity = ServerBrowser()->Community(CurrentServerInfo.m_aCommunityId);
@@ -1875,7 +1875,7 @@ void CMenus::RenderServerInfo(CUIRect MainView)
 		Ui()->ClipEnable(&GameInfo);
 	const auto *pGameInfoObj = GameClient()->m_Snap.m_pGameInfoObj;
 	const int OptionalFields = pGameInfoObj ? (int)(pGameInfoObj->m_ScoreLimit != 0) + (int)(pGameInfoObj->m_TimeLimit != 0) + (int)(pGameInfoObj->m_RoundCurrent && pGameInfoObj->m_RoundNum) : 0;
-	const float GameScale = QmServerInfoGeometry::FitScale(GameInfo, 280.0f, QmServerInfoGeometry::GameContentHeight(OptionalFields, GameClient()->m_GameInfo.m_DDRaceTeam, CurrentServerInfo.m_aMap[0] != '\0'));
+	const float GameScale = QmServerInfoGeometry::FitScale(GameInfo, 280.0f, QmServerInfoGeometry::GameContentHeight(OptionalFields + 1, GameClient()->m_GameInfo.m_DDRaceTeam, CurrentServerInfo.m_aMap[0] != '\0'));
 	FontSizeTitle = ui_token::server_info::TITLE_SIZE * GameScale;
 	FontSizeBody = ui_token::server_info::BODY_SIZE * GameScale;
 	ServerInfoLabelWidth = ui_token::server_info::LABEL_WIDTH * GameScale;
@@ -1891,6 +1891,22 @@ void CMenus::RenderServerInfo(CUIRect MainView)
 
 	GameInfo.HSplitTop(GameFieldRowHeight, &Label, &GameInfo);
 	DoServerInfoField("ingame-game-info-map-label", "ingame-game-info-map-value", m_IngameServerInfoTextSnapshot.m_MapHash, &Label, Localize("Map"), CurrentServerInfo.m_aMap);
+	GameInfo.HSplitTop(GameFieldRowHeight, &Label, &GameInfo);
+	if(!m_MenuTextPlanCollecting)
+	{
+		char aDetails[192];
+		str_format(aDetails, sizeof(aDetails), "%s: —", Localize("Difficulty"));
+		if(const auto *pInfo = m_MapDifficultyCatalog.FindForServer(CurrentServerInfo))
+		{
+			char aDifficulty[128];
+			pInfo->CellLabel(pInfo->m_Category.c_str(), aDifficulty, sizeof(aDifficulty));
+			if(pInfo->m_Points >= 0)
+				str_format(aDetails, sizeof(aDetails), "%s · %d %s", aDifficulty, pInfo->m_Points, Localize("Points"));
+			else
+				str_copy(aDetails, aDifficulty);
+		}
+		Ui()->DoLabel(&Label, aDetails, FontSizeBody, TEXTALIGN_ML);
+	}
 
 	if(pGameInfoObj)
 	{
@@ -2040,14 +2056,6 @@ void CMenus::RenderServerInfo(CUIRect MainView)
 
 	if(!m_MenuTextPlanCollecting)
 		Ui()->ClipDisable();
-	if(ShowTags)
-	{
-		CUIRect TagPanel = Layout.m_Tags;
-		TagPanel.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.25f), IGraphics::CORNER_ALL, ui_token::server_info::CARD_RADIUS);
-		TagPanel = QmServerInfoGeometry::ContentRect(TagPanel);
-		if(!m_MenuTextPlanCollecting)
-			m_MapTagsPanel.Render(GameClient(), TagPanel);
-	}
 	RenderServerInfoMotd(Layout.m_Motd);
 	m_IngameServerInfoRenderActive = PreviousServerInfoRenderActive;
 }

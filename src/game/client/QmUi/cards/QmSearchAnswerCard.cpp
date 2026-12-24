@@ -195,7 +195,7 @@ void qm_card_catalog::BuildDdnetWikiSearchCard(const IUiContext &Ctx, const qm_w
 		pUi->Input()->SetClipboardText(Excerpt.c_str());
 		return false;
 	});
-	Out.m_RenderMeasured = [Ctx, ArticleIndex = Match.m_Article, Available = Match.m_aAvailable, Blocks = Match.m_aBlocks, ExcerptText = std::move(Excerpt), ReadOnly, Metrics](CUIRect &Content) {
+	Out.m_RenderMeasured = [Ctx, ArticleIndex = Match.m_Article, Language, Available = Match.m_aAvailable, Blocks = Match.m_aBlocks, ExcerptText = std::move(Excerpt), ReadOnly, Metrics](CUIRect &Content) {
 		static std::array<std::array<CButtonContainer, NUM_LANGUAGES>, NUM_DDNET_WIKI_ARTICLES> s_aOpenButtons{};
 		CSettingsContentLayoutFlow Flow(Content);
 		const bool Interactive = Flow.Input() && !ReadOnly && !Ctx.m_pUi->RenderOnly() && !Ctx.m_pUi->MeasurementOnly() && !Ctx.m_pUi->BackgroundRender() && !Ctx.m_pUi->IsPopupOpen();
@@ -215,15 +215,10 @@ void qm_card_catalog::BuildDdnetWikiSearchCard(const IUiContext &Ctx, const qm_w
 		CUIRect Row;
 		if(Flow.Control(aOpenId, Metrics.m_ButtonHeight, Row))
 		{
-			const int Buttons = Available[ENGLISH] + Available[SIMPLIFIED_CHINESE];
-			const auto Layout = ResolveSettingsActionGroupLayout(Row, Buttons, Metrics, 0.0f);
-			const char *apLabels[] = {"English", "简体中文"};
-			int ButtonIndex = 0;
-			for(int ArticleLanguage = 0; ArticleLanguage < NUM_LANGUAGES; ++ArticleLanguage)
+			const int ArticleLanguage = Language;
+			if(Available[ArticleLanguage])
 			{
-				if(!Available[ArticleLanguage])
-					continue;
-				const CUIRect &Button = Layout.m_aButtons[ButtonIndex++];
+				const CUIRect &Button = Row;
 				auto &Id = s_aOpenButtons[ArticleIndex][ArticleLanguage];
 				if(Interactive && Ctx.m_pStorage != nullptr && Ctx.m_pUi->DoButtonLogic(&Id, 0, &Button, BUTTONFLAG_LEFT))
 				{
@@ -233,7 +228,7 @@ void qm_card_catalog::BuildDdnetWikiSearchCard(const IUiContext &Ctx, const qm_w
 				if(Flow.Drawing())
 				{
 					ui_widget::DrawButtonSurface(ui_widget::ControlContext(Ctx.m_pUi), &Id, Button);
-					Ctx.m_pUi->DoLabel(&Button, apLabels[ArticleLanguage], Metrics.m_BodySize, TEXTALIGN_MC);
+					Ctx.m_pUi->DoLabel(&Button, Localize("Open"), Metrics.m_BodySize, TEXTALIGN_MC);
 				}
 			}
 		}

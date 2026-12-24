@@ -3,6 +3,9 @@
 #include <base/hash.h>
 #include <base/time.h>
 #include <algorithm>
+#include <charconv>
+#include <functional>
+#include <unordered_map>
 #include <cstdint>
 #include <cstring>
 #include <string>
@@ -14,9 +17,12 @@ using Id = uint64_t;
 inline int Enabled = 1;
 inline int VoiceEnabled = 0;
 inline bool Talking = false;
+inline bool NetworkEnabled() { return Enabled || VoiceEnabled; }
 
+inline std::function<void()> BackgroundEditor;
 struct CTransport
 {
+	CTransport *m_pOther = nullptr;
 	void *m_pFriends = nullptr;
 	void *m_pNetwork = nullptr;
 	void *m_pMatch = nullptr;
@@ -42,8 +48,20 @@ struct CTransport
 
 	std::string m_Server, m_Editor, m_Key, m_RequestKey, m_Context;
 	bool m_Host = false;
+	bool m_Browsing = false, m_DirectoryRequest = false;
+	int64_t m_NextDirectory = 0, m_DirectoryExpires = 0;
+	std::unordered_map<std::string, int> m_Directory;
+	int m_PublishedCount = 0;
+
+	static std::string RoomKey(const std::string &Context)
+	{
+		char aHash[SHA256_MAXSTRSIZE];
+		sha256_str(sha256(Context.data(), Context.size()), aHash, sizeof(aHash));
+		return aHash;
+	}
 	Id m_Lobby = 0, m_Call = 0, m_Target = 0;
 	int m_Callback = 0;
+	int64_t m_InvalidSince = 0;
 	int64_t m_NextSearch = 0, m_NextScan = 0, m_Deadline = 0;
 	std::vector<Id> m_vUsers;
 	enum { ENTER = 504, LIST = 510, CREATED = 513 };
@@ -51,13 +69,13 @@ struct CTransport
 
 	bool Allowed(Id User) const
 	{
-		return Enabled && m_Lobby && std::find(m_vUsers.begin(), m_vUsers.end(), User) != m_vUsers.end();
+		return NetworkEnabled() && m_Lobby && std::find(m_vUsers.begin(), m_vUsers.end(), User) != m_vUsers.end();
 	}
 
 	void Scan()
 	{
 		std::vector<Id> vFound;
-		if(Enabled && m_Lobby)
+		if(NetworkEnabled() && m_Lobby)
 		{
 			const int Num = std::min(Count(m_pMatch, m_Lobby), 64);
 			for(int i = 0; i < Num; ++i)
@@ -72,7 +90,8 @@ struct CTransport
 		}
 		for(Id User : m_vUsers)
 			if(std::find(vFound.begin(), vFound.end(), User) == vFound.end())
-				Close(m_pNetwork, User);
+				if(!m_pOther || !m_pOther->Allowed(User))
+					Close(m_pNetwork, User);
 		m_vUsers.swap(vFound);
 	}
 
@@ -81,8 +100,9 @@ struct CTransport
 		if(m_Lobby)
 			Leave(m_pMatch, m_Lobby);
 		m_Lobby = 0;
+		m_PublishedCount = 0;
 		Scan();
-		m_NextSearch = m_NextScan = 0;
+		m_InvalidSince = m_NextSearch = m_NextScan = 0;
 	}
 
 	void Reset()
@@ -94,6 +114,7 @@ struct CTransport
 
 	void Start(Id Call, int Callback)
 	{
+		m_DirectoryRequest = false;
 		m_RequestKey = m_Key;
 		m_Call = Call;
 		m_Callback = Callback;
@@ -127,9 +148,32 @@ struct CTransport
 			return;
 		int Value;
 		std::memcpy(&Value, aData, 4);
-		const bool Current = Enabled && !m_Key.empty() && m_Key == m_RequestKey;
+		const bool Current = NetworkEnabled() && !m_Key.empty() && m_Key == m_RequestKey;
 		if(Type == LIST)
 		{
+			if(m_DirectoryRequest)
+			{
+				if(!NetworkEnabled() || !m_Editor.empty())
+					return;
+				m_Directory.clear();
+				for(int i = 0; i < std::min(Value, 50); ++i)
+				{
+					const Id Found = ByIndex(m_pMatch, i);
+					const char *pHash = Found ? Get(m_pMatch, Found, TAG) : nullptr;
+					if(!pHash || std::strlen(pHash) != 64)
+						continue;
+					const std::string Hash(pHash);
+					const char *pCount = Get(m_pMatch, Found, "ex_players");
+					if(!pCount)
+						continue;
+					int Players = 0;
+					const auto Parsed = std::from_chars(pCount, pCount + std::strlen(pCount), Players);
+					if(Parsed.ec == std::errc{} && !*Parsed.ptr && Players > 0 && Players <= 64)
+						m_Directory[Hash] = std::max(m_Directory[Hash], Players);
+				}
+				m_DirectoryExpires = time_get() + 45 * time_freq();
+				return;
+			}
 			if(!Current)
 				return;
 			Id Best = m_Lobby;
@@ -177,29 +221,58 @@ struct CTransport
 	{
 		if(!m_pNetwork)
 			return;
-		const std::string Context = !Enabled ? "" : !m_Editor.empty() ? "map:" + m_Editor : !m_Server.empty() ? "game:" + m_Server : "";
+		const std::string Context = !NetworkEnabled() ? "" : !m_Editor.empty() ? "map:" + m_Editor : !m_Server.empty() ? "game:" + m_Server : "";
 		if(Context != m_Context || (m_Key.empty() && !Context.empty()))
 		{
 			Drop();
 			m_Context = Context;
-			char aHash[SHA256_MAXSTRSIZE];
-			sha256_str(sha256(Context.data(), Context.size()), aHash, sizeof(aHash));
-			m_Key = Context.empty() ? "" : aHash;
+			m_Key = Context.empty() ? "" : RoomKey(Context);
 		}
 		const auto Now = time_get();
 		if(m_Call && Now >= m_Deadline)
 			m_Call = 0;
+		if(!NetworkEnabled() || Now >= m_DirectoryExpires)
+			m_Directory.clear();
+		// Steam allows one lobby list request at a time. Joining takes priority.
+		const bool OtherSearching = m_pOther && m_pOther->m_Call && m_pOther->m_Callback == LIST;
+		if(!OtherSearching && !m_Call && NetworkEnabled() && m_Browsing && m_Editor.empty() && Now >= m_NextDirectory &&
+			(m_Key.empty() || (m_Lobby && Now < m_NextSearch)))
+		{
+			Filter(m_pMatch, "ex_game_v1", "1", 0);
+			Distance(m_pMatch, 3);
+			const auto Next = m_NextSearch;
+			Start(Search(m_pMatch), LIST);
+			m_NextSearch = Next;
+			m_DirectoryRequest = true;
+			m_NextDirectory = Now + 15 * time_freq();
+		}
 		if(m_Key.empty())
 			return;
 		if(m_Lobby && Now >= m_NextScan)
 		{
 			m_NextScan = Now + time_freq();
 			if(Count(m_pMatch, m_Lobby) <= 0 || !Matches(m_Lobby))
-				Drop();
+			{
+				if(!m_InvalidSince)
+					m_InvalidSince = Now;
+				if(m_Editor.empty() || Now - m_InvalidSince >= 12 * time_freq())
+					Drop();
+			}
 			else
+			{
+				m_InvalidSince = 0;
 				Scan();
+				if(m_Editor.empty() && Owner(m_pMatch, m_Lobby) == m_Self)
+				{
+					const int Players = Count(m_pMatch, m_Lobby);
+					if(Players > 0 && Players != m_PublishedCount &&
+						Set(m_pMatch, m_Lobby, "ex_players", std::to_string(Players).c_str()) &&
+						Set(m_pMatch, m_Lobby, "ex_game_v1", "1"))
+						m_PublishedCount = Players;
+				}
+			}
 		}
-		if(m_Call || Now < m_NextSearch || (m_Lobby && !m_Editor.empty()))
+		if(OtherSearching || m_Call || Now < m_NextSearch || (m_Lobby && !m_Editor.empty()))
 			return;
 		if(!m_Editor.empty() && m_Host)
 			Start(Create(m_pMatch, 3, 4), CREATED);
@@ -211,5 +284,5 @@ struct CTransport
 		}
 	}
 };
-inline CTransport Transport;
+inline CTransport Transport, EditorTransport;
 }

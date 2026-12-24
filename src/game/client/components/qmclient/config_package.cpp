@@ -30,9 +30,9 @@ namespace qm_config_package
 		};
 
 		constexpr std::array<SPathAlias, 3> LEGACY_MANAGED_PATHS = {{
-			{"qmclient/qmclient_profiles.cfg", qm_storage::PROFILES_FILE},
-			{"qmclient/qmclient_chatbinds.cfg", qm_storage::CHATBINDS_FILE},
-			{"qmclient/qmclient_warlist.cfg", qm_storage::WARLIST_FILE},
+			{"exclient/qmclient_profiles.cfg", qm_storage::PROFILES_FILE},
+			{"exclient/qmclient_chatbinds.cfg", qm_storage::CHATBINDS_FILE},
+			{"exclient/qmclient_warlist.cfg", qm_storage::WARLIST_FILE},
 		}};
 
 		std::string Lower(std::string_view Text)
@@ -114,7 +114,7 @@ namespace qm_config_package
 			std::error_code Ec;
 			const auto Root = StorageRoot(Storage);
 			const auto Search = Packages ? Root / PACKAGE_DIRECTORY : Root;
-			if(!ResolvesInside(Root, Search) || (Packages && (std::filesystem::is_symlink(Root / "qmclient", Ec) || std::filesystem::is_symlink(Search, Ec))))
+			if(!ResolvesInside(Root, Search) || (Packages && (std::filesystem::is_symlink(Root / "exclient", Ec) || std::filesystem::is_symlink(Search, Ec))))
 				return Fail(Error, "Could not list configuration files.");
 			Ec.clear();
 			if(!std::filesystem::exists(Search, Ec))
@@ -163,10 +163,10 @@ namespace qm_config_package
 		if(!RelativePath(Path) || Path.size() > 160 || !Lower(Path).ends_with(".cfg"))
 			return false;
 		const std::string Normalized = Lower(Path);
-		if(Normalized.starts_with("qmclient/config/packages/") || Normalized.starts_with("qmclient/config_packages/") || Normalized.starts_with("qmclient/builtinscripts/"))
+		if(Normalized.starts_with("exclient/config/packages/") || Normalized.starts_with("exclient/config_packages/") || Normalized.starts_with("exclient/builtinscripts/"))
 			return false;
 		// 旧变量文件和官方共享配置不属于自定义文件，避免恢复时触发旧迁移或覆盖其他客户端。
-		if(Normalized == "settings_ddnet.cfg" || Normalized == "settings_qmclient.cfg" || Normalized == "qmclient/settings_ddnet.cfg" || Normalized == "qmclient/settings_qmclient.cfg" || Normalized == "qmclient_profiles.cfg" || Normalized == "qmclient_chatbinds.cfg" || Normalized == "qmclient_warlist.cfg")
+		if(Normalized == "settings_ddnet.cfg" || Normalized == "settings_qmclient.cfg" || Normalized == "exclient/settings_ddnet.cfg" || Normalized == "exclient/settings_qmclient.cfg" || Normalized == "qmclient_profiles.cfg" || Normalized == "qmclient_chatbinds.cfg" || Normalized == "qmclient_warlist.cfg")
 			return false;
 		if(const char *pCanonical = CanonicalManagedPath(Path))
 			return Path == pCanonical;

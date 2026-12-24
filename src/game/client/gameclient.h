@@ -41,6 +41,7 @@
 #include <game/client/components/qmclient/self_kill_protection.h>
 #include <game/client/components/qmclient/snapshot_entities.h>
 #include <game/client/prediction/gameworld.h>
+#include <game/client/prediction/quad_zones.h>
 #include <game/client/race.h>
 #include <game/collision.h>
 #include <game/gamecore.h>
@@ -226,7 +227,7 @@ public:
 	}
 };
 
-// CSnapEntities 及其关联逻辑已提取到 qmclient/snapshot_entities.h（本次吸收）。
+// CSnapEntities 及其关联逻辑已提取到 exclient/snapshot_entities.h（本次吸收）。
 enum class EClientIdFormat
 {
 	NO_INDENT,
@@ -1281,11 +1282,11 @@ public:
 	CImageAsset LoadAssetFromPath(const char *pPath, bool AsDir, int AssetId, const char *pDirectory) const;
 
 	void ReloadNamedSingleFileAssetImage(int ImageId, const char *pCategoryId, const char *pActiveName);
-	// 影响加载结果的开关（例如 qm_blank_asset_fallback）变化后重载全部自定义素材图片。
+	// 影响加载结果的开关（例如 ex_blank_asset_fallback）变化后重载全部自定义素材图片。
 	// 只把任务排队，实际重载由 ProcessPendingCustomAssetImageryReload 每帧一个类别分摊执行。
 	void ReloadCustomAssetImagery();
 	void ProcessPendingCustomAssetImageryReload();
-	// 上次完成素材加载时的 qm_blank_asset_fallback 值（-1 = 初始素材未加载），用于每帧兜底轮询。
+	// 上次完成素材加载时的 ex_blank_asset_fallback 值（-1 = 初始素材未加载），用于每帧兜底轮询。
 	int m_LastBlankAssetFallback = -1;
 	// 待处理的热重载步骤（-1 = 空闲，0..7 = 逐帧执行对应类别的重载）及其对应的开关值。
 	int m_PendingCustomAssetReloadStep = -1;
@@ -1555,6 +1556,8 @@ private:
 
 	void LoadMapSettings();
 	CMapBugs m_MapBugs;
+	CQuadZones m_QuadZones;
+	bool m_MapMovingTiles = false;
 
 	// tunings for every zone on the map, 0 is a global tune
 	CTuningParams m_aTuningList[TuneZone::NUM];

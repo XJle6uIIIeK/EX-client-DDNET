@@ -6,7 +6,15 @@
 // 角色侧的 Qm 四边形钩子与地块处理属于预测实体，定义在 character.cpp。
 void CGameClient::UpdateQmAxiomPrediction()
 {
-	const bool Enabled = Client()->State() == IClient::STATE_ONLINE && g_Config.m_QmAxiomQuadPrediction;
+	const bool Online = Client()->State() == IClient::STATE_ONLINE;
+	const bool MovingMap = Online && m_MapMovingTiles && g_Config.m_ExPredictMovingTiles;
+	m_QuadZones.SetActive(MovingMap);
+	if(m_QuadZones.Active())
+	{
+		const auto *pGame = static_cast<const CNetObj_GameInfo *>(Client()->SnapFindItem(IClient::SNAP_CURRENT, NETOBJTYPE_GAMEINFO, 0));
+		m_QuadZones.SetQuadStartTick(pGame ? pGame->m_RoundStartTick : 0);
+	}
+	const bool Enabled = Online && !MovingMap && g_Config.m_QmAxiomQuadPrediction;
 	m_Collision.SetQmAxiomQuadCollision(Enabled);
 	if(!m_Collision.QmAxiomQuadCollisionEnabled())
 		return;

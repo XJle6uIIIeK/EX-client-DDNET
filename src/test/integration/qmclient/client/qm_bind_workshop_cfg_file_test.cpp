@@ -251,7 +251,7 @@ TEST_F(CBindWorkshopCfgFileTest, HideNameplatesBindTurnsOffScopeWithoutChangingD
 	int Strong = 2;
 	int LegacyOthers = 1;
 	int LegacyOwn = 1;
-	pConsole->Register("qm_nameplate_show_scope", "i[value]", CFGFLAG_CLIENT, SetValue, &Scope, "");
+	pConsole->Register("ex_nameplate_show_scope", "i[value]", CFGFLAG_CLIENT, SetValue, &Scope, "");
 	pConsole->Register("cl_nameplates_always", "i[value]", CFGFLAG_CLIENT, SetValue, &Always, "");
 	pConsole->Register("cl_nameplates_clan", "i[value]", CFGFLAG_CLIENT, SetValue, &Clan, "");
 	pConsole->Register("cl_nameplates_strong", "i[value]", CFGFLAG_CLIENT, SetValue, &Strong, "");

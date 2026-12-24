@@ -72,10 +72,10 @@ TEST(Binds, StoresCanonicalConfigNamesWithoutChangingChatTextOrModifierSlots)
 	CBindStorage Binds;
 	Binds.Bind(KEY_X, "toggle tc_show_chat_client 0 1;say tc_show_chat_client");
 	Binds.Bind(KEY_X, "tc_frozen_tees_hud 1", false, 1 << KeyModifier::CTRL);
-	EXPECT_STREQ(Binds.Get(KEY_X, KeyModifier::NONE), "toggle qm_show_chat_client 0 1;say tc_show_chat_client");
-	EXPECT_STREQ(Binds.Get(KEY_X, 1 << KeyModifier::CTRL), "qm_frozen_tees_hud 1");
+	EXPECT_STREQ(Binds.Get(KEY_X, KeyModifier::NONE), "toggle ex_show_chat_client 0 1;say tc_show_chat_client");
+	EXPECT_STREQ(Binds.Get(KEY_X, 1 << KeyModifier::CTRL), "ex_frozen_tees_hud 1");
 	Binds.Bind(KEY_X, Binds.Get(KEY_X, KeyModifier::NONE));
-	EXPECT_STREQ(Binds.Get(KEY_X, KeyModifier::NONE), "toggle qm_show_chat_client 0 1;say tc_show_chat_client");
+	EXPECT_STREQ(Binds.Get(KEY_X, KeyModifier::NONE), "toggle ex_show_chat_client 0 1;say tc_show_chat_client");
 }
 
 TEST(Binds, RestrictsShiftOnlyBindWhenShortcutModifierIsPressedLater)
@@ -186,16 +186,16 @@ TEST(Binds, CommandIndexMatchesWhitespaceVariantsWithoutLosingExactness)
 {
 	// 手改 cfg 常留下多余空格：归一化后仍要能显示出来，但标记为非精确命中。
 	CBindStorage Binds;
-	Binds.Bind(KEY_G, "toggle   qm_gores   0 1");
+	Binds.Bind(KEY_G, "toggle   ex_gores   0 1");
 	CCommandBindIndex Index;
 	Index.EnsureFresh(Binds);
 
 	bool ExactMatch = true;
-	const CBindSlot Slot = Index.Find("toggle qm_gores 0 1", &ExactMatch);
+	const CBindSlot Slot = Index.Find("toggle ex_gores 0 1", &ExactMatch);
 	EXPECT_EQ(Slot.m_Key, KEY_G);
 	EXPECT_FALSE(ExactMatch);
 	// 参数不同就是另一条命令：不能因为前缀相同就把键显示过来。
-	EXPECT_EQ(Index.Find("toggle qm_gores 0 2").m_Key, KEY_UNKNOWN);
+	EXPECT_EQ(Index.Find("toggle ex_gores 0 2").m_Key, KEY_UNKNOWN);
 }
 
 TEST(Binds, CommandIndexKeepsQuotedChatTextUnchanged)
@@ -307,7 +307,7 @@ TEST(Binds, RetryAfterAllocationFailurePublishesMigratedBindingOnce)
 	const uint64_t Revision = Binds.Revision();
 	EXPECT_FALSE(Binds.Bind(KEY_X, "tc_frozen_tees_hud 1", false, KeyModifier::NONE, [](size_t) -> void * { return nullptr; }));
 	ASSERT_TRUE(Binds.Bind(KEY_X, "tc_frozen_tees_hud 1"));
-	EXPECT_STREQ(Binds.Get(KEY_X, KeyModifier::NONE), "qm_frozen_tees_hud 1");
+	EXPECT_STREQ(Binds.Get(KEY_X, KeyModifier::NONE), "ex_frozen_tees_hud 1");
 	EXPECT_EQ(Binds.Revision(), Revision + 1);
 }
 
