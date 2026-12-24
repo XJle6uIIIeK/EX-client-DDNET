@@ -785,7 +785,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 			g_Config.m_BrColWidthDifficulty = 80;
 			g_Config.m_BrColWidthFriends = 14;
 			g_Config.m_BrColWidthPlayers = 40;
-			g_Config.m_BrColWidthQmClients = 24;
+			g_Config.m_BrColWidthExClients = 52;
 			g_Config.m_BrColWidthPing = 30;
 			g_Config.m_BrColOrder[0] = '\0';
 			ConfigManager()->Save();
@@ -1071,7 +1071,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 		case COL_DIFFICULTY: return &g_Config.m_BrColWidthDifficulty;
 		case COL_FRIENDS: return &g_Config.m_BrColWidthFriends;
 		case COL_PLAYERS: return &g_Config.m_BrColWidthPlayers;
-		case COL_QM_CLIENTS: return &g_Config.m_BrColWidthQmClients;
+		case COL_QM_CLIENTS: return &g_Config.m_BrColWidthExClients;
 		case COL_PING: return &g_Config.m_BrColWidthPing;
 		default: return nullptr;
 		}
