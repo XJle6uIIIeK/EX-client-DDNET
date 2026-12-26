@@ -6861,11 +6861,6 @@ bool CMenus::SetSettingsPageFromCardTab(const char *pTab)
 		g_Config.m_UiSettingsPage = SETTINGS_TEE;
 		m_TeeSettingsSubTab = TEE_TAB_EFFECTS;
 	}
-	else if(str_comp(pTab, "ex-effects") == 0)
-	{
-		g_Config.m_UiSettingsPage = SETTINGS_TEE;
-		m_TeeSettingsSubTab = TEE_TAB_SHADERS;
-	}
 	else if(const auto *pQmTab = std::find_if(std::begin(ms_apQmClientSettingsTabKeys), std::end(ms_apQmClientSettingsTabKeys),
 			[pTab](const char *pKey) { return str_comp(pTab, pKey) == 0; });
 		pQmTab != std::end(ms_apQmClientSettingsTabKeys))

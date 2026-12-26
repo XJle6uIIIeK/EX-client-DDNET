@@ -53,7 +53,6 @@
 #include <game/client/components/qmclient/tee_skin_apply.h>
 #include <game/client/components/sounds.h>
 #include <game/client/gameclient.h>
-#include <game/client/components/ex_shader_fx.h>
 #include <game/client/qm_icon.h>
 #include <game/client/skin.h>
 #include <game/client/ui.h>
@@ -605,20 +604,6 @@ void CMenus::RenderSettingsPlayer(CUIRect MainView)
 	RenderSettingsCatalogPage(MainView, "player");
 }
 
-void CMenus::OpenShaderEffects()
-{
-	SetShowStart(false);
-	g_Config.m_UiSettingsPage = SETTINGS_TEE;
-	m_TeeSettingsSubTab = TEE_TAB_SHADERS;
-	if(Client()->State() == IClient::STATE_ONLINE)
-		SetGamePage(PAGE_SETTINGS);
-	else
-		SetMenuPage(PAGE_SETTINGS);
-	SetActive(true);
-}
-
-#include "ex_fx_settings.inc"
-
 void CMenus::RenderSettingsTee(CUIRect MainView)
 {
 	CPerfTimer RenderTimer;
@@ -633,7 +618,7 @@ void CMenus::RenderSettingsTee(CUIRect MainView)
 	for(CUIRect &Slot : aTabs)
 		Remaining.VSplitLeft(TabWidth, &Slot, &Remaining);
 	static CButtonContainer s_aTabs[NUMBER_OF_TEE_TABS];
-	const char *const apLabels[] = {Localize("Tee"), Localize("Character effects"), Localize("Profiles", "Settings tab"), Localize("Shader effects")};
+	const char *const apLabels[] = {Localize("Tee"), Localize("Character effects"), Localize("Profiles", "Settings tab")};
 	static_assert(std::size(apLabels) == NUMBER_OF_TEE_TABS);
 	const int ActiveTab = std::clamp(m_TeeSettingsSubTab, 0, NUMBER_OF_TEE_TABS - 1);
 	const int SelectedTab = ui_widget::CapsuleTabBar(TabBarUiContext(), MakeUiScopeHash("settings_tee_sub_tabs_capsule"), aTabs, NUMBER_OF_TEE_TABS, ActiveTab, SettingsCapsuleTabBarStyle());
@@ -655,9 +640,7 @@ void CMenus::RenderSettingsTee(CUIRect MainView)
 	{
 		if(!RenderOnly)
 			CommitSettingsTeeSkinEdits();
-		if(Tab == TEE_TAB_SHADERS)
-			RenderShaderEffects(MainView);
-		else if(Tab == TEE_TAB_EFFECTS)
+		if(Tab == TEE_TAB_EFFECTS)
 			RenderSettingsCatalogPage(MainView, "tee-effects", RenderOnly);
 		else
 			RenderSettingsTClientProfiles(MainView, RenderOnly);

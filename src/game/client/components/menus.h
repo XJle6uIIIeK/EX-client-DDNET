@@ -2652,7 +2652,6 @@ private:
 	void RenderSettingsPlayer(CUIRect MainView);
 	void RenderSettingsTeeIdentity(CUIRect MainView, CUIRect *pFlagButton, float BodySize = ui_token::font::BODY, bool StackFields = false);
 	void RenderSettingsTee(CUIRect MainView);
-	void RenderShaderEffects(CUIRect View);
 	bool ProcessSettingsTeeEditorInput(CUIRect Content, const SSettingsContentMetrics &Metrics);
 	void CommitSettingsTeeSkinEdits() const;
 	void RenderSettingsTeeEditor(CUIRect Content, const SSettingsContentMetrics &Metrics);
@@ -2853,7 +2852,6 @@ public:
 		TEE_TAB_TEE = 0,
 		TEE_TAB_EFFECTS,
 		TEE_TAB_PROFILES,
-		TEE_TAB_SHADERS,
 		NUMBER_OF_TEE_TABS,
 	};
 
@@ -3040,7 +3038,6 @@ public:
 	void RefreshBrowserTab(bool Force);
 	void ForceRefreshLanPage();
 	void SetShowStart(bool ShowStart);
-	void OpenShaderEffects();
 	void ShowQuitPopup(bool InstallUpdate = false);
 	void ShowQmNewFeaturesPopup();
 	void RenderQmNewFeaturesPopup(CUIRect Screen);

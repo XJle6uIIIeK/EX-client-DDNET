@@ -20,7 +20,6 @@
 #include <game/client/components/qmclient/shadow_gun_replay.h>
 #include <game/client/components/tclient/fast_practice.h>
 #include <game/client/gameclient.h>
-#include <game/client/components/ex_shader_fx.h>
 #include <game/client/laser_data.h>
 #include <game/client/pickup_data.h>
 #include <game/client/prediction/entities/door.h>
@@ -121,22 +120,6 @@ void CItems::RenderProjectile(const CProjectileData *pCurrent, int ItemId, const
 	}
 
 	vec2 Vel = Pos - PrevPos;
-	if(ExFx::Enabled && ViewTick < 0 && Ct > 0)
-	{
-		const auto *pFx = pCurrent->m_Owner < 0 && !ExFx::Filter ? &ExFx::Local : ExFx::Profile(GameClient(), pCurrent->m_Owner);
-		if(pFx)
-		{
-			const auto &Trail = (*pFx)[ExFx::Projectile];
-			const vec2 Tail = CalcPos(pCurrent->m_StartPos, pCurrent->m_StartVel, Curvature, Speed, std::max(0.0f, Ct - Trail.m_Time * 0.0008f));
-			ExFx::Line(Graphics(), Trail, Tail, Pos, Alpha);
-			vec2 Hit;
-			if((*pFx)[ExFx::Wall].m_Rate && length(Vel) < 16.0f && QmCollision::CanRoundPosition(Pos + Vel * 16.0f) && Collision()->IntersectLine(Pos, Pos + Vel * 16.0f, &Hit, nullptr))
-			{
-				const auto &S = (*pFx)[ExFx::Wall];
-				ExFx::Draw(Graphics(), S, Hit, vec2(0.7f,0.7f)*S.m_Size, 0, ExFx::Phase(S.m_Time*0.01f), Alpha);
-			}
-		}
-	}
 
 	// add particle for this projectile
 	// don't check for validity of the projectile for the current weapon here, so particle effects are rendered for mod compatibility
@@ -402,11 +385,6 @@ void CItems::RenderLaser(const CLaserData *pCurrent, bool IsPredicted, float Alp
 		TicksHead *= (pCurrent->m_Subtype & 1) ? -1 : 1;
 	}
 	RenderLaser(pCurrent->m_From, pCurrent->m_To, OuterColor, InnerColor, Ticks, TicksHead, Type, g_Config.m_QmLaserGlowIntensity);
-	if(ExFx::Enabled && ViewTick < 0 && Type == LASERTYPE_RIFLE)
-	{
-		if(const auto *pFx = pCurrent->m_Owner < 0 && !ExFx::Filter ? &ExFx::Local : ExFx::Profile(GameClient(), pCurrent->m_Owner))
-			ExFx::Line(Graphics(), (*pFx)[ExFx::Beam], pCurrent->m_From, pCurrent->m_To, Alpha);
-	}
 }
 
 void CItems::RenderLaser(vec2 From, vec2 Pos, ColorRGBA OuterColor, ColorRGBA InnerColor, float TicksBody, float TicksHead, int Type, float GlowIntensity) const

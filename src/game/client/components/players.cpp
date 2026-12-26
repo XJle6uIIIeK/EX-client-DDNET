@@ -36,7 +36,6 @@
 #include <game/client/components/skins.h>
 #include <game/client/components/sounds.h>
 #include <game/client/gameclient.h>
-#include <game/client/components/ex_shader_fx.h>
 #include <game/collision.h>
 #include <game/gamecore.h>
 #include <game/mapitems.h>
@@ -804,30 +803,20 @@ void CPlayers::RenderHook(
 
 	Graphics()->RenderQuadContainerAsSprite(m_WeaponEmoteQuadContainerIndex, QuadOffset, HookPos.x, HookPos.y);
 
-	const auto *pFx = ExFx::Profile(GameClient(), ClientId);
-	const bool FxChain = pFx && (*pFx)[ExFx::Hook].m_Rate && (*pFx)[ExFx::Hook].m_Alpha &&
-		Graphics()->HasProceduralRing() && ExFx::Budget < 160 && d <= 4096.0f;
-	if(FxChain)
-		ExFx::Line(Graphics(), (*pFx)[ExFx::Hook], Pos, HookPos, Alpha);
-	else
+	// render chain
+	++QuadOffset;
+	static IGraphics::SRenderSpriteInfo s_aHookChainRenderInfo[1024];
+	int HookChainCount = 0;
+	for(int Chain = 1; Chain * 24 < d && HookChainCount < 1024; ++Chain, ++HookChainCount)
 	{
-		// render chain
-		++QuadOffset;
-		static IGraphics::SRenderSpriteInfo s_aHookChainRenderInfo[1024];
-		int HookChainCount = 0;
-		for(int Chain = 1; Chain * 24 < d && HookChainCount < 1024; ++Chain, ++HookChainCount)
-		{
-			vec2 p = HookPos + Dir * (float)(Chain * 24);
-			s_aHookChainRenderInfo[HookChainCount].m_Pos[0] = p.x;
-			s_aHookChainRenderInfo[HookChainCount].m_Pos[1] = p.y;
-			s_aHookChainRenderInfo[HookChainCount].m_Scale = 1;
-			s_aHookChainRenderInfo[HookChainCount].m_Rotation = HookAngle;
-		}
-		Graphics()->TextureSet(ExPeers::Select(ClientId, ExPeers::HOOK_CHAIN, GameClient()->m_GameSkin.m_SpriteHookChain));
-		Graphics()->RenderQuadContainerAsSpriteMultiple(m_WeaponEmoteQuadContainerIndex, QuadOffset, HookChainCount, s_aHookChainRenderInfo);
+		vec2 p = HookPos + Dir * (float)(Chain * 24);
+		s_aHookChainRenderInfo[HookChainCount].m_Pos[0] = p.x;
+		s_aHookChainRenderInfo[HookChainCount].m_Pos[1] = p.y;
+		s_aHookChainRenderInfo[HookChainCount].m_Scale = 1;
+		s_aHookChainRenderInfo[HookChainCount].m_Rotation = HookAngle;
 	}
-	if(pFx && pPlayerChar->m_HookState == HOOK_GRABBED)
-		ExFx::Line(Graphics(), (*pFx)[ExFx::Tension], Pos, HookPos, Alpha * std::clamp(d / 380.0f, 0.0f, 1.0f));
+	Graphics()->TextureSet(ExPeers::Select(ClientId, ExPeers::HOOK_CHAIN, GameClient()->m_GameSkin.m_SpriteHookChain));
+	Graphics()->RenderQuadContainerAsSpriteMultiple(m_WeaponEmoteQuadContainerIndex, QuadOffset, HookChainCount, s_aHookChainRenderInfo);
 
 	Graphics()->QuadsSetRotation(0);
 	Graphics()->SetColor(1.0f, 1.0f, 1.0f, Alpha);
@@ -1332,21 +1321,6 @@ void CPlayers::RenderPlayer(
 	if(PreviousSkin.Get() && RenderInfo.m_QmSkinOutlineWidth > 0)
 		ConfigureSkinOutline(GameClient(), ClientId, PreviousSkin.Edit());
 
-	if(const auto *pFx = ExFx::Profile(GameClient(), ClientId))
-	{
-		const auto &Trail = (*pFx)[ExFx::Shadow];
-		const vec2 Velocity(Player.m_VelX / 256.0f, Player.m_VelY / 256.0f);
-		if(Trail.m_Rate && length(Velocity) > 6 && Graphics()->HasProceduralRing())
-		{
-			for(int i = 3; i > 0; --i)
-			{
-				const float Fade = Alpha * (4-i) * Trail.m_Rate * Trail.m_Alpha / 50000.0f;
-				const vec2 Echo = Position - Velocity * (i * Trail.m_Time / 55.0f);
-				RenderTools()->RenderTee(&State, &RenderInfo, Player.m_Emote, Direction, Echo, Fade);
-				ExFx::Draw(Graphics(), Trail, Echo, vec2(64,64)*(Trail.m_Size/100.0f), 0, ExFx::Phase(1), Alpha*0.35f);
-			}
-		}
-	}
 	RenderTools()->RenderTeeWithSkinChangeTransition(&State, PreviousSkin.Get(), &RenderInfo, Player.m_Emote, Direction, Position, SkinTransitionProgress, Alpha, JellyDeform.m_BodyScale, JellyDeform.m_FeetScale, JellyDeform.m_BodyAngle, JellyDeform.m_FeetAngle);
 
 	float TeeAnimScale, TeeBaseSize;
@@ -2028,7 +2002,6 @@ void CPlayers::OnRender()
 	// 刷新钩子碰撞线的目标缓存：IntersectCharacter 会被每秒模拟循环调用上万次，
 	// 必须在任何 RenderHookCollLine 之前完成（本帧内数据不变）。
 	GameClient()->UpdateHookCollTargets();
-	ExFx::Frame(GameClient(), Graphics());
 
 	// 练习参与者可能不在当前服务器快照里（服务器侧死亡、暂停或短暂离线），
 	// 但分支世界仍在模拟它。可用性以分支角色为准，否则画面上人会消失、碰撞体还在。

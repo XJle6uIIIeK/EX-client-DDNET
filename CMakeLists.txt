@@ -3911,9 +3911,6 @@ if(CLIENT)
     components/debughud.h
     components/effects.cpp
     components/effects.h
-    components/ex_fx_profile.h
-    components/ex_fx_settings.inc
-    components/ex_shader_fx.h
     components/emoticon.cpp
     components/emoticon.h
     components/envelope_state.cpp

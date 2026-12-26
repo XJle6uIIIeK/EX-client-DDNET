@@ -10,7 +10,6 @@
 
 #include <engine/shared/ex_visuals.h>
 #include "gameclient.h"
-#include <game/client/components/ex_shader_fx.h>
 #include <engine/shared/ex_peers.h>
 
 #include "QmUi/UiTextRenderState.h"
@@ -681,17 +680,6 @@ void CGameClient::OnConsoleInit()
 		ExDisplay::Foreground = str_toulong_base(p->GetString(6), 10);
 		ExDisplay::ApplyScheme(p->GetString(7));
 	}, this, "Status bar fields: angle, coordinates, velocity, ping, prediction, FPS, zoom, clock, race (acvpdfzlr)");
-	m_pConsole->Register("ex_fx_editor", "", CFGFLAG_CLIENT, [](IConsole::IResult *, void *pUser) {
-		auto *pSelf = static_cast<CGameClient *>(pUser);
-		pSelf->m_Menus.OpenShaderEffects();
-	}, this, "Open the shader effects editor");
-	m_pConsole->Register("ex_fx", "i[enabled] i[share] i[filter] ?s[preset]", CFGFLAG_CLIENT, [](IConsole::IResult *p, void *) {
-		if(p->NumArguments() > 3 && !ExFx::Import(p->GetString(3)))
-			return;
-		ExFx::Enabled = p->GetInteger(0) != 0;
-		ExFx::Share = p->GetInteger(1) != 0;
-		ExFx::Filter = std::clamp(p->GetInteger(2), 0, 3);
-	}, this, "Shader effects, Steam sharing and other players (all, friends, team, none)");
 	m_pConsole->Register("ex_player_below", "i[enabled]", CFGFLAG_CLIENT, [](IConsole::IResult *p, void *) {
 		ExDisplay::PlayerBelow = p->GetInteger(0) != 0;
 	}, this, "Indicate a player directly below you");
@@ -715,9 +703,6 @@ void CGameClient::OnConsoleInit()
 				*pEnd = '\0';
 				pConfig->WriteLine(aCommandLine, ConfigDomain::QMCLIENT);
 			}
-			char aFx[1024];
-			str_format(aFx, sizeof(aFx), "ex_fx %d %d %d %s", ExFx::Enabled, ExFx::Share, ExFx::Filter, ExFx::Export().c_str());
-			pConfig->WriteLine(aFx, ConfigDomain::QMCLIENT);
 			const auto &V = g_ExVisuals;
 			char aLine[256];
 			str_format(aLine, sizeof(aLine), "ex_visual_settings %d %d %d %d %d %d %u %d", V.m_Flying, V.m_HideLine, V.m_Lift, V.m_Drag, V.m_Follow, V.m_Gradient, V.m_EndColor, V.m_Speed);
@@ -2359,7 +2344,6 @@ static void ResetPredictionSamples(CGameClient::CClientData &Client, vec2 Snapsh
 
 void CGameClient::OnReset()
 {
-	ExFx::Reset();
 	m_pPreparedMapCollision.reset();
 	// 离开对局：自杀保护回到配置默认值，本局自动开启的拦截不会漏到下一局。
 	ResetQmSelfKillProtectionRound(false);
@@ -2597,7 +2581,6 @@ void CGameClient::OnRender()
 	// 地图库和结算卡共享封面缓存，菜单关闭时仍完成后台任务。
 	m_MapCovers.Update(Http(), Engine(), Graphics(), Storage(), Client()->LocalTime());
 	UpdateQmAxiomPrediction();
-	ExFx::Budget = 0;
 	m_HudEditor.BeginRenderFrame();
 	CQmIconFrameColorClock::BeginFrame(static_cast<double>(time_get()) / static_cast<double>(time_freq()));
 	// ex_blank_asset_fallback 兜底轮询：设置页直改 g_Config、控制台命令等任何来源改值后，
@@ -3589,8 +3572,6 @@ void CGameClient::OnMessage(int MsgId, CUnpacker *pUnpacker, int Conn, bool Dumm
 		CNetMsg_Sv_KillMsg *pMsg = (CNetMsg_Sv_KillMsg *)pRawMsg;
 		if(pMsg->m_Victim < 0 || pMsg->m_Victim >= MAX_CLIENTS)
 			return;
-		if(ExFx::Enabled && Client()->DummyConnected() && pMsg->m_Victim == m_aLocalIds[1] && pMsg->m_Killer == m_aLocalIds[0])
-			ExFx::Emit(&ExFx::Local, ExFx::DummyKill, m_aClients[pMsg->m_Victim].m_RenderPos);
 		QmHudMarkTeeDead(m_aClients[pMsg->m_Victim].m_HudFrozenTeeState, Client()->GameTick(Conn), Client()->PredGameTick(Conn));
 
 		// reset character prediction
@@ -4101,11 +4082,6 @@ void CGameClient::ProcessEvents()
 			const CNetEvent_Explosion *pEvent = (const CNetEvent_Explosion *)Item.m_pData;
 
 			vec2 ExplosionPos = vec2(pEvent->m_X, pEvent->m_Y);
-			if(ExFx::Enabled)
-			{
-				const int Source = QmInferExplosionOwner(this, ExplosionPos);
-				ExFx::Emit(Source < 0 && !ExFx::Filter ? &ExFx::Local : ExFx::Profile(this, Source), ExFx::Explosion, ExplosionPos, 220);
-			}
 			int Owner = -1;
 			bool UnplayedMatch = false;
 			const bool PredictedHandled = m_PredictedWorld.CheckPredictedEventHandled(CGameWorld::CPredictedEvent(Item.m_Type, ExplosionPos, -1, Client()->GameTick(g_Config.m_ClDummy)), &UnplayedMatch, &Owner);
@@ -4126,8 +4102,6 @@ void CGameClient::ProcessEvents()
 		{
 			const CNetEvent_HammerHit *pEvent = (const CNetEvent_HammerHit *)Item.m_pData;
 			const vec2 HammerHitPos(pEvent->m_X, pEvent->m_Y);
-			if(ExFx::Enabled)
-				ExFx::Emit(ExFx::Profile(this, ExFx::Nearest(this, HammerHitPos, 72)), ExFx::Hammer, HammerHitPos, 84);
 			bool RenderEffect = true;
 			(void)m_PendingHammerHits.TryAppend({HammerHitPos,
 				Client()->GameTick(g_Config.m_ClDummy),
@@ -4143,32 +4117,17 @@ void CGameClient::ProcessEvents()
 		else if(Item.m_Type == NETEVENTTYPE_FINISH)
 		{
 			const CNetEvent_Finish *pEvent = (const CNetEvent_Finish *)Item.m_pData;
-			if(ExFx::Enabled)
-			{
-				const vec2 FxPos(pEvent->m_X, pEvent->m_Y);
-				ExFx::Emit(ExFx::Profile(this, ExFx::Nearest(this, FxPos, 96)), ExFx::Finish, FxPos);
-			}
 			m_Effects.Confetti(vec2(pEvent->m_X, pEvent->m_Y), Alpha);
 		}
 		else if(Item.m_Type == NETEVENTTYPE_SPAWN)
 		{
 			m_SpawnEventsProcessed++;
 			const CNetEvent_Spawn *pEvent = (const CNetEvent_Spawn *)Item.m_pData;
-			if(ExFx::Enabled)
-			{
-				const vec2 FxPos(pEvent->m_X, pEvent->m_Y);
-				ExFx::Emit(ExFx::Profile(this, ExFx::Nearest(this, FxPos, 96)), ExFx::Spawn, FxPos);
-			}
 			m_SpawnEffectsDispatched += m_Effects.PlayerSpawn(vec2(pEvent->m_X, pEvent->m_Y), Alpha, Volume);
 		}
 		else if(Item.m_Type == NETEVENTTYPE_DEATH)
 		{
 			const CNetEvent_Death *pEvent = (const CNetEvent_Death *)Item.m_pData;
-			if(ExFx::Enabled)
-			{
-				const vec2 FxPos(pEvent->m_X, pEvent->m_Y);
-				ExFx::Emit(ExFx::Profile(this, pEvent->m_ClientId), ExFx::Death, FxPos);
-			}
 			m_Players.ResetWeaponAnimation(pEvent->m_ClientId);
 			m_Effects.PlayerDeath(vec2(pEvent->m_X, pEvent->m_Y), pEvent->m_ClientId, QmKnownOwnerEventAlpha(this, pEvent->m_ClientId));
 		}

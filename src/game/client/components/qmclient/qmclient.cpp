@@ -50,7 +50,6 @@
 #include <game/client/animstate.h>
 #include <game/client/components/chat.h>
 #include <game/client/gameclient.h>
-#include <game/client/components/ex_shader_fx.h>
 #include <game/client/race.h>
 #include <game/client/render.h>
 #include <game/client/ui.h>
@@ -1155,7 +1154,6 @@ static void Clear(IGraphics *pGraphics)
 	for(auto &[User, Peer] : Peers)
 		Peer.Clear(pGraphics);
 	Peers.clear();
-	ExFx::Remote.clear();
 	s_NextScan = 0;
 	s_Server.clear();
 	Voice.Clear();
@@ -1254,13 +1252,10 @@ static void Tick(CGameClient *pGame, IGraphics *pGraphics, const char *pServer, 
 			Pair += static_cast<char>(Other);
 			Pair += pGame->m_aClients[Other].m_aName;
 		}
-		const std::string Effects = Enabled && ExFx::Enabled && ExFx::Share ? ExFx::Encode(ExFx::Local, true) : "";
 		for(Id User : T.m_vUsers)
 		{
 			Peers.try_emplace(User);
 			Send(User, CONTROL, Hello.data(), Hello.size());
-			if(!Effects.empty())
-				Send(User, CONTROL, Effects.data(), Effects.size());
 			if(!Pair.empty())
 				Send(User, CONTROL, Pair.data(), Pair.size());
 		}
@@ -1284,7 +1279,6 @@ static void Tick(CGameClient *pGame, IGraphics *pGraphics, const char *pServer, 
 		{
 			Voice.Remove(It->first);
 			Peer.Clear(pGraphics);
-			ExFx::Remote.erase(It->first);
 			It = Peers.erase(It);
 			continue;
 		}
@@ -1366,16 +1360,6 @@ static void Tick(CGameClient *pGame, IGraphics *pGraphics, const char *pServer, 
 			}
 			if(Peer.m_Client < 0)
 				continue;
-			if(Channel == CONTROL && p[0] == 'F')
-			{
-				if(Enabled && ExFx::Enabled && ExFx::Share && Valid(Peer.m_Client, Peer.m_Name))
-				{
-					auto &Fx = ExFx::Remote[User];
-					if(Now - Fx.m_Updated > Second / 2 && ExFx::Decode(std::string_view(reinterpret_cast<const char *>(p), Size), Fx.m_Profile))
-						Fx.m_Updated = Now;
-				}
-				continue;
-			}
 			if(Channel == CONTROL && p[0] == 'D' && Size > 3 && Size < 3 + MAX_NAME_LENGTH &&
 				p[1] == Peer.m_Client && p[2] != p[1] && Now - Peer.m_LastSeen < Second)
 			{
