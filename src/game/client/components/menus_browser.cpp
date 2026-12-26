@@ -324,6 +324,30 @@ static const char *BrowserSegmentDisplayName(const char *pParsedShortName, char 
 	return pParsedShortName;
 }
 
+// Keep location, instance number and mode. A dash alone is not a category delimiter.
+static const char *BrowserShortName(const char *pName, char *pBuffer, size_t BufferSize)
+{
+	const char *pStart = pName;
+	for(const char *pPrefix : {"[A] EGO | ", "EGO | ", "KoG | ", "KoG - ", "DDNet ", "TeeFusion | ", "TeeFusion - "})
+	{
+		if(const char *pRest = str_startswith_nocase(pName, pPrefix))
+		{
+			pStart = str_skip_whitespaces_const(pRest);
+			break;
+		}
+	}
+	str_copy(pBuffer, pStart, BufferSize);
+	for(const char *pSuffix : {" [kog.tw]", " [ddnet.org]", " [eternal-gores.com]"})
+	{
+		if(const char *pEnd = str_endswith_nocase(pBuffer, pSuffix))
+		{
+			pBuffer[pEnd - pBuffer] = '\0';
+			break;
+		}
+	}
+	return *str_skip_whitespaces_const(pBuffer) ? pBuffer : pName;
+}
+
 static const char *MapCategoryHintFromServer(const CServerInfo *pServer)
 {
 	if(pServer == nullptr)
@@ -1827,34 +1851,19 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 
 		const float FontSize = SERVER_LIST_TEXT_SIZE;
 		char aTemp[64];
-		// 短名仅对国服生效（用户校准：默认开、只对国服）。国服判定与可见行
-		// 补测共用 ServerBrowser()->IsChineseServer，避免两处口径分叉。
-		const bool ShortNameAllowed = ServerBrowser()->IsChineseServer(*pItem);
 		char aDisplayServerName[sizeof(pItem->m_aName)];
 		char aParsedShortName[sizeof(pItem->m_aName)];
 		const char *pDisplayServerName = pItem->m_aName;
-		if(g_Config.m_QmShortServerNames && ShortNameAllowed)
+		if(g_Config.m_QmShortServerNames)
 		{
-			CMenus::GetServerbrowserDisplayName(pItem, aParsedShortName, sizeof(aParsedShortName));
-			// 名称列只显示区段（「简单 - CHN5 上海」→「CHN5 上海」）。
-			pDisplayServerName = BrowserSegmentDisplayName(aParsedShortName, aDisplayServerName, sizeof(aDisplayServerName));
-			// 解析结果剥前缀后为空白（名称全空白或仅含空白段）时回退原始名称，
-			// 避免名称列渲染出空文本容器。
-			bool SegmentBlank = true;
-			for(const char *p = pDisplayServerName; *p != '\0'; ++p)
-			{
-				if(*p != ' ' && *p != '\t')
-				{
-					SegmentBlank = false;
-					break;
-				}
-			}
-			if(SegmentBlank)
-				pDisplayServerName = pItem->m_aName;
+			const char *pParsed = ServerBrowser()->IsChineseServer(*pItem) ?
+				CMenus::GetServerbrowserDisplayName(pItem, aParsedShortName, sizeof(aParsedShortName)) :
+				pItem->m_aName;
+			if(str_comp(pParsed, pItem->m_aName) != 0 && *str_skip_whitespaces_const(pParsed))
+				pDisplayServerName = BrowserSegmentDisplayName(pParsed, aDisplayServerName, sizeof(aDisplayServerName));
+			else
+				pDisplayServerName = BrowserShortName(pItem->m_aName, aDisplayServerName, sizeof(aDisplayServerName));
 		}
-		// 行内容排在内退后的内容区上：左右内边距由 CListBox 的胶囊行给出，
-		// 表格列只在这个内容区里按列宽切分，不再用整行矩形贴边摆文字。
-		// 纵向再让出半档，让内容与行胶囊（不含格间缝隙）同高。
 		CUIRect RowContent = ListItem.m_ContentRect;
 		RowContent.HMargin(ui_token::list::ROW_SPACING * 0.5f, &RowContent);
 		const CUIRect RowClip{Headers.x, RowContent.y, Headers.w, RowContent.h};

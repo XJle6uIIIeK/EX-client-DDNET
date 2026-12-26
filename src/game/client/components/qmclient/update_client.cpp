@@ -67,7 +67,7 @@ void CTClient::ShutdownUpdateLifecycle()
 
 void CTClient::RegisterUpdateCommands()
 {
-	Console()->Register("qm_update", "?s[action]", CFGFLAG_CLIENT, [](IConsole::IResult *pResult, void *pUserData) {
+	Console()->Register("ex_update", "?s[action]", CFGFLAG_CLIENT, [](IConsole::IResult *pResult, void *pUserData) {
 		auto *pSelf = static_cast<CTClient *>(pUserData);
 		const char *pAction = pResult->NumArguments() > 0 ? pResult->GetString(0) : "check";
 		if(str_comp(pAction, "cancel") == 0)

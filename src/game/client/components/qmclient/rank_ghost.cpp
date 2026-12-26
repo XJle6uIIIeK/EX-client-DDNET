@@ -374,10 +374,10 @@ void CRankGhost::RequestCurrentMapGhost(int Rank)
 
 void CRankGhost::OnConsoleInit()
 {
-	Console()->Register("qm_rank_ghost", "?s[map] ?i[rank]", CFGFLAG_CLIENT, ConRankGhost, this,
+	Console()->Register("ex_rank_ghost", "?s[map] ?i[rank]", CFGFLAG_CLIENT, ConRankGhost, this,
 		"Load the official rank replay of a map as a ghost (default: current map, rank 1)");
-	Console()->Register("qm_rank_ghost_off", "", CFGFLAG_CLIENT, ConRankGhostOff, this, "Unload the rank ghost");
-	Console()->Register("qm_rank_ghost_view", "?r[demo]", CFGFLAG_CLIENT, ConRankGhostView, this,
+	Console()->Register("ex_rank_ghost_off", "", CFGFLAG_CLIENT, ConRankGhostOff, this, "Unload the rank ghost");
+	Console()->Register("ex_rank_ghost_view", "?r[demo]", CFGFLAG_CLIENT, ConRankGhostView, this,
 		"Toggle ghost view mode or import a local demo for the current map");
 }
 
@@ -405,7 +405,7 @@ void CRankGhost::ConRankGhostView(IConsole::IResult *pResult, void *pUserData)
 	else if(!pSelf->m_vLoadedSlots.empty())
 		pSelf->EnterViewMode();
 	else
-		pSelf->Echo(Localize("Rank ghost: load a ghost first (Rank 1 page or qm_rank_ghost)"));
+		pSelf->Echo(Localize("Rank ghost: load a ghost first (Rank 1 page or ex_rank_ghost)"));
 }
 
 void CRankGhost::Echo(const char *pMessage) const

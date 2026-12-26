@@ -1,6 +1,7 @@
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 #include "ghost.h"
+#include "ghost_pace.h"
 #include "menus.h"
 #include "motd.h"
 #include "voting.h"
@@ -1892,10 +1893,13 @@ void CMenus::RenderServerInfo(CUIRect MainView)
 	GameInfo.HSplitTop(GameFieldRowHeight, &Label, &GameInfo);
 	DoServerInfoField("ingame-game-info-map-label", "ingame-game-info-map-value", m_IngameServerInfoTextSnapshot.m_MapHash, &Label, Localize("Map"), CurrentServerInfo.m_aMap);
 	GameInfo.HSplitTop(GameFieldRowHeight, &Label, &GameInfo);
+	CUIRect DifficultyLabel, DifficultyValue;
+	Label.VSplitLeft(ServerInfoLabelWidth, &DifficultyLabel, &DifficultyValue);
+	str_format(aBuf, sizeof(aBuf), "%s:", Localize("Difficulty"));
+	DoIngameMenuLabel(PAGE_SERVER_INFO, "ingame-game-info-difficulty-label", &DifficultyLabel, aBuf, FontSizeBody, TEXTALIGN_ML, FieldProps);
 	if(!m_MenuTextPlanCollecting)
 	{
-		char aDetails[192];
-		str_format(aDetails, sizeof(aDetails), "%s: —", Localize("Difficulty"));
+		char aDetails[192] = "\xe2\x80\x94";
 		if(const auto *pInfo = m_MapDifficultyCatalog.FindForServer(CurrentServerInfo))
 		{
 			char aDifficulty[128];
@@ -1905,7 +1909,7 @@ void CMenus::RenderServerInfo(CUIRect MainView)
 			else
 				str_copy(aDetails, aDifficulty);
 		}
-		Ui()->DoLabel(&Label, aDetails, FontSizeBody, TEXTALIGN_ML);
+		Ui()->DoLabel(&DifficultyValue, aDetails, FontSizeBody, TEXTALIGN_ML, FieldProps);
 	}
 
 	if(pGameInfoObj)
@@ -2631,8 +2635,14 @@ void CMenus::PollGhostlist()
 	if(pOwnGhost)
 	{
 		pOwnGhost->m_Own = true;
-		if(pOwnGhost->m_Slot < 0 && pJob->m_BestReady && str_comp(pOwnGhost->m_aFilename, pJob->m_BestTrack.m_aFilename) == 0)
-			pOwnGhost->m_Slot = Ghost.PublishTrack(pJob->m_BestTrack);
+		if(pJob->m_BestReady && str_comp(pOwnGhost->m_aFilename, pJob->m_BestTrack.m_aFilename) == 0)
+		{
+			const auto &Best = pJob->m_BestTrack;
+			if(!GhostPace::Run.Matches(Best.m_aPlayer, pOwnGhost->m_Time))
+				GhostPace::Run.Remember(Best.m_Path, Best.m_StartTick, Best.m_aPlayer, pOwnGhost->m_Time, Client()->GameTickSpeed());
+			if(pOwnGhost->m_Slot < 0)
+				pOwnGhost->m_Slot = Ghost.PublishTrack(pJob->m_BestTrack);
+		}
 	}
 }
 

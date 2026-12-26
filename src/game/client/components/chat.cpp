@@ -1520,7 +1520,7 @@ void CChat::OnConsoleInit()
 {
 	ConfigManager()->RegisterCallback(SaveBlockWords, this);
 	Console()->Register("ex_block_words_list_append", "s[hex]", CFGFLAG_CLIENT, ConAppendBlockWords, this, "Append saved word list chunk");
-	Console()->Register("qm_reload_word_files", "", CFGFLAG_CLIENT, ConReloadWordFiles, this, "Reload word list files");
+	Console()->Register("ex_reload_word_files", "", CFGFLAG_CLIENT, ConReloadWordFiles, this, "Reload word list files");
 	Console()->Register("say", "r[message]", CFGFLAG_CLIENT, ConSay, this, "Say in chat");
 	Console()->Register("say_team", "r[message]", CFGFLAG_CLIENT, ConSayTeam, this, "Say in team chat");
 	Console()->Register("chat", "s['team'|'all'] ?r[message]", CFGFLAG_CLIENT, ConChat, this, "Enable chat with all/team mode");

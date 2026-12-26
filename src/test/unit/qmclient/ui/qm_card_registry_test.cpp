@@ -1221,7 +1221,7 @@ TEST(QmCardRegistry, SearchResultsCarryHostingCardTarget)
 	ExpectSearchTarget("激光", "deck:appearance-laser-enhanced", "appearance-laser", "deck:appearance-laser-enhanced");
 	ExpectSearchTarget("名牌", "deck:appearance-name-plate-text", "appearance-name-plate", "deck:appearance-name-plate-text");
 	ExpectSearchTarget("歌词", "qm:lyrics", "hud", "qm:lyrics");
-	for(const char *pQuery : {"唱歌", "哼歌", "ex_singing", "ex_humming", "qm_sing", "世界歌词", "ex_world_lyrics", "ex_world_lyrics_style", "ex_world_lyrics_color", "ex_world_lyrics_anchor", "ex_world_lyrics_layer", "ex_world_lyrics_effects", "流光卡拉 OK", "亮橙渐变", "薄荷绿渐变", "景深背景", "星尘微粒"})
+	for(const char *pQuery : {"唱歌", "哼歌", "ex_singing", "ex_humming", "ex_sing", "世界歌词", "ex_world_lyrics", "ex_world_lyrics_style", "ex_world_lyrics_color", "ex_world_lyrics_anchor", "ex_world_lyrics_layer", "ex_world_lyrics_effects", "流光卡拉 OK", "亮橙渐变", "薄荷绿渐变", "景深背景", "星尘微粒"})
 	{
 		ExpectSearchTarget(pQuery, "qm:lyrics", "hud", "qm:lyrics");
 		const auto vResults = qm_card_registry::SearchCards(pQuery, Model);
@@ -1286,7 +1286,7 @@ TEST(QmCardRegistrySearch, TimeoutDisconnectSearchPointsToControls)
 {
 	qm_card_order::CModel Model;
 	Model.SetEntries(qm_card_registry::BuildDefaultEntries());
-	for(const char *pQuery : {"qm_timeout_disconnect", "Active disconnect", "主动断开", "异常断开", "timeout disconnect"})
+	for(const char *pQuery : {"ex_timeout_disconnect", "Active disconnect", "主动断开", "异常断开", "timeout disconnect"})
 	{
 		const auto Results = qm_card_registry::SearchCards(pQuery, Model);
 		ASSERT_FALSE(Results.empty()) << pQuery;
@@ -1302,7 +1302,7 @@ TEST(QmCardRegistrySearch, TimeoutDisconnectSearchPointsToControls)
 			ASSERT_NE(Result.m_Target.m_pStableId, nullptr);
 			EXPECT_GE(Model.FindByStableId(Result.m_Target.m_pStableId), 0) << pQuery;
 		}
-		if(std::string(pQuery) == "qm_timeout_disconnect")
+		if(std::string(pQuery) == "ex_timeout_disconnect")
 		{
 			EXPECT_EQ(UniqueIds.count("qm:key_binds"), 0u);
 			EXPECT_EQ(UniqueIds.count("qm:bind_editor"), 1u);

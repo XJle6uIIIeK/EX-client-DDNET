@@ -1,4 +1,5 @@
 #include <game/client/components/ex_display.h>
+#include <game/client/components/ex_display.h>
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 #include <base/log.h>
@@ -513,11 +514,12 @@ uint64_t CMenus::BuildAppearanceSettingsCards(const qm_card_catalog::SQmCardBuil
 					CheckboxRow(&g_Config.m_ClShowhudJumpsIndicator, "appearance-show-jumps-indicator", Localize("Show jumps indicator"), &g_Config.m_ClShowhudJumpsIndicator, true);
 				}
 				CheckboxRow(&g_Config.m_ClShowhudSpectatorCount, "appearance-show-spectator-count", Localize("Show number of spectators"), &g_Config.m_ClShowhudSpectatorCount);
+				CheckboxRow(&ExDisplay::PlayerBelow, "appearance-player-below", Localize("Show player directly below"), &ExDisplay::PlayerBelow);
 				CheckboxRow(&g_Config.m_ClShowhudDummyActions, "appearance-show-dummy-actions", Localize("Show dummy actions"), &g_Config.m_ClShowhudDummyActions);
 				CheckboxRow(&g_Config.m_ClShowhudPlayerPosition, "appearance-show-player-position", Localize("Show player position"), &g_Config.m_ClShowhudPlayerPosition);
 				if(const auto DummyPositionScope = SettingsDependentRows::Reveal("dummy-position", this, Flow, g_Config.m_ClShowhudPlayerPosition != 0))
 				{
-					CheckboxRow(&g_Config.m_QmShowhudDummyPosition, "appearance-show-dummy-position", Localize("Show dummy position in movement info HUD"), &g_Config.m_QmShowhudDummyPosition, true);
+					CheckboxRow(&g_Config.m_QmShowhudDummyPosition, "appearance-show-dummy-position", Localize("Show dummy coordinates"), &g_Config.m_QmShowhudDummyPosition, true);
 				}
 				CheckboxRow(&g_Config.m_ClShowhudPlayerSpeed, "appearance-show-player-speed", Localize("Show player speed"), &g_Config.m_ClShowhudPlayerSpeed);
 				if(const auto DummySpeedScope = SettingsDependentRows::Reveal("dummy-speed", this, Flow, g_Config.m_ClShowhudPlayerSpeed != 0))
@@ -527,7 +529,7 @@ uint64_t CMenus::BuildAppearanceSettingsCards(const qm_card_catalog::SQmCardBuil
 				CheckboxRow(&g_Config.m_ClShowhudPlayerAngle, "appearance-show-player-target-angle", Localize("Show player target angle"), &g_Config.m_ClShowhudPlayerAngle);
 				if(const auto DummyAngleScope = SettingsDependentRows::Reveal("dummy-angle", this, Flow, g_Config.m_ClShowhudPlayerAngle != 0))
 				{
-					CheckboxRow(&g_Config.m_QmShowhudDummyAngle, "appearance-show-dummy-target-angle", Localize("Show dummy angle in movement info HUD"), &g_Config.m_QmShowhudDummyAngle, true);
+					CheckboxRow(&g_Config.m_QmShowhudDummyAngle, "appearance-show-dummy-target-angle", Localize("Show dummy hook angle"), &g_Config.m_QmShowhudDummyAngle, true);
 				}
 				LogPerfStage(Client(), "appearance_hud_ddrace_section", HudDdraceTimer.ElapsedMs(), false, "page=appearance tab=hud section=ddrace");
 			});

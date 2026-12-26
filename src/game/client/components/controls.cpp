@@ -1,3 +1,4 @@
+#include "tclient/draw_room.h"
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 #include "controls.h"
@@ -587,6 +588,15 @@ void CControls::OnRender()
 // that projection so a screen pixel costs the same motion on both axes.
 bool CControls::OnCursorMove(float x, float y, IInput::ECursorType CursorType)
 {
+	if(DrawRoom::Wheel)
+	{
+		Ui()->ConvertMouseMove(&x, &y, CursorType);
+		const float Scale = 300.0f / std::max(1, Graphics()->ScreenHeight());
+		const float HalfWidth = 150.0f * Graphics()->ScreenAspect();
+		DrawRoom::X = std::clamp(DrawRoom::X + x * Scale, -HalfWidth, HalfWidth);
+		DrawRoom::Y = std::clamp(DrawRoom::Y + y * Scale, -150.0f, 150.0f);
+		return true;
+	}
 	// 合影预览的快照永远带着暂停标志（demo/同步快照都是暂停态），
 	// 但那只是"世界不推进"，自由视角仍然必须能推镜头，不能跟着一起返回。
 	if(!Client()->PoseSessionActive() && GameClient()->m_Snap.m_pGameInfoObj && (GameClient()->m_Snap.m_pGameInfoObj->m_GameStateFlags & GAMESTATEFLAG_PAUSED))

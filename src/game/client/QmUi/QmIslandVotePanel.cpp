@@ -36,15 +36,8 @@ void qm_island_vote::Render(IGraphics &Graphics, ITextRender &TextRender, const 
 	};
 	const ColorRGBA Mint(0.39f, 0.94f, 0.76f, 1.0f);
 	const ColorRGBA Coral(1.0f, 0.48f, 0.53f, 1.0f);
-	const auto Bar = [&](float X, float Y, float Width, float Height, float A, bool Tick) {
-		const float YesFrac = std::clamp(Input.m_AnimatedYes, 0.0f, 1.0f);
-		const float NoFrac = std::clamp(Input.m_AnimatedNo, 0.0f, 1.0f - YesFrac);
-		Pill(X, Y, Width, Height, TRACK_BG, A);
-		Pill(X, Y, Width * YesFrac, Height, Mint, A);
-		Pill(X + Width * (1.0f - NoFrac), Y, Width * NoFrac, Height, Coral, A);
-		if(Tick)
-			Pill(X + Width * 0.5f - S * 0.3f, Y, S * 0.6f, Height + S, THRESHOLD_TICK, A);
-	};
+	const float YesFrac = std::clamp(Input.m_AnimatedYes, 0.0f, 1.0f);
+	const float NoFrac = std::clamp(Input.m_AnimatedNo, 0.0f, 1.0f - YesFrac);
 	if(Input.m_ShowTopDivider)
 		Pill(Left, SectionRect.y, W, 0.6f * S, DIVIDER, Alpha);
 	constexpr float Font = 4.25f;
@@ -81,6 +74,11 @@ void qm_island_vote::Render(IGraphics &Graphics, ITextRender &TextRender, const 
 	{
 		const float Center = SectionRect.x + SectionRect.w * 0.5f;
 		const float Y = SectionRect.y + H + 7.0f - 5.0f * (1.0f - Alpha);
+		// Clip a full capsule so even a small share follows its curved left edge.
+		float X0, Y0, X1, Y1;
+		Graphics.GetScreen(&X0, &Y0, &X1, &Y1);
+		const int Pixels = Graphics.ScreenWidth();
+		const float ScaleX = X1 > X0 ? Pixels / (X1 - X0) : 0.0f;
 		for(bool Positive : {true, false})
 		{
 			const float X = Center + (Positive ? -19.0f : 19.0f);
@@ -88,8 +86,17 @@ void qm_island_vote::Render(IGraphics &Graphics, ITextRender &TextRender, const 
 			char aText[128];
 			str_format(aText, sizeof(aText), "%s %s  %d", pKey, Positive ? Localize("Yes") : Localize("No"), Positive ? Input.m_Yes : Input.m_No);
 			Pill(X - 18.0f, Y, 36.0f, 10.0f, ColorRGBA(0.035f, 0.044f, 0.067f, 0.96f), Alpha);
+			const float Fraction = Positive ? YesFrac : NoFrac;
+			const ColorRGBA Tint = Positive ? Mint : Coral;
+			const int End = std::clamp(round_to_int((X - 18.0f + 36.0f * Fraction - X0) * ScaleX), 0, Pixels);
+			if(Fraction > 0.0f && End > 0)
+			{
+				Graphics.ClipEnable(0, 0, End, Graphics.ScreenHeight());
+				Pill(X - 18.0f, Y, 36.0f, 10.0f, Tint, 0.30f * Alpha);
+				Graphics.ClipDisable();
+			}
 			const float Size = std::min(31.0f, TextRender.TextWidth(Sub, aText) + 0.5f);
-			Label(X - Size * 0.5f, Y, Sub, Size, aText, Positive ? Mint : Coral, Alpha);
+			Label(X - Size * 0.5f, Y, Sub, Size, aText, Tint, Alpha);
 		}
 	}
 	const float TitleX = Input.m_Expanded ? Left : SectionRect.x + 14.0f;
@@ -101,5 +108,16 @@ void qm_island_vote::Render(IGraphics &Graphics, ITextRender &TextRender, const 
 	}
 	Label(TitleX, TitleY, Font, Edge - TitleX, Input.m_pDescription, ui_token::color::NEUTRAL_WHITE, Alpha);
 	if(Input.m_Expanded)
-		Bar(Left, SectionRect.y + H - 2.6f, W, 1.15f, Alpha, true);
+	{
+		const float Inset = 4.0f;
+		const float TrackW = W - 2.0f * Inset;
+		const float TrackY = SectionRect.y + H - 4.0f;
+		const float TrackH = 0.85f;
+		if(TrackW > 0.0f)
+		{
+			Pill(Left + Inset, TrackY, TrackW, TrackH, TRACK_BG, Alpha);
+			Pill(Left + Inset, TrackY, TrackW * YesFrac, TrackH, Mint, Alpha);
+			Pill(Right - Inset - TrackW * NoFrac, TrackY, TrackW * NoFrac, TrackH, Coral, Alpha);
+		}
+	}
 }

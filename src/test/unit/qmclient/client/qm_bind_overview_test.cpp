@@ -20,7 +20,7 @@ TEST(QmBindOverview, KnownCommandsMapToTheirGroups)
 	EXPECT_EQ(GroupForCommand("toggle cl_dummy 0 1"), EBindOptionGroup::DUMMY);
 	EXPECT_EQ(GroupForCommand("+toggle_restore cl_dummy_hook 1"), EBindOptionGroup::DUMMY);
 	EXPECT_EQ(GroupForCommand("screenshot"), EBindOptionGroup::MISCELLANEOUS);
-	EXPECT_EQ(GroupForCommand("qm_timeout_disconnect"), EBindOptionGroup::MISCELLANEOUS);
+	EXPECT_EQ(GroupForCommand("ex_timeout_disconnect"), EBindOptionGroup::MISCELLANEOUS);
 }
 
 TEST(QmBindOverview, UnknownCommandsFallBackToCustom)
@@ -35,7 +35,7 @@ TEST(QmBindOverview, UnknownCommandsFallBackToCustom)
 
 TEST(QmBindOverview, SingingIsListedInMiscellaneous)
 {
-	EXPECT_EQ(GroupForCommand("+qm_sing"), EBindOptionGroup::MISCELLANEOUS);
+	EXPECT_EQ(GroupForCommand("+ex_sing"), EBindOptionGroup::MISCELLANEOUS);
 }
 
 TEST(QmBindOverview, FastPracticeMenuCommandsAndGhostToggleHaveTheirOwnGroup)

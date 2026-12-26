@@ -97,7 +97,7 @@ MACRO_CONFIG_INT(QmUiScrollStep, ex_ui_scroll_step, 10, 2, 100, CFGFLAG_CLIENT |
 MACRO_CONFIG_INT(QmUiScrollBounce, ex_ui_scroll_bounce, 25, 0, 64, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Rubber-band distance in UI pixels when the wheel or a drag pushes past an end (0=off); the content springs back after scrolling stops")
 MACRO_CONFIG_INT(QmUiScrollSpringResponse, ex_ui_scroll_spring_response, 300, 80, 600, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Spring scroll feel response time in milliseconds; lower reaches the target sooner")
 MACRO_CONFIG_INT(QmUiScrollSpringDamping, ex_ui_scroll_spring_damping, 90, 50, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Spring scroll feel damping ratio in percent; 100 stops without overshoot")
-MACRO_CONFIG_INT(QmUiCardRainbowTitles, ex_ui_card_rainbow_titles, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Settings card titles use rainbow colors")
+MACRO_CONFIG_INT(QmUiCardRainbowTitles, ex_ui_card_rainbow_titles, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Settings card titles use rainbow colors")
 MACRO_CONFIG_INT(QmUiCardBorders, ex_ui_card_borders, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show settings card borders")
 MACRO_CONFIG_COL(QmUiCardBorderColor, ex_ui_card_border_color, 0x1AFFFFFF, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Settings card border color")
 MACRO_CONFIG_COL(QmUiCardColor, ex_ui_card_color, 0xFF00FF, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Settings card background color")
@@ -239,7 +239,7 @@ MACRO_CONFIG_INT(QmImeSelectedGradientCenterY, ex_ime_selected_gradient_center_y
 MACRO_CONFIG_INT(QmImeSelectedGradientRange, ex_ime_selected_gradient_range, 100, 10, 200, CFGFLAG_CLIENT | CFGFLAG_SAVE, "IME gradient range percentage")
 MACRO_CONFIG_INT(QmImeSelectedGradientReverse, ex_ime_selected_gradient_reverse, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Reverse IME gradient colors")
 MACRO_CONFIG_INT(QmAutoSaveHistoryCount, ex_auto_save_history_count, 100, 0, 1000, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Auto-save history count (0=disable)")
-MACRO_CONFIG_INT(QmShortServerNames, ex_short_server_names, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show short server names in browser (applies to China community servers)")
+MACRO_CONFIG_INT(QmShortServerNames, ex_short_server_names, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show short server names in browser")
 MACRO_CONFIG_INT(QmPingCacheMaxAgeHours, ex_ping_cache_max_age_hours, 0, 0, 8760, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Discard cached server pings older than this many hours (0 = never expire)")
 MACRO_CONFIG_INT(QmSkinSortMode, ex_skin_sort_mode, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Skin list sort mode (0=Name, 1=Release date)")
 MACRO_CONFIG_INT(QmSkinListFilter, ex_skin_list_filter, 0, 0, 5, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Skin list source filter (0=All, 1=Official, 2=Community, 3=DDStats, 4=Custom URL, 5=Vanilla)")
@@ -253,10 +253,10 @@ MACRO_CONFIG_INT(QmSkinOutlineWidth, ex_skin_outline_width, 2, 1, 6, CFGFLAG_CLI
 MACRO_CONFIG_INT(QmSkinOutlineAlpha, ex_skin_outline_alpha, 100, 0, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Generated skin outline opacity")
 MACRO_CONFIG_INT(QmDummyDistanceLink, ex_dummy_distance_link, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show a distance link between main tee and dummy")
 MACRO_CONFIG_INT(QmDummyDistanceLinkStyle, ex_dummy_distance_link_style, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Dummy distance link style: 0 = line, 1 = droplet")
-MACRO_CONFIG_INT(QmWaterHammerHighlight, ex_water_hammer_highlight, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Highlight frozen tees holding hammer or hook. For other players, this requires a teammate whose pre-input has been received. Enable the matching icons to see which input is held.")
+MACRO_CONFIG_INT(QmWaterHammerHighlight, ex_water_hammer_highlight, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Highlight frozen tees holding hammer or hook. For other players, this requires a teammate whose pre-input has been received. Enable the matching icons to see which input is held.")
 MACRO_CONFIG_INT(QmWaterInputScope, ex_water_input_scope, 2, 0, 2, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Stuck input display scope")
-MACRO_CONFIG_INT(QmWaterHammerIcon, ex_water_hammer_icon, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show hammer icon")
-MACRO_CONFIG_INT(QmWaterHookIcon, ex_water_hook_icon, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show hook icon")
+MACRO_CONFIG_INT(QmWaterHammerIcon, ex_water_hammer_icon, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show hammer icon")
+MACRO_CONFIG_INT(QmWaterHookIcon, ex_water_hook_icon, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show hook icon")
 MACRO_CONFIG_COL(QmWaterHammerColor, ex_water_hammer_color, 255, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Pressed hammer icon color")
 MACRO_CONFIG_COL(QmWaterHookColor, ex_water_hook_color, 255, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Pressed hook icon color")
 
@@ -267,7 +267,7 @@ MACRO_CONFIG_INT(QmEnhancedProceduralRing, ex_enhanced_procedural_ring, 1, 0, 1,
 MACRO_CONFIG_INT(QmGaussianBlur, ex_gaussian_blur, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable backdrop blur for translucent interface and all HUD backgrounds")
 MACRO_CONFIG_INT(QmBlurMode, ex_blur_mode, 2, 0, 3, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Backdrop blur algorithm: 0=Gaussian, 1=Kawase, 2=Dual Kawase, 3=Noise")
 // 聚焦光晕属于「界面效果」开关，只控制画不画；光晕颜色仍取强调色，不单开一条颜色配置。
-MACRO_CONFIG_INT(QmUiFocusGlow, ex_ui_focus_glow, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show an accent glow around the focused input field")
+MACRO_CONFIG_INT(QmUiFocusGlow, ex_ui_focus_glow, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show an accent glow around the focused input field")
 
 // Scoreboard / 计分板
 MACRO_CONFIG_INT(QmScoreboardPoints, ex_scoreboard_points, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Scoreboard score lookup")
@@ -355,7 +355,7 @@ MACRO_CONFIG_INT(QmLaserAlpha, ex_laser_alpha, 100, 0, 100, CFGFLAG_CLIENT | CFG
 MACRO_CONFIG_INT(QmClientShowBadge, ex_client_show_badge, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show EX badge: identify via central server and mark EXclient users on nameplate/scoreboard")
 
 // Fast Input / 快速输入
-MACRO_CONFIG_INT(QmAutoMargin, ex_auto_margin, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "With SyncWeaponInput, adjust the prediction margin to network timing. When off, use the larger of the base margin and the enabled fast input lead. Without server support, always use 10 ms.")
+MACRO_CONFIG_INT(QmAutoMargin, ex_auto_margin, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "With SyncWeaponInput, adjust the prediction margin to network timing. When off, use the larger of the base margin and the enabled fast input lead. Without server support, always use 10 ms.")
 
 // Keyword Reply / 关键词回复
 MACRO_CONFIG_INT(QmKeywordReplyEnabled, ex_keyword_reply_enabled, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable keyword reply")
@@ -398,7 +398,7 @@ MACRO_CONFIG_INT(QmPieMenuColorCopyName, ex_pie_menu_color_copy_name, 0xBF808099
 MACRO_CONFIG_INT(QmRepeatEnabled, ex_repeat_enabled, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable repeat function")
 MACRO_CONFIG_INT(QmSayNoPop, ex_say_nopop, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Omit the typing flag from both tees' outgoing input so other players do not see your typing bubble.")
 MACRO_CONFIG_INT(QmHammerSwapSkin, ex_hammer_swap_skin, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Switch skin on hammer")
-MACRO_CONFIG_INT(QmSkinChangeTransition, ex_skin_change_transition, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable skin switch animation")
+MACRO_CONFIG_INT(QmSkinChangeTransition, ex_skin_change_transition, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable skin switch animation")
 MACRO_CONFIG_INT(QmSkinChangeTransitionScope, ex_skin_change_transition_scope, 1, 0, 2, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Skin switch animation range: 0=Self, 1=Local+Dummy, 2=All players")
 MACRO_CONFIG_INT(QmSkinChangeTransitionType, ex_skin_change_transition_type, 0, 0, 6, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Skin switch animation type (0=Ghost pop, 1=Soft fade, 2=Slide left, 3=Rotate pop, 4=Light dark switch, 5=Glitch shake, 6=Elastic scale)")
 MACRO_CONFIG_INT(QmSkinChangeTransitionMs, ex_skin_change_transition_ms, 500, 0, 2000, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Skin switch animation duration (ms, 0=No animation)")
@@ -445,10 +445,10 @@ MACRO_CONFIG_INT(QmTitleShimmerSpeed, ex_title_shimmer_speed, 60, 0, 400, CFGFLA
 MACRO_CONFIG_INT(QmTitleBobWavelength, ex_title_bob_wavelength, 320, 16, 1024, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Title bob wavelength in pixels")
 MACRO_CONFIG_INT(QmTitleBobSpeed, ex_title_bob_speed, 150, 0, 2000, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Title bob angular speed in 1/100 rad/s")
 MACRO_CONFIG_INT(QmTitleBobPixelSnap, ex_title_bob_pixel_snap, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Snap title bob offset to whole pixels (sharper glyphs, choppier motion)")
-MACRO_CONFIG_INT(QmShowNameplateTitle, ex_show_nameplate_title, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show EXclient title in player nameplate (0 = hide)")
+MACRO_CONFIG_INT(QmShowNameplateTitle, ex_show_nameplate_title, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show EXclient title in player nameplate (0 = hide)")
 MACRO_CONFIG_INT(QmNameplateTitleScale, ex_nameplate_title_scale, 100, 50, 200, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Nameplate title size")
-MACRO_CONFIG_INT(QmShowMainTitle, ex_show_main_title, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show main tee title locally")
-MACRO_CONFIG_INT(QmShowDummyTitle, ex_show_dummy_title, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show dummy title locally")
+MACRO_CONFIG_INT(QmShowMainTitle, ex_show_main_title, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show main tee title locally")
+MACRO_CONFIG_INT(QmShowDummyTitle, ex_show_dummy_title, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show dummy title locally")
 MACRO_CONFIG_INT(QmWeaponSwitchAnim, ex_weapon_switch_anim, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Play slide-in rotation animation when switching weapon")
 MACRO_CONFIG_INT(QmWeaponSwitchAnimScope, ex_weapon_switch_anim_scope, 0, 0, 2, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Weapon switch animation scope: 0=Self, 1=Local+dummy, 2=All players")
 MACRO_CONFIG_INT(QmWeaponSwitchAnimDurationMs, ex_weapon_switch_anim_duration_ms, 300, 50, 2000, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Weapon switch animation duration (ms)")
@@ -476,11 +476,11 @@ MACRO_CONFIG_INT(QmPausedSpectatorFade, ex_paused_spectator_fade, 0, 0, 1, CFGFL
 MACRO_CONFIG_INT(QmPausedSpectatorAlpha, ex_paused_spectator_alpha, 40, 0, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Scale the existing faded opacity of paused tees and their nameplates in water or freeze zones by this percentage. At 100% their usual fading is unchanged.")
 
 // Input Overlay / 输入叠加
-MACRO_CONFIG_INT(QmInputOverlay, ex_input_overlay, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show input overlay")
+MACRO_CONFIG_INT(QmInputOverlay, ex_input_overlay, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show input overlay")
 MACRO_CONFIG_INT(QmInputOverlayBongo, ex_input_overlay_bongo, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show your Tee using the keyboard and mouse")
 MACRO_CONFIG_STR(QmInputOverlayBongoSkin, ex_input_overlay_bongo_skin, 24, "", CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_INSENSITIVE, "Bongo Tee skin name (leave empty to follow the current Tee)")
 MACRO_CONFIG_INT(QmInputOverlayBongoScale, ex_input_overlay_bongo_scale, 100, 1, 200, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Bongo Tee scale (percent)")
-MACRO_CONFIG_INT(QmInputOverlayKeyCounts, ex_input_overlay_key_counts, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show key press counts")
+MACRO_CONFIG_INT(QmInputOverlayKeyCounts, ex_input_overlay_key_counts, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show key press counts")
 MACRO_CONFIG_COL(QmInputOverlayCountColor, ex_input_overlay_count_color, 0xFF0000FF, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Key press count color")
 MACRO_CONFIG_INT(QmInputOverlayCountSize, ex_input_overlay_count_size, 100, 50, 200, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Key press count font size percentage")
 MACRO_CONFIG_STR(QmInputOverlayCountLabel, ex_input_overlay_count_label, 32, "", CFGFLAG_CLIENT | CFGFLAG_SAVE, "Text before each key press count")
@@ -590,7 +590,7 @@ MACRO_CONFIG_INT(QmNameplateShowScope, ex_nameplate_show_scope, 5, 0, 5, CFGFLAG
 MACRO_CONFIG_INT(QmNameplateShowScopeMigrated, ex_nameplate_show_scope_migrated, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Nameplate nickname scope migration completed flag")
 MACRO_CONFIG_COL(QmNameplateStrongHookColor, ex_nameplate_strong_hook_color, 6401973, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Nameplate strong hook icon color")
 MACRO_CONFIG_COL(QmNameplateWeakHookColor, ex_nameplate_weak_hook_color, 41131, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Nameplate weak hook icon color")
-MACRO_CONFIG_INT(QmNameplateTextEffectsEnabled, ex_nameplate_text_effects_enabled, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable nameplate text effects (master switch)")
+MACRO_CONFIG_INT(QmNameplateTextEffectsEnabled, ex_nameplate_text_effects_enabled, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable nameplate text effects (master switch)")
 MACRO_CONFIG_INT(QmNameplateTextEffects, ex_nameplate_text_effects, 1, 0, 15, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Nameplate text effects (1=Border 2=Gradient 4=Rainbow 8=Glow)")
 MACRO_CONFIG_COL(QmNameplateTextBorderColor, ex_nameplate_text_border_color, 0x80000000, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Nameplate text border color")
 MACRO_CONFIG_INT(QmNameplateTextBorderRange, ex_nameplate_text_border_range, 1, 1, 4, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Nameplate text border range")
@@ -694,7 +694,7 @@ MACRO_CONFIG_INT(QmPlayerStatsMapProgressPosY, ex_player_stats_map_progress_pos_
 MACRO_CONFIG_INT(QmPlayerStatsMapProgressDbgRoute, ex_player_stats_map_progress_dbg_route, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show map progress test point route")
 
 // Switch Countdown - 开关倒计时
-MACRO_CONFIG_INT(QmSwitchCountdown, ex_switch_countdown, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable switch countdown")
+MACRO_CONFIG_INT(QmSwitchCountdown, ex_switch_countdown, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable switch countdown")
 MACRO_CONFIG_INT(QmSwitchCountdownMode, ex_switch_countdown_mode, 1, 0, 2, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Switch countdown position (0=follow Tee, 1=Dynamic Island, 2=both)")
 
 // Hook Countdown - 钩链中点的普通钩倒计时与无限钩标记
@@ -799,9 +799,9 @@ MACRO_CONFIG_INT(QmTracyGpuZones, ex_tracy_gpu_zones, 1, 0, 1, CFGFLAG_CLIENT | 
 MACRO_CONFIG_INT(QmBlurRoiProbe, ex_blur_roi_probe, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Blur ROI diagnostic probe: physical rect + caller stats")
 MACRO_CONFIG_INT(QmQuadBlendOff, ex_quad_blend_off, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Disable blending for fully opaque untextured quad layers; 0 = always blend")
 MACRO_CONFIG_INT(QmChatCommandCompletion, ex_chat_command_completion, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show command completion in chat")
-MACRO_CONFIG_INT(QmChatEmojiCompletion, ex_chat_emoji_completion, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show emoji completion in chat")
-MACRO_CONFIG_INT(QmChatInlineEmoji, ex_chat_inline_emoji, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Suggest emoji for Chinese words in chat. Press Tab to replace the word before the cursor.")
-MACRO_CONFIG_INT(QmMessageMerge, ex_message_merge, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Merge consecutive identical player messages within 2 seconds")
+MACRO_CONFIG_INT(QmChatEmojiCompletion, ex_chat_emoji_completion, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show emoji completion in chat")
+MACRO_CONFIG_INT(QmChatInlineEmoji, ex_chat_inline_emoji, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Suggest emoji for Chinese words in chat. Press Tab to replace the word before the cursor.")
+MACRO_CONFIG_INT(QmMessageMerge, ex_message_merge, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Merge consecutive identical player messages within 2 seconds")
 // echo 合并的滑动窗口：同一段 echo 文本在窗口内连续重复时只保留一次并计数。
 // 该行为始终生效，不受 ex_message_merge 影响；设为 0 关闭合并。
 MACRO_CONFIG_INT(QmEchoMergeWindowMs, ex_echo_merge_window_ms, 2000, 0, 60000, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Merge consecutive identical echo messages within this window in milliseconds (0 disables merging)")
@@ -828,12 +828,12 @@ MACRO_CONFIG_INT(QmDummyMiniViewSize, ex_dummy_miniview_size, 100, 50, 200, CFGF
 MACRO_CONFIG_INT(QmDummyMiniViewZoom, ex_dummy_miniview_zoom, 100, 10, 300, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Dummy mini view zoom (percent)")
 
 // System Media Controls - 系统媒体控件
-MACRO_CONFIG_INT(QmSmtcEnable, ex_smtc_enable, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable system media transport control integration")
+MACRO_CONFIG_INT(QmSmtcEnable, ex_smtc_enable, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable system media transport control integration")
 MACRO_CONFIG_INT(QmRankGhostShowDirection, ex_rank_ghost_show_direction, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show direction key indicators above rank ghost members in view mode")
 // 影子回放是另一条时间线：默认只画画面，不把它的音效和命中特效混进玩家正在听的本地世界。
 MACRO_CONFIG_INT(QmGhostViewFeedback, ex_ghost_view_feedback, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Play rank ghost replay sounds and hit effects locally")
-MACRO_CONFIG_INT(QmSmtcShowHud, ex_smtc_show_hud, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show system media info on HUD")
-MACRO_CONFIG_INT(QmLyricsEnable, ex_lyrics_enable, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable lyrics")
+MACRO_CONFIG_INT(QmSmtcShowHud, ex_smtc_show_hud, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show system media info on HUD")
+MACRO_CONFIG_INT(QmLyricsEnable, ex_lyrics_enable, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable lyrics")
 MACRO_CONFIG_INT(QmNeteaseHookTimeoutMs, ex_netease_hook_timeout_ms, 1500, 250, 10000, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Netease hook heartbeat timeout (milliseconds)")
 MACRO_CONFIG_STR(QmNeteaseHookHelperPath, ex_netease_hook_helper_path, 512, "", CFGFLAG_CLIENT | CFGFLAG_SAVE, "Netease hook helper path (empty=beside EXclient)")
 
@@ -842,8 +842,8 @@ MACRO_CONFIG_INT(QmWorldLyricsStyle, ex_world_lyrics_style, 0, 0, 2, CFGFLAG_CLI
 MACRO_CONFIG_INT(QmWorldLyricsColor, ex_world_lyrics_color, 0, 0, 4, CFGFLAG_CLIENT | CFGFLAG_SAVE, "World lyrics color")
 MACRO_CONFIG_INT(QmWorldLyricsAnchor, ex_world_lyrics_anchor, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "World lyrics anchor")
 MACRO_CONFIG_INT(QmWorldLyricsLayer, ex_world_lyrics_layer, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "World lyrics layer")
-MACRO_CONFIG_INT(QmWorldLyricsEffects, ex_world_lyrics_effects, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "World lyrics atmosphere")
-MACRO_CONFIG_INT(QmLyricsInMediaIsland, ex_lyrics_in_media_island, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show lyrics in Dynamic Island")
+MACRO_CONFIG_INT(QmWorldLyricsEffects, ex_world_lyrics_effects, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "World lyrics atmosphere")
+MACRO_CONFIG_INT(QmLyricsInMediaIsland, ex_lyrics_in_media_island, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show lyrics in Dynamic Island")
 
 MACRO_CONFIG_INT(ExLyricsTarget, ex_lyrics_target, 0, 0, 9, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Lyrics translation target (Russian, English, German, French, Spanish, Ukrainian, Polish, Japanese, Korean, Portuguese)")
 MACRO_CONFIG_INT(QmLyricsLanguage, ex_lyrics_language, 0, 0, 2, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Lyrics language (0=Original, 1=Translation, 2=Original and translation)")

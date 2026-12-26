@@ -494,6 +494,19 @@ namespace
 	}
 }
 
+void CMenus::AssetsEditorOpenLocal(int Type, const char *pName)
+{
+	AssetsEditorOpen(Type);
+	AssetsEditorEnsureAssetsLoadedForType(Type);
+	const int Index = AssetsEditorFindAssetIndexByName(m_AssetsEditorState.m_avAssets[Type], pName);
+	if(Index < 0)
+	{
+		AssetsEditorCloseNow();
+		return;
+	}
+	m_AssetsEditorState.m_aMainAssetIndex[Type] = Index;
+}
+
 void CMenus::AssetsEditorOpen(int Type)
 {
 	AssetsEditorCloseNow();
@@ -1187,7 +1200,7 @@ std::optional<int> CMenus::AssetsEditorComposeImage(CImageInfo &OutputImage)
 	for(const auto &Slot : m_AssetsEditorState.m_vPartSlots)
 	{
 		const ColorRGBA SlotTint = AssetsEditorSlotTint(Slot);
-		const bool HasColorOverride = AssetsEditorHasColorOverride(SlotTint, Slot.m_ColorBlendMode);
+		const bool HasColorOverride = (Slot.m_Color >> 24) != 255 || AssetsEditorHasColorOverride(SlotTint, Slot.m_ColorBlendMode);
 		const bool NeedsSourceCopy = str_comp(Slot.m_aSourceAsset, MainAsset.m_aName) != 0 ||
 					     Slot.m_SrcX != Slot.m_DstX || Slot.m_SrcY != Slot.m_DstY ||
 					     Slot.m_SrcW != Slot.m_DstW || Slot.m_SrcH != Slot.m_DstH;
@@ -1245,7 +1258,7 @@ std::optional<int> CMenus::AssetsEditorComposeImage(CImageInfo &OutputImage)
 		}
 
 		if(HasColorOverride)
-			AssetsEditorApplyColorOverrideToImageRect(OutputImage, DestX, DestY, DestW, DestH, SlotTint, Slot.m_ColorBlendMode);
+			AssetsEditorApplyColorOverrideToImageRect(OutputImage, DestX, DestY, DestW, DestH, SlotTint, Slot.m_ColorBlendMode, Slot.m_Color >> 24);
 	}
 
 	for(auto &Prepared : vPreparedDonors)
@@ -1798,12 +1811,12 @@ void CMenus::AssetsEditorOpenColorPicker(int SlotIndex)
 	SAssetsEditorPartSlot &Slot = m_AssetsEditorState.m_vPartSlots[SlotIndex];
 	m_AssetsEditorState.m_SelectedTargetSlotIndex = SlotIndex;
 	const ColorRGBA SlotColor = AssetsEditorSlotColorToRgba(Slot.m_Color);
-	m_AssetsEditorState.m_ColorPickerValue = ColorHSLA(Slot.m_Color, true).Pack(false);
+	m_AssetsEditorState.m_ColorPickerValue = Slot.m_Color;
 	m_ColorPickerPopupContext.m_pHslaColor = &m_AssetsEditorState.m_ColorPickerValue;
 	m_ColorPickerPopupContext.m_HslaColor = color_cast<ColorHSLA>(SlotColor);
 	m_ColorPickerPopupContext.m_HsvaColor = color_cast<ColorHSVA>(m_ColorPickerPopupContext.m_HslaColor);
 	m_ColorPickerPopupContext.m_RgbaColor = SlotColor;
-	m_ColorPickerPopupContext.m_Alpha = false;
+	m_ColorPickerPopupContext.m_Alpha = true;
 	m_ColorPickerPopupContext.m_AlphaPercent = false;
 	m_AssetsEditorState.m_ColorPickerSlotIndex = SlotIndex;
 	Ui()->ShowPopupColorPicker(Ui()->MouseX(), Ui()->MouseY(), &m_ColorPickerPopupContext);

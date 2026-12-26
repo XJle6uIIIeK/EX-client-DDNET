@@ -12365,8 +12365,8 @@ EX UI icon color: 1=White, 2=Black, 3=Custom, 4=Rainbow
 EX UI icon style: 0=Regular, 1=Bold, 2=Light (legacy), 3=Fill, 4=Light, 5=Bold (legacy)
 == EX 介面圖示樣式：0=標準，1=粗體，2=輕體（舊值），3=填滿，4=輕體，5=粗體（舊值）
 
-qm_profile_queue: index must be between 1 and %d
-== qm_profile_queue：序號必須在 1 到 %d 之間
+ex_profile_queue: index must be between 1 and %d
+== ex_profile_queue：序號必須在 1 到 %d 之間
 
 EXclient
 == 棲夢
@@ -12638,8 +12638,8 @@ Rank ghost: fetching the replay list ...
 Rank ghost: HTTP is not available
 == Rank 影子：HTTP 無法使用
 
-Rank ghost: load a ghost first (Rank 1 page or qm_rank_ghost)
-== Rank 影子：請先載入影子（Rank 1 頁面或 qm_rank_ghost）
+Rank ghost: load a ghost first (Rank 1 page or ex_rank_ghost)
+== Rank 影子：請先載入影子（Rank 1 頁面或 ex_rank_ghost）
 
 Rank ghost: no official replay for '%s' rank %d
 == Rank 影子：沒有 '%s' 第 %d 名的官方回放
@@ -15287,8 +15287,8 @@ Show server-side tees as ghosts during fast practice
 Show settings card borders
 == 顯示設定卡片邊框
 
-Show short server names in browser (applies to China community servers)
-== 在伺服器瀏覽器中顯示簡短伺服器名（適用於中國社群伺服器）
+Show short server names in browser
+== 在伺服器瀏覽器中顯示簡短伺服器名
 
 Show skin date and author
 == 顯示皮膚日期和作者
@@ -18653,8 +18653,8 @@ Use procedural ring pipeline
 Use public word filter
 == 使用公共屏蔽詞
 
-Use qm_perf <0|1>
-== 用法：qm_perf <0|1>
+Use ex_perf <0|1>
+== 用法：ex_perf <0|1>
 
 Use server defaults
 == 使用服務預設值

@@ -3,6 +3,7 @@
 #include <base/vmath.h>
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
@@ -13,6 +14,7 @@ namespace GhostPace
 	{
 		vec2 m_Pos;
 		int m_Tick;
+		int m_Departure;
 	};
 
 	class CComparison
@@ -20,6 +22,9 @@ namespace GhostPace
 		std::vector<SSample> m_vPath;
 		int m_Last = -1;
 		int m_LastTick = -1;
+		int m_LastMatchTick = -1;
+		int m_FinishMs = 0;
+		int m_Hz = 0;
 		vec2 m_Anchor{};
 		float m_ReferenceTick = 0;
 	public:
@@ -29,31 +34,52 @@ namespace GhostPace
 
 		void Restart()
 		{
-			m_Last = m_LastTick = -1;
+			m_Last = m_LastTick = m_LastMatchTick = -1;
 			m_Estimated = false;
 			m_Delta.reset();
 		}
 
-		template<typename TPath>
-		void Remember(TPath &Path, int Start, const char *pName)
+		bool Matches(const char *pName, int FinishMs) const
 		{
+			return m_Owner == pName && m_FinishMs == FinishMs && !m_vPath.empty();
+		}
+
+		template<typename TPath>
+		void Remember(const TPath &Path, int Start, const char *pName, int FinishMs, int Hz)
+		{
+			if(FinishMs <= 0 || Hz <= 0 || (m_Owner == pName && m_FinishMs > 0 && m_FinishMs < FinishMs))
+				return;
 			Restart();
 			m_Owner = pName;
+			m_FinishMs = FinishMs;
+			m_Hz = Hz;
 			m_vPath.clear();
+			const int64_t FinishTick = int64_t(FinishMs) * Hz / 1000;
 			for(int i = 0; i < Path.Size(); ++i)
 			{
 				const auto *p = Path.Get(i);
 				const int64_t Tick = int64_t(p->m_Tick) - Start;
-				if(Tick < 0 || Tick > 100000000 || (!m_vPath.empty() && Tick <= m_vPath.back().m_Tick))
+				if(Tick < 0 || Tick > FinishTick || Tick > 100000000 || (!m_vPath.empty() && Tick <= m_vPath.back().m_Departure))
 					continue;
-				m_vPath.push_back({vec2(p->m_X, p->m_Y), int(Tick)});
+				const vec2 Pos(p->m_X, p->m_Y);
+				// Keep both ends of a wait without searching through every frozen tick.
+				if(!m_vPath.empty() && m_vPath.back().m_Pos == Pos && Tick - m_vPath.back().m_Departure <= Hz)
+					m_vPath.back().m_Departure = int(Tick);
+				else
+					m_vPath.push_back({Pos, int(Tick), int(Tick)});
 			}
+			// A partial or offset recording is not a valid clock for this finish.
+			if(m_vPath.size() < 2 || m_vPath.front().m_Tick > Hz * 2 || FinishTick - m_vPath.back().m_Departure > Hz * 2)
+				m_vPath.clear();
 		}
 
 		void Update(vec2 Pos, int Tick, int Hz)
 		{
-			if(Tick < 0 || Hz <= 0 || m_vPath.size() < 2)
+			if(Tick < 0 || Hz <= 0 || Hz != m_Hz || m_vPath.size() < 2)
+			{
+				Restart();
 				return;
+			}
 			if(Tick < m_LastTick)
 				Restart();
 			if(Tick == m_LastTick)
@@ -62,26 +88,36 @@ namespace GhostPace
 			if(m_Last >= 0 && distance(Pos, m_Anchor) < 1.0f)
 			{
 				m_Estimated = false;
+				m_LastMatchTick = Tick;
 				m_Delta = (Tick - m_ReferenceTick) / Hz;
 				return;
 			}
-			const int Begin = std::max(1, m_Last - 2 * Hz);
-			const int End = std::min(int(m_vPath.size()), std::max(30 * Hz, m_Last + 30 * Hz));
+			// Snapshots can be sparse. Bound the search in race ticks, not sample indices.
+			const int Previous = m_Last < 0 ? Tick : m_vPath[m_Last].m_Tick;
+			const int Elapsed = m_Last < 0 ? 0 : Tick - m_LastMatchTick;
+			const int Earliest = std::max(0, Previous - Hz);
+			const int Departure = m_Last < 0 ? std::max(Tick, m_vPath.front().m_Departure) : m_vPath[m_Last].m_Departure;
+			const int64_t Latest = int64_t(Departure) + 3 * Hz + std::min(Elapsed, 10 * Hz);
+			const auto BeginIt = std::lower_bound(m_vPath.begin(), m_vPath.end(), Earliest,
+				[](const SSample &Point, int Time) { return Point.m_Tick < Time; });
+			const int Begin = std::max(1, int(BeginIt - m_vPath.begin()));
 			float Best = 96 * 96;
 			float Matched = 0;
 			int Index = -1;
-			for(int i = Begin; i < End; ++i)
+			for(int i = Begin; i < int(m_vPath.size()) && m_vPath[i].m_Tick <= Latest; ++i)
 			{
 				const auto &A = m_vPath[i - 1];
 				const auto &B = m_vPath[i];
 				const vec2 D = B.m_Pos - A.m_Pos;
 				const float Len = dot(D, D);
 				// Do not interpolate across teleports or long recording gaps.
-				const float T = Len > 0 && Len < 128 * 128 && B.m_Tick - A.m_Tick <= Hz ?
+				const float T = Len > 0 && Len < 128 * 128 && B.m_Tick - A.m_Departure <= Hz ?
 					std::clamp(dot(Pos - A.m_Pos, D) / Len, 0.0f, 1.0f) : 1.0f;
 				const vec2 Error = Pos - (A.m_Pos + D * T);
-				const float Time = A.m_Tick + T * (B.m_Tick - A.m_Tick);
-				const float Continuity = (Time - (m_Last < 0 ? Tick : m_vPath[m_Last].m_Tick)) / Hz;
+				const float Time = T <= 0 ? (float)A.m_Tick : A.m_Departure + T * (B.m_Tick - A.m_Departure);
+				if(Time < Earliest)
+					continue;
+				const float Continuity = (Time - (Time > Departure ? Departure : Previous)) / Hz;
 				const float Score = dot(Error, Error) + Continuity * Continuity * 4;
 				if(Score < Best)
 				{
@@ -101,10 +137,10 @@ namespace GhostPace
 			}
 			m_Estimated = false;
 			m_Anchor = Pos;
+			m_LastMatchTick = Tick;
 			m_ReferenceTick = Matched;
 			m_Last = Index;
-			const float Delta = (Tick - Matched) / Hz;
-			m_Delta = m_Delta ? *m_Delta + (Delta - *m_Delta) * 0.3f : Delta;
+			m_Delta = (Tick - m_ReferenceTick) / Hz;
 		}
 	};
 

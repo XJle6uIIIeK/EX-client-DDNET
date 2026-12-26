@@ -1,3 +1,4 @@
+#include <unordered_set>
 #include <game/client/components/qmclient/friend_toast.h>
 #include <game/client/components/qmclient/unspec_command.h>
 #include "tclient.h"
@@ -453,7 +454,7 @@ try
 		const SQmSoloSplitTeamLockMessage LockMessage = QmParseSoloSplitTeamLockMessage(pMsg->m_pMessage, pLocalName);
 		if(LockMessage.m_Recognized && m_SoloSplitLockHints.ApplyConfirmation(Connection, LockMessage.m_Locked))
 		{
-			log_debug("qm_solo_split", "lock confirmation conn=%d locked=%d", Connection, LockMessage.m_Locked);
+			log_debug("ex_solo_split", "lock confirmation conn=%d locked=%d", Connection, LockMessage.m_Locked);
 			m_aSoloSplitLockRetryAt[Connection] = 0;
 			m_aSoloSplitLockRetryAttempts[Connection] = 0;
 		}
@@ -1046,14 +1047,14 @@ void CTClient::OnConsoleInit()
 	Console()->Register("spec_id", "v[id]", CFGFLAG_CLIENT, ConSpecId, this, "Spectate a player by Id");
 
 	// 单刷模式：一键分队（本体/分身各进一个空闲 team），再按恢复 team 0
-	Console()->Register("qm_solo_split", "", CFGFLAG_CLIENT, ConSoloSplit, this, "Toggle solo split mode");
-	Console()->Register("qm_solo_split_enter", "", CFGFLAG_CLIENT, ConSoloSplitEnter, this, "Enter solo split mode");
-	Console()->Register("qm_solo_split_leave", "", CFGFLAG_CLIENT, ConSoloSplitLeave, this, "Leave solo split mode");
+	Console()->Register("ex_solo_split", "", CFGFLAG_CLIENT, ConSoloSplit, this, "Toggle solo split mode");
+	Console()->Register("ex_solo_split_enter", "", CFGFLAG_CLIENT, ConSoloSplitEnter, this, "Enter solo split mode");
+	Console()->Register("ex_solo_split_leave", "", CFGFLAG_CLIENT, ConSoloSplitLeave, this, "Leave solo split mode");
 
 	Console()->Register("emote_cycle", "", CFGFLAG_CLIENT, ConEmoteCycle, this, "Cycle through emotes");
 
 	// 复读功能命令
-	Console()->Register("+qm_repeat", "", CFGFLAG_CLIENT, ConRepeat, this, "Repeat the latest chat message");
+	Console()->Register("+ex_repeat", "", CFGFLAG_CLIENT, ConRepeat, this, "Repeat the latest chat message");
 
 	// 收藏地图命令
 	Console()->Register("add_favorite_map", "s[map_name]", CFGFLAG_CLIENT, ConAddFavoriteMap, this, "Add a map to favorites");
@@ -1063,7 +1064,7 @@ void CTClient::OnConsoleInit()
 	// 本地存档列表命令
 	Console()->Register("savelist", "?s[map]", CFGFLAG_CLIENT, ConSaveList, this, "List local saves for current map (or specified map)");
 	// 打开独立按键绑定工作区
-	Console()->Register("qm_bind_editor", "", CFGFLAG_CLIENT, ConBindEditor, this, "Bind editor");
+	Console()->Register("ex_bind_editor", "", CFGFLAG_CLIENT, ConBindEditor, this, "Bind editor");
 
 	// 注册保存回调
 	ConfigManager()->RegisterCallback(ConfigSaveFavoriteMaps, this);
@@ -1793,6 +1794,13 @@ void CTClient::CheckFriendOnline()
 	m_FriendOnlineNotifier.Update(pSnapshot->m_vFriends, pSnapshot->m_AvailableServers, Now, [&](const qm_friend_notify::CFriend &Friend) {
 		if(g_Config.m_ClStreamerMode || g_Config.m_QmStreamerHideNames)
 			return;
+		if(Client()->State() == IClient::STATE_ONLINE && Client()->ServerAddress() && g_Config.m_QmFriendEnterBroadcast)
+		{
+			char aCurrent[NETADDR_MAXSTRSIZE];
+			net_addr_str(Client()->ServerAddress(), aCurrent, sizeof(aCurrent), true);
+			if(Friend.m_Server == aCurrent)
+				return;
+		}
 		FriendToast::SToast Toast{FriendToast::EKind::ONLINE, Friend.m_Name, Friend.m_Map, Localize("Online")};
 		for(int Index = 0; Index < pServerBrowser->NumHttpServers(); ++Index)
 		{
@@ -1871,12 +1879,23 @@ void CTClient::CheckFriendEnterGreet()
 	});
 }
 
+namespace
+{
+	struct CServerRoster
+	{
+		std::string m_Address;
+		std::unordered_set<std::string> m_Present, m_Reloading;
+		int64_t m_Deadline = 0;
+	};
+	CServerRoster s_Roster;
+}
+
 void CTClient::UpdateFriendPresence()
 {
 	// Compare roster entries, not characters (death, freeze and spectating are not joins).
 	const auto &Snap = GameClient()->m_Snap;
 	const int LocalId = Snap.m_LocalClientId;
-	if(!SyncFriendEnterSettings() || LocalId < 0 || LocalId >= MAX_CLIENTS || !Snap.m_apPrevPlayerInfos[LocalId])
+	if(!SyncFriendEnterSettings() || LocalId < 0 || LocalId >= MAX_CLIENTS || !Client()->ServerAddress() || !Snap.m_apPlayerInfos[LocalId])
 		return;
 
 	const auto LocalName = [&](int Connection) -> const char * {
@@ -1904,24 +1923,32 @@ void CTClient::UpdateFriendPresence()
 			});
 	};
 
-	// Process departures before arrivals so a reconnect can reuse a slot.
-	const int Count = Client()->SnapNumItems(IClient::SNAP_PREV);
-	for(int i = 0; i < Count; ++i)
+	char aAddress[NETADDR_MAXSTRSIZE];
+	net_addr_str(Client()->ServerAddress(), aAddress, sizeof(aAddress), true);
+	const bool NewServer = s_Roster.m_Address != aAddress;
+	if(NewServer)
 	{
-		const auto Item = Client()->SnapGetItem(IClient::SNAP_PREV, i);
-		if(Item.m_Type != NETOBJTYPE_CLIENTINFO || Item.m_Id < 0 || Item.m_Id >= MAX_CLIENTS)
-			continue;
-		const auto *pInfo = static_cast<const CNetObj_ClientInfo *>(Item.m_pData);
-		char aName[MAX_NAME_LENGTH];
-		if(IntsToStr(pInfo->m_aName, std::size(pInfo->m_aName), aName, sizeof(aName)) &&
-			(!Snap.m_apPlayerInfos[Item.m_Id] || str_comp(aName, GameClient()->m_aClients[Item.m_Id].m_aName) != 0))
-			Observe(qm_friend_notify::EPresenceEvent::LEAVE, aName);
+		s_Roster = {};
+		s_Roster.m_Address = aAddress;
+		ResetFriendEnter();
 	}
+	if(time_get() >= s_Roster.m_Deadline)
+		s_Roster.m_Reloading.clear();
+	std::unordered_set<std::string> Present;
 	for(int Id = 0; Id < MAX_CLIENTS; ++Id)
 	{
-		if(Snap.m_apPlayerInfos[Id] && !Snap.m_apPrevPlayerInfos[Id] && !GameClient()->IsLocalClientId(Id))
-			Observe(qm_friend_notify::EPresenceEvent::ENTER, GameClient()->m_aClients[Id].m_aName);
+		const char *pName = GameClient()->m_aClients[Id].m_aName;
+		if(Snap.m_apPlayerInfos[Id] && !GameClient()->IsLocalClientId(Id) && pName[0])
+			Present.emplace(pName);
 	}
+	for(const auto &Name : s_Roster.m_Present)
+		if(!Present.count(Name))
+			Observe(qm_friend_notify::EPresenceEvent::LEAVE, Name.c_str());
+	for(const auto &Name : Present)
+		if(!s_Roster.m_Reloading.erase(Name) && !NewServer && !s_Roster.m_Present.count(Name))
+			Observe(qm_friend_notify::EPresenceEvent::ENTER, Name.c_str());
+	s_Roster.m_Present.swap(Present);
+
 }
 
 void CTClient::QueueAspectApply()
@@ -1970,6 +1997,15 @@ void CTClient::SetForcedAspect()
 
 void CTClient::OnStateChange(int NewState, int OldState)
 {
+	if(NewState == IClient::STATE_OFFLINE)
+		s_Roster = {};
+	else if(OldState == IClient::STATE_ONLINE && NewState == IClient::STATE_LOADING)
+	{
+		s_Roster.m_Reloading.insert(s_Roster.m_Present.begin(), s_Roster.m_Present.end());
+		s_Roster.m_Present.clear();
+	}
+	else if(NewState == IClient::STATE_ONLINE)
+		s_Roster.m_Deadline = time_get() + 45 * time_freq();
 	SetForcedAspect();
 	if(NewState != IClient::STATE_ONLINE)
 	{
@@ -2015,7 +2051,6 @@ void CTClient::OnStateChange(int NewState, int OldState)
 			m_aWasInFreezeForChatClose[i] = false;
 		}
 		InvalidateGoresDistanceField();
-		m_FriendOnlineNotifier.Reset();
 		m_FriendOnlineScanner.Reset();
 		m_FriendNotifyNextCheck = 0.0f;
 		ResetFriendEnter();

@@ -470,7 +470,7 @@ void CMenus::RenderQmVisualCameraViewContent(CUIRect &Content, float LineHeight,
 		if(DoSettingsLine_RadioMenu(SETTINGS_QMCLIENT, QMCLIENT_SETTINGS_TAB_VISUAL, QMCLIENT_SETTINGS_TAB_VISUAL, Row,
 			   "qm-camera-aspect-scope", Localize("Aspect ratio"), s_vAspectScopeButtons,
 			   {"qm-aspect-game", "qm-aspect-world", "qm-aspect-full"},
-			   {"In game", "Game no HUD", "Full"}, {0, 1, 2}, Scope, CurrentSettingsContentMetrics(), nullptr, &g_Config.m_QmAspectScope) &&
+			   {Localize("In game"), Localize("Game no HUD"), Localize("Full", "Aspect scope")}, {0, 1, 2}, Scope, CurrentSettingsContentMetrics(), nullptr, &g_Config.m_QmAspectScope) &&
 			!PrewarmOnly && Flow.Input() && !Ui()->RenderOnly())
 		{
 			g_Config.m_QmAspectScope = Scope;

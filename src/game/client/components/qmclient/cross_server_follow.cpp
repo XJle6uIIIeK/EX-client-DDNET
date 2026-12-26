@@ -41,9 +41,9 @@ namespace
 
 void CCrossServerFollow::OnConsoleInit()
 {
-	Console()->Register("qm_follow", "s[name] ?s[clan]", CFGFLAG_CLIENT, ConFollow, this, "Follow a player across servers for this session");
-	Console()->Register("qm_stop_follow", "", CFGFLAG_CLIENT, ConStopFollow, this, "Stop following a player across servers");
-	Console()->Register("qm_pie_menu_stop_follow", "", CFGFLAG_CLIENT, ConStopFollow, this, "Stop following a player across servers");
+	Console()->Register("ex_follow", "s[name] ?s[clan]", CFGFLAG_CLIENT, ConFollow, this, "Follow a player across servers for this session");
+	Console()->Register("ex_stop_follow", "", CFGFLAG_CLIENT, ConStopFollow, this, "Stop following a player across servers");
+	Console()->Register("ex_pie_menu_stop_follow", "", CFGFLAG_CLIENT, ConStopFollow, this, "Stop following a player across servers");
 }
 
 void CCrossServerFollow::OnInit()

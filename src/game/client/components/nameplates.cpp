@@ -1245,19 +1245,9 @@ public:
 	void Update(CGameClient &This, const CNamePlateData &Data) override
 	{
 		const CNetObj_PlayerInfo *pInfo = Data.m_InGame ? This.m_Snap.m_apPlayerInfos[Data.m_ClientId] : nullptr;
-		/*
-			If in a real game,
-				Show other people's pings if in scoreboard
-				Or if ping circle and name enabled
-			If in preview
-				Show ping if ping circle and name enabled
-		*/
 		m_Radius = Data.m_FontSize / 3.0f;
 		m_Size = vec2(m_Radius, m_Radius) * (ExDisplay::Wifi ? 2.8f : 2.0f);
-		m_Visible = Data.m_InGame ? (
-						    (g_Config.m_QmNameplatePingCircle > 0 ||
-							    (This.m_Scoreboard.IsActive() && pInfo && !pInfo->m_Local))) :
-					    (g_Config.m_QmNameplatePingCircle > 0);
+		m_Visible = Data.m_ShowName && (!Data.m_InGame || (pInfo && g_Config.m_QmNameplatePingCircle));
 		if(!m_Visible)
 			return;
 		int Ping = Data.m_InGame && pInfo ? pInfo->m_Latency : (1 + Data.m_ClientId) * 25;

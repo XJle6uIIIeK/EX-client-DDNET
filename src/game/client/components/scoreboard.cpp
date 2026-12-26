@@ -737,8 +737,8 @@ void CScoreboard::RenderServerPlayerCount(CUIRect Rect, const char *pText, float
 	Props.m_DisallowNewline = true;
 	Props.m_MaxWidth = Layout.m_Text.w < TextWidth ? Layout.m_Text.w : ui_token::control::ResolveTextMaxWidth(TextWidth);
 	Props.m_EllipsisAtEnd = true;
-	Props.m_MinimumFontSize = QmScoreboardHeaderFontSize;
-	Ui()->DoLabel(&Layout.m_Text, pText, QmScoreboardHeaderFontSize, TEXTALIGN_ML, Props);
+	Props.m_MinimumFontSize = QmScoreboardHeaderFontSize * std::clamp((Layout.m_Text.w - 1.0f) / std::max(TextWidth, 1.0f), 0.1f, 1.0f);
+	Ui()->DoLabel(&Layout.m_Text, pText, Props.m_MinimumFontSize, TEXTALIGN_ML, Props);
 }
 
 void CScoreboard::RenderGoals(CUIRect Goals)
@@ -1784,6 +1784,30 @@ void CScoreboard::RenderScoreboard(CUIRect Scoreboard, int Team, int CountStart,
 			}
 		}
 		const bool HasWar = !HideIdentity && g_Config.m_QmWarList && g_Config.m_QmWarListScoreboard && GameClient()->m_WarList.GetAnyWar(ClientId);
+		const CWarType *pClanGroup = nullptr;
+		const CWarType *pNameGroup = nullptr;
+		if(HasWar)
+		{
+			GameClient()->m_WarList.VisitMatches(ClientData.m_aName, ClientData.m_aClan, [&](const CWarEntry &Entry, bool ByName) {
+				(ByName ? pNameGroup : pClanGroup) = Entry.m_pWarType;
+				return true;
+			});
+			if(!pNameGroup && pClanGroup && pClanGroup->Gradient().m_Gradient)
+				pNameGroup = pClanGroup;
+		}
+		auto DrawGroupText = [&](CTextCursor &Cursor, const char *pText, const CWarType *pGroup) {
+			const auto Gradient = pGroup ? pGroup->Gradient() : SWarGradient{};
+			if(!Gradient.m_Gradient)
+			{
+				TextRender()->TextEx(&Cursor, pText);
+				return;
+			}
+			const SGroupTextGradient Style{pGroup->m_Color, Gradient.m_EndColor, Gradient.m_Speed, true};
+			const auto *pPrevious = g_pGroupTextGradient;
+			g_pGroupTextGradient = &Style;
+			TextRender()->TextEx(&Cursor, pText);
+			g_pGroupTextGradient = pPrevious;
+		};
 
 		const EClientBrand ClientBrand = ShowClientBrand && g_Config.m_QmClientShowBadge ? GameClient()->ClientBrand(ClientData.m_aName) : EClientBrand::NONE;
 		const int Badge = ShowClientBrand && !HideIdentity && g_Config.m_ExScoreBadges ? GameClient()->m_ClientBadges.Badge(ClientId) : 0;
@@ -1961,31 +1985,9 @@ void CScoreboard::RenderScoreboard(CUIRect Scoreboard, int Team, int CountStart,
 				Cursor = std::move(IconCursor);
 			}
 
-			const CWarType *pNameGroup = nullptr;
 			if(HasWar)
-			{
-				// Match the snapshot's last entry per domain, preferring a direct name match.
-				auto &WarList = GameClient()->m_WarList;
-				const CWarType *pClanGroup = nullptr;
-				WarList.VisitMatches(ClientData.m_aName, ClientData.m_aClan, [&](const CWarEntry &Entry, bool ByName) {
-					(ByName ? pNameGroup : pClanGroup) = Entry.m_pWarType;
-					return true;
-				});
-				if(!pNameGroup && pClanGroup && pClanGroup->Gradient().m_Gradient)
-					pNameGroup = pClanGroup;
-				TextRender()->TextColor(WarList.GetNameplateColor(ClientId).WithMultipliedAlpha(ItemAlpha));
-			}
-			const auto Gradient = pNameGroup ? pNameGroup->Gradient() : SWarGradient{};
-			if(Gradient.m_Gradient)
-			{
-				const SGroupTextGradient Style{pNameGroup->m_Color, Gradient.m_EndColor, Gradient.m_Speed, true};
-				const auto *pPrevious = g_pGroupTextGradient;
-				g_pGroupTextGradient = &Style;
-				TextRender()->TextEx(&Cursor, aNameBuf);
-				g_pGroupTextGradient = pPrevious;
-			}
-			else
-				TextRender()->TextEx(&Cursor, aNameBuf);
+				TextRender()->TextColor(GameClient()->m_WarList.GetNameplateColor(ClientId).WithMultipliedAlpha(ItemAlpha));
+			DrawGroupText(Cursor, aNameBuf, pNameGroup);
 
 			// ready / watching
 			if(Client()->IsSixup() && Client()->m_TranslationContext.m_aClients[pInfo->m_ClientId].m_PlayerFlags7 & protocol7::PLAYERFLAG_READY)
@@ -2018,7 +2020,7 @@ void CScoreboard::RenderScoreboard(CUIRect Scoreboard, int Team, int CountStart,
 			Cursor.m_FontSize = FontSize;
 			Cursor.m_Flags |= MiddleTextFlags;
 			Cursor.m_LineWidth = ClanLength - ClanInset;
-			TextRender()->TextEx(&Cursor, pClanName);
+			DrawGroupText(Cursor, pClanName, pClanGroup);
 		}
 
 		// country flag
@@ -2449,7 +2451,8 @@ void CScoreboard::OnRender()
 		Rect = QmScoreboardHeaderButtonRect(Rect);
 		if(m_RenderInteractions)
 			GameClient()->m_Tooltips.DoConfigToolTip(pButton, &Rect, pConfigValue);
-		return Ui()->DoButton_PopupMenu(pButton, pLabel, &Rect, SortButtonFontSize, TEXTALIGN_MC, 0.0f, false, m_RenderInteractions, Color, SortButtonFontSize, 0.0f, true);
+		const float Size = SortButtonFontSize * std::clamp((Rect.w - 10.0f) / std::max(1.0f, TextRender()->TextWidth(SortButtonFontSize, pLabel)), 0.1f, 1.0f);
+		return Ui()->DoButton_PopupMenu(pButton, pLabel, &Rect, Size, TEXTALIGN_MC, 0.0f, false, m_RenderInteractions, Color, Size, 3.0f, true);
 	};
 	auto &&DoSortButton = [&](CUIRect Rect) {
 		if(!AllowRanks)
@@ -2475,7 +2478,7 @@ void CScoreboard::OnRender()
 	const bool ShowServerPlayers = Client()->State() == IClient::STATE_ONLINE && ServerInfo.m_MaxClients > 0;
 	char aServerPlayersBuf[64] = "";
 	if(ShowServerPlayers)
-		str_format(aServerPlayersBuf, sizeof(aServerPlayersBuf), "%s: %d/%d", Localize("Players"), GameClient()->m_Snap.m_NumPlayers, ServerInfo.m_MaxClients);
+		str_format(aServerPlayersBuf, sizeof(aServerPlayersBuf), "%d/%d", GameClient()->m_Snap.m_NumPlayers, ServerInfo.m_MaxClients);
 	const float ServerPlayersTextWidth = ShowServerPlayers ? TextRender()->TextWidth(QmScoreboardHeaderFontSize, aServerPlayersBuf) : 0.0f;
 	const float ServerPlayersWidth = ShowServerPlayers ? QmScoreboardPlayerCountWidth(ServerPlayersTextWidth) : 0.0f;
 	auto &&DoServerPlayers = [&](CUIRect Rect) {
@@ -2652,6 +2655,9 @@ void CScoreboard::OnRender()
 		const bool ShowScrollButton = !Teams && NumPlayers > 16;
 		const char *pScrollLabel = g_Config.m_QmScoreboardScroll ? Localize("Scroll mode: On") : Localize("Scroll mode: Off");
 		const float ScrollButtonWidth = QmScoreboardHeaderButtonWidth(TextRender()->TextWidth(SortButtonFontSize, pScrollLabel));
+		const float ControlsWidth = ServerPlayersWidth + (ShowScrollButton ? ScrollButtonWidth : 0.0f) + StatisticsButtonWidth + SortButtonWidth;
+		const float TitleReserve = std::min(Title.w * 0.45f, 25.0f + TextRender()->TextWidth(20.0f, TIME_WIDTH_TEXT) + std::min(100.0f, TextRender()->TextWidth(20.0f, pTitle)));
+		const float HeaderScale = std::min(1.0f, (Title.w - TitleReserve) / std::max(1.0f, ControlsWidth));
 		{
 			CUiV2LayoutEngine LayoutEngine;
 			SUiStyle TitleSplitStyle;
@@ -2671,14 +2677,14 @@ void CScoreboard::OnRender()
 			int ChildIndex = 0;
 			vTitleChildren[ChildIndex++].m_Style.m_Width = SUiLength::Flex(1.0f);
 			if(ShowServerPlayers)
-				vTitleChildren[ChildIndex++].m_Style.m_Width = SUiLength::Px(ServerPlayersWidth);
+				vTitleChildren[ChildIndex++].m_Style.m_Width = SUiLength::Px(ServerPlayersWidth * HeaderScale);
 			const int ScrollButtonIndex = ShowScrollButton ? ChildIndex++ : -1;
 			if(ShowScrollButton)
-				vTitleChildren[ScrollButtonIndex].m_Style.m_Width = SUiLength::Px(ScrollButtonWidth);
+				vTitleChildren[ScrollButtonIndex].m_Style.m_Width = SUiLength::Px(ScrollButtonWidth * HeaderScale);
 			const int StatisticsButtonIndex = ChildIndex++;
-			vTitleChildren[StatisticsButtonIndex].m_Style.m_Width = SUiLength::Px(StatisticsButtonWidth);
+			vTitleChildren[StatisticsButtonIndex].m_Style.m_Width = SUiLength::Px(StatisticsButtonWidth * HeaderScale);
 			const int SortButtonIndex = ChildIndex++;
-			vTitleChildren[SortButtonIndex].m_Style.m_Width = SUiLength::Px(SortButtonWidth);
+			vTitleChildren[SortButtonIndex].m_Style.m_Width = SUiLength::Px(SortButtonWidth * HeaderScale);
 			LayoutEngine.ComputeChildren(TitleSplitStyle, CUiV2LegacyAdapter::FromCUIRect(Title), vTitleChildren);
 			int BoxIndex = 0;
 			Title = CUiV2LegacyAdapter::ToCUIRect(vTitleChildren[BoxIndex++].m_Box);

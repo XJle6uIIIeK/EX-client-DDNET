@@ -1,3 +1,6 @@
+#include <game/client/QmUi/QmPieMenuRender.h>
+#include "tclient/draw_room.h"
+#include "ex_display.h"
 #include "ghost_pace.h"
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
@@ -3850,7 +3853,7 @@ void CHud::RenderMediaIsland(bool ShowMessage)
 	if(Delta && g_Config.m_ClRaceGhost && TimerCapsule.m_Visible && !GameClient()->m_Snap.m_SpecInfo.m_Active)
 		str_format(aPace, sizeof(aPace), "%+.2fs", *Delta);
 	const float RaceWidth = Slot(aPace) + InlineWidth + TimeWidth + (Recording ? 5.0f : 0.0f) +
-		Slot(aCheckpointBuf) + Slot(aPercent) + TeamWidth + Slot(aExtra) + (ShowTeam ? Slot(aTeamBuf) : 0.0f) +
+		Slot(aCheckpointBuf) + (ScoreboardExpanded && !HasMediaState ? 0.0f : Slot(aPercent)) + TeamWidth + Slot(aExtra) + (ShowTeam ? Slot(aTeamBuf) : 0.0f) +
 		(ShowFrozenSummary ? Slot(aFrozenSummaryBuf) : 0.0f) + (ShowLocalTime ? Slot(aTimeBuf) : 0.0f) +
 		(ShowSpectator ? Slot(aSpectatorBuf) + 7.0f : 0.0f);
 	const bool Lyric = ShowLyricsIslandLine && pLyricsIslandBuf[0];
@@ -3877,10 +3880,10 @@ void CHud::RenderMediaIsland(bool ShowMessage)
 	const bool InlineMessage = ShowMessage && !RenderFinish && !LastBubble;
 	const float MessageHeight = InlineMessage ? 13.0f : 0.0f;
 	const float EventWidth = std::max({PanelWidth, CountdownWidth, InlineMessage ? 118.0f : 0.0f});
-	const float TargetWidth = VoteOnly ? PanelWidth : std::max(EventWidth, Expand ? std::max(122.0f, RaceWidth + Pad * 2) : CompactWidth);
+	const float TargetWidth = VoteOnly ? PanelWidth : std::max(EventWidth, Expand ? std::max(Media ? 122.0f : std::clamp(TextRender()->TextWidth(5.0f, Client()->GetCurrentMap()) + Pad * 2 + (HasProgress ? 42.0f : 6.0f), HasProgress ? 92.0f : 60.0f, 132.0f), RaceWidth + Pad * 2) : CompactWidth);
 	const float MinimumWidth = VoteOnly ? 36.0f : std::max(36.0f, RaceWidth + Pad * 2 + (Media ? 28.0f : 0.0f));
 	const float Width = Motion ? std::max(MinimumWidth, ResolveUiPresentationStateValue(AnimRuntime, HudMediaIslandNodeKey("player_width"), EUiAnimProperty::WIDTH, TargetWidth, Fit, 3, 0.01f)) : TargetWidth;
-	const float ExtraHeight = Media ? 21.0f : 10.0f;
+	const float ExtraHeight = Media ? 21.0f : (HasProgress ? 13.0f : 10.0f);
 	const float CountdownHeight = CountdownWidth > 0 ? 11.0f * ((CountdownInputCount + CountdownColumns - 1) / CountdownColumns) : 0.0f;
 	const float VoteHeight = VoteOnly ? (ScoreboardExpanded ? 16.0f : 12.6f) : 0.0f;
 	const bool ShowPlayer = Media || RaceWidth > 0;
@@ -4127,9 +4130,14 @@ void CHud::RenderMediaIsland(bool ShowMessage)
 		}
 		else if(ShowPlayer && !Media && Reveal > 0)
 		{
-			Text(Left + 2, Bar.y + 6.5f, 5.0f, Width - Pad * 2 - 4, Client()->GetCurrentMap(), ColorRGBA(1, 1, 1, Reveal));
+			const float PercentWidth = TextRender()->TextWidth(5.0f, aPercent);
+			const float Span = Right - Left - 4;
+			Text(Left + 2, Bar.y + 6.0f, 5.0f, Span - (HasProgress ? PercentWidth + 4 : 0), Client()->GetCurrentMap(), ColorRGBA(1, 1, 1, Reveal));
 			if(HasProgress)
-				RenderProgressBar({Left + 2, Bar.y + 10, Width - Pad * 2 - 4, 0.9f}, Fraction, Accent.WithAlpha(Reveal), IGraphics::CORNER_ALL);
+			{
+				Text(Right - 2 - PercentWidth, Bar.y + 6.0f, 5.0f, PercentWidth + 1, aPercent, Accent.WithAlpha(Reveal));
+				RenderProgressBar({Left + 2, Bar.y + 10.5f, Span, 1.5f}, Fraction, Accent.WithAlpha(Reveal), IGraphics::CORNER_ALL);
+			}
 		}
 	};
 	float RowY = Bar.y + PlayerHeight;
@@ -4206,7 +4214,8 @@ void CHud::RenderMediaIsland(bool ShowMessage)
 		if(aPace[0])
 			Label(aPace, *Delta <= 0 ? ColorRGBA(0.38f, 0.94f, 0.72f, 1) : ColorRGBA(1, 0.51f, 0.55f, 1));
 		Label(aCheckpointBuf, Muted);
-		Label(aPercent, Accent);
+		if(Media || !Expand)
+			Label(aPercent, Accent);
 		if(ShowSpectator)
 		{
 			TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
@@ -4790,6 +4799,177 @@ void CHud::RenderSpectatorCount()
 	GameClient()->m_HudEditor.EndTransform(HudEditorScope);
 }
 
+void CHud::RenderPlayerBelow()
+{
+	const auto &Snap = GameClient()->m_Snap;
+	const int Id = Snap.m_LocalClientId;
+	static float s_Progress = 0.0f;
+	const bool Preview = GameClient()->m_HudEditor.IsActive();
+	if(!Preview)
+	{
+		if(Snap.m_SpecInfo.m_Active || Id < 0 || Id >= MAX_CLIENTS || !Snap.m_aCharacters[Id].m_Active)
+		{
+			s_Progress = 0;
+			return;
+		}
+		const auto Position = [&](int Index) {
+			const auto &Char = Snap.m_aCharacters[Index];
+			return mix(vec2(Char.m_Prev.m_X, Char.m_Prev.m_Y), vec2(Char.m_Cur.m_X, Char.m_Cur.m_Y), Client()->IntraGameTick(g_Config.m_ClDummy));
+		};
+		const vec2 Self = Position(Id);
+		bool Below = false;
+		for(int i = 0; i < MAX_CLIENTS; ++i)
+		{
+			if(i == Id || !Snap.m_aCharacters[i].m_Active)
+				continue;
+			const vec2 Other = Position(i);
+			if(Other.y > Self.y && std::abs(Other.x - Self.x) < 0.01f * 32.0f)
+			{
+				Below = true;
+				break;
+			}
+		}
+		s_Progress = std::clamp(s_Progress + Client()->RenderFrameTime() * (Below ? 5.0f : -5.0f), 0.0f, 1.0f);
+		if(!s_Progress)
+			return;
+	}
+	const float Fade = Preview ? 1.0f : 1.0f - std::pow(1.0f - s_Progress, 3.0f);
+	const char *pLabel = Localize("Player below");
+	const float Width = TextRender()->TextWidth(7.0f, pLabel);
+	const float X = (m_Width - Width) * 0.5f;
+	float Bottom = m_Height - (ExDisplay::StatusBar ? ExDisplay::Height : 0);
+	if(g_Config.m_QmInputOverlay && g_Config.m_QmInputOverlayPosY >= 65)
+		Bottom = std::min(Bottom, m_Height * g_Config.m_QmInputOverlayPosY / 100.0f);
+	const float Y = Bottom - 36.0f + 12.0f * (1 - Fade);
+	const auto Scope = GameClient()->m_HudEditor.BeginTransform(EHudEditorElement::PlayerBelow, {X - 8.0f, Bottom - 36.0f, Width + 16.0f, 16.0f});
+	Graphics()->DrawRect(X - 8, Y, Width + 16, 16, ColorRGBA(0.04f, 0.05f, 0.09f, 0.85f * Fade), IGraphics::CORNER_ALL, 8.0f);
+	const auto Old = TextRender()->GetTextColor();
+	TextRender()->TextColor(ColorRGBA(0.55f, 1.0f, 0.85f, Fade));
+	TextRender()->Text(X, Y + 4.5f, 7, pLabel, -1);
+	TextRender()->TextColor(Old);
+	GameClient()->m_HudEditor.EndTransform(Scope);
+}
+
+void CHud::RenderStatusBar()
+{
+	const auto &Snap = GameClient()->m_Snap;
+	const int Id = Snap.m_SpecInfo.m_Active ? Snap.m_SpecInfo.m_SpectatorId : Snap.m_LocalClientId;
+	const bool Valid = Id >= 0 && Id < MAX_CLIENTS;
+	bool Show[sizeof(ExDisplay::Fields) - 1] = {};
+	for(char Code : ExDisplay::Scheme)
+		if(const auto *pCode = std::strchr(ExDisplay::Fields, Code))
+			Show[pCode - ExDisplay::Fields] = true;
+	char aaField[std::size(Show)][128] = {};
+	auto Append = [&](int Index, const char *pLabel, const char *pValue) {
+		auto &aText = aaField[Index];
+		if(ExDisplay::Labels && pLabel)
+		{
+			str_append(aText, pLabel);
+			str_append(aText, " ");
+		}
+		str_append(aText, pValue);
+	};
+	char aBuf[64];
+	if(Valid && Snap.m_aCharacters[Id].m_Active && (Show[0] || Show[1] || Show[2]))
+	{
+		const auto Info = GetMovementInformation(Id, g_Config.m_ClDummy);
+		if(Show[0])
+		{
+			str_format(aBuf, sizeof(aBuf), "%.2f°", Info.m_Angle);
+			Append(0, Localize("Angle"), aBuf);
+		}
+		if(Show[1])
+		{
+			str_format(aBuf, sizeof(aBuf), "%.2f, %.2f", Info.m_Pos.x, Info.m_Pos.y);
+			Append(1, "XY", aBuf);
+		}
+		if(Show[2])
+		{
+			str_format(aBuf, sizeof(aBuf), "%.2f, %.2f", Info.m_Speed.x, Info.m_Speed.y);
+			Append(2, Localize("Speed"), aBuf);
+		}
+	}
+	if(Show[3] && Valid && Snap.m_apPlayerInfos[Id])
+	{
+		str_format(aBuf, sizeof(aBuf), "%d ms", Snap.m_apPlayerInfos[Id]->m_Latency);
+		Append(3, Localize("Ping"), aBuf);
+	}
+	if(Show[4])
+	{
+		str_format(aBuf, sizeof(aBuf), "%d ms", Client()->GetPredictionTime());
+		Append(4, Localize("Prediction"), aBuf);
+	}
+	if(Show[5])
+	{
+		static float s_Frame = Client()->RenderFrameTime();
+		s_Frame = mix(s_Frame, Client()->RenderFrameTime(), 0.05f);
+		str_format(aBuf, sizeof(aBuf), "%.0f", 1.0f / std::max(s_Frame, 0.000001f));
+		Append(5, "FPS", aBuf);
+	}
+	if(Show[6] && GameClient()->m_Camera.m_Zoom > 0)
+	{
+		str_format(aBuf, sizeof(aBuf), "%.2f", 10 + std::log(GameClient()->m_Camera.m_Zoom) / std::log(std::cos(pi / 6)));
+		Append(6, Localize("Zoom"), aBuf);
+	}
+	if(Show[7])
+	{
+		str_timestamp_format(aBuf, sizeof(aBuf), ExDisplay::Clock12 ? (ExDisplay::Seconds ? "%I:%M:%S %p" : "%I:%M %p") : (ExDisplay::Seconds ? "%H:%M:%S" : "%H:%M"));
+		Append(7, nullptr, aBuf);
+	}
+	if(Show[8])
+	{
+		const auto Timer = BuildHudGameTimerInfo(*GameClient(), *Client(), TextRender(), m_Width);
+		if(Timer.m_Visible)
+			Append(8, nullptr, Timer.m_aText);
+	}
+	const float H = ExDisplay::Height;
+	const auto Scope = GameClient()->m_HudEditor.BeginTransform(EHudEditorElement::StatusBar, {0.0f, m_Height - H, m_Width, H}, false);
+	Graphics()->DrawRect(0, m_Height - H, m_Width, H, color_cast<ColorRGBA>(ColorHSLA(ExDisplay::Background, true)), 0, 0);
+	const auto Old = TextRender()->GetTextColor();
+	TextRender()->TextColor(color_cast<ColorRGBA>(ColorHSLA(ExDisplay::Foreground, true)));
+	float Size = H * 0.75f;
+	const char *apItems[ExDisplay::MaxItems];
+	int Count = 0, Spaces = 0;
+	float Width = 0;
+	for(char Code : ExDisplay::Scheme)
+	{
+		if(Code == '_')
+		{
+			++Spaces;
+			apItems[Count++] = nullptr;
+		}
+		else if(const auto *pCode = std::strchr(ExDisplay::Fields, Code))
+		{
+			const char *pText = aaField[pCode - ExDisplay::Fields];
+			if(*pText)
+			{
+				apItems[Count++] = pText;
+				Width += TextRender()->TextWidth(Size, pText);
+			}
+		}
+	}
+	const float Available = m_Width - 8.0f;
+	const float Gap = std::min(H * 0.75f, Available * 0.25f / std::max(1, Count));
+	const float Free = Available - Gap * std::max(0, Count - 1);
+	if(Width > Free)
+		Size *= Free / Width;
+	const float Extra = std::max(0.0f, Free - Width) / (Spaces ? Spaces : std::max(1, Count - 1));
+	float X = 4.0f;
+	for(int i = 0; i < Count; ++i)
+	{
+		if(apItems[i])
+		{
+			TextRender()->Text(X, m_Height - (H + Size) * 0.5f, Size, apItems[i], -1);
+			X += TextRender()->TextWidth(Size, apItems[i]);
+		}
+		if(!Spaces || !apItems[i])
+			X += Extra;
+		X += Gap;
+	}
+	TextRender()->TextColor(Old);
+	GameClient()->m_HudEditor.EndTransform(Scope);
+}
+
 void CHud::RenderDummyActions()
 {
 	if(!g_Config.m_ClShowhudDummyActions || (GameClient()->m_Snap.m_pGameInfoObj->m_GameStateFlags & GAMESTATEFLAG_GAMEOVER) || !Client()->DummyConnected())
@@ -4982,7 +5162,7 @@ void CHud::RenderMovementInformation()
 		}
 
 		if(DummyClientId >= 0 && DummyClientId < MAX_CLIENTS &&
-			GameClient()->m_aClients[DummyClientId].m_Active)
+			GameClient()->m_aClients[DummyClientId].m_Active && GameClient()->m_Snap.m_aCharacters[DummyClientId].m_Active)
 		{
 			DummyInfo = GetMovementInformation(
 				DummyClientId,
@@ -5479,6 +5659,104 @@ void CHud::OnNewSnapshot()
 	}
 }
 
+static void RenderDrawingWheel(IGraphics *pGraphics, ITextRender *pText, vec2 Center, float Dt)
+{
+	const int Selected = DrawRoom::Selection();
+	static float s_aFocus[6] = {};
+	const ColorRGBA Ink(0.91f, 0.91f, 1.0f, 1);
+	const float Pixel = qm_pie_menu_ui::PixelSize(pGraphics);
+	const ColorRGBA aColors[] = {
+		{0.46f, 0.32f, 0.65f, 0.96f}, {0.78f, 0.44f, 0.20f, 0.96f},
+		{0.76f, 0.29f, 0.30f, 0.96f}, {0.30f, 0.49f, 0.68f, 0.96f},
+		{0.27f, 0.57f, 0.41f, 0.96f}, {0.82f, 0.29f, 0.40f, 0.96f}};
+	constexpr float Gap = 3.6f;
+	qm_pie_menu_ui::DrawDisc(pGraphics, Center, 19.5f, ColorRGBA(0.15f, 0.13f, 0.19f, 0.90f));
+	for(int i = 0; i < 6; ++i)
+	{
+		float &F = s_aFocus[i];
+		F = mix(F, i == Selected ? 1.0f : 0.0f, 1 - std::exp(-26.0f * Dt));
+		const float Angle = i * pi / 3;
+		const float Start = i * 60.0f - 30.0f + Gap / 2;
+		const auto C = aColors[i];
+		const float Brightness = 0.92f + F * 0.30f;
+		qm_pie_menu_ui::DrawSector(pGraphics, Center, 22.0f, 55 + 3 * F, Start, Start + 60 - Gap, Gap,
+			ColorRGBA(C.r * Brightness, C.g * Brightness, C.b * Brightness, C.a));
+		pGraphics->TextureClear();
+		pGraphics->QuadsBegin();
+		auto Dot = [&](vec2 P, float R, ColorRGBA Color) {
+			pGraphics->SetColor(Color);
+			pGraphics->DrawCircle(P.x, P.y, R, 16);
+		};
+		const vec2 Origin = Center + direction(Angle) * (38.0f + 1.5f * F);
+		auto Line = [&](vec2 A, vec2 B, float Thickness = 1.45f) {
+			A += Origin;
+			B += Origin;
+			const float Half = std::max(0.1f, (Thickness - Pixel) / 2);
+			const vec2 Unit = normalize(vec2(A.y - B.y, B.x - A.x));
+			const vec2 Normal = Unit * Half;
+			const IGraphics::CFreeformItem Quad(A + Normal, B + Normal, A - Normal, B - Normal);
+			pGraphics->SetColor(Ink);
+			pGraphics->QuadsDrawFreeform(&Quad, 1);
+			const IGraphics::CColorVertex aFringe[] = {{0, Ink}, {1, Ink}, {2, Ink.WithAlpha(0)}, {3, Ink.WithAlpha(0)}};
+			pGraphics->SetColorVertex(aFringe, 4);
+			for(float Sign : {-1.0f, 1.0f})
+			{
+				const auto In = Normal * Sign;
+				const auto Out = Unit * ((Half + Pixel) * Sign);
+				const IGraphics::CFreeformItem Edge(A + In, B + In, A + Out, B + Out);
+				pGraphics->QuadsDrawFreeform(&Edge, 1);
+			}
+			Dot(A, Half, Ink);
+			Dot(B, Half, Ink);
+		};
+		switch(i)
+		{
+		case 0:
+			Line({-6, 6}, {-5, 2});
+			Line({-6, 6}, {-2, 5});
+			Line({-5, 2}, {3, -6});
+			Line({-2, 5}, {6, -3});
+			Line({3, -6}, {6, -3});
+			Line({1, -4}, {4, -1});
+			Line({-5, 2}, {-2, 5});
+			break;
+		case 1:
+			Line({-5, 5}, {5, -5});
+			Dot(Origin + vec2(-5, 5), 1.7f, Ink);
+			Dot(Origin + vec2(5, -5), 1.7f, Ink);
+			break;
+		case 2:
+			Line({-5, 5}, {5, -5}, 1.8f);
+			Line({-2, -5}, {5, -5}, 1.8f);
+			Line({5, 2}, {5, -5}, 1.8f);
+			break;
+		case 3:
+			pGraphics->QuadsEnd();
+			qm_pie_menu_ui::DrawSector(pGraphics, Origin, 5, 6.5f, 0, 360, 0, Ink);
+			pGraphics->QuadsBegin();
+			break;
+		case 4:
+			Line({-5, -5}, {5, -5});
+			Line({5, -5}, {5, 5});
+			Line({5, 5}, {-5, 5});
+			Line({-5, 5}, {-5, -5});
+			break;
+		case 5:
+			Line({-6, 2}, {2, -6});
+			Line({2, -6}, {6, -2});
+			Line({6, -2}, {-1, 5});
+			Line({-6, 2}, {-3, 5});
+			Line({-3, 5}, {6, 5});
+			Line({-3, -1}, {1, 3});
+			break;
+		}
+		pGraphics->QuadsEnd();
+	}
+	const char *pLabel = Localize(DrawRoom::Tools[Selected]);
+	const float Font = std::min(6.5f, 228.0f / std::max(1.0f, pText->TextWidth(6, pLabel)));
+	pText->Text(Center.x - pText->TextWidth(Font, pLabel) / 2, Center.y - Font / 2, Font, pLabel, -1);
+}
+
 void CHud::OnRender()
 {
 	// 计分板、隐藏 HUD 和提前返回的帧都不能沿用上帧的列表占位。
@@ -5591,6 +5869,10 @@ void CHud::OnRender()
 		RenderSuddenDeath();
 		if(g_Config.m_ClShowhudScore)
 			RenderScoreHud();
+		if(ExDisplay::StatusBar)
+			RenderStatusBar();
+		if(ExDisplay::PlayerBelow)
+			RenderPlayerBelow();
 		RenderDummyActions();
 		RenderWarmupTimer();
 		RenderFrozenHud();
@@ -5625,7 +5907,16 @@ void CHud::OnRender()
 	if(!PlayerStateRendered)
 		m_WeaponBarAnim.Reset();
 	if(!RenderDemoOnly)
-		RenderCursor();
+	{
+		if(!DrawRoom::Wheel)
+			RenderCursor();
+		else
+		{
+			Graphics()->MapScreen(0, 0, m_Width, m_Height);
+			RenderDrawingWheel(Graphics(), TextRender(), vec2(m_Width / 2, m_Height / 2), Client()->RenderFrameTime());
+			RenderTools()->RenderCursor(vec2(m_Width / 2 + DrawRoom::X, m_Height / 2 + DrawRoom::Y), 12.0f);
+		}
+	}
 }
 
 void CHud::OnMessage(int MsgType, void *pRawMsg)

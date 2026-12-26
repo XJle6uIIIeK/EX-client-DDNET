@@ -3,6 +3,8 @@
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 #include "UiForms.h"
 
+#include <cmath>
+
 #include "QmIconSwap.h"
 #include "QmPasswordIcon.h"
 #include "SettingsPageLayout.h"
@@ -663,6 +665,33 @@ namespace ui_widget
 
 		CLineInputNumber *pInput = &pState->m_Input;
 		const IScrollbarScale *pScale = Options.m_pScale != nullptr ? Options.m_pScale : &CUi::ms_LinearScrollbarScale;
+		const bool Hundredths = Options.m_Flags & NUMERIC_FIELD_HUNDREDTHS;
+		auto FormatDisplay = [&](char *pBuffer, int Size, int Value) {
+			if(Hundredths)
+				str_format(pBuffer, Size, "%.2f", Value / 100.0);
+			else
+				str_format(pBuffer, Size, "%d", Value);
+		};
+		auto SetDisplay = [&](int Value) {
+			char aText[32];
+			FormatDisplay(aText, sizeof(aText), Value);
+			pInput->Set(aText);
+		};
+		auto ReadDisplay = [&]() {
+			if(!Hundredths)
+				return pInput->GetInteger();
+			char aText[32];
+			str_copy(aText, pInput->GetString());
+			for(char &Ch : aText)
+			{
+				if(Ch == 0)
+					break;
+				if(Ch == ',')
+					Ch = '.';
+			}
+			const float Value = str_tofloat(aText);
+			return std::isfinite(Value) ? round_to_int(std::clamp(Value * 100.0f, float(Min), float(Max))) : *pValue;
+		};
 		const bool Infinite = Options.m_Flags & CUi::SCROLLBAR_OPTION_INFINITE;
 		const bool NoClampValue = Options.m_Flags & CUi::SCROLLBAR_OPTION_NOCLAMPVALUE;
 		const bool MultiLine = Options.m_Flags & CUi::SCROLLBAR_OPTION_MULTILINE;
@@ -692,6 +721,11 @@ namespace ui_widget
 			Controls = Rect;
 		}
 
+		const auto DisplayText = [&](int Value) -> const char * {
+			if(Value == 0 && (Options.m_Flags & NUMERIC_FIELD_ZERO_NEVER))
+				return Localize("Never");
+			return Value == Max ? Options.m_pMaxText : nullptr;
+		};
 		const bool HasSuffix = Options.m_pSuffix != nullptr && Options.m_pSuffix[0] != '\0';
 		// 数值列宽由公共 NUMBER 规则决定，不含当前行单位信息：同卡内有单位与无单位的
 		// 数值行共享同一宽度，滑条右端和数值框左缘才能纵向对齐。
@@ -735,10 +769,10 @@ namespace ui_widget
 			char aValue[64];
 			if(IsInfinite)
 				str_copy(aValue, "\xe2\x88\x9e");
-			else if(Options.m_pMaxText != nullptr && DisplayValue == Max)
-				str_copy(aValue, Options.m_pMaxText);
+			else if(DisplayText(DisplayValue) != nullptr)
+				str_copy(aValue, DisplayText(DisplayValue));
 			else
-				str_format(aValue, sizeof(aValue), "%d", DisplayValue);
+				FormatDisplay(aValue, sizeof(aValue), DisplayValue);
 			if(!Ctx.m_pUi->MeasurementOnly())
 			{
 				if(HasSlider)
@@ -749,14 +783,14 @@ namespace ui_widget
 			CLineInputNumber PreviewInput;
 			PreviewInput.Set(aValue);
 			char aNumericValue[32];
-			str_format(aNumericValue, sizeof(aNumericValue), "%d", DisplayValue);
-			const bool ShowMaxText = !pInput->IsActive() && !IsInfinite && Options.m_pMaxText != nullptr && DisplayValue == Max && str_comp(pInput->GetString(), aNumericValue) == 0;
-			CLineInput *pVisibleInput = !Ctx.m_pUi->MeasurementOnly() && pState->m_HasSyncedValue && !ShowMaxText ? pInput : &PreviewInput;
+			FormatDisplay(aNumericValue, sizeof(aNumericValue), DisplayValue);
+			const bool ShowSpecialText = !pInput->IsActive() && !IsInfinite && DisplayText(DisplayValue) != nullptr && str_comp(pInput->GetString(), aNumericValue) == 0;
+			CLineInput *pVisibleInput = !Ctx.m_pUi->MeasurementOnly() && pState->m_HasSyncedValue && !ShowSpecialText ? pInput : &PreviewInput;
 			SInputFieldOptions FieldOptions;
 			FieldOptions.m_FontSize = Options.m_FontSize > 0.0f ? std::min(Options.m_FontSize, InputField.h * CUi::ms_FontmodHeight) :
 									      InputField.h * CUi::ms_FontmodHeight * ui_token::control::ICON_INK_RATIO;
 			FieldOptions.m_TextAlign = TEXTALIGN_MC;
-			FieldOptions.m_pTrailingText = HasSuffix ? Options.m_pSuffix : nullptr;
+			FieldOptions.m_pTrailingText = HasSuffix && !ShowSpecialText ? Options.m_pSuffix : nullptr;
 			FieldOptions.m_InlineTrailingText = HasSuffix;
 			FieldOptions.m_ProcessInput = !Ctx.m_pUi->CheckActiveItem(pId);
 			ui_widget::InputField(Ctx, pVisibleInput, InputField, FieldOptions);
@@ -775,7 +809,7 @@ namespace ui_widget
 		}
 
 		bool Changed = false;
-		const int Increment = std::max(ValueStep, (SliderMax - SliderMin) / 35 / ValueStep * ValueStep);
+		const int Increment = Hundredths ? 1 : std::max(ValueStep, (SliderMax - SliderMin) / 35 / ValueStep * ValueStep);
 		if(!RenderOnly && ValueStep > 1 && (!Infinite || *pValue != 0))
 			*pValue = QuantizeNumericFieldStoredValue(*pValue, InputMin, InputMax, ValueStep);
 		const bool WheelEligible = !RenderOnly && Ctx.m_pUi->Input()->ModifierIsPressed() && Ctx.m_pUi->MouseInside(&Rect);
@@ -810,9 +844,9 @@ namespace ui_widget
 			if(str_comp(pInput->GetString(), "\xe2\x88\x9e") != 0)
 				pInput->Set("\xe2\x88\x9e");
 		}
-		else if(!pInput->IsActive() && (pInput->IsEmpty() || pInput->GetInteger() != DisplayValue))
+		else if(!pInput->IsActive() && (pInput->IsEmpty() || ReadDisplay() != DisplayValue))
 		{
-			pInput->SetInteger(DisplayValue);
+			SetDisplay(DisplayValue);
 			pInput->SelectAll();
 		}
 
@@ -843,7 +877,7 @@ namespace ui_widget
 					// 拖回端点后保留原值，并丢弃拖动途中暂存的值。
 					pState->m_HasPendingValue = false;
 					DisplayValue = SliderInputDisplayValue(*pValue, Multiplier);
-					pInput->SetInteger(DisplayValue);
+					SetDisplay(DisplayValue);
 					pInput->SelectAll();
 					pState->m_SliderWasActive = SliderActive;
 				}
@@ -852,7 +886,7 @@ namespace ui_widget
 					Changed = UpdateNumericFieldSliderCommit(*pState, Options.m_CommitPolicy, SliderActive, SliderReleased, CandidateStored, pValue) || Changed;
 					const int VisibleStoredValue = pState->m_HasPendingValue ? pState->m_PendingStoredValue : *pValue;
 					DisplayValue = SliderInputIsInfiniteValue(VisibleStoredValue, Infinite) ? Max : SliderInputDisplayValue(VisibleStoredValue, Multiplier);
-					pInput->SetInteger(DisplayValue);
+					SetDisplay(DisplayValue);
 					pInput->SelectAll();
 					pState->m_LastSyncedStoredValue = *pValue;
 					pState->m_HasSyncedValue = true;
@@ -868,33 +902,33 @@ namespace ui_widget
 		}
 
 		// 输入框：特殊值（♾️ 或 pMaxText）在非编辑状态下显示为文本
-		const bool bShowMaxText = !pInput->IsActive() && !SliderInputIsInfiniteValue(*pValue, Infinite) && Options.m_pMaxText != nullptr && DisplayValue == Max;
+		const bool bShowSpecialText = !pInput->IsActive() && !SliderInputIsInfiniteValue(*pValue, Infinite) && DisplayText(DisplayValue) != nullptr;
 		char aSavedInput[32];
-		if(bShowMaxText)
+		if(bShowSpecialText)
 		{
 			str_copy(aSavedInput, pInput->GetString(), sizeof(aSavedInput));
-			pInput->Set(Options.m_pMaxText);
+			pInput->Set(DisplayText(DisplayValue));
 		}
 
 		SInputFieldOptions FieldOptions;
 		const float FieldFontSize = std::min(Options.m_FontSize, InputField.h * CUi::ms_FontmodHeight * 0.8f);
 		FieldOptions.m_FontSize = FieldFontSize;
 		FieldOptions.m_TextAlign = TEXTALIGN_MC;
-		FieldOptions.m_pTrailingText = HasSuffix ? Options.m_pSuffix : nullptr;
+		FieldOptions.m_pTrailingText = HasSuffix && !bShowSpecialText ? Options.m_pSuffix : nullptr;
 		FieldOptions.m_InlineTrailingText = HasSuffix;
 		FieldOptions.m_ProcessInput = !SliderActive;
 		SInputFieldResult Result = ui_widget::InputField(Ctx, pInput, InputField, FieldOptions);
 
-		if(bShowMaxText)
+		if(bShowSpecialText)
 			pInput->Set(aSavedInput);
 
 		if(!RenderOnly && (Result.m_Deactivated || Result.m_Submitted))
 		{
 			const bool ParsedInfinite = Infinite && NumericFieldTextIsInfinite(pInput->GetString());
-			int Parsed = ParsedInfinite ? 0 : SliderInputStoredValue(pInput->GetInteger(), Multiplier);
+			int Parsed = ParsedInfinite ? 0 : SliderInputStoredValue(ReadDisplay(), Multiplier);
 			if(!ParsedInfinite && (Options.m_InputMin >= 0 || Options.m_InputMax >= 0))
 			{
-				Parsed = NumericFieldTextInputStoredValue(pInput->GetInteger(), Multiplier, InputMin, FiniteSliderMax, InputMax, false);
+				Parsed = NumericFieldTextInputStoredValue(ReadDisplay(), Multiplier, InputMin, FiniteSliderMax, InputMax, false);
 				Parsed = QuantizeNumericFieldStoredValue(Parsed, InputMin, InputMax, ValueStep);
 			}
 			else if(!ParsedInfinite && NoClampValue && ((Parsed <= SliderMin && *pValue < SliderMin) || (Parsed >= SliderInputStoredMaximum(Max, Multiplier) && *pValue > SliderInputStoredMaximum(Max, Multiplier))))
@@ -915,7 +949,7 @@ namespace ui_widget
 			pState->m_LastSyncedStoredValue = *pValue;
 			pState->m_HasSyncedValue = true;
 			DisplayValue = SliderInputIsInfiniteValue(*pValue, Infinite) ? Max : SliderInputDisplayValue(*pValue, Multiplier);
-			pInput->SetInteger(DisplayValue);
+			SetDisplay(DisplayValue);
 			pInput->SelectAll();
 		}
 

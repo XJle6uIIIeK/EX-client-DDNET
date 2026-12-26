@@ -38,6 +38,7 @@ class CEditorBrushDrawAction : public IEditorAction
 {
 public:
 	CEditorBrushDrawAction(CEditorMap *pMap, int Group);
+	bool CaptureCollabTiles(std::string &State) const;
 
 	void Undo() override;
 	void Redo() override;

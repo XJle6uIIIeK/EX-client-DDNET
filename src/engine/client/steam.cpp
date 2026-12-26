@@ -21,6 +21,10 @@
 #include <windows.h>
 
 #include <shellapi.h>
+#include <iphlpapi.h>
+#if defined(_MSC_VER)
+#pragma comment(lib, "iphlpapi.lib")
+#endif
 
 #include <cfenv>
 #elif defined(CONF_PLATFORM_MACOS)
@@ -158,8 +162,47 @@ namespace
 		return "unknown";
 	}
 
+	// A host may use localhost while guests connect to the host's LAN address.
+	// Resolve only the matchmaking key. Never replace the real connection address.
+	std::string LocalRoom(const NETADDR &ServerAddr, const char *pMapName)
+	{
+		if(!net_addr_is_local(&ServerAddr))
+			return {};
+		NETADDR RoomAddr = ServerAddr;
+#if defined(CONF_FAMILY_WINDOWS)
+		const unsigned char aLoopback[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1};
+		if(((ServerAddr.type & NETTYPE_IPV4) && ServerAddr.ip[0] == 127) ||
+			((ServerAddr.type & NETTYPE_IPV6) && !std::memcmp(ServerAddr.ip, aLoopback, sizeof(aLoopback))))
+		{
+			ULONG Size = 0;
+			if(GetAdaptersInfo(nullptr, &Size) == ERROR_BUFFER_OVERFLOW && Size <= 1024 * 1024)
+			{
+				std::vector<IP_ADAPTER_INFO> vAdapters((Size + sizeof(IP_ADAPTER_INFO) - 1) / sizeof(IP_ADAPTER_INFO));
+				if(GetAdaptersInfo(vAdapters.data(), &Size) == ERROR_SUCCESS)
+				{
+					for(auto *pAdapter = vAdapters.data(); pAdapter; pAdapter = pAdapter->Next)
+					{
+						NETADDR Candidate;
+						if(net_addr_from_str(&Candidate, pAdapter->IpAddressList.IpAddress.String) != 0 ||
+							!(Candidate.type & NETTYPE_IPV4) || Candidate.ip[0] == 127 || !net_addr_is_local(&Candidate))
+							continue;
+						RoomAddr = Candidate;
+						RoomAddr.port = ServerAddr.port;
+						if(str_comp(pAdapter->GatewayList.IpAddress.String, "0.0.0.0") != 0)
+							break;
+					}
+				}
+			}
+		}
+#endif
+		char aAddress[NETADDR_MAXSTRSIZE];
+		net_addr_str(&RoomAddr, aAddress, sizeof(aAddress), true);
+		return std::string("lan:") + aAddress + "/" + pMapName;
+	}
+
 	class CSteam : public ISteam
 	{
+		std::string m_PrivateRoom;
 		HSteamPipe m_SteamPipe;
 		ISteamApps *m_pSteamApps;
 		ISteamFriends *m_pSteamFriends;
@@ -174,19 +217,14 @@ namespace
 		}
 		void ResetClientPresence()
 		{
-			ExPeers::Transport.Reset();
 			SteamAPI_ISteamFriends_ClearRichPresence(m_pSteamFriends);
 			SetClientPresence();
 		}
 
-	public:
-		CSteam()
+		int64_t m_NextBind = 0;
+		void BindPeers()
 		{
-			SteamAPI_ManualDispatch_Init();
-			m_SteamPipe = SteamAPI_GetHSteamPipe();
-			m_pSteamApps = SteamAPI_SteamApps_v008();
-			m_pSteamFriends = SteamAPI_SteamFriends_v017();
-
+			m_NextBind = time_get() + 5 * time_freq();
 #if defined(CONF_FAMILY_WINDOWS)
 			// Bind only the flat interfaces exported by the loaded Steam runtime.
 			auto Module = GetModuleHandleW(L"steam_api.dll");
@@ -221,15 +259,34 @@ namespace
 				T.Read = reinterpret_cast<decltype(T.Read)>(GetProcAddress(Module, "SteamAPI_ISteamNetworking_ReadP2PPacket"));
 				T.Accept = reinterpret_cast<decltype(T.Accept)>(GetProcAddress(Module, "SteamAPI_ISteamNetworking_AcceptP2PSessionWithUser"));
 				T.Close = reinterpret_cast<decltype(T.Close)>(GetProcAddress(Module, "SteamAPI_ISteamNetworking_CloseP2PSessionWithUser"));
-				if(Network && T.m_Self && T.m_pMatch && T.Relationship && T.Send && T.Read && T.Accept && T.Close &&
+				if(Network && T.m_pFriends && T.m_Self && T.m_pMatch && T.Relationship && T.Send && T.Read && T.Accept && T.Close &&
 					T.Filter && T.Distance && T.Search && T.ByIndex && T.Create && T.Join && T.Leave && T.Set &&
 					T.Get && T.Count && T.Member && T.Owner && T.Result)
 					T.m_pNetwork = Network();
+				if(!T.m_pNetwork)
+				{
+					if(g_Config.m_Debug)
+						dbg_msg("steam", "P2P pending: user=%d matchmaking=%d networking=%d", T.m_Self != 0, T.m_pMatch != nullptr, Network != nullptr);
+					return;
+				}
 				ExPeers::EditorTransport = T;
+				ExPeers::EditorTransport.m_Server.clear();
 				T.m_pOther = &ExPeers::EditorTransport;
 				ExPeers::EditorTransport.m_pOther = &T;
 			}
 #endif
+			dbg_msg("steam", "P2P interfaces %s", ExPeers::Transport.m_pNetwork ? "ready" : "unavailable");
+		}
+
+	public:
+		CSteam()
+		{
+			SteamAPI_ManualDispatch_Init();
+			m_SteamPipe = SteamAPI_GetHSteamPipe();
+			m_pSteamApps = SteamAPI_SteamApps_v008();
+			m_pSteamFriends = SteamAPI_SteamFriends_v017();
+
+			BindPeers();
 			ReadLaunchCommandLine();
 			str_copy(m_aPlayerName, SteamAPI_ISteamFriends_GetPersonaName(m_pSteamFriends));
 			ResetClientPresence();
@@ -301,8 +358,11 @@ namespace
 
 		void Update() override
 		{
+			if(!ExPeers::Transport.m_pNetwork && time_get() >= m_NextBind && ExPeers::NetworkEnabled())
+				BindPeers();
 			ExPeers::EditorTransport.Update();
-			ExPeers::Transport.Update();
+			ExPeers::Transport.Update(m_PrivateRoom);
+			const auto PreviousLobby = ExPeers::Transport.m_Lobby;
 			SteamAPI_ManualDispatch_RunFrame(m_SteamPipe);
 			CallbackMsg_t Callback;
 			while(SteamAPI_ManualDispatch_GetNextCallback(m_SteamPipe, &Callback))
@@ -342,23 +402,30 @@ namespace
 				}
 				SteamAPI_ManualDispatch_FreeLastCallback(m_SteamPipe);
 			}
+			if(!m_PrivateRoom.empty() && ExPeers::Transport.m_Lobby && PreviousLobby != ExPeers::Transport.m_Lobby)
+				dbg_msg("steam", "LAN sync lobby joined");
 		}
 		void ClearGameInfo() override
 		{
+			ExPeers::Transport.Reset();
+			m_PrivateRoom.clear();
 			ResetClientPresence();
 		}
 		void SetGameInfo(const NETADDR &ServerAddr, const char *pMapName, bool AnnounceAddr) override
 		{
-			if(!AnnounceAddr)
+			char aServerAddr[NETADDR_MAXSTRSIZE];
+			net_addr_str(&ServerAddr, aServerAddr, sizeof(aServerAddr), true);
+			auto &T = ExPeers::Transport;
+			if(T.m_Server != aServerAddr)
+				T.Reset();
+			T.m_Server = aServerAddr;
+			m_PrivateRoom = LocalRoom(ServerAddr, pMapName);
+			if(!m_PrivateRoom.empty() && ExPeers::NetworkEnabled())
+				dbg_msg("steam", "LAN sync ready for matchmaking");
+			if(!AnnounceAddr || !m_PrivateRoom.empty())
 				ResetClientPresence();
-			if(AnnounceAddr)
+			else
 			{
-				char aServerAddr[NETADDR_MAXSTRSIZE];
-				net_addr_str(&ServerAddr, aServerAddr, sizeof(aServerAddr), true);
-				auto &T = ExPeers::Transport;
-				if(T.m_Server != aServerAddr)
-					T.Reset();
-				T.m_Server = aServerAddr;
 				SteamAPI_ISteamFriends_SetRichPresence(m_pSteamFriends, "connect", aServerAddr);
 				SteamAPI_ISteamFriends_SetRichPresence(m_pSteamFriends, "steam_player_group", aServerAddr);
 			}
@@ -368,15 +435,68 @@ namespace
 		}
 	};
 
-	class CSteamStub : public ISteam
+	class CSteamConnection : public ISteam
 	{
+		std::unique_ptr<ISteam> m_pSteam;
+		int64_t m_NextAttempt = 0;
+		NETADDR m_Server{};
+		std::string m_Map;
+		bool m_HasServer = false;
+		bool m_Announce = false;
+
+		void TryConnect()
+		{
+			const bool First = m_NextAttempt == 0;
+			m_NextAttempt = time_get() + 5 * time_freq();
+			std::unique_ptr<ISteam> pEmpty;
+			m_pSteam = steam_startup::Create(pEmpty, [] { return SteamAPI_Init(); }, [] { return std::make_unique<CSteam>(); }, []() noexcept { SteamAPI_Shutdown(); });
+			if(!m_pSteam)
+			{
+				if(First)
+					dbg_msg("steam", "Steam unavailable, retrying in 5 seconds");
+				return;
+			}
+			if(!First)
+			{
+				dbg_msg("steam", "Steam connection restored");
+				m_pSteam->ClearConnectAddress();
+			}
+			if(m_HasServer)
+				m_pSteam->SetGameInfo(m_Server, m_Map.c_str(), m_Announce);
+		}
+
 	public:
-		const char *GetPlayerName() override { return nullptr; }
-		const NETADDR *GetConnectAddress() override { return nullptr; }
-		void ClearConnectAddress() override {}
-		void Update() override {}
-		void ClearGameInfo() override {}
-		void SetGameInfo(const NETADDR &ServerAddr, const char *pMapName, bool AnnounceAddr) override {}
+		CSteamConnection() { TryConnect(); }
+		const char *GetPlayerName() override { return m_pSteam ? m_pSteam->GetPlayerName() : nullptr; }
+		const NETADDR *GetConnectAddress() override { return m_pSteam ? m_pSteam->GetConnectAddress() : nullptr; }
+		void ClearConnectAddress() override
+		{
+			if(m_pSteam)
+				m_pSteam->ClearConnectAddress();
+		}
+		void Update() override
+		{
+			if(!m_pSteam && time_get() >= m_NextAttempt && ExPeers::NetworkEnabled())
+				TryConnect();
+			if(m_pSteam)
+				m_pSteam->Update();
+		}
+		void ClearGameInfo() override
+		{
+			m_HasServer = false;
+			m_Map.clear();
+			if(m_pSteam)
+				m_pSteam->ClearGameInfo();
+		}
+		void SetGameInfo(const NETADDR &ServerAddr, const char *pMapName, bool AnnounceAddr) override
+		{
+			m_Server = ServerAddr;
+			m_Map = pMapName;
+			m_Announce = AnnounceAddr;
+			m_HasServer = true;
+			if(m_pSteam)
+				m_pSteam->SetGameInfo(ServerAddr, pMapName, AnnounceAddr);
+		}
 	};
 
 } // namespace
@@ -487,22 +607,5 @@ bool SteamOpenClient()
 
 ISteam *CreateSteam()
 {
-	// 在SDK初始化前准备禁用实现，失败回退不再依赖另一次对象分配。
-	std::unique_ptr<ISteam> pFallback = std::make_unique<CSteamStub>();
-	auto pSteam = steam_startup::Create(pFallback, [] { return SteamAPI_Init(); }, [] { return std::make_unique<CSteam>(); }, []() noexcept { SteamAPI_Shutdown(); });
-	if(!pFallback)
-	{
-		// 初始化失败时降级为 stub：Steam 侧不会显示运行状态、不计时长，
-		// Rich Presence 与 connect 参数全部不可用。此处打日志避免静默降级难以定位，
-		// 常见原因：CWD 缺 steam_appid.txt（Steam 只在当前工作目录查找）、
-		// Steam 未运行/未登录、进程与 Steam 客户端权限上下文不一致、账号无该 AppID license。
-		try
-		{
-			dbg_msg("steam", "Steam initialization failed, steam integration disabled (no presence, no playtime)");
-		}
-		catch(...)
-		{
-		}
-	}
-	return pSteam.release();
+	return new CSteamConnection();
 }

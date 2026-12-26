@@ -1,5 +1,7 @@
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 #include "hud_editor.h"
+#include "ex_display.h"
+#include <game/client/QmUi/UiTheme.h>
 
 #include <base/math.h>
 #include <base/system.h>
@@ -651,6 +653,12 @@ int CHudEditor::FindVisibleElementIndex(EHudEditorElement Element) const
 int CHudEditor::FindHoveredVisibleElement() const
 {
 	const vec2 Mouse(Ui()->MouseX(), Ui()->MouseY());
+	if(m_SelectedElement >= 0)
+	{
+		const int Selected = FindVisibleElementIndex(static_cast<EHudEditorElement>(m_SelectedElement));
+		if(Selected >= 0 && m_VisibleFrame.Elements()[Selected].m_Rect.Inside(Mouse))
+			return Selected;
+	}
 	for(int i = (int)m_VisibleFrame.Elements().size() - 1; i >= 0; --i)
 	{
 		if(m_VisibleFrame.Elements()[i].m_Rect.Inside(Mouse))
@@ -665,10 +673,6 @@ CHudEditor::SAlignmentReferences CHudEditor::BuildAlignmentReferences(EHudEditor
 	for(const SVisibleElement &Visible : m_VisibleFrame.Elements())
 	{
 		if(Visible.m_Element == DraggingElement || Visible.m_Rect.w <= 0.0f || Visible.m_Rect.h <= 0.0f)
-			continue;
-		// 主岛不能吸附到随自身移动的歌词岛，否则拖动会产生反馈偏移。
-		if(Visible.m_Element == EHudEditorElement::Lyrics && Visible.m_HorizontalPlacement == QmHudEditor::EHorizontalPlacement::DefaultPosition &&
-			(DraggingElement == EHudEditorElement::MediaIsland || DraggingElement == EHudEditorElement::LegacyMediaInfo))
 			continue;
 		dbg_assert(References.m_XCount < (int)References.m_aXReferences.size(), "too many HUD editor x alignment references");
 		dbg_assert(References.m_YCount < (int)References.m_aYReferences.size(), "too many HUD editor y alignment references");
@@ -739,9 +743,9 @@ void CHudEditor::OnRender()
 		Localize("Map progress"),
 		Localize("Spectator HUD"),
 		Localize("Local time"),
-		Localize("Media information"),
+		Localize("Player below"),
 		Localize("Dynamic island"),
-		Localize("Lyrics"),
+		Localize("Status bar"),
 		Localize("Voting"),
 		Localize("Chat"),
 		Localize("Input overlay"),
@@ -751,7 +755,32 @@ void CHudEditor::OnRender()
 		Localize("Bongo Tee"),
 	};
 	static_assert(std::size(apNames) == static_cast<size_t>(EHudEditorElement::Count));
-	const CUIRect Toolbar{pUiScreen->x + pUiScreen->w * 0.5f - 169.5f, pUiScreen->y + pUiScreen->h - 34, 339, 26};
+	const auto Theme = ResolveConfiguredSecondaryPanelTheme();
+	const bool BlurReady = Ui()->RefreshGaussianBlurFromCurrentBackbuffer();
+	const ColorRGBA PanelColor = ui_token::color::SURFACE_GLASS.WithAlpha(BlurReady ? 0.69f : 0.93f);
+	const auto DrawPanel = [&](const CUIRect &Rect, float Radius) {
+		if(BlurReady)
+			Ui()->RenderGaussianBlur(Rect, 1.0f, IGraphics::CORNER_ALL, Radius);
+		DrawRoundedSurface(Ui(), Rect, PanelColor, Theme.m_Border, Radius, 0.7f);
+	};
+	const auto Label = [&](const CUIRect &Rect, const char *pText, float Size, ColorRGBA Color, int Align = TEXTALIGN_MC) {
+		const auto Old = TextRender()->GetTextColor();
+		TextRender()->TextColor(Color);
+		const float Width = TextRender()->TextWidth(Size, pText);
+		Ui()->DoLabel(&Rect, pText, Size * std::min(1.0f, (Rect.w - 6) / std::max(Width, 1.0f)), Align);
+		TextRender()->TextColor(Old);
+	};
+	const float ToolbarWidth = std::min(428.0f, pUiScreen->w - 16.0f);
+	float ToolbarBottom = pUiScreen->y + pUiScreen->h - 6;
+	const int StatusIndex = FindVisibleElementIndex(EHudEditorElement::StatusBar);
+	if(StatusIndex >= 0 && m_DraggingElement != static_cast<int>(EHudEditorElement::StatusBar))
+	{
+		const auto &Bar = m_VisibleFrame.Elements()[StatusIndex].m_Rect;
+		if(Bar.y + Bar.h > ToolbarBottom - 30)
+			ToolbarBottom = Bar.y - 4;
+	}
+	const CUIRect Toolbar{pUiScreen->Center().x - ToolbarWidth / 2, ToolbarBottom - 30, ToolbarWidth, 30};
+	const auto Slot = (Toolbar.w - 6) / 5;
 	const auto SelectedIndex = [&](int Id) {
 		return Id < 0 ? -1 : FindVisibleElementIndex(static_cast<EHudEditorElement>(Id));
 	};
@@ -1005,33 +1034,21 @@ void CHudEditor::OnRender()
 		{
 			const int Index = static_cast<int>(Item.m_Element);
 			char aInfo[160];
-			str_format(aInfo, sizeof(aInfo), "%s   %d%%", apNames[Index], Item.m_Scalable ? m_aElementStates[Index].m_ScalePercent : 100);
+			if(Item.m_Scalable)
+				str_format(aInfo, sizeof(aInfo), "%s   %d%%", apNames[Index], m_aElementStates[Index].m_ScalePercent);
+			else
+				str_copy(aInfo, apNames[Index]);
 			const float Width = TextRender()->TextWidth(8.0f, aInfo) + 10.0f;
 			const float Left = std::clamp(Item.m_Rect.x, pUiScreen->x, pUiScreen->x + std::max(0.0f, pUiScreen->w - Width));
 			const float Top = Item.m_Rect.y > pUiScreen->y + 17.0f ? Item.m_Rect.y - 16.0f : Item.m_Rect.y + Item.m_Rect.h + 2.0f;
 			CUIRect Caption{Left, std::min(Top, pUiScreen->y + pUiScreen->h - 14.0f), Width, 14.0f};
-			DrawRoundedSurface(Ui(), Caption, ColorRGBA(0.03f, 0.04f, 0.06f, 0.9f), ColorRGBA(), 4.0f);
-			Ui()->DoLabel(&Caption, aInfo, 8.0f, TEXTALIGN_MC);
+			DrawPanel(Caption, 7.0f);
+			Label(Caption, aInfo, 8.0f, ResolveUiSurfaceForeground(PanelColor));
 		}
 
-		const ColorRGBA FillColor(0.2f, 0.7f, 1.0f, Selected || Hovered ? 0.12f : 0.025f);
-		const ColorRGBA BorderColor = Selected || Dragging ? ColorRGBA(0.59f, 0.73f, 1.0f, 1) :
-			ColorRGBA(0.68f, 0.82f, 1, Hovered ? 0.95f : 0.38f);
-		const float BorderSize = Selected || Hovered ? 1.0f : 0.5f;
-		m_VisibleFrame.Elements()[i].m_Rect.Draw(FillColor, IGraphics::CORNER_ALL, 6.0f);
-
-		CUIRect Line = m_VisibleFrame.Elements()[i].m_Rect;
-		Line.HSplitTop(BorderSize, &Line, nullptr);
-		Line.Draw(BorderColor, IGraphics::CORNER_NONE, 0.0f);
-		Line = m_VisibleFrame.Elements()[i].m_Rect;
-		Line.HSplitBottom(BorderSize, nullptr, &Line);
-		Line.Draw(BorderColor, IGraphics::CORNER_NONE, 0.0f);
-		Line = m_VisibleFrame.Elements()[i].m_Rect;
-		Line.VSplitLeft(BorderSize, &Line, nullptr);
-		Line.Draw(BorderColor, IGraphics::CORNER_NONE, 0.0f);
-		Line = m_VisibleFrame.Elements()[i].m_Rect;
-		Line.VSplitRight(BorderSize, nullptr, &Line);
-		Line.Draw(BorderColor, IGraphics::CORNER_NONE, 0.0f);
+		const ColorRGBA BorderColor = Theme.m_Accent.WithAlpha(Selected || Dragging ? 1.0f : Hovered ? 0.85f : 0.38f);
+		DrawRoundedSurface(Ui(), Item.m_Rect, BorderColor.WithAlpha(Selected || Hovered ? 0.12f : 0.025f), BorderColor,
+			std::min(5.0f, std::min(Item.m_Rect.w, Item.m_Rect.h) / 2), Selected || Hovered ? 1.0f : 0.6f);
 		if(Selected && Item.m_Scalable)
 		{
 			for(int k = 0; k < 4; ++k)
@@ -1042,19 +1059,18 @@ void CHudEditor::OnRender()
 		}
 	}
 
-	const ColorRGBA PanelColor(0.075f, 0.085f, 0.14f, 0.98f);
 	const auto Button = [&](CUIRect Rect, const char *pLabel, bool Accent = false) {
 		const bool Hot = Rect.Inside(Mouse) && m_DraggingElement < 0 && !m_MobileScaling;
-		Rect.Draw(Accent ? ColorRGBA(0.32f, 0.44f, 0.83f, Hot ? 1.0f : 0.8f) :
-			ColorRGBA(1, 1, 1, Hot ? 0.22f : 0.075f), IGraphics::CORNER_ALL, 5);
-		Ui()->DoLabel(&Rect, pLabel, 9.0f, TEXTALIGN_MC);
+		const ColorRGBA Fill = Accent ? Theme.m_Accent.WithAlpha(0.92f) : Hot ? Theme.m_Selected : ResolveConfiguredControlSurface();
+		DrawRoundedSurface(Ui(), Rect, Fill, Hot ? Theme.m_Accent : Theme.m_Border, Rect.h / 2, 0.7f);
+		Label(Rect, pLabel, 10.0f, ResolveUiSurfaceForeground(Fill, PanelColor));
 		return Hot && Ui()->MouseButtonClicked(0);
 	};
-	DrawRoundedSurface(Ui(), Toolbar, PanelColor, ColorRGBA(1, 1, 1, 0.16f), 12);
+	DrawPanel(Toolbar, 15);
 	const char *apActions[] = {Localize("Undo"), Localize("Redo"), Localize("Reset all"), Localize("Elements"), Localize("Done")};
 	for(int i = 0; i < 5; ++i)
 	{
-		if(!Button({Toolbar.x + 4 + 67.0f * i, Toolbar.y + 4, 63, 18}, apActions[i], i == 4) || m_ContextElement >= 0)
+		if(!Button({Toolbar.x + 5 + Slot * i, Toolbar.y + 4, Slot - 4, 22}, apActions[i], i == 4 || (i == 3 && m_ShowElementList)) || m_ContextElement >= 0)
 			continue;
 		if(i == 0)
 			Undo();
@@ -1078,12 +1094,12 @@ void CHudEditor::OnRender()
 	}
 	if(m_ShowElementList)
 	{
-		const float Width = std::min(412.0f, pUiScreen->w - 16);
+		const float Width = std::min(488.0f, pUiScreen->w - 16);
 		constexpr int Rows = (ELEMENT_COUNT + 1) / 2;
-		const float Pitch = std::min(23.0f, (Toolbar.y - pUiScreen->y - 58) / Rows);
+		const float Pitch = std::min(26.0f, (Toolbar.y - pUiScreen->y - 58) / Rows);
 		const float Height = 44 + Rows * Pitch;
 		CUIRect List{pUiScreen->Center().x - Width / 2, Toolbar.y - Height - 6, Width, Height};
-		DrawRoundedSurface(Ui(), List, PanelColor, ColorRGBA(1, 1, 1, 0.16f), 12);
+		DrawPanel(List, 15);
 		CUIRect Search{List.x + 10, List.y + 8, Width - 20, 21};
 		s_ElementSearch.SetEmptyText(Localize("Search HUD elements"));
 		Ui()->DoClearableEditBox(&s_ElementSearch, &Search, 10);
@@ -1101,21 +1117,28 @@ void CHudEditor::OnRender()
 			const bool Visible = SelectedIndex(Id) >= 0;
 			const bool Hot = Visible && Name.Inside(Mouse);
 			if(Hot || m_SelectedElement == Id)
-				Name.Draw(ColorRGBA(0.55f, 0.69f, 1, 0.22f), IGraphics::CORNER_ALL, 6);
+				Name.Draw(Theme.m_Selected, IGraphics::CORNER_ALL, 6);
 			if(Hot && Ui()->MouseButtonClicked(0))
 			{
 				m_SelectedElement = Id;
 				m_ShowElementList = false;
 			}
 			Name.VMargin(5, &Name);
-			Ui()->DoLabel(&Name, apNames[Id], 9, TEXTALIGN_ML);
+			Label(Name, apNames[Id], 10.0f, ResolveUiSurfaceForeground(PanelColor).WithAlpha(Visible ? 1.0f : 0.58f), TEXTALIGN_ML);
+			const auto Element = static_cast<EHudEditorElement>(Id);
+			int *pFeature = Element == EHudEditorElement::PlayerBelow ? &ExDisplay::PlayerBelow :
+				Element == EHudEditorElement::StatusBar ? &ExDisplay::StatusBar : nullptr;
+			const bool Enabled = Entry.m_Enabled && (!pFeature || *pFeature);
 			CUIRect Switch{X + Column - 29, Y + (Pitch - 16) / 2, 26, 13};
-			Switch.Draw(Entry.m_Enabled ? ColorRGBA(0.35f, 0.5f, 0.94f, 1) : ColorRGBA(1, 1, 1, 0.15f), IGraphics::CORNER_ALL, 6.5f);
-			CUIRect{Switch.x + (Entry.m_Enabled ? 15 : 2), Switch.y + 2, 9, 9}.Draw(ColorRGBA(1, 1, 1, 1), IGraphics::CORNER_ALL, 4.5f);
+			const auto Style = ResolveUiToggleStyle(Theme, ResolveConfiguredControlSurface(), PanelColor, Enabled, true);
+			Switch.Draw(Style.m_Track, IGraphics::CORNER_ALL, 6.5f);
+			CUIRect{Switch.x + (Enabled ? 15 : 2), Switch.y + 2, 9, 9}.Draw(Style.m_Knob, IGraphics::CORNER_ALL, 4.5f);
 			if(Switch.Inside(Mouse) && Ui()->MouseButtonClicked(0))
 			{
 				BeginUndoCapture();
-				Entry.m_Enabled = !Entry.m_Enabled;
+				if(pFeature && !Enabled)
+					*pFeature = 1;
+				Entry.m_Enabled = !Enabled;
 				CommitUndoCapture();
 				SaveLayoutConfig();
 			}
@@ -1134,7 +1157,7 @@ void CHudEditor::OnRender()
 		auto &State = EnsureState(Item.m_Element);
 		const float X = m_ContextPos.x, Y = m_ContextPos.y;
 		CUIRect Panel{X, Y, 144, Item.m_Scalable ? 172.0f : 100.0f};
-		DrawRoundedSurface(Ui(), Panel, PanelColor, ColorRGBA(1, 1, 1, 0.16f), 10);
+		DrawPanel(Panel, 12);
 		auto Slider = [&](int Id, float Top, const char *pTitle, int &Value, int Min, int Max) {
 			CUIRect Bar{X + 5, Y + Top, 134, 18};
 			if(Bar.Inside(Mouse) && Ui()->MouseButtonClicked(0))
@@ -1153,10 +1176,11 @@ void CHudEditor::OnRender()
 			CUIRect Fill = Track;
 			Fill.w *= (Value - Min) / (float)(Max - Min);
 			if(Fill.w > 0)
-				Fill.Draw(ColorRGBA(0.4f, 0.53f, 0.94f, 0.8f), IGraphics::CORNER_ALL, std::min(1.0f, Fill.w / 2));
+				Fill.Draw(Theme.m_Accent, IGraphics::CORNER_ALL, std::min(1.0f, Fill.w / 2));
+			CUIRect{Track.x + Fill.w - 3, Track.y - 2, 6, 6}.Draw(Theme.m_ToggleKnob, IGraphics::CORNER_ALL, 3);
 			char aLabel[96];
 			str_format(aLabel, sizeof(aLabel), "%s  %d%%", pTitle, Value);
-			Ui()->DoLabel(&Bar, aLabel, 9.0f, TEXTALIGN_MC);
+			Label(Bar, aLabel, 9.0f, ResolveUiSurfaceForeground(PanelColor));
 		};
 		const bool Toggle = Button({X + 5, Y + 5, 134, 18}, State.m_Enabled ? Localize("Enabled") : Localize("Disabled"), State.m_Enabled);
 		Slider(0, 29, Localize("Opacity"), State.m_Opacity, 0, 100);

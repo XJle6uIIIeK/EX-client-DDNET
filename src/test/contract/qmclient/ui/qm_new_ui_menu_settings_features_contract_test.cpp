@@ -28,10 +28,10 @@ TEST(QmNewUiMenuSettingsFeaturesContract, DynamicIslandEdgeMarginIsOnlyAnIgnored
 	const std::string Callback = FunctionBody(GameClient, "void ConDiscardLegacyHudIslandEdgeMargin(");
 	const std::string OnConsoleInit = FunctionBody(GameClient, "void CGameClient::OnConsoleInit()");
 
-	EXPECT_EQ(Config.find("qm_hud_island_edge_margin"), std::string::npos);
+	EXPECT_EQ(Config.find("ex_hud_island_edge_margin"), std::string::npos);
 	ASSERT_FALSE(Callback.empty());
 	EXPECT_EQ(Callback.find("g_Config"), std::string::npos);
-	EXPECT_NE(OnConsoleInit.find("pConsole->Register(\"qm_hud_island_edge_margin\", \"?i[value]\", CFGFLAG_CLIENT, ConDiscardLegacyHudIslandEdgeMargin, nullptr"), std::string::npos);
+	EXPECT_NE(OnConsoleInit.find("pConsole->Register(\"ex_hud_island_edge_margin\", \"?i[value]\", CFGFLAG_CLIENT, ConDiscardLegacyHudIslandEdgeMargin, nullptr"), std::string::npos);
 }
 
 TEST(QmNewUiMenuSettingsFeaturesContract, ProcessPrioritySettingIsRemoved)

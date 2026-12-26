@@ -1,5 +1,6 @@
 // 请抬头享受阳光｜日子很好 我很我---------致咩子
 #include "qmclient.h"
+#include <game/client/ex_presence.h>
 #include <game/client/ex_voice.h>
 #include <game/client/ex_packs.h>
 #include <generated/client_data.h>
@@ -49,6 +50,7 @@
 #include <game/client/animstate.h>
 #include <game/client/components/chat.h>
 #include <game/client/gameclient.h>
+#include <game/client/components/ex_shader_fx.h>
 #include <game/client/race.h>
 #include <game/client/render.h>
 #include <game/client/ui.h>
@@ -1153,6 +1155,7 @@ static void Clear(IGraphics *pGraphics)
 	for(auto &[User, Peer] : Peers)
 		Peer.Clear(pGraphics);
 	Peers.clear();
+	ExFx::Remote.clear();
 	s_NextScan = 0;
 	s_Server.clear();
 	Voice.Clear();
@@ -1208,15 +1211,18 @@ static void Load(IGraphics *pGraphics, CPeer &Peer, int Kind, const uint8_t *pBy
 static void Tick(CGameClient *pGame, IGraphics *pGraphics, const char *pServer, std::deque<SQmRealtimeMessage> &Events)
 {
 	auto &T = Transport;
-	if(s_Server != pServer)
+	Badges<MAX_CLIENTS>.SetServer(Enabled ? pServer : "");
+	if(!s_Server.empty() && s_Server != pServer)
 		Clear(pGraphics);
 	const int Self = pGame->m_Snap.m_LocalClientId;
-	if(!NetworkEnabled() || !T.m_pNetwork || !T.m_Lobby || !T.m_Editor.empty() || T.m_Server.empty() || T.m_Server != pServer || Self < 0 || Self >= MAX_CLIENTS)
+	if(!NetworkEnabled() || !T.m_pNetwork || !T.m_Lobby || !T.m_Editor.empty() || T.m_Server.empty() || T.m_Server != pServer)
 	{
 		if(!s_Server.empty())
 			Clear(pGraphics);
 		return;
 	}
+	if(Self < 0 || Self >= MAX_CLIENTS || !pGame->m_aClients[Self].m_Active)
+		return;
 	s_Server = pServer;
 	if(SDL_GetKeyboardFocus() == nullptr || !VoiceEnabled || !g_Config.m_ExVoiceMic)
 		Talking = false;
@@ -1238,10 +1244,25 @@ static void Tick(CGameClient *pGame, IGraphics *pGraphics, const char *pServer, 
 				Hello += static_cast<char>((SyncPack(Kind) ? Local[Kind].m_Crc : 0u) >> (8 * i));
 		Hello += static_cast<char>(VoiceEnabled != 0);
 		Hello += pGame->m_aClients[Self].m_aName;
+		// Keep the original hello for older clients. Bind the inactive tee separately.
+		const int Other = pGame->m_aLocalIds[Self == pGame->m_aLocalIds[0] ? 1 : 0];
+		std::string Pair;
+		if(pGame->Client()->DummyConnected() && Other >= 0 && Other < MAX_CLIENTS && Other != Self && pGame->m_aClients[Other].m_Active)
+		{
+			Pair += 'D';
+			Pair += static_cast<char>(Self);
+			Pair += static_cast<char>(Other);
+			Pair += pGame->m_aClients[Other].m_aName;
+		}
+		const std::string Effects = Enabled && ExFx::Enabled && ExFx::Share ? ExFx::Encode(ExFx::Local, true) : "";
 		for(Id User : T.m_vUsers)
 		{
 			Peers.try_emplace(User);
 			Send(User, CONTROL, Hello.data(), Hello.size());
+			if(!Effects.empty())
+				Send(User, CONTROL, Effects.data(), Effects.size());
+			if(!Pair.empty())
+				Send(User, CONTROL, Pair.data(), Pair.size());
 		}
 	}
 	const auto VoiceGain = [&](const CPeer &Peer) -> float {
@@ -1263,11 +1284,14 @@ static void Tick(CGameClient *pGame, IGraphics *pGraphics, const char *pServer, 
 		{
 			Voice.Remove(It->first);
 			Peer.Clear(pGraphics);
+			ExFx::Remote.erase(It->first);
 			It = Peers.erase(It);
 			continue;
 		}
 		if(Peer.m_Client >= 0 && (!Valid(Peer.m_Client, Peer.m_Name) || Now - Peer.m_LastSeen > Second * 15))
 			Peer.Clear(pGraphics);
+		if(Peer.m_OtherClient >= 0 && (Now >= Peer.m_OtherUntil || !Valid(Peer.m_OtherClient, Peer.m_OtherName)))
+			Peer.m_OtherClient = -1;
 		const bool Audible = VoiceGain(Peer) > 0.0f;
 		if(!Audible || g_Config.m_ExVoiceMute || !g_Config.m_ExVoiceVolume)
 			Voice.Remove(It->first);
@@ -1301,13 +1325,22 @@ static void Tick(CGameClient *pGame, IGraphics *pGraphics, const char *pServer, 
 				std::string Name(reinterpret_cast<char *>(p + 11), Size - 11);
 				if(!Valid(p[1], Name) || (Peer.m_LastSeen && Now - Peer.m_LastSeen < Second))
 					continue;
-				if(Peer.m_Client != p[1])
+				// Packs belong to the Steam peer. Rebind only after validating the new snapshot.
+				if(Peer.m_Client < 0)
+					s_NextScan = 0;
+				else if(Peer.m_Client != p[1] && Peer.m_OtherClient != p[1])
 					Peer.Clear(pGraphics);
+				if(Peer.m_OtherClient == p[1])
+				{
+					Peer.m_OtherClient = Peer.m_Client;
+					Peer.m_OtherName = Peer.m_Name;
+				}
 				Peer.m_Client = p[1];
 				Peer.m_Name = Name;
 				Peer.m_Voice = p[10] == 1;
 				Peer.m_LastSeen = Now;
-				pGame->MarkQ1menGSyncClient(Peer.m_Client, Now + Second * 6, false, false);
+				if(Enabled)
+					Badges<MAX_CLIENTS>.Remember(Peer.m_Client, Name, Now + Second * 60);
 				for(uint8_t Kind : {0, 1})
 				{
 					uint32_t Crc = 0;
@@ -1333,6 +1366,30 @@ static void Tick(CGameClient *pGame, IGraphics *pGraphics, const char *pServer, 
 			}
 			if(Peer.m_Client < 0)
 				continue;
+			if(Channel == CONTROL && p[0] == 'F')
+			{
+				if(Enabled && ExFx::Enabled && ExFx::Share && Valid(Peer.m_Client, Peer.m_Name))
+				{
+					auto &Fx = ExFx::Remote[User];
+					if(Now - Fx.m_Updated > Second / 2 && ExFx::Decode(std::string_view(reinterpret_cast<const char *>(p), Size), Fx.m_Profile))
+						Fx.m_Updated = Now;
+				}
+				continue;
+			}
+			if(Channel == CONTROL && p[0] == 'D' && Size > 3 && Size < 3 + MAX_NAME_LENGTH &&
+				p[1] == Peer.m_Client && p[2] != p[1] && Now - Peer.m_LastSeen < Second)
+			{
+				std::string Name(reinterpret_cast<char *>(p + 3), Size - 3);
+				if(Valid(p[2], Name))
+				{
+					Peer.m_OtherClient = p[2];
+					Peer.m_OtherUntil = Now + Second * 6;
+					Peer.m_OtherName = Name;
+					if(Enabled)
+						Badges<MAX_CLIENTS>.Remember(p[2], Name, Now + Second * 60);
+				}
+				continue;
+			}
 			if(Channel == AUDIO)
 			{
 				if(!g_Config.m_ExVoiceMute && VoiceEnabled && Peer.m_Voice && g_Config.m_SndEnable && ((SDL_GetKeyboardFocus() != nullptr) || !g_Config.m_SndNonactiveMute))
@@ -1376,6 +1433,7 @@ static void Tick(CGameClient *pGame, IGraphics *pGraphics, const char *pServer, 
 }
 void CQmClient::OnShutdown()
 {
+	ExPeers::Badges<MAX_CLIENTS>.SetServer("");
 	ExPeers::Clear(Graphics());
 	m_MapTags.Clear();
 	m_DeveloperBadge.Shutdown(Graphics());
@@ -2054,6 +2112,8 @@ void CQmClient::SendQmAnonymousEmoteHello(bool ForceSend)
 
 void CQmClient::UpdateQmAnonymousEmotes()
 {
+	if(Client()->State() == IClient::STATE_LOADING)
+		return;
 	char aServer[NETADDR_MAXSTRSIZE] = "";
 	if(Client()->State() == IClient::STATE_ONLINE && Client()->ServerAddress())
 		net_addr_str(Client()->ServerAddress(), aServer, sizeof(aServer), true);
@@ -2196,6 +2256,29 @@ void CQmClient::OnStateChange(int NewState, int OldState)
 {
 	if(NewState != IClient::STATE_ONLINE && OldState == IClient::STATE_ONLINE)
 		EndQmClientLocalModePlaytime();
+
+	if(NewState != IClient::STATE_ONLINE)
+		ExPeers::Badges<MAX_CLIENTS>.SetServer("");
+	if(NewState == IClient::STATE_LOADING && OldState == IClient::STATE_ONLINE)
+	{
+		// Client slots may be reassigned. Keep only the per-Steam-user texture cache.
+		for(auto &[User, Peer] : ExPeers::Peers)
+		{
+			Peer.m_Client = Peer.m_OtherClient = -1;
+			Peer.m_Name.clear();
+			Peer.m_OtherName.clear();
+			Peer.m_Voice = false;
+			Peer.m_LastSeen = 0;
+			Peer.m_NextSend = {};
+			Peer.m_NextLoad = {};
+		}
+		ExPeers::Voice.Clear();
+		ExPeers::Talking = false;
+		ExPeers::Transport.m_Browsing = false;
+		ExPeers::s_NextScan = 0;
+	}
+	else if(NewState != IClient::STATE_ONLINE && (OldState == IClient::STATE_ONLINE || OldState == IClient::STATE_LOADING))
+		ExPeers::Clear(Graphics());
 
 	if((NewState == IClient::STATE_QUITTING || NewState == IClient::STATE_RESTARTING) && !m_QmClientShutdownReported)
 	{

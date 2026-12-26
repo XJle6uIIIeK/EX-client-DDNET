@@ -17,6 +17,7 @@ for path in (build / "data").rglob("*"):
         files[relative] = path
 
 # Use the tracked assets so stale files from previous builds cannot leak into the release.
+files[Path("data/languages/russian.txt")] = Path("data/languages/russian.txt")
 for directory in (Path("data/wiki"), Path("data/exclient")):
     for path in directory.rglob("*"):
         if path.is_file() and path.name != "notices.txt":

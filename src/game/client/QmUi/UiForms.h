@@ -605,6 +605,8 @@ namespace ui_widget
 
 	// 横向滚动条 + 输入框 + 单位组合。支持整数/浮点、线性/对数刻度、
 	// ♾️ 无限符号和最大值文本。
+	inline constexpr unsigned NUMERIC_FIELD_HUNDREDTHS = 1u << 16;
+	inline constexpr unsigned NUMERIC_FIELD_ZERO_NEVER = 1u << 17;
 	struct SNumericFieldOptions
 	{
 		const char *m_pLabel = nullptr;

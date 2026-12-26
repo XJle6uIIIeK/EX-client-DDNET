@@ -34,10 +34,10 @@ struct CPack
 };
 struct CPeer
 {
-	int m_Client = -1;
-	std::string m_Name;
+	int m_Client = -1, m_OtherClient = -1;
+	std::string m_Name, m_OtherName;
 	bool m_Voice = false;
-	int64_t m_LastSeen = 0, m_NextEmote = 0;
+	int64_t m_LastSeen = 0, m_OtherUntil = 0, m_NextEmote = 0;
 	std::array<uint32_t, 2> m_Crc{};
 	std::array<int64_t, 2> m_NextSend{}, m_NextLoad{};
 	std::array<Texture, TEXTURE_COUNT> m_Textures;
@@ -60,7 +60,7 @@ inline Texture Select(int Client, int Offset, Texture Fallback)
 {
 	if(Client >= 0 && Offset >= 0 && Offset < TEXTURE_COUNT && SyncPack(Offset >= NUM_WEAPONS && Offset < HOOK_HEAD))
 		for(auto &[User, Peer] : Peers)
-			if(Peer.m_Client == Client && Peer.m_Textures[Offset].IsValid())
+			if((Peer.m_Client == Client || Peer.m_OtherClient == Client) && Peer.m_Textures[Offset].IsValid())
 				return Peer.m_Textures[Offset];
 	return Fallback;
 }

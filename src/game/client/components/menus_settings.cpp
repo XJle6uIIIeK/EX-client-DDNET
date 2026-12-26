@@ -53,6 +53,7 @@
 #include <game/client/components/qmclient/tee_skin_apply.h>
 #include <game/client/components/sounds.h>
 #include <game/client/gameclient.h>
+#include <game/client/components/ex_shader_fx.h>
 #include <game/client/qm_icon.h>
 #include <game/client/skin.h>
 #include <game/client/ui.h>
@@ -604,6 +605,20 @@ void CMenus::RenderSettingsPlayer(CUIRect MainView)
 	RenderSettingsCatalogPage(MainView, "player");
 }
 
+void CMenus::OpenShaderEffects()
+{
+	SetShowStart(false);
+	g_Config.m_UiSettingsPage = SETTINGS_TEE;
+	m_TeeSettingsSubTab = TEE_TAB_SHADERS;
+	if(Client()->State() == IClient::STATE_ONLINE)
+		SetGamePage(PAGE_SETTINGS);
+	else
+		SetMenuPage(PAGE_SETTINGS);
+	SetActive(true);
+}
+
+#include "ex_fx_settings.inc"
+
 void CMenus::RenderSettingsTee(CUIRect MainView)
 {
 	CPerfTimer RenderTimer;
@@ -618,7 +633,7 @@ void CMenus::RenderSettingsTee(CUIRect MainView)
 	for(CUIRect &Slot : aTabs)
 		Remaining.VSplitLeft(TabWidth, &Slot, &Remaining);
 	static CButtonContainer s_aTabs[NUMBER_OF_TEE_TABS];
-	const char *const apLabels[] = {Localize("Tee"), Localize("Character effects"), Localize("Profiles", "Settings tab")};
+	const char *const apLabels[] = {Localize("Tee"), Localize("Character effects"), Localize("Profiles", "Settings tab"), Localize("Shader effects")};
 	static_assert(std::size(apLabels) == NUMBER_OF_TEE_TABS);
 	const int ActiveTab = std::clamp(m_TeeSettingsSubTab, 0, NUMBER_OF_TEE_TABS - 1);
 	const int SelectedTab = ui_widget::CapsuleTabBar(TabBarUiContext(), MakeUiScopeHash("settings_tee_sub_tabs_capsule"), aTabs, NUMBER_OF_TEE_TABS, ActiveTab, SettingsCapsuleTabBarStyle());
@@ -640,7 +655,9 @@ void CMenus::RenderSettingsTee(CUIRect MainView)
 	{
 		if(!RenderOnly)
 			CommitSettingsTeeSkinEdits();
-		if(Tab == TEE_TAB_EFFECTS)
+		if(Tab == TEE_TAB_SHADERS)
+			RenderShaderEffects(MainView);
+		else if(Tab == TEE_TAB_EFFECTS)
 			RenderSettingsCatalogPage(MainView, "tee-effects", RenderOnly);
 		else
 			RenderSettingsTClientProfiles(MainView, RenderOnly);
@@ -1236,12 +1253,12 @@ void CMenus::RenderSettings(CUIRect MainView)
 			const auto Layout = ResolveSettingsSubTabLayout(MainView, ResolveSettingsContentMetrics(MainView.w).m_UiScale);
 			const char *const apTabs[] = {
 				Localize("Visuals"), Localize("Gameplay", "Settings tab"), Localize("HUD"),
-				 Localize("Bind wheel"), Localize("War List")};
+				Localize("Status bar"), Localize("Bind wheel"), Localize("War List")};
 			constexpr int FirstExtra = NUMBER_OF_QMCLIENT_SETTINGS_TABS;
 			constexpr int CountTabs = std::size(apTabs);
 			static CButtonContainer s_aTabs[CountTabs];
-			const int Current = g_Config.m_UiSettingsPage == SETTINGS_TCLIENT ? FirstExtra + std::clamp(m_TClientSettingsTab, 0, CountTabs - FirstExtra - 1) :
-											    m_QmClientSettingsTab;
+			const int Current = g_Config.m_UiSettingsPage == SETTINGS_TCLIENT ? FirstExtra + (std::clamp(m_TClientSettingsTab, 0, 2) + 1) % 3 :
+				m_QmClientSettingsTab;
 			CUIRect aSlots[CountTabs];
 			CUIRect Remaining = Layout.m_TabBarRect;
 
@@ -1262,7 +1279,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 				if(Selected < FirstExtra)
 					m_QmClientSettingsTab = Selected;
 				else
-					m_TClientSettingsTab = Selected - FirstExtra;
+					m_TClientSettingsTab = (Selected - FirstExtra + 2) % 3;
 				SelectSettingsPage(Selected < FirstExtra ? SETTINGS_QMCLIENT : SETTINGS_TCLIENT);
 			}
 		}

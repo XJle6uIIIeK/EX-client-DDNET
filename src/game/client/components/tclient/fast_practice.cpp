@@ -84,9 +84,9 @@ namespace
 	}
 
 	// 两个预测循环共用的输入落地顺序：冻结期可移动判定、cid 顺序、OnDirectInput。
-	void ApplyPracticeActorInputs(CCharacter *pLocalChar, CCharacter *pDummyChar, CNetObj_PlayerInput *pLocalInput, CNetObj_PlayerInput *pDummyInput, int Tick, int FreezeReferenceTick)
+	void ApplyPracticeActorInputs(CCharacter *pLocalChar, CCharacter *pDummyChar, CNetObj_PlayerInput *pLocalInput, CNetObj_PlayerInput *pDummyInput)
 	{
-		pLocalChar->m_CanMoveInFreeze = g_Config.m_ClPredictFreeze == 2 && FreezeReferenceTick - 1 - FreezeReferenceTick % 2 <= Tick;
+		pLocalChar->m_CanMoveInFreeze = false;
 		if(pDummyChar)
 			pDummyChar->m_CanMoveInFreeze = false;
 
@@ -110,21 +110,6 @@ namespace
 		if(pDummyInput)
 			pDummyChar->OnPredictedInput(pDummyInput);
 		pGameClient->ApplyPreInputs(Tick, false, World);
-	}
-
-	float EffectiveFastInputOffsetTicks(const CGameClient *pGameClient)
-	{
-		return pGameClient->InputOffset();
-	}
-
-	int FastInputPredictionTicks(float OffsetTicks)
-	{
-		return QmFastInputPredictionTicks(OffsetTicks);
-	}
-
-	bool EffectiveFastInputOthers(const CGameClient *pGameClient)
-	{
-		return pGameClient->InputOffset(true) > 0.0f;
 	}
 
 	bool IsFrozenState(const CCharacter *pChar)
@@ -267,6 +252,7 @@ void CFastPractice::ResetPracticeState()
 {
 	m_DuoPracticeRescue.Reset();
 	m_Enabled = false;
+	m_StartedInSpec = false;
 	m_Clock = {};
 	m_aLastFeedbackTick.fill(-1);
 	m_RequireDummy = false;
@@ -353,15 +339,18 @@ void CFastPractice::OnStateChange(int NewState, int OldState)
 	}
 }
 
+bool CFastPractice::InSpecPractice() const
+{
+	const int Id = GameClient()->m_Snap.m_LocalClientId;
+	return m_StartedInSpec && Id >= 0 && Id < MAX_CLIENTS && Id == m_EnableLocalClientId && (GameClient()->m_aClients[Id].m_Spec || GameClient()->m_aClients[Id].m_Paused);
+}
+
 bool CFastPractice::CanEnable() const
 {
 	if(Client()->State() != IClient::STATE_ONLINE)
 		return false;
 
-	if(!GameClient()->m_Snap.m_pLocalInfo || !GameClient()->m_Snap.m_pLocalCharacter)
-		return false;
-
-	if(GameClient()->m_Snap.m_SpecInfo.m_Active || GameClient()->m_Snap.m_pLocalInfo->m_Team == TEAM_SPECTATORS)
+	if(!GameClient()->m_Snap.m_pLocalInfo)
 		return false;
 
 	if(GameClient()->m_Snap.m_pGameInfoObj && (GameClient()->m_Snap.m_pGameInfoObj->m_GameStateFlags & GAMESTATEFLAG_PAUSED))
@@ -371,6 +360,13 @@ bool CFastPractice::CanEnable() const
 	if(LocalClientId < 0 || LocalClientId >= MAX_CLIENTS)
 		return false;
 
+	if(GameClient()->m_Snap.m_pLocalInfo->m_Team == TEAM_SPECTATORS)
+		return false;
+	if(GameClient()->m_aClients[LocalClientId].m_Spec || GameClient()->m_aClients[LocalClientId].m_Paused)
+		return GameClient()->m_Snap.m_aCharacters[LocalClientId].m_Active ||
+			(m_MainAnchor.m_Valid && m_MainAnchor.m_ClientId == LocalClientId);
+	if(GameClient()->m_Snap.m_SpecInfo.m_Active || !GameClient()->m_Snap.m_pLocalCharacter)
+		return false;
 	if(!GameClient()->m_Snap.m_aCharacters[LocalClientId].m_Active || GameClient()->m_aClients[LocalClientId].m_Paused)
 		return false;
 
@@ -541,7 +537,7 @@ int CFastPractice::CurrentPracticeDummyId() const
 		return -1;
 	const bool Spectating = GameClient()->m_Snap.m_SpecInfo.m_Active ||
 				(GameClient()->m_Snap.m_pLocalInfo && GameClient()->m_Snap.m_pLocalInfo->m_Team == TEAM_SPECTATORS);
-	if(Spectating)
+	if(Spectating && !InSpecPractice())
 		return -1;
 
 	int LocalClientId = -1;
@@ -577,7 +573,7 @@ bool CFastPractice::IsPracticeServerPauseActive() const
 		return ClientId >= 0 && ClientId < MAX_CLIENTS &&
 		       (GameClient()->m_aClients[ClientId].m_Paused || GameClient()->m_aClients[ClientId].m_Spec);
 	};
-	return IsParticipantPaused(m_EnableLocalClientId) || IsParticipantPaused(m_EnableDummyClientId);
+	return (!InSpecPractice() && IsParticipantPaused(m_EnableLocalClientId)) || IsParticipantPaused(m_EnableDummyClientId);
 }
 
 bool CFastPractice::ForcePredictPractice() const
@@ -585,7 +581,7 @@ bool CFastPractice::ForcePredictPractice() const
 	// 旁观期间分支世界不接管预测，武器/手雷/枪火/其他玩家都要交回服务器快照。
 	const bool Spectating = GameClient()->m_Snap.m_SpecInfo.m_Active ||
 				(GameClient()->m_Snap.m_pLocalInfo && GameClient()->m_Snap.m_pLocalInfo->m_Team == TEAM_SPECTATORS);
-	return m_Enabled && !Spectating;
+	return m_Enabled && (!Spectating || InSpecPractice());
 }
 
 void CFastPractice::PrunePracticeWorld(CGameWorld &World) const
@@ -1001,7 +997,15 @@ bool CFastPractice::EnsurePracticeParticipants()
 			continue;
 		CGameClient::CSnapState::CCharacterInfo &Info = GameClient()->m_Snap.m_aCharacters[ClientId];
 		if(!Info.m_Active)
+		{
+			if(InSpecPractice() && m_MainAnchor.m_Valid && ClientId == m_MainAnchor.m_ClientId)
+			{
+				m_PracticeBaseWorld.NetCharAdd(ClientId, &m_MainAnchor.m_Char,
+					m_MainAnchor.m_HasDDNet ? &m_MainAnchor.m_DDNet : nullptr, ClientId, true, true);
+				Added = true;
+			}
 			continue;
+		}
 		const int GameTeam = GameClient()->IsTeamPlay() ? GameClient()->m_aClients[ClientId].m_Team : ClientId;
 		// 与 UpdatePrediction 的判定保持一致：本体或正在预测的分身都算本地。
 		const bool IsLocal = ClientId == GameClient()->m_Snap.m_LocalClientId ||
@@ -1431,11 +1435,8 @@ vec2 CFastPractice::ResolvePracticeCursorTarget()
 
 void CFastPractice::CaptureAnchorsFromSnapshot()
 {
-	m_MainAnchor = {};
-	m_DummyAnchor = {};
-	m_HasDummyAnchor = false;
-
-	CaptureAnchorFromSnapshot(m_EnableLocalClientId, m_MainAnchor);
+	if(!InSpecPractice() || !m_MainAnchor.m_Valid || m_MainAnchor.m_ClientId != m_EnableLocalClientId)
+		CaptureAnchorFromSnapshot(m_EnableLocalClientId, m_MainAnchor);
 	CaptureAnchorFromSnapshot(m_EnableDummyClientId, m_DummyAnchor);
 	m_HasDummyAnchor = m_DummyAnchor.m_Valid;
 }
@@ -1506,6 +1507,10 @@ void CFastPractice::Enable(bool PreserveHeldInput)
 	m_EnableLocalConn = ActiveConn;
 	m_EnableLocalClientId = (ActiveClientId >= 0 && ActiveClientId < MAX_CLIENTS) ? ActiveClientId : GameClient()->m_Snap.m_LocalClientId;
 
+	m_StartedInSpec = (GameClient()->m_aClients[m_EnableLocalClientId].m_Spec || GameClient()->m_aClients[m_EnableLocalClientId].m_Paused);
+	if(m_StartedInSpec && GameClient()->m_Snap.m_aCharacters[m_EnableLocalClientId].m_Active)
+		CaptureAnchorFromSnapshot(m_EnableLocalClientId, m_MainAnchor);
+
 	const int CandidateDummyId = Client()->DummyConnected() ? GameClient()->m_aLocalIds[InactiveConn] : -1;
 	m_EnableDummyClientId = CandidateDummyId;
 	if(m_EnableDummyClientId < 0 || m_EnableDummyClientId >= MAX_CLIENTS ||
@@ -1544,6 +1549,8 @@ void CFastPractice::Enable(bool PreserveHeldInput)
 		PreserveCurrentPracticeInputFilterStates();
 	ReleaseBufferedActionInputState();
 	m_Enabled = true;
+	if(InSpecPractice())
+		GameClient()->m_Snap.m_SpecInfo.m_Active = false;
 	m_PracticeRunTicks = 0;
 	// 进入练习前的普通预测已经播到当前预测 tick，分支事件从它之后算起。
 	m_EventBarrierTick = m_PracticeBaseWorld.GameTick();
@@ -1648,7 +1655,14 @@ void CFastPractice::Disable()
 	// 退出即销毁分支——ResetPracticeState 会结束录制会话、清掉机关炮缓存并
 	// m_PracticeBaseWorld.Clear() 销毁所有实体；下次进入重新 fork。
 	// 已 /pg 落盘的 .gho 组是独立文件，分支销毁后依然存在。
+	const bool RestoreSpec = InSpecPractice();
+	const auto Anchor = m_MainAnchor;
 	ResetPracticeState();
+	if(RestoreSpec)
+	{
+		m_MainAnchor = Anchor;
+		GameClient()->m_Snap.m_SpecInfo.m_Active = true;
+	}
 	if(WasEnabled)
 	{
 		m_InputLock.BeginPostPracticeSuppression(2);
@@ -1999,7 +2013,7 @@ vec2 CFastPractice::FastInputPosition(int ClientId, vec2 Fallback) const
 {
 	int Tick = PracticeTick();
 	float Intra = PracticeIntraTick();
-	QmApplyFastInputOffset(EffectiveFastInputOffsetTicks(GameClient()), Tick, Intra);
+	// Practice already simulates current input on its own clock.
 	return m_aPositionHistory[ClientId == m_EnableLocalClientId ? 0 : 1].Interpolate(Tick, Intra, Fallback);
 }
 
@@ -2137,7 +2151,7 @@ void CFastPractice::TickPracticeWorldDuringSpectate()
 		const vec2 LocalPosBeforeTick = pLocalChar->Core()->m_Pos;
 		const vec2 DummyPosBeforeTick = pDummyChar ? pDummyChar->Core()->m_Pos : vec2(0.0f, 0.0f);
 		CapturePracticePrevCores();
-		ApplyPracticeActorInputs(pLocalChar, pDummyChar, &LocalInput, pDummyChar ? &DummyInput : nullptr, Tick, TargetTick);
+		ApplyPracticeActorInputs(pLocalChar, pDummyChar, &LocalInput, pDummyChar ? &DummyInput : nullptr);
 		StepPracticeWorld(GameClient(), m_PracticeBaseWorld, Tick, pLocalChar, pDummyChar, &LocalInput, pDummyChar ? &DummyInput : nullptr);
 		TickPracticeGuns(m_PracticeBaseWorld, Tick);
 		m_PracticeBaseWorld.Tick();
@@ -2187,7 +2201,7 @@ bool CFastPractice::UpdateLocalPrediction()
 	GameClient()->UpdateQmAxiomPrediction();
 
 	// 旁观优先于“服务器暂停”判断：pause 型旁观在快照里同样带 paused 标记。
-	if(GameClient()->m_Snap.m_SpecInfo.m_Active || (GameClient()->m_Snap.m_pLocalInfo && GameClient()->m_Snap.m_pLocalInfo->m_Team == TEAM_SPECTATORS))
+	if(!InSpecPractice() && (GameClient()->m_Snap.m_SpecInfo.m_Active || (GameClient()->m_Snap.m_pLocalInfo && GameClient()->m_Snap.m_pLocalInfo->m_Team == TEAM_SPECTATORS)))
 	{
 		m_DuoPracticeRescue.Suspend();
 		// 旁观不结束练习：分支世界继续推进并保持渲染/镜头权威。这里直接推进
@@ -2403,7 +2417,7 @@ bool CFastPractice::UpdateLocalPrediction()
 
 		const vec2 LocalPosBeforeTick = pLocalChar->Core()->m_Pos;
 		const vec2 DummyPosBeforeTick = pDummyChar ? pDummyChar->Core()->m_Pos : vec2(0.0f, 0.0f);
-		ApplyPracticeActorInputs(pLocalChar, pDummyChar, pInputData, pDummyInputData, Tick, FinalTickRegular);
+		ApplyPracticeActorInputs(pLocalChar, pDummyChar, pInputData, pDummyInputData);
 		StepPracticeWorld(GameClient(), GameClient()->m_PredictedWorld, Tick, pLocalChar, pDummyChar, pInputData, pDummyInputData);
 
 		CollectTrackedProjectiles(GameClient()->m_PredictedWorld, LocalClientId, DummyClientId, vTrackedProjectilesBefore);
@@ -2493,7 +2507,7 @@ bool CFastPractice::UpdateLocalPrediction()
 	// 预测世界里的门副本不接管碰撞；把步进后的分支世界接回来时要重新
 	// 装回共享 CCollision 的门碰撞端点。
 	m_PracticeBaseWorld.ResetDoorCollision();
-	GameClient()->m_PredictedTick = ApplyVisualFastInputPrediction(FinalTickRegular, LocalClientId, DummyClientId, LocalInputConn, DummyInputConn);
+	GameClient()->m_PredictedTick = FinalTickRegular;
 	if(GameClient()->m_NewPredictedTick)
 		GameClient()->m_Ghost.OnNewPredictedSnapshot();
 	m_LastResolvedLocalClientId = LocalClientId;
@@ -2502,80 +2516,6 @@ bool CFastPractice::UpdateLocalPrediction()
 	m_LastResolvedDummyInputConn = DummyInputConn;
 
 	return true;
-}
-
-int CFastPractice::ApplyVisualFastInputPrediction(int FinalTickRegular, int LocalClientId, int DummyClientId, int LocalInputConn, int DummyInputConn)
-{
-	const float FastInputOffsetTicks = EffectiveFastInputOffsetTicks(GameClient());
-	const int FastInputTicks = FastInputPredictionTicks(FastInputOffsetTicks);
-	if(FastInputTicks <= 0)
-		return FinalTickRegular;
-
-	CGameWorld VisualWorld;
-	if(!VisualWorld.CopyWorldClean(&m_PracticeBaseWorld))
-		return FinalTickRegular;
-
-	CCharacter *pLocalChar = VisualWorld.GetCharacterById(LocalClientId);
-	CCharacter *pDummyChar = m_RequireDummy ? VisualWorld.GetCharacterById(DummyClientId) : nullptr;
-	if(!pLocalChar || (m_RequireDummy && !pDummyChar))
-		return FinalTickRegular;
-
-	// 视觉外推从真实末帧继续往前跑；他人是否一起外推由快速输入设置决定，
-	// 关闭时停在真实末帧，避免把其他玩家画到未来位置。
-	const SPracticePredictTickPlan TickPlan = QmBuildPracticePredictTickPlan(FinalTickRegular, FinalTickRegular, FastInputTicks, EffectiveFastInputOthers(GameClient()));
-
-	const auto ResolveInputSlotByClientId = [&](int ClientId, int FallbackSlot) {
-		for(int Slot = 0; Slot < NUM_DUMMIES; Slot++)
-		{
-			if(GameClient()->m_aLocalIds[Slot] == ClientId)
-				return Slot;
-		}
-		return FallbackSlot;
-	};
-	const int LocalTee = ResolveInputSlotByClientId(LocalClientId, g_Config.m_ClDummy);
-	const int DummyTee = ResolveInputSlotByClientId(DummyClientId, LocalTee ^ 1);
-
-	CQmAxiomQuadTimeScope VisualQuadTime(Collision(), FinalTickRegular, Client()->GameTickSpeed());
-	for(int Tick = TickPlan.m_FirstTick; Tick <= TickPlan.m_FinalTickSelf; Tick++)
-	{
-		Collision()->SetQmAxiomQuadTick(Tick, Client()->GameTickSpeed());
-		pLocalChar = VisualWorld.GetCharacterById(LocalClientId);
-		pDummyChar = m_RequireDummy ? VisualWorld.GetCharacterById(DummyClientId) : nullptr;
-		if(!pLocalChar || (m_RequireDummy && !pDummyChar))
-			return FinalTickRegular;
-
-		if(!PublishPracticePredictionBeforeStep(VisualWorld, TickPlan, Tick, true, LocalClientId))
-			return FinalTickRegular;
-
-		CNetObj_PlayerInput LocalFastInput = GameClient()->IsCloudInputMode() ? GameClient()->m_CloudInput.Input(LocalTee) : GameClient()->FastInput(LocalTee);
-		CNetObj_PlayerInput DummyFastInput = {};
-		CNetObj_PlayerInput DummyVisualInput = pDummyChar ? GameClient()->m_DummyInput : CNetObj_PlayerInput{};
-		CNetObj_PlayerInput *pInputData = &LocalFastInput;
-		CNetObj_PlayerInput *pDummyInputData = pDummyChar ? &DummyVisualInput : nullptr;
-		FilterPracticeInput(*pInputData, LocalInputConn, false);
-		if(pDummyChar && GameClient()->GetDummyFastInput(DummyFastInput, pDummyInputData, pDummyChar, LocalTee, DummyTee))
-			pDummyInputData = &DummyFastInput;
-		if(pDummyInputData)
-		{
-			FilterPracticeInput(*pDummyInputData, DummyInputConn, false);
-			if(g_Config.m_ClDummyHammer)
-				ApplyDummyHammerAim(pLocalChar, pDummyChar, *pDummyInputData);
-		}
-
-		const bool TempPredEventState = VisualWorld.m_WorldConfig.m_PredictEvents;
-		VisualWorld.m_WorldConfig.m_PredictEvents = false;
-
-		ApplyPracticeActorInputs(pLocalChar, pDummyChar, pInputData, pDummyInputData, Tick, FinalTickRegular);
-		StepPracticeWorld(GameClient(), VisualWorld, Tick, pLocalChar, pDummyChar, pInputData, pDummyInputData);
-
-		VisualWorld.Tick();
-		VisualWorld.m_WorldConfig.m_PredictEvents = TempPredEventState;
-
-		PublishPracticePredictionAfterStep(VisualWorld, TickPlan, Tick, LocalClientId);
-		PublishPracticePredictedPositions(VisualWorld, Tick);
-	}
-
-	return TickPlan.m_FinalTickSelf;
 }
 
 void CFastPractice::UpdateGhostForClientId(int ClientId, SGhostData &Ghost)
@@ -2638,8 +2578,19 @@ void CFastPractice::OnNewSnapshot()
 {
 	UpdateGhostData();
 
+	const int Id = GameClient()->m_Snap.m_LocalClientId;
 	if(!m_Enabled)
+	{
+		// /spec removes the tee from server snapshots. Keep the last local snapshot
+		// only while spectating on this map and connection.
+		if(Id < 0 || Id >= MAX_CLIENTS || !(GameClient()->m_aClients[Id].m_Spec || GameClient()->m_aClients[Id].m_Paused) || GameClient()->m_Snap.m_aCharacters[Id].m_Active)
+			CaptureAnchorFromSnapshot(Id, m_MainAnchor);
 		return;
+	}
+	if(InSpecPractice())
+		GameClient()->m_Snap.m_SpecInfo.m_Active = false;
+	else if(Id == m_EnableLocalClientId)
+		m_StartedInSpec = false;
 
 	if(Client()->State() != IClient::STATE_ONLINE)
 	{
@@ -2649,7 +2600,7 @@ void CFastPractice::OnNewSnapshot()
 
 	// 自身旁观同样会带上 paused 标记，先认旁观，否则会被当成“服务器暂停”。
 	// 旁观期间分支仍按本地时钟推进，不冻结世界。
-	if(GameClient()->m_Snap.m_SpecInfo.m_Active || (GameClient()->m_Snap.m_pLocalInfo && GameClient()->m_Snap.m_pLocalInfo->m_Team == TEAM_SPECTATORS))
+	if(!InSpecPractice() && (GameClient()->m_Snap.m_SpecInfo.m_Active || (GameClient()->m_Snap.m_pLocalInfo && GameClient()->m_Snap.m_pLocalInfo->m_Team == TEAM_SPECTATORS)))
 	{
 		m_SpectatingBranch = m_PracticeWorldInitialized;
 		GameClient()->m_PredictedDummyId = -1;

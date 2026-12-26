@@ -16,6 +16,7 @@ namespace qm_tclient_menu
 	{
 		switch(Tab)
 		{
+		case 4: return qm_tclient_cards::TCLIENT_TAB_STATUSBAR;
 		case 2: return qm_tclient_cards::TCLIENT_TAB_WARLIST;
 		default: return qm_tclient_cards::TCLIENT_TAB_BINDWHEEL;
 		}
@@ -25,6 +26,7 @@ namespace qm_tclient_menu
 	{
 		switch(Tab)
 		{
+		case qm_tclient_cards::TCLIENT_TAB_STATUSBAR: return 4;
 		case qm_tclient_cards::TCLIENT_TAB_WARLIST: return 2;
 		default: return 1;
 		}

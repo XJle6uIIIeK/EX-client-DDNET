@@ -1,3 +1,4 @@
+#include <game/client/components/ex_display.h>
 // 请抬头享受阳光｜日子很好 我很我---------致咩子
 #include "input_overlay.h"
 
@@ -400,8 +401,9 @@ void CInputOverlay::OnRender()
 	{
 		if(CanvasW <= pScreen->w)
 			OriginX = std::clamp(OriginX, 0.0f, pScreen->w - CanvasW);
+		const float Bottom = pScreen->h * (1.0f - (ExDisplay::StatusBar && g_Config.m_ClShowhud ? ExDisplay::Height / 300.0f : 0.0f));
 		if(CanvasH <= pScreen->h)
-			OriginY = std::clamp(OriginY, 0.0f, pScreen->h - CanvasH);
+			OriginY = std::clamp(OriginY, 0.0f, std::max(0.0f, Bottom - CanvasH));
 	}
 	const CUIRect OverlayRect = {OriginX, OriginY, std::max(CanvasW, 1.0f), std::max(CanvasH, 1.0f)};
 	const auto HudEditorScope = GameClient()->m_HudEditor.BeginTransform(EHudEditorElement::InputOverlay, OverlayRect);

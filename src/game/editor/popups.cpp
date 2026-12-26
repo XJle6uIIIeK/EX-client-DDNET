@@ -785,6 +785,23 @@ CUi::EPopupMenuFunctionResult CEditor::PopupMenuSettings(void *pContext, CUIRect
 		}
 	}
 
+	View.HSplitTop(EditorMenubarPopup::ROW_GAP, nullptr, &View);
+	View.HSplitTop(EditorMenubarPopup::ROW_HEIGHT, &Slot, &View);
+	Slot.VMargin(5.0f, &Slot);
+	CUIRect Label, Selector, No, Yes;
+	Slot.VSplitLeft(Slot.w * 0.6f, &Label, &Selector);
+	Selector.VSplitMid(&No, &Yes);
+	static int s_AutosaveNo, s_AutosaveYes;
+	static int s_LastInterval = 10;
+	int &Interval = g_Config.m_EdAutosaveInterval;
+	if(Interval > 0)
+		s_LastInterval = Interval;
+	pEditor->Ui()->DoLabel(&Label, Localize("Autosave", "Editor"), ui_token::font::BODY, TEXTALIGN_ML);
+	if(pEditor->DoButton_Ex(&s_AutosaveNo, Localize("No", "Editor"), Interval == 0, &No, BUTTONFLAG_LEFT, Localize("Disable automatic map backups. Collaboration stays connected.", "Editor"), IGraphics::CORNER_L, ui_token::font::BODY))
+		Interval = 0;
+	if(pEditor->DoButton_Ex(&s_AutosaveYes, Localize("Yes", "Editor"), Interval > 0, &Yes, BUTTONFLAG_LEFT, Localize("Save periodic backups in maps/auto.", "Editor"), IGraphics::CORNER_R, ui_token::font::BODY))
+		Interval = s_LastInterval;
+
 	return CUi::POPUP_KEEP_OPEN;
 }
 

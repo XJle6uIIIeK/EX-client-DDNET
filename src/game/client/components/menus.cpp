@@ -2195,6 +2195,17 @@ int CMenus::DoSettingsButton_CheckBoxAutoVMarginAndSet(int Page, int Tab, const 
 	return Logic;
 }
 
+static void FitSettingsRowLabel(bool IsExClient, const CUIRect &Rect, float Size, SLabelProperties &Props)
+{
+	if(!IsExClient || Size <= 0.0f || Rect.h > Size * 2.0f)
+		return;
+	Props.m_DisallowNewline = true;
+	if(Props.m_MaxWidth < 0.0f)
+		Props.m_MaxWidth = Rect.w;
+	Props.m_MinimumFontSize = Size * 0.8f;
+	Props.m_EllipsisAtEnd = true;
+}
+
 void CMenus::DoSettingsLabel(int Page, int Tab, const char *pTextId, const CUIRect *pRect, const char *pText, float Size, int Align, const SLabelProperties &LabelProps, bool Render, const bool DrawSearchBackground, const bool ShowMetadataTip)
 {
 	const auto Presentation = ResolveSettingsLabelPresentation(pTextId, pText, [](const char *pKey) { return Localize(pKey); }, ShowMetadataTip);
@@ -2204,6 +2215,7 @@ void CMenus::DoSettingsLabel(int Page, int Tab, const char *pTextId, const CUIRe
 	pText = Ui()->PrepareCardLabel(pRect, pText, Render && !m_MenuTextPlanCollecting);
 	SLabelProperties EffectiveProps = LabelProps;
 	const qm_settings_highlight::CScopedLabelColor LabelColor(TextRender(), DrawSearchBackground && Render && !m_MenuTextPlanCollecting && qm_settings_reveal::OnRow(pTextId, pText, *pRect));
+	FitSettingsRowLabel(Page == SETTINGS_QMCLIENT, *pRect, Size, EffectiveProps);
 	if(Page == SETTINGS_TCLIENT && Size > 0.0f)
 	{
 		EffectiveProps.m_MaxWidth = EffectiveProps.m_MaxWidth >= 0.0f ? EffectiveProps.m_MaxWidth : pRect->w;
@@ -2237,6 +2249,7 @@ const char *CMenus::DoSettingsMenuLabel(int Page, int Tab, int Subtab, const cha
 	SLabelProperties EffectiveProps = Props;
 	const bool Highlight = DrawSearchBackground && !m_MenuTextPlanCollecting && (qm_settings_reveal::OnRow(pTextId, pText, *pRect) || (pFullText != pText && qm_settings_reveal::OnRow(nullptr, pFullText, *pRect)));
 	const qm_settings_highlight::CScopedLabelColor LabelColor(TextRender(), Highlight);
+	FitSettingsRowLabel(Page == SETTINGS_QMCLIENT, *pRect, Size, EffectiveProps);
 	if(Page == SETTINGS_TCLIENT && Size > 0.0f)
 	{
 		EffectiveProps.m_MaxWidth = EffectiveProps.m_MaxWidth >= 0.0f ? EffectiveProps.m_MaxWidth : (MaxWidth >= 0 ? (float)MaxWidth : pRect->w);
@@ -6848,6 +6861,11 @@ bool CMenus::SetSettingsPageFromCardTab(const char *pTab)
 		g_Config.m_UiSettingsPage = SETTINGS_TEE;
 		m_TeeSettingsSubTab = TEE_TAB_EFFECTS;
 	}
+	else if(str_comp(pTab, "ex-effects") == 0)
+	{
+		g_Config.m_UiSettingsPage = SETTINGS_TEE;
+		m_TeeSettingsSubTab = TEE_TAB_SHADERS;
+	}
 	else if(const auto *pQmTab = std::find_if(std::begin(ms_apQmClientSettingsTabKeys), std::end(ms_apQmClientSettingsTabKeys),
 			[pTab](const char *pKey) { return str_comp(pTab, pKey) == 0; });
 		pQmTab != std::end(ms_apQmClientSettingsTabKeys))
@@ -6900,6 +6918,11 @@ bool CMenus::SetSettingsPageFromCardTab(const char *pTab)
 	{
 		g_Config.m_UiSettingsPage = SETTINGS_TCLIENT;
 		m_TClientSettingsTab = qm_tclient_cards::TCLIENT_TAB_BINDWHEEL;
+	}
+	else if(str_comp(pTab, "tclient-statusbar") == 0)
+	{
+		g_Config.m_UiSettingsPage = SETTINGS_TCLIENT;
+		m_TClientSettingsTab = qm_tclient_cards::TCLIENT_TAB_STATUSBAR;
 	}
 	else if(str_comp(pTab, "tclient-warlist") == 0)
 	{

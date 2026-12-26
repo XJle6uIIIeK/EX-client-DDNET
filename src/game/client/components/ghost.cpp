@@ -875,14 +875,12 @@ void CGhost::StartRecord(int Tick)
 	m_CurGhost.Reset();
 	GhostPace::Run.Restart();
 	m_CurGhost.m_StartTick = Tick;
-	if(GhostPace::Run.m_Owner != Client()->PlayerName())
+	const auto *pBest = GameClient()->m_Menus.GetOwnGhost();
+	if(pBest && !str_comp(pBest->m_aPlayer, Client()->PlayerName()) && !GhostPace::Run.Matches(pBest->m_aPlayer, pBest->m_Time) &&
+		IsSlotLoadedWith(pBest->m_Slot, pBest->m_aFilename))
 	{
-		for(auto &Ghost : m_aActiveGhosts)
-			if(!Ghost.Empty() && !str_comp(Ghost.m_aPlayer, Client()->PlayerName()))
-			{
-				GhostPace::Run.Remember(Ghost.m_Path, Ghost.m_StartTick, Ghost.m_aPlayer);
-				break;
-			}
+		const auto &Ghost = m_aActiveGhosts[pBest->m_Slot];
+		GhostPace::Run.Remember(Ghost.m_Path, Ghost.m_StartTick, Ghost.m_aPlayer, pBest->m_Time, Client()->GameTickSpeed());
 	}
 
 	const CGameClient::CClientData *pData = &GameClient()->m_aClients[GameClient()->m_Snap.m_LocalClientId];
@@ -894,8 +892,6 @@ void CGhost::StartRecord(int Tick)
 void CGhost::StopRecord(int Time)
 {
 	GhostPace::Run.Restart();
-	if(Time > 0 && m_Recording && m_CurGhost.m_Path.Size() > 1)
-		GhostPace::Run.Remember(m_CurGhost.m_Path, m_CurGhost.m_StartTick, m_CurGhost.m_aPlayer);
 	const bool WasRecording = m_Recording;
 	m_Recording = false;
 	const bool RecordingToFile = GhostRecorder() != nullptr && GhostRecorder()->IsRecording();
@@ -932,6 +928,7 @@ void CGhost::StopRecord(int Time)
 		Item.m_InMemoryBest = NewBest && !SavedToFile;
 		if(NewBest)
 		{
+			GhostPace::Run.Remember(m_CurGhost.m_Path, m_CurGhost.m_StartTick, m_CurGhost.m_aPlayer, Time, Client()->GameTickSpeed());
 			// 皮肤只用于绘制，分配失败仍保留成绩和可保存的轨迹。
 			ghost_run::PrepareSkin(m_CurGhost, [this](const CGhostItem &Ghost) { return CreateRenderInfo(Ghost); });
 			m_PersonalBest.Finish(Item, m_CurGhost);

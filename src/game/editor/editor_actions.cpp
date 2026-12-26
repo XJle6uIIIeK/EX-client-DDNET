@@ -102,6 +102,61 @@ CEditorBrushDrawAction::CEditorBrushDrawAction(CEditorMap *pMap, int Group) :
 	str_format(m_aDisplayText, sizeof(m_aDisplayText), Localize("Brush draw (x%d) on %d layers", "Editor"), m_TotalTilesDrawn, m_TotalLayers);
 }
 
+// Brush actions address tiles by index. Validate their targets across a room reload
+// without retaining the old layers or including unrelated edits in the comparison.
+bool CEditorBrushDrawAction::CaptureCollabTiles(std::string &State) const
+{
+	if(m_Group < 0 || size_t(m_Group) >= Map()->m_vpGroups.size())
+		return false;
+	const auto &Group = Map()->m_vpGroups[m_Group];
+	auto Append = [&](const auto &Value) {
+		State.append(reinterpret_cast<const char *>(&Value), sizeof(Value));
+	};
+	Append(Group->m_aName);
+	Append(Group->m_vpLayers.size());
+	auto Capture = [&](const auto &pLayer, const auto &Changes, const auto *pExtra) {
+		if(Changes.empty())
+			return true;
+		if(!pLayer)
+			return false;
+		Append(pLayer->m_aName);
+		Append(pLayer->m_Width);
+		Append(pLayer->m_Height);
+		Append(pLayer->m_Image);
+		Append(pLayer->m_HasGame);
+		Append(pLayer->m_HasFront);
+		for(const auto &[Y, Row] : Changes)
+			for(const auto &[X, Change] : Row)
+			{
+				if(X < 0 || X >= pLayer->m_Width || Y < 0 || Y >= pLayer->m_Height)
+					return false;
+				const size_t Index = size_t(Y) * pLayer->m_Width + X;
+				Append(pLayer->m_pTiles[Index].m_Index);
+				Append(pLayer->m_pTiles[Index].m_Flags & ~TILEFLAG_OPAQUE);
+				if(pExtra)
+					Append(pExtra[Index]);
+			}
+		return true;
+	};
+	for(const auto &[Index, Changes] : m_vTileChanges)
+	{
+		if(Index < 0 || size_t(Index) >= Group->m_vpLayers.size())
+			return false;
+		const auto *pLayer = dynamic_cast<const CLayerTiles *>(Group->m_vpLayers[Index].get());
+		if(!pLayer || pLayer->m_HasTele || pLayer->m_HasSpeedup || pLayer->m_HasSwitch || pLayer->m_HasTune ||
+			!Capture(pLayer, Changes, static_cast<const CTile *>(nullptr)))
+			return false;
+	}
+	const auto &Tele = Map()->m_pTeleLayer;
+	const auto &Speedup = Map()->m_pSpeedupLayer;
+	const auto &Switch = Map()->m_pSwitchLayer;
+	const auto &Tune = Map()->m_pTuneLayer;
+	return Capture(Tele, m_TeleTileChanges, Tele ? Tele->m_pTeleTile : nullptr) &&
+		Capture(Speedup, m_SpeedupTileChanges, Speedup ? Speedup->m_pSpeedupTile : nullptr) &&
+		Capture(Switch, m_SwitchTileChanges, Switch ? Switch->m_pSwitchTile : nullptr) &&
+		Capture(Tune, m_TuneTileChanges, Tune ? Tune->m_pTuneTile : nullptr);
+}
+
 void CEditorBrushDrawAction::SetInfos()
 {
 	m_TotalTilesDrawn = 0;

@@ -553,6 +553,8 @@ class CHud : public CComponent
 
 	int m_LastSpectatorCountTick;
 	void RenderSpectatorCount();
+	void RenderPlayerBelow();
+	void RenderStatusBar();
 	void RenderDummyActions();
 	void RenderMovementInformation();
 	void RenderMapProgressBar();

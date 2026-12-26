@@ -191,7 +191,7 @@ struct CTransport
 			else if(!Best && m_Editor.empty())
 				Start(Create(m_pMatch, 3, 64), CREATED);
 			else if(m_Lobby)
-				m_NextSearch = time_get() + 30 * time_freq();
+				m_NextSearch = time_get() + (m_vUsers.empty() ? 6 : 30) * time_freq();
 			return;
 		}
 
@@ -217,11 +217,11 @@ struct CTransport
 		Scan();
 	}
 
-	void Update()
+	void Update(const std::string &PrivateRoom = {})
 	{
 		if(!m_pNetwork)
 			return;
-		const std::string Context = !NetworkEnabled() ? "" : !m_Editor.empty() ? "map:" + m_Editor : !m_Server.empty() ? "game:" + m_Server : "";
+		const std::string Context = !NetworkEnabled() ? "" : !m_Editor.empty() ? "map:" + m_Editor : m_Server.empty() ? "" : PrivateRoom.empty() ? "game:" + m_Server : PrivateRoom;
 		if(Context != m_Context || (m_Key.empty() && !Context.empty()))
 		{
 			Drop();
@@ -251,11 +251,16 @@ struct CTransport
 		if(m_Lobby && Now >= m_NextScan)
 		{
 			m_NextScan = Now + time_freq();
-			if(Count(m_pMatch, m_Lobby) <= 0 || !Matches(m_Lobby))
+			// Metadata may survive a disconnect even after Steam removed us.
+			bool MemberHere = false;
+			const int NumMembers = std::min(Count(m_pMatch, m_Lobby), 64);
+			for(int i = 0; i < NumMembers && !MemberHere; ++i)
+				MemberHere = Member(m_pMatch, m_Lobby, i) == m_Self;
+			if(!MemberHere || !Matches(m_Lobby))
 			{
 				if(!m_InvalidSince)
 					m_InvalidSince = Now;
-				if(m_Editor.empty() || Now - m_InvalidSince >= 12 * time_freq())
+				if(Now - m_InvalidSince >= (m_Editor.empty() ? 3 : 12) * time_freq())
 					Drop();
 			}
 			else
@@ -272,6 +277,9 @@ struct CTransport
 				}
 			}
 		}
+		// If we lost the lobby, replace any pending directory scan with the room search.
+		if(m_Call && m_DirectoryRequest && !m_Lobby)
+			m_Call = 0;
 		if(OtherSearching || m_Call || Now < m_NextSearch || (m_Lobby && !m_Editor.empty()))
 			return;
 		if(!m_Editor.empty() && m_Host)

@@ -302,8 +302,22 @@ uint64_t CMenus::BuildDDNetSettingsCards(const qm_card_catalog::SQmCardBuildCont
 			// 玩家按旧文档搜索时仍能对上号。
 			if(Flow.Control("prediction-margin", DDNetMetrics.m_LineHeight, Button))
 			{
-				DoDDNetNumericField("ddnet-prediction-margin", &g_Config.m_ClPredictionMargin, &g_Config.m_ClPredictionMargin, Button, Localize("Prediction margin"), 1, 300, &CUi::ms_LinearScrollbarScale, 0u, "");
-				GameClient()->m_Tooltips.DoToolTip(&g_Config.m_ClPredictionMargin, &Button, Localize("Formerly \"prediction margin\" (cl_prediction_margin)"));
+				if(g_Config.m_QmAutoMargin)
+				{
+					char aValue[80];
+					const float Margin = Client()->PredictionMarginMs();
+					if(Margin >= 0)
+						str_format(aValue, sizeof(aValue), "%s · %.0f ms", Localize("Auto"), Margin);
+					else
+						str_copy(aValue, Localize("Auto"));
+					Ui()->DoLabel(&Button, Localize("Prediction margin"), BodySize, TEXTALIGN_ML);
+					Ui()->DoLabel(&Button, aValue, BodySize, TEXTALIGN_MR);
+				}
+				else
+				{
+					DoDDNetNumericField("ddnet-prediction-margin", &g_Config.m_ClPredictionMargin, &g_Config.m_ClPredictionMargin, Button, Localize("Prediction margin"), 1, 300, &CUi::ms_LinearScrollbarScale, 0u, "");
+					GameClient()->m_Tooltips.DoToolTip(&g_Config.m_ClPredictionMargin, &Button, Localize("Formerly \"prediction margin\" (cl_prediction_margin)"));
+				}
 			}
 
 			// 平滑预测余量：削弱 ping 抖动带来的修正跳变，默认关（与旧版本行为一致）。

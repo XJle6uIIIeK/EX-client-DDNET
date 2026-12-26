@@ -59,7 +59,7 @@ void CSkinProfiles::OnConsoleInit()
 
 	Console()->Register("add_profile", "i[body] i[feet] i[flag] i[emote] s[skin] s[name] s[clan]", CFGFLAG_CLIENT, ConAddProfile, this, "Add a profile");
 	Console()->Register("add_profile_atomic", "i[fields] i[custom_colors] i[body] i[feet] i[flag] i[emote] s[label] s[skin] s[name] s[clan]", CFGFLAG_CLIENT, ConAddProfileAtomic, this, "Add an atomic profile");
-	Console()->Register("qm_profile_queue", "i[index]", CFGFLAG_CLIENT, ConProfileQueue, this, "Apply a saved profile by 1-based index to the current tee");
+	Console()->Register("ex_profile_queue", "i[index]", CFGFLAG_CLIENT, ConProfileQueue, this, "Apply a saved profile by 1-based index to the current tee");
 	Console()->Register("ex_profile_clan", "?s[clan]", CFGFLAG_CLIENT, ConProfileClan, this, "Load an identity clan list entry");
 }
 
@@ -141,7 +141,7 @@ void CSkinProfiles::ConProfileQueue(IConsole::IResult *pResult, void *pUserData)
 	if(OneBasedIndex <= 0 || OneBasedIndex > ProfileCount)
 	{
 		char aBuf[128];
-		str_format(aBuf, sizeof(aBuf), Localize("qm_profile_queue: index must be between 1 and %d"), ProfileCount);
+		str_format(aBuf, sizeof(aBuf), Localize("ex_profile_queue: index must be between 1 and %d"), ProfileCount);
 		pSelf->GameClient()->Echo(aBuf);
 		return;
 	}

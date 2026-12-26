@@ -131,20 +131,35 @@ float CMenus::LayoutTClientInputCard(const qm_card_catalog::SQmCardBuildContext 
 	{
 		const char *apModes[] = {"Fast", "Best", "Saiko", "Delta", "F", "Cloud", "Meow", "Snow", "Next"};
 		Select("input-mode", Localize("Prediction mode"), g_Config.m_BcInputs, apModes, 0);
-		struct SMode { int &m_Amount; int &m_Others; int m_Max; const char *m_pUnit; };
+		struct SMode { int &m_Amount; int &m_Others; int m_Max; int m_PerHundredth; };
 		SMode aModes[] = {
-			{g_Config.m_QmFastInputAmount, g_Config.m_QmFastInputOthers, 100, "ms"},
-			{g_Config.m_BcBestInputAmount, g_Config.m_BcBestInputOthers, 1000, "×0.01"},
-			{g_Config.m_BcSaikoInputAmount, g_Config.m_BcSaikoInputOthers, 500, "×0.01"},
-			{g_Config.m_BcDeltaInputAmount, g_Config.m_BcDeltaInputOthers, 500, "×0.01"},
-			{g_Config.m_BcFInputAmount, g_Config.m_BcFInputOthers, 5000, "×0.001"},
-			{g_Config.m_BcCloudInputAmount, g_Config.m_BcCloudInputOthers, 500, "×0.01"},
-			{g_Config.m_BcMeowInputAmount, g_Config.m_BcMeowInputOthers, 5000000, "×10⁻⁶"},
-			{g_Config.m_BcSnowInputAmount, g_Config.m_BcSnowInputOthers, 500, "×0.01"},
-			{g_Config.m_BcNextInputAmount, g_Config.m_BcNextInputOthers, 500, "×0.01"},
+			{g_Config.m_QmFastInputAmount, g_Config.m_QmFastInputOthers, 100, 1},
+			{g_Config.m_BcBestInputAmount, g_Config.m_BcBestInputOthers, 1000, 1},
+			{g_Config.m_BcSaikoInputAmount, g_Config.m_BcSaikoInputOthers, 500, 1},
+			{g_Config.m_BcDeltaInputAmount, g_Config.m_BcDeltaInputOthers, 500, 1},
+			{g_Config.m_BcFInputAmount, g_Config.m_BcFInputOthers, 5000, 10},
+			{g_Config.m_BcCloudInputAmount, g_Config.m_BcCloudInputOthers, 500, 1},
+			{g_Config.m_BcMeowInputAmount, g_Config.m_BcMeowInputOthers, 5000000, 10000},
+			{g_Config.m_BcSnowInputAmount, g_Config.m_BcSnowInputOthers, 500, 1},
+			{g_Config.m_BcNextInputAmount, g_Config.m_BcNextInputOthers, 500, 1},
 		};
-		auto &Mode = aModes[g_Config.m_BcInputs - 1];
-		Number("input-amount", g_Config.m_BcInputs == BC_INPUTS_FAST ? Localize("Amount") : Localize("Prediction (ticks)"), Mode.m_Amount, g_Config.m_BcInputs == BC_INPUTS_FAST ? 1 : 0, Mode.m_Max, Mode.m_pUnit);
+		auto &Mode = aModes[std::clamp(g_Config.m_BcInputs, 1, int(std::size(aModes))) - 1];
+		if(g_Config.m_BcInputs == BC_INPUTS_FAST)
+			Number("input-amount", Localize("Amount"), Mode.m_Amount, 1, Mode.m_Max, "ms");
+		else if(Flow.Control("input-amount", LineSize, Button, RowSpacing))
+		{
+			const float Size = CurrentSettingsContentMetrics().m_BodySize;
+			const IUiContext InputCtx = SettingsUiContext("tclient_slider_input", Size / ui_token::font::BODY);
+			ui_widget::SNumericFieldOptions Options{.m_pLabel = Localize("Prediction (ticks)"), .m_Flags = ui_widget::NUMERIC_FIELD_HUNDREDTHS, .m_FontSize = Size};
+			if(!PrepareSettingsNumericFieldLabel(SETTINGS_TCLIENT, m_TClientSettingsTab, m_TClientSettingsTab, nullptr, Button, Options.m_pLabel, Options.m_Flags, Options))
+			{
+				const int Rounded = (Mode.m_Amount + Mode.m_PerHundredth / 2) / Mode.m_PerHundredth;
+				int Hundredths = Rounded;
+				ui_widget::NumericField(InputCtx, GetSettingsNumericFieldState(&Mode.m_Amount), &Mode.m_Amount, &Hundredths, 0, Mode.m_Max / Mode.m_PerHundredth, Button, Options);
+				if(Flow.Input() && !Ui()->RenderOnly() && Hundredths != Rounded)
+					Mode.m_Amount = Hundredths * Mode.m_PerHundredth;
+			}
+		}
 		Toggle("fast-input-others", Localize("Fast input others"), Mode.m_Others);
 		if(g_Config.m_BcInputs == BC_INPUTS_BEST)
 		{
@@ -162,6 +177,20 @@ float CMenus::LayoutTClientInputCard(const qm_card_catalog::SQmCardBuildContext 
 	}
 	if(Flow.Control("auto-margin", LineSize, Row, RowSpacing))
 		DoTClientSettingsButton_CheckBoxAutoVMarginAndSet(&g_Config.m_QmAutoMargin, "qm-auto-margin", Localize("Auto margin"), &g_Config.m_QmAutoMargin, &Row, LineSize);
+	if(g_Config.m_QmAutoMargin && Flow.Control("auto-margin-live", LineSize, Row, RowSpacing))
+	{
+		char aValue[96];
+		const float Margin = Client()->PredictionMarginMs();
+		const float Ping = Client()->PingMs();
+		if(Margin < 0)
+			str_copy(aValue, Localize("Offline"));
+		else if(Ping < 0)
+			str_format(aValue, sizeof(aValue), "%.0f ms", Margin);
+		else
+			str_format(aValue, sizeof(aValue), "%s %.0f ms  ·  %.0f ms", Localize("Ping"), Ping, Margin);
+		Ui()->DoLabel(&Row, Localize("Prediction margin"), CurrentSettingsContentMetrics().m_BodySize, TEXTALIGN_ML);
+		Ui()->DoLabel(&Row, aValue, CurrentSettingsContentMetrics().m_BodySize, TEXTALIGN_MR);
+	}
 	if(MeasureScope)
 	{
 		CSettingsContentLayoutCache Cache;

@@ -12374,8 +12374,8 @@ Qm UI icon color: 1=White, 2=Black, 3=Custom, 4=Rainbow
 Qm UI icon style: 0=Regular, 1=Bold, 2=Light (legacy), 3=Fill, 4=Light, 5=Bold (legacy)
 == Estilo dos ícones da interface Qm: 0=regular, 1=negrito, 2=leve (valor antigo), 3=preenchido, 4=leve, 5=negrito (valor antigo)
 
-qm_profile_queue: index must be between 1 and %d
-== qm_profile_queue: índice deve estar entre 1 e %d
+ex_profile_queue: index must be between 1 and %d
+== ex_profile_queue: índice deve estar entre 1 e %d
 
 QmClient
 == QmClient
@@ -12647,8 +12647,8 @@ Rank ghost: fetching the replay list ...
 Rank ghost: HTTP is not available
 == Fantasma de rank: HTTP não está disponível
 
-Rank ghost: load a ghost first (Rank 1 page or qm_rank_ghost)
-== Fantasma de rank: carregue antes um fantasma (página Rank 1 ou qm_rank_ghost)
+Rank ghost: load a ghost first (Rank 1 page or ex_rank_ghost)
+== Fantasma de rank: carregue antes um fantasma (página Rank 1 ou ex_rank_ghost)
 
 Rank ghost: no official replay for '%s' rank %d
 == Fantasma de rank: não há replay oficial de '%s', rank %d
@@ -15296,8 +15296,8 @@ Show server-side tees as ghosts during fast practice
 Show settings card borders
 == Mostrar bordas dos cartões de configurações
 
-Show short server names in browser (applies to China community servers)
-== Exibir nome curto do servidor no navegador de servidores (para servidores da comunidade chinesa)
+Show short server names in browser
+== Exibir nome curto do servidor no navegador de servidores
 
 Show skin date and author
 == Mostrar data e autor da skin
@@ -18665,8 +18665,8 @@ Use procedural ring pipeline
 Use public word filter
 == Usar filtro público de palavras
 
-Use qm_perf <0|1>
-== Uso: qm_perf <0|1>
+Use ex_perf <0|1>
+== Uso: ex_perf <0|1>
 
 Use server defaults
 == Usar padrões do servidor

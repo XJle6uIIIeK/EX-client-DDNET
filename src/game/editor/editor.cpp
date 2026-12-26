@@ -6,6 +6,7 @@
 #include "auto_map.h"
 #include "collab_camera.h"
 #include "steam_collab.h"
+#include "collab_merge.h"
 #include "editor_actions.h"
 #include "entity_bg_export.h"
 
@@ -3828,9 +3829,14 @@ void CEditor::ResetCollabSession()
 
 bool CEditor::EnsureCollabRealtime()
 {
-	if(!ExPeers::Enabled || !ExPeers::EditorTransport.m_pNetwork)
+	if(!ExPeers::Enabled)
 	{
-		SetCollabStatus("Steam P2P unavailable. Enable Steam P2P and sign in to Steam.");
+		SetCollabStatus("Enable synchronization in Gameplay to create or join a room.");
+		return false;
+	}
+	if(!ExPeers::EditorTransport.m_pNetwork)
+	{
+		SetCollabStatus("Steam P2P unavailable. Check your Steam login. Retrying every 5 seconds.");
 		return false;
 	}
 	return true;
@@ -3905,20 +3911,12 @@ void CEditor::UpdateCollabRealtime()
 	const int Previous = m_CollabRevision;
 	const bool Ok = Session->Pump(m_CollabRevision, m_CollabMemberCount, [this](const std::string &Data, int Revision) {
 		const bool Joining = m_CollabState == ECollabState::JOINING;
-		if(m_CollabSnapshotSavePending || m_CollabSnapshotReady || (Joining && Map()->m_Modified))
+		if(m_CollabSnapshotSavePending || m_CollabSnapshotReady || (Joining && Map()->m_Modified) ||
+			(!Joining && Map()->m_MapViewState.m_ActiveOp != CMapView::EActiveOp::NONE))
 			return false;
-		if(!Joining && Map()->m_LastModifiedTime > m_CollabLastUploadedModifiedTime)
-		{
-			// Only replace a conflicting local map after its exact revision is on disk.
-			if(m_pSteamCollab->m_Host || !m_pSteamCollab->m_Waiting || Map()->m_LastModifiedTime != m_CollabPendingUploadedModifiedTime)
-				return false;
-			char aBackup[IO_MAX_PATH_LENGTH];
-			str_format(aBackup, sizeof(aBackup), "maps/collab-conflict-%lld.map", (long long)time_get());
-			if(Storage()->FileExists(aBackup, IStorage::TYPE_SAVE) || !Storage()->RenameFile(QM_EDITOR_COLLAB_SNAPSHOT_PATH, aBackup, IStorage::TYPE_SAVE))
-				return false;
-			m_CollabLastUploadedModifiedTime = m_CollabPendingUploadedModifiedTime;
-			log_warn("editor/collab", "Concurrent changes saved to %s", aBackup);
-		}
+		const bool Concurrent = !Joining && Map()->m_LastModifiedTime > m_CollabLastUploadedModifiedTime;
+		if(Concurrent && (m_pSteamCollab->m_Host || !m_pSteamCollab->m_Waiting || Map()->m_LastModifiedTime != m_CollabPendingUploadedModifiedTime))
+			return false;
 		if(!ApplyCollabSnapshot(Data, Revision, !Joining))
 			return false;
 		m_CollabState = ECollabState::CONNECTED;
@@ -4009,13 +4007,68 @@ bool CEditor::ApplyCollabSnapshot(const std::string &Data, int Revision, bool Re
 	}
 	io_close(File);
 
+	const char *pLoadPath = QM_EDITOR_COLLAB_INCOMING_PATH;
+	bool Merged = false;
+	if(RemoteUpdate && !m_pSteamCollab->m_Host && Map()->m_LastModifiedTime > m_CollabLastUploadedModifiedTime)
+	{
+		const auto &pBase = m_pSteamCollab->m_pApplied;
+		bool Conflict = false;
+		Merged = pBase && EditorCollab::MergeMaps(Storage(), *pBase, QM_EDITOR_COLLAB_SNAPSHOT_PATH, QM_EDITOR_COLLAB_INCOMING_PATH, Conflict);
+		if(!Merged || Conflict)
+		{
+			char aBackup[IO_MAX_PATH_LENGTH];
+			str_format(aBackup, sizeof(aBackup), "maps/collab-conflict-%lld.map", (long long)time_get());
+			if(Storage()->FileExists(aBackup, IStorage::TYPE_SAVE) || !Storage()->RenameFile(QM_EDITOR_COLLAB_SNAPSHOT_PATH, aBackup, IStorage::TYPE_SAVE))
+				return false;
+			log_warn("editor/collab", "Conflicting edits backed up to %s", aBackup);
+		}
+		if(Merged)
+			pLoadPath = EditorCollab::MERGED_PATH;
+	}
 	const bool FollowPlacement = ShouldFollowEditorCollabPlacement(g_Config.m_QmEditorCollabFollowPlacement != 0, RemoteUpdate, m_CollabRevision, Revision);
-	if(!LoadCollabSnapshot(QM_EDITOR_COLLAB_INCOMING_PATH, IStorage::TYPE_SAVE, FollowPlacement))
+	// Loading clears all history. Only keep consecutive brush actions whose
+	// targets survived the reload. Other actions can hold stale layer pointers.
+	using TBrushEntry = std::pair<std::shared_ptr<CEditorBrushDrawAction>, std::string>;
+	auto Capture = [RemoteUpdate](const auto &Actions) {
+		std::vector<TBrushEntry> vSaved;
+		if(RemoteUpdate)
+		{
+			for(auto It = Actions.rbegin(); It != Actions.rend(); ++It)
+			{
+				auto pBrush = std::dynamic_pointer_cast<CEditorBrushDrawAction>(*It);
+				std::string State;
+				if(!pBrush || !pBrush->CaptureCollabTiles(State))
+					break;
+				vSaved.emplace_back(std::move(pBrush), std::move(State));
+			}
+		}
+		return vSaved;
+	};
+	auto &History = Map()->m_EditorHistory;
+	const auto vUndo = Capture(History.m_vpUndoActions);
+	const auto vRedo = Capture(History.m_vpRedoActions);
+	if(!LoadCollabSnapshot(pLoadPath, IStorage::TYPE_SAVE, FollowPlacement))
 		return false;
+	auto Restore = [](const std::vector<TBrushEntry> &vSaved, auto &Actions) {
+		for(const auto &[pBrush, Previous] : vSaved)
+		{
+			std::string Current;
+			if(!pBrush->CaptureCollabTiles(Current) || Previous != Current)
+				break;
+			Actions.push_front(pBrush);
+		}
+	};
+	Restore(vUndo, History.m_vpUndoActions);
+	Restore(vRedo, History.m_vpRedoActions);
 
 	m_CollabSnapshotReady = false;
 	m_CollabRevision = Revision;
 	m_CollabLastUploadedModifiedTime = Map()->m_LastModifiedTime;
+	if(Merged)
+	{
+		Map()->OnModify();
+		m_CollabLastUploadedModifiedTime = -1.0f;
+	}
 	log_info("editor/collab", Localize("Loaded the collaboration room's map snapshot", "Editor"));
 	return true;
 }
@@ -4027,6 +4080,10 @@ bool CEditor::LoadCollabSnapshot(const char *pFilename, int StorageType, bool Fo
 	char aPreviousFilename[IO_MAX_PATH_LENGTH];
 	str_copy(aPreviousFilename, Map()->m_aFilename);
 	const bool ValidSaveFilename = Map()->m_ValidSaveFilename;
+	const auto Proof = Map()->m_ProofModeState.m_ProofBorders;
+	const int ProofIndex = Map()->m_ProofModeState.m_CurrentMenuProofIndex;
+	const auto PreviewZoom = Map()->m_PreviewZoom;
+	const auto View = Map()->m_MapViewState;
 	const auto Capture = [this] { return CEditorCollabPlacementSnapshot::Capture(*Map()); };
 
 	const auto &&ErrorHandler = [this](const char *pErrorMessage) {
@@ -4049,6 +4106,11 @@ bool CEditor::LoadCollabSnapshot(const char *pFilename, int StorageType, bool Fo
 		Reset(false);
 		for(CEditorComponent &Component : m_vComponents)
 			Component.OnMapLoad();
+		Map()->m_ProofModeState.m_ProofBorders = Proof;
+		Map()->m_ProofModeState.m_CurrentMenuProofIndex = ProofIndex;
+		Map()->m_PreviewZoom = PreviewZoom;
+		Map()->m_MapViewState.m_Zoom = View.m_Zoom;
+		Map()->m_MapViewState.m_WorldZoom = View.m_WorldZoom;
 		return true;
 	};
 	if(EditorCollab::TryApplyingSnapshot(m_CollabApplyingRemoteSnapshot, [&] {
@@ -4414,7 +4476,7 @@ void CEditor::RenderMenubar(CUIRect MenuBar)
 	const SMenu aMenus[] = {
 		{Localize("File", "Editor"), nullptr, PopupMenuFile, 60.0f, 200.0f, RowsHeight(12, 5)},
 		{Localize("Tools", "Editor"), nullptr, PopupMenuTools, 60.0f, 240.0f, RowsHeight(5)},
-		{Localize("Settings", "Editor"), nullptr, PopupMenuSettings, 60.0f, 300.0f, RowsHeight(10)},
+		{Localize("Settings", "Editor"), nullptr, PopupMenuSettings, 60.0f, 300.0f, RowsHeight(11)},
 		{Localize("Collaboration", "Editor"), Localize("Create or join an editor collaboration room for up to 4 people.", "Editor"), PopupCollab, 84.0f, 380.0f, COLLAB_HEIGHT + ACTION_HEIGHT + GROUP_GAP},
 	};
 	static int s_aButtonIds[std::size(aMenus)];
@@ -5647,6 +5709,25 @@ void CEditor::OnRender()
 	Ui()->DoBackButton();
 
 	Render();
+	if(m_pSteamCollab && m_CollabState == ECollabState::JOINING && IsCollabMapActive())
+	{
+		Ui()->MapScreen();
+		const auto &Screen = *Ui()->Screen();
+		const float Progress = m_pSteamCollab->DownloadProgress();
+		const float Width = std::min(Screen.w - 20.0f, 264.0f);
+		CUIRect Panel{Screen.x + (Screen.w - Width) / 2, Screen.y + (Screen.h - 54.0f) / 2, Width, 54.0f};
+		Panel.Draw(ColorRGBA(0.06f, 0.06f, 0.10f, 0.97f), IGraphics::CORNER_ALL, 10.0f);
+		Panel.Margin(12.0f, &Panel);
+		CUIRect Bar;
+		Panel.HSplitBottom(5.0f, &Panel, &Bar);
+		char aLabel[160];
+		str_format(aLabel, sizeof(aLabel), "%s   %d%%", Localize("Downloading map"), int(Progress * 100));
+		Ui()->DoLabel(&Panel, aLabel, 13.0f, TEXTALIGN_MC);
+		Bar.Draw(ColorRGBA(1, 1, 1, 0.15f), IGraphics::CORNER_ALL, 2.5f);
+		Bar.w *= Progress;
+		if(Bar.w > 0)
+			Bar.Draw(ColorRGBA(0.60f, 0.53f, 1, 1), IGraphics::CORNER_ALL, std::min(2.5f, Bar.w * 0.5f));
+	}
 	UpdateEntityBgExport();
 
 	MapView()->ResetMouseDeltaWorld();

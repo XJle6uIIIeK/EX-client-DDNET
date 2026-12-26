@@ -175,7 +175,7 @@ namespace
 		{Localizable("Converse"), "+show_chat; chat all /c ", "继续私聊"},
 		{Localizable("Chat command"), "+show_chat; chat all /", "聊天框指令（/）"},
 		{Localizable("Show chat"), "+show_chat", "显示聊天框"},
-		{Localizable("Repeat message"), "+qm_repeat", "复读"},
+		{Localizable("Repeat message"), "+ex_repeat", "复读"},
 	};
 	QM_CARD_SEARCH_REGISTER("deck:controls-chat", deck_controls_chat);
 }
@@ -200,12 +200,12 @@ namespace
 		{Localizable("Teleport to cursor"), "tp_to_cursor", "传送到光标"},
 		{Localizable("Teleport dummy to cursor"), "tp_dummy_to_cursor", "将分身传送到光标"},
 		{Localizable("Emoticon"), "+emote", "表情"},
-		{Localizable("Singing"), "+qm_sing", "唱歌 changge 唱歌按键"},
+		{Localizable("Singing"), "+ex_sing", "唱歌 changge 唱歌按键"},
 		{Localizable("Spectate mode"), "+spectate", "观战模式"},
-		{Localizable("Spectate teleport"), "qm_spec_teleport", "观战传送"},
+		{Localizable("Spectate teleport"), "ex_spec_teleport", "观战传送"},
 		{Localizable("Spectate next"), "spectate_next", "旁观下一个"},
 		{Localizable("Spectate previous"), "spectate_previous", "旁观上一个"},
-		{Localizable("Active disconnect"), "qm_timeout_disconnect", "主动断开"},
+		{Localizable("Active disconnect"), "ex_timeout_disconnect", "主动断开"},
 		{Localizable("Console"), "toggle_local_console", "控制台"},
 		{Localizable("Remote console"), "toggle_remote_console", "远程控制台"},
 		{Localizable("Screenshot"), "screenshot", "截图"},
@@ -227,7 +227,7 @@ namespace
 	constexpr qm_card_registry::SCardSettingSearch s_aQmSearch_qm_self_kill_protection[] = {
 		{Localizable("Client-side self-kill protection"), nullptr, "客户端侧自杀保护 自杀保护 自杀开关"},
 		{Localizable("Enable self-kill protection"), nullptr, "自杀保护开关 拦截自杀 防止误触 K 键"},
-		{Localizable("Toggle: Self-kill protection", "Self-kill protection"), nullptr, "切换：自杀保护 保护开关 整体切换 快捷键 qm_self_kill_toggle"},
+		{Localizable("Toggle: Self-kill protection", "Self-kill protection"), nullptr, "切换：自杀保护 保护开关 整体切换 快捷键 ex_self_kill_toggle"},
 		{Localizable("Protection mode"), nullptr, "保护模式 模式 拦截模式 连按模式"},
 		{Localizable("Block", "Self-kill protection"), nullptr, "拦截 按下允许键 才解除"},
 		{Localizable("Triple press", "Self-kill protection"), nullptr, "连按三次 三连 kill 确认"},
@@ -240,8 +240,8 @@ namespace
 		{Localizable("Only client-initiated K / kill is affected; server commands and map deaths are not.", "Self-kill protection"), nullptr, "跑图 防误触 服务端命令 地图死亡"},
 		{nullptr, "ex_self_kill_auto_delay", nullptr},
 		{nullptr, "ex_self_kill_enabled", nullptr},
-		{nullptr, "qm_self_kill_off", nullptr},
-		{nullptr, "qm_self_kill_on", nullptr},
+		{nullptr, "ex_self_kill_off", nullptr},
+		{nullptr, "ex_self_kill_on", nullptr},
 	};
 	QM_CARD_SEARCH_REGISTER("qm:self_kill_protection", qm_self_kill_protection);
 }
@@ -304,7 +304,7 @@ namespace
 		{Localizable("Zoom out"), nullptr, "缩小视野"},
 		{nullptr, "qm_bind_command_editor", nullptr},
 		{nullptr, "qm_bind_command_picker", nullptr},
-		{nullptr, "qm_timeout_disconnect", nullptr},
+		{nullptr, "ex_timeout_disconnect", nullptr},
 	};
 	QM_CARD_SEARCH_REGISTER("qm:bind_editor", qm_bind_editor);
 }

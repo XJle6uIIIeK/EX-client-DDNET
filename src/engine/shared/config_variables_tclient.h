@@ -215,7 +215,7 @@ MACRO_CONFIG_STR(QmRegexChatIgnore, ex_regex_chat_ignore, 512, "", CFGFLAG_CLIEN
 // Misc visual
 MACRO_CONFIG_INT(QmWhiteFeet, ex_white_feet, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Render all feet as solid white base")
 MACRO_CONFIG_INT(QmMovingTilesEntities, ex_moving_tiles_entities, 1, 0, 3, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Moving tiles in entities (0 off, 1 map, 2 assets, 3 combined)")
-MACRO_CONFIG_INT(ExPredictMovingTiles, ex_predict_moving_tiles, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Predict moving freeze, unfreeze and stopper zones on compatible maps")
+MACRO_CONFIG_INT(ExPredictMovingTiles, ex_predict_moving_tiles, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Predict moving freeze, unfreeze and stopper zones on compatible maps")
 
 MACRO_CONFIG_INT(QmMiniDebug, ex_mini_debug, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show your coordinates and aim angle on the HUD, or those of the tee you are watching. Free view shows coordinates only.")
 
@@ -250,19 +250,19 @@ MACRO_CONFIG_INT(QmRainbowMode, ex_rainbow_mode, 1, 1, 4, CFGFLAG_CLIENT | CFGFL
 MACRO_CONFIG_INT(QmRainbowSpeed, ex_rainbow_speed, 100, 0, 10000, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Rainbow speed percent (50=half speed, 200=double)")
 
 // War List
-MACRO_CONFIG_INT(QmWarList, ex_warlist, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable visual markers for enemy list")
+MACRO_CONFIG_INT(QmWarList, ex_warlist, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable visual markers for enemy list")
 MACRO_CONFIG_INT(QmWarListShowClan, ex_warlist_show_clan_if_war, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show clan on nameplates for enemies")
-MACRO_CONFIG_INT(QmWarListReason, ex_warlist_reason, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show enemy reason")
-MACRO_CONFIG_INT(QmWarListChat, ex_warlist_chat, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show enemy color in chat")
-MACRO_CONFIG_INT(QmWarListScoreboard, ex_warlist_scoreboard, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show enemy color in scoreboard")
+MACRO_CONFIG_INT(QmWarListReason, ex_warlist_reason, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show enemy reason")
+MACRO_CONFIG_INT(QmWarListChat, ex_warlist_chat, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show enemy color in chat")
+MACRO_CONFIG_INT(QmWarListScoreboard, ex_warlist_scoreboard, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show enemy color in scoreboard")
 MACRO_CONFIG_INT(QmWarListAllowDuplicates, ex_warlist_allow_duplicates, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Allow duplicate enemy entries")
-MACRO_CONFIG_INT(QmWarListSpectate, ex_warlist_spectate, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show enemy color in spectator menu")
+MACRO_CONFIG_INT(QmWarListSpectate, ex_warlist_spectate, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show enemy color in spectator menu")
 
 MACRO_CONFIG_INT(QmWarListIndicator, ex_warlist_indicator, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Use enemy list to drive player indicators")
 MACRO_CONFIG_INT(QmWarListIndicatorColors, ex_warlist_indicator_colors, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Use enemy color instead of frozen color")
-MACRO_CONFIG_INT(QmWarListIndicatorAll, ex_warlist_indicator_all, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show all enemy groups")
-MACRO_CONFIG_INT(QmWarListIndicatorEnemy, ex_warlist_indicator_enemy, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show enemy group players")
-MACRO_CONFIG_INT(QmWarListIndicatorTeam, ex_warlist_indicator_team, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show team group players")
+MACRO_CONFIG_INT(QmWarListIndicatorAll, ex_warlist_indicator_all, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show all enemy groups")
+MACRO_CONFIG_INT(QmWarListIndicatorEnemy, ex_warlist_indicator_enemy, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show enemy group players")
+MACRO_CONFIG_INT(QmWarListIndicatorTeam, ex_warlist_indicator_team, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show team group players")
 
 // Trails
 MACRO_CONFIG_INT(QmTeeTrail, ex_tee_trail, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable Tee trail")
@@ -336,11 +336,11 @@ MACRO_CONFIG_INT(QmExecuteOnJoinDelay, ex_execute_on_join_delay, 7, 7, 50000, CF
 MACRO_CONFIG_STR(QmCustomCommunitiesUrl, ex_custom_communities_url, 256, "https://raw.githubusercontent.com/TaterClient/ddnet-custom-communities/refs/heads/main/custom-communities-ddnet-info.json", CFGFLAG_CLIENT | CFGFLAG_SAVE, "Custom community list fetch URL (must be https, leave empty to disable)")
 
 // Discord RPC
-MACRO_CONFIG_INT(QmDiscordRPC, ex_discord_rpc, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable Discord RPC (requires restart)") // broken
+MACRO_CONFIG_INT(QmDiscordRPC, ex_discord_rpc, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable Discord RPC (requires restart)") // broken
 
 // UI Settings
 MACRO_CONFIG_INT(QmUiShowTClient, ex_ui_show_tclient, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show TClient config variables")
 MACRO_CONFIG_INT(QmUiShowDDNet, ex_ui_show_ddnet, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show DDNet config variables")
-MACRO_CONFIG_INT(QmUiShowQm, ex_ui_show_qm, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show EXclient config variables")
+MACRO_CONFIG_INT(QmUiShowQm, ex_ui_show_ex, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show EXclient config variables")
 MACRO_CONFIG_INT(QmUiCompactList, ex_ui_compact_list, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Use compact list view for config variables")
 MACRO_CONFIG_INT(QmUiOnlyModified, ex_ui_only_modified, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show only modified config variables")

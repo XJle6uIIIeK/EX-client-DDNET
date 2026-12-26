@@ -30,7 +30,7 @@ namespace
 
 void CQmLyricsPresentation::OnConsoleInit()
 {
-	Console()->Register("+qm_sing", "", CFGFLAG_CLIENT, ConSing, this, "Double-tap the bound key within 400 ms to send the current lyric to public chat");
+	Console()->Register("+ex_sing", "", CFGFLAG_CLIENT, ConSing, this, "Double-tap the bound key within 400 ms to send the current lyric to public chat");
 }
 
 void CQmLyricsPresentation::ConSing(IConsole::IResult *pResult, void *pUserData)

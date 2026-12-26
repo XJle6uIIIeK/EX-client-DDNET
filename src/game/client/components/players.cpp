@@ -1,3 +1,5 @@
+#include "ex_display.h"
+#include "particles.h"
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 
@@ -34,6 +36,7 @@
 #include <game/client/components/skins.h>
 #include <game/client/components/sounds.h>
 #include <game/client/gameclient.h>
+#include <game/client/components/ex_shader_fx.h>
 #include <game/collision.h>
 #include <game/gamecore.h>
 #include <game/mapitems.h>
@@ -801,20 +804,30 @@ void CPlayers::RenderHook(
 
 	Graphics()->RenderQuadContainerAsSprite(m_WeaponEmoteQuadContainerIndex, QuadOffset, HookPos.x, HookPos.y);
 
-	// render chain
-	++QuadOffset;
-	static IGraphics::SRenderSpriteInfo s_aHookChainRenderInfo[1024];
-	int HookChainCount = 0;
-	for(int Chain = 1; Chain * 24 < d && HookChainCount < 1024; ++Chain, ++HookChainCount)
+	const auto *pFx = ExFx::Profile(GameClient(), ClientId);
+	const bool FxChain = pFx && (*pFx)[ExFx::Hook].m_Rate && (*pFx)[ExFx::Hook].m_Alpha &&
+		Graphics()->HasProceduralRing() && ExFx::Budget < 160 && d <= 4096.0f;
+	if(FxChain)
+		ExFx::Line(Graphics(), (*pFx)[ExFx::Hook], Pos, HookPos, Alpha);
+	else
 	{
-		vec2 p = HookPos + Dir * (float)(Chain * 24);
-		s_aHookChainRenderInfo[HookChainCount].m_Pos[0] = p.x;
-		s_aHookChainRenderInfo[HookChainCount].m_Pos[1] = p.y;
-		s_aHookChainRenderInfo[HookChainCount].m_Scale = 1;
-		s_aHookChainRenderInfo[HookChainCount].m_Rotation = HookAngle;
+		// render chain
+		++QuadOffset;
+		static IGraphics::SRenderSpriteInfo s_aHookChainRenderInfo[1024];
+		int HookChainCount = 0;
+		for(int Chain = 1; Chain * 24 < d && HookChainCount < 1024; ++Chain, ++HookChainCount)
+		{
+			vec2 p = HookPos + Dir * (float)(Chain * 24);
+			s_aHookChainRenderInfo[HookChainCount].m_Pos[0] = p.x;
+			s_aHookChainRenderInfo[HookChainCount].m_Pos[1] = p.y;
+			s_aHookChainRenderInfo[HookChainCount].m_Scale = 1;
+			s_aHookChainRenderInfo[HookChainCount].m_Rotation = HookAngle;
+		}
+		Graphics()->TextureSet(ExPeers::Select(ClientId, ExPeers::HOOK_CHAIN, GameClient()->m_GameSkin.m_SpriteHookChain));
+		Graphics()->RenderQuadContainerAsSpriteMultiple(m_WeaponEmoteQuadContainerIndex, QuadOffset, HookChainCount, s_aHookChainRenderInfo);
 	}
-	Graphics()->TextureSet(ExPeers::Select(ClientId, ExPeers::HOOK_CHAIN, GameClient()->m_GameSkin.m_SpriteHookChain));
-	Graphics()->RenderQuadContainerAsSpriteMultiple(m_WeaponEmoteQuadContainerIndex, QuadOffset, HookChainCount, s_aHookChainRenderInfo);
+	if(pFx && pPlayerChar->m_HookState == HOOK_GRABBED)
+		ExFx::Line(Graphics(), (*pFx)[ExFx::Tension], Pos, HookPos, Alpha * std::clamp(d / 380.0f, 0.0f, 1.0f));
 
 	Graphics()->QuadsSetRotation(0);
 	Graphics()->SetColor(1.0f, 1.0f, 1.0f, Alpha);
@@ -1319,6 +1332,21 @@ void CPlayers::RenderPlayer(
 	if(PreviousSkin.Get() && RenderInfo.m_QmSkinOutlineWidth > 0)
 		ConfigureSkinOutline(GameClient(), ClientId, PreviousSkin.Edit());
 
+	if(const auto *pFx = ExFx::Profile(GameClient(), ClientId))
+	{
+		const auto &Trail = (*pFx)[ExFx::Shadow];
+		const vec2 Velocity(Player.m_VelX / 256.0f, Player.m_VelY / 256.0f);
+		if(Trail.m_Rate && length(Velocity) > 6 && Graphics()->HasProceduralRing())
+		{
+			for(int i = 3; i > 0; --i)
+			{
+				const float Fade = Alpha * (4-i) * Trail.m_Rate * Trail.m_Alpha / 50000.0f;
+				const vec2 Echo = Position - Velocity * (i * Trail.m_Time / 55.0f);
+				RenderTools()->RenderTee(&State, &RenderInfo, Player.m_Emote, Direction, Echo, Fade);
+				ExFx::Draw(Graphics(), Trail, Echo, vec2(64,64)*(Trail.m_Size/100.0f), 0, ExFx::Phase(1), Alpha*0.35f);
+			}
+		}
+	}
 	RenderTools()->RenderTeeWithSkinChangeTransition(&State, PreviousSkin.Get(), &RenderInfo, Player.m_Emote, Direction, Position, SkinTransitionProgress, Alpha, JellyDeform.m_BodyScale, JellyDeform.m_FeetScale, JellyDeform.m_BodyAngle, JellyDeform.m_FeetAngle);
 
 	float TeeAnimScale, TeeBaseSize;
@@ -1329,10 +1357,65 @@ void CPlayers::RenderPlayer(
 		if(AllowEffects)
 			GameClient()->m_Effects.FreezingFlakes(BodyPos, vec2(32, 32), Alpha);
 	}
-	if(RenderInfo.m_TeeRenderFlags & TEE_EFFECT_SPARKLE)
+	const bool CustomEffect = AllowEffects && ClientId >= 0 && ClientId < MAX_CLIENTS && ExDisplay::Effect &&
+		(Local || ExDisplay::EffectOthers) && Alpha > 0.0f;
+	if(AllowEffects && (RenderInfo.m_TeeRenderFlags & TEE_EFFECT_SPARKLE) && !(CustomEffect && ExDisplay::Effect == 1))
+		GameClient()->m_Effects.SparkleTrail(BodyPos, Alpha);
+
+	if(CustomEffect && GameClient()->m_Snap.m_pGameInfoObj && !(GameClient()->m_Snap.m_pGameInfoObj->m_GameStateFlags & GAMESTATEFLAG_PAUSED))
 	{
-		if(AllowEffects)
-			GameClient()->m_Effects.SparkleTrail(BodyPos, Alpha);
+		static int64_t s_aNext[MAX_CLIENTS]{};
+		const int64_t Now = time_get();
+		const bool Fire = ExDisplay::Effect == 2;
+		if(Now >= s_aNext[ClientId] && (Fire ? (std::abs(Vel.x) > 0.15f || std::abs(Vel.y) > 0.15f) : !(RenderInfo.m_TeeRenderFlags & TEE_EFFECT_FROZEN)))
+		{
+			s_aNext[ClientId] = Now + time_freq() / ExDisplay::EffectRate;
+			const float Time = static_cast<float>(Now % (time_freq() * 1000)) / time_freq();
+			const ColorRGBA Tint = color_cast<ColorRGBA>(ColorHSLA(ExDisplay::EffectColor));
+			CParticle Part;
+			Part.SetDefault();
+			Part.m_Pos = BodyPos;
+			Part.m_Vel = vec2(0.0f, 0.0f);
+			Part.m_Color = Tint;
+			Part.m_LifeSpan = 0.5f;
+			Part.m_UseAlphaFading = true;
+			Part.m_StartAlpha = Alpha;
+			Part.m_EndAlpha = 0.0f;
+			Part.m_Collides = false;
+			if(ExDisplay::Effect == 1)
+			{
+				Part.m_Spr = SPRITE_PART_SPARKLE;
+				Part.m_Pos += random_direction() * random_float(40.0f);
+				Part.m_StartSize = 0.0f;
+				Part.m_EndSize = random_float(20.0f, 30.0f);
+				Part.m_EndAlpha = 0.2f * Alpha;
+				GameClient()->m_Particles.Add(CParticles::GROUP_TRAIL_EXTRA, &Part);
+			}
+			else if(Fire)
+			{
+				Part.m_Spr = SPRITE_PART_SMOKE;
+				Part.m_StartSize = 35.0f;
+				Part.m_EndSize = 25.0f;
+				Part.m_Rotspeed = 10.0f - std::abs(std::fmod(Time, 10.0f) - 5.0f);
+				Part.m_StartAlpha *= 0.8f;
+				GameClient()->m_Particles.Add(CParticles::GROUP_PROJECTILE_TRAIL, &Part);
+			}
+			else
+			{
+				const vec2 Offset(32.0f * std::cos(Time * 5.0f), 15.0f * std::sin(Time * 5.0f));
+				Part.m_Spr = SPRITE_PART_SPLAT02;
+				Part.m_StartSize = 27.5f;
+				Part.m_EndSize = 17.5f;
+				Part.m_Rotspeed = 25.0f;
+				Part.m_StartAlpha *= 0.48f;
+				Part.m_Pos = BodyPos + Offset;
+				Part.m_Color = ColorRGBA(0.7f, 0.7f, 0.3f, 1.0f);
+				GameClient()->m_Particles.Add(CParticles::GROUP_PROJECTILE_TRAIL, &Part);
+				Part.m_Pos = BodyPos - Offset;
+				Part.m_Color = ColorRGBA(0.3f, 0.4f, 0.7f, 1.0f);
+				GameClient()->m_Particles.Add(CParticles::GROUP_PROJECTILE_TRAIL, &Part);
+			}
+		}
 	}
 
 	if(ClientId < 0)
@@ -1945,6 +2028,7 @@ void CPlayers::OnRender()
 	// 刷新钩子碰撞线的目标缓存：IntersectCharacter 会被每秒模拟循环调用上万次，
 	// 必须在任何 RenderHookCollLine 之前完成（本帧内数据不变）。
 	GameClient()->UpdateHookCollTargets();
+	ExFx::Frame(GameClient(), Graphics());
 
 	// 练习参与者可能不在当前服务器快照里（服务器侧死亡、暂停或短暂离线），
 	// 但分支世界仍在模拟它。可用性以分支角色为准，否则画面上人会消失、碰撞体还在。

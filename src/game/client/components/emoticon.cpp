@@ -110,7 +110,7 @@ void CEmoticon::OnConsoleInit()
 	// emote 与 shot_emote 共用同一套参数解析与 Emote 入口（远程 qm_emoticon_commands 的结构）。
 	QmEmoticon::RegisterCommands(Console(), this);
 	Console()->Register("super_emote", "i[emote-id]", CFGFLAG_CLIENT, ConSuperEmote, this, "Use large emote");
-	Console()->Register("qm_blink", "", CFGFLAG_CLIENT, ConLocalBlink, this, "Blink the active local tee");
+	Console()->Register("ex_blink", "", CFGFLAG_CLIENT, ConLocalBlink, this, "Blink the active local tee");
 	Console()->Register("toggle_emote_launcher", "", CFGFLAG_CLIENT, ConToggleLaunchMode, this, "Toggle emote launcher");
 }
 

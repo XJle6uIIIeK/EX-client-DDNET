@@ -354,9 +354,9 @@ enum class EHudEditorElement
 	MapProgressBar,
 	SpectatorHud,
 	LocalTime,
-	LegacyMediaInfo,
+	PlayerBelow,
 	MediaIsland,
-	Lyrics,
+	StatusBar,
 	Voting,
 	Chat,
 	InputOverlay,
@@ -474,9 +474,9 @@ namespace QmHudEditor
 		case EHudEditorElement::MapProgressBar: return "map_progress_bar";
 		case EHudEditorElement::SpectatorHud: return "spectator_hud";
 		case EHudEditorElement::LocalTime: return "local_time";
-		case EHudEditorElement::LegacyMediaInfo: return "legacy_media_info";
+		case EHudEditorElement::PlayerBelow: return "player_below";
 		case EHudEditorElement::MediaIsland: return "media_island";
-		case EHudEditorElement::Lyrics: return "lyrics";
+		case EHudEditorElement::StatusBar: return "status_bar";
 		case EHudEditorElement::Voting: return "voting";
 		case EHudEditorElement::Chat: return "chat";
 		case EHudEditorElement::InputOverlay: return "input_overlay";

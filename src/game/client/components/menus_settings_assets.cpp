@@ -5024,6 +5024,23 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 					  s_CurCustomTab == ASSETS_TAB_HUD || s_CurCustomTab == ASSETS_TAB_GUI_CURSOR ||
 					  s_CurCustomTab == ASSETS_TAB_ARROW || s_CurCustomTab == ASSETS_TAB_STRONG_WEAK ||
 					  s_CurCustomTab == ASSETS_TAB_EXTRAS;
+	int AssetsEditorType = ASSETS_EDITOR_TYPE_GAME;
+	if(s_CurCustomTab == ASSETS_TAB_ENTITIES)
+		AssetsEditorType = ASSETS_EDITOR_TYPE_ENTITIES;
+	else if(s_CurCustomTab == ASSETS_TAB_EMOTICONS)
+		AssetsEditorType = ASSETS_EDITOR_TYPE_EMOTICONS;
+	else if(s_CurCustomTab == ASSETS_TAB_PARTICLES)
+		AssetsEditorType = ASSETS_EDITOR_TYPE_PARTICLES;
+	else if(s_CurCustomTab == ASSETS_TAB_HUD)
+		AssetsEditorType = ASSETS_EDITOR_TYPE_HUD;
+	else if(s_CurCustomTab == ASSETS_TAB_GUI_CURSOR)
+		AssetsEditorType = ASSETS_EDITOR_TYPE_GUI_CURSOR;
+	else if(s_CurCustomTab == ASSETS_TAB_ARROW)
+		AssetsEditorType = ASSETS_EDITOR_TYPE_ARROW;
+	else if(s_CurCustomTab == ASSETS_TAB_STRONG_WEAK)
+		AssetsEditorType = ASSETS_EDITOR_TYPE_STRONG_WEAK;
+	else if(s_CurCustomTab == ASSETS_TAB_EXTRAS)
+		AssetsEditorType = ASSETS_EDITOR_TYPE_EXTRAS;
 	const bool ShowEntityPreviewToggle = s_CurCustomTab == ASSETS_TAB_ENTITIES;
 	auto ComputeToolbarButtonWidth = [&](const char *pLabel) {
 		constexpr float MinButtonWidth = 90.0f;
@@ -5894,6 +5911,11 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 			pAnim->SetValue(AssetsPreviewOverlayAnimKey(), EUiAnimProperty::ALPHA, 0.0f);
 	};
 
+	auto DrawEditAction = [&](CButtonContainer &Button, const SAssetsCardActionLayout &Layout) {
+		CUIRect Edit = Layout.m_PreviewRect;
+		Edit.x -= AssetCardHoverActionSize + AssetCardHoverActionGap;
+		return DrawAssetsCardHoverAction(&Button, Edit, Layout.m_PreviewPresence, EQmIcon::PEN_TO_SQUARE, FONT_ICON_PEN_TO_SQUARE, Localize("Edit asset"), true);
+	};
 	auto AssetsCardHovered = [&](const void *pCardId, const void *pPreviewButton, const void *pPrimaryButton) {
 		if(Ui()->PointerInputBlocked())
 			return false;
@@ -6584,7 +6606,8 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 		s_ListBox.DoStart(LocalRowHeight, SearchListSize, LocalColumns, 1, OldSelected, &CustomList, false);
 		static std::vector<CButtonContainer> s_vLocalDeleteButtons;
 		s_vLocalDeleteButtons.resize(SearchListSize);
-		static std::vector<CButtonContainer> s_vLocalPreviewButtons;
+		static std::vector<CButtonContainer> s_vLocalPreviewButtons, s_vLocalEditButtons;
+		s_vLocalEditButtons.resize(SearchListSize);
 		s_vLocalPreviewButtons.resize(SearchListSize);
 		static char s_aPendingDeleteName[IO_MAX_PATH_LENGTH] = "";
 		static SQmPopconfirmContext s_DeleteConfirmPopup;
@@ -6592,6 +6615,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 		// 目标行本帧是否仍在列表里：滚出视口就自动取消确认。
 		static bool s_DeleteConfirmAnchorVisible = false;
 		s_DeleteConfirmAnchorVisible = false;
+		std::string EditAssetName;
 		bool DeleteLocalRequested = false;
 		char aDeleteLocalName[IO_MAX_PATH_LENGTH] = "";
 		int FirstVisibleIndex = -1;
@@ -6800,7 +6824,8 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 			}
 
 			const bool HasPreviewButton = PreviewReady && PreviewState.m_Texture.IsValid() && !IsEntityBgDirectory && !IsEntityBgDefault;
-			const bool CardHovered = AssetsCardHovered(pItem, HasPreviewButton ? &s_vLocalPreviewButtons[i] : nullptr, HasDeleteButton ? &s_vLocalDeleteButtons[i] : nullptr);
+			const bool CanEdit = SupportsAssetsEditor && HasPreviewButton;
+			const bool CardHovered = (CanEdit && Ui()->HotItem() == &s_vLocalEditButtons[i]) || AssetsCardHovered(pItem, HasPreviewButton ? &s_vLocalPreviewButtons[i] : nullptr, HasDeleteButton ? &s_vLocalDeleteButtons[i] : nullptr);
 			const SAssetsCardActionLayout ActionLayout = LayoutAssetsCardActions(CardState, Shell.m_TextureRect, CardHovered, HasPreviewButton, HasDeleteButton);
 			if(HasDeleteButton)
 			{
@@ -6817,6 +6842,8 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 					s_DeleteConfirmAnchor = ActionLayout.m_PrimaryAnchorRect;
 				}
 			}
+			if(CanEdit && DrawEditAction(s_vLocalEditButtons[i], ActionLayout))
+				EditAssetName = pItem->m_aName;
 			if(HasPreviewButton && DrawAssetsCardHoverAction(&s_vLocalPreviewButtons[i], ActionLayout.m_PreviewRect, ActionLayout.m_PreviewPresence, EQmIcon::SEARCH, AssetCardPreviewFallbackIcon, Localize("Preview"), true))
 			{
 				const auto [PreviewContentWidth, PreviewContentHeight] = ComputeAssetPreviewContentSize(false, PreviewState.m_EntityBgMapPreview);
@@ -6930,6 +6957,8 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 			}
 		};
 
+		if(!EditAssetName.empty())
+			AssetsEditorOpenLocal(AssetsEditorType, EditAssetName.c_str());
 		if(DeleteLocalRequested)
 		{
 			str_copy(s_aPendingDeleteName, aDeleteLocalName, sizeof(s_aPendingDeleteName));
@@ -7041,7 +7070,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 			s_aPendingDeleteName[0] = '\0';
 		}
 
-		if(!DeleteLocalRequested && !s_DeleteConfirmPopup.m_Confirmed && !s_DeleteConfirmPopup.m_Canceled && s_ListBox.WasItemSelected() && NewSelected >= 0 && OldSelected != NewSelected)
+		if(EditAssetName.empty() && !DeleteLocalRequested && !s_DeleteConfirmPopup.m_Confirmed && !s_DeleteConfirmPopup.m_Canceled && s_ListBox.WasItemSelected() && NewSelected >= 0 && OldSelected != NewSelected)
 		{
 			const SCustomItem *pSelectedItem = GetCustomItem(s_CurCustomTab, NewSelected);
 			if(pSelectedItem->m_aName[0] != '\0')
@@ -7976,7 +8005,8 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 
 			static std::vector<CButtonContainer> s_vWorkshopLocalDeleteButtons;
 			s_vWorkshopLocalDeleteButtons.resize(LocalAssetTotalCount);
-			static std::vector<CButtonContainer> s_vWorkshopLocalPreviewButtons;
+			static std::vector<CButtonContainer> s_vWorkshopLocalPreviewButtons, s_vWorkshopLocalEditButtons;
+			s_vWorkshopLocalEditButtons.resize(LocalAssetTotalCount);
 			s_vWorkshopLocalPreviewButtons.resize(LocalAssetTotalCount);
 
 			static char s_aWorkshopPendingDeleteName[IO_MAX_PATH_LENGTH] = "";
@@ -7995,6 +8025,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 			bool DownloadRequested = false;
 			size_t RequestedDownloadAssetIndex = SIZE_MAX;
 			bool WorkshopActionTriggered = false;
+			std::string EditAssetName;
 			CPerfTimer WorkshopCardsTimer;
 			int FirstVisibleLocalIndex = -1;
 			int FirstVisibleDownloadableIndex = -1;
@@ -8418,7 +8449,8 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 					WorkshopCardPreviewDrawMs += CardPreviewDrawTimer.ElapsedMs();
 
 					const bool HasPreviewButton = PreviewReady && PreviewState.m_Texture.IsValid() && !IsEntityBgDirectory && !IsEntityBgDefault;
-					const bool CardHovered = AssetsCardHovered(pItem, HasPreviewButton ? &s_vWorkshopLocalPreviewButtons[LocalIndex] : nullptr, HasDeleteButton ? &s_vWorkshopLocalDeleteButtons[LocalIndex] : nullptr);
+					const bool CanEdit = SupportsAssetsEditor && HasPreviewButton;
+					const bool CardHovered = (CanEdit && Ui()->HotItem() == &s_vWorkshopLocalEditButtons[LocalIndex]) || AssetsCardHovered(pItem, HasPreviewButton ? &s_vWorkshopLocalPreviewButtons[LocalIndex] : nullptr, HasDeleteButton ? &s_vWorkshopLocalDeleteButtons[LocalIndex] : nullptr);
 					const SAssetsCardActionLayout ActionLayout = LayoutAssetsCardActions(CardState, Shell.m_TextureRect, CardHovered, HasPreviewButton, HasDeleteButton);
 					if(HasDeleteButton)
 					{
@@ -8433,6 +8465,11 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 							str_copy(aDeleteLocalName, pItem->m_aName, sizeof(aDeleteLocalName));
 							s_WorkshopDeleteConfirmAnchor = ActionLayout.m_PrimaryAnchorRect;
 						}
+					}
+					if(CanEdit && DrawEditAction(s_vWorkshopLocalEditButtons[LocalIndex], ActionLayout))
+					{
+						EditAssetName = pItem->m_aName;
+						WorkshopActionTriggered = true;
 					}
 					if(HasPreviewButton && DrawAssetsCardHoverAction(&s_vWorkshopLocalPreviewButtons[LocalIndex], ActionLayout.m_PreviewRect, ActionLayout.m_PreviewPresence, EQmIcon::SEARCH, AssetCardPreviewFallbackIcon, Localize("Preview"), true))
 					{
@@ -8621,6 +8658,8 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 			DrainReadyPreviewUploadsAfterList(WorkshopUploadFrameContext);
 			FinalizeWorkshopReadyThumbs(WorkshopUploadFrameContext);
 			DrainWorkshopReadyThumbUploads(WorkshopUploadFrameContext);
+			if(!EditAssetName.empty())
+				AssetsEditorOpenLocal(AssetsEditorType, EditAssetName.c_str());
 			if(DeleteLocalRequested)
 			{
 				str_copy(s_aWorkshopPendingDeleteName, aDeleteLocalName, sizeof(s_aWorkshopPendingDeleteName));
@@ -8862,23 +8901,6 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 		PlaceToolbarButton(AssetsEditorButton, AssetsEditorButtonWidth);
 		if(DoSettingsButton_Menu(SETTINGS_ASSETS, s_CurCustomTab, s_CurCustomTab, &s_AssetsEditorButton, "assets-toolbar-editor", Localize("Assets editor"), 0, &AssetsEditorButton))
 		{
-			int AssetsEditorType = ASSETS_EDITOR_TYPE_GAME;
-			if(s_CurCustomTab == ASSETS_TAB_ENTITIES)
-				AssetsEditorType = ASSETS_EDITOR_TYPE_ENTITIES;
-			else if(s_CurCustomTab == ASSETS_TAB_EMOTICONS)
-				AssetsEditorType = ASSETS_EDITOR_TYPE_EMOTICONS;
-			else if(s_CurCustomTab == ASSETS_TAB_PARTICLES)
-				AssetsEditorType = ASSETS_EDITOR_TYPE_PARTICLES;
-			else if(s_CurCustomTab == ASSETS_TAB_HUD)
-				AssetsEditorType = ASSETS_EDITOR_TYPE_HUD;
-			else if(s_CurCustomTab == ASSETS_TAB_GUI_CURSOR)
-				AssetsEditorType = ASSETS_EDITOR_TYPE_GUI_CURSOR;
-			else if(s_CurCustomTab == ASSETS_TAB_ARROW)
-				AssetsEditorType = ASSETS_EDITOR_TYPE_ARROW;
-			else if(s_CurCustomTab == ASSETS_TAB_STRONG_WEAK)
-				AssetsEditorType = ASSETS_EDITOR_TYPE_STRONG_WEAK;
-			else if(s_CurCustomTab == ASSETS_TAB_EXTRAS)
-				AssetsEditorType = ASSETS_EDITOR_TYPE_EXTRAS;
 			AssetsEditorOpen(AssetsEditorType);
 			return;
 		}

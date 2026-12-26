@@ -962,6 +962,6 @@ void CFastPractice::OnConsoleInit()
 		"Stop recording and save the practice line as a ghost group");
 	Console()->Register("practice_view_ghost", "r[group]", CFGFLAG_CLIENT, ConPracticeViewGhost, this,
 		"Replay a saved practice ghost group in demo-style view mode");
-	Console()->Register("qm_local_world_dump", "", CFGFLAG_CLIENT, ConLocalWorldDump, this,
+	Console()->Register("ex_local_world_dump", "", CFGFLAG_CLIENT, ConLocalWorldDump, this,
 		"Dump the client-side world state (practice branch, tracks, switchers, view session)");
 }

@@ -26,8 +26,8 @@ namespace qm_search_answers
 				"Open the screenshots folder in the client data directory.",
 				{"Где лежат снимки экрана?", "截图保存在哪里？", "截图", "截屏", "screenshots"}, {}, nullptr, "screenshots"},
 			{"performance", "Game stutters",
-				"Enable qm_perf 1 in F1, reproduce the stutter and check dumps/QmClient_Perf.",
-				{"Игра тормозит", "客户端卡顿应该怎么排查？", "卡顿", "卡卡", "掉帧", "性能日志", "性能排查", "调试模式", "帧数低", "fps低", "qm_perf", "ex_perf_auto_record"}, {}, nullptr, "dumps/QmClient_Perf"},
+				"Enable ex_perf 1 in F1, reproduce the stutter and check dumps/QmClient_Perf.",
+				{"Игра тормозит", "客户端卡顿应该怎么排查？", "卡顿", "卡卡", "掉帧", "性能日志", "性能排查", "调试模式", "帧数低", "fps低", "ex_perf", "ex_perf_auto_record"}, {}, nullptr, "dumps/QmClient_Perf"},
 			{"repeat", "Repeat a chat message",
 				"Enable repeat, bind it in chat controls and press the key twice.",
 				{"Повтор сообщения", "复读怎么用？", "复读", "复读按键", "repeat"}, {"tclient:chat-input", "deck:controls-chat"}},
@@ -177,7 +177,7 @@ namespace qm_search_answers
 				{"Скрыть снег", "怎么用空白材质隐藏雪花特效？", "怎么隐藏雪花特效", "空白材质", "屏蔽雪花", "透明贴图"}, {"tclient:asset-visibility"}, "ex_blank_asset_fallback 0"},
 			{"solo-split", "Split teams",
 				"Set separate teams for the player and dummy in solo split settings.",
-				{"Разные команды", "怎么让本体和分身一键各进一个队？", "单人分身", "分身单刷", "一键分队", "本体分身各进一队"}, {"qm:solo_split"}, "bind key qm_solo_split"},
+				{"Разные команды", "怎么让本体和分身一键各进一个队？", "单人分身", "分身单刷", "一键分队", "本体分身各进一队"}, {"qm:solo_split"}, "bind key ex_solo_split"},
 			{"zen", "Focus mode",
 				"Choose which HUD elements to hide and bind focus mode.",
 				{"Режим концентрации", "跑图时怎么一键隐藏聊天、名牌和特效？", "禅模式", "专注模式", "跑图隐藏聊天"}, {"qm:focus_mode"}},
@@ -252,7 +252,7 @@ namespace qm_search_answers
 				{"Нажатия в заморозке", "冻住时怎么看自己有没有按住锤子或钩子？", "冻结卡锤高亮", "冻结卡钩高亮"}, {"qm:water_hammer"}},
 			{"console-search", "Console search",
 				"Press Ctrl+F in F1 to search logs. Use the toolbar to adjust fonts and colors.",
-				{"Поиск в консоли", "F1 控制台怎么搜历史日志、改字号和配色？", "F1怎么搜日志", "控制台搜索日志", "控制台字号", "控制台配色"}, {}, "qm_console_settings"},
+				{"Поиск в консоли", "F1 控制台怎么搜历史日志、改字号和配色？", "F1怎么搜日志", "控制台搜索日志", "控制台字号", "控制台配色"}, {}, "ex_console_settings"},
 		};
 		return s_vAnswers;
 	}

@@ -109,12 +109,6 @@ namespace
 			Localizable("Too many badges make busy servers hard to read, so keep only the ones you actually use."),
 		},
 		{
-			"deck:appearance-name-plate-text",
-			Localizable("Adds border, gradient, rainbow and glow effects to nameplate text, with separate scopes for play, spectating and demos."),
-			Localizable("Turn on \"Nameplate text effects\", open \"Personal adjustments\", then enable \"Border\", \"Gradient\", \"Rainbow\" or \"Glow\" and set the matching ranges and colors.", "card-wiki"),
-			Localizable("Effects are heavy on crowded servers, so keep \"Automatic effect LOD when crowded\" enabled."),
-		},
-		{
 			"deck:appearance-scoreboard",
 			Localizable("Colors the scoreboard rows: authenticated players, players of the same clan, friends, and clan members in the friends list."),
 			Localizable("Pick each color row and choose a color; the authed and same-clan colors apply to the scoreboard, the two list colors apply to the friends list."),

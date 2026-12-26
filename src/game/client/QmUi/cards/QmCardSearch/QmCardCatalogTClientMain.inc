@@ -398,3 +398,19 @@ namespace
 	};
 	QM_CARD_SEARCH_REGISTER("tclient:voting", tclient_voting);
 }
+
+namespace
+{
+	constexpr qm_card_registry::SCardSettingSearch s_aQmSearch_tclient_particles[] = {
+		{Localizable("Sparkles"), "ex_tee_effect", nullptr},
+		{Localizable("Fire trail"), nullptr, nullptr},
+		{Localizable("Orbit"), nullptr, nullptr},
+	};
+	QM_CARD_SEARCH_REGISTER("tclient:particles", tclient_particles);
+	constexpr qm_card_registry::SCardSettingSearch s_aQmSearch_tclient_statusbar[] = {
+		{Localizable("Show status bar"), "ex_statusbar", nullptr},
+		{Localizable("Hook angle"), nullptr, nullptr},
+		{Localizable("Coordinates"), nullptr, nullptr},
+	};
+	QM_CARD_SEARCH_REGISTER("tclient:statusbar", tclient_statusbar);
+}

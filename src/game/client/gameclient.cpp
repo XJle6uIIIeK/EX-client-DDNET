@@ -1,3 +1,4 @@
+#include <game/client/ex_presence.h>
 #include <game/client/animstate.h>
 #include <game/client/components/qmclient/friend_toast.h>
 #include <game/client/components/qmclient/unspec_command.h>
@@ -9,6 +10,7 @@
 
 #include <engine/shared/ex_visuals.h>
 #include "gameclient.h"
+#include <game/client/components/ex_shader_fx.h>
 #include <engine/shared/ex_peers.h>
 
 #include "QmUi/UiTextRenderState.h"
@@ -663,6 +665,36 @@ void CGameClient::OnConsoleInit()
 		str_copy(ExUnspec::g_aCommand, p->GetString(0));
 		str_sanitize_cc(ExUnspec::g_aCommand);
 	}, this, "Local console command to run on automatic unspec");
+	m_pConsole->Register("ex_tee_effect", "i[effect] i[others] i[rate] s[color]", CFGFLAG_CLIENT, [](IConsole::IResult *p, void *) {
+		ExDisplay::Effect = std::clamp(p->GetInteger(0), 0, 3);
+		ExDisplay::EffectOthers = p->GetInteger(1) != 0;
+		ExDisplay::EffectRate = std::clamp(p->GetInteger(2), 1, 150);
+		ExDisplay::EffectColor = str_toulong_base(p->GetString(3), 10);
+	}, this, "Character particles, visibility, rate and color");
+	m_pConsole->Register("ex_statusbar", "i[enabled] i[height] i[labels] i[seconds] i[clock12] s[background] s[text] s[fields]", CFGFLAG_CLIENT, [](IConsole::IResult *p, void *) {
+		ExDisplay::StatusBar = p->GetInteger(0) != 0;
+		ExDisplay::Height = std::clamp(p->GetInteger(1), 1, 16);
+		ExDisplay::Labels = p->GetInteger(2) != 0;
+		ExDisplay::Seconds = p->GetInteger(3) != 0;
+		ExDisplay::Clock12 = p->GetInteger(4) != 0;
+		ExDisplay::Background = str_toulong_base(p->GetString(5), 10);
+		ExDisplay::Foreground = str_toulong_base(p->GetString(6), 10);
+		ExDisplay::ApplyScheme(p->GetString(7));
+	}, this, "Status bar fields: angle, coordinates, velocity, ping, prediction, FPS, zoom, clock, race (acvpdfzlr)");
+	m_pConsole->Register("ex_fx_editor", "", CFGFLAG_CLIENT, [](IConsole::IResult *, void *pUser) {
+		auto *pSelf = static_cast<CGameClient *>(pUser);
+		pSelf->m_Menus.OpenShaderEffects();
+	}, this, "Open the shader effects editor");
+	m_pConsole->Register("ex_fx", "i[enabled] i[share] i[filter] ?s[preset]", CFGFLAG_CLIENT, [](IConsole::IResult *p, void *) {
+		if(p->NumArguments() > 3 && !ExFx::Import(p->GetString(3)))
+			return;
+		ExFx::Enabled = p->GetInteger(0) != 0;
+		ExFx::Share = p->GetInteger(1) != 0;
+		ExFx::Filter = std::clamp(p->GetInteger(2), 0, 3);
+	}, this, "Shader effects, Steam sharing and other players (all, friends, team, none)");
+	m_pConsole->Register("ex_player_below", "i[enabled]", CFGFLAG_CLIENT, [](IConsole::IResult *p, void *) {
+		ExDisplay::PlayerBelow = p->GetInteger(0) != 0;
+	}, this, "Indicate a player directly below you");
 	m_pConsole->Register("ex_display", "i[classic_vote] i[wifi]", CFGFLAG_CLIENT, [](IConsole::IResult *p, void *) {
 		ExDisplay::ClassicVote = p->GetInteger(0) != 0;
 		ExDisplay::Wifi = p->GetInteger(1) != 0;
@@ -683,33 +715,43 @@ void CGameClient::OnConsoleInit()
 				*pEnd = '\0';
 				pConfig->WriteLine(aCommandLine, ConfigDomain::QMCLIENT);
 			}
+			char aFx[1024];
+			str_format(aFx, sizeof(aFx), "ex_fx %d %d %d %s", ExFx::Enabled, ExFx::Share, ExFx::Filter, ExFx::Export().c_str());
+			pConfig->WriteLine(aFx, ConfigDomain::QMCLIENT);
 			const auto &V = g_ExVisuals;
-			char aLine[128];
+			char aLine[256];
 			str_format(aLine, sizeof(aLine), "ex_visual_settings %d %d %d %d %d %d %u %d", V.m_Flying, V.m_HideLine, V.m_Lift, V.m_Drag, V.m_Follow, V.m_Gradient, V.m_EndColor, V.m_Speed);
+			pConfig->WriteLine(aLine, ConfigDomain::QMCLIENT);
+			str_format(aLine, sizeof(aLine), "ex_player_below %d", ExDisplay::PlayerBelow);
+			pConfig->WriteLine(aLine, ConfigDomain::QMCLIENT);
+			str_format(aLine, sizeof(aLine), "ex_tee_effect %d %d %d %u", ExDisplay::Effect, ExDisplay::EffectOthers, ExDisplay::EffectRate, ExDisplay::EffectColor);
+			pConfig->WriteLine(aLine, ConfigDomain::QMCLIENT);
+			const auto &Fields = ExDisplay::Scheme;
+			str_format(aLine, sizeof(aLine), "ex_statusbar %d %d %d %d %d %u %u %s", ExDisplay::StatusBar, ExDisplay::Height, ExDisplay::Labels, ExDisplay::Seconds, ExDisplay::Clock12, ExDisplay::Background, ExDisplay::Foreground, Fields.empty() ? "-" : Fields.c_str());
 			pConfig->WriteLine(aLine, ConfigDomain::QMCLIENT);
 			str_format(aLine, sizeof(aLine), "ex_display %d %d", ExDisplay::ClassicVote, ExDisplay::Wifi);
 			pConfig->WriteLine(aLine, ConfigDomain::QMCLIENT);
 			pConfig->WriteLine(ExPeers::Enabled ? "ex_steam_p2p 1" : "ex_steam_p2p 0", ConfigDomain::QMCLIENT);
 			pConfig->WriteLine(ExPeers::VoiceEnabled ? "ex_steam_voice 1" : "ex_steam_voice 0", ConfigDomain::QMCLIENT);
 		}, this, ConfigDomain::QMCLIENT);
-	m_pConsole->Register("qm_perf", "?i[0|1]", CFGFLAG_CLIENT, [](IConsole::IResult *pResult, void *pUserData) {
+	m_pConsole->Register("ex_perf", "?i[0|1]", CFGFLAG_CLIENT, [](IConsole::IResult *pResult, void *pUserData) {
 		IConsole *pConsole = static_cast<IConsole *>(pUserData);
 		if(pResult->NumArguments() == 0)
 		{
 			// 不带参数就是查询：打印当前开关，而不是甩一条 Usage。
 			char aLine[96];
-			str_format(aLine, sizeof(aLine), "qm_perf %d", static_cast<int>(QmPerfEnabled()));
-			pConsole->Print(IConsole::OUTPUT_LEVEL_STANDARD, "qm_perf", aLine);
+			str_format(aLine, sizeof(aLine), "ex_perf %d", static_cast<int>(QmPerfEnabled()));
+			pConsole->Print(IConsole::OUTPUT_LEVEL_STANDARD, "ex_perf", aLine);
 			return;
 		}
 		const int Enabled = pResult->GetInteger(0);
 		if(!QmApplyPerfPreferences(Enabled, CConfig::ms_QmPerfDebugThresholdMs))
 		{
-			pConsole->Print(IConsole::OUTPUT_LEVEL_STANDARD, "qm_perf", Localize("Use qm_perf <0|1>"));
+			pConsole->Print(IConsole::OUTPUT_LEVEL_STANDARD, "ex_perf", Localize("Use ex_perf <0|1>"));
 			return;
 		}
 		// 开关写进配置，下一次启动自动开始记录，不用每次手动开。
-		g_Config.m_QmPerfAutoRecord = Enabled; }, m_pConsole, "Use qm_perf <0|1>");
+		g_Config.m_QmPerfAutoRecord = Enabled; }, m_pConsole, "Use ex_perf <0|1>");
 	m_pStorage = Kernel()->RequestInterface<IStorage>();
 	m_pDemoPlayer = Kernel()->RequestInterface<IDemoPlayer>();
 	m_pServerBrowser = Kernel()->RequestInterface<IServerBrowser>();
@@ -865,14 +907,14 @@ void CGameClient::OnConsoleInit()
 
 	// add basic console commands
 	IConsole *pConsole = m_pConsole;
-	pConsole->Register("qm_hud_island_edge_margin", "?i[value]", CFGFLAG_CLIENT, ConDiscardLegacyHudIslandEdgeMargin, nullptr, "Ignored legacy Dynamic Island edge margin");
+	pConsole->Register("ex_hud_island_edge_margin", "?i[value]", CFGFLAG_CLIENT, ConDiscardLegacyHudIslandEdgeMargin, nullptr, "Ignored legacy Dynamic Island edge margin");
 	// 兼容旧配置加载，但不再提供或保存已经移除的无限钩样式选择。
-	pConsole->Register("qm_hook_countdown_flow_style", "?i[value]", CFGFLAG_CLIENT, ConDiscardLegacyHookCountdownFlowStyle, nullptr, "");
+	pConsole->Register("ex_hook_countdown_flow_style", "?i[value]", CFGFLAG_CLIENT, ConDiscardLegacyHookCountdownFlowStyle, nullptr, "");
 	pConsole->Register("team", "i[team-id]", CFGFLAG_CLIENT, ConTeam, this, "Switch team");
 	pConsole->Register("kill", "", CFGFLAG_CLIENT, ConKill, this, "Kill yourself to restart");
-	pConsole->Register("qm_self_kill_off", "", CFGFLAG_CLIENT, ConQmSelfKillOff, this, "Disable client-initiated self-kill (K key / kill command)");
-	pConsole->Register("qm_self_kill_on", "", CFGFLAG_CLIENT, ConQmSelfKillOn, this, "Enable client-initiated self-kill (K key / kill command)");
-	pConsole->Register("qm_self_kill_toggle", "", CFGFLAG_CLIENT, ConQmSelfKillToggle, this, "Toggle self-kill protection");
+	pConsole->Register("ex_self_kill_off", "", CFGFLAG_CLIENT, ConQmSelfKillOff, this, "Disable client-initiated self-kill (K key / kill command)");
+	pConsole->Register("ex_self_kill_on", "", CFGFLAG_CLIENT, ConQmSelfKillOn, this, "Enable client-initiated self-kill (K key / kill command)");
+	pConsole->Register("ex_self_kill_toggle", "", CFGFLAG_CLIENT, ConQmSelfKillToggle, this, "Toggle self-kill protection");
 	pConsole->Register("ready_change", "", CFGFLAG_CLIENT, ConReadyChange7, this, "Change ready state (0.7 only)");
 	// 调试用：不计数、不写盘，直接预览启动赞助提醒浮层。
 
@@ -2317,6 +2359,7 @@ static void ResetPredictionSamples(CGameClient::CClientData &Client, vec2 Snapsh
 
 void CGameClient::OnReset()
 {
+	ExFx::Reset();
 	m_pPreparedMapCollision.reset();
 	// 离开对局：自杀保护回到配置默认值，本局自动开启的拦截不会漏到下一局。
 	ResetQmSelfKillProtectionRound(false);
@@ -2554,6 +2597,7 @@ void CGameClient::OnRender()
 	// 地图库和结算卡共享封面缓存，菜单关闭时仍完成后台任务。
 	m_MapCovers.Update(Http(), Engine(), Graphics(), Storage(), Client()->LocalTime());
 	UpdateQmAxiomPrediction();
+	ExFx::Budget = 0;
 	m_HudEditor.BeginRenderFrame();
 	CQmIconFrameColorClock::BeginFrame(static_cast<double>(time_get()) / static_cast<double>(time_freq()));
 	// ex_blank_asset_fallback 兜底轮询：设置页直改 g_Config、控制台命令等任何来源改值后，
@@ -3545,6 +3589,8 @@ void CGameClient::OnMessage(int MsgId, CUnpacker *pUnpacker, int Conn, bool Dumm
 		CNetMsg_Sv_KillMsg *pMsg = (CNetMsg_Sv_KillMsg *)pRawMsg;
 		if(pMsg->m_Victim < 0 || pMsg->m_Victim >= MAX_CLIENTS)
 			return;
+		if(ExFx::Enabled && Client()->DummyConnected() && pMsg->m_Victim == m_aLocalIds[1] && pMsg->m_Killer == m_aLocalIds[0])
+			ExFx::Emit(&ExFx::Local, ExFx::DummyKill, m_aClients[pMsg->m_Victim].m_RenderPos);
 		QmHudMarkTeeDead(m_aClients[pMsg->m_Victim].m_HudFrozenTeeState, Client()->GameTick(Conn), Client()->PredGameTick(Conn));
 
 		// reset character prediction
@@ -4055,6 +4101,11 @@ void CGameClient::ProcessEvents()
 			const CNetEvent_Explosion *pEvent = (const CNetEvent_Explosion *)Item.m_pData;
 
 			vec2 ExplosionPos = vec2(pEvent->m_X, pEvent->m_Y);
+			if(ExFx::Enabled)
+			{
+				const int Source = QmInferExplosionOwner(this, ExplosionPos);
+				ExFx::Emit(Source < 0 && !ExFx::Filter ? &ExFx::Local : ExFx::Profile(this, Source), ExFx::Explosion, ExplosionPos, 220);
+			}
 			int Owner = -1;
 			bool UnplayedMatch = false;
 			const bool PredictedHandled = m_PredictedWorld.CheckPredictedEventHandled(CGameWorld::CPredictedEvent(Item.m_Type, ExplosionPos, -1, Client()->GameTick(g_Config.m_ClDummy)), &UnplayedMatch, &Owner);
@@ -4075,6 +4126,8 @@ void CGameClient::ProcessEvents()
 		{
 			const CNetEvent_HammerHit *pEvent = (const CNetEvent_HammerHit *)Item.m_pData;
 			const vec2 HammerHitPos(pEvent->m_X, pEvent->m_Y);
+			if(ExFx::Enabled)
+				ExFx::Emit(ExFx::Profile(this, ExFx::Nearest(this, HammerHitPos, 72)), ExFx::Hammer, HammerHitPos, 84);
 			bool RenderEffect = true;
 			(void)m_PendingHammerHits.TryAppend({HammerHitPos,
 				Client()->GameTick(g_Config.m_ClDummy),
@@ -4090,17 +4143,32 @@ void CGameClient::ProcessEvents()
 		else if(Item.m_Type == NETEVENTTYPE_FINISH)
 		{
 			const CNetEvent_Finish *pEvent = (const CNetEvent_Finish *)Item.m_pData;
+			if(ExFx::Enabled)
+			{
+				const vec2 FxPos(pEvent->m_X, pEvent->m_Y);
+				ExFx::Emit(ExFx::Profile(this, ExFx::Nearest(this, FxPos, 96)), ExFx::Finish, FxPos);
+			}
 			m_Effects.Confetti(vec2(pEvent->m_X, pEvent->m_Y), Alpha);
 		}
 		else if(Item.m_Type == NETEVENTTYPE_SPAWN)
 		{
 			m_SpawnEventsProcessed++;
 			const CNetEvent_Spawn *pEvent = (const CNetEvent_Spawn *)Item.m_pData;
+			if(ExFx::Enabled)
+			{
+				const vec2 FxPos(pEvent->m_X, pEvent->m_Y);
+				ExFx::Emit(ExFx::Profile(this, ExFx::Nearest(this, FxPos, 96)), ExFx::Spawn, FxPos);
+			}
 			m_SpawnEffectsDispatched += m_Effects.PlayerSpawn(vec2(pEvent->m_X, pEvent->m_Y), Alpha, Volume);
 		}
 		else if(Item.m_Type == NETEVENTTYPE_DEATH)
 		{
 			const CNetEvent_Death *pEvent = (const CNetEvent_Death *)Item.m_pData;
+			if(ExFx::Enabled)
+			{
+				const vec2 FxPos(pEvent->m_X, pEvent->m_Y);
+				ExFx::Emit(ExFx::Profile(this, pEvent->m_ClientId), ExFx::Death, FxPos);
+			}
 			m_Players.ResetWeaponAnimation(pEvent->m_ClientId);
 			m_Effects.PlayerDeath(vec2(pEvent->m_X, pEvent->m_Y), pEvent->m_ClientId, QmKnownOwnerEventAlpha(this, pEvent->m_ClientId));
 		}
@@ -4965,10 +5033,12 @@ void CGameClient::OnNewSnapshot(bool DummySwapped)
 	}
 
 	// clear out unneeded client data
+	const int64_t BadgeNow = time_get();
 	for(int i = 0; i < MAX_CLIENTS; ++i)
 	{
 		if(!m_Snap.m_aCharacters[i].m_Active || !m_Snap.m_apPlayerInfos[i])
 			m_Players.ResetWeaponAnimation(i);
+		ExPeers::Badges<MAX_CLIENTS>.Validate(i, m_Snap.m_apPlayerInfos[i] ? m_aClients[i].m_aName : nullptr, BadgeNow);
 		if(!m_Snap.m_apPlayerInfos[i] && m_aClients[i].m_Active)
 		{
 			m_aClients[i].Reset();
@@ -9603,6 +9673,8 @@ EClientBrand CGameClient::ClientBrand(const char *pName) const
 	const int64_t Now = time_get();
 	for(int ClientId = 0; ClientId < MAX_CLIENTS; ++ClientId)
 	{
+		if(ExPeers::Enabled && m_aClients[ClientId].m_Active && ExPeers::Badges<MAX_CLIENTS>.Has(ClientId, pName, Now) && str_comp(m_aClients[ClientId].m_aName, pName) == 0)
+			return EClientBrand::QM;
 		if(m_aQ1menGSyncMarkUntil[ClientId] > Now && m_aQ1menGSyncClientBrands[ClientId] != EClientBrand::NONE && m_aClients[ClientId].m_Active && str_comp(m_aClients[ClientId].m_aName, pName) == 0)
 			return m_aQ1menGSyncClientBrands[ClientId];
 	}

@@ -190,7 +190,12 @@ void CMenus::RenderQmHudKeyBindRow(CUIRect &Content, CButtonContainer &ReaderBut
 	CUIRect BindRow, BindLabel, BindKey;
 	Content.HSplitTop(LineHeight, &BindRow, &Content);
 	BindRow.VSplitLeft(LabelWidth, &BindLabel, &BindKey);
-	Ui()->DoLabel(&BindLabel, pLabel, BodySize, TEXTALIGN_ML);
+	SLabelProperties Props;
+	Props.m_DisallowNewline = true;
+	Props.m_MaxWidth = std::max(1.0f, BindLabel.w - 4.0f);
+	Props.m_MinimumFontSize = BodySize * 0.8f;
+	Props.m_EllipsisAtEnd = true;
+	Ui()->DoLabel(&BindLabel, pLabel, BodySize, TEXTALIGN_ML, Props);
 
 	const auto Result = GameClient()->m_KeyBinder.DoKeyReader(&ReaderButton, &ClearButton, &BindKey, Bind, false);
 	if(Result.m_Bind != Bind)

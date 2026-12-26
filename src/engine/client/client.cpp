@@ -1418,10 +1418,13 @@ void CClient::SetState(EClientState State)
 		Discord()->SetGameInfo(m_CurrentServerInfo, Registered);
 		Steam()->SetGameInfo(*pServerAddr, m_aCurrentMap, Registered);
 	}
-	else if(OldState == IClient::STATE_ONLINE)
+	else
 	{
-		Discord()->ClearGameInfo();
-		Steam()->ClearGameInfo();
+		if(OldState == IClient::STATE_ONLINE)
+			Discord()->ClearGameInfo();
+		// A map change goes through LOADING without closing the server connection.
+		if(State != IClient::STATE_LOADING && (OldState == IClient::STATE_ONLINE || OldState == IClient::STATE_LOADING))
+			Steam()->ClearGameInfo();
 	}
 }
 
@@ -1903,7 +1906,7 @@ void CClient::HandleTimeoutDisconnect(qm_timeout_disconnect::EAction Action)
 	using namespace qm_timeout_disconnect;
 	if(Action == EAction::INVALID)
 	{
-		m_pConsole->Print(IConsole::OUTPUT_LEVEL_STANDARD, "client", "Usage: qm_timeout_disconnect [all|dummy|reconnect|detach]", gs_ClientNetworkErrPrintColor);
+		m_pConsole->Print(IConsole::OUTPUT_LEVEL_STANDARD, "client", "Usage: ex_timeout_disconnect [all|dummy|reconnect|detach]", gs_ClientNetworkErrPrintColor);
 		return;
 	}
 	const bool HadDummy = DummyConnected() || DummyConnecting();
@@ -2000,7 +2003,7 @@ void CClient::HandleTimeoutDisconnect(qm_timeout_disconnect::EAction Action)
 			m_DummyDeactivateOnReconnect = DeactivateDummy;
 		}
 		if(m_State == STATE_CONNECTING && Action == EAction::DETACH)
-			m_pConsole->Print(IConsole::OUTPUT_LEVEL_STANDARD, "client", "Reconnecting independently on a fresh port with temporary timeout codes. Use qm_timeout_reclaim once the old Tee enters timeout protection.");
+			m_pConsole->Print(IConsole::OUTPUT_LEVEL_STANDARD, "client", "Reconnecting independently on a fresh port with temporary timeout codes. Use ex_timeout_reclaim once the old Tee enters timeout protection.");
 	}
 	mem_zero(aPass, sizeof(aPass));
 }
@@ -2040,9 +2043,9 @@ void CClient::ReconnectLastServerDetached()
 	{
 		m_pConsole->Print(IConsole::OUTPUT_LEVEL_STANDARD, "client", "Reconnecting as a new player on a fresh local port with temporary timeout codes, leaving the old Tee on the server.");
 		if(m_DetachedTimeoutStore.Valid())
-			m_pConsole->Print(IConsole::OUTPUT_LEVEL_STANDARD, "client", "Use qm_timeout_reclaim once the old Tee enters timeout protection.");
+			m_pConsole->Print(IConsole::OUTPUT_LEVEL_STANDARD, "client", "Use ex_timeout_reclaim once the old Tee enters timeout protection.");
 		else
-			m_pConsole->Print(IConsole::OUTPUT_LEVEL_STANDARD, "client", "The server address could not be stored for qm_timeout_reclaim.");
+			m_pConsole->Print(IConsole::OUTPUT_LEVEL_STANDARD, "client", "The server address could not be stored for ex_timeout_reclaim.");
 	}
 }
 
@@ -6766,7 +6769,7 @@ void CClient::Con_QmTimeoutReclaim(IConsole::IResult *pResult, void *pUserData)
 	const bool ForDummy = str_comp_nocase(pTarget, "dummy") == 0;
 	if(pTarget[0] && !ForDummy && str_comp_nocase(pTarget, "main") != 0)
 	{
-		pSelf->m_pConsole->Print(IConsole::OUTPUT_LEVEL_STANDARD, "client", "Usage: qm_timeout_reclaim [main|dummy]", gs_ClientNetworkErrPrintColor);
+		pSelf->m_pConsole->Print(IConsole::OUTPUT_LEVEL_STANDARD, "client", "Usage: ex_timeout_reclaim [main|dummy]", gs_ClientNetworkErrPrintColor);
 		return;
 	}
 	if(pSelf->State() != STATE_ONLINE || (ForDummy && !pSelf->DummyConnected()))
@@ -9203,12 +9206,12 @@ void CClient::RegisterCommands()
 	m_pConsole->Register("minimize", "", CFGFLAG_CLIENT | CFGFLAG_STORE, Con_Minimize, this, "Minimize the client");
 	m_pConsole->Register("connect", "r[host|ip]", CFGFLAG_CLIENT, Con_Connect, this, "Connect to the specified host/ip");
 	m_pConsole->Register("disconnect", "", CFGFLAG_CLIENT, Con_Disconnect, this, "Disconnect from the server");
-	m_pConsole->Register("qm_timeout_disconnect", "?s[mode]", CFGFLAG_CLIENT, Con_QmTimeoutDisconnect, this, "Silently disconnect using all|dummy|reconnect|detach (default: all)");
-	m_pConsole->Register("qm_timeout_disconnect_dummy", "", CFGFLAG_CLIENT, Con_QmTimeoutAction<qm_timeout_disconnect::EAction::DUMMY>, this, "Silently disconnect the dummy");
-	m_pConsole->Register("qm_timeout_reconnect", "", CFGFLAG_CLIENT, Con_QmTimeoutAction<qm_timeout_disconnect::EAction::RECONNECT>, this, "Silently reconnect using the same local port");
-	m_pConsole->Register("qm_timeout_detach", "", CFGFLAG_CLIENT, Con_QmTimeoutAction<qm_timeout_disconnect::EAction::DETACH>, this, "Leave the old Tee and reconnect with a fresh port and temporary timeout codes");
-	m_pConsole->Register("qm_timeout_reclaim", "?s[target]", CFGFLAG_CLIENT, Con_QmTimeoutReclaim, this, "Reclaim the last detached main or dummy Tee (default: main)");
-	m_pConsole->Register("qm_net_qos_status", "", CFGFLAG_CLIENT, Con_QmNetQosStatus, this, "Show outgoing game traffic QoS status");
+	m_pConsole->Register("ex_timeout_disconnect", "?s[mode]", CFGFLAG_CLIENT, Con_QmTimeoutDisconnect, this, "Silently disconnect using all|dummy|reconnect|detach (default: all)");
+	m_pConsole->Register("ex_timeout_disconnect_dummy", "", CFGFLAG_CLIENT, Con_QmTimeoutAction<qm_timeout_disconnect::EAction::DUMMY>, this, "Silently disconnect the dummy");
+	m_pConsole->Register("ex_timeout_reconnect", "", CFGFLAG_CLIENT, Con_QmTimeoutAction<qm_timeout_disconnect::EAction::RECONNECT>, this, "Silently reconnect using the same local port");
+	m_pConsole->Register("ex_timeout_detach", "", CFGFLAG_CLIENT, Con_QmTimeoutAction<qm_timeout_disconnect::EAction::DETACH>, this, "Leave the old Tee and reconnect with a fresh port and temporary timeout codes");
+	m_pConsole->Register("ex_timeout_reclaim", "?s[target]", CFGFLAG_CLIENT, Con_QmTimeoutReclaim, this, "Reclaim the last detached main or dummy Tee (default: main)");
+	m_pConsole->Register("ex_net_qos_status", "", CFGFLAG_CLIENT, Con_QmNetQosStatus, this, "Show outgoing game traffic QoS status");
 	m_pConsole->Register("ping", "", CFGFLAG_CLIENT, Con_Ping, this, "Ping the current server");
 	m_pConsole->Register("screenshot", "", CFGFLAG_CLIENT | CFGFLAG_STORE, Con_Screenshot, this, "Take a screenshot");
 	m_pConsole->Register("poses_render", "s[poses] ?s[output] ?s[map] ?i[scale] ?i[entities] ?i[sharpen]", CFGFLAG_CLIENT | CFGFLAG_STORE, Con_RenderPoses, this, "Render a MomentCap .poses file as a screenshot (optional 1-4x supersampling, entity overlay, sharpen 0-100)");
@@ -10403,10 +10406,11 @@ void CClient::UpdatePredictionMargin()
 	SQmFastInputSettings Settings;
 	Settings.m_Enabled = BcInputMode() == BC_INPUTS_FAST;
 	Settings.m_FastAmountMs = g_Config.m_QmFastInputAmount;
-	Settings.m_BasePredictionMarginMs = g_Config.m_ClPredictionMargin;
+	Settings.m_BasePredictionMarginMs = g_Config.m_QmAutoMargin ? 10 : g_Config.m_ClPredictionMargin;
 	const int BaseMargin = QmFastInputBasePredictionMarginMs(Settings);
 	if(!g_Config.m_QmAutoMargin)
 	{
+		m_AutoMarginLastSampleTime = 0;
 		m_PredictionMarginMs = std::clamp(BaseMargin, 1, 300);
 		return;
 	}
@@ -10414,27 +10418,25 @@ void CClient::UpdatePredictionMargin()
 	// 自适应采样不能把已经应用的预测边距再次计入延迟。
 	const int LivePredictionMs = std::max(0, (int)((m_PredictedTime.GetWithoutMargin(Now) - m_aGameTime[g_Config.m_ClDummy].Get(Now)) * 1000 / (float)time_freq()));
 
+	const float MeasuredPingMargin = std::max(0.0f, PingMs()) * 0.5f;
+	const float SampleMs = std::max(MeasuredPingMargin, (float)LivePredictionMs);
 	if(m_AutoMarginLastSampleTime == 0)
 	{
 		m_AutoMarginLastSampleTime = Now;
-		m_AutoMarginLatencyAverageMs = LivePredictionMs;
+		m_AutoMarginLatencyAverageMs = SampleMs;
 		m_AutoMarginLatencyJitterMs = 0.0f;
 	}
 	else if(Now > m_AutoMarginLastSampleTime + time_freq() / 20)
 	{
 		// Track current latency and its spread so auto margin can react to unstable links in real time.
-		const float LatencyDelta = std::abs((float)LivePredictionMs - m_AutoMarginLatencyAverageMs);
-		m_AutoMarginLatencyAverageMs += (LivePredictionMs - m_AutoMarginLatencyAverageMs) * 0.15f;
+		const float LatencyDelta = std::abs(SampleMs - m_AutoMarginLatencyAverageMs);
+		m_AutoMarginLatencyAverageMs += (SampleMs - m_AutoMarginLatencyAverageMs) * 0.15f;
 		m_AutoMarginLatencyJitterMs += (LatencyDelta - m_AutoMarginLatencyJitterMs) * 0.15f;
 		m_AutoMarginLastSampleTime = Now;
 	}
 
 	const int BaseMaxLatencyTicks = GameTickSpeed() + (BaseMargin * GameTickSpeed()) / 1000;
 	const bool ConnectionProblems = m_aNetClient[g_Config.m_ClDummy].GotProblems(BaseMaxLatencyTicks * time_freq() / GameTickSpeed());
-	const NETADDR *pServerAddr = ServerAddress();
-	const CServerBrowser::CServerEntry *pCurrentServerEntry = pServerAddr ? const_cast<CServerBrowser &>(m_ServerBrowser).Find(*pServerAddr) : nullptr;
-	const bool HasMeasuredPing = pCurrentServerEntry != nullptr && !pCurrentServerEntry->m_Info.m_LatencyIsEstimated && pCurrentServerEntry->m_Info.m_Latency >= 0;
-	const float MeasuredPingMargin = HasMeasuredPing ? pCurrentServerEntry->m_Info.m_Latency * 0.5f : 0.0f;
 	m_PredictionMarginMs = QmComputeAutoPredictionMargin(BaseMargin, MeasuredPingMargin, m_AutoMarginLatencyAverageMs, (float)LivePredictionMs, m_AutoMarginLatencyJitterMs, ConnectionProblems);
 }
 

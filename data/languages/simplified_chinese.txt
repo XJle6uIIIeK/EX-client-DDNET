@@ -12668,8 +12668,8 @@ EX UI icon color: 1=White, 2=Black, 3=Custom, 4=Rainbow
 EX UI icon style: 0=Regular, 1=Bold, 2=Light (legacy), 3=Fill, 4=Light, 5=Bold (legacy)
 == EX 界面图标样式：0=常规，1=粗体，2=轻体（旧值），3=填充，4=轻体，5=粗体（旧值）
 
-qm_profile_queue: index must be between 1 and %d
-== qm_profile_queue：序号必须在 1 到 %d 之间
+ex_profile_queue: index must be between 1 and %d
+== ex_profile_queue：序号必须在 1 到 %d 之间
 
 EXclient
 == 栖梦
@@ -12944,8 +12944,8 @@ Rank ghost: fetching the replay list ...
 Rank ghost: HTTP is not available
 == Rank 影子：HTTP 不可用
 
-Rank ghost: load a ghost first (Rank 1 page or qm_rank_ghost)
-== Rank 影子：请先加载影子（Rank 1 页面或 qm_rank_ghost）
+Rank ghost: load a ghost first (Rank 1 page or ex_rank_ghost)
+== Rank 影子：请先加载影子（Rank 1 页面或 ex_rank_ghost）
 
 Rank ghost: no official replay for '%s' rank %d
 == Rank 影子：没有 '%s' 第 %d 名的官方回放
@@ -15638,8 +15638,8 @@ Show server-side tees as ghosts during fast practice
 Show settings card borders
 == 显示设置卡片边框
 
-Show short server names in browser (applies to China community servers)
-== 在服务器浏览器中显示简短服务器名（适用于中国社区服务器）
+Show short server names in browser
+== 在服务器浏览器中显示简短服务器名
 
 Show skin date and author
 == 显示皮肤日期和作者
@@ -19079,8 +19079,8 @@ Use procedural ring pipeline
 Use public word filter
 == 使用公共屏蔽词
 
-Use qm_perf <0|1>
-== 用法：qm_perf <0|1>
+Use ex_perf <0|1>
+== 用法：ex_perf <0|1>
 
 Use server defaults
 == 使用服务默认值
@@ -25179,7 +25179,7 @@ Split teams
 == 怎么让本体和分身一键各进一个队？
 
 Set separate teams for the player and dummy in solo split settings.
-== 先连接分身，或在单刷模式卡片开启“自动连接分身”。在卡片里设好退出时要回到的队伍，再绑定切换键（下方命令中的 key 换成实际键名）。本体和分身已在两个不同的非零队伍时，qm_solo_split 会退出单刷，其他情况下会进入单刷。要分别绑定进队和出队，用 qm_solo_split_enter 和 qm_solo_split_leave。
+== 先连接分身，或在单刷模式卡片开启“自动连接分身”。在卡片里设好退出时要回到的队伍，再绑定切换键（下方命令中的 key 换成实际键名）。本体和分身已在两个不同的非零队伍时，ex_solo_split 会退出单刷，其他情况下会进入单刷。要分别绑定进队和出队，用 ex_solo_split_enter 和 ex_solo_split_leave。
 
 Hide snow effects
 == 怎么用空白材质隐藏雪花特效？
@@ -25472,8 +25472,8 @@ Hide individual indicators in DDRace HUD Pro.
 Game stutters
 == 客户端卡顿应该怎么排查？
 
-Enable qm_perf 1 in F1, reproduce the stutter and check dumps/QmClient_Perf.
-== 在 F1 控制台输入 qm_perf 1 启用性能日志，开关会保存，下次启动自动开始记录。重现卡顿后，收集数据目录 dumps/QmClient_Perf 下新生成的日志，并附上客户端版本和触发操作。收集完成后输入 qm_perf 0 关闭。
+Enable ex_perf 1 in F1, reproduce the stutter and check dumps/QmClient_Perf.
+== 在 F1 控制台输入 ex_perf 1 启用性能日志，开关会保存，下次启动自动开始记录。重现卡顿后，收集数据目录 dumps/QmClient_Perf 下新生成的日志，并附上客户端版本和触发操作。收集完成后输入 ex_perf 0 关闭。
 
 Where are screenshots saved?
 == 截图保存在哪里？

@@ -359,7 +359,7 @@ void CMenus::RenderAssetsEditorScreen(CUIRect MainView)
 		const int Index = State.m_ColorPickerSlotIndex;
 		if(Index < (int)State.m_vPartSlots.size() && m_ColorPickerPopupContext.m_pHslaColor == &State.m_ColorPickerValue)
 		{
-			const unsigned Value = ColorHSLA(State.m_ColorPickerValue).Pack(true);
+			const unsigned Value = State.m_ColorPickerValue;
 			if(State.m_vPartSlots[Index].m_Color != Value)
 			{
 				State.m_vPartSlots[Index].m_Color = Value;

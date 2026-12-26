@@ -12374,8 +12374,8 @@ Qm UI icon color: 1=White, 2=Black, 3=Custom, 4=Rainbow
 Qm UI icon style: 0=Regular, 1=Bold, 2=Light (legacy), 3=Fill, 4=Light, 5=Bold (legacy)
 == Qm arayüz simgesi stili: 0=Normal, 1=Kalın, 2=Hafif (eski değer), 3=Dolgulu, 4=Hafif, 5=Kalın (eski değer)
 
-qm_profile_queue: index must be between 1 and %d
-== qm_profile_queue: indeks 1 ile %d arasında olmalıdır
+ex_profile_queue: index must be between 1 and %d
+== ex_profile_queue: indeks 1 ile %d arasında olmalıdır
 
 QmClient
 == QmClient
@@ -12647,8 +12647,8 @@ Rank ghost: fetching the replay list ...
 Rank ghost: HTTP is not available
 == Rank hayaleti: HTTP kullanılamıyor
 
-Rank ghost: load a ghost first (Rank 1 page or qm_rank_ghost)
-== Rank hayaleti: önce bir hayalet yükleyin (Rank 1 sayfası veya qm_rank_ghost)
+Rank ghost: load a ghost first (Rank 1 page or ex_rank_ghost)
+== Rank hayaleti: önce bir hayalet yükleyin (Rank 1 sayfası veya ex_rank_ghost)
 
 Rank ghost: no official replay for '%s' rank %d
 == Rank hayaleti: '%s' için Rank %d resmî tekrarı yok
@@ -15296,8 +15296,8 @@ Show server-side tees as ghosts during fast practice
 Show settings card borders
 == Ayar kartı kenarlıklarını göster
 
-Show short server names in browser (applies to China community servers)
-== Sunucu tarayıcısında kısa sunucu adını göster (Çin topluluğu sunucuları için)
+Show short server names in browser
+== Sunucu tarayıcısında kısa sunucu adını göster
 
 Show skin date and author
 == Skin tarihini ve yazarını göster
@@ -18665,8 +18665,8 @@ Use procedural ring pipeline
 Use public word filter
 == Ortak kelime filtresini kullan
 
-Use qm_perf <0|1>
-== Kullanım: qm_perf <0|1>
+Use ex_perf <0|1>
+== Kullanım: ex_perf <0|1>
 
 Use server defaults
 == Sunucu varsayılanlarını kullan

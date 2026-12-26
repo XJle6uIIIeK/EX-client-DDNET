@@ -1,3 +1,4 @@
+#include <game/client/components/tclient/draw_room.h>
 #include <base/log.h>
 #include <base/math.h>
 #include <base/perf_timer.h>
@@ -663,6 +664,27 @@ float CMenus::LayoutTClientBackgroundDrawCard(const qm_card_catalog::SQmCardBuil
 		MeasureScope.emplace(vRows);
 	CSettingsContentLayoutFlow Flow(Content);
 	CUIRect Row;
+	if(Flow.Control("tool-key", LineSize, Row, RowSpacing))
+	{
+		static CButtonContainer s_Key, s_ClearKey;
+		DoLine_KeyReader(Row, s_Key, s_ClearKey, Localize("Drawing wheel"), "+bg_draw_wheel");
+	}
+	const auto Button = [&](CButtonContainer &Id, const char *pText, CUIRect Rect, bool Selected = false) {
+		Rect.VMargin(1, &Rect);
+		return DoButton_Menu(&Id, pText, Selected, &Rect) && Flow.Input() && !Ui()->RenderOnly();
+	};
+	static CButtonContainer s_aTools[6];
+	for(int Line = 0; Line < 2; ++Line)
+		if(Flow.Control(Line ? "shape-tools" : "pen-tools", LineSize, Row, RowSpacing))
+			for(int Col = 0; Col < 3; ++Col)
+			{
+				const int Index = 3 * Line + Col;
+				const float W = Row.w / 3;
+				if(Button(s_aTools[Index], Localize(DrawRoom::Tools[Index]), {Row.x + Col * W, Row.y, W, Row.h}, Index == DrawRoom::Tool))
+					DrawRoom::Tool = Index;
+			}
+	if(Flow.Control("drawing-shift", LineSize, Row, RowSpacing))
+		Ui()->DoLabel(&Row, Localize("Hold Shift for a circle or square"), Ctx.m_Metrics.m_BodySize, TEXTALIGN_ML);
 	if(Flow.Control("draw-key", LineSize, Row, RowSpacing))
 	{
 		static CButtonContainer s_ReaderButtonDraw, s_ClearButtonDraw;
@@ -683,6 +705,77 @@ float CMenus::LayoutTClientBackgroundDrawCard(const qm_card_catalog::SQmCardBuil
 	if(Flow.Control("width", LineSize, Row, RowSpacing))
 	{
 		DoSettingsScrollbarOption(SETTINGS_TCLIENT, m_TClientSettingsTab, m_TClientSettingsTab, "tclient-bg-draw-width", &g_Config.m_QmBgDrawWidth, &g_Config.m_QmBgDrawWidth, &Row, Localize("Width"), 1, 50);
+	}
+	auto &Panel = DrawRoom::Panel;
+	using Action = DrawRoom::Action;
+	static CButtonContainer s_Main, s_Lock, s_Clear, s_Prev, s_Next, s_aUsers[3];
+	if(Flow.Control("drawing-room", LineSize, Row, RowSpacing))
+	{
+		const char *pTitle = !Panel.m_Ready ? Localize("Connect with Steam sync to draw together") :
+			Panel.m_Host ? Localize("Close drawing lobby") : !Panel.m_Owner ? Localize("Create drawing lobby") :
+			Panel.m_Draw ? Localize("Leave lobby (artist)") : Localize("Leave lobby (viewer)");
+		if(Button(s_Main, pTitle, Row) && Panel.m_Ready)
+			Panel.m_Action = Panel.m_Owner ? Action::LEAVE : Action::CREATE;
+	}
+	if(Panel.m_Host && Flow.Control("drawing-access", LineSize, Row, RowSpacing))
+	{
+		CUIRect Lock, Clear;
+		Row.VSplitMid(&Lock, &Clear);
+		if(Button(s_Lock, Panel.m_Locked ? Localize("Unlock lobby") : Localize("Lock lobby"), Lock))
+			Panel.m_Action = Action::LOCK;
+		if(Button(s_Clear, Localize("Clear canvas"), Clear))
+			Panel.m_Action = Action::CLEAR;
+	}
+	const int Count = int(Panel.m_vEntries.size());
+	Panel.m_Page = std::clamp(Panel.m_Page, 0, std::max(0, (Count - 1) / 3));
+	if(Count > 3 && Flow.Control("drawing-pages", LineSize, Row, RowSpacing))
+	{
+		CUIRect Prev, Next;
+		Row.VSplitMid(&Prev, &Next);
+		if(Button(s_Prev, Localize("Previous"), Prev) && Panel.m_Page > 0)
+			--Panel.m_Page;
+		if(Button(s_Next, Localize("Next"), Next) && (Panel.m_Page + 1) * 3 < Count)
+			++Panel.m_Page;
+	}
+	if(Panel.m_Ready && !Panel.m_Owner && Flow.Control("drawing-directory", LineSize, Row, RowSpacing))
+		Ui()->DoLabel(&Row, Count ? Localize("Drawing lobbies on this server") : Localize("No open drawing lobbies on this server"), Ctx.m_Metrics.m_BodySize, TEXTALIGN_ML);
+	const char *apRows[] = {"drawing-first", "drawing-second", "drawing-third"};
+	for(int i = 0; i < 3 && Panel.m_Page * 3 + i < Count; ++i)
+	{
+		const auto &Entry = Panel.m_vEntries[Panel.m_Page * 3 + i];
+		const int Rows = int(Entry.m_vPlayers.size() + 7) / 8;
+		if(!Flow.Control(apRows[i], (Rows + 1.5f) * LineSize, Row, RowSpacing))
+			continue;
+		Row.Draw(ColorRGBA(0.05f, 0.05f, 0.09f, 0.38f), IGraphics::CORNER_ALL, LineSize * 0.45f);
+		Row.Margin(LineSize * 0.22f, &Row);
+		CUIRect Title, Name, Control;
+		Row.HSplitTop(LineSize, &Title, &Row);
+		Title.VSplitRight(Title.w * 0.46f, &Name, &Control);
+		char aTitle[128];
+		str_format(aTitle, sizeof(aTitle), "%s  ·  %d", Entry.m_Name.c_str(), int(Entry.m_vPlayers.size()));
+		Ui()->DoLabel(&Name, Panel.m_Host ? Entry.m_Name.c_str() : aTitle, Ctx.m_Metrics.m_BodySize, TEXTALIGN_ML);
+		const char *pAction = Panel.m_Host ? (Entry.m_Approved ? Localize("Revoke") : Localize("Approve")) : Localize("Join as viewer");
+		if(Panel.m_Owner && !Panel.m_Host)
+			Ui()->DoLabel(&Control, Localize("Current lobby"), Ctx.m_Metrics.m_BodySize, TEXTALIGN_MR);
+		else if(Button(s_aUsers[i], pAction, Control))
+		{
+			Panel.m_Target = Entry.m_User;
+			Panel.m_Action = Panel.m_Host ? Action::ACCESS : Action::JOIN;
+		}
+		if(Flow.Drawing())
+		{
+			const float Step = std::min(Row.w / 8.0f, LineSize * 1.45f);
+			int Index = 0;
+			for(int Slot : Entry.m_vPlayers)
+			{
+				if(Slot < 0 || Slot >= MAX_CLIENTS || !GameClient()->m_aClients[Slot].m_Active)
+					continue;
+				auto Tee = GameClient()->m_aClients[Slot].m_RenderInfo;
+				Tee.m_Size = std::min(LineSize, Step) * 0.96f;
+				RenderTools()->RenderIdleTeeAtCenter(&Tee, vec2(Row.x + Step * (0.5f + Index % 8), Row.y + LineSize * (0.55f + Index / 8)));
+				++Index;
+			}
+		}
 	}
 	if(MeasureScope)
 	{

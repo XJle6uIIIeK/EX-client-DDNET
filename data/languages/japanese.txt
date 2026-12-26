@@ -12374,8 +12374,8 @@ Qm UI icon color: 1=White, 2=Black, 3=Custom, 4=Rainbow
 Qm UI icon style: 0=Regular, 1=Bold, 2=Light (legacy), 3=Fill, 4=Light, 5=Bold (legacy)
 == Qm UI アイコンのスタイル: 0=標準、1=太字、2=ライト（旧設定）、3=塗りつぶし、4=ライト、5=太字（旧設定）
 
-qm_profile_queue: index must be between 1 and %d
-== qm_profile_queue：インデックスは 1 から %d の間でなければなりません
+ex_profile_queue: index must be between 1 and %d
+== ex_profile_queue：インデックスは 1 から %d の間でなければなりません
 
 QmClient
 == QmClient
@@ -12647,8 +12647,8 @@ Rank ghost: fetching the replay list ...
 Rank ghost: HTTP is not available
 == Rankゴースト：HTTP を利用できません
 
-Rank ghost: load a ghost first (Rank 1 page or qm_rank_ghost)
-== Rankゴースト：先にゴーストを読み込んでください（Rank 1 ページまたは qm_rank_ghost）
+Rank ghost: load a ghost first (Rank 1 page or ex_rank_ghost)
+== Rankゴースト：先にゴーストを読み込んでください（Rank 1 ページまたは ex_rank_ghost）
 
 Rank ghost: no official replay for '%s' rank %d
 == Rankゴースト：'%s' の Rank %d の公式リプレイがありません
@@ -15296,8 +15296,8 @@ Show server-side tees as ghosts during fast practice
 Show settings card borders
 == 設定カードの枠線を表示
 
-Show short server names in browser (applies to China community servers)
-== サーバーブラウザに短いサーバー名を表示（中国コミュニティのサーバーに適用）
+Show short server names in browser
+== サーバーブラウザに短いサーバー名を表示
 
 Show skin date and author
 == スキンの日付と作者を表示
@@ -18665,8 +18665,8 @@ Use procedural ring pipeline
 Use public word filter
 == 共有NGワードを使用
 
-Use qm_perf <0|1>
-== 使い方：qm_perf <0|1>
+Use ex_perf <0|1>
+== 使い方：ex_perf <0|1>
 
 Use server defaults
 == サーバーの既定値を使用

@@ -637,7 +637,7 @@ void CCamera::OnConsoleInit()
 	Console()->Register("set_view_relative", "i[x]i[y]", CFGFLAG_CLIENT, ConSetViewRelative, this, "Set camera position relative to current view in the map");
 	Console()->Register("goto_switch", "i[number]?i[offset]", CFGFLAG_CLIENT, ConGotoSwitch, this, "View switch found (at offset) with given number");
 	Console()->Register("goto_tele", "i[number]?i[offset]", CFGFLAG_CLIENT, ConGotoTele, this, "View tele found (at offset) with given number");
-	Console()->Register("qm_spec_teleport", "", CFGFLAG_CLIENT, ConSpectatorTeleportToHoveredTele, this, "Teleport free spectator camera between hovered tele-in/out or checkpoint tele and a matching counterpart");
+	Console()->Register("ex_spec_teleport", "", CFGFLAG_CLIENT, ConSpectatorTeleportToHoveredTele, this, "Teleport free spectator camera between hovered tele-in/out or checkpoint tele and a matching counterpart");
 }
 
 void CCamera::OnStateChange(int NewState, int OldState)

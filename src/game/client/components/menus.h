@@ -997,14 +997,15 @@ public:
 	static bool AssetsEditorSlotNeedsProcessing(const SAssetsEditorPartSlot &Slot, const char *pMainAssetName)
 	{
 		const char *pResolvedMainAssetName = pMainAssetName != nullptr ? pMainAssetName : "";
-		return !Slot.UsesAssetRect(pResolvedMainAssetName) || AssetsEditorHasColorOverride(AssetsEditorSlotTint(Slot), Slot.m_ColorBlendMode);
+		return (Slot.m_Color >> 24) != 255 || !Slot.UsesAssetRect(pResolvedMainAssetName) || AssetsEditorHasColorOverride(AssetsEditorSlotTint(Slot), Slot.m_ColorBlendMode);
 	}
 
-	static void AssetsEditorApplyColorOverrideToImageRect(CImageInfo &Image, int X, int Y, int W, int H, const ColorRGBA &Tint, int BlendMode)
+	static void AssetsEditorApplyColorOverrideToImageRect(CImageInfo &Image, int X, int Y, int W, int H, const ColorRGBA &Tint, int BlendMode, unsigned Opacity = 255)
 	{
 		if(Image.m_pData == nullptr || Image.m_Format != CImageInfo::FORMAT_RGBA || X < 0 || Y < 0 || W <= 0 || H <= 0)
 			return;
-		if(!AssetsEditorHasColorOverride(Tint, BlendMode))
+		const bool Blend = AssetsEditorHasColorOverride(Tint, BlendMode);
+		if(!Blend && Opacity == 255)
 			return;
 
 		const size_t Left = X;
@@ -1028,11 +1029,11 @@ public:
 					pData[Offset + 1] / 255.0f,
 					pData[Offset + 2] / 255.0f,
 					pData[Offset + 3] / 255.0f);
-				const ColorRGBA Result = AssetsEditorBlendColor(Base, Tint, BlendMode);
+				const ColorRGBA Result = Blend ? AssetsEditorBlendColor(Base, Tint, BlendMode) : Base;
 				pData[Offset + 0] = round_truncate(Result.r * 255.0f);
 				pData[Offset + 1] = round_truncate(Result.g * 255.0f);
 				pData[Offset + 2] = round_truncate(Result.b * 255.0f);
-				pData[Offset + 3] = round_truncate(Result.a * 255.0f);
+				pData[Offset + 3] = (pData[Offset + 3] * Opacity + 127u) / 255u;
 			}
 		}
 	}
@@ -1626,6 +1627,7 @@ private:
 	void AssetsEditorResetSlot(int Index);
 	bool AssetsEditorHasSlotChanges() const;
 	void AssetsEditorClearAssets();
+	void AssetsEditorOpenLocal(int Type, const char *pName);
 	void AssetsEditorEnsureAssetsLoadedForType(int Type);
 	void AssetsEditorEnsurePreviewLoaded(SAssetsEditorAssetEntry &Asset);
 	void AssetsEditorReloadAssetType(int Type);
@@ -2650,6 +2652,7 @@ private:
 	void RenderSettingsPlayer(CUIRect MainView);
 	void RenderSettingsTeeIdentity(CUIRect MainView, CUIRect *pFlagButton, float BodySize = ui_token::font::BODY, bool StackFields = false);
 	void RenderSettingsTee(CUIRect MainView);
+	void RenderShaderEffects(CUIRect View);
 	bool ProcessSettingsTeeEditorInput(CUIRect Content, const SSettingsContentMetrics &Metrics);
 	void CommitSettingsTeeSkinEdits() const;
 	void RenderSettingsTeeEditor(CUIRect Content, const SSettingsContentMetrics &Metrics);
@@ -2850,6 +2853,7 @@ public:
 		TEE_TAB_TEE = 0,
 		TEE_TAB_EFFECTS,
 		TEE_TAB_PROFILES,
+		TEE_TAB_SHADERS,
 		NUMBER_OF_TEE_TABS,
 	};
 
@@ -3036,6 +3040,7 @@ public:
 	void RefreshBrowserTab(bool Force);
 	void ForceRefreshLanPage();
 	void SetShowStart(bool ShowStart);
+	void OpenShaderEffects();
 	void ShowQuitPopup(bool InstallUpdate = false);
 	void ShowQmNewFeaturesPopup();
 	void RenderQmNewFeaturesPopup(CUIRect Screen);

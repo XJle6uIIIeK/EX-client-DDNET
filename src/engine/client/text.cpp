@@ -4140,8 +4140,8 @@ public:
 			}
 			m_FTLibrary = Library;
 			m_pGlyphMap = new CGlyphMap(m_pGraphics, m_FTLibrary, Kernel()->RequestInterface<IEngine>());
-			Console()->Register("qm_font_diagnostics", "s[family/style] i[codepoint]", CFGFLAG_CLIENT, ConQmFontDiagnostics, this, "Rescan fonts and query resolved Unicode face and glyph when ex_graphics_trace is enabled");
-			Console()->Register("qm_glyph_benchmark", "", CFGFLAG_CLIENT, ConQmGlyphBenchmark, this, "Measure a fixed cold glyph batch with performance diagnostics enabled");
+			Console()->Register("ex_font_diagnostics", "s[family/style] i[codepoint]", CFGFLAG_CLIENT, ConQmFontDiagnostics, this, "Rescan fonts and query resolved Unicode face and glyph when ex_graphics_trace is enabled");
+			Console()->Register("ex_glyph_benchmark", "", CFGFLAG_CLIENT, ConQmGlyphBenchmark, this, "Measure a fixed cold glyph batch with performance diagnostics enabled");
 
 			// print freetype version
 			{

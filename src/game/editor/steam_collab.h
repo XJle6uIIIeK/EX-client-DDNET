@@ -235,6 +235,16 @@ public:
 
 	bool m_Host;
 	bool m_Waiting = false;
+	float DownloadProgress() const
+	{
+		const auto It = m_Links.find(m_Owner);
+		if(It == m_Links.end() || !It->second.m_Size)
+			return 0.0f;
+		return float(It->second.m_Receive.size()) / It->second.m_Size;
+	}
+
+	// Keep the last applied map even if a transport retry invalidates its delta cache.
+	std::shared_ptr<const std::string> m_pApplied;
 	int64_t m_Deadline;
 	std::string m_Error;
 
@@ -341,6 +351,7 @@ public:
 			{
 				Revision = Rev;
 				Link.m_pBase = m_pLatest;
+				m_pApplied = m_pLatest;
 				m_Waiting = false;
 				m_pLatest.reset();
 				Acknowledge();
@@ -415,6 +426,7 @@ public:
 			if(!m_Host)
 			{
 				Link.m_pBase = std::make_shared<const std::string>(std::move(Incoming));
+				m_pApplied = Link.m_pBase;
 				m_Waiting = false;
 				m_pLatest.reset();
 				Link.m_pSend.reset();

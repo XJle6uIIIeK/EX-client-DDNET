@@ -1,3 +1,5 @@
+#include <game/client/components/tclient/draw_room.h>
+#include <game/client/components/ex_display.h>
 #include <base/log.h>
 #include <base/math.h>
 #include <base/perf_timer.h>
@@ -83,6 +85,9 @@ qm_card_catalog::STClientCardResult CMenus::RunTClientMainCard(const qm_card_cat
 	if(str_comp(pStableId, "tclient:font") == 0)
 		Revision = HashValueFnv1a64(Revision, TextRender()->GetCustomFaces()->size());
 	const bool Assets = str_comp(pStableId, "tclient:asset-visibility") == 0;
+	const bool Particles = str_comp(pStableId, "tclient:particles") == 0;
+	const bool Codes = str_comp(pStableId, "tclient:status-codes") == 0;
+	const bool Status = str_comp(pStableId, "tclient:statusbar") == 0;
 	const bool Motion = str_comp(pStableId, "tclient:motion-blur") == 0;
 	const bool ChatInput = str_comp(pStableId, "tclient:chat-input") == 0;
 	const bool Guides = str_comp(pStableId, "tclient:map-guides") == 0;
@@ -90,13 +95,23 @@ qm_card_catalog::STClientCardResult CMenus::RunTClientMainCard(const qm_card_cat
 	const bool Keys = str_comp(pStableId, "tclient:key-input") == 0;
 	if(Keys)
 		Revision = HashValueFnv1a64(Revision, g_Config.m_BcSnapTap);
+	if(str_comp(pStableId, "tclient:background-draw") == 0)
+	{
+		const auto &Panel = DrawRoom::Panel;
+		Revision = HashValueFnv1a64(Revision, Panel.m_vEntries.size() * 8 + Panel.m_Ready * 4 + Panel.m_Host * 2 + (Panel.m_Owner != 0));
+		Revision = HashValueFnv1a64(Revision, Panel.m_Page);
+		for(const auto &Entry : Panel.m_vEntries)
+			Revision = HashValueFnv1a64(Revision, Entry.m_vPlayers.size());
+	}
+	if(Particles)
+		Revision = HashValueFnv1a64(Revision, ExDisplay::Effect);
 	if(Motion)
 		Revision = HashValueFnv1a64(Revision, g_Config.m_BcMotionBlur);
 	if(Pass == qm_card_catalog::ETClientCardPass::REVISION)
 		return {0.0f, Revision};
 	const CTClientCardMetricsScope CardMetrics(Ctx.m_Metrics);
 	const bool Render = Pass == qm_card_catalog::ETClientCardPass::RENDER;
-	if(Assets || ChatInput || Guides || Media || Keys || Motion || str_comp(pStableId, "tclient:client-visuals") == 0)
+	if(Particles || Codes || Status || Assets || ChatInput || Guides || Media || Keys || Motion || str_comp(pStableId, "tclient:client-visuals") == 0)
 	{
 		const float StartY = Content.y;
 		std::vector<SSettingsContentRowDeclaration> vRows;
@@ -110,7 +125,69 @@ qm_card_catalog::STClientCardResult CMenus::RunTClientMainCard(const qm_card_cat
 			if(Flow.Control(pId, LineSize, Row, RowSpacing))
 				DoTClientSettingsButton_CheckBoxAutoVMarginAndSet(&Value, pId, pLabel, &Value, &Row, LineSize);
 		};
-		if(Motion)
+		if(Particles)
+		{
+			static std::vector<CButtonContainer> s_vModes(4);
+			int Mode = ExDisplay::Effect;
+			if(Flow.Control("particles-mode", ResolveSettingsRadioRowLayout(Content, 4, ContentMetrics).m_Height, Row, RowSpacing) &&
+				DoSettingsLine_RadioMenu(SETTINGS_TEE, TEE_TAB_EFFECTS, TEE_TAB_EFFECTS, Row, "particles-label", Localize("Effect"), s_vModes,
+					{"particles-off", "particles-stars", "particles-fire", "particles-switch"},
+					{Localize("None"), Localize("Sparkles"), Localize("Fire trail"), Localize("Orbit")}, {0, 1, 2, 3}, Mode, ContentMetrics, nullptr, &ExDisplay::Effect) &&
+				Flow.Input() && !Ui()->RenderOnly())
+				ExDisplay::Effect = Mode;
+			if(ExDisplay::Effect)
+			{
+				Toggle("particles-others", Localize("Apply to other players"), ExDisplay::EffectOthers);
+				if(Flow.Control("particles-rate", LineSize, Row, RowSpacing))
+					DoSettingsScrollbarOption(SETTINGS_TEE, -1, -1, "particles-rate", &ExDisplay::EffectRate, &ExDisplay::EffectRate, &Row, Localize("Particles per second"), 1, 150);
+				static CButtonContainer s_Tint;
+				if(ExDisplay::Effect != 3 && Flow.Control("particles-tint", LineSize, Row, RowSpacing))
+					DoLine_ColorPicker(&s_Tint, ContentMetrics, &Row, Localize("Particle color"), &ExDisplay::EffectColor, ColorRGBA(1, 1, 1, 1), false);
+			}
+		}
+		else if(Codes)
+		{
+			static CButtonContainer s_aCodeButtons[std::size(ExDisplay::Names)];
+			for(size_t i = 0; i < std::size(ExDisplay::Names); ++i)
+			{
+				const char Code = ExDisplay::Fields[i] ? ExDisplay::Fields[i] : '_';
+				char aId[32];
+				str_format(aId, sizeof(aId), "status-code-%c", Code);
+				if(!Flow.Control(aId, LineSize, Row, RowSpacing))
+					continue;
+				CUIRect Key, Label;
+				Row.VSplitLeft(LineSize * 2, &Key, &Label);
+				Label.VSplitLeft(6, nullptr, &Label);
+				char aCode[] = {Code, 0};
+				if(DoButton_Menu(&s_aCodeButtons[i], aCode, 0, &Key) && Flow.Input() && !Ui()->RenderOnly() && ExDisplay::Scheme.size() < ExDisplay::MaxItems)
+					ExDisplay::Scheme += Code;
+				Ui()->DoLabel(&Label, Localize(ExDisplay::Names[i]), ContentMetrics.m_BodySize, TEXTALIGN_ML);
+			}
+		}
+		else if(Status)
+		{
+			Toggle("status-enabled", Localize("Show status bar"), ExDisplay::StatusBar);
+			Toggle("status-labels", Localize("Show labels on status bar items"), ExDisplay::Labels);
+			if(Flow.Control("status-height", LineSize, Row, RowSpacing))
+				DoSettingsScrollbarOption(SETTINGS_TCLIENT, TCLIENT_TAB_STATUSBAR, "status-height", &ExDisplay::Height, &ExDisplay::Height, &Row, Localize("Status bar height"), 1, 16);
+			Toggle("status-clock12", Localize("Use 12 hour clock"), ExDisplay::Clock12);
+			Toggle("status-seconds", Localize("Show seconds on clock"), ExDisplay::Seconds);
+			static CButtonContainer s_Background, s_Text;
+			if(Flow.Control("status-bg", LineSize, Row, RowSpacing))
+				DoLine_ColorPicker(&s_Background, ContentMetrics, &Row, Localize("Status bar color"), &ExDisplay::Background, ColorRGBA(0, 0, 0, 0.75f), false, nullptr, true);
+			if(Flow.Control("status-fg", LineSize, Row, RowSpacing))
+				DoLine_ColorPicker(&s_Text, ContentMetrics, &Row, Localize("Text color"), &ExDisplay::Foreground, ColorRGBA(1, 1, 1, 1), false, nullptr, true);
+			auto Alpha = [&](const char *pId, const char *pLabel, unsigned &Color) {
+				if(!Flow.Control(pId, LineSize, Row, RowSpacing))
+					return;
+				int Value = round_to_int((Color >> 24) * 100.0f / 255);
+				if(DoSettingsScrollbarOption(SETTINGS_TCLIENT, TCLIENT_TAB_STATUSBAR, pId, &Color, &Value, &Row, pLabel, 0, 100, &CUi::ms_LinearScrollbarScale, 0, "%") && Flow.Input() && !Ui()->RenderOnly())
+					Color = (Color & 0xffffffu) | (unsigned(round_to_int(Value * 2.55f)) << 24);
+			};
+			Alpha("status-bg-alpha", Localize("Status bar alpha"), ExDisplay::Background);
+			Alpha("status-text-alpha", Localize("Text alpha"), ExDisplay::Foreground);
+		}
+		else if(Motion)
 		{
 			if(Flow.Control("motion-blur", LineSize, Row, RowSpacing))
 				DoTClientSettingsButton_CheckBoxAutoVMarginAndSet(&g_Config.m_BcMotionBlur, "motion-blur", Localize("Motion blur"), &g_Config.m_BcMotionBlur, &Row, LineSize);

@@ -1542,9 +1542,7 @@ namespace
 	constexpr float PICKER_POPUP_WIDTH = 274.0f;
 	constexpr float PICKER_TITLE_HEIGHT = 15.0f;
 	constexpr float PICKER_TAB_HEIGHT = 15.0f;
-	constexpr float PICKER_TAB_WIDTH = 42.0f;
 	constexpr float PICKER_TAB_GAP = 2.0f;
-	constexpr float PICKER_SHAPE_TOGGLE_WIDTH = 46.0f;
 	constexpr float PICKER_SV_SQUARE_HEIGHT = 112.0f;
 	constexpr float PICKER_WHEEL_SIZE = 112.0f;
 	constexpr float PICKER_WHEEL_RING_WIDTH = 10.0f;
@@ -1959,13 +1957,11 @@ CUi::EPopupMenuFunctionResult CUi::PopupColorPicker(void *pContext, CUIRect View
 	static_assert(std::size(PICKER_MODES) == std::size(PICKER_MODE_LABELS));
 	static_assert(std::size(PICKER_MODES) == std::size(PICKER_MODE_TOOLTIPS));
 
-	CUIRect ShapeToggleRect;
-	TabRow.VSplitRight(PICKER_SHAPE_TOGGLE_WIDTH, &TabRow, &ShapeToggleRect);
-	TabRow.VSplitRight(PICKER_TAB_GAP, &TabRow, nullptr);
+	const float TabWidth = (TabRow.w - PICKER_TAB_GAP * (std::size(PICKER_MODES) - 1)) / std::size(PICKER_MODES);
 	for(SColorPickerPopupContext::EColorPickerMode Mode : PICKER_MODES)
 	{
 		CUIRect TabButton;
-		TabRow.VSplitLeft(PICKER_TAB_WIDTH, &TabButton, &TabRow);
+		TabRow.VSplitLeft(TabWidth, &TabButton, &TabRow);
 		TabRow.VSplitLeft(PICKER_TAB_GAP, nullptr, &TabRow);
 		const bool Selected = pColorPicker->m_ColorMode == Mode;
 		if(pUI->DoButton_PopupMenu(&pColorPicker->m_aModeButtons[(int)Mode], PICKER_MODE_LABELS[Mode], &TabButton, 8.0f, TEXTALIGN_MC, 0.0f, true, !Selected))
@@ -1982,13 +1978,6 @@ CUi::EPopupMenuFunctionResult CUi::PopupColorPicker(void *pContext, CUIRect View
 			TabIndicator.Draw(Theme.m_Accent, IGraphics::CORNER_ALL, 1.0f);
 		}
 	}
-
-	if(pUI->DoButton_PopupMenu(&pColorPicker->m_ShapeButton, pColorPicker->m_Shape == SColorPickerPopupContext::SHAPE_WHEEL ? Localize("Wheel") : Localize("Square"), &ShapeToggleRect, 8.0f, TEXTALIGN_MC, 0.0f, false))
-	{
-		pColorPicker->m_Shape = pColorPicker->m_Shape == SColorPickerPopupContext::SHAPE_WHEEL ? SColorPickerPopupContext::SHAPE_SQUARE : SColorPickerPopupContext::SHAPE_WHEEL;
-		g_Config.m_QmColorPickerShape = (int)pColorPicker->m_Shape;
-	}
-	pUI->DoSmallTooltip(&pColorPicker->m_ShapeButton, &ShapeToggleRect, Localize("Switch between the square and the color wheel"));
 
 	CUIRect LeftCol = MainArea;
 
@@ -2475,7 +2464,7 @@ void CUi::ShowPopupColorPicker(float X, float Y, SColorPickerPopupContext *pCont
 	if(pContext->m_ColorMode == SColorPickerPopupContext::MODE_UNSET)
 		pContext->m_ColorMode = SColorPickerPopupContext::MODE_HSVA;
 	pContext->m_OklchColor = qm_picker_color::FromRgba(pContext->m_RgbaColor);
-	pContext->m_Shape = (SColorPickerPopupContext::EColorPickerShape)std::clamp(g_Config.m_QmColorPickerShape, 0, 1);
+	pContext->m_Shape = SColorPickerPopupContext::SHAPE_SQUARE;
 	for(int i = 0; i < 4; i++)
 	{
 		pContext->m_aacChannelBuffers[i][0] = '\0';

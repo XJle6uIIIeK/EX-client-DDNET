@@ -229,7 +229,7 @@ TEST(QmCatalogSearch, SingingFindsTheMiscellaneousBindCard)
 	});
 	ASSERT_NE(It, Results.end());
 	const auto HasRevealKey = std::any_of(It->m_vMatchKeys.begin(), It->m_vMatchKeys.end(), [](const std::string &Key) {
-		return Key == "唱歌" || Key == "Singing" || Key == "+qm_sing";
+		return Key == "唱歌" || Key == "Singing" || Key == "+ex_sing";
 	});
 	EXPECT_TRUE(HasRevealKey);
 }

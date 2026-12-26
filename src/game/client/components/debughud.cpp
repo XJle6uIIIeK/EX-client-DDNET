@@ -1,3 +1,4 @@
+#include "ex_display.h"
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 #include "debughud.h"
@@ -303,7 +304,7 @@ void CDebugHud::RenderHint()
 	const float FontSize = ui_token::hud::font::DebugSize(Width, Height);
 	const float Spacing = 5.0f;
 	// TClient：状态栏渲染在屏幕最底部，底部提示文本需要向上避让
-	const float StatusBarHeight = 0.0f;
+	const float StatusBarHeight = ExDisplay::StatusBar ? ExDisplay::Height : 0.0f;
 
 	TextRender()->TextColor(TextRender()->DefaultTextColor());
 	TextRender()->Text(Spacing, Height - FontSize - Spacing - StatusBarHeight, FontSize, Localize("Debug mode enabled. Press Ctrl+Shift+D to disable debug mode."));
@@ -345,7 +346,7 @@ void CDebugHud::RenderSwitchTileInfo()
 	const float TextWidth = TextRender()->TextWidth(FontSize, aBuf);
 	const float X = std::max(Spacing, WidthScreen - Spacing - TextWidth);
 	// TClient：状态栏渲染在屏幕最底部，底部文本需要向上避让
-	const float StatusBarHeight = 0.0f;
+	const float StatusBarHeight = ExDisplay::StatusBar ? ExDisplay::Height : 0.0f;
 	const float Y = Height - FontSize - Spacing - StatusBarHeight;
 	TextRender()->Text(X, Y, FontSize, aBuf);
 }

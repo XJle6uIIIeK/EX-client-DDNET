@@ -177,11 +177,11 @@ void CMenus::RenderQmFunctionSoloSplitContent(CUIRect &Content, float LineHeight
 	};
 	const bool SeparateKeys = g_Config.m_QmSoloSplitKeyMode != 0;
 	if(const auto ToggleRows = SettingsDependentRows::Reveal("solo-split-toggle-key", this, Flow, !SeparateKeys))
-		RenderBind("qm_solo_split", "qmclient-solo-split-key", Localize("Solo split toggle key"), s_ReaderButtonSoloSplit, s_ClearButtonSoloSplit);
+		RenderBind("ex_solo_split", "qmclient-solo-split-key", Localize("Solo split toggle key"), s_ReaderButtonSoloSplit, s_ClearButtonSoloSplit);
 	if(const auto SeparateRows = SettingsDependentRows::Reveal("solo-split-separate-keys", this, Flow, SeparateKeys))
 	{
-		RenderBind("qm_solo_split_enter", "qmclient-solo-split-enter-key", Localize("Solo split enter key"), s_ReaderButtonSoloSplitEnter, s_ClearButtonSoloSplitEnter);
-		RenderBind("qm_solo_split_leave", "qmclient-solo-split-leave-key", Localize("Solo split leave key"), s_ReaderButtonSoloSplitLeave, s_ClearButtonSoloSplitLeave);
+		RenderBind("ex_solo_split_enter", "qmclient-solo-split-enter-key", Localize("Solo split enter key"), s_ReaderButtonSoloSplitEnter, s_ClearButtonSoloSplitEnter);
+		RenderBind("ex_solo_split_leave", "qmclient-solo-split-leave-key", Localize("Solo split leave key"), s_ReaderButtonSoloSplitLeave, s_ClearButtonSoloSplitLeave);
 	}
 }
 

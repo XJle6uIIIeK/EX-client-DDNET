@@ -1218,7 +1218,7 @@ Ask for each file
 == Спрашивать для каждого файла
 
 Aspect ratio preset
-== Пресет соотношения сторон
+== Пропорции
 
 Aspect ratio preset (0=off, 1=5:4, 2=4:3, 3=3:2, 4=16:9, 5=21:9, 6=custom)
 == Предустановка соотношения сторон экрана (0=выкл, 1=5:4, 2=4:3, 3=3:2, 4=16:9, 5=21:9, 6=пользовательская)
@@ -1227,13 +1227,13 @@ Asset with this name already exists.
 == Ресурс с таким именем уже существует.
 
 Assets
-== Ресурсы
+== Ассеты
 
 Assets directory
 == Папка ресурсов
 
 Assets editor
-== Редактор ресурсов
+== Редактор ассетов
 
 Assigned group
 == Назначенная группа
@@ -1422,13 +1422,13 @@ Auto-close chat after unfreeze
 == Автоматически закрывать чат после разморозки
 
 Auto-connect dummy
-== Автоподключение двойника
+== Автоподключение дамми
 
 Auto-create CSV on game end
 == Автоматически создавать CSV при завершении игры
 
 Auto-enable after joining
-== Автоматически включать после входа
+== Автовключение
 
 Auto-enable self-kill protection this many minutes after joining a game (0 = never)
 == Через сколько минут после входа в игру автоматически включать защиту от самоубийства (0 = никогда)
@@ -1935,7 +1935,7 @@ Blend mode
 == Режим смешивания
 
 Blend strength
-== Сила смешивания
+== Сила эффекта
 
 Blink
 == Моргание
@@ -2877,7 +2877,7 @@ Client-side prediction and latency compensation
 == Предсказание на клиенте и компенсация задержки
 
 Client-side self-kill protection
-== Защита от самоубийства на стороне клиента
+== Защита от случайного килла
 
 Clip %d
 == Фрагмент %d
@@ -3261,7 +3261,7 @@ Confirm quit after game end (minutes, -1 off, 0 always)
 == Подтверждение выхода после окончания игры (минуты, -1 выкл, 0 всегда)
 
 Confirm with repeated presses
-== Подтверждать повторными нажатиями
+== Несколько нажатий
 
 Conic Bezier
 == Коническая кривая Безье
@@ -3738,7 +3738,7 @@ Current aspect ratio:
 == Текущее соотношение сторон:
 
 Current aspect ratio: Show default
-== Текущее соотношение сторон: Показать по умолчанию
+== Формат экрана по умолчанию
 
 Current clan: %s
 == Текущий клан: %s
@@ -3762,13 +3762,13 @@ Current status
 == Текущий статус
 
 Current: Ranks
-== Текущее: Ранги
+== По рангу
 
 Current: Score
-== Текущее: Очки
+== По очкам
 
 Current: Time
-== Текущее: Время
+== По времени
 
 Curvature strength for the Apple corner curve (0 = arc, 100 = strongest)
 == Сила кривизны для скругления Apple (0 = дуга, 100 = максимум)
@@ -5472,7 +5472,7 @@ Enable Pie Menu
 == Включить круговое меню
 
 Enable pie menu
-== Включить пи-меню
+== Включить круговое меню
 
 Enable pistol sound
 == Включить звук пистолета
@@ -5520,7 +5520,7 @@ Enable saving games (/save and /load)
 == Включить сохранение игр (/save и /load)
 
 Enable self-kill protection
-== Включить защиту от самоубийства
+== Включить защиту
 
 Enable server message sound
 == Включить звук сообщения сервера
@@ -7035,7 +7035,7 @@ Go!
 == Вперёд!
 
 Gores
-== Горы
+== Gores
 
 Gores actor
 == Актёр Gores
@@ -10905,7 +10905,7 @@ Opt out of spectator count and hide auth status to non-authed players (1 = hidde
 == Отказаться от подсчёта наблюдателей и скрыть статус авторизации для неавторизованных игроков (1 = скрыт, 0 = показан)
 
 Opt-in protection for client-initiated self-kill, with optional auto-enable after joining a game
-== Защита от самоубийства со стороны клиента по умолчанию выключена и включается по желанию (в том числе автоматически после входа в игру)
+== Блокирует случайное нажатие K или вызов kill. Можно задать задержку после входа.
 
 Optical glow
 == Оптическое свечение
@@ -11973,7 +11973,7 @@ Presses needed to confirm a kill (at most 0.5 seconds between presses)
 == Число нажатий для подтверждения самоубийства (интервал не более 0,5 с)
 
 Presses to confirm
-== Число нажатий для подтверждения
+== Число нажатий
 
 Pressing the key again leaves the split and returns both Tees to the team set in "Team when leaving solo split".
 == Повторное нажатие клавиши выходит из разделения, и оба Tee возвращаются в команду, заданную в настройке команды при выходе из соло-разделения.
@@ -12252,13 +12252,13 @@ Protection mode
 == Режим защиты
 
 Protection off key
-== Клавиша отключения защиты
+== Выключить
 
 Protection on key
-== Клавиша включения защиты
+== Включить
 
 Protection only applies after crossing the start line. Fast practice still resets normally.
-== Защита действует только после пересечения линии старта. Сброс в режиме быстрой тренировки работает как обычно.
+== Защита работает после старта. В быстрой тренировке сброс доступен всегда.
 
 PTT release delay (ms)
 == Задержка отпускания PTT (мс)
@@ -12362,8 +12362,8 @@ EX UI icon color: 1=White, 2=Black, 3=Custom, 4=Rainbow
 EX UI icon style: 0=Regular, 1=Bold, 2=Light (legacy), 3=Fill, 4=Light, 5=Bold (legacy)
 == Стиль значков EX UI: 0=обычный, 1=жирный, 2=лёгкий (старое значение), 3=заливка, 4=лёгкий, 5=жирный (старое значение)
 
-qm_profile_queue: index must be between 1 and %d
-== qm_profile_queue: индекс должен быть от 1 до %d
+ex_profile_queue: index must be between 1 and %d
+== ex_profile_queue: индекс должен быть от 1 до %d
 
 EXclient
 == EXclient
@@ -12635,8 +12635,8 @@ Rank ghost: fetching the replay list ...
 Rank ghost: HTTP is not available
 == Ghost ранга: HTTP недоступен
 
-Rank ghost: load a ghost first (Rank 1 page or qm_rank_ghost)
-== Ghost ранга: сначала загрузите Ghost (страница Rank 1 или qm_rank_ghost)
+Rank ghost: load a ghost first (Rank 1 page or ex_rank_ghost)
+== Ghost ранга: сначала загрузите Ghost (страница Rank 1 или ex_rank_ghost)
 
 Rank ghost: no official replay for '%s' rank %d
 == Ghost ранга: нет официального реплея для '%s', ранг %d
@@ -13875,10 +13875,10 @@ Scroll mode
 == Режим прокрутки
 
 Scroll mode: Off
-== Режим прокрутки: выкл.
+== Скролл: выкл.
 
 Scroll mode: On
-== Режим прокрутки: вкл.
+== Скролл: вкл.
 
 Scroll step
 == Шаг прокрутки
@@ -14985,7 +14985,7 @@ Show kill messages
 == Показывать сообщения об убийствах
 
 Show labels on status bar items
-== Показывать метки на элементах строки состояния
+== Показывать подписи
 
 Show last seen dates for offline friends using DDStats (updated daily, matched by player name)
 == Показывать через DDStats даты последнего появления друзей в сети (обновление ежедневно, поиск по имени)
@@ -15210,10 +15210,10 @@ Show players' key presses
 == Показывать нажатия клавиш игроков
 
 Show playtime
-== Показать время
+== Время игры
 
 Show points
-== Показать очки
+== Очки
 
 Show position and angle
 == Показывать позицию и угол
@@ -15261,7 +15261,7 @@ Show seconds in local time
 == Показывать секунды в местном времени
 
 Show seconds on clock
-== Показывать секунды на часах
+== Показывать секунды
 
 Show server chat messages
 == Показывать серверные сообщения чата
@@ -15284,8 +15284,8 @@ Show server-side tees as ghosts during fast practice
 Show settings card borders
 == Показывать границы карточек настроек
 
-Show short server names in browser (applies to China community servers)
-== Показывать короткие названия серверов в списке серверов (для серверов китайского сообщества)
+Show short server names in browser
+== Показывать короткие названия серверов в списке серверов
 
 Show skin date and author
 == Показывать дату и автора скина
@@ -15942,13 +15942,13 @@ Solo
 == Соло
 
 Solo split
-== Соло-разделение
+== Соло-сплит
 
 Solo split enter key
 == Клавиша входа в соло-разделение
 
 Solo split key
-== Клавиша соло-разделения
+== Режим клавиш
 
 Solo split key layout (0: one key, 1: separate enter and leave keys)
 == Клавиши соло-разделения (0 = одна клавиша, 1 = разные клавиши для входа и выхода)
@@ -15957,7 +15957,7 @@ Solo split leave key
 == Клавиша выхода из соло-разделения
 
 Solo split toggle key
-== Клавиша переключения соло-разделения
+== Переключить
 
 Some fonts could not be loaded. Check the local console for details.
 == Некоторые шрифты не удалось загрузить. Подробности смотрите в локальной консоли.
@@ -16293,10 +16293,10 @@ Status
 == Статус
 
 Status Bar
-== Строка состояния
+== Статус-бар
 
 Status bar alpha
-== Альфа строки состояния
+== Непрозрачность фона
 
 Status bar background color
 == Цвет фона строки состояния
@@ -16308,10 +16308,10 @@ Status Bar Codes
 == Коды строки состояния
 
 Status bar color
-== Цвет строки состояния
+== Цвет фона
 
 Status bar height
-== Высота строки состояния
+== Высота панели
 
 Status bar item order
 == Порядок элементов строки состояния
@@ -16803,7 +16803,7 @@ Team used when leaving solo split mode
 == Команда при выходе из режима соло-разделения
 
 Team when leaving solo split
-== Команда при выходе из соло-разделения
+== Команда выхода
 
 Team-colored lasers are easier to read in matches.
 == Лазеры в цветах команды легче различать в матчах.
@@ -17037,7 +17037,7 @@ Text 5
 == Текст 5
 
 Text alpha
-== Альфа текста
+== Непрозрачность текста
 
 Text before each key press count
 == Префикс счётчика нажатий
@@ -18522,7 +18522,7 @@ Use /r once for both tees after more than 100 ticks frozen together in local fas
 == В локальной быстрой тренировке или в тренировочной команде только с вашим дамми оба ти выполнят /r по одному разу, если будут заморожены вместе дольше 100 тиков.
 
 Use 12 hour clock
-== Использовать 12-часовой формат
+== 12-часовой формат
 
 Use 12-hour clock for local time
 == Использовать 12-часовой формат для местного времени
@@ -18647,8 +18647,8 @@ Use procedural ring pipeline
 Use public word filter
 == Использовать общий фильтр слов
 
-Use qm_perf <0|1>
-== Синтаксис: qm_perf <0|1>
+Use ex_perf <0|1>
+== Синтаксис: ex_perf <0|1>
 
 Use server defaults
 == Использовать настройки сервера
@@ -20100,6 +20100,18 @@ Relative aim
 == Относительное прицеливание
 
 [Editor]
+Autosave
+== Автосохранение
+
+[Editor]
+Disable automatic map backups. Collaboration stays connected.
+== Отключить резервные копии карты. Совместное редактирование продолжит работать.
+
+[Editor]
+Save periodic backups in maps/auto.
+== Периодически сохранять копии карты в maps/auto.
+
+[Editor]
 Render map
 == Отрисовать карту
 
@@ -20245,7 +20257,7 @@ Self-kill protection: on
 
 [Self-kill protection]
 Toggle: Self-kill protection
-== Переключить: защита от самоубийства
+== Переключить
 
 [Self-kill protection]
 Triple press
@@ -20755,7 +20767,7 @@ Manage names and groups under War List in EXclient.
 == Настройте имена и группы в списке врагов EXclient.
 
 Bind wheel
-== Круговое меню биндов
+== Колесо биндов
 
 Add commands to a bind menu and assign its activation key.
 == Добавьте команды в меню биндов и назначьте клавишу вызова.
@@ -20946,8 +20958,8 @@ Hide individual indicators in DDRace HUD Pro.
 Game stutters
 == Игра тормозит
 
-Enable qm_perf 1 in F1, reproduce the stutter and check dumps/QmClient_Perf.
-== Введите qm_perf 1 в F1, повторите проблему и проверьте dumps/QmClient_Perf.
+Enable ex_perf 1 in F1, reproduce the stutter and check dumps/QmClient_Perf.
+== Введите ex_perf 1 в F1, повторите проблему и проверьте dumps/QmClient_Perf.
 
 Where are screenshots saved?
 == Где лежат снимки экрана?
@@ -22101,7 +22113,7 @@ Wi-Fi signal icon
 == Значок сигнала Wi-Fi
 
 Unspec command
-== Команда при выходе из наблюдения
+== После спека
 
 Friend join and greeting notifications
 == Уведомления о входе и приветствиях друзей
@@ -22165,3 +22177,829 @@ Steam voice chat
 
 Configure Steam voice chat
 == Настроить голосовой чат Steam
+
+Character particles
+== Частицы вокруг персонажа
+
+Configure particles around players
+== Настройка частиц вокруг игроков
+
+Effect
+== Эффект
+
+Sparkles
+== Искры
+
+Fire trail
+== Огненный след
+
+Orbit
+== Орбита
+
+Particles per second
+== Частиц в секунду
+
+Apply to other players
+== Применять к другим игрокам
+
+Show dummy coordinates
+== Показывать координаты даммика
+
+Show dummy hook angle
+== Показывать угол хука даммика
+
+Show player directly below
+== Показывать игрока точно подо мной
+
+Player below
+== Игрок под тобой
+
+Status bar
+== Статус-бар
+
+Choose what to display along the bottom of the screen
+== Выбор показателей внизу экрана
+
+Show labels
+== Показывать подписи
+
+12-hour clock
+== 12-часовой формат
+
+Show seconds
+== Показывать секунды
+
+Hook angle
+== Угол хука
+
+Race time
+== Время забега
+
+Drawing wheel
+== Круговое меню рисования
+
+Pencil
+== Карандаш
+
+Arrow
+== Стрелка
+
+Eraser
+== Ластик
+
+Connect with Steam sync to draw together
+== Для совместного рисования включите синхронизацию Steam на сервере
+
+Close drawing lobby
+== Закрыть комнату рисования
+
+Create drawing lobby
+== Создать комнату рисования
+
+Leave lobby (artist)
+== Выйти из комнаты (художник)
+
+Leave lobby (viewer)
+== Выйти из комнаты (зритель)
+
+Lock lobby
+== Закрыть вход
+
+Unlock lobby
+== Открыть вход
+
+Clear canvas
+== Очистить холст
+
+Approve
+== Разрешить рисовать
+
+Revoke
+== Запретить рисовать
+
+Join as viewer
+== Войти зрителем
+
+Ellipse
+== Эллипс
+
+Hold Shift for a circle or square
+== Зажмите Shift для круга или квадрата
+
+Drawing lobbies on this server
+== Комнаты рисования на сервере
+
+No open drawing lobbies on this server
+== На этом сервере нет открытых комнат
+
+Current lobby
+== Текущая комната
+
+Edit asset
+== Изменить ассет
+
+Status bar codes
+== Коды строки состояния
+
+Click a code to add it to the layout
+== Нажмите на код, чтобы добавить его на панель
+
+Drag to reorder · Use _ or a space to separate items
+== Перетаскивайте элементы. Разделитель — пробел или _
+
+Add item
+== Добавить
+
+Remove item
+== Убрать
+
+(no command)
+== Нет команды
+
+45 Degree Angle
+== Угол 45°
+
+Action - Command
+== Действие — команда
+
+Action - Echo
+== Действие — сообщение
+
+Adjust input prediction and automatic margin.
+== Настройте предсказание ввода и автоподбор запаса времени.
+
+Announce and join team 101 with one press.
+== Сообщить в чат и войти в команду 101 одной кнопкой.
+
+Apply bind
+== Применить бинд
+
+Apply to key
+== Назначить клавишу
+
+Ascending
+== По возрастанию
+
+Aspect ratio
+== Где применять
+
+Author
+== Автор
+
+Auto hammer while firing; press again to cancel.
+== Автохаммер при стрельбе. Нажмите ещё раз, чтобы отключить.
+
+Bind applied
+== Бинд применён
+
+Bind applied - undo available
+== Бинд применён. Можно отменить.
+
+Bind command line too long
+== Слишком длинная команда бинда
+
+Blueprint
+== Схема
+
+Body view
+== Вид персонажа
+
+Built-in cfg is empty - nothing was installed
+== Встроенный конфиг пуст. Установка отменена.
+
+Cannot create the qm_bind folder in the config directory
+== Не удалось создать папку qm_bind в папке настроек
+
+Cannot install cfg: storage is not ready
+== Хранилище недоступно. Конфиг не установлен.
+
+Cannot load map tags. Please retry.
+== Не удалось загрузить теги карты. Попробуйте ещё раз.
+
+Cannot submit this tag. Please retry later.
+== Не удалось отправить тег. Попробуйте позже.
+
+Cannot write cfg file
+== Не удалось сохранить конфиг
+
+Choose a prediction mode under Fast input.
+== Выберите режим предсказания в разделе «Быстрый ввод».
+
+Choose whether to accept invitations automatically or hide server messages when joining.
+== Здесь можно автоматически принимать приглашения и скрывать сообщения при входе.
+
+Choose whether to agree or reject, then set the minimum time and optional message.
+== Выберите «За» или «Против», задайте минимальное время и при желании добавьте сообщение.
+
+Clamp mouse max distance for a precise 45 degree angle, restore on release.
+== Пока клавиша зажата, ограничивает движение мыши для точного угла 45°.
+
+Click outside or press Esc to close
+== Чтобы закрыть, нажмите Esc или кликните за пределами окна
+
+Command Workshop
+== Мастерская команд
+
+Connect
+== Подключиться
+
+Copied bind command
+== Команда бинда скопирована
+
+Cursor
+== Курсор
+
+Cycle in flow
+== Цикл в схеме
+
+Deep fly
+== Дипфлай
+
+Default zoom toggle
+== Сброс зума
+
+Defaults
+== По умолчанию
+
+Descending
+== По убыванию
+
+Double Hammer Fire
+== Двойной удар молотком
+
+Dummy Hammer (HDF)
+== Молоток дамми (HDF)
+
+Dummy hammer
+== Молоток дамми
+
+Edges
+== Связи
+
+Empty command
+== Пустая команда
+
+Event - Press
+== Событие — нажатие
+
+Execute once
+== Выполнить один раз
+
+Export cfg
+== Экспорт конфига
+
+F5 disable
+== F5 — выключить
+
+F6 enable
+== F6 — включить
+
+F7 super kill
+== F7 — суперкилл
+
+Find Snap Tap and Sub-Tick aiming in Controls.
+== Snap Tap и субтиковый прицел находятся в разделе «Управление».
+
+Fire and dummy hammer alternate while the key is held.
+== Пока клавиша зажата, выстрелы чередуются с ударами дамми.
+
+Flow library
+== Библиотека схем
+
+Flow loaded
+== Схема загружена
+
+Flying
+== Полёт
+
+Full site set
+== Весь набор с сайта
+
+Hide AFK
+== Скрыть AFK
+
+Hide ninja
+== Скрыть ниндзя
+
+Hint
+== Подсказка
+
+Hold to Zoom
+== Зум при удержании
+
+Hold to zoom out, release to restore.
+== Зажмите, чтобы отдалить камеру. Отпустите, чтобы вернуть масштаб.
+
+Imported
+== Импортировано
+
+Install and apply
+== Установить и применить
+
+Installed - the cfg file is in your config folder
+== Конфиг установлен в папку настроек
+
+Invincible
+== Бессмертие
+
+Join Team
+== Войти в команду
+
+Key occupancy
+== Занятые клавиши
+
+Left
+== Влево
+
+Line length
+== Длина линии
+
+Lock
+== Закрепить
+
+Lock mouse distance at the moment of the jump.
+== Фиксировать расстояние до курсора в момент прыжка.
+
+Low Sensitivity Aim
+== Точный прицел
+
+Main view
+== Основной вид
+
+Manage team invitations and server information.
+== Настройки приглашений в команду и сообщений сервера.
+
+Map points
+== Очки за карту
+
+Missing press event
+== Нет события нажатия
+
+Needs cfg file - install writes it into your config folder
+== Нужен конфиг. При установке он появится в папке настроек.
+
+Never
+== Никогда
+
+New flow
+== Новая схема
+
+Ninja
+== Ниндзя
+
+No delay: same-frame only
+== Без задержки, в том же кадре
+
+No executable action
+== Нет действий для запуска
+
+No matching presets
+== Подходящих пресетов нет
+
+No selection
+== Ничего не выбрано
+
+No stuck
+== Без застревания
+
+Node
+== Узел
+
+Nodes
+== Узлы
+
+Nothing to undo
+== Нечего отменять
+
+Only one press event is allowed
+== В схеме может быть только одно событие нажатия
+
+Overwrites
+== Заменит
+
+Passed
+== Пройдено
+
+Practice
+== Практика
+
+Precision Jump
+== Точный прыжок
+
+Quick Hammer
+== Быстрый удар
+
+Reset both
+== Сбросить оба
+
+Reset control
+== Сбросить управление
+
+Reset variant
+== Сбросить вариант
+
+Respond to map votes automatically.
+== Автоматически голосовать за смену карты или против неё.
+
+Restored previous bind
+== Предыдущий бинд восстановлен
+
+Right
+== Вправо
+
+Scroll to browse
+== Листайте колёсиком
+
+Search presets
+== Поиск пресетов
+
+Selected node
+== Выбранный узел
+
+Send the ready message to the team channel.
+== Сообщить о готовности в командный чат.
+
+Sensitivity only
+== Только чувствительность
+
+Short server names reduce clutter in the server list.
+== Короткие названия экономят место в списке серверов.
+
+Show hook collision line and drop mouse sensitivity to 66 while held.
+== Пока клавиша зажата, показывает линию хука и снижает чувствительность до 66.
+
+Single
+== Одиночный
+
+Snap Tap
+== Snap Tap
+
+Sort
+== Сортировка
+
+Spec
+== Спек
+
+State - Toggle
+== Состояние — переключить
+
+State - Toggle restore
+== Состояние — вернуть
+
+Steam opens via steam://open/main.
+== Steam открывается по ссылке steam://open/main.
+
+Sticky
+== Залипание
+
+Switch Dummy
+== Сменить дамми
+
+Switch hammer
+== Взять молоток
+
+Switch to hammer without changing the camera.
+== Взять молоток без смены камеры.
+
+Sync
+== Синхронизация
+
+Tag submitted for review.
+== Тег отправлен на проверку.
+
+Team 101
+== Команда 101
+
+Team Ready
+== Команда готова
+
+This preset has no built-in cfg
+== В этом пресете нет встроенного конфига
+
+This tag is not allowed.
+== Этот тег запрещён.
+
+To change the vote display, open Dynamic island.
+== Вид голосования меняется в разделе Dynamic Island.
+
+Toggle
+== Переключить
+
+Toggle between tee and dummy.
+== Переключаться между основой и дамми.
+
+Too many nested binds
+== Слишком много вложенных биндов
+
+Turn on "Message merging" in Chat input and messages.
+== Включите «Объединение сообщений» в настройках чата.
+
+Unknown error
+== Неизвестная ошибка
+
+Unreachable node
+== Недоступный узел
+
+Unsolo
+== Выйти из соло
+
+Untitled flow
+== Схема без названия
+
+Use classic vote HUD on the left
+== Обычное голосование слева
+
+User
+== Пользователь
+
+Utility
+== Утилиты
+
+Validate
+== Проверить
+
+Validation
+== Проверка
+
+Validation passed
+== Ошибок нет
+
+Variants
+== Варианты
+
+Wheel down
+== Колесо вниз
+
+Wheel to zoom - drag empty space to pan
+== Колесо меняет масштаб. Тяните за пустое место, чтобы двигать схему.
+
+Wheel up
+== Колесо вверх
+
+With main fire
+== При выстреле основы
+
+Your support has been recorded.
+== Ваш голос учтён.
+
+Zoom 11
+== Зум 11
+
+cfg installed
+== Конфиг установлен
+
+[minutes]
+min
+== мин
+
+occupied
+== занято
+
+overwrites
+== заменит
+
+Client icons
+== Иконки клиентов
+
+Manage invitations and server messages
+== Приглашения и сообщения сервера
+
+Show map progress on the HUD
+== Прогресс карты на HUD
+
+Configure suggestions, merging and message repeat
+== Подсказки, объединение и повтор сообщений
+
+Highlight tune zones and missing checkpoints
+== Подсветка зон физики и пропущенных чекпоинтов
+
+Show music and playback details on the HUD
+== Музыка и управление плеером на HUD
+
+Configure direction changes, short presses and aiming
+== Смена направления, короткие нажатия и прицел
+
+Control fallback for transparent sprites
+== Замена прозрачных спрайтов
+
+Configure motion blur
+== Настройки размытия в движении
+
+Configure client detection
+== Распознавание клиентов
+
+Set automatic votes and chat messages
+== Автоголосование и сообщения в чат
+
+Change your name before finishing
+== Смена ника перед финишем
+
+Configure input prediction and automatic margin
+== Предсказание ввода и автоподбор запаса времени
+
+In game
+== В игре
+
+Game no HUD
+== В игре без HUD
+
+[Aspect scope]
+Full
+== Везде
+
+[Editor]
+Enable synchronization in Gameplay to create or join a room.
+== Включите синхронизацию в разделе «Геймплей».
+
+[Editor]
+Steam P2P unavailable. Check your Steam login. Retrying every 5 seconds.
+== Steam P2P недоступен. Проверьте вход в Steam. Повтор каждые 5 секунд.
+
+Undo
+== Отменить
+
+Redo
+== Повторить
+
+Death
+== Смерть
+
+Respawn
+== Возрождение
+
+Spectator mode
+== Режим зрителя
+
+Hook chain
+== Цепь хука
+
+Hook impact
+== Зацеп
+
+Hook retract
+== Возврат хука
+
+Hook trail
+== След хука
+
+Hook tension
+== Натяжение хука
+
+Pistol flash
+== Выстрел из пистолета
+
+Shotgun flash
+== Выстрел из дробовика
+
+Grenade flash
+== Выстрел из гранатомёта
+
+Laser flash
+== Выстрел из лазера
+
+Ninja strike
+== Рывок ниндзя
+
+Projectile trail
+== След снаряда
+
+Laser beam
+== Луч лазера
+
+Explosion
+== Взрыв
+
+Wall impact
+== Попадание в стену
+
+Shell ejection
+== Гильзы
+
+Afterimage
+== Шлейф
+
+Orbitals
+== Орбиты
+
+Footsteps
+== Следы шагов
+
+Ambient particles
+== Частицы вокруг игрока
+
+Dummy kill
+== Убийство дамми
+
+Paired emoticons
+== Парные эмоции
+
+Lightning
+== Молния
+
+Plasma
+== Плазма
+
+Tracer
+== Трассер
+
+Flame
+== Пламя
+
+Shockwave
+== Ударная волна
+
+Vortex
+== Вихрь
+
+Hologram
+== Голограмма
+
+Crystal
+== Кристалл
+
+Crown
+== Корона
+
+Smoke
+== Дым
+
+Shards
+== Осколки
+
+Pixels
+== Пиксели
+
+Butterflies
+== Бабочки
+
+Confetti
+== Конфетти
+
+Stars
+== Звёзды
+
+Hearts
+== Сердечки
+
+Petals
+== Лепестки
+
+Gems
+== Самоцветы
+
+Fireflies
+== Светлячки
+
+Effects
+== Эффекты
+
+Character
+== Персонаж
+
+Only me
+== Только я
+
+Shader effects
+== Шейдерные эффекты
+
+Share this effect
+== Поделиться эффектом
+
+Reset effect
+== Сбросить эффект
+
+Copy preset
+== Копировать пресет
+
+Paste preset
+== Вставить пресет
+
+Steam sharing
+== Синхронизация Steam
+
+Preset copied
+== Пресет скопирован
+
+Preset applied
+== Пресет применён
+
+Invalid preset
+== Неверный пресет
+
+Enable synchronization in Gameplay
+== Включи синхронизацию в геймплее
+
+Zero intensity disables the effect
+== Нажми на кружок, чтобы включить или выключить эффект
+
+Shader unavailable
+== Шейдер недоступен
+
+Intensity
+== Интенсивность
+
+Apply colors to all
+== Применить цвета ко всем
+
+ ms
+==  мс

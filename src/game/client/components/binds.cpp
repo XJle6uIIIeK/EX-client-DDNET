@@ -81,7 +81,7 @@ bool CBinds::CBindsSpecial::OnInput(const IInput::CEvent &Event)
 		{
 			const int ModifierMask = CBinds::GetModifierMask(GameClient()->Input());
 			const char *pBound = m_pBinds->Get(Event.m_Key, ModifierMask);
-			const bool IsPerfBind = pBound != nullptr && (str_find_nocase(pBound, "cl_show_perf") != nullptr || str_find_nocase(pBound, "qm_perf") != nullptr);
+			const bool IsPerfBind = pBound != nullptr && (str_find_nocase(pBound, "cl_show_perf") != nullptr || str_find_nocase(pBound, "ex_perf") != nullptr);
 			if(!IsPerfBind)
 				return false;
 		}

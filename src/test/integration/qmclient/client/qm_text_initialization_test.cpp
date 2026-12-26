@@ -63,7 +63,7 @@ namespace
 			CConsole(CFGFLAG_CLIENT) {}
 		void Register(const char *pName, const char *pParams, int Flags, FCommandCallback pfnFunc, void *pUser, const char *pHelp) override
 		{
-			if(m_FailRegistration && str_comp(pName, "qm_font_diagnostics") == 0)
+			if(m_FailRegistration && str_comp(pName, "ex_font_diagnostics") == 0)
 				throw std::bad_alloc();
 			CConsole::Register(pName, pParams, Flags, pfnFunc, pUser, pHelp);
 		}

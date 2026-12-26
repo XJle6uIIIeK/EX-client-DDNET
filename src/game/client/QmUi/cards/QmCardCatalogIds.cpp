@@ -62,7 +62,6 @@ namespace qm_card_catalog
 
 		const std::vector<const char *> s_vNameplateCards = {
 			"deck:appearance-name-plate-settings",
-			"deck:appearance-name-plate-text",
 			"deck:appearance-name-plate-hook-strength",
 			"deck:appearance-name-plate-key-presses",
 		};

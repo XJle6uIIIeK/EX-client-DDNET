@@ -149,6 +149,8 @@ private:
 	};
 
 	bool m_Enabled = false;
+	bool m_StartedInSpec = false;
+	bool InSpecPractice() const;
 	CPracticeClock m_Clock;
 	std::array<CPracticePositionHistory, NUM_DUMMIES> m_aPositionHistory{};
 	std::array<int, NUM_DUMMIES> m_aLastFeedbackTick{};
@@ -271,7 +273,6 @@ private:
 	void FreezePracticeWorldForServerPause();
 	void UpdateGhostData();
 	void UpdateGhostForClientId(int ClientId, SGhostData &Ghost);
-	int ApplyVisualFastInputPrediction(int FinalTickRegular, int LocalClientId, int DummyClientId, int LocalInputConn, int DummyInputConn);
 	void CaptureAnchorsFromSnapshot();
 	void CaptureAnchorFromSnapshot(int ClientId, SAnchorData &Anchor);
 	bool ApplyAnchorToCharacter(CGameWorld &World, const SAnchorData &Anchor) const;

@@ -74,9 +74,9 @@ TEST(QmBindEditorConsole, PresetCatalogKeepsKnownActionsInTheirPlayerCategories)
 		{ECommandCategory::CAMERA, {"+showhookcoll", "zoom+", "zoom-", "zoom", "say /showothers", "say /showall", "toggle cl_dyncam 0 1", "toggle cl_race_show_ghost 0 1", "+spectate", "spectate_next", "spectate_previous", "toggle cl_overlay_entities 0 100", "toggle cl_showhud 0 1"}},
 		{ECommandCategory::DUMMY, {"toggle cl_dummy 0 1", "+toggle_restore cl_dummy_jump 1", "+toggle_restore cl_dummy_fire 1", "+toggle_restore cl_dummy_hook 1", "toggle cl_dummy_copy_moves 0 1", "toggle cl_dummy_control 1 0"}},
 		{ECommandCategory::WEAPON, {"+fire", "+weapon1", "+weapon2", "+weapon3", "+weapon4", "+weapon5", "+nextweapon", "+prevweapon"}},
-		{ECommandCategory::CHAT, {"+show_chat; chat all", "+show_chat; chat team", "+show_chat; chat all /c ", "+show_chat", "+qm_repeat", "+qm_voice_ptt", "+emote"}},
+		{ECommandCategory::CHAT, {"+show_chat; chat all", "+show_chat; chat team", "+show_chat; chat all /c ", "+show_chat", "+ex_repeat", "+qm_voice_ptt", "+emote"}},
 		{ECommandCategory::VOTING, {"vote yes", "vote no"}},
-		{ECommandCategory::MISCELLANEOUS, {"say /pause", "kill", "qm_timeout_disconnect", "toggle_local_console", "screenshot", "+scoreboard", "+statboard", "+pie_menu"}},
+		{ECommandCategory::MISCELLANEOUS, {"say /pause", "kill", "ex_timeout_disconnect", "toggle_local_console", "screenshot", "+scoreboard", "+statboard", "+pie_menu"}},
 	};
 	EXPECT_EQ(std::count_if(Options.begin(), Options.end(), [](const auto &Option) { return Option.m_Preset && !Option.m_Command.m_Name.empty(); }), std::size(s_aKnownBindActions));
 	for(const auto &Category : aExpected)

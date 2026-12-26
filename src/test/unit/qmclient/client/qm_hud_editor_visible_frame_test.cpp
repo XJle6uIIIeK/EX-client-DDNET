@@ -5,7 +5,7 @@
 TEST(QmHudVisibleFrame, RegistrationOwnsTheElementGeometry)
 {
 	QmHudEditor::SVisibleElement Element;
-	Element.m_Element = EHudEditorElement::LegacyMediaInfo;
+	Element.m_Element = EHudEditorElement::PlayerBelow;
 	Element.m_Rect = {1, 2, 30, 40};
 	Element.m_TransformRect = {5, 6, 70, 80};
 	Element.m_DeclaredVisibleRect = {9, 10, 11, 12};
@@ -20,7 +20,7 @@ TEST(QmHudVisibleFrame, RegistrationOwnsTheElementGeometry)
 	ASSERT_TRUE(Frame.Register(Element));
 	Element.m_Rect.x = 999;
 	const auto &Registered = Frame.Elements()[0];
-	EXPECT_EQ(Registered.m_Element, EHudEditorElement::LegacyMediaInfo);
+	EXPECT_EQ(Registered.m_Element, EHudEditorElement::PlayerBelow);
 	EXPECT_FLOAT_EQ(Registered.m_Rect.x, 1);
 	EXPECT_FLOAT_EQ(Registered.m_Rect.h, 40);
 	EXPECT_FLOAT_EQ(Registered.m_TransformRect.y, 6);
@@ -86,8 +86,8 @@ TEST(QmHudVisibleFrame, NextFrameDiscardsPreviousInteractionElements)
 	EXPECT_TRUE(Frame.Complete());
 	EXPECT_TRUE(Frame.Elements().empty());
 	QmHudEditor::SVisibleElement NewElement;
-	NewElement.m_Element = EHudEditorElement::Lyrics;
+	NewElement.m_Element = EHudEditorElement::StatusBar;
 	ASSERT_TRUE(Frame.Register(NewElement));
 	ASSERT_EQ(Frame.Elements().size(), 1u);
-	EXPECT_EQ(Frame.Elements()[0].m_Element, EHudEditorElement::Lyrics);
+	EXPECT_EQ(Frame.Elements()[0].m_Element, EHudEditorElement::StatusBar);
 }
