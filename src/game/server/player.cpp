@@ -63,19 +63,19 @@ void CPlayer::Reset()
 	m_LastCommandPos = 0;
 	m_LastPlaytime = 0;
 	m_ChatScore = 0;
-	m_QmSeenChatting = false;
-	m_QmShadowMutedUntil = 0;
-	m_QmSeenScoreboard = false;
-	m_QmSeenWeaponSwitch = false;
-	m_QmSeenTargetMove = false;
-	m_QmSeenEmote = false;
-	m_QmHasActivity = false;
-	m_QmActivityTicks = 0;
-	m_QmHighPingMuteApplied = false;
-	m_QmHighPingSamples = 0;
-	m_QmHighPingMuteUntil = 0;
-	mem_zero(&m_QmLastInput, sizeof(m_QmLastInput));
-	m_QmHasLastInput = false;
+	m_ExSeenChatting = false;
+	m_ExShadowMutedUntil = 0;
+	m_ExSeenScoreboard = false;
+	m_ExSeenWeaponSwitch = false;
+	m_ExSeenTargetMove = false;
+	m_ExSeenEmote = false;
+	m_ExHasActivity = false;
+	m_ExActivityTicks = 0;
+	m_ExHighPingMuteApplied = false;
+	m_ExHighPingSamples = 0;
+	m_ExHighPingMuteUntil = 0;
+	mem_zero(&m_ExLastInput, sizeof(m_ExLastInput));
+	m_ExHasLastInput = false;
 	m_Moderating = false;
 	m_EyeEmoteEnabled = true;
 	if(Server()->IsSixup(m_ClientId))
@@ -670,7 +670,7 @@ void CPlayer::OnDirectInput(const CNetObj_PlayerInput *pNewInput)
 	// 正常客户端打开聊天框后会持续上报 PLAYERFLAG_CHATTING；
 	// 无头广告 bot 通常只发 CL_SAY，不发送该状态。
 	if(pNewInput->m_PlayerFlags & PLAYERFLAG_CHATTING)
-		m_QmSeenChatting = true;
+		m_ExSeenChatting = true;
 
 	AfkTimer();
 
@@ -699,7 +699,7 @@ void CPlayer::OnPredictedEarlyInput(const CNetObj_PlayerInput *pNewInput)
 	m_PlayerFlags = pNewInput->m_PlayerFlags;
 
 	if(m_PlayerFlags & PLAYERFLAG_CHATTING)
-		m_QmSeenChatting = true;
+		m_ExSeenChatting = true;
 
 	if(!m_pCharacter && m_Team != TEAM_SPECTATORS && (pNewInput->m_Fire & 1))
 		m_Spawning = true;
@@ -712,14 +712,14 @@ void CPlayer::OnPredictedEarlyInput(const CNetObj_PlayerInput *pNewInput)
 		m_pCharacter->OnDirectInput(pNewInput);
 }
 
-int CPlayer::QmHumanScore() const
+int CPlayer::ExHumanScore() const
 {
-	return (m_QmSeenChatting ? 1 : 0) +
-	       (m_QmSeenScoreboard ? 1 : 0) +
-	       (m_QmSeenWeaponSwitch ? 1 : 0) +
-	       (m_QmSeenTargetMove ? 1 : 0) +
-	       (m_QmSeenEmote ? 1 : 0) +
-	       (m_QmHasActivity ? 1 : 0);
+	return (m_ExSeenChatting ? 1 : 0) +
+	       (m_ExSeenScoreboard ? 1 : 0) +
+	       (m_ExSeenWeaponSwitch ? 1 : 0) +
+	       (m_ExSeenTargetMove ? 1 : 0) +
+	       (m_ExSeenEmote ? 1 : 0) +
+	       (m_ExHasActivity ? 1 : 0);
 }
 
 int CPlayer::GetClientVersion() const

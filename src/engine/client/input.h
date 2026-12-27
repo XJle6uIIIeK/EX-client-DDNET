@@ -8,7 +8,7 @@
 #include <engine/console.h>
 #include <engine/input.h>
 #include <engine/keys.h>
-#include <engine/shared/qm_ime_policy.h>
+#include <engine/shared/ex_ime_policy.h>
 
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_joystick.h>
@@ -95,7 +95,7 @@ private:
 	std::string m_CompositionString;
 	std::string m_PendingCancelledComposition;
 	int m_CompositionCursor;
-	CQmImeCandidateState m_ImeCandidates;
+	CExImeCandidateState m_ImeCandidates;
 
 	// events
 	std::vector<CEvent> m_vInputEvents;
@@ -141,8 +141,8 @@ private:
 	};
 	std::deque<SWindowsMessage> m_QueuedWindowsMessages;
 	uint32_t m_WindowsMessageEvent = 0;
-	CQmTsfUiLess m_TsfUiLess;
-	std::optional<SQmImeCandidateList> ReadWindowsImeCandidates(void *pWindow, unsigned CandidateListFlags, bool *pHasActiveComposition = nullptr);
+	CExTsfUiLess m_TsfUiLess;
+	std::optional<SExImeCandidateList> ReadWindowsImeCandidates(void *pWindow, unsigned CandidateListFlags, bool *pHasActiveComposition = nullptr);
 	void ProcessSystemMessage(tagMSG *pMsg);
 	static bool SDLCALL WindowsMessageHook(void *pUser, tagMSG *pMsg);
 #endif
@@ -196,7 +196,7 @@ public:
 	void StopTextInput() override;
 	void EnsureScreenKeyboardShown() override;
 	const char *GetComposition() const override { return m_CompositionString.c_str(); }
-	bool HasComposition() const override { return QmImeCompositionIsActive(!m_CompositionString.empty(), GetCandidateCount()); }
+	bool HasComposition() const override { return ExImeCompositionIsActive(!m_CompositionString.empty(), GetCandidateCount()); }
 	int GetCompositionCursor() const override { return m_CompositionCursor; }
 	int GetCompositionLength() const override { return m_CompositionString.length(); }
 	const char *GetCandidate(int Index) const override { return in_range<size_t>(Index, 0, m_ImeCandidates.Candidates().m_vCandidates.size()) ? m_ImeCandidates.Candidates().m_vCandidates[Index].c_str() : ""; }

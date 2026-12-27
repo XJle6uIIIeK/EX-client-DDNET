@@ -63,7 +63,7 @@ public:
 	{
 		Browser.SetLatency(Address, Latency);
 	}
-	static void SetDifficultySortKeyFunction(CServerBrowser &Browser, std::function<SQmMapDifficultySortKey(const CServerInfo *)> Function)
+	static void SetDifficultySortKeyFunction(CServerBrowser &Browser, std::function<SExMapDifficultySortKey(const CServerInfo *)> Function)
 	{
 		Browser.m_MapDifficultySortKeyFunction = std::move(Function);
 	}

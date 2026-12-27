@@ -2,7 +2,7 @@
 
 #include <generated/protocol7.h>
 
-#include <game/client/components/qmclient/vote_option_packet.h>
+#include <game/client/components/exclient/vote_option_packet.h>
 #include <game/client/components/voting.h>
 
 #include <gtest/gtest.h>
@@ -92,7 +92,7 @@ TEST(VoteOptionPacket, SixupSecuredHugeCountWithNoDescriptionsStopsAtFirstReadEr
 	CVoteReadBudget Reader(Unpacker, 1);
 	int Consumed = 0;
 	int Parsed = -1;
-	ASSERT_NO_THROW(Parsed = ReadQmVoteOptions(Reader, NumOptions, [&](int, const char *) { ++Consumed; }));
+	ASSERT_NO_THROW(Parsed = ReadExVoteOptions(Reader, NumOptions, [&](int, const char *) { ++Consumed; }));
 	EXPECT_EQ(Parsed, 0);
 	EXPECT_EQ(Consumed, 0);
 	EXPECT_EQ(Reader.m_Reads, 1);
@@ -113,7 +113,7 @@ TEST(VoteOptionPacket, HugeDeclaredCountPreservesValidPrefixAndStopsWhenPacketEn
 	CVoteReadBudget Reader(Unpacker, 3);
 	std::vector<std::string> vOptions;
 	int Parsed = -1;
-	ASSERT_NO_THROW(Parsed = ReadQmVoteOptions(Reader, NumOptions, [&](int Index, const char *pText) {
+	ASSERT_NO_THROW(Parsed = ReadExVoteOptions(Reader, NumOptions, [&](int Index, const char *pText) {
 		EXPECT_EQ(Index, static_cast<int>(vOptions.size()));
 		vOptions.emplace_back(pText);
 	}));
@@ -135,7 +135,7 @@ TEST(VoteOptionPacket, UnterminatedDescriptionDoesNotPublishPartialTextOrReadAga
 	CVoteReadBudget Reader(Unpacker, 2);
 	std::vector<std::string> vOptions;
 	int Parsed = -1;
-	ASSERT_NO_THROW(Parsed = ReadQmVoteOptions(Reader, 1000000, [&](int, const char *pText) { vOptions.emplace_back(pText); }));
+	ASSERT_NO_THROW(Parsed = ReadExVoteOptions(Reader, 1000000, [&](int, const char *pText) { vOptions.emplace_back(pText); }));
 	EXPECT_EQ(Parsed, 1);
 	EXPECT_EQ(vOptions, (std::vector<std::string>{"first"}));
 	EXPECT_EQ(Reader.m_Reads, 2);
@@ -155,7 +155,7 @@ TEST(VoteOptionPacket, InvalidUtf8StopsAfterTheLastValidDescription)
 	CVoteReadBudget Reader(Unpacker, 2);
 	std::vector<std::string> vOptions;
 	int Parsed = -1;
-	ASSERT_NO_THROW(Parsed = ReadQmVoteOptions(Reader, std::numeric_limits<int>::max(), [&](int, const char *pText) { vOptions.emplace_back(pText); }));
+	ASSERT_NO_THROW(Parsed = ReadExVoteOptions(Reader, std::numeric_limits<int>::max(), [&](int, const char *pText) { vOptions.emplace_back(pText); }));
 	EXPECT_EQ(Parsed, 1);
 	EXPECT_EQ(vOptions, (std::vector<std::string>{"first"}));
 	EXPECT_TRUE(Unpacker.Error());
@@ -175,7 +175,7 @@ TEST(VoteOptionPacket, LongValidListPreservesEveryOptionInOrder)
 	CUnpacker Unpacker;
 	Unpacker.Reset(Packet.Data(), Packet.Size());
 	std::vector<std::string> vOptions;
-	EXPECT_EQ(ReadQmVoteOptions(Unpacker, 40, [&](int Index, const char *pText) {
+	EXPECT_EQ(ReadExVoteOptions(Unpacker, 40, [&](int Index, const char *pText) {
 		EXPECT_EQ(Index, static_cast<int>(vOptions.size()));
 		vOptions.emplace_back(pText);
 	}),
@@ -194,7 +194,7 @@ TEST(VoteOptionPacket, DeclaredShortListLeavesTrailingDataUnread)
 	CUnpacker Unpacker;
 	Unpacker.Reset(Packet.Data(), Packet.Size());
 	std::vector<std::string> vOptions;
-	EXPECT_EQ(ReadQmVoteOptions(Unpacker, 2, [&](int, const char *pText) { vOptions.emplace_back(pText); }), 2);
+	EXPECT_EQ(ReadExVoteOptions(Unpacker, 2, [&](int, const char *pText) { vOptions.emplace_back(pText); }), 2);
 	EXPECT_EQ(vOptions, (std::vector<std::string>{"one", "two"}));
 	EXPECT_STREQ(Unpacker.GetString(), "trailing");
 	EXPECT_FALSE(Unpacker.Error());
@@ -215,7 +215,7 @@ TEST(VoteOptionPacket, NonpositiveCountsDoNotReadOrPublishDescriptions)
 		CVoteReadBudget Reader(Unpacker, 0);
 		int Consumed = 0;
 		int Parsed = -1;
-		ASSERT_NO_THROW(Parsed = ReadQmVoteOptions(Reader, Declared, [&](int, const char *) { ++Consumed; }));
+		ASSERT_NO_THROW(Parsed = ReadExVoteOptions(Reader, Declared, [&](int, const char *) { ++Consumed; }));
 		EXPECT_EQ(Parsed, 0);
 		EXPECT_EQ(Consumed, 0);
 		EXPECT_EQ(Reader.m_Reads, 0);
@@ -232,7 +232,7 @@ TEST(VoteOptionPacket, EmptyDescriptionOccupiesItsOriginalSlot)
 	CUnpacker Unpacker;
 	Unpacker.Reset(Packet.Data(), Packet.Size());
 	std::vector<std::string> vOptions;
-	EXPECT_EQ(ReadQmVoteOptions(Unpacker, 2, [&](int, const char *pText) { vOptions.emplace_back(pText); }), 2);
+	EXPECT_EQ(ReadExVoteOptions(Unpacker, 2, [&](int, const char *pText) { vOptions.emplace_back(pText); }), 2);
 	EXPECT_EQ(vOptions, (std::vector<std::string>{"", "next"}));
 	EXPECT_FALSE(Unpacker.Error());
 }

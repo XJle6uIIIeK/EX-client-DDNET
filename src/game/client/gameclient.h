@@ -3,17 +3,17 @@
 #ifndef GAME_CLIENT_GAMECLIENT_H
 #define GAME_CLIENT_GAMECLIENT_H
 
-#include "components/bestclient/client_badges.h"
-#include "components/bestclient/motion_blur.h"
-#include "components/bestclient/cloud_input.h"
-#include "components/bestclient/inputs.h"
-#include "components/bestclient/meow_input.h"
-#include "components/bestclient/next_input.h"
-#include "components/bestclient/snap_tap.h"
-#include "components/bestclient/snow_input.h"
-#include "qm_icon.h"
-#include "qm_icon_prewarm.h"
-#include "qm_ime_manager.h"
+#include "components/exclient/client_badges.h"
+#include "components/exclient/motion_blur.h"
+#include "components/exclient/cloud_input.h"
+#include "components/exclient/inputs.h"
+#include "components/exclient/meow_input.h"
+#include "components/exclient/next_input.h"
+#include "components/exclient/snap_tap.h"
+#include "components/exclient/snow_input.h"
+#include "ex_icon.h"
+#include "ex_icon_prewarm.h"
+#include "ex_ime_manager.h"
 #include "render.h"
 
 #include <base/color.h>
@@ -33,13 +33,13 @@
 #include <generated/protocol7.h>
 #include <generated/protocolglue.h>
 
-#include <game/client/components/qmclient/auto_team_lock.h>
-#include <game/client/components/qmclient/connection_resource_preparation.h>
-#include <game/client/components/qmclient/input_state.h>
-#include <game/client/components/qmclient/local_world.h>
-#include <game/client/components/qmclient/scoreboard_score_format.h>
-#include <game/client/components/qmclient/self_kill_protection.h>
-#include <game/client/components/qmclient/snapshot_entities.h>
+#include <game/client/components/exclient/auto_team_lock.h>
+#include <game/client/components/exclient/connection_resource_preparation.h>
+#include <game/client/components/exclient/input_state.h>
+#include <game/client/components/exclient/local_world.h>
+#include <game/client/components/exclient/scoreboard_score_format.h>
+#include <game/client/components/exclient/self_kill_protection.h>
+#include <game/client/components/exclient/snapshot_entities.h>
 #include <game/client/prediction/gameworld.h>
 #include <game/client/prediction/quad_zones.h>
 #include <game/client/race.h>
@@ -51,7 +51,7 @@
 #include <game/teamscore.h>
 
 // components
-#include "QmUi/QmRt.h"
+#include "ExUi/ExRt.h"
 #include "components/background.h"
 #include "components/binds.h"
 #include "components/broadcast.h"
@@ -88,41 +88,41 @@
 #include "components/pie_menu.h"
 #include "components/player_points.h"
 #include "components/players.h"
-#include "components/qmclient/axiom_auto_login.h"
-#include "components/qmclient/axiom_scores.h"
-#include "components/qmclient/chat_emoji.h"
-#include "components/qmclient/checkpoint_guide.h"
-#include "components/qmclient/cross_server_follow.h"
-#include "components/qmclient/data_version.h"
-#include "components/qmclient/ddnet_player_search.h"
-#include "components/qmclient/demo_camera.h"
-#include "components/qmclient/dummy_distance_link.h"
-#include "components/qmclient/finish_summary.h"
-#include "components/qmclient/friend_last_seen.h"
-#include "components/qmclient/hammer_hit_detection.h"
-#include "components/qmclient/hud_notifications/hud_notifications.h"
-#include "components/qmclient/input_overlay.h"
-#include "components/qmclient/island_messages/island_messages.h"
-#include "components/qmclient/map_covers.h"
-#include "components/qmclient/mobile_spectator.h"
-#include "components/qmclient/monitoring/monitoring.h"
-#include "components/qmclient/music_app_watcher.h"
-#include "components/qmclient/music_lyrics/music_lyrics_integration.h"
-#include "components/qmclient/music_lyrics/music_lyrics_presentation.h"
-#include "components/qmclient/music_lyrics/qm_lxmusic_integration.h"
-#include "components/qmclient/music_lyrics/qm_spotify_integration.h"
-#include "components/qmclient/netease/netease_integration.h"
-#include "components/qmclient/pending_hammer_hits.h"
-#include "components/qmclient/qm_hook_coll_candidates.h"
-#include "components/qmclient/qm_hook_coll_spatial_index.h"
-#include "components/qmclient/qmclient.h"
-#include "components/qmclient/rank_ghost.h"
-#include "components/qmclient/replay_session.h"
-#include "components/qmclient/scripting.h"
-#include "components/qmclient/speedup_reverse_hint.h"
-#include "components/qmclient/stutter_capture.h"
-#include "components/qmclient/translate/translate.h"
-#include "components/qmclient/water_hammer_indicator.h"
+#include "components/exclient/axiom_auto_login.h"
+#include "components/exclient/axiom_scores.h"
+#include "components/exclient/chat_emoji.h"
+#include "components/exclient/checkpoint_guide.h"
+#include "components/exclient/cross_server_follow.h"
+#include "components/exclient/data_version.h"
+#include "components/exclient/ddnet_player_search.h"
+#include "components/exclient/demo_camera.h"
+#include "components/exclient/dummy_distance_link.h"
+#include "components/exclient/finish_summary.h"
+#include "components/exclient/friend_last_seen.h"
+#include "components/exclient/hammer_hit_detection.h"
+#include "components/exclient/hud_notifications/hud_notifications.h"
+#include "components/exclient/input_overlay.h"
+#include "components/exclient/island_messages/island_messages.h"
+#include "components/exclient/map_covers.h"
+#include "components/exclient/mobile_spectator.h"
+#include "components/exclient/monitoring/monitoring.h"
+#include "components/exclient/music_app_watcher.h"
+#include "components/exclient/music_lyrics/music_lyrics_integration.h"
+#include "components/exclient/music_lyrics/music_lyrics_presentation.h"
+#include "components/exclient/music_lyrics/ex_lxmusic_integration.h"
+#include "components/exclient/music_lyrics/ex_spotify_integration.h"
+#include "components/exclient/netease/netease_integration.h"
+#include "components/exclient/pending_hammer_hits.h"
+#include "components/exclient/ex_hook_coll_candidates.h"
+#include "components/exclient/ex_hook_coll_spatial_index.h"
+#include "components/exclient/exclient.h"
+#include "components/exclient/rank_ghost.h"
+#include "components/exclient/replay_session.h"
+#include "components/exclient/scripting.h"
+#include "components/exclient/speedup_reverse_hint.h"
+#include "components/exclient/stutter_capture.h"
+#include "components/exclient/translate/translate.h"
+#include "components/exclient/water_hammer_indicator.h"
 #include "components/race_demo.h"
 #include "components/scoreboard.h"
 #include "components/section_loader.h"
@@ -162,7 +162,7 @@
 #include <utility>
 #include <vector>
 
-class CQmJelly;
+class CExJelly;
 
 class CGameInfo
 {
@@ -272,7 +272,7 @@ public:
 	// all components
 	CInfoMessages m_InfoMessages;
 	CCamera m_Camera;
-	CQmDemoCamera m_DemoCamera;
+	CExDemoCamera m_DemoCamera;
 	CChat m_Chat;
 	CCensor m_Censor;
 	CMotd m_Motd;
@@ -290,9 +290,9 @@ public:
 	CImportantAlert m_ImportantAlert;
 	CSnapTap m_SnapTap; // bestclient
 	CCloudInput m_CloudInput; // bestclient
-	BcInputs::CMeowInput m_MeowInput; // bestclient
-	BcInputs::CNextInput m_NextInput;
-	BcInputs::CSnowInput m_SnowInput; // bestclient
+	ExInputs::CMeowInput m_MeowInput; // bestclient
+	ExInputs::CNextInput m_NextInput;
+	ExInputs::CSnowInput m_SnowInput; // bestclient
 	bool m_ReceivedPreInput = false;
 	float InputOffset(bool Others = false) const;
 	bool IsCloudInputMode() const; // bestclient
@@ -316,10 +316,10 @@ public:
 	CSystemMediaControls m_SystemMediaControls;
 	CNeteaseIntegration m_NeteaseIntegration;
 	CMusicLyricsIntegration m_MusicLyricsIntegration;
-	CQmMusicAppWatcher m_MusicAppWatcher;
+	CExMusicAppWatcher m_MusicAppWatcher;
 	CSpotifyIntegration m_SpotifyIntegration;
 	CLxMusicIntegration m_LxMusicIntegration;
-	CQmLyricsPresentation m_LyricsPresentation;
+	CExLyricsPresentation m_LyricsPresentation;
 
 	CDamageInd m_DamageInd;
 	CTouchControls m_TouchControls;
@@ -358,21 +358,21 @@ public:
 	CBindChat m_BindChat;
 	CBindWheel m_BindWheel;
 	CBgDraw m_BgDraw;
-	CQmClient m_QmClient;
-	CQmFinishSummary m_FinishSummary;
-	CQmMapCovers m_MapCovers;
-	CQmAxiomAutoLogin m_QmAxiomAutoLogin;
-	CQmAxiomScores m_QmAxiomScores;
-	CQmDdnetPlayerSearch m_QmDdnetPlayerSearch;
-	CQmFriendLastSeen m_QmFriendLastSeen;
-	CQmChatEmoji m_QmChatEmoji;
-	CQmCheckpointGuide m_QmCheckpointGuide;
-	qm_dummy_link::CView m_QmDummyDistanceLink;
-	CQmMonitoring m_QmMonitoring;
-	CQmMobileSpectator m_QmMobileSpectator;
-	CQmHudNotifications m_QmHudNotifications;
-	CQmIslandMessages m_IslandMessages;
-	CQmWaterHammerIndicator m_QmWaterHammerIndicator;
+	CExClient m_ExClient;
+	CExFinishSummary m_FinishSummary;
+	CExMapCovers m_MapCovers;
+	CExAxiomAutoLogin m_ExAxiomAutoLogin;
+	CExAxiomScores m_ExAxiomScores;
+	CExDdnetPlayerSearch m_ExDdnetPlayerSearch;
+	CExFriendLastSeen m_ExFriendLastSeen;
+	CExChatEmoji m_ExChatEmoji;
+	CExCheckpointGuide m_ExCheckpointGuide;
+	ex_dummy_link::CView m_ExDummyDistanceLink;
+	CExMonitoring m_ExMonitoring;
+	CExMobileSpectator m_ExMobileSpectator;
+	CExHudNotifications m_ExHudNotifications;
+	CExIslandMessages m_IslandMessages;
+	CExWaterHammerIndicator m_ExWaterHammerIndicator;
 	CRankGhost m_RankGhost;
 	CTClient m_TClient;
 	CFastPractice m_FastPractice;
@@ -387,7 +387,7 @@ public:
 	CMod m_Mod;
 	CCustomCommunities m_CustomCommunities;
 	CPlayerPoints m_PlayerPoints;
-	CQmSpeedupReverseHint m_QmSpeedupReverseHint;
+	CExSpeedupReverseHint m_ExSpeedupReverseHint;
 	CPieMenu m_PieMenu;
 	CCrossServerFollow m_CrossServerFollow;
 	CInputOverlay m_InputOverlay;
@@ -396,22 +396,22 @@ public:
 
 	// 回放会话的统一查询入口：HUD、相机、菜单只读这一个状态，
 	// 避免各自组合 CGhost::ManualModeActive 与 CRankGhost::IsViewModeActive。
-	qmclient::replay::SReplaySessionStatus ReplaySessionStatus() const;
+	exclient::replay::SReplaySessionStatus ReplaySessionStatus() const;
 
 private:
-	void UpdateQmAxiomPrediction();
+	void UpdateExAxiomPrediction();
 	int SnapPlayerInput(int *pData, bool Dummy, bool Force);
 	void ResumeServerPrediction();
 
-	void ProcessQmStutterFrame();
-	CQmStutterCapture::SFrame QmStutterFrameContext();
+	void ProcessExStutterFrame();
+	CExStutterCapture::SFrame ExStutterFrameContext();
 
 	std::vector<class CComponent *> m_vpAll;
 	std::vector<const char *> m_vpAllPerfNames;
 	std::vector<class CComponent *> m_vpInput;
-	CQmStutterCapture m_QmStutterCapture;
+	CExStutterCapture m_ExStutterCapture;
 	// OnUpdate 子阶段耗时；仅整帧超阈值时汇总成一条 gameclient_update_spike_detail。
-	struct SQmUpdatePhaseTimes
+	struct SExUpdatePhaseTimes
 	{
 		double m_LocalServerMs = 0.0;
 		double m_SyncFontMs = 0.0;
@@ -427,9 +427,9 @@ private:
 		double m_RepairTeeMs = 0.0;
 		double m_PredictionRefreshMs = 0.0;
 	};
-	SQmUpdatePhaseTimes m_QmUpdatePhaseTimes;
+	SExUpdatePhaseTimes m_ExUpdatePhaseTimes;
 	// OnUpdate 阶段耗时的秒级汇总：低日志量地暴露每次 3–5ms 的常态更新开销。
-	struct SQmUpdatePhaseSummary
+	struct SExUpdatePhaseSummary
 	{
 		int64_t m_Start = 0;
 		int m_Samples = 0;
@@ -439,8 +439,8 @@ private:
 		double m_MaxTotalMs = 0.0;
 		double m_MaxUnaccountedMs = 0.0;
 	};
-	SQmUpdatePhaseSummary m_QmUpdatePhaseSummary;
-	std::unique_ptr<CQmJelly> m_pJellyTee;
+	SExUpdatePhaseSummary m_ExUpdatePhaseSummary;
+	std::unique_ptr<CExJelly> m_pJellyTee;
 
 	// 启动赞助提醒：本次启动要展示的启动序号，0 表示不提示。
 	// 只在会话内有效，避免把「还没看」的状态持久化后跨会话重复提示。
@@ -482,16 +482,16 @@ public:
 
 private:
 	CUiRuntimeV2 m_UiRuntimeV2;
-	CQmIconPrewarmPlan m_QmIconPrewarm;
-	int m_AppliedQmUiIconWeight = -1;
-	int m_AppliedQmCustomFontWeight = -1;
-	CQmImeManager m_QmImeManager;
+	CExIconPrewarmPlan m_ExIconPrewarm;
+	int m_AppliedExUiIconWeight = -1;
+	int m_AppliedExCustomFontWeight = -1;
+	CExImeManager m_ExImeManager;
 	CRaceHelper m_RaceHelper;
-	CQmHammerHitTracker m_HammerHitTracker;
-	CQmPendingHammerHits m_PendingHammerHits;
+	CExHammerHitTracker m_HammerHitTracker;
+	CExPendingHammerHits m_PendingHammerHits;
 
 	// 主/分身连接的重复送达只有在攻击者和目标均已确定且一致时才合并。
-	SQmHammerHitRecord m_LastHammerEffect;
+	SExHammerHitRecord m_LastHammerEffect;
 	int64_t m_LastHammerEffectTime = 0;
 
 	void ProcessEvents();
@@ -506,9 +506,9 @@ private:
 
 	int m_EditorMovementDelay = 5;
 	void UpdateEditorIngameMoved();
-	void HandleHammerSkinSwap(const SQmHammerHitRecord &Hit);
+	void HandleHammerSkinSwap(const SExHammerHitRecord &Hit);
 	void HandleRandomGrenadeEmoteOnHit(CCharacter *pLocalChar, int DummyIndex);
-	void HandleConfirmedHammerHit(const SQmHammerHitRecord &Hit);
+	void HandleConfirmedHammerHit(const SExHammerHitRecord &Hit);
 	bool CanRunRuntimeConfigConchainEffects() const;
 
 	int m_PredictedTick;
@@ -541,9 +541,9 @@ private:
 	static void ConTuneParam(IConsole::IResult *pResult, void *pUserData);
 	static void ConTuneZone(IConsole::IResult *pResult, void *pUserData);
 	static void ConMapbug(IConsole::IResult *pResult, void *pUserData);
-	// 仅由测试环境变量 QMCLIENT_TEST_IME_GRADIENT_PROBE 开启，不提供控制台命令：
+	// 仅由测试环境变量 EXCLIENT_TEST_IME_GRADIENT_PROBE 开启，不提供控制台命令：
 	// 这个探针会在屏幕上画出彩色胶囊，不能成为玩家可触发的正式功能。
-	bool m_QmImeGradientProbeEnabled = false;
+	bool m_ExImeGradientProbeEnabled = false;
 
 	static void ConchainMenuMap(IConsole::IResult *pResult, void *pUserData, IConsole::FCommandCallback pfnCallback, void *pCallbackUserData);
 
@@ -574,12 +574,12 @@ public:
 	class IClient *Client() const { return m_pClient; }
 	class CUi *Ui() { return &m_UI; }
 	// 引擎在切换垂直同步前问这里：界面动画全停才重建交换链。
-	bool QmUiAnimationsIdle() const override;
+	bool ExUiAnimationsIdle() const override;
 	class CUiRuntimeV2 *UiRuntimeV2() { return &m_UiRuntimeV2; }
 	const class CUiRuntimeV2 *UiRuntimeV2() const { return &m_UiRuntimeV2; }
-	void SyncQmUiIconWeight();
-	void PrewarmQmIconGlyphs(int MaxGlyphs, int64_t BudgetTicks);
-	void SyncQmCustomFontWeight();
+	void SyncExUiIconWeight();
+	void PrewarmExIconGlyphs(int MaxGlyphs, int64_t BudgetTicks);
+	void SyncExCustomFontWeight();
 	class ISound *Sound() const { return m_pSound; }
 	class IInput *Input() const { return m_pInput; }
 	class IStorage *Storage() const { return m_pStorage; }
@@ -587,7 +587,7 @@ public:
 	class CConfig *Config() const { return m_pConfig; }
 
 	// 本次会话是否应展示启动赞助提醒（供主菜单浮层查询）。
-	// 赞助页入口：跳转到 QmClient 设置的赞助者页。
+	// 赞助页入口：跳转到 ExClient 设置的赞助者页。
 	void OpenSponsorPage();
 	class IConsole *Console() { return m_pConsole; }
 	class ITextRender *TextRender() const { return m_pTextRender; }
@@ -615,7 +615,7 @@ public:
 		if(m_pClient != nullptr)
 			m_pClient->UpdateAndSwap();
 	}
-	CQmJelly *JellyTee() const { return m_pJellyTee.get(); }
+	CExJelly *JellyTee() const { return m_pJellyTee.get(); }
 #if defined(CONF_AUTOUPDATE)
 	class IUpdater *Updater()
 	{
@@ -628,8 +628,8 @@ public:
 	}
 	CTClient &TClientComponent() { return m_TClient; }
 	const CTClient &TClientComponent() const { return m_TClient; }
-	CQmWaterHammerIndicator &QmWaterHammerIndicator() { return m_QmWaterHammerIndicator; }
-	const CQmWaterHammerIndicator &QmWaterHammerIndicator() const { return m_QmWaterHammerIndicator; }
+	CExWaterHammerIndicator &ExWaterHammerIndicator() { return m_ExWaterHammerIndicator; }
+	const CExWaterHammerIndicator &ExWaterHammerIndicator() const { return m_ExWaterHammerIndicator; }
 	bool HasFreezeWakeupPopups() const { return m_TClient.HasFreezeWakeupPopups(); }
 	void RenderFreezeWakeupPopups() { m_TClient.RenderFreezeWakeupPopups(); }
 
@@ -842,7 +842,7 @@ public:
 
 		// Chat bubble above player's head
 		char m_aChatBubbleText[256] = "";
-		SQmChatEmojiMessage m_ChatBubbleEmojiMessage;
+		SExChatEmojiMessage m_ChatBubbleEmojiMessage;
 		int64_t m_ChatBubbleStartTick = 0;
 		int64_t m_ChatBubbleExpireTick = 0;
 
@@ -957,7 +957,7 @@ public:
 	};
 
 	CClientData m_aClients[MAX_CLIENTS];
-	CQmPreInputHistory m_PreInputs;
+	CExPreInputHistory m_PreInputs;
 
 	class CClientStats
 	{
@@ -1080,7 +1080,7 @@ public:
 	void HandleLanguageChanged();
 
 	void ForceUpdateConsoleRemoteCompletionSuggestions() override;
-	void RenderQmMonitoringHud() override;
+	void RenderExMonitoringHud() override;
 
 	void RefreshSkin(const std::shared_ptr<CManagedTeeRenderInfo> &pManagedTeeRenderInfo);
 	void RefreshSkins(int SkinDescriptorFlags);
@@ -1117,23 +1117,23 @@ public:
 	void SendKill();
 	void SendKill() const;
 	void SendReadyChange7();
-	static void ConQmSelfKillOff(IConsole::IResult *pResult, void *pUserData);
-	static void ConQmSelfKillOn(IConsole::IResult *pResult, void *pUserData);
-	static void ConQmSelfKillToggle(IConsole::IResult *pResult, void *pUserData);
+	static void ConExSelfKillOff(IConsole::IResult *pResult, void *pUserData);
+	static void ConExSelfKillOn(IConsole::IResult *pResult, void *pUserData);
+	static void ConExSelfKillToggle(IConsole::IResult *pResult, void *pUserData);
 	// 自杀保护：拦截状态与"开局 N 分钟后自动开启"计时都在这台状态机里，
 	// 默认不拦截，只有玩家自己按键/勾选或被显式配置的延迟到点才开启。
-	void ObserveQmSelfKillRaces();
-	void ConfigureQmSelfKillProtection();
-	void UpdateQmSelfKillProtection();
-	void ResetQmSelfKillProtectionRound(bool InRound);
-	void SetQmSelfKillProtection(bool Enabled, bool Announce);
-	CQmSelfKillProtection m_QmSelfKillProtection;
+	void ObserveExSelfKillRaces();
+	void ConfigureExSelfKillProtection();
+	void UpdateExSelfKillProtection();
+	void ResetExSelfKillProtectionRound(bool InRound);
+	void SetExSelfKillProtection(bool Enabled, bool Announce);
+	CExSelfKillProtection m_ExSelfKillProtection;
 	// 自杀保护提示限流时间戳（每秒最多一次），避免按住 K 键刷屏。
-	int64_t m_QmSelfKillHintLastTime = 0;
+	int64_t m_ExSelfKillHintLastTime = 0;
 	// 自动开启计时用的墙钟采样点；0 表示还没开始计时（离开对局或刚开局）。
-	int64_t m_QmSelfKillWallClockLastTime = 0;
+	int64_t m_ExSelfKillWallClockLastTime = 0;
 	// 当前正在分发的是否为按键自动重复事件：连按放行只认真实按下，按住 K 不计数。
-	bool m_QmInputDispatchRepeat = false;
+	bool m_ExInputDispatchRepeat = false;
 
 	void ApplyPreInputs(int Tick, bool Direct, CGameWorld &GameWorld);
 	bool GetDummyFastInput(CNetObj_PlayerInput &DummyFastInput, const CNetObj_PlayerInput *pDummyInputData, const class CCharacter *pDummyChar, int LocalTee, int DummyTee) const;
@@ -1170,8 +1170,8 @@ public:
 		bool m_HookHitDisabled;
 	};
 	SHookCollTarget m_aHookCollTargets[MAX_CLIENTS] = {};
-	CQmHookCollCandidates m_HookCollCandidates;
-	CQmHookCollSpatialIndex m_HookCollSpatialIndex;
+	CExHookCollCandidates m_HookCollCandidates;
+	CExHookCollSpatialIndex m_HookCollSpatialIndex;
 	void UpdateHookCollTargets();
 	vec2 HookCollTargetPosition(int ClientId, float Intra) const;
 	const CTuningParams &HookCollTuning(int ClientId) const;
@@ -1198,7 +1198,7 @@ public:
 	}
 	bool AntiPingGrenade() const { return m_FastPractice.ForcePredictPractice() || (g_Config.m_ClAntiPing && g_Config.m_ClAntiPingGrenade && !m_Snap.m_SpecInfo.m_Active && Client()->State() != IClient::STATE_DEMOPLAYBACK); }
 	bool AntiPingWeapons() const { return m_FastPractice.ForcePredictPractice() || (g_Config.m_ClAntiPing && g_Config.m_ClAntiPingWeapons && !m_Snap.m_SpecInfo.m_Active && Client()->State() != IClient::STATE_DEMOPLAYBACK); }
-	bool PredictExtendedHammer() const { return BcInputMode() == BC_INPUTS_EXTENDED && g_Config.m_ClAntiPingWeapons && g_Config.m_ClAntiPingGunfire && Predict() && !m_FastPractice.Enabled() && !m_Snap.m_SpecInfo.m_Active && Client()->State() == IClient::STATE_ONLINE; }
+	bool PredictExtendedHammer() const { return ExInputMode() == EX_INPUTS_EXTENDED && g_Config.m_ClAntiPingWeapons && g_Config.m_ClAntiPingGunfire && Predict() && !m_FastPractice.Enabled() && !m_Snap.m_SpecInfo.m_Active && Client()->State() == IClient::STATE_ONLINE; }
 	bool AntiPingGunfire() const { return m_FastPractice.ForcePredictPractice() || (AntiPingGrenade() && AntiPingWeapons() && g_Config.m_ClAntiPingGunfire); }
 	bool Predict() const;
 	bool PredictDummy() const
@@ -1216,7 +1216,7 @@ public:
 	bool GetPotentialHammerHitArea(CCharacter *pChar, vec2 &HitPos, float &HitRadius);
 	int FindPotentialHammerHitTargets(CCharacter *pChar, vec2 HitPos, float HitRadius, int *pTargetIds, int MaxTargetIds);
 	int HammerHitConnectionFilter() const;
-	const CQmHammerHitTracker &HammerHitTracker() const { return m_HammerHitTracker; }
+	const CExHammerHitTracker &HammerHitTracker() const { return m_HammerHitTracker; }
 	ColorRGBA GetDDTeamColor(int DDTeam, float Lightness = 0.5f) const;
 	void FormatClientId(int ClientId, char (&aClientId)[16], EClientIdFormat Format) const;
 	bool IsLocalClientId(int ClientId) const;
@@ -1478,14 +1478,14 @@ public:
 
 	// Q1menG Client Recognition
 	void ClearQ1menGSyncMarks();
-	void MarkQ1menGSyncClient(int ClientId, int64_t ExpireTick, bool FootParticlesEnabled, bool RemoteParticlesEnabled, const char *pQid = nullptr, EClientBrand ClientBrand = EClientBrand::QM);
+	void MarkQ1menGSyncClient(int ClientId, int64_t ExpireTick, bool FootParticlesEnabled, bool RemoteParticlesEnabled, const char *pQid = nullptr, EClientBrand ClientBrand = EClientBrand::EX);
 	bool IsQ1menGClientRecognized(int ClientId) const;
 	const char *GetQ1menGClientQid(int ClientId) const;
 	bool ShouldRenderQ1menGRemoteFootParticles(int ClientId) const;
-	void ClearQmDeveloperMarks();
-	void MarkQmDeveloperClient(int ClientId, const char *pPlayerName, int64_t ExpireTick, bool Rainbow);
-	bool IsQmDeveloperAuthenticated(int ClientId) const;
-	bool IsQmDeveloperRainbow(int ClientId) const;
+	void ClearExDeveloperMarks();
+	void MarkExDeveloperClient(int ClientId, const char *pPlayerName, int64_t ExpireTick, bool Rainbow);
+	bool IsExDeveloperAuthenticated(int ClientId) const;
+	bool IsExDeveloperRainbow(int ClientId) const;
 	void ClearClientBrands();
 	EClientBrand ClientBrand(const char *pName) const;
 
@@ -1543,15 +1543,15 @@ private:
 	uint64_t m_LastStreamerFriendsRevision = std::numeric_limits<uint64_t>::max();
 	CCharOrder m_CharOrder;
 	int m_aSwitchStateTeam[NUM_DUMMIES];
-	CQmAutoTeamLockState m_AutoTeamLock;
+	CExAutoTeamLockState m_AutoTeamLock;
 	int64_t m_aQ1menGSyncMarkUntil[MAX_CLIENTS] = {0};
 	bool m_aQ1menGSyncFootParticlesEnabled[MAX_CLIENTS] = {false};
 	bool m_aQ1menGSyncRemoteParticlesEnabled[MAX_CLIENTS] = {false};
 	EClientBrand m_aQ1menGSyncClientBrands[MAX_CLIENTS] = {};
 	char m_aaQ1menGSyncQid[MAX_CLIENTS][33] = {{0}};
-	int64_t m_aQmDeveloperMarkUntil[MAX_CLIENTS] = {0};
-	bool m_aQmDeveloperRainbow[MAX_CLIENTS] = {false};
-	char m_aaQmDeveloperMarkName[MAX_CLIENTS][MAX_NAME_LENGTH] = {{0}};
+	int64_t m_aExDeveloperMarkUntil[MAX_CLIENTS] = {0};
+	bool m_aExDeveloperRainbow[MAX_CLIENTS] = {false};
+	char m_aaExDeveloperMarkName[MAX_CLIENTS][MAX_NAME_LENGTH] = {{0}};
 	char m_aaClientBrandNames[MAX_CLIENTS][MAX_NAME_LENGTH] = {};
 	EClientBrand m_aClientBrands[MAX_CLIENTS] = {};
 

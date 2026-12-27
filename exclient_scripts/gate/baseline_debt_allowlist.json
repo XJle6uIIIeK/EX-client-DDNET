@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "title": "代码格式干跑检查",
+      "detail_hash": "d9ae7f84fc42c2333daae3e62ff35350e7c75b8fa42bb3962d710690f82a3de0",
+      "reason": "known_baseline_debt",
+      "base_ref": "",
+      "added_at": "2026-09-18T19:48:50Z",
+      "source_report": "E:/Coding/DDNet/ExClient/tmp/check-gate.json",
+      "source_generated_at": "2026-09-18T19:48:08Z"
+    }
+  ]
+}

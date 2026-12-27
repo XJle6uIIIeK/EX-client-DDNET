@@ -16,7 +16,7 @@ namespace
 		CTestInfo m_Info;
 		std::unique_ptr<IStorage> m_pStorage;
 		std::string m_Path;
-		QmLegacyUpdater::SUpdatePlan m_Plan;
+		ExLegacyUpdater::SUpdatePlan m_Plan;
 		void SetUp() override
 		{
 			m_pStorage = m_Info.CreateTestStorage();
@@ -33,7 +33,7 @@ namespace
 			EXPECT_EQ(io_write(File, Content.data(), Content.size()), Content.size());
 			EXPECT_EQ(io_close(File), 0);
 		}
-		bool Load() { return QmLegacyUpdater::LoadManifest(m_pStorage.get(), m_Path.c_str(), "1", m_Plan); }
+		bool Load() { return ExLegacyUpdater::LoadManifest(m_pStorage.get(), m_Path.c_str(), "1", m_Plan); }
 		void ExpectPrevious()
 		{
 			ASSERT_FALSE(m_Plan.m_FileJobs.empty());
@@ -64,7 +64,7 @@ TEST_F(LegacyUpdaterManifestFile, MalformedFileCanBeReplacedAndRetried)
 
 TEST_F(LegacyUpdaterManifestFile, OversizedFileIsRejectedBeforePublishingAPlan)
 {
-	Write("[]" + std::string(QmLegacyUpdater::MAX_MANIFEST_BYTES, ' '));
+	Write("[]" + std::string(ExLegacyUpdater::MAX_MANIFEST_BYTES, ' '));
 	EXPECT_FALSE(Load());
 	ExpectPrevious();
 }
@@ -88,7 +88,7 @@ TEST_F(LegacyUpdaterManifestFile, InvalidConsumedPathKeepsTheCompletePreviousPla
 
 TEST_F(LegacyUpdaterManifestFile, ExactByteBudgetCanBeReplacedAndReloaded)
 {
-	Write("[]" + std::string(QmLegacyUpdater::MAX_MANIFEST_BYTES - 2, ' '));
+	Write("[]" + std::string(ExLegacyUpdater::MAX_MANIFEST_BYTES - 2, ' '));
 	ASSERT_TRUE(Load());
 	EXPECT_TRUE(m_Plan.m_FileJobs.empty());
 	// 同一路径随后可重写并重新读取，不借用已关闭文件的缓冲。

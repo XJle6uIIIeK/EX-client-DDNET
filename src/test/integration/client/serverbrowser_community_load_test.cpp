@@ -16,7 +16,7 @@ namespace
 		void SetUp() override
 		{
 			m_pSavedConfig = std::make_unique<CConfig>(g_Config);
-			g_Config.m_QmCustomCommunitiesUrl[0] = '\0';
+			g_Config.m_ExCustomCommunitiesUrl[0] = '\0';
 		}
 		void TearDown() override { g_Config = *m_pSavedConfig; }
 		void Load(bool HasFinishes, const std::string &Fields, const std::string &IconFields = {})

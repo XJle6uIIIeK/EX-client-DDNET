@@ -6,7 +6,7 @@
 
 #include <engine/map.h>
 
-#include <game/client/components/qmclient/perf_logging.h>
+#include <game/client/components/exclient/perf_logging.h>
 #include <game/client/gameclient.h>
 #include <game/localization.h>
 
@@ -16,7 +16,7 @@
 
 namespace
 {
-	float QmEntityRenderTimeSeconds(IClient *pClient)
+	float ExEntityRenderTimeSeconds(IClient *pClient)
 	{
 		const int TickSpeed = pClient->GameTickSpeed();
 		if(TickSpeed <= 0)
@@ -109,7 +109,7 @@ void CMapLayers::OnRender()
 
 	// dynamic parameters for ingame rendering
 	m_Params.m_EntityOverlayVal = m_PreviewOnly ? 0 : (m_Type == RENDERTYPE_FULL_DESIGN ? 0 : g_Config.m_ClOverlayEntities);
-	m_Params.m_EntityTime = m_PreviewOnly ? 0.0f : QmEntityRenderTimeSeconds(Client());
+	m_Params.m_EntityTime = m_PreviewOnly ? 0.0f : ExEntityRenderTimeSeconds(Client());
 	m_Params.m_EntityLocalPos = GameClient()->m_Snap.m_pLocalCharacter && !GameClient()->m_Snap.m_SpecInfo.m_Active ? GameClient()->m_LocalCharacterPos : GetCurCamera()->m_Center;
 	m_Params.m_Center = GetCurCamera()->m_Center;
 	m_Params.m_Zoom = GetCurCamera()->m_Zoom;
@@ -122,9 +122,9 @@ void CMapLayers::OnRender()
 
 	if(this == &GameClient()->m_MapLayersBackground)
 	{
-		if(const auto Link = GameClient()->m_QmDummyDistanceLink.CurrentLink(*GameClient()))
+		if(const auto Link = GameClient()->m_ExDummyDistanceLink.CurrentLink(*GameClient()))
 		{
-			m_MapRenderer.Render(m_Params, [&] { qm_dummy_link::Draw(*Graphics(), *Link); });
+			m_MapRenderer.Render(m_Params, [&] { ex_dummy_link::Draw(*Graphics(), *Link); });
 			return;
 		}
 	}
@@ -135,7 +135,7 @@ bool CMapLayers::AdvanceMapLoad(int MaxLayers, CMapLoadTask::TClock::time_point 
 {
 	if(!m_MapLoaded && m_MapLoadInProgress)
 	{
-		const bool Trace = Deadline != CMapLoadTask::TClock::time_point::max() && QmPerfEnabled();
+		const bool Trace = Deadline != CMapLoadTask::TClock::time_point::max() && ExPerfEnabled();
 		CPerfTimer Timer(Trace);
 		CMapRenderer::SLoadProfile Profile;
 		m_MapRenderer.LoadStep(MaxLayers, Deadline, Trace ? &Profile : nullptr);
@@ -149,13 +149,13 @@ bool CMapLayers::AdvanceMapLoad(int MaxLayers, CMapLoadTask::TClock::time_point 
 				m_LoadLayerPeakFrame = Client()->PerfFrame();
 			}
 			++m_LoadLayerSlices;
-			if(Profile.m_Complete || QmPerfShouldLogDuration(SliceMs))
+			if(Profile.m_Complete || ExPerfShouldLogDuration(SliceMs))
 			{
 				char aExtra[256];
 				str_format(aExtra, sizeof(aExtra), "pass=%s group=%d layer=%d type=%d width=%d height=%d quads=%d slices=%u peak_ms=%.3f peak_frame=%" PRIu64,
 					m_Type == ERenderType::RENDERTYPE_FOREGROUND ? "foreground" : "background",
 					Profile.m_Group, Profile.m_Layer, Profile.m_Type, Profile.m_Width, Profile.m_Height, Profile.m_Quads, m_LoadLayerSlices, m_LoadLayerPeakMs, m_LoadLayerPeakFrame);
-				QmPerfLogStage("perf/connect", Profile.m_Complete ? "map_layer_prepare" : "map_layer_prepare_slice",
+				ExPerfLogStage("perf/connect", Profile.m_Complete ? "map_layer_prepare" : "map_layer_prepare_slice",
 					Profile.m_Complete ? m_LoadLayerCpuMs : SliceMs, true, Client(), nullptr, nullptr, aExtra);
 			}
 		}
@@ -207,7 +207,7 @@ void CMapLayers::RenderWithCamera(const vec2 &Center, float Zoom, std::optional<
 	m_Params.m_RenderType = RenderType.value_or(m_Type);
 	const int OverlayVal = m_EntityOverlayValOverride >= 0 ? m_EntityOverlayValOverride : (m_Type == RENDERTYPE_FULL_DESIGN ? 0 : g_Config.m_ClOverlayEntities);
 	m_Params.m_EntityOverlayVal = m_PreviewOnly ? 0 : OverlayVal;
-	m_Params.m_EntityTime = m_PreviewOnly ? 0.0f : QmEntityRenderTimeSeconds(Client());
+	m_Params.m_EntityTime = m_PreviewOnly ? 0.0f : ExEntityRenderTimeSeconds(Client());
 	m_Params.m_EntityLocalPos = GameClient()->m_Snap.m_pLocalCharacter && !GameClient()->m_Snap.m_SpecInfo.m_Active ? GameClient()->m_LocalCharacterPos : Center;
 	m_Params.m_Center = Center;
 	m_Params.m_Zoom = Zoom;

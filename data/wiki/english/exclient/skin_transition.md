@@ -26,5 +26,5 @@ Hammer skin steal is a separate switch and works even with the animation off.
 
 ## Related
 
-- [Tee appearance](qm:skin_appearance)
+- [Tee appearance](ex:skin_appearance)
 - [Tee skin options](deck:tee-skin-options)

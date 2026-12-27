@@ -20,4 +20,4 @@ It triggers on the frame you freeze or fall into the water; sitting still inside
 
 ## Related
 
-- [Gores mode](qm:gores)
+- [Gores mode](ex:gores)

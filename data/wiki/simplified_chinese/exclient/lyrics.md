@@ -8,4 +8,4 @@
 
 ## 相关
 
-- [灵动岛](qm:dynamic_island)
+- [灵动岛](ex:dynamic_island)

@@ -8,4 +8,4 @@ If the track has no timed lyrics or the player does not supply a timeline, the c
 
 ## Related
 
-- [Dynamic Island](qm:dynamic_island)
+- [Dynamic Island](ex:dynamic_island)

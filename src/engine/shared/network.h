@@ -299,7 +299,7 @@ private:
 	char m_aErrorString[256];
 
 	CNetPacketConstruct m_Construct;
-	int m_QmUpstreamCopies = 1;
+	int m_ExUpstreamCopies = 1;
 
 	NETADDR m_aConnectAddrs[16];
 	int m_NumConnectAddrs;
@@ -353,7 +353,7 @@ public:
 
 	int Feed(CNetPacketConstruct *pPacket, NETADDR *pAddr, SECURITY_TOKEN SecurityToken = NET_SECURITY_TOKEN_UNSUPPORTED, SECURITY_TOKEN ResponseToken = NET_SECURITY_TOKEN_UNSUPPORTED);
 	int QueueChunk(int Flags, int DataSize, const void *pData);
-	void SetQmUpstreamCopies(int Copies);
+	void SetExUpstreamCopies(int Copies);
 
 	const char *ErrorString();
 	void SignalResend();
@@ -718,7 +718,7 @@ public:
 	// communication
 	int Recv(CNetChunk *pChunk, SECURITY_TOKEN *pResponseToken, bool Sixup, bool *pQueueDrained = nullptr);
 	int Send(CNetChunk *pChunk);
-	void SetQmUpstreamCopies(int Copies) { m_Connection.SetQmUpstreamCopies(Copies); }
+	void SetExUpstreamCopies(int Copies) { m_Connection.SetExUpstreamCopies(Copies); }
 
 	// pumping
 	void Update();

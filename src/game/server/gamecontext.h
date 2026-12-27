@@ -442,9 +442,9 @@ private:
 	bool m_VoteWillPass;
 	CScore *m_pScore;
 
-	// Qm 防广告：最近公共聊天指纹，用于识别跨账号复制文案。
-	static constexpr int QM_CHAT_FINGERPRINT_COUNT = 256;
-	struct SQmChatFingerprint
+	// Ex 防广告：最近公共聊天指纹，用于识别跨账号复制文案。
+	static constexpr int EX_CHAT_FINGERPRINT_COUNT = 256;
+	struct SExChatFingerprint
 	{
 		char m_aNormalized[MAX_CHAT_LENGTH];
 		int m_Length;
@@ -452,17 +452,17 @@ private:
 		uint32_t m_UniqueClientId;
 		int m_Tick;
 	};
-	SQmChatFingerprint m_aQmChatFingerprints[QM_CHAT_FINGERPRINT_COUNT];
-	int m_QmChatFingerprintNext;
+	SExChatFingerprint m_aExChatFingerprints[EX_CHAT_FINGERPRINT_COUNT];
+	int m_ExChatFingerprintNext;
 
-	static void QmNormalizeChat(const char *pIn, char *pOut, int OutSize);
-	static float QmChatSimilarity(const char *pA, const char *pB);
-	bool QmHandleAdKeyword(int ClientId, const char *pMessage, const char *pContext);
-	void QmTrackChatMessage(int ClientId, const char *pMessage);
+	static void ExNormalizeChat(const char *pIn, char *pOut, int OutSize);
+	static float ExChatSimilarity(const char *pA, const char *pB);
+	bool ExHandleAdKeyword(int ClientId, const char *pMessage, const char *pContext);
+	void ExTrackChatMessage(int ClientId, const char *pMessage);
 
-	void QmTrackInput(int ClientId, const CNetObj_PlayerInput *pInput);
-	void QmCheckHighPingJoinMute();
-	static void ConQmAntibotStatus(IConsole::IResult *pResult, void *pUserData);
+	void ExTrackInput(int ClientId, const CNetObj_PlayerInput *pInput);
+	void ExCheckHighPingJoinMute();
+	static void ConExAntibotStatus(IConsole::IResult *pResult, void *pUserData);
 
 	// DDRace Console Commands
 

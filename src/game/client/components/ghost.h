@@ -9,13 +9,13 @@
 
 #include <game/client/component.h>
 #include <game/client/components/menus.h>
-#include <game/client/components/qmclient/ghost_extra_data.h>
-#include <game/client/components/qmclient/ghost_freeze_bar.h>
-#include <game/client/components/qmclient/ghost_manual.h>
-#include <game/client/components/qmclient/ghost_path.h>
-#include <game/client/components/qmclient/ghost_render.h>
-#include <game/client/components/qmclient/local_world.h>
-#include <game/client/components/qmclient/online_replay_player.h>
+#include <game/client/components/exclient/ghost_extra_data.h>
+#include <game/client/components/exclient/ghost_freeze_bar.h>
+#include <game/client/components/exclient/ghost_manual.h>
+#include <game/client/components/exclient/ghost_path.h>
+#include <game/client/components/exclient/ghost_render.h>
+#include <game/client/components/exclient/local_world.h>
+#include <game/client/components/exclient/online_replay_player.h>
 #include <game/client/render.h>
 
 #include <array>
@@ -72,7 +72,7 @@ public:
 	};
 
 private:
-	using CGhostPath = qm_ghost_path::CChunkedPath<CGhostCharacter>;
+	using CGhostPath = ex_ghost_path::CChunkedPath<CGhostCharacter>;
 
 	class CGhostItem
 	{
@@ -112,7 +112,7 @@ private:
 	void PublishFinishedBest();
 	void ClearSlot(int Slot);
 
-	// QmClient: 查看模式要把所有虚影的 hook 先画完再画所有 Tee（对齐 demo 播放的玩家
+	// ExClient: 查看模式要把所有虚影的 hook 先画完再画所有 Tee（对齐 demo 播放的玩家
 	// 渲染顺序），所以先把本帧各虚影的插值数据算出来缓存，再统一绘制。
 	// m_pSharedRenderInfo 指向影子自己的共享渲染信息；冻结/忍者换肤时用帧内副本。
 	struct SGhostDrawData
@@ -131,7 +131,7 @@ private:
 		bool m_HasStrongWeak = false;
 		int m_StrongWeakId = 0;
 	};
-	qm_ghost_render::CFrameCache<SGhostDrawData, MAX_ACTIVE_GHOSTS> m_GhostDraws;
+	ex_ghost_render::CFrameCache<SGhostDrawData, MAX_ACTIVE_GHOSTS> m_GhostDraws;
 
 	// 查看模式的冻结段：幽灵格式没有冻结起止字段，新格式在 m_VelY 写显式冻结
 	// 标记（见 ghost_freeze_bar.h），旧格式才回退到 WEAPON_NINJA 判定。播放开始时
@@ -151,8 +151,8 @@ private:
 	bool m_Rendering = false;
 	bool m_RenderingStartedByServer = false;
 
-	// QmClient: 查看模式——影子按独立时间线播放（游戏内 demo 播放器），不与玩家跑图同步
-	qm_ghost_manual::CPlan<MAX_ACTIVE_GHOSTS> m_ManualPlan;
+	// ExClient: 查看模式——影子按独立时间线播放（游戏内 demo 播放器），不与玩家跑图同步
+	ex_ghost_manual::CPlan<MAX_ACTIVE_GHOSTS> m_ManualPlan;
 	bool m_ManualMode = false;
 	COnlineReplayClock m_ManualClock;
 	int m_ManualFocusSlot = -1;
@@ -197,19 +197,19 @@ public:
 
 	void OnNewPredictedSnapshot();
 
-	// QmClient: 影子加载时玩家可能已经在跑图中，需要立即按当前 run 进度开始播放
+	// ExClient: 影子加载时玩家可能已经在跑图中，需要立即按当前 run 进度开始播放
 	void StartRender(int Tick);
 
 	// 分支世界时钟与幽灵播放头的换算基准。
 	int RunningPlaybackStartTick() const { return m_StartRenderTick; }
 
 	// 快速练习线路：把分叉时空里录下的多轨连续线路 + 交互事件写成一个影子组
-	// （组目录内 trackN.gho 与 events.qmevt），与 Rank 1 组回放共用同一套格式。
+	// （组目录内 trackN.gho 与 events.exevt），与 Rank 1 组回放共用同一套格式。
 	// 保存不等于播放：用户在影子页点 View 才进入 demo 式查看模式，不退出服务器。
 	// 不走 StopRecord 的"个人最佳"逻辑——练习段时长不是成绩；玩家名带 [P] 标记。
 	bool SavePracticeTrack(const char *pName, const SLocalSegment &Segment);
 
-	// 当前地图可回放的练习影子组（ghosts/<dir>/events.qmevt）。菜单面板用它生成
+	// 当前地图可回放的练习影子组（ghosts/<dir>/events.exevt）。菜单面板用它生成
 	// “直接播放”入口；只列出能读出 track0.gho 文件头且属于当前地图的组。
 	struct SPracticeGroup
 	{
@@ -221,7 +221,7 @@ public:
 	};
 	void ListPracticeGroups(std::vector<SPracticeGroup> &vOut) const;
 
-	// QmClient: 查看模式——独立时间线播放（进度/暂停/拖动由 CRankGhost 控制）
+	// ExClient: 查看模式——独立时间线播放（进度/暂停/拖动由 CRankGhost 控制）
 	bool StartRenderManual(const std::vector<int> &vSlots, int FirstTick = 0);
 	void ManualSetPlaying(bool Playing);
 	void ManualSeek(int RelativeTick);
@@ -239,7 +239,7 @@ public:
 	// 手动播放的 tick 内插值相位（0–1）；暂停时冻结，不随本地预测波动（避免画面抖动）
 	float ManualRenderIntra() const;
 	int ManualEndTick() const { return m_ManualPlan.m_Range.Duration(); }
-	const qm_ghost_timeline::CViewRange &ManualTimeline() const { return m_ManualPlan.m_Range; }
+	const ex_ghost_timeline::CViewRange &ManualTimeline() const { return m_ManualPlan.m_Range; }
 	// 槽位虚影当前插值位置（查看模式下供镜头跟随选中成员）；false = 该槽位本帧未渲染
 	bool GetManualRenderPos(int Slot, vec2 *pOut) const
 	{

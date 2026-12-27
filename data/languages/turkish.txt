@@ -1064,8 +1064,8 @@ AntiPing: predict other players
 AntiPing: predict weapons
 == AntiPing: silahları tahmin et
 
-Any console command works, e.g. +fire, say gg or exec qm_bind/x.cfg
-== Her konsol komutu çalışır, örn. +fire, say gg veya exec qm_bind/x.cfg
+Any console command works, e.g. +fire, say gg or exec ex_bind/x.cfg
+== Her konsol komutu çalışır, örn. +fire, say gg veya exec ex_bind/x.cfg
 
 Anything smaller than the window supersamples: the frame is drawn at window size and scaled down, so 1080p to 720p gives smoother edges. Sizes above the window are ignored.
 == Pencereden küçük boyut üst örnekleme yapar: kare pencere boyutunda çizilip küçültülür, bu yüzden 1080p'den 720p'ye geçiş kenarları yumuşatır. Pencereden büyük boyutlar yok sayılır.
@@ -1124,8 +1124,8 @@ Apply a writable preset and edit first
 Apply Changes
 == Değişiklikleri Uygula
 
-Apply Qm recommended appearance
-== Qm önerilen görünümünü uygula
+Apply Ex recommended appearance
+== Ex önerilen görünümünü uygula
 
 Apply quick input to other Tees as well
 == Hızlı girdiyi diğer Tee'lere de uygula
@@ -2078,8 +2078,8 @@ Build the status text shown above Tees
 Built-in
 == Dahili
 
-Built-in Shengyan LLM via QmClient service, no API key required.
-== QmClient hizmeti üzerinden yerleşik Shengyan LLM, API anahtarı gerekmez.
+Built-in Shengyan LLM via ExClient service, no API key required.
+== ExClient hizmeti üzerinden yerleşik Shengyan LLM, API anahtarı gerekmez.
 
 Bundled theme
 == İstemciyle gelen tema
@@ -2306,11 +2306,11 @@ Censor replacement character
 Censor word list (comma-separated)
 == Engellenen kelime listesi (virgülle ayırın)
 
-Center line color (requires qm_show_center)
-== Merkez çizgisi rengi (qm_show_center gerektirir)
+Center line color (requires ex_show_center)
+== Merkez çizgisi rengi (ex_show_center gerektirir)
 
-Center line width (requires qm_show_center)
-== Merkez çizgisi genişliği (qm_show_center gerektirir)
+Center line width (requires ex_show_center)
+== Merkez çizgisi genişliği (ex_show_center gerektirir)
 
 CFG
 == CFG
@@ -2993,8 +2993,8 @@ Command
 Command completion
 == Komut tamamlama
 
-Command executed by qm_mod_weapon, target id appended at end
-== qm_mod_weapon tarafından yürütülen komut, hedef id sona eklenir
+Command executed by ex_mod_weapon, target id appended at end
+== ex_mod_weapon tarafından yürütülen komut, hedef id sona eklenir
 
 Command executed when pointing at someone and shooting (default kill, only works when remote console is authenticated)
 == Birini işaret edip ateş ederken yürütülen komut (varsayılan kill, yalnızca uzak konsol kimlik doğrulandığında çalışır)
@@ -3191,11 +3191,11 @@ Configure nameplate text, badges, and visibility
 Configure player identity and country
 == Oyuncu kimliğini ve ülkesini yapılandır
 
-Configure QmClient gameplay helpers
-== QmClient oyun yardımcılarını yapılandır
+Configure ExClient gameplay helpers
+== ExClient oyun yardımcılarını yapılandır
 
-Configure QmClient HUD elements
-== QmClient HUD öğelerini yapılandır
+Configure ExClient HUD elements
+== ExClient HUD öğelerini yapılandır
 
 Configure remaining DDNet client preferences
 == Configure remaining DDNet client preferences
@@ -3515,8 +3515,8 @@ Copied
 Copy
 == Kopyala
 
-Copy a .qmconfig file into the package folder, then refresh.
-== Bir .qmconfig dosyasını paket klasörüne kopyalayıp listeyi yenileyin.
+Copy a .exconfig file into the package folder, then refresh.
+== Bir .exconfig dosyasını paket klasörüne kopyalayıp listeyi yenileyin.
 
 Copy all
 == Tümünü kopyala
@@ -3872,8 +3872,8 @@ Customize interface appearance and previews
 Customize laser shape and effects
 == Customize laser shape and effects
 
-Customize QmClient visuals and effects
-== QmClient görsellerini ve efektlerini özelleştir
+Customize ExClient visuals and effects
+== ExClient görsellerini ve efektlerini özelleştir
 
 Customize the position jump hint
 == Customize the position jump hint
@@ -4298,8 +4298,8 @@ Demos store raw network data, so long sessions produce large files.
 Depending on the number of supplied arguments, teleport yourself to; (0.) where you are spectating or aiming; (1.) the specified player name
 == Sağlanan argüman sayısına bağlı olarak, kendini şuraya ışınla; (0.) izlediğin veya nişan aldığın yere; (1.) belirtilen oyuncu adına
 
-Deprecated compatibility alias for qm_graphics_trace (macOS signposts)
-== qm_graphics_trace için kullanımdan kaldırılmış uyumluluk takma adı (macOS signpost'ları)
+Deprecated compatibility alias for ex_graphics_trace (macOS signposts)
+== ex_graphics_trace için kullanımdan kaldırılmış uyumluluk takma adı (macOS signpost'ları)
 
 Deprecated. Use either 'muteid <client_id> <seconds> <reason>' or 'muteip <ip> <seconds> <reason>'
 == Kullanımdan kaldırıldı. 'muteid <client_id> <saniye> <sebep>' veya 'muteip <ip> <saniye> <sebep>' kullanın
@@ -5486,8 +5486,8 @@ Enable practice commands by default. Requires sv_test_cmds 1
 Enable practice mode for teams. Allows /rescue but scores not recorded
 == Takımlar için pratik modunu etkinleştir. /rescue'ya izin verir ancak skorlar kaydedilmez
 
-Enable QmClient style background 3D particles
-== QmClient tarzı arka plan 3D parçacıklarını etkinleştir
+Enable ExClient style background 3D particles
+== ExClient tarzı arka plan 3D parçacıklarını etkinleştir
 
 Enable rainbow rendering for hook
 == Kanca için gökkuşağı oluşturmayı etkinleştir
@@ -5621,8 +5621,8 @@ Enable thinking mode (slower)
 Enable tile outlines
 == Döşeme ana hatlarını etkinleştir
 
-Enable Tracy profiler markers (requires QMCLIENT_ENABLE_TRACY build)
-== Enable Tracy profiler markers (requires QMCLIENT_ENABLE_TRACY build)
+Enable Tracy profiler markers (requires EXCLIENT_ENABLE_TRACY build)
+== Enable Tracy profiler markers (requires EXCLIENT_ENABLE_TRACY build)
 
 Enable trails, choose length and fade, then turn off other players' trails if the screen gets crowded.
 == İzleri açın, uzunluk ve solma seçin, ekran kalabalıklaşırsa diğer oyuncuların izlerini kapatın.
@@ -6353,8 +6353,8 @@ Find all ban records for the specified IP address
 Find CP
 == CP bul
 
-Find QmClient communities and project links
-== Find QmClient communities and project links
+Find ExClient communities and project links
+== Find ExClient communities and project links
 
 Fine-tune improved anti-ping prediction
 == Fine-tune improved anti-ping prediction
@@ -8480,8 +8480,8 @@ Korean
 Kugou hook heartbeat timeout (milliseconds)
 == Kugou Hook heartbeat zaman aşımı (milisaniye)
 
-Kugou hook helper path (empty=beside QmClient)
-== Kugou Hook yardımcı yolu (boş = QmClient'ın yanında)
+Kugou hook helper path (empty=beside ExClient)
+== Kugou Hook yardımcı yolu (boş = ExClient'ın yanında)
 
 l = Local time
 == l = Yerel saat
@@ -8687,8 +8687,8 @@ Legacy keys found, but their cfg files could not be imported.
 Legacy option: connections that skip TLS verification are rejected
 == Eski seçenek: TLS doğrulamasını atlayan bağlantılar reddedilir
 
-Legacy realtime WebSocket URL (migrated to qm_websocket_url)
-== Eski gerçek zamanlı WebSocket URL'si (qm_websocket_url adresine taşındı)
+Legacy realtime WebSocket URL (migrated to ex_websocket_url)
+== Eski gerçek zamanlı WebSocket URL'si (ex_websocket_url adresine taşındı)
 
 Legacy settings card collapse states migrated
 == Eski ayar kartı kapalı durumları taşındı
@@ -8828,8 +8828,8 @@ Lists DDNet contributors and staff credits.
 Lists every bound key, grouped by purpose such as Movement, Weapon, Chat or Dummy.
 == Atanmış tüm tuşları listeler; hareket, silah, sohbet veya dummy gibi amaçlara göre gruplar.
 
-Lists QmClient community groups and project links.
-== QmClient topluluk gruplarını ve proje bağlantılarını listeler.
+Lists ExClient community groups and project links.
+== ExClient topluluk gruplarını ve proje bağlantılarını listeler.
 
 Lists TClient developers, contributors and project links.
 == TClient geliştiricilerini, katkıda bulunanları ve proje bağlantılarını listeler.
@@ -9650,8 +9650,8 @@ Mix rate
 Mixed
 == Karışık
 
-Mobile only: copy the crash report to Downloads/QmClient on the next launch (0 = keep it inside the app sandbox)
-== Yalnızca mobil: çökme raporunu bir sonraki açılışta Downloads/QmClient konumuna kopyala (0 = uygulama korumalı alanında bırak)
+Mobile only: copy the crash report to Downloads/ExClient on the next launch (0 = keep it inside the app sandbox)
+== Yalnızca mobil: çökme raporunu bir sonraki açılışta Downloads/ExClient konumuna kopyala (0 = uygulama korumalı alanında bırak)
 
 Mobile only: treat this device as a spectator client (auto-join spectators, ignore gameplay input, enable mobile spectator controls). Applies immediately.
 == Yalnızca mobil cihazlarda kullanılabilir. Bu cihazı izleyici istemcisi olarak kullanır. Otomatik olarak izleyicilere katılır, oyun girdilerini yok sayar ve mobil izleyici kontrollerini etkinleştirir. Değişiklik hemen uygulanır.
@@ -9980,8 +9980,8 @@ Name plates size
 Name shown in this list
 == Bu listede gösterilen ad
 
-Name to change to near finish (when qm_change_name_near_finish enabled)
-== Bitişe yakın değiştirilecek isim (qm_change_name_near_finish etkinleştirildiğinde)
+Name to change to near finish (when ex_change_name_near_finish enabled)
+== Bitişe yakın değiştirilecek isim (ex_change_name_near_finish etkinleştirildiğinde)
 
 Nameplate count that still keeps full text effect quality; beyond it effect layers scale down by count (higher=keep more)
 == Tam metin efekti kalitesini koruyan isim levhası sayısı; aşılırsa efekt katmanları kişi sayısına göre azalır (yüksek = daha çok koru)
@@ -10076,8 +10076,8 @@ Net
 Netease hook heartbeat timeout (milliseconds)
 == Netease Hook heartbeat zaman aşımı (milisaniye)
 
-Netease hook helper path (empty=beside QmClient)
-== Netease Hook yardımcı yolu (boş = QmClient'ın yanında)
+Netease hook helper path (empty=beside ExClient)
+== Netease Hook yardımcı yolu (boş = ExClient'ın yanında)
 
 Netlimit: exponential moving average alpha
 == Netlimit: üstel hareketli ortalama alfa
@@ -10826,8 +10826,8 @@ Open package folder
 Open pie menu
 == Pasta menüsünü aç
 
-Open QmClient configuration file locations
-== Open QmClient configuration file locations
+Open ExClient configuration file locations
+== Open ExClient configuration file locations
 
 Open server browser
 == Open server browser
@@ -11180,8 +11180,8 @@ Paste friend code
 Paste sp_dc from Spotify web cookies
 == Tarayıcıdan sp_dc çerezini yapıştırın
 
-Path must stay inside qm_bind/
-== Yol qm_bind/ içinde kalmalı
+Path must stay inside ex_bind/
+== Yol ex_bind/ içinde kalmalı
 
 Path to CA certificate for verifying the MySQL/MariaDB server certificate
 == MySQL/MariaDB sunucu sertifikasını doğrulamak için CA sertifikasının yolu
@@ -12362,50 +12362,50 @@ Pyramid
 q = Connection quality
 == q = Bağlantı kalitesi
 
-Qm recommended appearance
-== Qm önerilen görünümü
+Ex recommended appearance
+== Ex önerilen görünümü
 
-Qm UI custom icon color
-== Qm arayüzü simgesi özel rengi
+Ex UI custom icon color
+== Ex arayüzü simgesi özel rengi
 
-Qm UI icon color: 1=White, 2=Black, 3=Custom, 4=Rainbow
-== Qm arayüz simgesi rengi: 1=Beyaz, 2=Siyah, 3=Özel, 4=Gökkuşağı
+Ex UI icon color: 1=White, 2=Black, 3=Custom, 4=Rainbow
+== Ex arayüz simgesi rengi: 1=Beyaz, 2=Siyah, 3=Özel, 4=Gökkuşağı
 
-Qm UI icon style: 0=Regular, 1=Bold, 2=Light (legacy), 3=Fill, 4=Light, 5=Bold (legacy)
-== Qm arayüz simgesi stili: 0=Normal, 1=Kalın, 2=Hafif (eski değer), 3=Dolgulu, 4=Hafif, 5=Kalın (eski değer)
+Ex UI icon style: 0=Regular, 1=Bold, 2=Light (legacy), 3=Fill, 4=Light, 5=Bold (legacy)
+== Ex arayüz simgesi stili: 0=Normal, 1=Kalın, 2=Hafif (eski değer), 3=Dolgulu, 4=Hafif, 5=Kalın (eski değer)
 
 ex_profile_queue: index must be between 1 and %d
 == ex_profile_queue: indeks 1 ile %d arasında olmalıdır
 
-QmClient
-== QmClient
+ExClient
+== ExClient
 
-QmClient chat log
-== QmClient sohbet günlüğü
+ExClient chat log
+== ExClient sohbet günlüğü
 
-QmClient Community
-== QmClient Topluluğu
+ExClient Community
+== ExClient Topluluğu
 
-QmClient community and project information
-== QmClient topluluğu ve proje bilgileri
+ExClient community and project information
+== ExClient topluluğu ve proje bilgileri
 
-QmClient information and project links
-== QmClient information and project links
+ExClient information and project links
+== ExClient information and project links
 
-QmClient sidebar module collapse state
+ExClient sidebar module collapse state
 == Qimeng kenar çubuğu modülü daraltma durumu
 
-QmClient sidebar module order
+ExClient sidebar module order
 == Qimeng kenar çubuğu modülü sıralaması
 
-QmClient Website
-== QmClient web sitesi
+ExClient Website
+== ExClient web sitesi
 
-QmUi animation intensity: 0=Off, 1=Reduced, 2=Full
-== QmUi animasyon şiddeti: 0=Kapalı 1=Azaltılmış 2=Tam
+ExUi animation intensity: 0=Off, 1=Reduced, 2=Full
+== ExUi animasyon şiddeti: 0=Kapalı 1=Azaltılmış 2=Tam
 
-QmUi color animation interpolation: 0=sRGB linear, 1=OKLAB perceptually uniform
-== QmUi Renk animasyonu interpolasyonu: 0=sRGB doğrusal 1=OKLAB algısal düzgün
+ExUi color animation interpolation: 0=sRGB linear, 1=OKLAB perceptually uniform
+== ExUi Renk animasyonu interpolasyonu: 0=sRGB doğrusal 1=OKLAB algısal düzgün
 
 QQ group: 1076765929 (click to copy)
 == QQ grubu: 1076765929 (kopyalamak için tıklayın)
@@ -12413,8 +12413,8 @@ QQ group: 1076765929 (click to copy)
 QQ Music hook heartbeat timeout (milliseconds)
 == QQ Music Hook heartbeat zaman aşımı (milisaniye)
 
-QQ Music hook helper path (empty=beside QmClient)
-== QQ Music Hook yardımcı yolu (boş = QmClient'ın yanında)
+QQ Music hook helper path (empty=beside ExClient)
+== QQ Music Hook yardımcı yolu (boş = ExClient'ın yanında)
 
 QQ received a new message
 == QQ'da yeni bir mesaj var
@@ -12689,8 +12689,8 @@ Ratio threshold for local target language detection
 Read QQ messages from Windows notifications
 == Windows bildirimlerinden QQ mesajlarını oku
 
-Read the listed rows, then press "Apply Qm recommended appearance"; if the font is missing, the panel says so and your current fonts stay.
-== Listelenen satırları okuyup Qm önerilen görünümü uygula düğmesine basın; yazı tipi yoksa panel bunu söyler ve mevcut yazı tipleriniz kalır.
+Read the listed rows, then press "Apply Ex recommended appearance"; if the font is missing, the panel says so and your current fonts stay.
+== Listelenen satırları okuyup Ex önerilen görünümü uygula düğmesine basın; yazı tipi yoksa panel bunu söyler ve mevcut yazı tipleriniz kalır.
 
 Ready
 == Hazır
@@ -13253,8 +13253,8 @@ Requesting to join the game
 Require matching X coordinates rounded to hundredths of a tile for the whole interval. Normal mode allows a difference of 0.03 tiles.
 == Karenin yüzde birine yuvarlanan X koordinatları süre boyunca eşleşmelidir. Normal modda 0,03 kareye kadar fark kabul edilir.
 
-Rescan fonts and query resolved Unicode face and glyph when qm_graphics_trace is enabled
-== qm_graphics_trace etkinken yazı tiplerini yeniden tara ve çözümlenen Unicode yazı tipi yüzünü ve glifi sorgula
+Rescan fonts and query resolved Unicode face and glyph when ex_graphics_trace is enabled
+== ex_graphics_trace etkinken yazı tiplerini yeniden tara ve çözümlenen Unicode yazı tipi yüzünü ve glifi sorgula
 
 Rescue is not enabled on this server and you're not in a team with /practice turned on. Note that you can't earn a rank with practice enabled.
 == Kurtarma bu sunucuda etkin değil ve /practice açık bir takımda değilsiniz. Antrenman açıkken sıralama kazanamayacağınızı unutmayın.
@@ -13382,8 +13382,8 @@ Restarting. Please wait…
 Restore a recently used Tee skin
 == Son kullanılan bir Tee görünümünü geri yükle
 
-Restore a two-player save? /qm Yes uses the newest; /qm Yes number selects another. /qm No dismisses.
-== İki kişilik kayıt geri yüklensin mi? /qm Yes en yeniyi yükler; /qm Yes numara başka kayıt seçer; /qm No kapatır.
+Restore a two-player save? /ex Yes uses the newest; /ex Yes number selects another. /ex No dismisses.
+== İki kişilik kayıt geri yüklensin mi? /ex Yes en yeniyi yükler; /ex Yes numara başka kayıt seçer; /ex No kapatır.
 
 Restore Kugou files
 == Kugou dosyalarını geri yükle
@@ -13733,8 +13733,8 @@ Save-function is disabled on this server
 Saved
 == Kaydedildi
 
-Saved with your title and shared with other QmClient players.
-== Unvanınla birlikte kaydedilir ve diğer QmClient oyuncularıyla paylaşılır.
+Saved with your title and shared with other ExClient players.
+== Unvanınla birlikte kaydedilir ve diğer ExClient oyuncularıyla paylaşılır.
 
 Saves and loads complete client profiles, including name, chat settings and bind wheel presets.
 == Ad, sohbet ayarları ve bind tekerleği ön ayarları dahil tüm istemci profillerini kaydeder ve yükler.
@@ -13745,8 +13745,8 @@ Saves file
 Saves on this map · %d
 == Bu haritadaki kayıtlar · %d
 
-Saves on this map · %d · /qm yes to restore
-== Bu haritadaki kayıtlar · %d · Yüklemek için /qm yes
+Saves on this map · %d · /ex yes to restore
+== Bu haritadaki kayıtlar · %d · Yüklemek için /ex yes
 
 Saving draft
 == Taslak kaydediliyor
@@ -13940,8 +13940,8 @@ Search maps or mappers
 Search mascot poke
 == Arama maskotunu dürtme
 
-Search matches config names too, so qm_ queries find raw options.
-== Arama yapılandırma adlarıyla da eşleşir, bu yüzden qm_ sorguları ham seçenekleri bulur.
+Search matches config names too, so ex_ queries find raw options.
+== Arama yapılandırma adlarıyla da eşleşir, bu yüzden ex_ sorguları ham seçenekleri bulur.
 
 Search online fonts…
 == Çevrimiçi yazı tiplerini ara…
@@ -14180,8 +14180,8 @@ Server alert
 Server best:
 == Sunucu en iyisi:
 
-Server browser content column order (comma separated ids: community,name,map,difficulty,gametype,friends,players,qm,ping; empty = default)
-== Sunucu tarayıcısı sütun sırası (virgülle ayrılmış kimlikler: community,name,map,difficulty,gametype,friends,players,qm,ping; boş = varsayılan)
+Server browser content column order (comma separated ids: community,name,map,difficulty,gametype,friends,players,ex,ping; empty = default)
+== Sunucu tarayıcısı sütun sırası (virgülle ayrılmış kimlikler: community,name,map,difficulty,gametype,friends,players,ex,ping; boş = varsayılan)
 
 Server browser exclude string
 == Sunucu tarayıcı hariç tutma dizesi
@@ -14753,8 +14753,8 @@ Show existing saves
 Show eye wheel and expressions
 == Göz tekerleği ve ifadeleri göster
 
-Show feat-003 shared UI primitives dogfood page (takes over QmClient settings page, for visual verification of 11 primitives + spring/easing animations)
-== feat-003 paylaşımlı UI ilkel dogfood sayfasını göster (QmClient ayarlar sayfasını devralır, 11 ilkel + spring/easing animasyonlarının görsel doğrulaması için)
+Show feat-003 shared UI primitives dogfood page (takes over ExClient settings page, for visual verification of 11 primitives + spring/easing animations)
+== feat-003 paylaşımlı UI ilkel dogfood sayfasını göster (ExClient ayarlar sayfasını devralır, 11 ilkel + spring/easing animasyonlarının görsel doğrulaması için)
 
 Show filtered words in console
 == Konsolda engellenen kelimeleri göster
@@ -15239,20 +15239,20 @@ Show practice timer
 Show pressed keys
 == Basılan tuşları göster
 
-Show Qm antibot status
-== Qm antibot durumunu göster
+Show Ex antibot status
+== Ex antibot durumunu göster
 
-Show Qm badge
-== Qm rozetini göster
+Show Ex badge
+== Ex rozetini göster
 
-Show Qm badge: identify via central server and mark QmClient users on nameplate/scoreboard
-== Qm rozetini göster: Merkez sunucu aracılığıyla tanımla ve isim tabelasında/skor tablosunda QmClient kullanıcılarını işaretle
+Show Ex badge: identify via central server and mark ExClient users on nameplate/scoreboard
+== Ex rozetini göster: Merkez sunucu aracılığıyla tanımla ve isim tabelasında/skor tablosunda ExClient kullanıcılarını işaretle
 
-Show QmClient config variables
-== QmClient yapılandırma değişkenlerini göster
+Show ExClient config variables
+== ExClient yapılandırma değişkenlerini göster
 
-Show QmClient title in player nameplate (0 = hide)
-== Oyuncu isim levhasında QmClient unvanını göster (0 = gizle)
+Show ExClient title in player nameplate (0 = hide)
+== Oyuncu isim levhasında ExClient unvanını göster (0 = gizle)
 
 Show radial indicators of other Tees
 == Diğer Tee'lerin dairesel göstergelerini göster
@@ -15422,11 +15422,11 @@ Show the pet
 Show the practice run timer in the HUD
 == HUD'da bu pratiğin süresini gösterir
 
-Show the QmClient logo on the title
-== Unvanda QmClient logosunu göster
+Show the ExClient logo on the title
+== Unvanda ExClient logosunu göster
 
-Show the QmClient logo on the title backdrop
-== Unvan arka planında QmClient logosunu göster
+Show the ExClient logo on the title backdrop
+== Unvan arka planında ExClient logosunu göster
 
 Show the reason in name plates
 == İsim plakasında nedeni göster
@@ -15605,8 +15605,8 @@ Shows the current song's lyric line in the Dynamic Island and lets you pick whic
 Shows the global points of a player beginning with name r (your rank by default)
 == r ile başlayan bir oyuncunun küresel puanlarını gösterir (varsayılan olarak senin sıralaman)
 
-Shows the people supporting QmClient development.
-== QmClient geliştirmesini destekleyen kişileri gösterir.
+Shows the people supporting ExClient development.
+== ExClient geliştirmesini destekleyen kişileri gösterir.
 
 Shows the rank of player with name r (your rank by default)
 == r adındaki oyuncunun sıralamasını gösterir (varsayılan olarak senin sıralaman)
@@ -15932,8 +15932,8 @@ Social
 SodaMusic hook heartbeat timeout (milliseconds)
 == SodaMusic Hook heartbeat zaman aşımı (milisaniye)
 
-SodaMusic hook helper path (empty=beside QmClient)
-== SodaMusic Hook yardımcı yolu (boş = QmClient'ın yanında)
+SodaMusic hook helper path (empty=beside ExClient)
+== SodaMusic Hook yardımcı yolu (boş = ExClient'ın yanında)
 
 Soft
 == Yumuşak
@@ -16001,8 +16001,8 @@ Sort by key
 Sort by number of friends
 == Arkadaş sayısına göre sırala
 
-Sort by number of QmClient players
-== QmClient oyuncu sayısına göre sırala
+Sort by number of ExClient players
+== ExClient oyuncu sayısına göre sırala
 
 Sort column in ghost list
 == Hayalet listesinde sıralama sütunu
@@ -16559,8 +16559,8 @@ Switch failed
 Switch interval
 == Geçiş aralığı
 
-Switch on only the ones you recognize; chat completion affects the chat input, and "Show Qm badge" adds the Qm marker next to names on the scoreboard.
-== Yalnızca tanıdıklarını aç: sohbet tamamlama sohbet girişini etkiler, "Qm rozetini göster" ise skor tablosunda isimlerin yanına Qm işareti ekler.
+Switch on only the ones you recognize; chat completion affects the chat input, and "Show Ex badge" adds the Ex marker next to names on the scoreboard.
+== Yalnızca tanıdıklarını aç: sohbet tamamlama sohbet girişini etkiler, "Ex rozetini göster" ise skor tablosunda isimlerin yanına Ex işareti ekler.
 
 Switch on the status rows you need, then list the binds you want to watch.
 == Gereken durum anahtarlarını aç, ardından izlemek istediğin bind'leri listeye ekle.
@@ -17087,8 +17087,8 @@ Texture memory
 Thank you for your company and trust. This is what gives me the courage to keep going.
 == Arkadaşlığınız ve güveniniz için teşekkür ederim. Devam etme cesaretini bana veren şey budur.
 
-Thanks for supporting QmClient
-== QmClient'ı desteklediğiniz için teşekkürler
+Thanks for supporting ExClient
+== ExClient'ı desteklediğiniz için teşekkürler
 
 That cfg file does not exist yet
 == Bu cfg dosyası henüz yok
@@ -17426,8 +17426,8 @@ Tick "Show others" to draw other teams translucently, set their shadow opacity i
 Tick any of "Show key stuck status", "Show hammer status", "Show dummy control status" or "Show dummy copy status".
 == Tuş takılı durumunu göster, çekiç durumunu göster, dummy kontrol durumunu göster veya dummy kopya durumunu göster seçeneklerinden istediklerini işaretle.
 
-Tick delay before executing qm_execute_on_join
-== qm_execute_on_join yürütülmeden önceki tick gecikmesi
+Tick delay before executing ex_execute_on_join
+== ex_execute_on_join yürütülmeden önceki tick gecikmesi
 
 Tick the actions you want, such as "Auto unspec on unfreeze" or "Auto team lock"; "Lock delay" and "Spectator opacity" appear below.
 == İstediğiniz eylemleri işaretleyin, örneğin çözülünce otomatik izleyiciden çık veya otomatik takım kilidi; aşağıda kilit gecikmesi ve izleyici saydamlığı görünür.
@@ -17618,8 +17618,8 @@ to check a server setting say /settings and setting's name, setting names are:
 To save all players in your team have to be alive and not in '/spec'
 == Takımdaki tüm oyuncuları kaydetmek için hayatta olmalı ve '/spec' durumunda olmamalıdır
 
-Toast uses UiTokens + QmMotion slide
-== Toast, UiTokens + QmMotion kaydırma kullanır
+Toast uses UiTokens + ExMotion slide
+== Toast, UiTokens + ExMotion kaydırma kullanır
 
 Together
 == Hep birlikte
@@ -18533,8 +18533,8 @@ Usage: /%s %s
 Use /pause first then you can kill
 == Önce /pause kullanın, sonra ölebilirsiniz
 
-Use /qm Yes [number] to restore a save, or /qm No to dismiss.
-== Geri yüklemek için /qm Yes [numara], kapatmak için /qm No kullanın.
+Use /ex Yes [number] to restore a save, or /ex No to dismiss.
+== Geri yüklemek için /ex Yes [numara], kapatmak için /ex No kullanın.
 
 Use /r once for both tees after more than 100 ticks frozen together in local fast practice or in a practice team with only you and your dummy.
 == Yerel hızlı antrenmanda veya yalnızca senin ve kuklanın olduğu antrenman takımında iki tee de 100 tikten uzun süre birlikte donmuş kalırsa her biri bir kez /r kullanır.
@@ -18554,8 +18554,8 @@ Use alternative antiping smoothing, incompatible with cl_antiping_smooth
 Use alternative world tick calculation making hooks behave as if all players have Strong.
 == Tüm oyuncuların Güçlü özelliğine sahipmiş gibi kancaların davranmasını sağlayan alternatif dünya tick hesaplamasını kullan.
 
-Use animated title style (overrides qm_title_color_mode)
-== Animasyonlu unvan stili kullan (qm_title_color_mode'u geçersiz kılar)
+Use animated title style (overrides ex_title_color_mode)
+== Animasyonlu unvan stili kullan (ex_title_color_mode'u geçersiz kılar)
 
 Use compact list view for config variables
 == Yapılandırma değişkenleri için kompakt liste görünümü kullan
@@ -18842,8 +18842,8 @@ View tele found (at offset) with given number
 View the developers, contributors, and project links
 == Geliştiricileri, katkıda bulunanları ve proje bağlantılarını gör
 
-View the people supporting QmClient development
-== View the people supporting QmClient development
+View the people supporting ExClient development
+== View the people supporting ExClient development
 
 View the selected pose file
 == Seçili poz dosyasını görüntüle
@@ -19346,8 +19346,8 @@ Width of name column in server browser
 Width of players column in server browser
 == Sunucu tarayıcısında oyuncu sütununun genişliği
 
-Width of Qm clients column in server browser
-== Sunucu tarayıcısındaki Qm istemci sütununun genişliği
+Width of Ex clients column in server browser
+== Sunucu tarayıcısındaki Ex istemci sütununun genişliği
 
 Width of type column in server browser
 == Sunucu tarayıcısında tür sütununun genişliği
@@ -20058,12 +20058,12 @@ All players
 == %s (varsayılan: %d, minimum: %d, maksimum: %d)
 
 [data_version.h]
-You may have installed only DDNet.exe. Please use the full QmClient folder.
-== Yalnızca DDNet.exe yüklemiş olabilirsiniz. Lütfen tam QmClient klasörünü kullanın.
+You may have installed only DDNet.exe. Please use the full ExClient folder.
+== Yalnızca DDNet.exe yüklemiş olabilirsiniz. Lütfen tam ExClient klasörünü kullanın.
 
 [data_version.h]
-You may have replaced only DDNet.exe and skipped QmClient.zip.\nPlease install the full QmClient package.
-== Yalnızca DDNet.exe dosyasını değiştirip QmClient.zip'i atlamış olabilirsiniz.\nLütfen tam QmClient paketini yükleyin.
+You may have replaced only DDNet.exe and skipped ExClient.zip.\nPlease install the full ExClient package.
+== Yalnızca DDNet.exe dosyasını değiştirip ExClient.zip'i atlamış olabilirsiniz.\nLütfen tam ExClient paketini yükleyin.
 
 [Demo details]
 map not included
@@ -20142,8 +20142,8 @@ Could not initialize the given graphics backend, this is probably because you di
 == Verilen grafik arka ucu başlatılamadı, bunun nedeni muhtemelen tümleşik grafik kartının sürücüsünü yüklememiş olmanızdır.
 
 [Graphics error]
-Failed during initialization. Try to change gfx_backend to OpenGL or Vulkan in qmclient/settings.cfg in the config directory and try again.
-== Başlatma sırasında başarısız oldu. Yapılandırma dizinindeki qmclient/settings.cfg dosyasında gfx_backend'i OpenGL veya Vulkan olarak değiştirmeyi ve tekrar denemeyi deneyin.
+Failed during initialization. Try to change gfx_backend to OpenGL or Vulkan in exclient/settings.cfg in the config directory and try again.
+== Başlatma sırasında başarısız oldu. Yapılandırma dizinindeki exclient/settings.cfg dosyasında gfx_backend'i OpenGL veya Vulkan olarak değiştirmeyi ve tekrar denemeyi deneyin.
 
 [Graphics error]
 Failed to swap framebuffers. Try to update your GPU drivers.
@@ -20158,8 +20158,8 @@ Submitting the render commands failed. Try to update your GPU drivers.
 == Render komutlarının gönderilmesi başarısız oldu. GPU sürücülerinizi güncellemeyi deneyin.
 
 [Graphics error]
-Unknown error. Try to change gfx_backend to OpenGL or Vulkan in qmclient/settings.cfg in the config directory and try again.
-== Bilinmeyen hata. Yapılandırma dizinindeki qmclient/settings.cfg dosyasında gfx_backend'i OpenGL veya Vulkan olarak değiştirmeyi ve tekrar denemeyi deneyin.
+Unknown error. Try to change gfx_backend to OpenGL or Vulkan in exclient/settings.cfg in the config directory and try again.
+== Bilinmeyen hata. Yapılandırma dizinindeki exclient/settings.cfg dosyasında gfx_backend'i OpenGL veya Vulkan olarak değiştirmeyi ve tekrar denemeyi deneyin.
 
 [Hammer Mode]
 Normal
@@ -20491,4 +20491,4 @@ Included
 
 [Translation credits: Add your own name here when you update translations]
 English translation by the DDNet Team
-== Çeviri DDNet Ekibi ve QmClient Katkıda Bulunanları tarafından sağlanmaktadır
+== Çeviri DDNet Ekibi ve ExClient Katkıda Bulunanları tarafından sağlanmaktadır

@@ -12,7 +12,7 @@
 #include <game/collision.h>
 #include <game/layers.h>
 #include <game/mapitems.h>
-#include <game/qm_axiom_quad_collision.h>
+#include <game/ex_axiom_quad_collision.h>
 
 #include <cmath>
 #include <cstdint>
@@ -213,10 +213,10 @@ void CCollision::AdoptPrepared(CCollision &&Prepared, CLayers *pLayers)
 
 void CCollision::Unload()
 {
-	m_pQmAxiomQuads.reset();
-	m_QmAxiomQuadFailed = false;
-	m_QmAxiomRoundStartTick = 0;
-	m_QmAxiomQuadTime = 0;
+	m_pExAxiomQuads.reset();
+	m_ExAxiomQuadFailed = false;
+	m_ExAxiomRoundStartTick = 0;
+	m_ExAxiomQuadTime = 0;
 	m_pTiles = nullptr;
 	m_Width = 0;
 	m_Height = 0;
@@ -239,23 +239,23 @@ void CCollision::Unload()
 	m_pDoor = nullptr;
 }
 
-void CCollision::SetQmAxiomQuadCollision(bool Enabled)
+void CCollision::SetExAxiomQuadCollision(bool Enabled)
 {
 	if(!Enabled)
 	{
-		m_pQmAxiomQuads.reset();
-		m_QmAxiomQuadFailed = false;
+		m_pExAxiomQuads.reset();
+		m_ExAxiomQuadFailed = false;
 		return;
 	}
-	if(m_pQmAxiomQuads || m_QmAxiomQuadFailed || !m_pLayers)
+	if(m_pExAxiomQuads || m_ExAxiomQuadFailed || !m_pLayers)
 		return;
 
 	try
 	{
-		auto pQuads = std::make_unique<CQmAxiomQuadCollision>();
+		auto pQuads = std::make_unique<CExAxiomQuadCollision>();
 		pQuads->Init(m_pLayers);
-		pQuads->SetTime(m_QmAxiomQuadTime);
-		m_pQmAxiomQuads = std::move(pQuads);
+		pQuads->SetTime(m_ExAxiomQuadTime);
+		m_pExAxiomQuads = std::move(pQuads);
 		return;
 	}
 	catch(const std::bad_alloc &)
@@ -264,26 +264,26 @@ void CCollision::SetQmAxiomQuadCollision(bool Enabled)
 	catch(const std::length_error &)
 	{
 	}
-	m_QmAxiomQuadFailed = true;
+	m_ExAxiomQuadFailed = true;
 }
 
-void CCollision::SetQmAxiomQuadTick(int Tick, int TickSpeed)
+void CCollision::SetExAxiomQuadTick(int Tick, int TickSpeed)
 {
-	if(m_pQmAxiomQuads && TickSpeed > 0)
-		SetQmAxiomQuadTime((double(Tick) - m_QmAxiomRoundStartTick) / TickSpeed);
+	if(m_pExAxiomQuads && TickSpeed > 0)
+		SetExAxiomQuadTime((double(Tick) - m_ExAxiomRoundStartTick) / TickSpeed);
 }
 
-void CCollision::SetQmAxiomQuadTime(double Seconds)
+void CCollision::SetExAxiomQuadTime(double Seconds)
 {
 	if(!std::isfinite(Seconds))
 		return;
-	m_QmAxiomQuadTime = Seconds;
-	if(!m_pQmAxiomQuads)
+	m_ExAxiomQuadTime = Seconds;
+	if(!m_pExAxiomQuads)
 		return;
 
 	try
 	{
-		m_pQmAxiomQuads->SetTime(Seconds);
+		m_pExAxiomQuads->SetTime(Seconds);
 		return;
 	}
 	catch(const std::bad_alloc &)
@@ -293,44 +293,44 @@ void CCollision::SetQmAxiomQuadTime(double Seconds)
 	{
 	}
 	// 更新失败时网格可能只更新了一部分，不再使用这份索引。
-	m_pQmAxiomQuads.reset();
-	m_QmAxiomQuadFailed = true;
+	m_pExAxiomQuads.reset();
+	m_ExAxiomQuadFailed = true;
 }
 
-int CCollision::GetQmAxiomQuadTile(vec2 Pos) const
+int CCollision::GetExAxiomQuadTile(vec2 Pos) const
 {
-	return m_pQmAxiomQuads ? m_pQmAxiomQuads->TileAt(Pos) : 0;
+	return m_pExAxiomQuads ? m_pExAxiomQuads->TileAt(Pos) : 0;
 }
 
-bool CCollision::HasQmAxiomQuadTile(vec2 Pos, int Tile) const
+bool CCollision::HasExAxiomQuadTile(vec2 Pos, int Tile) const
 {
-	return m_pQmAxiomQuads && m_pQmAxiomQuads->HasTile(Pos, Tile);
+	return m_pExAxiomQuads && m_pExAxiomQuads->HasTile(Pos, Tile);
 }
 
-std::vector<int> CCollision::GetQmAxiomQuadTiles(vec2 Pos) const
+std::vector<int> CCollision::GetExAxiomQuadTiles(vec2 Pos) const
 {
-	return m_pQmAxiomQuads ? m_pQmAxiomQuads->TilesAt(Pos) : std::vector<int>{};
+	return m_pExAxiomQuads ? m_pExAxiomQuads->TilesAt(Pos) : std::vector<int>{};
 }
 
-int CCollision::GetQmAxiomQuadTuneZone(vec2 Pos) const
+int CCollision::GetExAxiomQuadTuneZone(vec2 Pos) const
 {
-	const int Zone = m_pQmAxiomQuads ? m_pQmAxiomQuads->TuneZoneAt(Pos) : 0;
+	const int Zone = m_pExAxiomQuads ? m_pExAxiomQuads->TuneZoneAt(Pos) : 0;
 	return Zone >= 0 && Zone < TuneZone::NUM ? Zone : 0;
 }
 
-bool CCollision::FindQmAxiomHookAnchor(vec2 Pos, int *pQuadIndex, vec2 *pLocalPos) const
+bool CCollision::FindExAxiomHookAnchor(vec2 Pos, int *pQuadIndex, vec2 *pLocalPos) const
 {
-	return m_pQmAxiomQuads && !IsSolid(round_to_int(Pos.x), round_to_int(Pos.y)) && m_pQmAxiomQuads->FindHookAnchor(Pos, pQuadIndex, pLocalPos);
+	return m_pExAxiomQuads && !IsSolid(round_to_int(Pos.x), round_to_int(Pos.y)) && m_pExAxiomQuads->FindHookAnchor(Pos, pQuadIndex, pLocalPos);
 }
 
-bool CCollision::GetQmAxiomHookAnchor(int QuadIndex, vec2 LocalPos, vec2 *pWorldPos) const
+bool CCollision::GetExAxiomHookAnchor(int QuadIndex, vec2 LocalPos, vec2 *pWorldPos) const
 {
-	return m_pQmAxiomQuads && m_pQmAxiomQuads->HookAnchor(QuadIndex, LocalPos, pWorldPos);
+	return m_pExAxiomQuads && m_pExAxiomQuads->HookAnchor(QuadIndex, LocalPos, pWorldPos);
 }
 
-bool CCollision::CheckQmAxiomQuadPoint(vec2 Pos) const
+bool CCollision::CheckExAxiomQuadPoint(vec2 Pos) const
 {
-	return m_pQmAxiomQuads->TileAt(Pos, true) != 0;
+	return m_pExAxiomQuads->TileAt(Pos, true) != 0;
 }
 
 void CCollision::FillAntibot(CAntibotMapData *pMapData) const
@@ -565,16 +565,16 @@ static int QuadLineHit(int Tile, vec2 Pos0, vec2 Pos1, float Fraction, vec2 *pOu
 	return Tile;
 }
 
-int CCollision::IntersectLine(vec2 Pos0, vec2 Pos1, vec2 *pOutCollision, vec2 *pOutBeforeCollision, bool *pQmQuadIncomplete) const
+int CCollision::IntersectLine(vec2 Pos0, vec2 Pos1, vec2 *pOutCollision, vec2 *pOutBeforeCollision, bool *pExQuadIncomplete) const
 {
-	if(pQmQuadIncomplete)
-		*pQmQuadIncomplete = false;
+	if(pExQuadIncomplete)
+		*pExQuadIncomplete = false;
 	const int End = round_truncate(distance(Pos0, Pos1) + 1.0f);
 	if(!m_pTiles || End <= 0)
 		return LineMiss(Pos1, pOutCollision, pOutBeforeCollision);
 
 	float QuadFraction = 2;
-	const int QuadHit = m_pQmAxiomQuads ? m_pQmAxiomQuads->IntersectLine(Pos0, Pos1, &QuadFraction, nullptr, pQmQuadIncomplete) : 0;
+	const int QuadHit = m_pExAxiomQuads ? m_pExAxiomQuads->IntersectLine(Pos0, Pos1, &QuadFraction, nullptr, pExQuadIncomplete) : 0;
 	const auto PosAtSample = [&](int Sample) {
 		const float Fraction = Sample / (float)End;
 		return mix(Pos0, Pos1, Fraction);
@@ -638,12 +638,12 @@ int CCollision::IntersectLineTeleHookImpl(vec2 Pos0, vec2 Pos1, vec2 *pOutCollis
 		return LineMiss(Pos1, pOutCollision, pOutBeforeCollision);
 
 	float QuadFraction = 2;
-	const int QuadHit = m_pQmAxiomQuads ? m_pQmAxiomQuads->IntersectLine(Pos0, Pos1, &QuadFraction) : 0;
+	const int QuadHit = m_pExAxiomQuads ? m_pExAxiomQuads->IntersectLine(Pos0, Pos1, &QuadFraction) : 0;
 	const auto PosAtSample = [&](int Sample) { return mix(Pos0, Pos1, Sample / (float)End); };
 	int EndCell = -1;
 	if constexpr(ForGuide)
 	{
-		if(!m_pQmAxiomQuads && End > 1 && CanSkipLineCells(PosAtSample(0), PosAtSample(End)))
+		if(!m_pExAxiomQuads && End > 1 && CanSkipLineCells(PosAtSample(0), PosAtSample(End)))
 			EndCell = GetPureMapIndex(PosAtSample(End));
 	}
 	vec2 Last = Pos0;
@@ -718,18 +718,18 @@ int CCollision::IntersectLineTeleHookImpl(vec2 Pos0, vec2 Pos1, vec2 *pOutCollis
 	return LineMiss(Pos1, pOutCollision, pOutBeforeCollision);
 }
 
-int CCollision::IntersectLineTeleWeapon(vec2 Pos0, vec2 Pos1, vec2 *pOutCollision, vec2 *pOutBeforeCollision, int *pTeleNr, bool *pQmQuadIncomplete) const
+int CCollision::IntersectLineTeleWeapon(vec2 Pos0, vec2 Pos1, vec2 *pOutCollision, vec2 *pOutBeforeCollision, int *pTeleNr, bool *pExQuadIncomplete) const
 {
 	if(pTeleNr)
 		*pTeleNr = 0;
-	if(pQmQuadIncomplete)
-		*pQmQuadIncomplete = false;
+	if(pExQuadIncomplete)
+		*pExQuadIncomplete = false;
 	const int End = round_truncate(distance(Pos0, Pos1) + 1.0f);
 	if(!m_pTiles || End <= 0)
 		return LineMiss(Pos1, pOutCollision, pOutBeforeCollision);
 
 	float QuadFraction = 2;
-	const int QuadHit = m_pQmAxiomQuads ? m_pQmAxiomQuads->IntersectLine(Pos0, Pos1, &QuadFraction, nullptr, pQmQuadIncomplete) : 0;
+	const int QuadHit = m_pExAxiomQuads ? m_pExAxiomQuads->IntersectLine(Pos0, Pos1, &QuadFraction, nullptr, pExQuadIncomplete) : 0;
 	const auto PosAtSample = [&](int Sample) {
 		const float Fraction = Sample / (float)End;
 		return mix(Pos0, Pos1, Fraction);
@@ -791,21 +791,21 @@ int CCollision::IntersectLineTeleWeapon(vec2 Pos0, vec2 Pos1, vec2 *pOutCollisio
 }
 
 // TODO: OPT: rewrite this smarter!
-void CCollision::MovePoint(vec2 *pInoutPos, vec2 *pInoutVel, float Elasticity, int *pBounces, bool *pQmQuadIncomplete) const
+void CCollision::MovePoint(vec2 *pInoutPos, vec2 *pInoutVel, float Elasticity, int *pBounces, bool *pExQuadIncomplete) const
 {
 	if(pBounces)
 		*pBounces = 0;
-	if(pQmQuadIncomplete)
-		*pQmQuadIncomplete = false;
+	if(pExQuadIncomplete)
+		*pExQuadIncomplete = false;
 
 	vec2 Pos = *pInoutPos;
 	vec2 Vel = *pInoutVel;
-	if(m_pQmAxiomQuads)
+	if(m_pExAxiomQuads)
 	{
 		float Fraction;
 		vec2 Normal;
 		bool Incomplete = false;
-		if(m_pQmAxiomQuads->IntersectLine(Pos, Pos + Vel, &Fraction, &Normal, &Incomplete) && !Incomplete)
+		if(m_pExAxiomQuads->IntersectLine(Pos, Pos + Vel, &Fraction, &Normal, &Incomplete) && !Incomplete)
 		{
 			vec2 Hit, Before;
 			IntersectLine(Pos, Pos + Vel, &Hit, &Before, &Incomplete);
@@ -821,8 +821,8 @@ void CCollision::MovePoint(vec2 *pInoutPos, vec2 *pInoutVel, float Elasticity, i
 		}
 		// 索引不完整时下面的瓦片规则仍可给出一个方向，但它没有把四边形算进去，
 		// 调用方需要知道这次反弹方向不可信。
-		if(Incomplete && pQmQuadIncomplete)
-			*pQmQuadIncomplete = true;
+		if(Incomplete && pExQuadIncomplete)
+			*pExQuadIncomplete = true;
 	}
 	if(CheckPoint(Pos + Vel))
 	{
@@ -871,7 +871,7 @@ bool CCollision::TestTileBox(vec2 Pos, vec2 Size) const
 
 bool CCollision::TestBox(vec2 Pos, vec2 Size) const
 {
-	return TestTileBox(Pos, Size) || (m_pQmAxiomQuads && m_pQmAxiomQuads->TestBox(Pos, Size * 0.5f));
+	return TestTileBox(Pos, Size) || (m_pExAxiomQuads && m_pExAxiomQuads->TestBox(Pos, Size * 0.5f));
 }
 
 bool CCollision::IsOnGround(vec2 Pos, float Size) const
@@ -884,14 +884,14 @@ bool CCollision::IsOnGround(vec2 Pos, float Size) const
 	return false;
 }
 
-void CCollision::PushBoxOutsideQmAxiomQuads(vec2 *pPos, vec2 *pVel, vec2 Size, vec2 Elasticity, bool *pGrounded) const
+void CCollision::PushBoxOutsideExAxiomQuads(vec2 *pPos, vec2 *pVel, vec2 Size, vec2 Elasticity, bool *pGrounded) const
 {
-	if(!m_pQmAxiomQuads)
+	if(!m_pExAxiomQuads)
 		return;
 	for(int i = 0; i < 8; ++i)
 	{
 		vec2 Push, Normal;
-		if(!m_pQmAxiomQuads->Pushout(*pPos, Size * 0.5f, &Push, &Normal))
+		if(!m_pExAxiomQuads->Pushout(*pPos, Size * 0.5f, &Push, &Normal))
 			break;
 		if(TestTileBox(*pPos + Push, Size))
 			break;
@@ -912,7 +912,7 @@ void CCollision::MoveBox(vec2 *pInoutPos, vec2 *pInoutVel, vec2 Size, vec2 Elast
 	// do the move
 	vec2 Pos = *pInoutPos;
 	vec2 Vel = *pInoutVel;
-	PushBoxOutsideQmAxiomQuads(&Pos, &Vel, Size, Elasticity, pGrounded);
+	PushBoxOutsideExAxiomQuads(&Pos, &Vel, Size, Elasticity, pGrounded);
 
 	const float Distance = length(Vel);
 	const int Max = round_truncate(Distance);
@@ -1601,7 +1601,7 @@ int CCollision::IntersectNoLaser(vec2 Pos0, vec2 Pos1, vec2 *pOutCollision, vec2
 		return LineMiss(Pos1, pOutCollision, pOutBeforeCollision);
 
 	float QuadFraction = 2;
-	const int QuadHit = m_pQmAxiomQuads ? m_pQmAxiomQuads->IntersectLine(Pos0, Pos1, &QuadFraction) : 0;
+	const int QuadHit = m_pExAxiomQuads ? m_pExAxiomQuads->IntersectLine(Pos0, Pos1, &QuadFraction) : 0;
 	vec2 Last = Pos0;
 
 	for(int i = 0; i < DistanceRounded; i++)

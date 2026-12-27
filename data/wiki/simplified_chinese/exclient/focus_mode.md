@@ -30,5 +30,5 @@
 
 ## 相关
 
-- [HUD 通知](qm:hud_notifications)
+- [HUD 通知](ex:hud_notifications)
 - [TClient HUD](tclient:hud)

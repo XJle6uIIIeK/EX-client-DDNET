@@ -7,19 +7,19 @@
 #include <SDL3/SDL.h>
 #endif
 
-#include "QmUi/QmDropdown.h"
-#include "QmUi/QmUiPerf.h"
-#include "QmUi/UiButtons.h"
-#include "QmUi/UiForms.h"
-#include "QmUi/UiSurface.h"
-#include "QmUi/UiSurfaceText.h"
-#include "QmUi/UiTextRenderState.h"
-#include "QmUi/UiTokens.h"
-#include "components/qmclient/perf_logging.h"
+#include "ExUi/ExDropdown.h"
+#include "ExUi/ExUiPerf.h"
+#include "ExUi/UiButtons.h"
+#include "ExUi/UiForms.h"
+#include "ExUi/UiSurface.h"
+#include "ExUi/UiSurfaceText.h"
+#include "ExUi/UiTextRenderState.h"
+#include "ExUi/UiTokens.h"
+#include "components/exclient/perf_logging.h"
 #include "components/tooltips.h"
-#include "qm_icon.h"
-#include "qm_icon_font_render.h"
-#include "qm_icon_label.h"
+#include "ex_icon.h"
+#include "ex_icon_font_render.h"
+#include "ex_icon_label.h"
 #include "ui_font_fit.h"
 #include "ui_scrollregion.h"
 
@@ -42,7 +42,7 @@
 #include <engine/keys.h>
 #include <engine/shared/config.h>
 
-#include <game/client/QmUi/UiSurface.h>
+#include <game/client/ExUi/UiSurface.h>
 #include <game/localization.h>
 
 #include <algorithm>
@@ -75,10 +75,10 @@ namespace
 	vec2 MenuViewport(const IGraphics *pGraphics)
 	{
 		const float Aspect = pGraphics->ScreenAspect();
-		const float Height = QmUiVirtualScreenHeight(g_Config.m_QmUiScale);
+		const float Height = ExUiVirtualScreenHeight(g_Config.m_ExUiScale);
 		if(CScopedNativeUiViewport::Active() && pGraphics->ScreenHeight() > 0)
 			return vec2(Height * pGraphics->ScreenWidth() / pGraphics->ScreenHeight(), Height);
-		if(g_Config.m_QmAspectScope == 2 && g_Config.m_QmAspectPreset != 0 && pGraphics->ScreenHeight() > 0 && Aspect > 0.0f)
+		if(g_Config.m_ExAspectScope == 2 && g_Config.m_ExAspectPreset != 0 && pGraphics->ScreenHeight() > 0 && Aspect > 0.0f)
 		{
 			// Preserve the native menu column breakpoints while stretching the viewport.
 			const float Width = Height * pGraphics->ScreenWidth() / pGraphics->ScreenHeight();
@@ -87,7 +87,7 @@ namespace
 		return vec2(Aspect * Height, Height);
 	}
 
-	void UpdateQmUiFormFactor()
+	void UpdateExUiFormFactor()
 	{
 #if defined(CONF_PLATFORM_ANDROID) || defined(CONF_PLATFORM_IOS) || defined(CONF_PLATFORM_HARMONYOS)
 		float DisplayScale = 1.0f;
@@ -108,9 +108,9 @@ namespace
 		if(s_pFormFactorWindow != nullptr)
 			DisplayScale = SDL_GetWindowDisplayScale(s_pFormFactorWindow);
 #endif
-		QmUiSetFormFactor(QmUiResolveFormFactorForDisplay(true, g_Config.m_GfxScreenWidth, g_Config.m_GfxScreenHeight, DisplayScale));
+		ExUiSetFormFactor(ExUiResolveFormFactorForDisplay(true, g_Config.m_GfxScreenWidth, g_Config.m_GfxScreenHeight, DisplayScale));
 #else
-		QmUiSetFormFactor(EQmUiFormFactor::DESKTOP);
+		ExUiSetFormFactor(EExUiFormFactor::DESKTOP);
 #endif
 	}
 }
@@ -280,8 +280,8 @@ void CUIElement::SUIElementRect::Reset()
 	m_TextColorBakedBase = ColorRGBA(-1, -1, -1, -1);
 	m_QuadColor = ColorRGBA(-1, -1, -1, -1);
 	m_ReadCursorGlyphCount = -1;
-	m_aQmIcons.fill(EQmIcon::COUNT);
-	m_NumQmIcons = 0;
+	m_aExIcons.fill(EExIcon::COUNT);
+	m_NumExIcons = 0;
 }
 
 void CUIElement::SUIElementRect::Draw(const CUIRect *pRect, ColorRGBA Color, int Corners, float Rounding)
@@ -474,9 +474,9 @@ void CUi::ResetUIElement(CUIElement &UIElement) const
 
 void CUi::OnElementsReset()
 {
-	for(auto &Label : m_vQmCachedIconLabels)
+	for(auto &Label : m_vExCachedIconLabels)
 		TextRender()->DeleteTextContainer(Label.m_Container);
-	m_vQmCachedIconLabels.clear();
+	m_vExCachedIconLabels.clear();
 	for(CUIElement *pEl : m_vpUIElements)
 	{
 		ResetUIElement(*pEl);
@@ -533,7 +533,7 @@ bool CUi::BeginBackgroundLayer(ColorRGBA ClearColor)
 		// resolve 后内容不完整，先优先走捕获路径，离屏层仅作不支持捕获时的回退。
 		return false;
 	}
-	if(!g_Config.m_QmGaussianBlur || !Graphics()->IsRenderTargetSupported() || !Graphics()->IsRenderTargetGaussianBlurSupported() || !Graphics()->IsMultisampleRenderTargetSupported())
+	if(!g_Config.m_ExGaussianBlur || !Graphics()->IsRenderTargetSupported() || !Graphics()->IsRenderTargetGaussianBlurSupported() || !Graphics()->IsMultisampleRenderTargetSupported())
 	{
 		DestroyBackgroundLayerTarget();
 		return false;
@@ -610,7 +610,7 @@ void CUi::BeginBackgroundFrame(bool AllowUnusedBackdrop)
 	m_GaussianBlurPreparedFrame = 0;
 	m_GaussianBlurSourceTarget.Invalidate();
 	m_GaussianBlurFailedFrame = 0;
-	if(!g_Config.m_QmGaussianBlur)
+	if(!g_Config.m_ExGaussianBlur)
 	{
 		m_BackgroundBlurFrame = Frame;
 		DestroyBackgroundLayerTarget();
@@ -636,9 +636,9 @@ void CUi::BeginGaussianBlurScope(float Alpha)
 {
 	m_vGaussianBlurScopeAlphas.push_back(std::clamp(Alpha, 0.0f, 1.0f));
 	const bool HasTemporaryTarget = std::any_of(m_aGaussianBlurTemporary.begin(), m_aGaussianBlurTemporary.end(), [](const auto &Target) { return Target.IsValid(); });
-	if(!g_Config.m_QmGaussianBlur && (m_GaussianBlurSource.IsValid() || HasTemporaryTarget || m_GaussianBlurTarget.IsValid()))
+	if(!g_Config.m_ExGaussianBlur && (m_GaussianBlurSource.IsValid() || HasTemporaryTarget || m_GaussianBlurTarget.IsValid()))
 		DestroyGaussianBlurTargets();
-	if(!g_Config.m_QmGaussianBlur)
+	if(!g_Config.m_ExGaussianBlur)
 		DestroyBackgroundLayerTarget();
 }
 
@@ -682,7 +682,7 @@ static constexpr IGraphics::SGaussianBlurParams UiBackdropBlurParams(IGraphics::
 bool CUi::PrepareGaussianBlurFromTarget(IGraphics::CRenderTargetHandle SourceTarget)
 {
 	const uint64_t PerfFrame = Client()->PerfFrame();
-	if(!g_Config.m_QmGaussianBlur || m_GaussianBlurSuppressionDepth > 0 || !SourceTarget.IsValid())
+	if(!g_Config.m_ExGaussianBlur || m_GaussianBlurSuppressionDepth > 0 || !SourceTarget.IsValid())
 		return false;
 	if(m_pGraphics == nullptr || !Graphics()->IsRenderTargetGaussianBlurSupported())
 		return false;
@@ -693,7 +693,7 @@ bool CUi::PrepareGaussianBlurFromTarget(IGraphics::CRenderTargetHandle SourceTar
 
 	const int BlurWidth = UiGaussianBlurTargetDimension(Graphics()->ScreenWidth());
 	const int BlurHeight = UiGaussianBlurTargetDimension(Graphics()->ScreenHeight());
-	const int BlurMode = std::clamp(g_Config.m_QmBlurMode, 0, 2);
+	const int BlurMode = std::clamp(g_Config.m_ExBlurMode, 0, 2);
 	if(BlurWidth <= 0 || BlurHeight <= 0)
 		return false;
 	const bool DualKawase = BlurMode == static_cast<int>(IGraphics::EBlurMode::DUAL);
@@ -762,7 +762,7 @@ bool CUi::PrepareGaussianBlur()
 
 bool CUi::RefreshGaussianBlurFromCurrentBackbuffer()
 {
-	if(!g_Config.m_QmGaussianBlur || m_pGraphics == nullptr || DrawingSuppressed() ||
+	if(!g_Config.m_ExGaussianBlur || m_pGraphics == nullptr || DrawingSuppressed() ||
 		m_GaussianBlurSuppressionDepth > 0 || !BackgroundFrameBegun() || m_BackgroundLayerActive)
 		return false;
 
@@ -784,8 +784,8 @@ bool CUi::PrepareGaussianBlur(bool RefreshFromBackbuffer)
 	if(m_GaussianBlurPrepared && m_GaussianBlurPreparedFrame == PerfFrame && m_GaussianBlurSourceTarget.IsValid())
 		return true;
 	if(!RefreshFromBackbuffer && m_BackgroundBlurFrame == PerfFrame)
-		return g_Config.m_QmGaussianBlur != 0 && m_GaussianBlurPrepared;
-	if(!g_Config.m_QmGaussianBlur)
+		return g_Config.m_ExGaussianBlur != 0 && m_GaussianBlurPrepared;
+	if(!g_Config.m_ExGaussianBlur)
 	{
 		m_GaussianBlurPrepared = false;
 		return false;
@@ -815,7 +815,7 @@ bool CUi::PrepareGaussianBlur(bool RefreshFromBackbuffer)
 
 	const int BlurWidth = UiGaussianBlurTargetDimension(Graphics()->ScreenWidth());
 	const int BlurHeight = UiGaussianBlurTargetDimension(Graphics()->ScreenHeight());
-	const int BlurMode = std::clamp(g_Config.m_QmBlurMode, 0, IGraphics::BLUR_MODE_COUNT - 1);
+	const int BlurMode = std::clamp(g_Config.m_ExBlurMode, 0, IGraphics::BLUR_MODE_COUNT - 1);
 	const IGraphics::EBlurMode BlurModeEnum = static_cast<IGraphics::EBlurMode>(BlurMode);
 	const bool DualKawase = IGraphics::UsesDualKawasePyramid(BlurModeEnum);
 	const ivec2 DestinationSize = UiBlurDestinationSize(Graphics()->ScreenWidth(), Graphics()->ScreenHeight(), BlurModeEnum);
@@ -906,9 +906,9 @@ IGraphics::CRenderTargetHandle CUi::GaussianBlurTarget() const
 
 void CUi::RenderGaussianBlur(const CUIRect &Rect, float Alpha, int Corners, float Rounding)
 {
-	// 诊断采样（qm_blur_roi）：统计真实触发模糊的调用者与物理像素矩形。
-	// Rect 是 QmUi 虚拟坐标（600 高），物理像素须经当前屏幕映射换算。
-	if(g_Config.m_QmBlurRoiProbe != 0 && Rect.w > 0.0f && Rect.h > 0.0f && Alpha > 0.0f && !DrawingSuppressed() && m_GaussianBlurSuppressionDepth <= 0)
+	// 诊断采样（ex_blur_roi）：统计真实触发模糊的调用者与物理像素矩形。
+	// Rect 是 ExUi 虚拟坐标（600 高），物理像素须经当前屏幕映射换算。
+	if(g_Config.m_ExBlurRoiProbe != 0 && Rect.w > 0.0f && Rect.h > 0.0f && Alpha > 0.0f && !DrawingSuppressed() && m_GaussianBlurSuppressionDepth <= 0)
 	{
 		static uint64_t s_LastFrame = UINT64_MAX;
 		static uint64_t s_Frames = 0;
@@ -931,11 +931,11 @@ void CUi::RenderGaussianBlur(const CUIRect &Rect, float Alpha, int Corners, floa
 				s_SumBBoxFrac += s_HasRect && ScreenPx > 0 ? (double)(s_MaxX - s_MinX) * (s_MaxY - s_MinY) / ScreenPx : 0;
 				if(s_Frames % 300 == 0)
 				{
-					dbg_msg("qm_blur_roi", "frames=%llu calls=%llu avg_phys_frac=%.4f avg_bbox_frac=%.4f", (unsigned long long)s_Frames, (unsigned long long)s_Calls, s_SumPhysFrac / s_Frames, s_SumBBoxFrac / s_Frames);
+					dbg_msg("ex_blur_roi", "frames=%llu calls=%llu avg_phys_frac=%.4f avg_bbox_frac=%.4f", (unsigned long long)s_Frames, (unsigned long long)s_Calls, s_SumPhysFrac / s_Frames, s_SumBBoxFrac / s_Frames);
 					for(const auto &Pair : s_ByCaller)
-						dbg_msg("qm_blur_roi_caller", "%s calls=%llu", Pair.first, (unsigned long long)Pair.second);
+						dbg_msg("ex_blur_roi_caller", "%s calls=%llu", Pair.first, (unsigned long long)Pair.second);
 					for(const auto &Pair : s_ByAddr)
-						dbg_msg("qm_blur_roi_addr", "caller_rva=0x%llx calls=%llu", (unsigned long long)(Pair.first - (uintptr_t)GetModuleHandleA(nullptr)), (unsigned long long)Pair.second);
+						dbg_msg("ex_blur_roi_addr", "caller_rva=0x%llx calls=%llu", (unsigned long long)(Pair.first - (uintptr_t)GetModuleHandleA(nullptr)), (unsigned long long)Pair.second);
 				}
 			}
 			s_LastFrame = Frame;
@@ -996,7 +996,7 @@ void CUi::RenderGaussianBlur(const CUIRect &Rect, float Alpha, int Corners, floa
 	// 拦下后，单独提交的模糊层会留在旧位置，表现为拖拽卡片时左侧出现一条条“骨架”。
 	if(DrawingSuppressed() || m_GaussianBlurSuppressionDepth > 0 || Rect.w <= 0.0f || Rect.h <= 0.0f || Alpha <= 0.0f || !PrepareGaussianBlur())
 	{
-		if(!DrawingSuppressed() && g_Config.m_QmGaussianBlur != 0 && g_Config.m_QmGraphicsTrace >= 1 && m_GaussianBlurSuppressionDepth <= 0 && Rect.w > 0.0f && Rect.h > 0.0f && Alpha > 0.0f)
+		if(!DrawingSuppressed() && g_Config.m_ExGaussianBlur != 0 && g_Config.m_ExGraphicsTrace >= 1 && m_GaussianBlurSuppressionDepth <= 0 && Rect.w > 0.0f && Rect.h > 0.0f && Alpha > 0.0f)
 			dbg_msg("ui/blur", "blur unavailable this frame (prepare failed)");
 		return;
 	}
@@ -1047,9 +1047,9 @@ void CUi::RenderGaussianBlur(const CUIRect &Rect, float Alpha, int Corners, floa
 	DrawParams.m_Corners = Corners;
 	DrawParams.m_Rounding = MaskGeometry.m_Rounding;
 	// 模糊掩码跟着面板用的是同一条圆角曲线，否则角上会漏出没模糊的边。
-	DrawParams.m_CornerSmoothing = QmEffectiveCornerSmoothing();
-	DrawParams.m_CornerCurve = (float)g_Config.m_QmUiCornerCurve;
-	DrawParams.m_CornerSeam = QmEffectiveCapsuleSeam();
+	DrawParams.m_CornerSmoothing = ExEffectiveCornerSmoothing();
+	DrawParams.m_CornerCurve = (float)g_Config.m_ExUiCornerCurve;
+	DrawParams.m_CornerSeam = ExEffectiveCapsuleSeam();
 	DrawParams.SetTextureCoordinates(
 		(MaskRect.x - ScreenX0) / MappedWidth,
 		1.0f - (MaskRect.y - ScreenY0) / MappedHeight,
@@ -1090,12 +1090,12 @@ void CUi::BeginWheelOwnershipFrame()
 
 void CUi::RegisterWheelOwner(const void *pOwnerId, EUiWheelOwnerPriority Priority, const CUIRect &HotRect, bool Eligible)
 {
-	QmRegisterWheelOwnerCandidate(m_WheelOwnership, {pOwnerId, Priority, HotRect, Eligible && !WheelInputBlocked(pOwnerId)}, MousePos(), Enabled());
+	ExRegisterWheelOwnerCandidate(m_WheelOwnership, {pOwnerId, Priority, HotRect, Eligible && !WheelInputBlocked(pOwnerId)}, MousePos(), Enabled());
 }
 
 bool CUi::TryConsumeWheel(const void *pOwnerId, float *pDelta)
 {
-	return !WheelInputBlocked(pOwnerId) && QmTryConsumeWheel(m_WheelOwnership, pOwnerId, pDelta);
+	return !WheelInputBlocked(pOwnerId) && ExTryConsumeWheel(m_WheelOwnership, pOwnerId, pDelta);
 }
 
 bool CUi::WheelInputBlocked(const void *pOwnerId) const
@@ -1253,7 +1253,7 @@ void CUi::ReleaseTrackedTextInput()
 
 void CUi::Update()
 {
-	UpdateQmUiFormFactor();
+	UpdateExUiFormFactor();
 	m_PopupSourceClock.Update(Client()->PerfFrame());
 	if(!IsPopupOpen() && PopupSourceFrame() > m_KeyboardFocus.m_Frame + 1)
 		m_KeyboardFocus = {};
@@ -1269,7 +1269,7 @@ void CUi::Update()
 	{
 		const SPopupMenu &PopupMenu = m_vPopupMenus[i];
 		const bool Stale = !PopupMenu.m_Closing && PopupMenu.m_Props.m_RequireSourceRefresh &&
-				   !QmDropdownSourceAlive(CurFrame, PopupMenu.m_Props.m_SourceFrame, true);
+				   !ExDropdownSourceAlive(CurFrame, PopupMenu.m_Props.m_SourceFrame, true);
 		if(!Stale)
 		{
 			++i;
@@ -1280,7 +1280,7 @@ void CUi::Update()
 	}
 	BeginWheelOwnershipFrame();
 	m_MenuUiFirstWheelPerf = false;
-	const int UiScale = std::clamp(g_Config.m_QmUiScale, 50, 200);
+	const int UiScale = std::clamp(g_Config.m_ExUiScale, 50, 200);
 	if(UiScale != m_LastUiScale)
 	{
 		m_LastUiScale = UiScale;
@@ -1625,7 +1625,7 @@ void CUi::RegisterTouchScrollRegion(CScrollRegion *pRegion, const CUIRect *pRect
 	}
 	if(!Eligible || !m_TouchState.m_DirectStarted || m_pTouchDragId != nullptr || !MouseHovered(pRect))
 		return;
-	if(m_pTouchScrollRegion == nullptr || QmHotScrollRegionPriorityWins(m_TouchScrollPriority, Priority))
+	if(m_pTouchScrollRegion == nullptr || ExHotScrollRegionPriorityWins(m_TouchScrollPriority, Priority))
 	{
 		m_pTouchScrollRegion = pRegion;
 		m_TouchScrollPriority = Priority;
@@ -1881,7 +1881,7 @@ float CUi::ButtonColorMul(const void *pId)
 
 const CUIRect *CUi::Screen()
 {
-	UpdateQmUiFormFactor();
+	UpdateExUiFormFactor();
 	const vec2 Size = MenuViewport(Graphics());
 	m_Screen.w = Size.x;
 	m_Screen.h = Size.y;
@@ -2104,7 +2104,7 @@ int CUi::DoButtonLogic(const void *pId, int Checked, const CUIRect *pRect, const
 	const bool Inside = MouseHovered(pRect);
 	const bool UseCurrentHit = m_DirectTouchInput || (Flags & BUTTONFLAG_CURRENT_HIT) != 0;
 	const bool AllowCurrentPress = UseCurrentHit || (PreLayoutInput() && !IsPopupOpen());
-	const int CurrentPress = AllowCurrentPress ? QmButtonCurrentPress(QmResolvePointerButtons(m_MouseButtons, m_LastMouseButtons, UnderlyingPointerInputBlocked()), Flags, Inside) : -1;
+	const int CurrentPress = AllowCurrentPress ? ExButtonCurrentPress(ExResolvePointerButtons(m_MouseButtons, m_LastMouseButtons, UnderlyingPointerInputBlocked()), Flags, Inside) : -1;
 	// 预布局及显式启用的下拉触发器按当前矩形接管新按下；释放仍由原状态机处理。
 	// MouseHovered 和按钮状态共同保留裁剪与弹层输入屏蔽。
 	if(CurrentPress >= 0)
@@ -2310,7 +2310,7 @@ void CUi::DoSmoothScrollLogic(float *pScrollOffset, float *pScrollOffsetChange, 
 	// smooth scrolling
 	if(*pScrollOffsetChange)
 	{
-		const float Delta = *pScrollOffsetChange * std::clamp(QmUiRenderDeltaSeconds(Client()->RenderFrameTime()) * ScrollSpeed, 0.0f, 1.0f);
+		const float Delta = *pScrollOffsetChange * std::clamp(ExUiRenderDeltaSeconds(Client()->RenderFrameTime()) * ScrollSpeed, 0.0f, 1.0f);
 		*pScrollOffset += Delta;
 		*pScrollOffsetChange -= Delta;
 	}
@@ -2460,7 +2460,7 @@ vec2 CUi::CalcAlignedCursorPos(const CUIRect *pRect, vec2 TextSize, int Align, c
 	return Cursor;
 }
 
-bool CUi::DrawCachedQmIconLabel(const CUIRect &Rect, const char *pText, float Size, int Align, int Count) const
+bool CUi::DrawCachedExIconLabel(const CUIRect &Rect, const char *pText, float Size, int Align, int Count) const
 {
 	if(Count <= 0 || !std::isfinite(Size) || Size <= 0.0f)
 		return false;
@@ -2468,11 +2468,11 @@ bool CUi::DrawCachedQmIconLabel(const CUIRect &Rect, const char *pText, float Si
 	Graphics()->GetScreen(&X0, &Y0, &X1, &Y1);
 	const float PixelScale = Y1 > Y0 ? Graphics()->ScreenHeight() / (Y1 - Y0) : 1.0f;
 	const float PixelScaleX = X1 > X0 ? Graphics()->ScreenWidth() / (X1 - X0) : 1.0f;
-	const int Weight = NormalizeQmIconWeight(g_Config.m_QmUiIconWeight);
+	const int Weight = NormalizeExIconWeight(g_Config.m_ExUiIconWeight);
 	const EFontPreset Preset = TextRender()->GetFontPreset();
 	const unsigned Flags = TextRender()->GetRenderFlags() & ~TEXT_RENDER_FLAG_ONE_TIME_USE;
-	SQmCachedIconLabel *pLabel = nullptr;
-	for(auto &Label : m_vQmCachedIconLabels)
+	SExCachedIconLabel *pLabel = nullptr;
+	for(auto &Label : m_vExCachedIconLabels)
 	{
 		if(Label.m_FontSize == Size && Label.m_PixelScale == PixelScale && Label.m_PixelScaleX == PixelScaleX && Label.m_Weight == Weight && Label.m_Preset == Preset && Label.m_Flags == Flags && Label.m_Text == pText)
 		{
@@ -2483,13 +2483,13 @@ bool CUi::DrawCachedQmIconLabel(const CUIRect &Rect, const char *pText, float Si
 	if(pLabel == nullptr)
 	{
 		// 动画连续字号不能让容器无限增长；淘汰时先归还对应 GPU 资源。
-		if(m_vQmCachedIconLabels.size() >= 256)
+		if(m_vExCachedIconLabels.size() >= 256)
 		{
-			TextRender()->DeleteTextContainer(m_vQmCachedIconLabels.front().m_Container);
-			m_vQmCachedIconLabels.erase(m_vQmCachedIconLabels.begin());
+			TextRender()->DeleteTextContainer(m_vExCachedIconLabels.front().m_Container);
+			m_vExCachedIconLabels.erase(m_vExCachedIconLabels.begin());
 		}
-		m_vQmCachedIconLabels.push_back({pText, Size, PixelScale, PixelScaleX, Weight, Preset, Flags, {}, {}, 0.0f});
-		pLabel = &m_vQmCachedIconLabels.back();
+		m_vExCachedIconLabels.push_back({pText, Size, PixelScale, PixelScaleX, Weight, Preset, Flags, {}, {}, 0.0f});
+		pLabel = &m_vExCachedIconLabels.back();
 	}
 	if(!pLabel->m_Container.Valid())
 	{
@@ -2532,16 +2532,16 @@ bool CUi::DrawCachedQmIconLabel(const CUIRect &Rect, const char *pText, float Si
 	if(!pLabel->m_Container.Valid())
 		return false;
 	const vec2 Pos = CalcAlignedCursorPos(&Rect, pLabel->m_Size, Align, &pLabel->m_BiggestCharacterHeight);
-	const EQmIcon Icon = Count == 1 ? CQmIconRegistry::IconFromGlyph(pText) : EQmIcon::COUNT;
+	const EExIcon Icon = Count == 1 ? CExIconRegistry::IconFromGlyph(pText) : EExIcon::COUNT;
 	// 连接质量图标的颜色由调用方按"档位/全局/自定义"三模式算好，经
 	// TextRender 当前色传入；这里不能再套全局图标色，否则档位色与自定义色
 	// 被覆盖（用户实测自定义不生效、弱档恒白）。
-	const ColorRGBA Color = QmSignalIconFamily(Icon) ? TextRender()->GetTextColor() : ConfiguredQmUiIconColor(TextRender()->GetTextColor(), Icon);
-	const CQmIconSemanticColorScope SemanticColorScope(QmUiIconHasSemanticColor(Icon));
+	const ColorRGBA Color = ExSignalIconFamily(Icon) ? TextRender()->GetTextColor() : ConfiguredExUiIconColor(TextRender()->GetTextColor(), Icon);
+	const CExIconSemanticColorScope SemanticColorScope(ExUiIconHasSemanticColor(Icon));
 	try
 	{
 		FlushQuadBatch();
-		TextRender()->RenderTextContainer(pLabel->m_Container, Color, ConfiguredQmUiIconContrastColor(Color), Pos.x, Pos.y);
+		TextRender()->RenderTextContainer(pLabel->m_Container, Color, ConfiguredExUiIconContrastColor(Color), Pos.x, Pos.y);
 	}
 	catch(...)
 	{
@@ -2556,7 +2556,7 @@ bool CUi::DrawCachedQmIconLabel(const CUIRect &Rect, const char *pText, float Si
 		pLabel->m_Container = {};
 		throw;
 	}
-	CQmIconDrawDiagnostics::Record(Count);
+	CExIconDrawDiagnostics::Record(Count);
 	return true;
 }
 
@@ -2582,9 +2582,9 @@ CLabelResult CUi::DoLabel(const CUIRect *pRect, const char *pText, float Size, i
 	// 括号拆分提示会改写实际绘制的标签，提示气泡仍要展示调用方传入的完整文本。
 	const char *pFullText = pText;
 	pText = PrepareCardLabel(pRect, pText);
-	const SQmIconLabelGlyphs Icons = QmIconLabelGlyphs(TextRender()->GetFontPreset(), pText);
-	const CQmIconLabelFontScope FontScope(*TextRender(), Icons);
-	if(!DrawingSuppressed() && Icons.m_Count > 0 && pRect->w >= Size * Icons.m_Count && pRect->h >= Size && LabelProps.m_vColorSplits.empty() && LabelProps.m_MaxWidth < 0 && DrawCachedQmIconLabel(*pRect, pText, Size, Align, Icons.m_Count))
+	const SExIconLabelGlyphs Icons = ExIconLabelGlyphs(TextRender()->GetFontPreset(), pText);
+	const CExIconLabelFontScope FontScope(*TextRender(), Icons);
+	if(!DrawingSuppressed() && Icons.m_Count > 0 && pRect->w >= Size * Icons.m_Count && pRect->h >= Size && LabelProps.m_vColorSplits.empty() && LabelProps.m_MaxWidth < 0 && DrawCachedExIconLabel(*pRect, pText, Size, Align, Icons.m_Count))
 		return CLabelResult{};
 
 	const int Flags = GetFlagsForLabelProperties(LabelProps, nullptr) & (MeasurementOnly() ? ~TEXTFLAG_RENDER : ~0);
@@ -2603,12 +2603,12 @@ CLabelResult CUi::DoLabel(const CUIRect *pRect, const char *pText, float Size, i
 	FlushQuadBatch();
 	if(Icons.m_Count > 0 && !MeasurementOnly())
 	{
-		const EQmIcon Icon = Icons.m_Count == 1 ? Icons.m_aIcons[0] : EQmIcon::COUNT;
+		const EExIcon Icon = Icons.m_Count == 1 ? Icons.m_aIcons[0] : EExIcon::COUNT;
 		// 信号家族颜色由调用方决定（经 TextRender 当前色），不叠加全局图标色。
-		const ColorRGBA IconColor = QmSignalIconFamily(Icon) ? TextRender()->GetTextColor() : ConfiguredQmUiIconColor(TextRender()->GetTextColor(), Icon);
-		const CQmIconSemanticColorScope SemanticColorScope(QmUiIconHasSemanticColor(Icon));
-		QmRenderImmediateFontIcon(*TextRender(), &Cursor, pText, -1, IconColor, ConfiguredQmUiIconContrastColor(IconColor));
-		CQmIconDrawDiagnostics::Record(Icons.m_Count);
+		const ColorRGBA IconColor = ExSignalIconFamily(Icon) ? TextRender()->GetTextColor() : ConfiguredExUiIconColor(TextRender()->GetTextColor(), Icon);
+		const CExIconSemanticColorScope SemanticColorScope(ExUiIconHasSemanticColor(Icon));
+		ExRenderImmediateFontIcon(*TextRender(), &Cursor, pText, -1, IconColor, ConfiguredExUiIconContrastColor(IconColor));
+		CExIconDrawDiagnostics::Record(Icons.m_Count);
 	}
 	else
 	{
@@ -2624,10 +2624,10 @@ void CUi::DoLabel(CUIElement::SUIElementRect &RectEl, const CUIRect *pRect, cons
 {
 	if(StrLen < 0 && pReadCursor == nullptr)
 		pText = PrepareCardLabel(pRect, pText);
-	const auto Icons = pReadCursor == nullptr ? QmIconLabelGlyphs(TextRender()->GetFontPreset(), pText, StrLen) : SQmIconLabelGlyphs{};
-	const CQmIconLabelFontScope FontScope(*TextRender(), Icons);
-	RectEl.m_aQmIcons = Icons.m_aIcons;
-	RectEl.m_NumQmIcons = Icons.m_Count;
+	const auto Icons = pReadCursor == nullptr ? ExIconLabelGlyphs(TextRender()->GetFontPreset(), pText, StrLen) : SExIconLabelGlyphs{};
+	const CExIconLabelFontScope FontScope(*TextRender(), Icons);
+	RectEl.m_aExIcons = Icons.m_aIcons;
+	RectEl.m_NumExIcons = Icons.m_Count;
 	RectEl.m_TextLayout = TextRender()->GetTextContainerLayout();
 	// 缓存比较请求字号；排版时为窄行缩小的实际字号保存在光标里。
 	RectEl.m_FontSize = Size;
@@ -2686,28 +2686,28 @@ void CUi::RenderLabelTextContainerAligned(const CUIElement::SUIElementRect &Rect
 	// 烘了色段的容器颜色已固定在顶点里，改色走重建（见 DoLabelStreamed 的样式判定）。
 	// 父层显隐系数（ControlAlphaScale）在此一并生效：列表行淡入、弹窗内容
 	// 淡出等层级行为对 streamed 标签与裸 TextRender 文字一视同仁。
-	const EQmIcon Icon = RectEl.m_NumQmIcons == 1 ? RectEl.m_aQmIcons[0] : EQmIcon::COUNT;
+	const EExIcon Icon = RectEl.m_NumExIcons == 1 ? RectEl.m_aExIcons[0] : EExIcon::COUNT;
 	// 底色取 TextContainerTint()：烘了逐字色段的容器已经自带调用方要的颜色，
 	// 底色必须是白色，否则色段会被调用方颜色再乘一次（那就是本次修复前的
 	// 「SetColor() 静默失效」）。
 	// 图标预设色与表面对比色只在未烘色的容器上生效：烘色容器的顶点色已经由
 	// 色段确定，再乘一次图标预设色就是双重染色。烘色 + 单图标时图标本体和普通
 	// 文字一样由色段决定，描边继续用调用方描边色，不再另算图标对比色。
-	const bool IconTintApplies = RectEl.m_NumQmIcons > 0 && !QmSignalIconFamily(Icon) && !RectEl.m_TextColorBaked;
+	const bool IconTintApplies = RectEl.m_NumExIcons > 0 && !ExSignalIconFamily(Icon) && !RectEl.m_TextColorBaked;
 	const ColorRGBA BaseTint = RectEl.TextContainerTint();
 	// 信号家族颜色由调用方决定（RectEl.m_TextColor 即调用方算好的最终色），
 	// 不叠加全局图标色；对比色也直接跟随，避免弱档琥珀被解析成黑描边。
-	ColorRGBA Color = IconTintApplies ? ConfiguredQmUiIconColor(BaseTint, Icon) : BaseTint;
+	ColorRGBA Color = IconTintApplies ? ConfiguredExUiIconColor(BaseTint, Icon) : BaseTint;
 	// streamed 标签每次绘制前会缓存当前 TextRender 颜色，未烘色容器和描边已经
 	// 包含 CUiScopedControlAlphaScale 的系数。只有烘色容器以白色为底色，需要
 	// 在这里单独应用一次父层显隐；否则正文会二次淡出、描边会三次淡出。
 	if(RectEl.m_TextColorBaked)
 		Color = ScaleControlAlpha(Color);
-	const CQmIconSemanticColorScope SemanticColorScope(QmUiIconHasSemanticColor(Icon));
-	const ColorRGBA OutlineColor = IconTintApplies ? ConfiguredQmUiIconContrastColor(Color) : RectEl.m_TextOutlineColor;
+	const CExIconSemanticColorScope SemanticColorScope(ExUiIconHasSemanticColor(Icon));
+	const ColorRGBA OutlineColor = IconTintApplies ? ConfiguredExUiIconContrastColor(Color) : RectEl.m_TextOutlineColor;
 	const CThemeLabelScope Scope(!IconTintApplies);
 	TextRender()->RenderTextContainer(RectEl.m_UITextContainer, Color, OutlineColor, CursorPos.x, CursorPos.y);
-	CQmIconDrawDiagnostics::Record(RectEl.m_NumQmIcons);
+	CExIconDrawDiagnostics::Record(RectEl.m_NumExIcons);
 }
 
 bool CUi::LabelStreamedNeedsBuild(const CUIElement::SUIElementRect &RectEl, const CUIRect &Rect, const char *pText, float Size, int Align, const SLabelProperties &LabelProps, int StrLen, const CTextCursor *pReadCursor) const
@@ -2715,12 +2715,12 @@ bool CUi::LabelStreamedNeedsBuild(const CUIElement::SUIElementRect &RectEl, cons
 	const int Flags = GetFlagsForLabelProperties(LabelProps, pReadCursor);
 	const int ReadCursorGlyphCount = pReadCursor == nullptr ? -1 : pReadCursor->m_GlyphCount;
 	auto Layout = TextRender()->GetTextContainerLayout();
-	const auto Icons = pReadCursor == nullptr ? QmIconLabelGlyphs(Layout.m_FontPreset, pText, StrLen) : SQmIconLabelGlyphs{};
+	const auto Icons = pReadCursor == nullptr ? ExIconLabelGlyphs(Layout.m_FontPreset, pText, StrLen) : SExIconLabelGlyphs{};
 	Layout.m_FontPreset = Icons.FontPreset(Layout.m_FontPreset);
 	if((!RectEl.m_UITextContainer.Valid() && pText[0] != '\0' && StrLen != 0) ||
 		RectEl.m_Width != Rect.w || RectEl.m_Height != Rect.h ||
 		RectEl.m_ReadCursorGlyphCount != ReadCursorGlyphCount || RectEl.m_TextLayout != Layout ||
-		RectEl.m_NumQmIcons != Icons.m_Count || RectEl.m_aQmIcons != Icons.m_aIcons ||
+		RectEl.m_NumExIcons != Icons.m_Count || RectEl.m_aExIcons != Icons.m_aIcons ||
 		RectEl.m_FontSize != Size || RectEl.m_TextAlign != Align || RectEl.m_LabelMaxWidth != LabelProps.m_MaxWidth || RectEl.m_LabelFlags != Flags ||
 		!RectEl.BakedColorMatches(LabelProps.m_vColorSplits, TextRender()->GetTextColor()))
 		return true;
@@ -2856,7 +2856,7 @@ bool CUi::DoEditBox(CLineInput *pLineInput, const CUIRect *pRect, float FontSize
 			SetActiveItem(nullptr);
 		}
 	}
-	else if(QmEditBoxShouldStartActivation(Inside, MouseButtonClicked(0)))
+	else if(ExEditBoxShouldStartActivation(Inside, MouseButtonClicked(0)))
 	{
 		if(!Active)
 			JustGotActive = true;
@@ -3006,7 +3006,7 @@ bool CUi::DoEditBoxMultiLine(CLineInput *pLineInput, const CUIRect *pRect, float
 			SetActiveItem(nullptr);
 		}
 	}
-	else if(QmEditBoxShouldStartActivation(Inside, MouseButtonClicked(0)))
+	else if(ExEditBoxShouldStartActivation(Inside, MouseButtonClicked(0)))
 	{
 		if(!Active)
 			JustGotActive = true;
@@ -3157,20 +3157,20 @@ void CUi::DoSmallTooltip(const void *pId, const CUIRect *pNearRect, const char *
 		m_Tooltips.DoSmallToolTip(pId, pNearRect, pText, FontSize, WidthHint);
 }
 
-const SUiTheme &CUi::QmControlTheme()
+const SUiTheme &CUi::ExControlTheme()
 {
 	const std::array<unsigned, 6> aConfig = {
-		g_Config.m_QmUiColor, static_cast<unsigned>(g_Config.m_QmUiOpacity),
-		g_Config.m_QmUiAccentColor, static_cast<unsigned>(g_Config.m_QmUiAccentOpacity),
-		static_cast<unsigned>(g_Config.m_QmUiTextColorMode), g_Config.m_QmUiTextCustomColor};
+		g_Config.m_ExUiColor, static_cast<unsigned>(g_Config.m_ExUiOpacity),
+		g_Config.m_ExUiAccentColor, static_cast<unsigned>(g_Config.m_ExUiAccentOpacity),
+		static_cast<unsigned>(g_Config.m_ExUiTextColorMode), g_Config.m_ExUiTextCustomColor};
 	// 同帧所有控件复用主题；配置变化时才重新解析颜色与前景。
-	if(!m_HasQmControlTheme || m_aQmControlThemeConfig != aConfig)
+	if(!m_HasExControlTheme || m_aExControlThemeConfig != aConfig)
 	{
-		m_QmControlTheme = ResolveInputFallbackTheme();
-		m_aQmControlThemeConfig = aConfig;
-		m_HasQmControlTheme = true;
+		m_ExControlTheme = ResolveInputFallbackTheme();
+		m_aExControlThemeConfig = aConfig;
+		m_HasExControlTheme = true;
 	}
-	return m_QmControlTheme;
+	return m_ExControlTheme;
 }
 
 int CUi::DoButton_Menu(CUIElement &UIElement, const CButtonContainer *pId, const std::function<const char *()> &GetTextLambda, const CUIRect *pRect, const SMenuButtonProperties &Props)
@@ -3216,7 +3216,7 @@ int CUi::DoButton_Menu(CUIElement &UIElement, const CButtonContainer *pId, const
 		DoLabel(&Text, GetTextLambda(), FontSize, TEXTALIGN_MC);
 		TextRender()->SetFontPreset(PreviousPreset);
 		if(Props.m_ShowDropDownIcon)
-			DoLabel_QmIcon(&DropDownIcon, EQmIcon::CIRCLE_CHEVRON_DOWN, FONT_ICON_CIRCLE_CHEVRON_DOWN, IconFontSize, TEXTALIGN_MR);
+			DoLabel_ExIcon(&DropDownIcon, EExIcon::CIRCLE_CHEVRON_DOWN, FONT_ICON_CIRCLE_CHEVRON_DOWN, IconFontSize, TEXTALIGN_MR);
 		return 0;
 	}
 
@@ -3231,7 +3231,7 @@ int CUi::DoButton_Menu(CUIElement &UIElement, const CButtonContainer *pId, const
 		auto Layout = TextRender()->GetTextContainerLayout();
 		if(Props.m_UseIconFont)
 			Layout.m_FontPreset = EFontPreset::ICON_FONT;
-		const auto Icons = QmIconLabelGlyphs(Layout.m_FontPreset, pText != nullptr ? pText : Cached.m_Text.c_str());
+		const auto Icons = ExIconLabelGlyphs(Layout.m_FontPreset, pText != nullptr ? pText : Cached.m_Text.c_str());
 		Layout.m_FontPreset = Icons.FontPreset(Layout.m_FontPreset);
 		NeedsRecalc |= Cached.m_FontSize != FontSize || Cached.m_TextLayout != Layout;
 		if(Props.m_HintCanChangePositionOrSize)
@@ -3263,7 +3263,7 @@ int CUi::DoButton_Menu(CUIElement &UIElement, const CButtonContainer *pId, const
 		TextRender()->SetFontPreset(PreviousPreset);
 	}
 	if(Props.m_ShowDropDownIcon)
-		DoLabel_QmIcon(&DropDownIcon, EQmIcon::CIRCLE_CHEVRON_DOWN, FONT_ICON_CIRCLE_CHEVRON_DOWN, IconFontSize, TEXTALIGN_MR);
+		DoLabel_ExIcon(&DropDownIcon, EExIcon::CIRCLE_CHEVRON_DOWN, FONT_ICON_CIRCLE_CHEVRON_DOWN, IconFontSize, TEXTALIGN_MR);
 	ColorRGBA ColorText = TextRender()->GetTextColor();
 	ColorRGBA ColorTextOutline = TextRender()->GetTextOutlineColor();
 	if(!SurfaceOptions.m_Enabled)
@@ -3275,20 +3275,20 @@ int CUi::DoButton_Menu(CUIElement &UIElement, const CButtonContainer *pId, const
 	{
 		FlushQuadBatch();
 		const CUIElement::SUIElementRect &Label = *UIElement.Rect(0);
-		const EQmIcon Icon = Label.m_NumQmIcons == 1 ? Label.m_aQmIcons[0] : EQmIcon::COUNT;
-		const ColorRGBA LabelColor = Label.m_NumQmIcons > 0 ? ConfiguredQmUiIconColor(ColorText, Icon) : ColorText;
-		const CQmIconSemanticColorScope SemanticColorScope(QmUiIconHasSemanticColor(Icon));
-		const ColorRGBA LabelOutlineColor = Label.m_NumQmIcons > 0 ? ConfiguredQmUiIconContrastColor(LabelColor) : ColorTextOutline;
-		const CThemeLabelScope Scope(Label.m_NumQmIcons == 0);
+		const EExIcon Icon = Label.m_NumExIcons == 1 ? Label.m_aExIcons[0] : EExIcon::COUNT;
+		const ColorRGBA LabelColor = Label.m_NumExIcons > 0 ? ConfiguredExUiIconColor(ColorText, Icon) : ColorText;
+		const CExIconSemanticColorScope SemanticColorScope(ExUiIconHasSemanticColor(Icon));
+		const ColorRGBA LabelOutlineColor = Label.m_NumExIcons > 0 ? ConfiguredExUiIconContrastColor(LabelColor) : ColorTextOutline;
+		const CThemeLabelScope Scope(Label.m_NumExIcons == 0);
 		TextRender()->RenderTextContainer(Label.m_UITextContainer, LabelColor, LabelOutlineColor, 0.0f, 0.0f);
-		CQmIconDrawDiagnostics::Record(Label.m_NumQmIcons);
+		CExIconDrawDiagnostics::Record(Label.m_NumExIcons);
 	}
 	return SurfaceOptions.m_Enabled ? DoButtonLogic(pId, Props.m_Checked, pRect, Props.m_Flags) : 0;
 }
 
 void CUi::DrawButton_FontIcon(const char *pText, const CUIRect *pRect, ColorRGBA Color, int Corners, bool Enabled)
 {
-	const CUIRect ButtonRect = QmUiSquareIconButtonRect(*pRect);
+	const CUIRect ButtonRect = ExUiSquareIconButtonRect(*pRect);
 	pRect = &ButtonRect;
 	CUiScopedGaussianBlurSuppression GaussianBlurSuppression(this);
 	ui_widget::SButtonSurfaceOptions Options;
@@ -3314,10 +3314,10 @@ void CUi::DrawButton_FontIcon(const char *pText, const CUIRect *pRect, ColorRGBA
 
 	if(!Enabled)
 	{
-		const CQmIconSemanticColorScope SemanticColorScope;
+		const CExIconSemanticColorScope SemanticColorScope;
 		TextRender()->TextColor(ColorRGBA(1.0f, 0.0f, 0.0f, 1.0f));
 		TextRender()->TextOutlineColor(ColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
-		DoLabel_QmIcon(&Label, EQmIcon::SLASH, FONT_ICON_SLASH, Label.h * ms_FontmodHeight, TEXTALIGN_MC);
+		DoLabel_ExIcon(&Label, EExIcon::SLASH, FONT_ICON_SLASH, Label.h * ms_FontmodHeight, TEXTALIGN_MC);
 		TextRender()->TextOutlineColor(TextRender()->DefaultTextOutlineColor());
 		TextRender()->TextColor(TextRender()->DefaultTextColor());
 	}
@@ -3331,10 +3331,10 @@ void CUi::DrawButton_FontIcon(const char *pText, const CUIRect *pRect, ColorRGBA
 
 int CUi::DoButton_FontIcon(CButtonContainer *pButtonContainer, const char *pText, int Checked, const CUIRect *pRect, const unsigned Flags, int Corners, bool Enabled, const std::optional<ColorRGBA> ButtonColor)
 {
-	return ui_widget::DoIconButton(ui_widget::ControlContext(this), pButtonContainer, EQmIcon::COUNT, pText, Checked, *pRect, Flags, Corners, Enabled, ButtonColor);
+	return ui_widget::DoIconButton(ui_widget::ControlContext(this), pButtonContainer, EExIcon::COUNT, pText, Checked, *pRect, Flags, Corners, Enabled, ButtonColor);
 }
 
-bool CUi::DrawQmIcon(const CUIRect &Rect, const EQmIcon Icon, const char *pFallbackIcon, const ColorRGBA &Color, const bool ForceOutlineStyle) const
+bool CUi::DrawExIcon(const CUIRect &Rect, const EExIcon Icon, const char *pFallbackIcon, const ColorRGBA &Color, const bool ForceOutlineStyle) const
 {
 	if(pFallbackIcon == nullptr || pFallbackIcon[0] == '\0')
 		return false;
@@ -3342,31 +3342,31 @@ bool CUi::DrawQmIcon(const CUIRect &Rect, const EQmIcon Icon, const char *pFallb
 	ITextRender *pTextRender = TextRender();
 	const CUiScopedTextRenderState TextState(*pTextRender);
 	// 连接质量图标的颜色由调用方按"档位/全局/自定义"三模式算好传入
-	//（ConfiguredQmSignalIconColor），这里不再叠加全局图标色，否则档位色
+	//（ConfiguredExSignalIconColor），这里不再叠加全局图标色，否则档位色
 	// 与自定义色会被内部策略覆盖回全局色（用户实测自定义不生效）。
-	pTextRender->TextColor(QmSignalIconFamily(Icon) ? Color : ConfiguredQmUiIconColor(Color, Icon));
-	const CQmIconSemanticColorScope SemanticColorScope(QmUiIconHasSemanticColor(Icon));
+	pTextRender->TextColor(ExSignalIconFamily(Icon) ? Color : ConfiguredExUiIconColor(Color, Icon));
+	const CExIconSemanticColorScope SemanticColorScope(ExUiIconHasSemanticColor(Icon));
 	// 实心态切换 Fill 字面渲染同一码位；字形文本与度量不变，缓存按预设自然隔离。
-	pTextRender->SetFontPreset(ForceOutlineStyle ? EFontPreset::ICON_FONT : QmUiIconFilledStyle(Icon) ? EFontPreset::ICON_FONT_FILL :
+	pTextRender->SetFontPreset(ForceOutlineStyle ? EFontPreset::ICON_FONT : ExUiIconFilledStyle(Icon) ? EFontPreset::ICON_FONT_FILL :
 													    EFontPreset::ICON_FONT);
 	pTextRender->SetRenderFlags(ETextRenderFlags::TEXT_RENDER_FLAG_ONLY_ADVANCE_WIDTH | ETextRenderFlags::TEXT_RENDER_FLAG_NO_X_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_Y_BEARING);
 	// 信号柱家族按 bbox 占比补足字号，四档可视尺寸趋近常规图标；其余图标走通用字号。
-	const float FontSize = QmSignalIconFamily(Icon) ? QmSignalIconFontSize(Rect, Icon) : QmIconFontSize(Rect);
+	const float FontSize = ExSignalIconFamily(Icon) ? ExSignalIconFontSize(Rect, Icon) : ExIconFontSize(Rect);
 	DoLabel(&Rect, pFallbackIcon, FontSize, TEXTALIGN_MC);
 	return true;
 }
 
-CLabelResult CUi::DoLabel_QmIcon(const CUIRect *pRect, EQmIcon Icon, const char *pFallbackIcon, float Size, int Align, const SLabelProperties &LabelProps) const
+CLabelResult CUi::DoLabel_ExIcon(const CUIRect *pRect, EExIcon Icon, const char *pFallbackIcon, float Size, int Align, const SLabelProperties &LabelProps) const
 {
-	const CUIRect IconRect = QmIconLabelRect(*pRect, Size, Align);
+	const CUIRect IconRect = ExIconLabelRect(*pRect, Size, Align);
 
-	if(DrawQmIcon(IconRect, Icon, pFallbackIcon, TextRender()->GetTextColor()))
+	if(DrawExIcon(IconRect, Icon, pFallbackIcon, TextRender()->GetTextColor()))
 		return CLabelResult{};
 
 	return DoLabel(pRect, pFallbackIcon, Size, Align, LabelProps);
 }
 
-int CUi::DoButton_QmIcon(CButtonContainer *pButtonContainer, EQmIcon Icon, const char *pFallbackIcon, int Checked, const CUIRect *pRect, const unsigned Flags, int Corners, bool Enabled, const std::optional<ColorRGBA> ButtonColor, bool TransparentInactive, const ui_widget::SIconButtonIconDraw *pIconDraw, float Radius, float IconSize)
+int CUi::DoButton_ExIcon(CButtonContainer *pButtonContainer, EExIcon Icon, const char *pFallbackIcon, int Checked, const CUIRect *pRect, const unsigned Flags, int Corners, bool Enabled, const std::optional<ColorRGBA> ButtonColor, bool TransparentInactive, const ui_widget::SIconButtonIconDraw *pIconDraw, float Radius, float IconSize)
 {
 	return ui_widget::DoIconButton(ui_widget::ControlContext(this), pButtonContainer, Icon, pFallbackIcon, Checked, *pRect, Flags, Corners, Enabled, ButtonColor, TransparentInactive, nullptr, pIconDraw, Radius, std::nullopt, IconSize);
 }
@@ -3410,7 +3410,7 @@ int CUi::DoButton_PopupMenu(CButtonContainer *pButtonContainer, const char *pTex
 			ITextRender *pTextRender = TextRender();
 			const CUiScopedTextRenderState TextState(*pTextRender);
 			// 先找字形墨迹中心，绘制时再由文字渲染器将基线对齐到当前投影的物理像素。
-			const unsigned RenderFlags = pTextRender->GetRenderFlags() & ~(TEXT_RENDER_FLAG_NO_PIXEL_ALIGNMENT | TEXT_RENDER_FLAG_QM_FLOAT_FONT_SIZE);
+			const unsigned RenderFlags = pTextRender->GetRenderFlags() & ~(TEXT_RENDER_FLAG_NO_PIXEL_ALIGNMENT | TEXT_RENDER_FLAG_EX_FLOAT_FONT_SIZE);
 			pTextRender->SetRenderFlags(RenderFlags | TEXT_RENDER_FLAG_NO_PIXEL_ALIGNMENT);
 			constexpr int LabelFlags = TEXTFLAG_DISALLOW_NEWLINE | TEXTFLAG_ELLIPSIS_AT_END;
 			CTextCursor Measured;
@@ -3491,7 +3491,7 @@ SEditResult<int64_t> CUi::DoValueSelectorWithState(const void *pId, const CUIRec
 		if(RenderText)
 		{
 			const char *pDisplayText = m_ActiveValueSelectorState.m_pLastTextId == pId ? m_ActiveValueSelectorState.m_NumberInput.GetDisplayedString() : aBuf;
-			const float ValueFontSize = QmFitSingleLineFontSize(10.0f, 6.0f, TextRender()->TextWidth(10.0f, pDisplayText), Textbox.w);
+			const float ValueFontSize = ExFitSingleLineFontSize(10.0f, 6.0f, TextRender()->TextWidth(10.0f, pDisplayText), Textbox.w);
 			ValueLabelProps.m_MinimumFontSize = ValueFontSize;
 			DoLabel(&Textbox, pDisplayText, ValueFontSize, Props.m_TextAlign, ValueLabelProps);
 		}
@@ -3572,7 +3572,7 @@ SEditResult<int64_t> CUi::DoValueSelectorWithState(const void *pId, const CUIRec
 		const char *pEditText = m_ActiveValueSelectorState.m_NumberInput.GetDisplayedString();
 		CUIRect Textbox;
 		pRect->VMargin(2.0f, &Textbox);
-		const float EditFontSize = QmFitSingleLineFontSize(10.0f, 6.0f, TextRender()->TextWidth(10.0f, pEditText), Textbox.w);
+		const float EditFontSize = ExFitSingleLineFontSize(10.0f, 6.0f, TextRender()->TextWidth(10.0f, pEditText), Textbox.w);
 		m_ActiveValueSelectorState.m_NumberInput.Render(&Textbox, EditFontSize, Props.m_TextAlign, false, -1.0f, 0.0f, {});
 		TextRender()->TextColor(PreviousTextColor);
 
@@ -3670,7 +3670,7 @@ SEditResult<int64_t> CUi::DoValueSelectorWithState(const void *pId, const CUIRec
 
 void CUi::RenderScrollbarH(const void *pId, const CUIRect *pRect, float Current, const ColorRGBA *pColorInner)
 {
-	if(QmAnimationRuntime() != nullptr)
+	if(ExAnimationRuntime() != nullptr)
 	{
 		ui_widget::RenderHorizontalSlider(ui_widget::ControlContext(this), pId, *pRect, Current, pColorInner);
 		return;
@@ -3723,7 +3723,7 @@ float CUi::DoScrollbarHLogic(const void *pId, const CUIRect *pRect, float Curren
 	HandleArea.y = pRect->y + pRect->h * 0.05f;
 	HandleArea.w += 6.0f;
 	HandleArea.x -= 3.0f;
-	if(QmAnimationRuntime() != nullptr)
+	if(ExAnimationRuntime() != nullptr)
 	{
 		const auto Layout = ui_widget::ResolveHorizontalSliderLayout(*pRect, Current);
 		Handle = Layout.m_Handle;
@@ -3781,7 +3781,7 @@ float CUi::DoScrollbarHLogic(const void *pId, const CUIRect *pRect, float Curren
 	{
 		const float Max = Rail.w - Handle.w;
 		const float Cur = MouseX() - m_ActiveScrollbarOffset;
-		ReturnValue = QmAnimationRuntime() != nullptr && Max <= 0.0f ? Current : std::clamp((Cur - Rail.x) / Max, 0.0f, 1.0f);
+		ReturnValue = ExAnimationRuntime() != nullptr && Max <= 0.0f ? Current : std::clamp((Cur - Rail.x) / Max, 0.0f, 1.0f);
 		// 拖动时提示 Shift 精确拖动；按住 Shift 后 ConvertMouseMove 把指针位移压到 5%。
 		DoSmallTooltip(pId, &Handle, Localize("Hold Shift to be more precise."));
 	}
@@ -4094,7 +4094,7 @@ void CUi::RenderBackButton()
 	TextRender()->SetRenderFlags(ETextRenderFlags::TEXT_RENDER_FLAG_ONLY_ADVANCE_WIDTH |
 				     ETextRenderFlags::TEXT_RENDER_FLAG_NO_X_BEARING |
 				     ETextRenderFlags::TEXT_RENDER_FLAG_NO_Y_BEARING);
-	DoLabel_QmIcon(&m_BackButtonRect, EQmIcon::CHEVRON_LEFT, FONT_ICON_CHEVRON_LEFT, m_BackButtonRect.w * 0.5f, TEXTALIGN_MC);
+	DoLabel_ExIcon(&m_BackButtonRect, EExIcon::CHEVRON_LEFT, FONT_ICON_CHEVRON_LEFT, m_BackButtonRect.w * 0.5f, TEXTALIGN_MC);
 	TextRender()->SetRenderFlags(0);
 	TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
 }

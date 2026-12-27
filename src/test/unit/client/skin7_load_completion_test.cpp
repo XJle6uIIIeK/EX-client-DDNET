@@ -1,4 +1,4 @@
-#include <game/client/components/qmclient/skin7_load_completion.h>
+#include <game/client/components/exclient/skin7_load_completion.h>
 
 #include <gtest/gtest.h>
 
@@ -7,14 +7,14 @@
 
 TEST(Skin7LoadCompletion, EmptyNotificationIsAlreadyDrained)
 {
-	CQmSkin7LoadCompletion Completion;
+	CExSkin7LoadCompletion Completion;
 	EXPECT_FALSE(Completion.HasPending());
 	EXPECT_TRUE(Completion.Dispatch(false));
 }
 
 TEST(Skin7LoadCompletion, SuccessfulCallbackIsConsumedWithoutReplay)
 {
-	CQmSkin7LoadCompletion Completion;
+	CExSkin7LoadCompletion Completion;
 	int Calls = 0;
 	Completion.Set([&] { ++Calls; });
 	EXPECT_TRUE(Completion.Dispatch(false));
@@ -25,7 +25,7 @@ TEST(Skin7LoadCompletion, SuccessfulCallbackIsConsumedWithoutReplay)
 
 TEST(Skin7LoadCompletion, LoadingDefersCallbackWithoutConsumingIt)
 {
-	CQmSkin7LoadCompletion Completion;
+	CExSkin7LoadCompletion Completion;
 	int Calls = 0;
 	Completion.Set([&] { ++Calls; });
 	EXPECT_FALSE(Completion.Dispatch(true));
@@ -37,7 +37,7 @@ TEST(Skin7LoadCompletion, LoadingDefersCallbackWithoutConsumingIt)
 
 TEST(Skin7LoadCompletion, CallbackFailureRetainsSameCapturedStateForRetry)
 {
-	CQmSkin7LoadCompletion Completion;
+	CExSkin7LoadCompletion Completion;
 	int Observed = 0;
 	Completion.Set([Attempts = 0, &Observed]() mutable {
 		Observed = ++Attempts;
@@ -53,7 +53,7 @@ TEST(Skin7LoadCompletion, CallbackFailureRetainsSameCapturedStateForRetry)
 
 TEST(Skin7LoadCompletion, RepeatedFailuresDoNotLoseCallback)
 {
-	CQmSkin7LoadCompletion Completion;
+	CExSkin7LoadCompletion Completion;
 	bool Fail = true;
 	int Calls = 0;
 	Completion.Set([&] {
@@ -70,7 +70,7 @@ TEST(Skin7LoadCompletion, RepeatedFailuresDoNotLoseCallback)
 
 TEST(Skin7LoadCompletion, CancelDropsFailedNotificationBeforeNextAttempt)
 {
-	CQmSkin7LoadCompletion Completion;
+	CExSkin7LoadCompletion Completion;
 	int Calls = 0;
 	Completion.Set([&] {
 		++Calls;
@@ -85,7 +85,7 @@ TEST(Skin7LoadCompletion, CancelDropsFailedNotificationBeforeNextAttempt)
 
 TEST(Skin7LoadCompletion, ReplacementDropsFailedOldNotification)
 {
-	CQmSkin7LoadCompletion Completion;
+	CExSkin7LoadCompletion Completion;
 	int OldCalls = 0;
 	int NewCalls = 0;
 	Completion.Set([&] {
@@ -101,7 +101,7 @@ TEST(Skin7LoadCompletion, ReplacementDropsFailedOldNotification)
 
 TEST(Skin7LoadCompletion, ReentrantDispatchDoesNotRunSameCallbackTwice)
 {
-	CQmSkin7LoadCompletion Completion;
+	CExSkin7LoadCompletion Completion;
 	int Calls = 0;
 	Completion.Set([&] {
 		++Calls;
@@ -113,7 +113,7 @@ TEST(Skin7LoadCompletion, ReentrantDispatchDoesNotRunSameCallbackTwice)
 
 TEST(Skin7LoadCompletion, ReentrantReplacementIsPreservedAfterOldCallbackSucceeds)
 {
-	CQmSkin7LoadCompletion Completion;
+	CExSkin7LoadCompletion Completion;
 	int NewCalls = 0;
 	Completion.Set([&] {
 		Completion.Set([&] { ++NewCalls; });
@@ -128,7 +128,7 @@ TEST(Skin7LoadCompletion, ReentrantReplacementIsPreservedAfterOldCallbackSucceed
 
 TEST(Skin7LoadCompletion, ReentrantReplacementIsNotOverwrittenByOldCallbackFailure)
 {
-	CQmSkin7LoadCompletion Completion;
+	CExSkin7LoadCompletion Completion;
 	int OldCalls = 0;
 	int NewCalls = 0;
 	Completion.Set([&] {
@@ -144,7 +144,7 @@ TEST(Skin7LoadCompletion, ReentrantReplacementIsNotOverwrittenByOldCallbackFailu
 
 TEST(Skin7LoadCompletion, ReentrantCancelPreventsFailedOldCallbackFromReturning)
 {
-	CQmSkin7LoadCompletion Completion;
+	CExSkin7LoadCompletion Completion;
 	int Calls = 0;
 	Completion.Set([&] {
 		++Calls;
@@ -159,7 +159,7 @@ TEST(Skin7LoadCompletion, ReentrantCancelPreventsFailedOldCallbackFromReturning)
 
 TEST(Skin7LoadCompletion, ActiveCaptureSurvivesReentrantCancelUntilCallbackReturns)
 {
-	CQmSkin7LoadCompletion Completion;
+	CExSkin7LoadCompletion Completion;
 	auto pOwner = std::make_shared<int>(42);
 	std::weak_ptr<int> Weak = pOwner;
 	Completion.Set([pOwner, &Completion, &Weak] {
@@ -174,7 +174,7 @@ TEST(Skin7LoadCompletion, ActiveCaptureSurvivesReentrantCancelUntilCallbackRetur
 
 TEST(Skin7LoadCompletion, CancelReleasesPendingCaptureWithoutInvokingIt)
 {
-	CQmSkin7LoadCompletion Completion;
+	CExSkin7LoadCompletion Completion;
 	auto pOwner = std::make_shared<int>(42);
 	std::weak_ptr<int> Weak = pOwner;
 	Completion.Set([pOwner] { ADD_FAILURE() << "cancelled callback executed with " << *pOwner; });
@@ -185,7 +185,7 @@ TEST(Skin7LoadCompletion, CancelReleasesPendingCaptureWithoutInvokingIt)
 
 TEST(Skin7LoadCompletion, TransferForScanRetryKeepsCallbackWithoutInvokingIt)
 {
-	CQmSkin7LoadCompletion Completion;
+	CExSkin7LoadCompletion Completion;
 	int Calls = 0;
 	Completion.Set([&] { ++Calls; });
 	auto Callback = Completion.TakeForRetry();
@@ -199,7 +199,7 @@ TEST(Skin7LoadCompletion, TransferForScanRetryKeepsCallbackWithoutInvokingIt)
 
 TEST(Skin7LoadCompletion, TransferDuringDispatchPreventsOldFailureFromReturning)
 {
-	CQmSkin7LoadCompletion Completion;
+	CExSkin7LoadCompletion Completion;
 	Completion.Set([&] {
 		auto Callback = Completion.TakeForRetry();
 		EXPECT_FALSE(Callback);

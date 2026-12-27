@@ -3,8 +3,8 @@
 #include <engine/storage.h>
 
 #include <game/client/components/community_icons.h>
-#include <game/client/components/qmclient/community_icon_image.h>
-#include <game/client/components/qmclient/community_icon_scan.h>
+#include <game/client/components/exclient/community_icon_image.h>
+#include <game/client/components/exclient/community_icon_scan.h>
 
 #include <gtest/gtest.h>
 #include <test/test.h>
@@ -21,7 +21,7 @@
 
 namespace
 {
-	using qm_community_icons::ELoadResult;
+	using ex_community_icons::ELoadResult;
 
 	bool Write(IStorage &Storage, const char *pPath, const std::vector<uint8_t> &Data)
 	{
@@ -117,7 +117,7 @@ namespace
 		}
 		ELoadResult Load(const char *pPath = "icon.png")
 		{
-			return qm_community_icons::LoadImage(*m_pStorage, pPath, IStorage::TYPE_SAVE, m_Original, m_Gray, m_Digest);
+			return ex_community_icons::LoadImage(*m_pStorage, pPath, IStorage::TYPE_SAVE, m_Original, m_Gray, m_Digest);
 		}
 	};
 }
@@ -130,7 +130,7 @@ TEST_F(CommunityIconImage, InvalidDownloadedImagePreservesExistingCache)
 	CIconResponse Response(*m_pStorage);
 	ASSERT_NO_FATAL_FAILURE(Response.Receive(Body));
 	const CCommunity Current("a", "A", sha256(Body.data(), Body.size()), Response.Url());
-	const auto Decoded = qm_community_icons::LoadResponseImage(Response, m_Original, m_Gray, m_Digest);
+	const auto Decoded = ex_community_icons::LoadResponseImage(Response, m_Original, m_Gray, m_Digest);
 	EXPECT_EQ(Decoded, ELoadResult::DECODE_FAILED);
 	EXPECT_FALSE(CCommunityIcons::AcceptLoadResult(Decoded == ELoadResult::LOADED, &Response, true, &Current, m_Digest));
 	ASSERT_EQ(Load(), ELoadResult::LOADED);
@@ -146,14 +146,14 @@ TEST_F(CommunityIconImage, SupersededDownloadedImagePreservesExistingCache)
 	CIconResponse Response(*m_pStorage);
 	ASSERT_NO_FATAL_FAILURE(Response.Receive(Body));
 	const CCommunity NewCurrent("a", "A", sha256(Newer.data(), Newer.size()), Response.Url());
-	const auto Decoded = qm_community_icons::LoadResponseImage(Response, m_Original, m_Gray, m_Digest);
+	const auto Decoded = ex_community_icons::LoadResponseImage(Response, m_Original, m_Gray, m_Digest);
 	ASSERT_EQ(Decoded, ELoadResult::LOADED);
 	EXPECT_EQ(m_Digest, sha256(Body.data(), Body.size()));
 	EXPECT_FALSE(CCommunityIcons::AcceptLoadResult(Decoded == ELoadResult::LOADED, &Response, true, &NewCurrent, m_Digest));
 
 	CImageInfo Existing, Gray;
 	SHA256_DIGEST Digest{};
-	const auto Cached = qm_community_icons::LoadImage(*m_pStorage, "icon.png", IStorage::TYPE_SAVE, Existing, Gray, Digest);
+	const auto Cached = ex_community_icons::LoadImage(*m_pStorage, "icon.png", IStorage::TYPE_SAVE, Existing, Gray, Digest);
 	Existing.Free();
 	Gray.Free();
 	EXPECT_EQ(Cached, ELoadResult::LOADED);
@@ -173,7 +173,7 @@ TEST_F(CommunityIconImage, CurrentDownloadedImageReplacesCacheAfterDecode)
 	m_Gray.Free();
 
 	const CCommunity Current("a", "A", sha256(Body.data(), Body.size()), Response.Url());
-	const auto Decoded = qm_community_icons::LoadResponseImage(Response, m_Original, m_Gray, m_Digest);
+	const auto Decoded = ex_community_icons::LoadResponseImage(Response, m_Original, m_Gray, m_Digest);
 	ASSERT_EQ(Decoded, ELoadResult::LOADED);
 	ASSERT_TRUE(CCommunityIcons::AcceptLoadResult(Decoded == ELoadResult::LOADED, &Response, true, &Current, m_Digest));
 	m_Original.Free();
@@ -213,7 +213,7 @@ TEST_F(CommunityIconImage, ReplacementAfterReadCannotLabelOldPixelsWithNewFileDi
 	SReader Reader{*m_pStorage};
 	Reader.m_Replacement = NewData;
 	Reader.m_Replace = true;
-	ASSERT_EQ(qm_community_icons::LoadImage(Reader, "icon.png", IStorage::TYPE_SAVE, m_Original, m_Gray, m_Digest), ELoadResult::LOADED);
+	ASSERT_EQ(ex_community_icons::LoadImage(Reader, "icon.png", IStorage::TYPE_SAVE, m_Original, m_Gray, m_Digest), ELoadResult::LOADED);
 	ASSERT_TRUE(Reader.m_Replaced);
 	EXPECT_EQ(Reader.m_Reads, 1);
 	ASSERT_NE(m_Original.m_pData, nullptr);
@@ -224,7 +224,7 @@ TEST_F(CommunityIconImage, ReplacementAfterReadCannotLabelOldPixelsWithNewFileDi
 	EXPECT_EQ(DiskDigest, sha256(NewData.data(), NewData.size()));
 	EXPECT_NE(m_Digest, DiskDigest);
 	CCommunity Current("a", "A", DiskDigest, "https://example.test/a");
-	EXPECT_FALSE(qm_community_icons::AcceptsResult(true, &Current, m_Digest));
+	EXPECT_FALSE(ex_community_icons::AcceptsResult(true, &Current, m_Digest));
 }
 
 TEST_F(CommunityIconImage, IdenticalPixelsWithDifferentPngCommentsKeepDistinctFileDigests)
@@ -301,12 +301,12 @@ TEST_F(CommunityIconImage, StorageExceptionAfterSnapshotIsReportedAndNextLoadCan
 	SReader Reader{*m_pStorage};
 	Reader.m_ThrowAfterRead = true;
 	const auto Before = m_Digest;
-	EXPECT_EQ(qm_community_icons::LoadImage(Reader, "icon.png", IStorage::TYPE_SAVE, m_Original, m_Gray, m_Digest), ELoadResult::PROCESSING_FAILED);
+	EXPECT_EQ(ex_community_icons::LoadImage(Reader, "icon.png", IStorage::TYPE_SAVE, m_Original, m_Gray, m_Digest), ELoadResult::PROCESSING_FAILED);
 	EXPECT_EQ(m_Original.m_pData, nullptr);
 	EXPECT_EQ(m_Gray.m_pData, nullptr);
 	EXPECT_EQ(m_Digest, Before);
 	Reader.m_ThrowAfterRead = false;
-	EXPECT_EQ(qm_community_icons::LoadImage(Reader, "icon.png", IStorage::TYPE_SAVE, m_Original, m_Gray, m_Digest), ELoadResult::LOADED);
+	EXPECT_EQ(ex_community_icons::LoadImage(Reader, "icon.png", IStorage::TYPE_SAVE, m_Original, m_Gray, m_Digest), ELoadResult::LOADED);
 }
 
 TEST_F(CommunityIconImage, EmptyFileFailsDecodeWithoutChangingDigest)
@@ -326,9 +326,9 @@ TEST_F(CommunityIconImage, NonRegularFileIsRejectedBeforeDecode)
 	m_pStorage->GetCompletePath(IStorage::TYPE_SAVE, "icon.png", aPath, sizeof(aPath));
 	// 空设备可直接读到 EOF，用例在旧实现上也能结束。
 	ASSERT_EQ(symlink("/dev/null", aPath), 0);
-	qm_community_icons::CBoundedFileReader Reader(*m_pStorage);
+	ex_community_icons::CBoundedFileReader Reader(*m_pStorage);
 	const auto Before = m_Digest;
-	EXPECT_EQ(qm_community_icons::LoadImage(Reader, "icon.png", IStorage::TYPE_SAVE, m_Original, m_Gray, m_Digest), ELoadResult::READ_FAILED);
+	EXPECT_EQ(ex_community_icons::LoadImage(Reader, "icon.png", IStorage::TYPE_SAVE, m_Original, m_Gray, m_Digest), ELoadResult::READ_FAILED);
 	EXPECT_FALSE(Reader.TooLarge());
 	EXPECT_EQ(m_Original.m_pData, nullptr);
 	EXPECT_EQ(m_Gray.m_pData, nullptr);
@@ -341,7 +341,7 @@ TEST_F(CommunityIconImage, BoundedReaderRejectsOversizedFileBeforeReturningAnySn
 	const auto Data = Png();
 	ASSERT_GT(Data.size(), 1u);
 	ASSERT_TRUE(Write(*m_pStorage, "icon.png", Data));
-	qm_community_icons::CBoundedFileReader Reader(*m_pStorage, Data.size() - 1);
+	ex_community_icons::CBoundedFileReader Reader(*m_pStorage, Data.size() - 1);
 	void *pData = nullptr;
 	unsigned Size = 7;
 	EXPECT_FALSE(Reader.ReadFile("icon.png", IStorage::TYPE_SAVE, &pData, &Size));
@@ -355,8 +355,8 @@ TEST_F(CommunityIconImage, BoundedReaderAcceptsExactFileLimitAndKeepsSnapshotDig
 {
 	const auto Data = Png();
 	ASSERT_TRUE(Write(*m_pStorage, "icon.png", Data));
-	qm_community_icons::CBoundedFileReader Reader(*m_pStorage, Data.size());
-	ASSERT_EQ(qm_community_icons::LoadImage(Reader, "icon.png", IStorage::TYPE_SAVE, m_Original, m_Gray, m_Digest), ELoadResult::LOADED);
+	ex_community_icons::CBoundedFileReader Reader(*m_pStorage, Data.size());
+	ASSERT_EQ(ex_community_icons::LoadImage(Reader, "icon.png", IStorage::TYPE_SAVE, m_Original, m_Gray, m_Digest), ELoadResult::LOADED);
 	EXPECT_FALSE(Reader.TooLarge());
 	EXPECT_EQ(m_Digest, sha256(Data.data(), Data.size()));
 	ASSERT_NE(m_Original.m_pData, nullptr);
@@ -367,13 +367,13 @@ TEST_F(CommunityIconImage, OversizedReplacementKeepsPreviouslyPreparedPairAndDig
 {
 	const auto Data = Png();
 	ASSERT_TRUE(Write(*m_pStorage, "icon.png", Data));
-	qm_community_icons::CBoundedFileReader Reader(*m_pStorage, Data.size());
-	ASSERT_EQ(qm_community_icons::LoadImage(Reader, "icon.png", IStorage::TYPE_SAVE, m_Original, m_Gray, m_Digest), ELoadResult::LOADED);
+	ex_community_icons::CBoundedFileReader Reader(*m_pStorage, Data.size());
+	ASSERT_EQ(ex_community_icons::LoadImage(Reader, "icon.png", IStorage::TYPE_SAVE, m_Original, m_Gray, m_Digest), ELoadResult::LOADED);
 	const auto *pOriginal = m_Original.m_pData;
 	const auto *pGray = m_Gray.m_pData;
 	const auto Before = m_Digest;
 	ASSERT_TRUE(Write(*m_pStorage, "icon.png", std::vector<uint8_t>(Data.size() + 1, 0)));
-	EXPECT_EQ(qm_community_icons::LoadImage(Reader, "icon.png", IStorage::TYPE_SAVE, m_Original, m_Gray, m_Digest), ELoadResult::READ_FAILED);
+	EXPECT_EQ(ex_community_icons::LoadImage(Reader, "icon.png", IStorage::TYPE_SAVE, m_Original, m_Gray, m_Digest), ELoadResult::READ_FAILED);
 	EXPECT_TRUE(Reader.TooLarge());
 	EXPECT_EQ(m_Original.m_pData, pOriginal);
 	EXPECT_EQ(m_Gray.m_pData, pGray);
@@ -384,11 +384,11 @@ TEST_F(CommunityIconImage, DecodedRgbaByteLimitRejectsBeforePublicationAndAccept
 {
 	ASSERT_TRUE(Write(*m_pStorage, "icon.png", Png()));
 	const auto Before = m_Digest;
-	EXPECT_EQ(qm_community_icons::LoadImage(*m_pStorage, "icon.png", IStorage::TYPE_SAVE, m_Original, m_Gray, m_Digest, 3), ELoadResult::DECODE_FAILED);
+	EXPECT_EQ(ex_community_icons::LoadImage(*m_pStorage, "icon.png", IStorage::TYPE_SAVE, m_Original, m_Gray, m_Digest, 3), ELoadResult::DECODE_FAILED);
 	EXPECT_EQ(m_Original.m_pData, nullptr);
 	EXPECT_EQ(m_Gray.m_pData, nullptr);
 	EXPECT_EQ(m_Digest, Before);
-	EXPECT_EQ(qm_community_icons::LoadImage(*m_pStorage, "icon.png", IStorage::TYPE_SAVE, m_Original, m_Gray, m_Digest, 4), ELoadResult::LOADED);
+	EXPECT_EQ(ex_community_icons::LoadImage(*m_pStorage, "icon.png", IStorage::TYPE_SAVE, m_Original, m_Gray, m_Digest, 4), ELoadResult::LOADED);
 	EXPECT_EQ(m_Original.DataSize(), 4u);
 	EXPECT_EQ(m_Gray.DataSize(), 4u);
 }
@@ -396,7 +396,7 @@ TEST_F(CommunityIconImage, DecodedRgbaByteLimitRejectsBeforePublicationAndAccept
 TEST_F(CommunityIconImage, MissingFileDoesNotReusePreviousOversizeFailureReason)
 {
 	ASSERT_TRUE(Write(*m_pStorage, "icon.png", Png()));
-	qm_community_icons::CBoundedFileReader Reader(*m_pStorage, 1);
+	ex_community_icons::CBoundedFileReader Reader(*m_pStorage, 1);
 	void *pData = nullptr;
 	unsigned Size = 0;
 	EXPECT_FALSE(Reader.ReadFile("icon.png", IStorage::TYPE_SAVE, &pData, &Size));

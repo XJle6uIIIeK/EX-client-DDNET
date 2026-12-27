@@ -26,4 +26,4 @@ The master switch is at the top. Below it, the rule list shows each rule as a ke
 ## Related
 
 - [Auto reply](tclient:auto-reply)
-- [Block words](qm:block_words)
+- [Block words](ex:block_words)

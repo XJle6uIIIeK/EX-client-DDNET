@@ -6,7 +6,7 @@
 #include <base/system.h>
 #include <base/windows.h>
 
-#include <engine/shared/qm_ime_policy.h>
+#include <engine/shared/ex_ime_policy.h>
 
 #if defined(CONF_FAMILY_WINDOWS) && defined(_MSC_VER)
 #include <algorithm>
@@ -30,7 +30,7 @@ namespace
 		UINT m_Count;
 	};
 
-	std::optional<STsfCandidatePage> ReadTsfCandidatePage(ITfCandidateListUIElement *pElement, SQmTsfCandidateRead &Read, bool HasSelection)
+	std::optional<STsfCandidatePage> ReadTsfCandidatePage(ITfCandidateListUIElement *pElement, SExTsfCandidateRead &Read, bool HasSelection)
 	{
 		constexpr UINT STACK_PAGE_CAPACITY = 64;
 		// 无页表时每个窗口的上限与 FIXED_CANDIDATE_VIEWPORT_SIZE 对齐。
@@ -43,7 +43,7 @@ namespace
 		Read.m_PageHr = pElement->GetPageIndex(nullptr, 0, &Read.m_PageCount);
 		if(Read.m_PageHr == E_POINTER || Read.m_PageHr == E_INVALIDARG)
 		{
-			Read.m_Degraded |= SQmTsfCandidateRead::BUFFERED_PAGE_PROBE;
+			Read.m_Degraded |= SExTsfCandidateRead::BUFFERED_PAGE_PROBE;
 			Read.m_PageCount = 0;
 			Read.m_PageHr = pElement->GetPageIndex(aStackPages, STACK_PAGE_CAPACITY, &Read.m_PageCount);
 			Read.m_ReturnedPages = Read.m_PageCount;
@@ -65,7 +65,7 @@ namespace
 		}
 		if(FAILED(Read.m_PageHr) || Read.m_ReturnedPages == 0)
 		{
-			Read.m_Degraded |= SQmTsfCandidateRead::FIXED_PAGE;
+			Read.m_Degraded |= SExTsfCandidateRead::FIXED_PAGE;
 			const UINT Page = HasSelection ? Read.m_Selection / FIXED_PAGE_SIZE : 0;
 			const UINT Start = Page * FIXED_PAGE_SIZE;
 			return STsfCandidatePage{Start, std::min(FIXED_PAGE_SIZE, Read.m_Count - Start), Page, 1 + (Read.m_Count - 1) / FIXED_PAGE_SIZE};
@@ -86,7 +86,7 @@ namespace
 		UINT CurrentPage = Read.m_CurrentPage;
 		if(FAILED(Read.m_CurrentPageHr))
 		{
-			Read.m_Degraded |= SQmTsfCandidateRead::DERIVED_PAGE;
+			Read.m_Degraded |= SExTsfCandidateRead::DERIVED_PAGE;
 			CurrentPage = HasSelection ? (UINT)(std::upper_bound(pPages, pPages + PageCount, Read.m_Selection) - pPages - 1) : 0;
 		}
 		if(CurrentPage >= PageCount)
@@ -96,7 +96,7 @@ namespace
 		return STsfCandidatePage{Start, End - Start, CurrentPage, PageCount};
 	}
 
-	void FormatTsfRead(char *pBuffer, int Size, const SQmTsfCandidateRead &Read)
+	void FormatTsfRead(char *pBuffer, int Size, const SExTsfCandidateRead &Read)
 	{
 		str_format(pBuffer, Size,
 			"reason=%s read_hr=0x%08lx count=%u page_count=%u returned_pages=%u current_page=%u selection=%u sel_hr=0x%08lx page_hr=0x%08lx cur_page_hr=0x%08lx failed_index=%u degraded=0x%x",
@@ -105,7 +105,7 @@ namespace
 			(unsigned long)Read.m_CurrentPageHr, Read.m_FailedIndex, Read.m_Degraded);
 	}
 
-	void LogTsfBeginFallback(DWORD ElementId, const SQmTsfCandidateRead &Read)
+	void LogTsfBeginFallback(DWORD ElementId, const SExTsfCandidateRead &Read)
 	{
 		char aRead[320];
 		FormatTsfRead(aRead, sizeof(aRead), Read);
@@ -113,7 +113,7 @@ namespace
 	}
 }
 
-std::nullopt_t SQmTsfCandidateRead::Fail(const char *pReason, HRESULT Result)
+std::nullopt_t SExTsfCandidateRead::Fail(const char *pReason, HRESULT Result)
 {
 	m_pReason = pReason;
 	m_ReadHr = Result;
@@ -121,7 +121,7 @@ std::nullopt_t SQmTsfCandidateRead::Fail(const char *pReason, HRESULT Result)
 	return std::nullopt;
 }
 
-SQmTsfCandidateRead::SQmTsfCandidateRead(ITfCandidateListUIElement *pElement)
+SExTsfCandidateRead::SExTsfCandidateRead(ITfCandidateListUIElement *pElement)
 {
 	try
 	{
@@ -187,18 +187,18 @@ SQmTsfCandidateRead::SQmTsfCandidateRead(ITfCandidateListUIElement *pElement)
 	}
 }
 
-SQmTsfCandidateRead QmReadTsfCandidates(ITfCandidateListUIElement *pElement)
+SExTsfCandidateRead ExReadTsfCandidates(ITfCandidateListUIElement *pElement)
 {
-	return SQmTsfCandidateRead(pElement);
+	return SExTsfCandidateRead(pElement);
 }
 
-CQmTsfUiElementSink::CQmTsfUiElementSink(ITfUIElementMgr *pManager, const int *pLogLevel) noexcept :
+CExTsfUiElementSink::CExTsfUiElementSink(ITfUIElementMgr *pManager, const int *pLogLevel) noexcept :
 	m_pManager(pManager),
 	m_pLogLevel(pLogLevel)
 {
 }
 
-void CQmTsfUiElementSink::LogBegin(DWORD ElementId, bool IsCandidateList, BOOL Show, const char *pStatus, unsigned Degraded, ITfUIElement *pUnknownElement) const
+void CExTsfUiElementSink::LogBegin(DWORD ElementId, bool IsCandidateList, BOOL Show, const char *pStatus, unsigned Degraded, ITfUIElement *pUnknownElement) const
 {
 	if(!DebugLoggingEnabled())
 		return;
@@ -211,7 +211,7 @@ void CQmTsfUiElementSink::LogBegin(DWORD ElementId, bool IsCandidateList, BOOL S
 		(unsigned long)ElementId, IsCandidateList, HasGuid ? aGuid : L"-", (unsigned long)GuidHr, Show != FALSE, pStatus, Degraded);
 }
 
-CQmTsfUiElementSink::SElement *CQmTsfUiElementSink::FindElement(DWORD ElementId)
+CExTsfUiElementSink::SElement *CExTsfUiElementSink::FindElement(DWORD ElementId)
 {
 	if(!m_pElements)
 		return nullptr;
@@ -219,7 +219,7 @@ CQmTsfUiElementSink::SElement *CQmTsfUiElementSink::FindElement(DWORD ElementId)
 	return It == m_pElements->end() ? nullptr : &It->second;
 }
 
-void CQmTsfUiElementSink::CancelBegin(DWORD ElementId)
+void CExTsfUiElementSink::CancelBegin(DWORD ElementId)
 {
 	if(!m_pElements)
 		return;
@@ -231,7 +231,7 @@ void CQmTsfUiElementSink::CancelBegin(DWORD ElementId)
 		m_pElements.reset();
 }
 
-void CQmTsfUiElementSink::Enable(CQmImeCandidateState &Candidates)
+void CExTsfUiElementSink::Enable(CExImeCandidateState &Candidates)
 {
 	if(m_pManager == nullptr || m_pCandidates == &Candidates)
 		return;
@@ -239,7 +239,7 @@ void CQmTsfUiElementSink::Enable(CQmImeCandidateState &Candidates)
 	m_pCandidates = &Candidates;
 }
 
-void CQmTsfUiElementSink::Disable()
+void CExTsfUiElementSink::Disable()
 {
 	// Show 可能同步重入回调，先让旧会话的所有读取失效。
 	++m_Session;
@@ -260,14 +260,14 @@ void CQmTsfUiElementSink::Disable()
 	}
 }
 
-void CQmTsfUiElementSink::Shutdown()
+void CExTsfUiElementSink::Shutdown()
 {
 	// 注销失败时 TSF 仍可能持有 sink，断开反向引用以免形成 COM 引用环。
 	const auto pManager = std::move(m_pManager);
 	Disable();
 }
 
-HRESULT STDMETHODCALLTYPE CQmTsfUiElementSink::QueryInterface(REFIID Riid, void **ppObject)
+HRESULT STDMETHODCALLTYPE CExTsfUiElementSink::QueryInterface(REFIID Riid, void **ppObject)
 {
 	if(ppObject == nullptr)
 		return E_POINTER;
@@ -279,12 +279,12 @@ HRESULT STDMETHODCALLTYPE CQmTsfUiElementSink::QueryInterface(REFIID Riid, void 
 	return S_OK;
 }
 
-ULONG STDMETHODCALLTYPE CQmTsfUiElementSink::AddRef()
+ULONG STDMETHODCALLTYPE CExTsfUiElementSink::AddRef()
 {
 	return InterlockedIncrement(&m_RefCount);
 }
 
-ULONG STDMETHODCALLTYPE CQmTsfUiElementSink::Release()
+ULONG STDMETHODCALLTYPE CExTsfUiElementSink::Release()
 {
 	const ULONG RefCount = InterlockedDecrement(&m_RefCount);
 	if(RefCount == 0)
@@ -292,7 +292,7 @@ ULONG STDMETHODCALLTYPE CQmTsfUiElementSink::Release()
 	return RefCount;
 }
 
-HRESULT STDMETHODCALLTYPE CQmTsfUiElementSink::BeginUIElement(DWORD ElementId, BOOL *pShow)
+HRESULT STDMETHODCALLTYPE CExTsfUiElementSink::BeginUIElement(DWORD ElementId, BOOL *pShow)
 {
 	if(pShow == nullptr)
 		return E_POINTER;
@@ -344,14 +344,14 @@ HRESULT STDMETHODCALLTYPE CQmTsfUiElementSink::BeginUIElement(DWORD ElementId, B
 	catch(...)
 	{
 		CancelBegin(ElementId);
-		SQmTsfCandidateRead Read;
+		SExTsfCandidateRead Read;
 		Read.Fail("register_element", E_OUTOFMEMORY);
 		LogTsfBeginFallback(ElementId, Read);
 		LogBegin(ElementId, true, *pShow, "fallback");
 		return S_OK;
 	}
 
-	auto Read = QmReadTsfCandidates(pCandidates.Get());
+	auto Read = ExReadTsfCandidates(pCandidates.Get());
 	auto *pEntry = FindElement(ElementId);
 	if(m_Session != Session || m_pCandidates == nullptr || pEntry == nullptr || pEntry->m_BeginRevision != Revision)
 	{
@@ -379,7 +379,7 @@ HRESULT STDMETHODCALLTYPE CQmTsfUiElementSink::BeginUIElement(DWORD ElementId, B
 	return S_OK;
 }
 
-HRESULT STDMETHODCALLTYPE CQmTsfUiElementSink::UpdateUIElement(DWORD ElementId)
+HRESULT STDMETHODCALLTYPE CExTsfUiElementSink::UpdateUIElement(DWORD ElementId)
 {
 	auto *pEntry = FindElement(ElementId);
 	if(m_pCandidates == nullptr || pEntry == nullptr || pEntry->m_DisplayMode == EDisplayMode::RESTORING_SYSTEM || pEntry->m_DisplayMode == EDisplayMode::SYSTEM)
@@ -393,7 +393,7 @@ HRESULT STDMETHODCALLTYPE CQmTsfUiElementSink::UpdateUIElement(DWORD ElementId)
 	const uint64_t Revision = ++m_NextRevision;
 	pEntry->m_Revision = Revision;
 	const auto pElement = pEntry->m_pCandidates;
-	auto Read = QmReadTsfCandidates(pElement.Get());
+	auto Read = ExReadTsfCandidates(pElement.Get());
 	// COM 可关闭并重开输入框、复用元素 ID，或嵌套发布更新的快照。
 	pEntry = FindElement(ElementId);
 	if(m_pCandidates == nullptr || m_Session != Session || pEntry == nullptr || pEntry->m_Revision != Revision)
@@ -440,7 +440,7 @@ HRESULT STDMETHODCALLTYPE CQmTsfUiElementSink::UpdateUIElement(DWORD ElementId)
 	return S_OK;
 }
 
-HRESULT STDMETHODCALLTYPE CQmTsfUiElementSink::EndUIElement(DWORD ElementId)
+HRESULT STDMETHODCALLTYPE CExTsfUiElementSink::EndUIElement(DWORD ElementId)
 {
 	// 延后释放 COM 引用，避免析构重入时把同 ID 的新候选一并清除。
 	const auto Element = m_pElements ? m_pElements->extract(ElementId) : TElements::node_type{};
@@ -452,18 +452,18 @@ HRESULT STDMETHODCALLTYPE CQmTsfUiElementSink::EndUIElement(DWORD ElementId)
 	return S_OK;
 }
 
-CQmTsfUiLess::~CQmTsfUiLess()
+CExTsfUiLess::~CExTsfUiLess()
 {
 	Deactivate();
 }
 
-bool CQmTsfUiLess::Activate(CQmImeCandidateState &Candidates, const int *pLogLevel)
+bool CExTsfUiLess::Activate(CExImeCandidateState &Candidates, const int *pLogLevel)
 {
 	if(IsActive())
 		return true;
 	// 激活后只做 COM 接口查询和所有权转移；本地内存不足时直接沿用备用输入。
-	ComPtr<CQmTsfUiElementSink> pSink;
-	pSink.Attach(new(std::nothrow) CQmTsfUiElementSink(nullptr, pLogLevel));
+	ComPtr<CExTsfUiElementSink> pSink;
+	pSink.Attach(new(std::nothrow) CExTsfUiElementSink(nullptr, pLogLevel));
 	if(!pSink)
 		return false;
 	ComPtr<ITfThreadMgrEx> pThreadMgr;
@@ -494,7 +494,7 @@ bool CQmTsfUiLess::Activate(CQmImeCandidateState &Candidates, const int *pLogLev
 	return true;
 }
 
-void CQmTsfUiLess::SetTextInputActive(bool Active)
+void CExTsfUiLess::SetTextInputActive(bool Active)
 {
 	if(!IsActive())
 		return;
@@ -526,7 +526,7 @@ void CQmTsfUiLess::SetTextInputActive(bool Active)
 		log_debug("input/ime", "event=tsf_sink_state text_input=%d advised=%d hr=0x%08lx", Active, m_SinkCookie != TF_INVALID_COOKIE, (unsigned long)Result);
 }
 
-void CQmTsfUiLess::Deactivate()
+void CExTsfUiLess::Deactivate()
 {
 	if(!IsActive())
 		return;
@@ -543,9 +543,9 @@ void CQmTsfUiLess::Deactivate()
 
 #elif defined(CONF_FAMILY_WINDOWS)
 
-CQmTsfUiLess::~CQmTsfUiLess() = default;
-bool CQmTsfUiLess::Activate(CQmImeCandidateState &, const int *) { return false; }
-void CQmTsfUiLess::SetTextInputActive(bool) {}
-void CQmTsfUiLess::Deactivate() {}
+CExTsfUiLess::~CExTsfUiLess() = default;
+bool CExTsfUiLess::Activate(CExImeCandidateState &, const int *) { return false; }
+void CExTsfUiLess::SetTextInputActive(bool) {}
+void CExTsfUiLess::Deactivate() {}
 
 #endif

@@ -7,9 +7,9 @@
 #include <base/system.h>
 
 #include <game/client/components/ghost.h>
-#include <game/client/components/qmclient/modes.h>
-#include <game/client/components/qmclient/practice_branch_state.h>
-#include <game/client/components/qmclient/world_event_gate.h>
+#include <game/client/components/exclient/modes.h>
+#include <game/client/components/exclient/practice_branch_state.h>
+#include <game/client/components/exclient/world_event_gate.h>
 #include <game/client/gameclient.h>
 #include <game/client/prediction/entities/character.h>
 #include <game/gamecore.h>
@@ -79,17 +79,17 @@ void CFastPractice::RecordPracticeEvents(CGameWorld &World, int Tick)
 		return;
 
 	// 分支世界里真实发生的交互（枪声/锤击音、锤击环、爆炸、伤害指示）要跟轨迹
-	// 一起存，回放时查看模式才会像 demo 一样播特效/音效。只收 .qmevt 读取器认识
+	// 一起存，回放时查看模式才会像 demo 一样播特效/音效。只收 .exevt 读取器认识
 	// 且 HandlePredictedEvents 当时确实会播的类型；音效走与播放侧完全相同的门控，
 	// 否则回看会冒出练习时根本没听见的声音。
-	const SQmFocusModeDecisions Focus = GetQmFocusModeDecisions();
+	const SExFocusModeDecisions Focus = GetExFocusModeDecisions();
 	for(const CGameWorld::CPredictedEvent &Event : World.m_PredictedEvents)
 	{
 		// m_Handled / m_ServerConfirmed 是主世界快照确认事件：属于另一条时间线，
 		// 练习画面里不播，也绝不能录进这条分支的回放。
 		if(Event.m_Tick != Tick || Event.m_Handled || Event.m_ServerConfirmed)
 			continue;
-		if(!QmShouldRecordPracticeEvent(Event.m_EventId, Event.m_ExtraInfo, g_Config.m_SndGame,
+		if(!ExShouldRecordPracticeEvent(Event.m_EventId, Event.m_ExtraInfo, g_Config.m_SndGame,
 			   Focus.m_AirJump.m_PlaySound, Focus.m_PlayDeathOrSpawnSound,
 			   GameClient()->m_GameInfo.m_RaceSounds, g_Config.m_SndGun, g_Config.m_SndLongPain))
 			continue;
@@ -113,7 +113,7 @@ void CFastPractice::RecordPracticeSwitchState(CGameWorld &World, int Tick)
 	// 更新（character.cpp HandleTiles）+ CGameWorld::Tick 处理定时到期，
 	// 这里只做全量采样，去重由 CLocalWorld 负责。
 	const int Team = std::clamp(GameClient()->SwitchStateTeam(), (int)TEAM_FLOCK, NUM_DDRACE_TEAMS - 1);
-	GameClient()->m_LocalWorld.AddTrackSwitchState(QmEncodeLocalSwitchState(Tick, World.Switchers(), Team));
+	GameClient()->m_LocalWorld.AddTrackSwitchState(ExEncodeLocalSwitchState(Tick, World.Switchers(), Team));
 }
 
 void CFastPractice::OnPracticePositionJump()

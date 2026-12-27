@@ -6,8 +6,8 @@
 #include <engine/shared/protocol.h>
 
 #include <game/client/component.h>
-#include <game/client/components/qmclient/tee_trail_styles.h>
-#include <game/client/components/tclient/qm_tee_trail.h>
+#include <game/client/components/exclient/tee_trail_styles.h>
+#include <game/client/components/tclient/ex_tee_trail.h>
 
 class CTrails : public CComponent
 {
@@ -36,13 +36,13 @@ private:
 	std::vector<std::array<CTrailSample, 200>> m_vHistory;
 	void RenderTClientTrails();
 	bool ShouldPredictPlayer(int ClientId);
-	qm_tee_trail::CTrailState m_aTrailStates[MAX_CLIENTS];
-	qm_tee_trail::CTrailClock m_Clock;
+	ex_tee_trail::CTrailState m_aTrailStates[MAX_CLIENTS];
+	ex_tee_trail::CTrailClock m_Clock;
 	int m_aPositionSources[MAX_CLIENTS] = {};
 	std::vector<CTrailPart> m_vTrail;
-	std::vector<qm_tee_trail::SQuad> m_vQuads;
-	std::vector<qm_tee_trail::SQuad> m_vFrameQuads;
-	qm_tee_trail::CPixelNoiseCache m_PixelNoiseCache;
+	std::vector<ex_tee_trail::SQuad> m_vQuads;
+	std::vector<ex_tee_trail::SQuad> m_vFrameQuads;
+	ex_tee_trail::CPixelNoiseCache m_PixelNoiseCache;
 	int m_LastDummy = -1;
 	int m_LastStyle = -1;
 	int m_LastLength = -1;

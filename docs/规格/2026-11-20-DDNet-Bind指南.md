@@ -1,6 +1,6 @@
 # DDNet Bind 指南
 
-Bind 是客户端的「键位 → 控制台命令串」映射。可以绑定字母、鼠标键、滚轮或组合键；命令串可以改设置、触发游戏操作、执行 CFG，也可以重新绑定某个键。以下基础写法适用于 DDNet，QmClient 扩展单独标明。
+Bind 是客户端的「键位 → 控制台命令串」映射。可以绑定字母、鼠标键、滚轮或组合键；命令串可以改设置、触发游戏操作、执行 CFG，也可以重新绑定某个键。以下基础写法适用于 DDNet，ExClient 扩展单独标明。
 
 ## 先学会查看、设置和恢复
 
@@ -25,8 +25,8 @@ binds
 | `bind j "+jump"` | 游戏把按下与松开交给 `+jump`，命令自己处理开始和结束。 |
 | `bind j "toggle cl_showhud 0 1"` | 每次触发在 `0` 和 `1` 之间切换；当前不是第一个值时就写第一个值。松开不改值。 |
 | `bind j "+toggle cl_showhud 0 1"` | 按下写 `0`，松开写 `1`，并不记住原值。 |
-| `bind j "+toggle_restore cl_showhud 0"` | **QmClient 扩展。** 按下写 `0`，松开恢复首次按下前的值。 |
-| `bind j "+toggle_exec Bind/down.cfg Bind/up.cfg"` | **QmClient 扩展。** 命令根据游戏传来的输入方向选择执行哪份文件。 |
+| `bind j "+toggle_restore cl_showhud 0"` | **ExClient 扩展。** 按下写 `0`，松开恢复首次按下前的值。 |
+| `bind j "+toggle_exec Bind/down.cfg Bind/up.cfg"` | **ExClient 扩展。** 命令根据游戏传来的输入方向选择执行哪份文件。 |
 
 `bind` 自己没有「按下脚本／松开脚本」两个字段。输入层把事件传给控制台，控制台为已注册的 `+` 命令传入输入方向，具体行为由该命令决定。长按可产生键盘重复事件，普通命令和开关也可能重复触发；验证一按一切时用短按。`zoom+` 这样的命令名以 `+` 结尾，不是这里说的输入方向命令。
 
@@ -62,4 +62,4 @@ F1: exec Bind/demo/install.cfg
 3. 切换跳了两次：先用短按排除键盘重复，检查两份文件是否都重绑同一个键。常用按键若包含 `+` 动作，不宜在持有它时一并改绑。
 4. 单行越写越长：优先拆成 CFG 行或文件，别把蓝图或工坊的输入限制当成所有 DDNet 版本通用的引擎限制。
 
-参考：[DDNet Bind Wiki](https://wiki.ddnet.org/wiki/Binds)。源码以仓库的 `ddnet-upstream/master`（`f7d36b195a`）与当前 QmClient 为比对对象。QmClient 实现入口：[Bind 输入与写入](../../src/game/client/components/binds.cpp#L168)、[控制台输入方向](../../src/engine/shared/console.cpp#L579)、[CFG 执行](../../src/engine/shared/console.cpp#L770)、[切换命令](../../src/engine/shared/config.cpp#L1101)。
+参考：[DDNet Bind Wiki](https://wiki.ddnet.org/wiki/Binds)。源码以仓库的 `ddnet-upstream/master`（`f7d36b195a`）与当前 ExClient 为比对对象。ExClient 实现入口：[Bind 输入与写入](../../src/game/client/components/binds.cpp#L168)、[控制台输入方向](../../src/engine/shared/console.cpp#L579)、[CFG 执行](../../src/engine/shared/console.cpp#L770)、[切换命令](../../src/engine/shared/config.cpp#L1101)。

@@ -10,7 +10,7 @@
 
 // 与服务器 CDragger::Snap 的 subtype 编码一致：低一位是穿墙，
 // 剩余位以 0..2 表示 1..3 级强度。
-inline int QmPracticeDraggerSubtype(float Strength, bool IgnoreWalls)
+inline int ExPracticeDraggerSubtype(float Strength, bool IgnoreWalls)
 {
 	const int StrengthSteps = std::clamp(round_to_int(Strength - 1.0f), 0, 2);
 	return (IgnoreWalls ? 1 : 0) | (StrengthSteps << 1);

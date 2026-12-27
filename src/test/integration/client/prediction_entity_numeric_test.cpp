@@ -286,8 +286,8 @@ TEST(PredictionEntityNumeric, LaserCollisionAllocationFailureDiscardsShotWithout
 	Layers.Init(&Map, false);
 	CCollision Collision;
 	Collision.Init(&Layers);
-	Collision.SetQmAxiomQuadCollision(true);
-	ASSERT_TRUE(Collision.QmAxiomQuadCollisionEnabled());
+	Collision.SetExAxiomQuadCollision(true);
+	ASSERT_TRUE(Collision.ExAxiomQuadCollisionEnabled());
 
 	CPredictionTestWorld World;
 	World.Init(&Collision, World.TuningList(), nullptr);

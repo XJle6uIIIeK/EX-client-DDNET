@@ -71,7 +71,7 @@ namespace
 				throw std::bad_alloc();
 			return m_FactoryReturnsNull ? nullptr : m_pNext;
 		}
-		std::shared_ptr<qm_update::CSystemProxyJob> CreateProxyJob(const std::shared_ptr<IHttpRequest> &) override { return nullptr; }
+		std::shared_ptr<ex_update::CSystemProxyJob> CreateProxyJob(const std::shared_ptr<IHttpRequest> &) override { return nullptr; }
 		void SubmitRequest(const std::shared_ptr<IHttpRequest> &) override
 		{
 			++m_SubmitCalls;

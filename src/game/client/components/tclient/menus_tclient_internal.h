@@ -1,14 +1,14 @@
 #ifndef GAME_CLIENT_COMPONENTS_TCLIENT_MENUS_TCLIENT_INTERNAL_H
 #define GAME_CLIENT_COMPONENTS_TCLIENT_MENUS_TCLIENT_INTERNAL_H
 
-#include <game/client/QmUi/SettingsPageLayout.h>
-#include <game/client/QmUi/cards/QmCardCatalogTClientInternal.h>
+#include <game/client/ExUi/SettingsPageLayout.h>
+#include <game/client/ExUi/cards/ExCardCatalogTClientInternal.h>
 
-namespace qm_tclient_menu
+namespace ex_tclient_menu
 {
 	constexpr int ResolveTClientSettingsTab(int Tab)
 	{
-		return Tab >= 0 && Tab < qm_tclient_cards::NUMBER_OF_TCLIENT_TABS ? Tab : qm_tclient_cards::TCLIENT_TAB_BINDWHEEL;
+		return Tab >= 0 && Tab < ex_tclient_cards::NUMBER_OF_TCLIENT_TABS ? Tab : ex_tclient_cards::TCLIENT_TAB_BINDWHEEL;
 	}
 
 	// 会话缓存继续使用原编号；旧聊天绑定页 (3) 与旧设置页 (0) 都回到绑定菜单。
@@ -16,9 +16,9 @@ namespace qm_tclient_menu
 	{
 		switch(Tab)
 		{
-		case 4: return qm_tclient_cards::TCLIENT_TAB_STATUSBAR;
-		case 2: return qm_tclient_cards::TCLIENT_TAB_WARLIST;
-		default: return qm_tclient_cards::TCLIENT_TAB_BINDWHEEL;
+		case 4: return ex_tclient_cards::TCLIENT_TAB_STATUSBAR;
+		case 2: return ex_tclient_cards::TCLIENT_TAB_WARLIST;
+		default: return ex_tclient_cards::TCLIENT_TAB_BINDWHEEL;
 		}
 	}
 
@@ -26,27 +26,27 @@ namespace qm_tclient_menu
 	{
 		switch(Tab)
 		{
-		case qm_tclient_cards::TCLIENT_TAB_STATUSBAR: return 4;
-		case qm_tclient_cards::TCLIENT_TAB_WARLIST: return 2;
+		case ex_tclient_cards::TCLIENT_TAB_STATUSBAR: return 4;
+		case ex_tclient_cards::TCLIENT_TAB_WARLIST: return 2;
 		default: return 1;
 		}
 	}
 
 	// 保留旧视觉、HUD 和功能页的会话编号，3、4 留给旧贡献者页和配置页。
-	inline constexpr int LEGACY_QM_CONFIGS_TAB = 4;
-	constexpr int QmClientTabToSession(int Tab)
+	inline constexpr int LEGACY_EX_CONFIGS_TAB = 4;
+	constexpr int ExClientTabToSession(int Tab)
 	{
 		constexpr int aSessionTabs[] = {0, 1, 2};
-		static_assert(std::size(aSessionTabs) == CMenus::NUMBER_OF_QMCLIENT_SETTINGS_TABS);
-		return Tab >= 0 && Tab < CMenus::NUMBER_OF_QMCLIENT_SETTINGS_TABS ? aSessionTabs[Tab] : aSessionTabs[CMenus::QMCLIENT_SETTINGS_TAB_VISUAL];
+		static_assert(std::size(aSessionTabs) == CMenus::NUMBER_OF_EXCLIENT_SETTINGS_TABS);
+		return Tab >= 0 && Tab < CMenus::NUMBER_OF_EXCLIENT_SETTINGS_TABS ? aSessionTabs[Tab] : aSessionTabs[CMenus::EXCLIENT_SETTINGS_TAB_VISUAL];
 	}
 
-	constexpr int QmClientTabFromSession(int Tab)
+	constexpr int ExClientTabFromSession(int Tab)
 	{
-		for(int Index = 0; Index < CMenus::NUMBER_OF_QMCLIENT_SETTINGS_TABS; ++Index)
-			if(QmClientTabToSession(Index) == Tab)
+		for(int Index = 0; Index < CMenus::NUMBER_OF_EXCLIENT_SETTINGS_TABS; ++Index)
+			if(ExClientTabToSession(Index) == Tab)
 				return Index;
-		return CMenus::QMCLIENT_SETTINGS_TAB_VISUAL;
+		return CMenus::EXCLIENT_SETTINGS_TAB_VISUAL;
 	}
 
 	inline CUIRect TClientSettingsContentView(CUIRect MainView, CUIRect *pTabBar = nullptr)

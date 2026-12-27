@@ -26,5 +26,5 @@
 
 ## 相关
 
-- [主播模式](qm:streamer)
-- [聊天气泡](qm:chat_bubble)
+- [主播模式](ex:streamer)
+- [聊天气泡](ex:chat_bubble)

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>分支世界、Rank 1 与 Ghost 影子回放架构 · QmClient</title>
+<title>分支世界、Rank 1 与 Ghost 影子回放架构 · ExClient</title>
 <style>
 	:root
 	{
@@ -170,7 +170,7 @@
 <main>
 
 <h1>分支世界、Rank 1 与 Ghost 影子回放架构</h1>
-<p class="subtitle">QmClient 客户端侧并行时间线的现状、边界与演进路线</p>
+<p class="subtitle">ExClient 客户端侧并行时间线的现状、边界与演进路线</p>
 
 <div class="meta">
 	<span class="chip">规格日期 <b>2026-11-18</b></span>
@@ -180,7 +180,7 @@
 </div>
 
 <div class="panel note">
-	<p><b>一句话结论：</b>QmClient 现在有三条明确分开的时间线——服务器世界、快速练习分支世界、影子回放轨道。分支世界是可独立推进的沙盒；影子回放由独立只读机关世界提供门、拖拉、静态激光、移动方块、机关炮与等离子视觉，但不写入共享碰撞，也不会影响主世界和练习分支。</p>
+	<p><b>一句话结论：</b>ExClient 现在有三条明确分开的时间线——服务器世界、快速练习分支世界、影子回放轨道。分支世界是可独立推进的沙盒；影子回放由独立只读机关世界提供门、拖拉、静态激光、移动方块、机关炮与等离子视觉，但不写入共享碰撞，也不会影响主世界和练习分支。</p>
 </div>
 
 <div class="toc">
@@ -201,7 +201,7 @@
 
 <h2 id="model">1. 三条时间线模型</h2>
 
-<p>DDNet 原生只有一条时间线：服务器快照决定一切。QmClient 在这个前提上增加了两类“客户端侧时间线”，它们权威范围不同，不能混为一谈。</p>
+<p>DDNet 原生只有一条时间线：服务器快照决定一切。ExClient 在这个前提上增加了两类“客户端侧时间线”，它们权威范围不同，不能混为一谈。</p>
 
 <div class="timeline">
 	<div class="lane"><b>服务器世界</b><code>CGameClient::<br>m_GameWorld</code></div>
@@ -354,7 +354,7 @@
 <ul>
 	<li><b>队伍号</b>：<code>SyncPracticeWorldConfig()</code>（<code>fast_practice.cpp:722</code>）只同步参与者本人；服务器是 <code>TEAM_SPECTATORS</code> 时跳过，避免旁观期间把可玩队伍覆盖掉。</li>
 	<li><b>solo</b>：分支本地状态，<code>/solo</code>、<code>/unsolo</code> 直接写分支 <code>m_Teams</code>；fork/重绑时按旧角色迁移。</li>
-	<li><b>Rank 1</b>：<code>.qmevt</code> 记录 <code>m_Team</code>，查看世界和影子机关炮按录制队伍还原开关，不套用查看者当前队伍。该队伍只属于只读影子世界，不通过 <code>SwitchStateTeam()</code> 改写主世界或练习分支。</li>
+	<li><b>Rank 1</b>：<code>.exevt</code> 记录 <code>m_Team</code>，查看世界和影子机关炮按录制队伍还原开关，不套用查看者当前队伍。该队伍只属于只读影子世界，不通过 <code>SwitchStateTeam()</code> 改写主世界或练习分支。</li>
 </ul>
 
 <h3>2.6 旁观：时间继续走</h3>
@@ -393,7 +393,7 @@
 		</tr>
 		<tr>
 			<td>移动方块</td>
-			<td>客户端没有独立预测实体；仅在 <code>QmAxiomQuadPrediction</code> 开启时由碰撞层按 tick 处理</td>
+			<td>客户端没有独立预测实体；仅在 <code>ExAxiomQuadPrediction</code> 开启时由碰撞层按 tick 处理</td>
 			<td>要做完整平行世界需要新增移动方块实体与复制/回放模型，属于下一阶段</td>
 		</tr>
 		<tr>
@@ -407,7 +407,7 @@
 <h2 id="rank1">3. Rank 1：官方 demo 到本地影子</h2>
 
 <div class="panel note">
-	<p><b>来源链路先说清楚：</b>Rank 1 下载的是<b>官方 demo</b>，不是官方 <code>.qmevt</code>。官方站点没有 <code>.qmevt</code> 这种文件；<code>.qmevt</code> 是 QmClient 在本地解析 demo 时生成的 sidecar（事件、开关状态、成绩消息）。</p>
+	<p><b>来源链路先说清楚：</b>Rank 1 下载的是<b>官方 demo</b>，不是官方 <code>.exevt</code>。官方站点没有 <code>.exevt</code> 这种文件；<code>.exevt</code> 是 ExClient 在本地解析 demo 时生成的 sidecar（事件、开关状态、成绩消息）。</p>
 </div>
 
 <div class="flow">
@@ -415,14 +415,14 @@
 	<span>官方 demo 下载</span><i>→</i>
 	<span><code>StartParse()</code></span><i>→</i>
 	<span>逐 tick 解析</span><i>→</i>
-	<span><code>trackN.gho</code> + <code>events.qmevt</code></span><i>→</i>
+	<span><code>trackN.gho</code> + <code>events.exevt</code></span><i>→</i>
 	<span><code>EnterViewMode()</code></span>
 </div>
 
 <ul>
 	<li><b>清单</b>：<code>rank_demo_manifest</code> 提供地图、名次、demo 地址、时间、ghost 成员列表。空 <code>ghosts</code> 只阻止“生成影子/查看”，不阻止“仅下载回放”。</li>
 	<li><b>下载</b>：<code>CRankGhost::StartDemoFetch()</code> 取官方 demo 到缓存目录；断点/重试/跨图等待由 <code>m_RetryLoadPending</code> 维护。</li>
-	<li><b>转换</b>：<code>StartParse()</code>（<code>rank_ghost_parse.cpp:341</code>）打开 demo，逐 tick 采样目标玩家轨迹，结束时调用 <code>WriteViewTimeline()</code>（<code>rank_ghost_parse.cpp:544</code>、<code>:636</code>）写出 <code>.qmevt</code>。界面文案就是 “converting the replay”。</li>
+	<li><b>转换</b>：<code>StartParse()</code>（<code>rank_ghost_parse.cpp:341</code>）打开 demo，逐 tick 采样目标玩家轨迹，结束时调用 <code>WriteViewTimeline()</code>（<code>rank_ghost_parse.cpp:544</code>、<code>:636</code>）写出 <code>.exevt</code>。界面文案就是 “converting the replay”。</li>
 	<li><b>查看</b>：<code>EnterViewMode()</code>（<code>rank_ghost_view.cpp:81</code>）把多轨交给 <code>CGhost::StartRenderManual()</code>，用独立播放头驱动轨迹、事件、消息与开关状态，不播放 demo 快照，也不改服务器世界。</li>
 </ul>
 
@@ -435,7 +435,7 @@
 	<li><b>demo 已缓存、影子未生成</b>：点击后加载/解析影子，完成后进入查看模式；这是玩家明确点击的结果，不是下载的副作用。</li>
 </ol>
 
-<p>实现入口：<code>CRankGhost::RequestGhostViewForDemo()</code>（<code>src/game/client/components/qmclient/rank_ghost.cpp:624</code>）。双击行等同“下载回放”，不会直接进查看模式。</p>
+<p>实现入口：<code>CRankGhost::RequestGhostViewForDemo()</code>（<code>src/game/client/components/exclient/rank_ghost.cpp:624</code>）。双击行等同“下载回放”，不会直接进查看模式。</p>
 
 <p>加载一个多轨组前，<code>LoadGhostGroup()</code> 先用 <code>CGhost::CanLoad()</code> 逐文件校验地图、SHA、CRC 和文件头；只要组里还有至少一条有效轨迹，就不因坏轨提前卸载当前回放。全部无效时保留旧会话并提示，避免“点一次坏文件就把正在看的影子清空”。</p>
 
@@ -447,15 +447,15 @@
 	<thead><tr><th>数据</th><th>来源</th><th>用途</th></tr></thead>
 	<tbody>
 		<tr><td>轨迹</td><td><code>trackN.gho</code>（CGhost 多轨格式）</td><td>虚影位置、角度、武器、皮肤</td></tr>
-		<tr><td>事件</td><td><code>events.qmevt</code> 的 events 段</td><td>锤击、爆炸、出生、死亡、伤害、终点</td></tr>
-		<tr><td>开关</td><td><code>events.qmevt</code> 的 switch states 段</td><td>按录制队伍还原门、激光、拖拉状态</td></tr>
-		<tr><td>消息</td><td><code>events.qmevt</code> 的 messages 段</td><td>全局音效、地图音效、终点成绩与差值</td></tr>
+		<tr><td>事件</td><td><code>events.exevt</code> 的 events 段</td><td>锤击、爆炸、出生、死亡、伤害、终点</td></tr>
+		<tr><td>开关</td><td><code>events.exevt</code> 的 switch states 段</td><td>按录制队伍还原门、激光、拖拉状态</td></tr>
+		<tr><td>消息</td><td><code>events.exevt</code> 的 messages 段</td><td>全局音效、地图音效、终点成绩与差值</td></tr>
 		<tr><td>总时长</td><td><code>CGhost::ManualEndTick()</code></td><td>进度条、成绩、终点 HUD</td></tr>
 		<tr><td>强弱钩</td><td><code>trackN.gho</code> 的 <code>m_Direction</code> 高位</td><td>每帧方向值与 <code>StrongWeakId</code> 打包；旧缓存按原方向兼容读取</td></tr>
 	</tbody>
 </table>
 
-<p><code>.qmevt</code> 当前 magic 是 <code>QMGHEVT3</code>，兼容读取 <code>QMGHEVT2</code>；V2 没有 <code>m_Team</code>，按 <code>-1</code> 处理并回落到查看者当前队伍。代码在 <code>rank_view_timeline.h:19</code> 与 <code>:38</code>。</p>
+<p><code>.exevt</code> 当前 magic 是 <code>EXGHEVT3</code>，兼容读取 <code>EXGHEVT2</code>；V2 没有 <code>m_Team</code>，按 <code>-1</code> 处理并回落到查看者当前队伍。代码在 <code>rank_view_timeline.h:19</code> 与 <code>:38</code>。</p>
 
 <p>冻结进度条由 <code>CFreezeBars</code> 在玩家与地图前景之后绘制，不再混在虚影实体绘制阶段；<code>cl_show_freeze_bars</code> 继续控制显示。查看模式还会绘制官方 demo 同语义的强弱钩图标/数字，并用屏幕边缘箭头指向当前查看目标。</p>
 
@@ -468,22 +468,22 @@
 <pre>practice_group/
   track0.gho      # 本体轨迹
   track1.gho      # 分身轨迹（如果有）
-  events.qmevt    # 事件 / 开关 / 消息 sidecar</pre>
+  events.exevt    # 事件 / 开关 / 消息 sidecar</pre>
 
-<p><code>.qmevt</code> 单独没有 Tee 轨迹，不能独立播放；Ghost 页扫描的是“目录里同时有 <code>events.qmevt</code> 和 <code>track0.gho</code>”的练习组。<code>menus_ingame.cpp:2363</code> 起是扫描入口。</p>
+<p><code>.exevt</code> 单独没有 Tee 轨迹，不能独立播放；Ghost 页扫描的是“目录里同时有 <code>events.exevt</code> 和 <code>track0.gho</code>”的练习组。<code>menus_ingame.cpp:2363</code> 起是扫描入口。</p>
 
 <h3>4.2 入口与交互</h3>
 
 <ul>
 	<li>Ghost 页中显示为 <code>[Practice] 玩家名</code>，用青色区分。</li>
 	<li>动作按钮是 “View replay”（旧版是含糊的 “View”），双击条目等价。</li>
-	<li>点击调用 <code>CRankGhost::ViewPracticeGroup()</code>（<code>rank_ghost_view.cpp:49</code>）：清掉跨图 Rank 的等待状态，按组目录加载所有轨，复用 Rank 1 的查看模式与 <code>.qmevt</code> 读取。</li>
+	<li>点击调用 <code>CRankGhost::ViewPracticeGroup()</code>（<code>rank_ghost_view.cpp:49</code>）：清掉跨图 Rank 的等待状态，按组目录加载所有轨，复用 Rank 1 的查看模式与 <code>.exevt</code> 读取。</li>
 	<li>练习组没有源 demo，因此查看模式隐藏切片/导出；进度与总时长由 <code>ManualEndTick()</code> 计算。</li>
 </ul>
 
 <h3>4.3 影子为什么不参与物理</h3>
 
-<p><code>CLocalWorld</code>（<code>src/game/client/components/qmclient/local_world.h:131</code>）只保存轨迹会话，不持有可玩 <code>CGameWorld</code>。查看模式另有一棵只读机关世界（<code>CRankGhost::m_pViewMechanismWorld</code>），重建门、拖拉、静态激光并运行影子机关炮；机关按 <code>.qmevt</code> 的录制队伍和播放头开合，拖拉目标从影子 Tee 位置解析。它不进入主世界 tick、不写共享 <code>CCollision</code>，也不替换 <code>PlayableSwitchers()</code>。主世界与影子机关因此各用一套开关画布，画面可以同时存在两层。CGhost 手动渲染仍把轨迹插值成虚影，没有可碰撞角色，也没有勾人、挡人查询。这是设计底线：Rank 1 和 Ghost 都来自“另一个平行时空”，只允许看。</p>
+<p><code>CLocalWorld</code>（<code>src/game/client/components/exclient/local_world.h:131</code>）只保存轨迹会话，不持有可玩 <code>CGameWorld</code>。查看模式另有一棵只读机关世界（<code>CRankGhost::m_pViewMechanismWorld</code>），重建门、拖拉、静态激光并运行影子机关炮；机关按 <code>.exevt</code> 的录制队伍和播放头开合，拖拉目标从影子 Tee 位置解析。它不进入主世界 tick、不写共享 <code>CCollision</code>，也不替换 <code>PlayableSwitchers()</code>。主世界与影子机关因此各用一套开关画布，画面可以同时存在两层。CGhost 手动渲染仍把轨迹插值成虚影，没有可碰撞角色，也没有勾人、挡人查询。这是设计底线：Rank 1 和 Ghost 都来自“另一个平行时空”，只允许看。</p>
 
 <h3>4.4 双模式路线图</h3>
 
@@ -494,7 +494,7 @@
 	</div>
 	<div class="card">
 		<h4>模式 B · Demo 式影子世界</h4>
-		<p>新建只读 <code>CGameWorld</code>，复用本轮的门/拖拉/静态激光重建与 <code>RenderData</code>，用 <code>.qmevt</code> 的开关状态驱动机关，半透明绘制。不写入共享 <code>CCollision</code>、不加入主世界 tick、不影响聊天。</p>
+		<p>新建只读 <code>CGameWorld</code>，复用本轮的门/拖拉/静态激光重建与 <code>RenderData</code>，用 <code>.exevt</code> 的开关状态驱动机关，半透明绘制。不写入共享 <code>CCollision</code>、不加入主世界 tick、不影响聊天。</p>
 	</div>
 </div>
 
@@ -505,7 +505,7 @@
 	<tbody>
 		<tr>
 			<td>B1</td>
-			<td>门、拖拉、静态激光影子化：只读机关世界 + <code>.qmevt</code> 开关驱动</td>
+			<td>门、拖拉、静态激光影子化：只读机关世界 + <code>.exevt</code> 开关驱动</td>
 			<td><span class="tag done">已实现</span><code>map_mechanism_builder</code> 共用地图扫描；门按方向消费同格快照，不注册共享碰撞；静态光与拖拉用绝对 demo tick 推进相位和移动平台位置、相对播放头渲染；拖拉指向影子 Tee；查看世界使用录制队伍，不污染主世界去重表</td>
 		</tr>
 		<tr>
@@ -521,7 +521,7 @@
 		<tr>
 			<td>B4</td>
 			<td>音效/特效本地播放开关</td>
-			<td><span class="tag done">已实现</span><code>qm_ghost_view_feedback</code> 默认关闭；设置页的“影子工具”卡提供“播放影子回放的音效和命中特效”开关；开启后事件与音效仍走既有 <code>QmShouldPlayWorldSound</code> 门控</td>
+			<td><span class="tag done">已实现</span><code>ex_ghost_view_feedback</code> 默认关闭；设置页的“影子工具”卡提供“播放影子回放的音效和命中特效”开关；开启后事件与音效仍走既有 <code>ExShouldPlayWorldSound</code> 门控</td>
 		</tr>
 	</tbody>
 </table>
@@ -537,8 +537,8 @@
 <table>
 	<thead><tr><th>项目</th><th>实现</th></tr></thead>
 	<tbody>
-		<tr><td>颜色</td><td><code>ui_token::replay::*</code>（<code>UiTokens.h</code>）+ <code>Ui()-&gt;QmControlTheme().m_Accent</code></td></tr>
-		<tr><td>尺寸</td><td><code>qm_demo_ui::{PLAYER_PANEL_HEIGHT, PLAYER_MARGIN, NAME_BAR_HEIGHT, SEEK_BAR_HEIGHT, TIME_BAR_HEIGHT, BUTTON_BAR_HEIGHT, CUT_BAR_GAP, CUT_BAR_HEIGHT, CUT_SECTION_HEIGHT}</code></td></tr>
+		<tr><td>颜色</td><td><code>ui_token::replay::*</code>（<code>UiTokens.h</code>）+ <code>Ui()-&gt;ExControlTheme().m_Accent</code></td></tr>
+		<tr><td>尺寸</td><td><code>ex_demo_ui::{PLAYER_PANEL_HEIGHT, PLAYER_MARGIN, NAME_BAR_HEIGHT, SEEK_BAR_HEIGHT, TIME_BAR_HEIGHT, BUTTON_BAR_HEIGHT, CUT_BAR_GAP, CUT_BAR_HEIGHT, CUT_SECTION_HEIGHT}</code></td></tr>
 		<tr><td>查看模式切片行</td><td><code>ShowCutControls = !OnlineReplay</code>，整行隐藏，卡片高度减 <code>CUT_SECTION_HEIGHT</code></td></tr>
 		<tr><td>Esc</td><td>单击开关控制卡；0.4 秒内双击打开游戏菜单，播放不中断</td></tr>
 		<tr><td>X</td><td>退出查看模式 / 关闭 demo 播放</td></tr>
@@ -550,10 +550,10 @@
 
 <p>快捷键沿用 <code>PlaybackShortcutsActive()</code>：暂停/播放、前进/后退、倍速、上一/下一标记、Home/End、P/K/J/L 等与原版 demo 一致。控制卡矩形每帧记录在 <code>m_OnlineReplayPanelRect</code>，供 <code>OnlineReplayPanelContains()</code> 做“点外关闭”判定。</p>
 
-<p>影子回放的音效与命中特效默认不播放，避免盖住玩家正在操作的本地世界；可在设置页的“影子工具”卡打开“播放影子回放的音效和命中特效”，也可用控制台 <code>qm_ghost_view_feedback 1</code>。开启后仍受 <code>snd_game</code>、专注模式与地图音效门控约束。</p>
+<p>影子回放的音效与命中特效默认不播放，避免盖住玩家正在操作的本地世界；可在设置页的“影子工具”卡打开“播放影子回放的音效和命中特效”，也可用控制台 <code>ex_ghost_view_feedback 1</code>。开启后仍受 <code>snd_game</code>、专注模式与地图音效门控约束。</p>
 
 <div class="panel note">
-	<p><b>控制卡尺寸已收口：</b>卡片内外圆角、边框宽度、按钮圆角、名称栏字号、Live 图标、播放头圆角与动作按钮宽度都统一放在 <code>qm_demo_ui</code>；表面、动作底、显示分组底、进度槽、播放头与标记阴影统一放在 <code>ui_token::replay</code>，调用点不再写字面量。</p>
+	<p><b>控制卡尺寸已收口：</b>卡片内外圆角、边框宽度、按钮圆角、名称栏字号、Live 图标、播放头圆角与动作按钮宽度都统一放在 <code>ex_demo_ui</code>；表面、动作底、显示分组底、进度槽、播放头与标记阴影统一放在 <code>ui_token::replay</code>，调用点不再写字面量。</p>
 </div>
 
 <h2 id="fields">6. 字段归属表</h2>
@@ -568,10 +568,10 @@
 		<tr><td>表情</td><td>分支练习状态</td><td>轨迹/成员数据</td><td><code>ResolvePracticeEyeEmote</code></td></tr>
 		<tr><td>AFK 坐姿</td><td>参与者屏蔽服务器标记</td><td>不适用</td><td><code>players.cpp</code> 渲染门</td></tr>
 		<tr><td>冻结</td><td>分支 <code>CCharacterCore</code></td><td>轨迹冻结标记 + 查看模式进度条</td><td><code>gameclient.cpp</code> / <code>CFreezeBars</code></td></tr>
-		<tr><td>门 / 拖拉 / 激光</td><td>分支重建 + 分支开关</td><td>只读机关世界 + <code>.qmevt</code> 录制队伍开关</td><td><code>items.cpp</code> / <code>map_mechanism_builder.cpp</code></td></tr>
+		<tr><td>门 / 拖拉 / 激光</td><td>分支重建 + 分支开关</td><td>只读机关世界 + <code>.exevt</code> 录制队伍开关</td><td><code>items.cpp</code> / <code>map_mechanism_builder.cpp</code></td></tr>
 		<tr><td>移动方块</td><td>分支 tick</td><td>主世界实时；影子第二遍按回放播放头求值</td><td><code>moving_tiles.cpp</code> / <code>EnvelopeEvalAtTick</code></td></tr>
 		<tr><td>机关炮</td><td>分支 <code>m_vPracticeGuns</code></td><td>影子轨迹只读重放</td><td><code>shadow_gun_replay.cpp</code></td></tr>
-		<tr><td>队伍</td><td>参与者跟随服务器，solo 本地</td><td><code>.qmevt</code> 的 <code>m_Team</code>，仅用于影子机关</td><td><code>SyncPracticeWorldConfig</code> / <code>UpdateViewTimeline</code></td></tr>
+		<tr><td>队伍</td><td>参与者跟随服务器，solo 本地</td><td><code>.exevt</code> 的 <code>m_Team</code>，仅用于影子机关</td><td><code>SyncPracticeWorldConfig</code> / <code>UpdateViewTimeline</code></td></tr>
 		<tr><td>聊天 / 计分 / 击杀</td><td>服务器</td><td>服务器</td><td>不接管</td></tr>
 	</tbody>
 </table>
@@ -579,8 +579,8 @@
 <h2 id="diagnostics">7. 诊断与失败模式</h2>
 
 <ul>
-	<li><code>qm_local_world_dump</code> 输出 <code>render_pos</code>（本地/分身/相机）与 <code>dummy_tee</code>（位置/速度/角度/最新输入），用于区分“位置问题”和“武器字段问题”。</li>
-	<li><code>qm_local_world_dump</code> 的 <code>spec:</code> 行显示 <code>active</code>、<code>use_position</code>、<code>spectator_id</code>、<code>branch_spec</code>、<code>local_team</code>，用于确认旁观是否真的进入。</li>
+	<li><code>ex_local_world_dump</code> 输出 <code>render_pos</code>（本地/分身/相机）与 <code>dummy_tee</code>（位置/速度/角度/最新输入），用于区分“位置问题”和“武器字段问题”。</li>
+	<li><code>ex_local_world_dump</code> 的 <code>spec:</code> 行显示 <code>active</code>、<code>use_position</code>、<code>spectator_id</code>、<code>branch_spec</code>、<code>local_team</code>，用于确认旁观是否真的进入。</li>
 	<li>练习机制日志：<code>map mechanisms: pickups=... doors=... draggers=... lights=...</code>；开关携带日志：<code>switch carry: live=... has=... count=... status0=...</code>。</li>
 	<li>分支 tick 追赶日志：<code>tick shift: +N branch_tick=... track_start=... frames=...</code>，只在单次平移 ≥10 tick 时打印。</li>
 	<li>Rank 1 转换日志：<code>converting the replay (N%)</code>；时间线写出日志：<code>view timeline written: N events, N switch states, N messages</code>。</li>
@@ -593,11 +593,11 @@
 		<tr><td>旁观回来武器变手枪</td><td><code>AntiPingGunfire()</code> 为假时，<code>UpdateRenderedCharacters</code> 的参与者分支是否执行</td></tr>
 		<tr><td>按 DF 后分身消失但碰撞还在</td><td>快照失活时 <code>ResolvePracticeCharacter</code> 是否仍返回角色</td></tr>
 		<tr><td>走出镜头后门/激光消失</td><td><code>LoadPracticeMapMechanisms</code> 是否重建；<code>PracticeLightWorld()</code> 是否非空</td></tr>
-		<tr><td>回放中机关与录制队伍不一致</td><td><code>ViewSwitchTeam()</code> 是否已从 <code>.qmevt</code> 解析；查看世界是否仍误用主世界去重表</td></tr>
+		<tr><td>回放中机关与录制队伍不一致</td><td><code>ViewSwitchTeam()</code> 是否已从 <code>.exevt</code> 解析；查看世界是否仍误用主世界去重表</td></tr>
 		<tr><td>加载 Rank 1 组后旧影子消失</td><td><code>CanLoad()</code> 预检是否通过；是否在所有轨迹都无效前调用了 <code>UnloadGhost()</code></td></tr>
 		<tr><td>旁观时被看不见的激光冻住</td><td><code>items.cpp</code> 机制渲染是否仍被 <code>UsePredicted</code> 包住（旧缺陷）</td></tr>
 		<tr><td>换队后门状态不对</td><td><code>SyncPracticeWorldConfig</code> 是否同步参与者队伍；分支 solo 是否保留</td></tr>
-		<tr><td>查看模式缺终点成绩</td><td><code>.qmevt</code> 是否为当前 <code>QMGHEVT3</code>；旧 sidecar 是否触发重建</td></tr>
+		<tr><td>查看模式缺终点成绩</td><td><code>.exevt</code> 是否为当前 <code>EXGHEVT3</code>；旧 sidecar 是否触发重建</td></tr>
 	</tbody>
 </table>
 
@@ -608,10 +608,10 @@
 	<tbody>
 		<tr><td>构建 <code>game-client</code></td><td>成功（<code>cmake-build-fast</code>，当前工作树 <code>61b6cff70b</code> + 本轮修复）</td></tr>
 		<tr><td><code>testrunner</code></td><td>7325 / 7325 通过</td></tr>
-		<tr><td><code>qm-nmt-tests</code></td><td>176 / 176 通过</td></tr>
-		<tr><td><code>qm-ui-popup-tests</code></td><td>502 / 502 通过</td></tr>
-		<tr><td><code>qm-practice-predict-tests</code></td><td>42 / 42 通过</td></tr>
-		<tr><td>quick gate</td><td>14 通过 / 2 失败；失败均为既有格式债（<code>config_variables_qmclient.h</code>、<code>uuid_manager.cpp</code>、<code>QmConsoleUi.h</code>、<code>QmListToolbar.h</code>、<code>UiForms.cpp</code>、<code>generate_rust_bridge.py</code>）；本轮代码文件 <code>clang-format</code> 通过</td></tr>
+		<tr><td><code>ex-nmt-tests</code></td><td>176 / 176 通过</td></tr>
+		<tr><td><code>ex-ui-popup-tests</code></td><td>502 / 502 通过</td></tr>
+		<tr><td><code>ex-practice-predict-tests</code></td><td>42 / 42 通过</td></tr>
+		<tr><td>quick gate</td><td>14 通过 / 2 失败；失败均为既有格式债（<code>config_variables_exclient.h</code>、<code>uuid_manager.cpp</code>、<code>ExConsoleUi.h</code>、<code>ExListToolbar.h</code>、<code>UiForms.cpp</code>、<code>generate_rust_bridge.py</code>）；本轮代码文件 <code>clang-format</code> 通过</td></tr>
 		<tr><td>语言校验</td><td><code>extracted_strings.txt</code> 7418 项；12 个生成语言文件全部通过</td></tr>
 		<tr><td><code>BM_GhostPathAppend/1000</code></td><td>CPU 中位数约 4.88µs（0.2s × 5 次聚合）</td></tr>
 		<tr><td><code>BM_GhostExtraDataDecode</code></td><td>CPU 中位数约 1.19ns</td></tr>
@@ -650,7 +650,7 @@
 		<tr>
 			<td>P3</td>
 			<td>控制卡剩余尺寸 token 化</td>
-			<td><span class="tag done">已完成</span><code>menus_demo.cpp</code> 不再出现卡片/按钮圆角、图标字号或回放颜色字面量；尺寸集中在 <code>qm_demo_ui</code></td>
+			<td><span class="tag done">已完成</span><code>menus_demo.cpp</code> 不再出现卡片/按钮圆角、图标字号或回放颜色字面量；尺寸集中在 <code>ex_demo_ui</code></td>
 		</tr>
 	</tbody>
 </table>
@@ -664,18 +664,18 @@
 		<tr><td>练习命令与诊断</td><td><code>src/game/client/components/tclient/fast_practice_commands.cpp</code></td></tr>
 		<tr><td>渲染发布、冻结/武器/表情覆盖、开关队伍</td><td><code>src/game/client/gameclient.cpp</code></td></tr>
 		<tr><td>分支机关绘制与快照去重</td><td><code>src/game/client/components/items.cpp</code></td></tr>
-		<tr><td>地图机关统一扫描</td><td><code>src/game/client/components/qmclient/map_mechanism_builder.cpp</code><br><code>src/game/client/components/qmclient/map_mechanism_builder.h</code></td></tr>
-		<tr><td>静态激光相位纯计算</td><td><code>src/game/client/components/qmclient/practice_light_phase.h</code></td></tr>
-		<tr><td>影子机关炮只读重放</td><td><code>src/game/client/components/qmclient/shadow_gun_replay.cpp</code><br><code>src/game/client/components/qmclient/shadow_gun_replay.h</code></td></tr>
+		<tr><td>地图机关统一扫描</td><td><code>src/game/client/components/exclient/map_mechanism_builder.cpp</code><br><code>src/game/client/components/exclient/map_mechanism_builder.h</code></td></tr>
+		<tr><td>静态激光相位纯计算</td><td><code>src/game/client/components/exclient/practice_light_phase.h</code></td></tr>
+		<tr><td>影子机关炮只读重放</td><td><code>src/game/client/components/exclient/shadow_gun_replay.cpp</code><br><code>src/game/client/components/exclient/shadow_gun_replay.h</code></td></tr>
 		<tr><td>移动方块包络播放头</td><td><code>src/game/client/components/tclient/moving_tiles.cpp</code><br><code>src/game/client/components/envelope_state.cpp</code></td></tr>
 		<tr><td>门、拖拉、练习灯</td><td><code>src/game/client/prediction/entities/door.cpp</code><br><code>src/game/client/prediction/entities/dragger.cpp</code><br><code>src/game/client/prediction/entities/practice_light.cpp</code></td></tr>
-		<tr><td>Rank 1 清单/下载/重绑</td><td><code>src/game/client/components/qmclient/rank_ghost.cpp</code></td></tr>
-		<tr><td>demo 解析与 <code>.qmevt</code> 生成</td><td><code>src/game/client/components/qmclient/rank_ghost_parse.cpp</code></td></tr>
-		<tr><td>查看模式、练习组加载、时间线</td><td><code>src/game/client/components/qmclient/rank_ghost_view.cpp</code><br><code>src/game/client/components/qmclient/rank_view_timeline.h</code></td></tr>
-		<tr><td>轨迹会话与多轨</td><td><code>src/game/client/components/qmclient/local_world.h</code></td></tr>
+		<tr><td>Rank 1 清单/下载/重绑</td><td><code>src/game/client/components/exclient/rank_ghost.cpp</code></td></tr>
+		<tr><td>demo 解析与 <code>.exevt</code> 生成</td><td><code>src/game/client/components/exclient/rank_ghost_parse.cpp</code></td></tr>
+		<tr><td>查看模式、练习组加载、时间线</td><td><code>src/game/client/components/exclient/rank_ghost_view.cpp</code><br><code>src/game/client/components/exclient/rank_view_timeline.h</code></td></tr>
+		<tr><td>轨迹会话与多轨</td><td><code>src/game/client/components/exclient/local_world.h</code></td></tr>
 		<tr><td>Ghost 页入口</td><td><code>src/game/client/components/menus_ingame.cpp</code></td></tr>
-		<tr><td>回放控制卡</td><td><code>src/game/client/components/menus_demo.cpp</code><br><code>src/game/client/components/qmclient/demo_ui.h</code><br><code>src/game/client/QmUi/UiTokens.h</code></td></tr>
-		<tr><td>控制卡显隐与点外关闭</td><td><code>src/game/client/components/spectator.cpp</code><br><code>src/game/client/components/qmclient/online_replay_player.h</code></td></tr>
+		<tr><td>回放控制卡</td><td><code>src/game/client/components/menus_demo.cpp</code><br><code>src/game/client/components/exclient/demo_ui.h</code><br><code>src/game/client/ExUi/UiTokens.h</code></td></tr>
+		<tr><td>控制卡显隐与点外关闭</td><td><code>src/game/client/components/spectator.cpp</code><br><code>src/game/client/components/exclient/online_replay_player.h</code></td></tr>
 		<tr><td>UI 术语规范</td><td><code>docs/规格/UI全局术语与组件规范.md</code></td></tr>
 	</tbody>
 </table>

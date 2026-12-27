@@ -1,4 +1,4 @@
-#include <game/client/components/qmclient/map_difficulty_catalog.h>
+#include <game/client/components/exclient/map_difficulty_catalog.h>
 
 #include <gtest/gtest.h>
 #include <test/support/map_difficulty_axiom.h>
@@ -19,7 +19,7 @@ TEST(MapDifficultyAxiomFailure, EveryInsertionAllocationFailurePreservesOldEntri
 	for(size_t Budget = 0; Budget < 64; ++Budget)
 	{
 		SCOPED_TRACE(Budget);
-		CQmMapDifficultyCatalog Catalog;
+		CExMapDifficultyCatalog Catalog;
 		ASSERT_TRUE(Catalog.LoadAxiomCacheJson(OLD_CACHE, sizeof(OLD_CACHE) - 1));
 		const auto *pOld = Catalog.FindForServer(OldServer);
 		ASSERT_NE(pOld, nullptr);
@@ -54,7 +54,7 @@ TEST(MapDifficultyAxiomFailure, FailedRatingPreparationPreservesExistingEntryAnd
 {
 	const CServerInfo Current = Server();
 	const std::string Message = Motd("Old", "★★★", std::string(60, 'C').c_str());
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	ASSERT_TRUE(Catalog.LoadAxiomCacheJson(OLD_CACHE, sizeof(OLD_CACHE) - 1));
 	const auto *pOld = Catalog.FindForServer(Current);
 	ASSERT_NE(pOld, nullptr);
@@ -85,7 +85,7 @@ TEST(MapDifficultyAxiomFailure, EveryCacheCandidateAllocationFailurePreservesPub
 	for(size_t Budget = 0; Budget < 64; ++Budget)
 	{
 		SCOPED_TRACE(Budget);
-		CQmMapDifficultyCatalog Catalog;
+		CExMapDifficultyCatalog Catalog;
 		ASSERT_TRUE(Catalog.RecordAxiomMotd(OldServer, OldMessage.c_str()));
 		const auto *pOld = Catalog.FindForServer(OldServer);
 		bool Loaded, Triggered;

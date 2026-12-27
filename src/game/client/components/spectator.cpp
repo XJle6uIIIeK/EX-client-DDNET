@@ -13,17 +13,17 @@
 
 #include <generated/protocol.h>
 
-#include <game/client/QmUi/QmAnimResolve.h>
-#include <game/client/QmUi/UiSurface.h>
-#include <game/client/QmUi/UiTokens.h>
+#include <game/client/ExUi/ExAnimResolve.h>
+#include <game/client/ExUi/UiSurface.h>
+#include <game/client/ExUi/UiTokens.h>
 #include <game/client/animstate.h>
-#include <game/client/components/qmclient/friend_heart_icon.h>
-#include <game/client/components/qmclient/spectator_friend_priority.h>
-#include <game/client/components/qmclient/spectator_selection.h>
-#include <game/client/components/qmclient/spectator_selector_layout.h>
-#include <game/client/components/qmclient/spectator_tele_search.h>
+#include <game/client/components/exclient/friend_heart_icon.h>
+#include <game/client/components/exclient/spectator_friend_priority.h>
+#include <game/client/components/exclient/spectator_selection.h>
+#include <game/client/components/exclient/spectator_selector_layout.h>
+#include <game/client/components/exclient/spectator_tele_search.h>
 #include <game/client/gameclient.h>
-#include <game/client/qm_icon.h>
+#include <game/client/ex_icon.h>
 #include <game/localization.h>
 
 #include <algorithm>
@@ -49,7 +49,7 @@ namespace
 		pTextRender->SetRenderFlags(ETextRenderFlags::TEXT_RENDER_FLAG_ONLY_ADVANCE_WIDTH |
 					    ETextRenderFlags::TEXT_RENDER_FLAG_NO_X_BEARING |
 					    ETextRenderFlags::TEXT_RENDER_FLAG_NO_Y_BEARING);
-		pUi->DoLabel(&Rect, QM_FRIEND_HEART_ICON, Size, TEXTALIGN_MC);
+		pUi->DoLabel(&Rect, EX_FRIEND_HEART_ICON, Size, TEXTALIGN_MC);
 
 		pTextRender->SetRenderFlags(PreviousFlags);
 		pTextRender->SetFontPreset(PreviousPreset);
@@ -58,7 +58,7 @@ namespace
 
 	uint64_t SpectatorPresentationNodeKey(const char *pScope)
 	{
-		static const uint64_t s_BaseKey = static_cast<uint64_t>(str_quickhash("qm_extra_spectator_presentation"));
+		static const uint64_t s_BaseKey = static_cast<uint64_t>(str_quickhash("ex_extra_spectator_presentation"));
 		return BuildUiAnimNodeKey(s_BaseKey, static_cast<uint64_t>(str_quickhash(pScope)));
 	}
 
@@ -178,7 +178,7 @@ void CSpectator::ConKeySpectator(IConsole::IResult *pResult, void *pUserData)
 		return;
 	}
 
-	// QmClient：影子查看模式下同样允许打开选择器（成员面板统一入口）
+	// ExClient：影子查看模式下同样允许打开选择器（成员面板统一入口）
 	if(pSelf->GameClient()->m_Snap.m_SpecInfo.m_Active || pSelf->Client()->State() == IClient::STATE_DEMOPLAYBACK ||
 		pSelf->GameClient()->ReplaySessionStatus().ViewMode())
 		pSelf->m_Active = pResult->GetInteger(0) != 0;
@@ -262,7 +262,7 @@ void CSpectator::OnConsoleInit()
 	Console()->Register("spectate_multiview", "i[id]", CFGFLAG_CLIENT, ConMultiView, this, "Add/remove Client-IDs to spectate them exclusively (-1 to reset)");
 }
 
-// QmClient：自由视角的鼠标平移不依赖选择器是否打开——查看模式下相机已脱离角色，
+// ExClient：自由视角的鼠标平移不依赖选择器是否打开——查看模式下相机已脱离角色，
 // 鼠标此时是镜头控制器（与原生自由旁观同语义）。
 // 选择器在输入栈中排在菜单/HUD 编辑器/表情轮/饼菜单之前，这些 UI 打开时必须让出增量，
 // 否则它们的光标会失灵；控制台与聊天排在前面，会先一步吞掉增量，无需在此判断
@@ -277,7 +277,7 @@ bool CSpectator::GhostFreeCameraCanPan() const
 	       !GameClient()->m_PieMenu.IsActive() && !Ui()->IsPopupOpen();
 }
 
-// QmClient：查看模式下鼠标归谁用。控制面板显示时归 UI 光标（面板可点）；隐藏时归
+// ExClient：查看模式下鼠标归谁用。控制面板显示时归 UI 光标（面板可点）；隐藏时归
 // 镜头或选择器。与 demo 播放一致：UI 只在面板出现时才占用鼠标，屏幕上也只有一个光标。
 bool CSpectator::PlaybackControlsActive() const
 {
@@ -347,14 +347,14 @@ bool CSpectator::OnInput(const IInput::CEvent &Event)
 	if((Event.m_Flags & (IInput::FLAG_PRESS | IInput::FLAG_RELEASE)) && CBinds::IsReservedShortcutChord(CBinds::GetModifierMask(Input())))
 		return false;
 
-	// QmClient：编号输入行激活时独占数字按键，回车直接查找。
+	// ExClient：编号输入行激活时独占数字按键，回车直接查找。
 	if(IsActive() && m_TeleNumberInput.IsActive())
 	{
 		if((Event.m_Flags & IInput::FLAG_PRESS) && (Event.m_Key == KEY_RETURN || Event.m_Key == KEY_KP_ENTER))
 			FindTele();
 		else
 		{
-			const int Digit = qm_spectator_tele::DigitFromKey(Event.m_Key);
+			const int Digit = ex_spectator_tele::DigitFromKey(Event.m_Key);
 			if((Event.m_Flags & IInput::FLAG_TEXT) && m_IgnoreTeleNumberTextEvent)
 				m_IgnoreTeleNumberTextEvent = false;
 			else if((Event.m_Flags & IInput::FLAG_PRESS) && Digit >= 0 && !Input()->ModifierIsPressed() && !Input()->ShiftIsPressed())
@@ -425,7 +425,7 @@ bool CSpectator::OnInput(const IInput::CEvent &Event)
 		m_ReplayUi.HandlePanelKey(Event.m_Key, Event.m_Flags & IInput::FLAG_REPEAT))
 		return true;
 
-	// QmClient：查看模式下鼠标归 UI 光标时吞掉鼠标键，点击控制条不再误触发射击/钩爪。
+	// ExClient：查看模式下鼠标归 UI 光标时吞掉鼠标键，点击控制条不再误触发射击/钩爪。
 	// 鼠标事件交给共用播放 HUD，滚轮保持普通 demo 的倍速语义。
 	if(PlaybackControlsActive() || (GameClient()->ReplaySessionStatus().ViewMode() && GameClient()->m_Menus.OnlineReplayPopupActive()))
 	{
@@ -501,7 +501,7 @@ void CSpectator::OnRender()
 	};
 	const auto MultiViewActive = [&]() { return ViewModeActive ? SelectedId() == MULTI_VIEW : GameClient()->m_MultiView.IsActivated(); };
 
-	// QmClient：等自由视角状态真正生效后再设置位置，避免被跟随镜头覆盖查找目标。
+	// ExClient：等自由视角状态真正生效后再设置位置，避免被跟随镜头覆盖查找目标。
 	if(!ViewModeActive && m_TeleSearchPending)
 	{
 		const auto &SpecInfo = GameClient()->m_Snap.m_SpecInfo;
@@ -523,7 +523,7 @@ void CSpectator::OnRender()
 		}
 	}
 
-	const bool ExtraAnimations = g_Config.m_QmUiMotionLevel > 0 && GameClient()->UiRuntimeV2()->Enabled();
+	const bool ExtraAnimations = g_Config.m_ExUiMotionLevel > 0 && GameClient()->UiRuntimeV2()->Enabled();
 
 	if(!m_Active)
 	{
@@ -636,13 +636,13 @@ void CSpectator::OnRender()
 		aIsFriend[DisplayCount] = false;
 		++DisplayCount;
 	}
-	const int FriendCount = qm_spectator_friends::BuildFriendFirstOrder(aIsFriend, DisplayCount, aDisplayOrder, g_Config.m_QmSpectatorFriendsFirst != 0);
+	const int FriendCount = ex_spectator_friends::BuildFriendFirstOrder(aIsFriend, DisplayCount, aDisplayOrder, g_Config.m_ExSpectatorFriendsFirst != 0);
 	const int GhostStartOrder = DisplayCount - GhostCount;
 
 	// draw background
 	float Width = 400 * 3.0f * Graphics()->ScreenAspect();
 	float Height = 400 * 3.0f;
-	const auto Density = qm_spectator_layout::Density(DisplayCount);
+	const auto Density = ex_spectator_layout::Density(DisplayCount);
 	float ObjWidth = Density.m_HalfWidth;
 	float FontSize = Density.m_FontSize;
 	float BigFontSize = 20.0f;
@@ -657,8 +657,8 @@ void CSpectator::OnRender()
 	// 手机：这套选择器按桌面鼠标密度调过，手机上字小、Tee 小、行也点不准。
 	// 整块等比放大（行距、字号、Tee、列宽、行点击框、面板高度一起放大），
 	// 列数与每列行数保持桌面同一套规则，只改变大小，不改变排布。
-	const float LayoutScale = QmUiMobilePlatform() ? 1.35f : 1.0f;
-	const float StartY = qm_spectator_layout::PlayerListStart(LayoutScale);
+	const float LayoutScale = ExUiMobilePlatform() ? 1.35f : 1.0f;
+	const float StartY = ex_spectator_layout::PlayerListStart(LayoutScale);
 	if(LayoutScale != 1.0f)
 	{
 		LineHeight *= LayoutScale;
@@ -682,12 +682,12 @@ void CSpectator::OnRender()
 	// 分组标题高度也随行高走：上限跟着 LayoutScale 放大，否则手机上标题永远卡在 15。
 	const float TitleHeight = std::clamp(LineHeight * 0.5f, 12.0f * LayoutScale, 15.0f * LayoutScale);
 	const float TitleFontSize = TitleHeight * 0.8f;
-	const float TitleBlockHeight = qm_spectator_layout::GroupTitle(vec2(0.0f, 0.0f), RowWidth - BoxOffset, TitleHeight, LayoutScale).m_Height;
+	const float TitleBlockHeight = ex_spectator_layout::GroupTitle(vec2(0.0f, 0.0f), RowWidth - BoxOffset, TitleHeight, LayoutScale).m_Height;
 	const int NormalPlayerCount = GhostStartOrder;
-	const float NormalColumnHeight = qm_spectator_friends::MaxColumnHeight(NormalPlayerCount, FriendCount, PerLine, LineHeight, TitleBlockHeight);
+	const float NormalColumnHeight = ex_spectator_friends::MaxColumnHeight(NormalPlayerCount, FriendCount, PerLine, LineHeight, TitleBlockHeight);
 	const float GhostColumnHeight = GhostCount > 0 ? TitleBlockHeight + std::min(GhostCount, PerLine) * LineHeight : 0.0f;
 	const float PlayersBottom = StartY + BoxMove + std::max(NormalColumnHeight, GhostColumnHeight);
-	const auto SelectorLayout = qm_spectator_layout::Build(ScreenCenter, ObjWidth, !ViewModeActive, PlayersBottom, 300.0f * LayoutScale);
+	const auto SelectorLayout = ex_spectator_layout::Build(ScreenCenter, ObjWidth, !ViewModeActive, PlayersBottom, 300.0f * LayoutScale);
 	const CUIRect &SpectatorRect = SelectorLayout.m_Panel;
 	const CUIRect &SpectatorMouseRect = SelectorLayout.m_Mouse;
 	const float ContentY = SelectorLayout.m_ContentCenter.y;
@@ -697,7 +697,7 @@ void CSpectator::OnRender()
 		Ui()->UpdateTouchState(m_TouchState);
 	if(WantActive && (m_TouchState.m_AnyPressed || m_TouchState.m_TapReleased))
 	{
-		const vec2 TouchPos = qm_spectator_layout::TouchPosition(m_TouchState.m_PrimaryPosition, ScreenSize, ScreenCenter);
+		const vec2 TouchPos = ex_spectator_layout::TouchPosition(m_TouchState.m_PrimaryPosition, ScreenSize, ScreenCenter);
 		if(m_TouchState.m_TapReleased && !SpectatorRect.Inside(ScreenCenter + TouchPos))
 		{
 			OnRelease();
@@ -710,7 +710,7 @@ void CSpectator::OnRender()
 	}
 	else if(WantActive && WasTouchPressed)
 	{
-		const vec2 TouchPos = qm_spectator_layout::TouchPosition(m_TouchState.m_PrimaryPosition, ScreenSize, ScreenCenter);
+		const vec2 TouchPos = ex_spectator_layout::TouchPosition(m_TouchState.m_PrimaryPosition, ScreenSize, ScreenCenter);
 		if(!SpectatorRect.Inside(ScreenCenter + TouchPos))
 		{
 			OnRelease();
@@ -721,12 +721,12 @@ void CSpectator::OnRender()
 	Graphics()->MapScreen(0, 0, Width, Height);
 
 	// 圆角跟面板一起放大：手机上面板本身就放大了一圈，20 单位看着几乎是直角。
-	const float PanelRadius = QmUiMobilePlatform() ? ui_token::radius::CARD * 2.0f : 20.0f;
+	const float PanelRadius = ExUiMobilePlatform() ? ui_token::radius::CARD * 2.0f : 20.0f;
 	Ui()->RenderGaussianBlur(SpectatorRect, PanelAlpha, IGraphics::CORNER_ALL, PanelRadius);
 	SpectatorRect.Draw(ColorRGBA(0.0f, 0.0f, 0.0f, 0.3f * PanelAlpha), IGraphics::CORNER_ALL, PanelRadius);
 
 	// clamp mouse position to selector area
-	m_SelectorMouse = qm_spectator_layout::ClampMouse(SelectorLayout, ScreenCenter, m_SelectorMouse);
+	m_SelectorMouse = ex_spectator_layout::ClampMouse(SelectorLayout, ScreenCenter, m_SelectorMouse);
 	const vec2 Mouse = ScreenCenter + m_SelectorMouse;
 
 	const bool TouchTap = WantActive && Ui()->DirectTouchInput() && m_TouchState.m_TapReleased;
@@ -735,9 +735,9 @@ void CSpectator::OnRender()
 							(Ui()->DirectTouchInput() ? TouchTap && TouchInside : m_TouchState.m_PrimaryPressed));
 	bool CloseTouchSelection = false;
 
-	const CUIRect FreeViewRect = qm_spectator_layout::ViewTab(SelectorLayout, 0, LayoutScale);
-	const CUIRect MultiViewRect = qm_spectator_layout::ViewTab(SelectorLayout, 1, LayoutScale);
-	const CUIRect FollowRect = qm_spectator_layout::ViewTab(SelectorLayout, 2, LayoutScale);
+	const CUIRect FreeViewRect = ex_spectator_layout::ViewTab(SelectorLayout, 0, LayoutScale);
+	const CUIRect MultiViewRect = ex_spectator_layout::ViewTab(SelectorLayout, 1, LayoutScale);
+	const CUIRect FollowRect = ex_spectator_layout::ViewTab(SelectorLayout, 2, LayoutScale);
 
 	// draw selections
 	if(SelectedId() == SPEC_FREEVIEW)
@@ -823,7 +823,7 @@ void CSpectator::OnRender()
 	float x = -(ObjWidth - 35.0f * LayoutScale), y = StartY;
 
 	const auto DrawGroupTitle = [&](const char *pTitle, const ColorRGBA &TitleColor) {
-		const auto TitleLayout = qm_spectator_layout::GroupTitle(vec2(CenterX + x - RowHitInset + BoxOffset, ContentY + y + BoxMove), RowWidth - BoxOffset, TitleHeight, LayoutScale);
+		const auto TitleLayout = ex_spectator_layout::GroupTitle(vec2(CenterX + x - RowHitInset + BoxOffset, ContentY + y + BoxMove), RowWidth - BoxOffset, TitleHeight, LayoutScale);
 		TextRender()->TextColor(TitleColor.WithMultipliedAlpha(ContentAlpha));
 		Ui()->DoLabel(&TitleLayout.m_Label, pTitle, TitleFontSize, TEXTALIGN_ML);
 		Graphics()->DrawRect(TitleLayout.m_Divider.x, TitleLayout.m_Divider.y, TitleLayout.m_Divider.w, TitleLayout.m_Divider.h,
@@ -873,7 +873,7 @@ void CSpectator::OnRender()
 				GroupEnd = std::min(GroupEnd, FriendCount);
 			if(i < GhostStartOrder)
 				GroupEnd = std::min(GroupEnd, GhostStartOrder);
-			TeamBandEnd = qm_spectator_layout::TeamBandEnd(i, GroupEnd, TeamAt);
+			TeamBandEnd = ex_spectator_layout::TeamBandEnd(i, GroupEnd, TeamAt);
 
 			// 整段共用一个表面，队内行之间不再叠加两道抗锯齿边缘。
 			const ColorRGBA Color = GameClient()->GetDDTeamColor(DDTeam).WithAlpha(0.5f * ContentAlpha);
@@ -952,7 +952,7 @@ void CSpectator::OnRender()
 		}
 		float TeeAlpha;
 		float NameAlpha;
-		if(!IsGhost && QmSpectatorSelection::ShouldDimDemoPlayer(Client()->State() == IClient::STATE_DEMOPLAYBACK, ViewModeActive, [&] {
+		if(!IsGhost && ExSpectatorSelection::ShouldDimDemoPlayer(Client()->State() == IClient::STATE_DEMOPLAYBACK, ViewModeActive, [&] {
 			   return GameClient()->m_Snap.m_aCharacters[pInfo->m_Id].m_Active;
 		   }))
 		{
@@ -1104,7 +1104,7 @@ void CSpectator::OnRender()
 		else
 			TeeInfo = GameClient()->m_aClients[pInfo->m_Id].m_RenderInfo;
 		TeeInfo.m_Size *= TeeSizeMod;
-		qm_spectator_layout::FitTeeToRow(TeeInfo, LineHeight);
+		ex_spectator_layout::FitTeeToRow(TeeInfo, LineHeight);
 
 		RenderTools()->RenderIdleTeeAtCenter(&TeeInfo, vec2(CenterX + x + TeeOffsetX, RowRect.y + LineHeight / 2.0f), EMOTE_NORMAL, vec2(1.0f, 0.0f), TeeAlpha);
 
@@ -1123,7 +1123,7 @@ void CSpectator::OnRender()
 		{
 			ColorRGBA TeamIconColor = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClSameClanColor));
 			TeamIconColor.a *= NameAlpha;
-			Ui()->DrawQmIconAt(IconX, IconY, IconSize, EQmIcon::USERS, FontIcons::FONT_ICON_USERS, TeamIconColor);
+			Ui()->DrawExIconAt(IconX, IconY, IconSize, EExIcon::USERS, FontIcons::FONT_ICON_USERS, TeamIconColor);
 		}
 		TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
 		TextRender()->TextColor(1.0f, 1.0f, 1.0f, 1.0f);
@@ -1133,11 +1133,11 @@ void CSpectator::OnRender()
 	}
 	TextRender()->TextColor(1.0f, 1.0f, 1.0f, 1.0f);
 
-	// QmClient：按编号查找传送点的输入行（与远程一致，画在选择器内容之上、光标之下）。
+	// ExClient：按编号查找传送点的输入行（与远程一致，画在选择器内容之上、光标之下）。
 	if(!ViewModeActive)
 		RenderTeleSearch(ScreenCenter, SelectorLayout.m_SearchRow, SelectorLayout.m_Status, ContentAlpha, MousePressed);
 	// 手机是手指直接点，不画鼠标箭头；桌面上高亮框仍跟着光标走。
-	if(!QmUiMobilePlatform())
+	if(!ExUiMobilePlatform())
 		RenderTools()->RenderCursor(Mouse, 48.0f, ContentAlpha);
 	if(CloseTouchSelection)
 		OnRelease();
@@ -1149,7 +1149,7 @@ void CSpectator::FindTele()
 		return;
 
 	m_TeleSearchPending = false;
-	const int Number = qm_spectator_tele::ParseNumber(m_TeleNumberInput.GetString());
+	const int Number = ex_spectator_tele::ParseNumber(m_TeleNumberInput.GetString());
 	if(Number == 0)
 	{
 		m_TeleSearchStatus = ETeleSearchStatus::INVALID_NUMBER;
@@ -1157,7 +1157,7 @@ void CSpectator::FindTele()
 	}
 	const int Width = Collision()->GetWidth();
 	// 同编号重复查找时从上次位置继续，从而在多个同编号传送点之间循环。
-	const int Index = qm_spectator_tele::FindNext(Collision()->TeleLayer(), Width, Collision()->GetHeight(), Number, Number == m_LastTeleNumber ? m_LastTeleIndex : -1);
+	const int Index = ex_spectator_tele::FindNext(Collision()->TeleLayer(), Width, Collision()->GetHeight(), Number, Number == m_LastTeleNumber ? m_LastTeleIndex : -1);
 	if(Index == -1)
 	{
 		m_TeleSearchStatus = ETeleSearchStatus::NOT_FOUND;
@@ -1202,7 +1202,7 @@ void CSpectator::RenderTeleSearch(vec2 Center, const CUIRect &RowRect, const CUI
 	if(Decrease || Increase)
 	{
 		char aNumber[4];
-		str_format(aNumber, sizeof(aNumber), "%d", qm_spectator_tele::StepNumber(qm_spectator_tele::ParseNumber(m_TeleNumberInput.GetString()), Decrease ? -1 : 1));
+		str_format(aNumber, sizeof(aNumber), "%d", ex_spectator_tele::StepNumber(ex_spectator_tele::ParseNumber(m_TeleNumberInput.GetString()), Decrease ? -1 : 1));
 		m_TeleNumberInput.Set(aNumber);
 	}
 	if(MousePressed)
@@ -1333,7 +1333,7 @@ void CSpectator::SpectateClosest()
 {
 	if(GameClient()->ReplaySessionStatus().ViewMode())
 	{
-		QmSpectatorSelection::CClosest Closest(GameClient()->m_Camera.m_Center);
+		ExSpectatorSelection::CClosest Closest(GameClient()->m_Camera.m_Center);
 		for(int Index = 0; Index < GameClient()->m_RankGhost.ViewMemberCount(); ++Index)
 		{
 			vec2 Position;
@@ -1358,7 +1358,7 @@ void CSpectator::SpectateClosest()
 		CurPosition = vec2(CurCharacter.m_X, CurCharacter.m_Y);
 	}
 
-	QmSpectatorSelection::CClosest Closest(CurPosition);
+	ExSpectatorSelection::CClosest Closest(CurPosition);
 	for(int ClientId = 0; ClientId < MAX_CLIENTS; ClientId++)
 	{
 		if(ClientId == SpectatorId || !Snap.m_aCharacters[ClientId].m_Active || !Snap.m_apPlayerInfos[ClientId] || Snap.m_apPlayerInfos[ClientId]->m_Team == TEAM_SPECTATORS)

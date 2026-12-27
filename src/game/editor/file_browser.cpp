@@ -7,7 +7,7 @@
 #include <engine/sound.h>
 #include <engine/storage.h>
 
-#include <game/client/qm_icon.h>
+#include <game/client/ex_icon.h>
 #include <game/editor/editor.h>
 #include <game/localization.h>
 
@@ -260,8 +260,8 @@ void CFileBrowser::Render()
 		Button.VSplitRight(5.0f, &Button, nullptr);
 
 		const char *pFileIconFallback = nullptr;
-		const EQmIcon FileIconType = DetermineFileQmIcon(m_vpFilteredFileList[i], &pFileIconFallback);
-		Ui()->DoLabel_QmIcon(&FileIcon, FileIconType, pFileIconFallback, 12.0f, TEXTALIGN_ML);
+		const EExIcon FileIconType = DetermineFileExIcon(m_vpFilteredFileList[i], &pFileIconFallback);
+		Ui()->DoLabel_ExIcon(&FileIcon, FileIconType, pFileIconFallback, 12.0f, TEXTALIGN_ML);
 
 		Ui()->DoLabel(&Button, m_vpFilteredFileList[i]->m_aDisplayName, 10.0f, TEXTALIGN_ML, {.m_MaxWidth = Button.w, .m_EllipsisAtEnd = true, .m_pTooltipId = m_vpFilteredFileList[i]});
 
@@ -640,7 +640,7 @@ void CFileBrowser::RenderFilePreview(CUIRect Preview)
 	}
 }
 
-EQmIcon CFileBrowser::DetermineFileQmIcon(const CFilelistItem *pItem, const char **ppFallbackIcon) const
+EExIcon CFileBrowser::DetermineFileExIcon(const CFilelistItem *pItem, const char **ppFallbackIcon) const
 {
 	if(!pItem->m_IsDir)
 	{
@@ -648,28 +648,28 @@ EQmIcon CFileBrowser::DetermineFileQmIcon(const CFilelistItem *pItem, const char
 		{
 		case EFileType::MAP:
 			*ppFallbackIcon = FONT_ICON_MAP;
-			return EQmIcon::MAP;
+			return EExIcon::MAP;
 		case EFileType::IMAGE:
 			*ppFallbackIcon = FONT_ICON_IMAGE;
-			return EQmIcon::IMAGE;
+			return EExIcon::IMAGE;
 		case EFileType::SOUND:
 			*ppFallbackIcon = FONT_ICON_MUSIC;
-			return EQmIcon::MUSIC;
+			return EExIcon::MUSIC;
 		default:
 			dbg_assert_failed("m_FileType invalid: %d", (int)m_FileType);
 			*ppFallbackIcon = FONT_ICON_FILE;
-			return EQmIcon::FILE;
+			return EExIcon::FILE;
 		}
 	}
 	else if(pItem->m_IsLink || str_comp(pItem->m_aFilename, "..") == 0)
 	{
 		*ppFallbackIcon = FONT_ICON_FOLDER_TREE;
-		return EQmIcon::FOLDER_TREE;
+		return EExIcon::FOLDER_TREE;
 	}
 	else
 	{
 		*ppFallbackIcon = FONT_ICON_FOLDER;
-		return EQmIcon::FOLDER;
+		return EExIcon::FOLDER;
 	}
 }
 

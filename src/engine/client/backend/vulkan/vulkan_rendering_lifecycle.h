@@ -16,7 +16,7 @@
 #include <utility>
 #include <vector>
 
-class CQmVulkanSwapPassPlan
+class CExVulkanSwapPassPlan
 {
 	enum class EState
 	{
@@ -98,7 +98,7 @@ public:
 };
 
 // CLEAR/LOAD 共用此依赖；依赖差异也会破坏 render pass 兼容性。
-inline VkSubpassDependency QmVulkanSwapPassDependency()
+inline VkSubpassDependency ExVulkanSwapPassDependency()
 {
 	VkSubpassDependency Dependency{};
 	Dependency.srcSubpass = VK_SUBPASS_EXTERNAL;
@@ -110,20 +110,20 @@ inline VkSubpassDependency QmVulkanSwapPassDependency()
 	return Dependency;
 }
 
-inline bool QmVulkanPipelineFailureIsFatal(VkResult Result, bool Required)
+inline bool ExVulkanPipelineFailureIsFatal(VkResult Result, bool Required)
 {
 	return Required || Result == VK_ERROR_DEVICE_LOST;
 }
 
 template<typename TPipeline>
-TPipeline &SelectQmVulkanPipeline(bool TargetActive, bool TargetOnly, TPipeline &SwapPipeline, TPipeline &TargetPipeline)
+TPipeline &SelectExVulkanPipeline(bool TargetActive, bool TargetOnly, TPipeline &SwapPipeline, TPipeline &TargetPipeline)
 {
 	// 专用于离屏的模糊管线已经放在主槽位；普通管线必须选择离屏变体。
 	return TargetActive && !TargetOnly ? TargetPipeline : SwapPipeline;
 }
 
 template<typename TCreate>
-VkResult CreateQmVulkanGraphicsPipelines(const VkGraphicsPipelineCreateInfo &Info, VkRenderPass TargetPass, VkPipeline &Pipeline, VkPipeline &TargetPipeline, TCreate &&Create)
+VkResult CreateExVulkanGraphicsPipelines(const VkGraphicsPipelineCreateInfo &Info, VkRenderPass TargetPass, VkPipeline &Pipeline, VkPipeline &TargetPipeline, TCreate &&Create)
 {
 	VkResult Result = Create(Info, Pipeline);
 	if(Result != VK_SUCCESS || TargetPass == VK_NULL_HANDLE)
@@ -138,7 +138,7 @@ VkResult CreateQmVulkanGraphicsPipelines(const VkGraphicsPipelineCreateInfo &Inf
 }
 
 template<typename TWait, typename TReclaim, typename TAllocate>
-VkResult RetryQmVulkanAllocation(VkResult Result, bool CanRecover, TWait &&Wait, TReclaim &&Reclaim, TAllocate &&Allocate)
+VkResult RetryExVulkanAllocation(VkResult Result, bool CanRecover, TWait &&Wait, TReclaim &&Reclaim, TAllocate &&Allocate)
 {
 	if(!CanRecover || (Result != VK_ERROR_OUT_OF_HOST_MEMORY && Result != VK_ERROR_OUT_OF_DEVICE_MEMORY))
 		return Result;
@@ -150,7 +150,7 @@ VkResult RetryQmVulkanAllocation(VkResult Result, bool CanRecover, TWait &&Wait,
 }
 
 template<typename TCleanup, typename TInit>
-int ReinitializeQmVulkanFrameResources(int SwapResult, bool ImageCountChanged, TCleanup &&Cleanup, TInit &&Init)
+int ReinitializeExVulkanFrameResources(int SwapResult, bool ImageCountChanged, TCleanup &&Cleanup, TInit &&Init)
 {
 	if(SwapResult != 0 || !ImageCountChanged)
 		return SwapResult;
@@ -159,7 +159,7 @@ int ReinitializeQmVulkanFrameResources(int SwapResult, bool ImageCountChanged, T
 }
 
 template<typename TRelease>
-void ReclaimQmVulkanCompletedFrames(size_t FrameCount, size_t RecordingImageIndex, TRelease &&Release)
+void ReclaimExVulkanCompletedFrames(size_t FrameCount, size_t RecordingImageIndex, TRelease &&Release)
 {
 	for(size_t ImageIndex = 0; ImageIndex < FrameCount; ++ImageIndex)
 		if(ImageIndex != RecordingImageIndex)
@@ -167,7 +167,7 @@ void ReclaimQmVulkanCompletedFrames(size_t FrameCount, size_t RecordingImageInde
 }
 
 template<typename THeap, typename TRelease>
-auto ReleaseQmVulkanCacheHeap(std::vector<std::unique_ptr<THeap>> &vpHeaps, typename std::vector<std::unique_ptr<THeap>>::iterator Entry, TRelease &&Release)
+auto ReleaseExVulkanCacheHeap(std::vector<std::unique_ptr<THeap>> &vpHeaps, typename std::vector<std::unique_ptr<THeap>>::iterator Entry, TRelease &&Release)
 {
 	// 从分配列表摘除后才释放 Vulkan 资源，释放期间仍由局部指针持有堆元数据。
 	auto pHeap = std::move(*Entry);
@@ -177,7 +177,7 @@ auto ReleaseQmVulkanCacheHeap(std::vector<std::unique_ptr<THeap>> &vpHeaps, type
 }
 
 template<typename TFree>
-void FreeQmVulkanCommandBuffers(VkCommandPool Pool, std::vector<VkCommandBuffer> &Buffers, TFree &&Free)
+void FreeExVulkanCommandBuffers(VkCommandPool Pool, std::vector<VkCommandBuffer> &Buffers, TFree &&Free)
 {
 	Buffers.erase(std::remove(Buffers.begin(), Buffers.end(), VkCommandBuffer{}), Buffers.end());
 	if(Pool != VK_NULL_HANDLE && !Buffers.empty())
@@ -186,7 +186,7 @@ void FreeQmVulkanCommandBuffers(VkCommandPool Pool, std::vector<VkCommandBuffer>
 }
 
 template<typename TWaitIdle, typename TSubmit, typename TDestroy>
-bool DestroyQmVulkanRenderTargetAfterUse(bool RenderingPaused, VkImage Image, TWaitIdle &&WaitIdle, TSubmit &&Submit, TDestroy &&Destroy)
+bool DestroyExVulkanRenderTargetAfterUse(bool RenderingPaused, VkImage Image, TWaitIdle &&WaitIdle, TSubmit &&Submit, TDestroy &&Destroy)
 {
 	if(Image != VK_NULL_HANDLE && !(RenderingPaused ? WaitIdle() : Submit()))
 		return false;
@@ -194,7 +194,7 @@ bool DestroyQmVulkanRenderTargetAfterUse(bool RenderingPaused, VkImage Image, TW
 	return true;
 }
 
-inline VkMappedMemoryRange QmVulkanReadbackMemoryRange(VkDeviceMemory Memory)
+inline VkMappedMemoryRange ExVulkanReadbackMemoryRange(VkDeviceMemory Memory)
 {
 	// 整块读回内存从零开始映射，图像子资源的偏移不一定满足 nonCoherentAtomSize。
 	VkMappedMemoryRange Range{};
@@ -205,7 +205,7 @@ inline VkMappedMemoryRange QmVulkanReadbackMemoryRange(VkDeviceMemory Memory)
 }
 
 template<typename TAllocate>
-bool CompleteQmVulkanRenderTargetReadback(CImageInfo &Image, const uint8_t *pSource, uint32_t Width, uint32_t Height,
+bool CompleteExVulkanRenderTargetReadback(CImageInfo &Image, const uint8_t *pSource, uint32_t Width, uint32_t Height,
 	VkDeviceSize RowPitch, VkDeviceSize AvailableBytes, bool SwapRedBlue, TAllocate &&Allocate)
 {
 	readback_image::SRgbaLayout Layout;
@@ -223,13 +223,13 @@ bool CompleteQmVulkanRenderTargetReadback(CImageInfo &Image, const uint8_t *pSou
 	return true;
 }
 
-struct SQmVulkanCaptureBlits
+struct SExVulkanCaptureBlits
 {
 	std::array<VkImageBlit, SBackdropRegions::MAX_REGIONS> m_aBlits{};
 	uint32_t m_Count = 1;
 };
 
-inline SQmVulkanCaptureBlits QmVulkanCaptureBlits(VkExtent2D Source, VkExtent2D Target, const SBackdropRegions &Regions)
+inline SExVulkanCaptureBlits ExVulkanCaptureBlits(VkExtent2D Source, VkExtent2D Target, const SBackdropRegions &Regions)
 {
 	const int32_t Width = (int32_t)Target.width;
 	const int32_t Height = (int32_t)Target.height;
@@ -240,7 +240,7 @@ inline SQmVulkanCaptureBlits QmVulkanCaptureBlits(VkExtent2D Source, VkExtent2D 
 	Full.dstOffsets[0] = {0, Height, 0};
 	Full.dstOffsets[1] = {Width, 0, 1};
 
-	SQmVulkanCaptureBlits Result;
+	SExVulkanCaptureBlits Result;
 	Result.m_aBlits[0] = Full;
 	// 只在整倍数缩小时切分，保持与整图完全相同的采样中心和纵向翻转。
 	if(Regions.m_Count == 0 || Source.width != 2 * Target.width || Source.height != 2 * Target.height)
@@ -269,7 +269,7 @@ inline SQmVulkanCaptureBlits QmVulkanCaptureBlits(VkExtent2D Source, VkExtent2D 
 	return Result;
 }
 
-inline VkImageMemoryBarrier QmVulkanResolvedSwapCaptureBarrier(VkImage SwapImage)
+inline VkImageMemoryBarrier ExVulkanResolvedSwapCaptureBarrier(VkImage SwapImage)
 {
 	VkImageMemoryBarrier Source{};
 	Source.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
@@ -285,9 +285,9 @@ inline VkImageMemoryBarrier QmVulkanResolvedSwapCaptureBarrier(VkImage SwapImage
 }
 
 template<typename TBarrier, typename TCopy>
-void RecordQmVulkanSnapshotCopy(VkImage SwapImage, VkImage Snapshot, VkExtent2D Extent, bool SnapshotInitialized, TBarrier &&Barrier, TCopy &&Copy)
+void RecordExVulkanSnapshotCopy(VkImage SwapImage, VkImage Snapshot, VkExtent2D Extent, bool SnapshotInitialized, TBarrier &&Barrier, TCopy &&Copy)
 {
-	VkImageMemoryBarrier Source = QmVulkanResolvedSwapCaptureBarrier(SwapImage);
+	VkImageMemoryBarrier Source = ExVulkanResolvedSwapCaptureBarrier(SwapImage);
 	Barrier(VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, Source);
 
 	VkImageMemoryBarrier Destination = Source;

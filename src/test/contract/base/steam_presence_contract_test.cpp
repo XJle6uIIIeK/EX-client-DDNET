@@ -43,6 +43,6 @@ TEST(SteamPresence, KeepsBrandPresenceWhenGameInfoClears)
 
 TEST(SteamPresence, AutoLaunchDefaultsToDisabled)
 {
-	const std::string Source = ReadTestSourceFile("src/engine/shared/config_variables_qmclient.h");
-	EXPECT_NE(Source.find("MACRO_CONFIG_INT(QmSteamAutoLaunch, ex_steam_auto_launch, 0, 0, 1"), std::string::npos);
+	const std::string Source = ReadTestSourceFile("src/engine/shared/config_variables_exclient.h");
+	EXPECT_NE(Source.find("MACRO_CONFIG_INT(ExSteamAutoLaunch, ex_steam_auto_launch, 0, 0, 1"), std::string::npos);
 }

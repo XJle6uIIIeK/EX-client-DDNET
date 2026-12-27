@@ -6,7 +6,7 @@
 
 #include <engine/shared/config.h>
 
-#include <game/client/components/qmclient/practice_branch_state.h>
+#include <game/client/components/exclient/practice_branch_state.h>
 #include <game/client/gameclient.h>
 #include <game/client/prediction/entities/character.h>
 
@@ -18,18 +18,18 @@ void CFastPractice::ReleaseBufferedInputState()
 	// buffers should not survive into a different server-side input stream.
 	for(int Conn = 0; Conn < NUM_DUMMIES; Conn++)
 	{
-		QmNeutralizePracticeInput(GameClient()->m_Controls.m_aInputData[Conn]);
-		QmNeutralizePracticeInput(GameClient()->m_Controls.m_aLastData[Conn]);
-		GameClient()->m_Controls.m_aInputData[Conn].m_Fire = QmPracticeReleasedFireState(GameClient()->m_Controls.m_aInputData[Conn].m_Fire);
-		GameClient()->m_Controls.m_aLastData[Conn].m_Fire = QmPracticeReleasedFireState(GameClient()->m_Controls.m_aLastData[Conn].m_Fire);
+		ExNeutralizePracticeInput(GameClient()->m_Controls.m_aInputData[Conn]);
+		ExNeutralizePracticeInput(GameClient()->m_Controls.m_aLastData[Conn]);
+		GameClient()->m_Controls.m_aInputData[Conn].m_Fire = ExPracticeReleasedFireState(GameClient()->m_Controls.m_aInputData[Conn].m_Fire);
+		GameClient()->m_Controls.m_aLastData[Conn].m_Fire = ExPracticeReleasedFireState(GameClient()->m_Controls.m_aLastData[Conn].m_Fire);
 	}
-	QmNeutralizePracticeInput(GameClient()->m_Controls.m_aFastInput[g_Config.m_ClDummy]);
-	GameClient()->m_Controls.m_aFastInput[g_Config.m_ClDummy].m_Fire = QmPracticeReleasedFireState(GameClient()->m_Controls.m_aFastInput[g_Config.m_ClDummy].m_Fire);
+	ExNeutralizePracticeInput(GameClient()->m_Controls.m_aFastInput[g_Config.m_ClDummy]);
+	GameClient()->m_Controls.m_aFastInput[g_Config.m_ClDummy].m_Fire = ExPracticeReleasedFireState(GameClient()->m_Controls.m_aFastInput[g_Config.m_ClDummy].m_Fire);
 
-	QmNeutralizePracticeInput(GameClient()->m_DummyInput);
-	GameClient()->m_DummyInput.m_Fire = QmPracticeReleasedFireState(GameClient()->m_DummyInput.m_Fire);
-	QmNeutralizePracticeInput(GameClient()->m_HammerInput);
-	GameClient()->m_HammerInput.m_Fire = QmPracticeReleasedFireState(GameClient()->m_HammerInput.m_Fire);
+	ExNeutralizePracticeInput(GameClient()->m_DummyInput);
+	GameClient()->m_DummyInput.m_Fire = ExPracticeReleasedFireState(GameClient()->m_DummyInput.m_Fire);
+	ExNeutralizePracticeInput(GameClient()->m_HammerInput);
+	GameClient()->m_HammerInput.m_Fire = ExPracticeReleasedFireState(GameClient()->m_HammerInput.m_Fire);
 	GameClient()->m_DummyFire = 0;
 }
 
@@ -51,15 +51,15 @@ void CFastPractice::ReleaseBufferedActionInputState()
 	for(int Conn = 0; Conn < NUM_DUMMIES; Conn++)
 	{
 		const int ReleasedFire = m_InputLock.ReleasedFireState(Conn);
-		QmPracticeSuppressActionInput(GameClient()->m_Controls.m_aInputData[Conn], ReleasedFire);
-		QmPracticeSuppressActionInput(GameClient()->m_Controls.m_aLastData[Conn], ReleasedFire);
-		QmPracticeSuppressActionInput(GameClient()->m_Controls.m_aFastInput[Conn], ReleasedFire);
+		ExPracticeSuppressActionInput(GameClient()->m_Controls.m_aInputData[Conn], ReleasedFire);
+		ExPracticeSuppressActionInput(GameClient()->m_Controls.m_aLastData[Conn], ReleasedFire);
+		ExPracticeSuppressActionInput(GameClient()->m_Controls.m_aFastInput[Conn], ReleasedFire);
 	}
 
 	const int DummySlot = !g_Config.m_ClDummy;
 	const int DummyReleasedFire = m_InputLock.ReleasedFireState(DummySlot);
-	QmPracticeSuppressActionInput(GameClient()->m_DummyInput, DummyReleasedFire);
-	QmPracticeSuppressActionInput(GameClient()->m_HammerInput, DummyReleasedFire);
+	ExPracticeSuppressActionInput(GameClient()->m_DummyInput, DummyReleasedFire);
+	ExPracticeSuppressActionInput(GameClient()->m_HammerInput, DummyReleasedFire);
 	GameClient()->m_DummyFire = 0;
 }
 
@@ -177,7 +177,7 @@ void CFastPractice::CaptureServerLockedInputs()
 	for(int Slot = 0; Slot < NUM_DUMMIES; Slot++)
 	{
 		// 练习中接入分身时，主角色继续沿用进入练习前锁定的输入。
-		if(!QmPracticeShouldCaptureServerLockedInput(m_Enabled, m_InputLock.HasLockedInput(Slot), GameClient()->m_aLocalIds[Slot], m_EnableLocalClientId))
+		if(!ExPracticeShouldCaptureServerLockedInput(m_Enabled, m_InputLock.HasLockedInput(Slot), GameClient()->m_aLocalIds[Slot], m_EnableLocalClientId))
 			continue;
 
 		CNetObj_PlayerInput Input = {};

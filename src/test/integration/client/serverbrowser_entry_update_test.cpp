@@ -11,7 +11,7 @@ TEST_F(ServerBrowserEntryUpdate, ReplyReplacesRemoteFieldsAndPreservesLocalIdent
 	ASSERT_NE(pEntry, nullptr);
 	pEntry->m_Info.m_Favorite = TRISTATE::ALL;
 	pEntry->m_Info.m_FavoriteAllowPing = TRISTATE::SOME;
-	pEntry->m_Info.m_QmClientCount = 7;
+	pEntry->m_Info.m_ExClientCount = 7;
 	str_copy(pEntry->m_Info.m_aCommunityId, "local");
 	str_copy(pEntry->m_Info.m_aCommunityCountry, "Country");
 	str_copy(pEntry->m_Info.m_aCommunityType, "Type");
@@ -31,7 +31,7 @@ TEST_F(ServerBrowserEntryUpdate, ReplyReplacesRemoteFieldsAndPreservesLocalIdent
 	EXPECT_EQ(Result.m_ReceivedPackets, 9U);
 	EXPECT_EQ(Result.m_vClients.size(), 2U);
 	EXPECT_EQ(Result.m_ServerIndex, ServerIndex);
-	EXPECT_EQ(Result.m_QmClientCount, 7);
+	EXPECT_EQ(Result.m_ExClientCount, 7);
 	EXPECT_EQ(Result.m_Favorite, TRISTATE::ALL);
 	EXPECT_EQ(Result.m_FavoriteAllowPing, TRISTATE::SOME);
 	EXPECT_EQ(Result.m_NumAddresses, 1);

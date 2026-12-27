@@ -10,9 +10,9 @@
 
 namespace
 {
-	using TRequest = CQmSkin7RefreshRequest<CSkins7::CSkinPart>;
+	using TRequest = CExSkin7RefreshRequest<CSkins7::CSkinPart>;
 
-	class CQmSkin7RefreshAdmissionTest : public ::testing::Test
+	class CExSkin7RefreshAdmissionTest : public ::testing::Test
 	{
 	protected:
 		CTestInfo m_Info;
@@ -36,7 +36,7 @@ namespace
 	};
 }
 
-TEST_F(CQmSkin7RefreshAdmissionTest, AcceptedPlanOwnsRealJobEmptyPartsAndUncalledCompletion)
+TEST_F(CExSkin7RefreshAdmissionTest, AcceptedPlanOwnsRealJobEmptyPartsAndUncalledCompletion)
 {
 	auto Plan = TryStart();
 	ASSERT_TRUE(Plan);
@@ -65,9 +65,9 @@ TEST_F(CQmSkin7RefreshAdmissionTest, AcceptedPlanOwnsRealJobEmptyPartsAndUncalle
 	EXPECT_EQ(m_Callbacks, 1);
 }
 
-TEST_F(CQmSkin7RefreshAdmissionTest, FactoryExceptionKeepsRequestAndCompletionForRetry)
+TEST_F(CExSkin7RefreshAdmissionTest, FactoryExceptionKeepsRequestAndCompletionForRetry)
 {
-	EXPECT_FALSE(m_Request.TryStart(m_Engine, CSkins7::SKINFLAG_STANDARD, []() -> std::shared_ptr<CQmSkin7InfoJob> { throw std::bad_alloc(); }));
+	EXPECT_FALSE(m_Request.TryStart(m_Engine, CSkins7::SKINFLAG_STANDARD, []() -> std::shared_ptr<CExSkin7InfoJob> { throw std::bad_alloc(); }));
 	EXPECT_TRUE(m_Request.IsPending());
 	EXPECT_EQ(m_Engine.m_Attempts, 0);
 	EXPECT_EQ(m_Callbacks, 0);
@@ -77,20 +77,20 @@ TEST_F(CQmSkin7RefreshAdmissionTest, FactoryExceptionKeepsRequestAndCompletionFo
 	EXPECT_EQ(m_Callbacks, 1);
 }
 
-TEST_F(CQmSkin7RefreshAdmissionTest, NullCandidateDoesNotSubmitOrConsumeRequest)
+TEST_F(CExSkin7RefreshAdmissionTest, NullCandidateDoesNotSubmitOrConsumeRequest)
 {
-	EXPECT_FALSE(m_Request.TryStart(m_Engine, CSkins7::SKINFLAG_STANDARD, [] { return std::shared_ptr<CQmSkin7InfoJob>{}; }));
+	EXPECT_FALSE(m_Request.TryStart(m_Engine, CSkins7::SKINFLAG_STANDARD, [] { return std::shared_ptr<CExSkin7InfoJob>{}; }));
 	EXPECT_TRUE(m_Request.IsPending());
 	EXPECT_EQ(m_Engine.m_Attempts, 0);
 	EXPECT_TRUE(TryStart());
 }
 
-TEST_F(CQmSkin7RefreshAdmissionTest, RejectedAdmissionKeepsCallbackAndReleasesUnacceptedCandidate)
+TEST_F(CExSkin7RefreshAdmissionTest, RejectedAdmissionKeepsCallbackAndReleasesUnacceptedCandidate)
 {
 	m_Engine.m_Accept = false;
-	std::weak_ptr<CQmSkin7InfoJob> Candidate;
+	std::weak_ptr<CExSkin7InfoJob> Candidate;
 	EXPECT_FALSE(m_Request.TryStart(m_Engine, CSkins7::SKINFLAG_STANDARD, [&] {
-		auto pJob = std::make_shared<CQmSkin7InfoJob>(m_pStorage.get());
+		auto pJob = std::make_shared<CExSkin7InfoJob>(m_pStorage.get());
 		Candidate = pJob;
 		return pJob;
 	}));
@@ -104,7 +104,7 @@ TEST_F(CQmSkin7RefreshAdmissionTest, RejectedAdmissionKeepsCallbackAndReleasesUn
 	EXPECT_EQ(m_Callbacks, 1);
 }
 
-TEST_F(CQmSkin7RefreshAdmissionTest, AdmissionExceptionKeepsRequestForLaterAttempt)
+TEST_F(CExSkin7RefreshAdmissionTest, AdmissionExceptionKeepsRequestForLaterAttempt)
 {
 	m_Engine.m_Throw = true;
 	EXPECT_FALSE(TryStart());
@@ -117,7 +117,7 @@ TEST_F(CQmSkin7RefreshAdmissionTest, AdmissionExceptionKeepsRequestForLaterAttem
 	EXPECT_EQ(m_Callbacks, 1);
 }
 
-TEST_F(CQmSkin7RefreshAdmissionTest, NewRequestReplacesRejectedRequestWithoutCallingOldCompletion)
+TEST_F(CExSkin7RefreshAdmissionTest, NewRequestReplacesRejectedRequestWithoutCallingOldCompletion)
 {
 	m_Engine.m_Accept = false;
 	EXPECT_FALSE(TryStart());
@@ -131,7 +131,7 @@ TEST_F(CQmSkin7RefreshAdmissionTest, NewRequestReplacesRejectedRequestWithoutCal
 	EXPECT_EQ(m_Callbacks, 0);
 }
 
-TEST_F(CQmSkin7RefreshAdmissionTest, CancelledPendingRequestDoesNotCreateOrSubmitJobs)
+TEST_F(CExSkin7RefreshAdmissionTest, CancelledPendingRequestDoesNotCreateOrSubmitJobs)
 {
 	m_Engine.m_Accept = false;
 	EXPECT_FALSE(TryStart());
@@ -143,7 +143,7 @@ TEST_F(CQmSkin7RefreshAdmissionTest, CancelledPendingRequestDoesNotCreateOrSubmi
 	EXPECT_EQ(m_Callbacks, 0);
 }
 
-TEST_F(CQmSkin7RefreshAdmissionTest, AcceptedRequestDoesNotResubmitOnFollowingFrames)
+TEST_F(CExSkin7RefreshAdmissionTest, AcceptedRequestDoesNotResubmitOnFollowingFrames)
 {
 	ASSERT_TRUE(TryStart());
 	EXPECT_FALSE(TryStart());
@@ -151,7 +151,7 @@ TEST_F(CQmSkin7RefreshAdmissionTest, AcceptedRequestDoesNotResubmitOnFollowingFr
 	EXPECT_EQ(m_Engine.m_Attempts, 1);
 }
 
-TEST_F(CQmSkin7RefreshAdmissionTest, AcceptedPlanKeepsOwnCompletionWhenNewRequestIsQueued)
+TEST_F(CExSkin7RefreshAdmissionTest, AcceptedPlanKeepsOwnCompletionWhenNewRequestIsQueued)
 {
 	auto OldPlan = TryStart();
 	ASSERT_TRUE(OldPlan);
@@ -169,7 +169,7 @@ TEST_F(CQmSkin7RefreshAdmissionTest, AcceptedPlanKeepsOwnCompletionWhenNewReques
 	EXPECT_EQ(NewCallbacks, 1);
 }
 
-TEST_F(CQmSkin7RefreshAdmissionTest, ClosedNativePoolRejectsWithoutLosingRequestAndCanRetryOnNewPool)
+TEST_F(CExSkin7RefreshAdmissionTest, ClosedNativePoolRejectsWithoutLosingRequestAndCanRetryOnNewPool)
 {
 	CJobPool ClosedPool;
 	m_Engine.m_pPool = &ClosedPool;
@@ -187,9 +187,9 @@ TEST_F(CQmSkin7RefreshAdmissionTest, ClosedNativePoolRejectsWithoutLosingRequest
 	m_Engine.m_pPool = nullptr;
 }
 
-TEST_F(CQmSkin7RefreshAdmissionTest, AcceptedNativeJobScansStorageAfterPreparedPlanIsReturned)
+TEST_F(CExSkin7RefreshAdmissionTest, AcceptedNativeJobScansStorageAfterPreparedPlanIsReturned)
 {
-	IOHANDLE File = m_pStorage->OpenFile("skins7/qm_health_refresh.json", IOFLAG_WRITE, IStorage::TYPE_SAVE);
+	IOHANDLE File = m_pStorage->OpenFile("skins7/ex_health_refresh.json", IOFLAG_WRITE, IStorage::TYPE_SAVE);
 	ASSERT_NE(File, nullptr);
 	const char *pJson = R"({"skin":{"body":{"filename":"standard"}}})";
 	EXPECT_EQ(io_write(File, pJson, str_length(pJson)), static_cast<unsigned>(str_length(pJson)));
@@ -201,7 +201,7 @@ TEST_F(CQmSkin7RefreshAdmissionTest, AcceptedNativeJobScansStorageAfterPreparedP
 	ASSERT_TRUE(Plan);
 	ASSERT_TRUE(WaitForJobDone(*Plan->m_pJob));
 	const auto &Entries = Plan->m_pJob->Entries();
-	const auto Entry = std::find_if(Entries.begin(), Entries.end(), [](const auto &Item) { return Item.m_Name == "qm_health_refresh"; });
+	const auto Entry = std::find_if(Entries.begin(), Entries.end(), [](const auto &Item) { return Item.m_Name == "ex_health_refresh"; });
 	ASSERT_NE(Entry, Entries.end());
 	EXPECT_STREQ((*Entry->m_pInfo)["skin"]["body"]["filename"], "standard");
 	EXPECT_EQ(m_Callbacks, 0);

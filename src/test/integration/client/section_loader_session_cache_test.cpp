@@ -16,7 +16,7 @@ TEST(SectionLoader, SessionCacheRoundTripsLastTabAndScroll)
 	SSessionUiCache Saved;
 	Saved.m_LastSettingsPage = 8;
 	Saved.m_LastTClientTab = 0;
-	Saved.m_LastQmTab = -1;
+	Saved.m_LastExTab = -1;
 	Saved.m_LastScrollY = -240.0f;
 	Saved.m_RuntimeKey.m_ViewportWidth = 1600;
 	Saved.m_RuntimeKey.m_ViewportHeight = 900;
@@ -34,7 +34,7 @@ TEST(SectionLoader, SessionCacheRoundTripsLastTabAndScroll)
 	ASSERT_TRUE(CSectionLoader::LoadSessionCache(Loaded, "exclient/settings_section_cache_metadata.cfg", pStorage.get()));
 	EXPECT_EQ(Loaded.m_LastSettingsPage, 8);
 	EXPECT_EQ(Loaded.m_LastTClientTab, 0);
-	EXPECT_EQ(Loaded.m_LastQmTab, -1);
+	EXPECT_EQ(Loaded.m_LastExTab, -1);
 	EXPECT_FLOAT_EQ(Loaded.m_LastScrollY, -240.0f);
 	EXPECT_EQ(Loaded.m_RuntimeKey.m_ViewportWidth, 1600);
 	EXPECT_EQ(Loaded.m_RuntimeKey.m_ViewportHeight, 900);
@@ -57,7 +57,7 @@ TEST(SectionLoader, SessionCacheLoadKeepsWorkingWhenRuntimeKeyFieldsAreMissing)
 	const char *pLegacyContents =
 		"settings_page=8\n"
 		"tab_tclient=0\n"
-		"tab_qm=-1\n"
+		"tab_ex=-1\n"
 		"scroll_y=-240.000000\n";
 
 	char aSavePath[IO_MAX_PATH_LENGTH];
@@ -71,7 +71,7 @@ TEST(SectionLoader, SessionCacheLoadKeepsWorkingWhenRuntimeKeyFieldsAreMissing)
 	ASSERT_TRUE(CSectionLoader::LoadSessionCache(Loaded, pPath, pStorage.get()));
 	EXPECT_EQ(Loaded.m_LastSettingsPage, 8);
 	EXPECT_EQ(Loaded.m_LastTClientTab, 0);
-	EXPECT_EQ(Loaded.m_LastQmTab, -1);
+	EXPECT_EQ(Loaded.m_LastExTab, -1);
 	EXPECT_FLOAT_EQ(Loaded.m_LastScrollY, -240.0f);
 	EXPECT_EQ(Loaded.m_RuntimeKey.m_ViewportWidth, 0);
 	EXPECT_EQ(Loaded.m_RuntimeKey.m_ViewportHeight, 0);
@@ -88,7 +88,7 @@ TEST(SectionLoaderSessionCache, MaximumScalarWidthsRoundTripEveryRuntimeKeyField
 	SSessionUiCache Saved;
 	Saved.m_LastSettingsPage = std::numeric_limits<int>::max();
 	Saved.m_LastTClientTab = std::numeric_limits<int>::max();
-	Saved.m_LastQmTab = std::numeric_limits<int>::max();
+	Saved.m_LastExTab = std::numeric_limits<int>::max();
 	Saved.m_RuntimeKey.m_ViewportWidth = std::numeric_limits<int>::max();
 	Saved.m_RuntimeKey.m_ViewportHeight = std::numeric_limits<int>::max();
 	Saved.m_RuntimeKey.m_UiScale = std::numeric_limits<int>::max();
@@ -107,7 +107,7 @@ TEST(SectionLoaderSessionCache, MaximumScalarWidthsRoundTripEveryRuntimeKeyField
 		ASSERT_TRUE(CSectionLoader::LoadSessionCache(Loaded, "exclient/full_width.cfg", pStorage.get()));
 		EXPECT_EQ(Loaded.m_LastSettingsPage, Saved.m_LastSettingsPage);
 		EXPECT_EQ(Loaded.m_LastTClientTab, Saved.m_LastTClientTab);
-		EXPECT_EQ(Loaded.m_LastQmTab, Saved.m_LastQmTab);
+		EXPECT_EQ(Loaded.m_LastExTab, Saved.m_LastExTab);
 		EXPECT_FLOAT_EQ(Loaded.m_LastScrollY, Scroll);
 		EXPECT_TRUE(Loaded.m_RuntimeKey == Saved.m_RuntimeKey);
 		EXPECT_TRUE(Loaded.m_Valid);

@@ -26,7 +26,7 @@ TEST(SqliteOpenFailure, MissingParentDirectoryReportsTheOpenError)
 
 TEST(SqliteOpenFailure, ErrorMacroUsesTheHandleWrittenByFailedOpen)
 {
-	static constexpr char s_aMissingVfs[] = "qmclient-test-missing-sqlite-vfs";
+	static constexpr char s_aMissingVfs[] = "exclient-test-missing-sqlite-vfs";
 
 	CMemoryLogger Logger;
 	const CLogScope Scope(&Logger);

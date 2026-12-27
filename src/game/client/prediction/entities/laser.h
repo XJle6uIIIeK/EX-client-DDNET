@@ -20,9 +20,9 @@ public:
 	const vec2 &GetFrom() const { return m_From; }
 	const int &GetOwner() const { return m_Owner; }
 	const int &GetEvalTick() const { return m_EvalTick; }
-	[[nodiscard]] bool ShiftEvalTick(int64_t TickDelta, QmTickShift::EMode Mode = QmTickShift::EMode::COMMIT)
+	[[nodiscard]] bool ShiftEvalTick(int64_t TickDelta, ExTickShift::EMode Mode = ExTickShift::EMode::COMMIT)
 	{
-		return QmTickShift::TryShiftFields(TickDelta, Mode, {&m_EvalTick});
+		return ExTickShift::TryShiftFields(TickDelta, Mode, {&m_EvalTick});
 	}
 	CLaser(CGameWorld *pGameWorld, int Id, const CLaserData *pLaser);
 	bool Match(CLaser *pLaser);

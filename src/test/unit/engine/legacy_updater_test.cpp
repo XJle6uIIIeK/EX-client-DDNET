@@ -24,7 +24,7 @@ namespace
 		}
 		bool Run(bool Client = true, bool Server = true)
 		{
-			return QmLegacyUpdater::CommitFiles(m_Jobs, Client, Server, [this](const char *pName) { return Step(std::string("move ") + pName); }, [this]() { return Step("client"); }, [this]() { return Step("server"); }, [this](const char *pName) { return Step(std::string("remove ") + pName); });
+			return ExLegacyUpdater::CommitFiles(m_Jobs, Client, Server, [this](const char *pName) { return Step(std::string("move ") + pName); }, [this]() { return Step("client"); }, [this]() { return Step("server"); }, [this](const char *pName) { return Step(std::string("remove ") + pName); });
 		}
 	};
 }
@@ -34,7 +34,7 @@ TEST(LegacyUpdater, OnlyIdleOrTerminalStatesAllowANewAttempt)
 	for(auto State : {IUpdater::CLEAN, IUpdater::FAIL, IUpdater::NEED_RESTART})
 	{
 		SCOPED_TRACE(State);
-		EXPECT_TRUE(QmLegacyUpdater::CanInitiate(State, false));
+		EXPECT_TRUE(ExLegacyUpdater::CanInitiate(State, false));
 	}
 }
 
@@ -43,7 +43,7 @@ TEST(LegacyUpdater, ActivePhasesRejectDuplicateInitiation)
 	for(auto State : {IUpdater::GETTING_MANIFEST, IUpdater::GOT_MANIFEST, IUpdater::PARSING_UPDATE, IUpdater::DOWNLOADING, IUpdater::MOVE_FILES})
 	{
 		SCOPED_TRACE(State);
-		EXPECT_FALSE(QmLegacyUpdater::CanInitiate(State, false));
+		EXPECT_FALSE(ExLegacyUpdater::CanInitiate(State, false));
 	}
 }
 
@@ -52,37 +52,37 @@ TEST(LegacyUpdater, AStillActiveRequestPreventsRetryEvenAfterFailure)
 	for(auto State : {IUpdater::CLEAN, IUpdater::FAIL, IUpdater::NEED_RESTART})
 	{
 		SCOPED_TRACE(State);
-		EXPECT_FALSE(QmLegacyUpdater::CanInitiate(State, true));
+		EXPECT_FALSE(ExLegacyUpdater::CanInitiate(State, true));
 	}
 }
 
 TEST(LegacyUpdater, QueuedAndRunningDownloadsContinueWaiting)
 {
-	EXPECT_EQ(QmLegacyUpdater::DownloadState(EHttpState::QUEUED), IUpdater::DOWNLOADING);
-	EXPECT_EQ(QmLegacyUpdater::DownloadState(EHttpState::RUNNING), IUpdater::DOWNLOADING);
+	EXPECT_EQ(ExLegacyUpdater::DownloadState(EHttpState::QUEUED), IUpdater::DOWNLOADING);
+	EXPECT_EQ(ExLegacyUpdater::DownloadState(EHttpState::RUNNING), IUpdater::DOWNLOADING);
 }
 
 TEST(LegacyUpdater, FailedDownloadCannotAdvanceToFileReplacement)
 {
-	EXPECT_EQ(QmLegacyUpdater::DownloadState(EHttpState::ERROR), IUpdater::FAIL);
+	EXPECT_EQ(ExLegacyUpdater::DownloadState(EHttpState::ERROR), IUpdater::FAIL);
 }
 
 TEST(LegacyUpdater, AbortedDownloadCannotAdvanceToFileReplacement)
 {
-	EXPECT_EQ(QmLegacyUpdater::DownloadState(EHttpState::ABORTED), IUpdater::FAIL);
+	EXPECT_EQ(ExLegacyUpdater::DownloadState(EHttpState::ABORTED), IUpdater::FAIL);
 }
 
 TEST(LegacyUpdater, OnlySuccessfulDownloadCanAdvanceToFileReplacement)
 {
-	EXPECT_EQ(QmLegacyUpdater::DownloadState(EHttpState::DONE), IUpdater::MOVE_FILES);
+	EXPECT_EQ(ExLegacyUpdater::DownloadState(EHttpState::DONE), IUpdater::MOVE_FILES);
 }
 
 TEST(LegacyUpdater, PlatformLibraryNamePreservesTheExtensionAndDirectory)
 {
 	std::array<char, 128> aName{};
-	ASSERT_TRUE(QmLegacyUpdater::FormatPlatformLibraryName("lib/path/example.dll", 4, "win64", aName.data(), aName.size()));
+	ASSERT_TRUE(ExLegacyUpdater::FormatPlatformLibraryName("lib/path/example.dll", 4, "win64", aName.data(), aName.size()));
 	EXPECT_STREQ(aName.data(), "lib/path/example-win64.dll");
-	ASSERT_TRUE(QmLegacyUpdater::FormatPlatformLibraryName("lib/example.so", 3, "linux-x86_64", aName.data(), aName.size()));
+	ASSERT_TRUE(ExLegacyUpdater::FormatPlatformLibraryName("lib/example.so", 3, "linux-x86_64", aName.data(), aName.size()));
 	EXPECT_STREQ(aName.data(), "lib/example-linux-x86_64.so");
 }
 
@@ -90,25 +90,25 @@ TEST(LegacyUpdater, OversizedLibraryPathFailsWithAnEmptyOutput)
 {
 	std::array<char, 32> aName{};
 	const std::string Name(1000, 'a');
-	EXPECT_FALSE(QmLegacyUpdater::FormatPlatformLibraryName(Name.c_str(), 4, "win64", aName.data(), aName.size()));
+	EXPECT_FALSE(ExLegacyUpdater::FormatPlatformLibraryName(Name.c_str(), 4, "win64", aName.data(), aName.size()));
 	EXPECT_STREQ(aName.data(), "");
 }
 
 TEST(LegacyUpdater, PlatformLibraryNameAcceptsTheExactTerminatedCapacity)
 {
 	std::array<char, sizeof("x-win64.dll")> aName{};
-	ASSERT_TRUE(QmLegacyUpdater::FormatPlatformLibraryName("x.dll", 4, "win64", aName.data(), aName.size()));
+	ASSERT_TRUE(ExLegacyUpdater::FormatPlatformLibraryName("x.dll", 4, "win64", aName.data(), aName.size()));
 	EXPECT_STREQ(aName.data(), "x-win64.dll");
-	EXPECT_FALSE(QmLegacyUpdater::FormatPlatformLibraryName("x.dll", 4, "win64", aName.data(), aName.size() - 1));
+	EXPECT_FALSE(ExLegacyUpdater::FormatPlatformLibraryName("x.dll", 4, "win64", aName.data(), aName.size() - 1));
 	EXPECT_STREQ(aName.data(), "");
 }
 
 TEST(LegacyUpdater, InvalidExtensionLengthAndEmptyOutputCapacityAreRejected)
 {
 	char aName[32] = "old";
-	EXPECT_FALSE(QmLegacyUpdater::FormatPlatformLibraryName("x", 4, "win64", aName, sizeof(aName)));
+	EXPECT_FALSE(ExLegacyUpdater::FormatPlatformLibraryName("x", 4, "win64", aName, sizeof(aName)));
 	EXPECT_STREQ(aName, "");
-	EXPECT_FALSE(QmLegacyUpdater::FormatPlatformLibraryName("x.dll", 4, "win64", aName, 0));
+	EXPECT_FALSE(ExLegacyUpdater::FormatPlatformLibraryName("x.dll", 4, "win64", aName, 0));
 }
 
 TEST(LegacyUpdater, NewUpdaterHasAnEmptyStatusAndCleanStateBeforeInitialization)

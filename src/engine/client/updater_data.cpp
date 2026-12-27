@@ -49,7 +49,7 @@ namespace
 	}
 }
 
-bool QmLegacyUpdater::IsAllowedPath(std::string_view Path) noexcept
+bool ExLegacyUpdater::IsAllowedPath(std::string_view Path) noexcept
 {
 	try
 	{
@@ -83,7 +83,7 @@ bool QmLegacyUpdater::IsAllowedPath(std::string_view Path) noexcept
 	}
 }
 
-bool QmLegacyUpdater::ResolveBinaryPath(std::string_view Root, std::string_view Relative, char *pOut, size_t OutSize) noexcept
+bool ExLegacyUpdater::ResolveBinaryPath(std::string_view Root, std::string_view Relative, char *pOut, size_t OutSize) noexcept
 {
 	if(OutSize == 0 || Root.find('\0') != std::string_view::npos || !IsAllowedPath(Relative) || Root.size() >= OutSize || Relative.size() >= OutSize - Root.size())
 		return false;
@@ -94,7 +94,7 @@ bool QmLegacyUpdater::ResolveBinaryPath(std::string_view Root, std::string_view 
 	return true;
 }
 
-bool QmLegacyUpdater::PrepareRequestPaths(std::string_view File, std::string_view Destination, std::string_view BinaryRoot, size_t TempSuffixLength, SRequestPaths &Out) noexcept
+bool ExLegacyUpdater::PrepareRequestPaths(std::string_view File, std::string_view Destination, std::string_view BinaryRoot, size_t TempSuffixLength, SRequestPaths &Out) noexcept
 {
 	if(Destination.empty())
 		Destination = File;
@@ -142,7 +142,7 @@ bool QmLegacyUpdater::PrepareRequestPaths(std::string_view File, std::string_vie
 	return true;
 }
 
-bool QmLegacyUpdater::ParseManifest(std::string_view Content, std::string_view CurrentVersion, SUpdatePlan &Out) noexcept
+bool ExLegacyUpdater::ParseManifest(std::string_view Content, std::string_view CurrentVersion, SUpdatePlan &Out) noexcept
 {
 	try
 	{
@@ -201,7 +201,7 @@ bool QmLegacyUpdater::ParseManifest(std::string_view Content, std::string_view C
 	}
 }
 
-bool QmLegacyUpdater::LoadManifest(IStorage *pStorage, const char *pAbsolutePath, std::string_view CurrentVersion, SUpdatePlan &Out) noexcept
+bool ExLegacyUpdater::LoadManifest(IStorage *pStorage, const char *pAbsolutePath, std::string_view CurrentVersion, SUpdatePlan &Out) noexcept
 {
 	try
 	{

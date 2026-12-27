@@ -313,5 +313,5 @@ bool SteamProbePathFromRunningProcess(char *pBuffer, int BufferSize)
 }
 #else
 // 非 Windows 平台此编译单元为空，占位避免空翻译单元。
-typedef int QmSteamProbeUnusedTranslationUnit;
+typedef int ExSteamProbeUnusedTranslationUnit;
 #endif

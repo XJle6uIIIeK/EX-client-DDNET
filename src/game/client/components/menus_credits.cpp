@@ -1,5 +1,5 @@
 // 贡献者页（设置 → 贡献者）：栖梦 / 友链 / 其他 三个子页签的卡片与署名内容。
-// 从 menus_qmclient.cpp 拆出，独立承载顶层贡献者页的全部卡片构建与赞助二维码纹理。
+// 从 menus_exclient.cpp 拆出，独立承载顶层贡献者页的全部卡片构建与赞助二维码纹理。
 #include <base/log.h>
 #include <base/math.h>
 #include <base/str.h>
@@ -10,27 +10,27 @@
 #include <engine/graphics.h>
 #include <engine/shared/config.h>
 #include <engine/shared/localization.h>
-#include <engine/shared/qm_storage_layout.h>
+#include <engine/shared/ex_storage_layout.h>
 #include <engine/storage.h>
 #include <engine/textrender.h>
 
-#include <game/client/QmUi/QmCardRegistry.h>
-#include <game/client/QmUi/SettingsCardContentBridge.h>
-#include <game/client/QmUi/SettingsContentLayout.h>
-#include <game/client/QmUi/SettingsParagraph.h>
-#include <game/client/QmUi/UiButtons.h>
-#include <game/client/QmUi/UiContext.h>
-#include <game/client/QmUi/UiForms.h>
-#include <game/client/QmUi/UiNavigation.h>
-#include <game/client/QmUi/UiSurface.h>
-#include <game/client/QmUi/UiTokens.h>
-#include <game/client/QmUi/cards/QmCardCatalog.h>
+#include <game/client/ExUi/ExCardRegistry.h>
+#include <game/client/ExUi/SettingsCardContentBridge.h>
+#include <game/client/ExUi/SettingsContentLayout.h>
+#include <game/client/ExUi/SettingsParagraph.h>
+#include <game/client/ExUi/UiButtons.h>
+#include <game/client/ExUi/UiContext.h>
+#include <game/client/ExUi/UiForms.h>
+#include <game/client/ExUi/UiNavigation.h>
+#include <game/client/ExUi/UiSurface.h>
+#include <game/client/ExUi/UiTokens.h>
+#include <game/client/ExUi/cards/ExCardCatalog.h>
 #include <game/client/components/menu_background.h>
 #include <game/client/components/menus.h>
-#include <game/client/components/qmclient/qm_sponsor_authors.h>
-#include <game/client/components/qmclient/qm_title_color.h>
-#include <game/client/components/qmclient/qm_title_render.h>
-#include <game/client/components/qmclient/qm_title_style.h>
+#include <game/client/components/exclient/ex_sponsor_authors.h>
+#include <game/client/components/exclient/ex_title_color.h>
+#include <game/client/components/exclient/ex_title_render.h>
+#include <game/client/components/exclient/ex_title_style.h>
 #include <game/client/gameclient.h>
 #include <game/client/render.h>
 #include <game/client/ui.h>
@@ -177,10 +177,10 @@ namespace
 			vDecoded.resize(DecodedSize);
 
 			CImageInfo QrImage;
-			if(!pGraphics->LoadPng(QrImage, vDecoded.data(), vDecoded.size(), "qmclient_sponsor_qr_base64"))
+			if(!pGraphics->LoadPng(QrImage, vDecoded.data(), vDecoded.size(), "exclient_sponsor_qr_base64"))
 				return false;
 
-			s_SponsorQrTexture = pGraphics->LoadTextureRawMove(QrImage, 0, "qmclient_sponsor_qr");
+			s_SponsorQrTexture = pGraphics->LoadTextureRawMove(QrImage, 0, "exclient_sponsor_qr");
 			s_SponsorQrTextureReady = s_SponsorQrTexture.IsValid();
 			return s_SponsorQrTextureReady;
 		};
@@ -216,7 +216,7 @@ void CMenus::RenderSettingsContributors(CUIRect MainView, bool PrewarmOnly)
 	}
 
 	if(m_CreditsSettingsTab < 0 || m_CreditsSettingsTab >= CREDITS_SETTINGS_TAB_NUM)
-		m_CreditsSettingsTab = CREDITS_SETTINGS_TAB_QMCLIENT;
+		m_CreditsSettingsTab = CREDITS_SETTINGS_TAB_EXCLIENT;
 
 	// 子页签栏与栖梦页共用同一套布局契约。
 	const SSettingsSubTabLayoutFrame CreditsSubTabs = ResolveSettingsSubTabLayout(MainView, UiScale);
@@ -250,17 +250,17 @@ void CMenus::RenderSettingsContributors(CUIRect MainView, bool PrewarmOnly)
 
 	const int ActiveTab = m_CreditsSettingsTab;
 	const char *pDeckTab = ActiveTab == CREDITS_SETTINGS_TAB_LINKS ? "credits-links" :
-									 "credits-qmclient";
-	const int SponsorsRevision = GameClient()->m_QmClient.QmSponsorsRevision();
-	const bool HasSponsorDeveloper = GameClient()->m_QmClient.HasDeveloperCredential();
-	uint64_t CardLayoutRevision = str_quickhash("qmclient-contributors");
+									 "credits-exclient";
+	const int SponsorsRevision = GameClient()->m_ExClient.ExSponsorsRevision();
+	const bool HasSponsorDeveloper = GameClient()->m_ExClient.HasDeveloperCredential();
+	uint64_t CardLayoutRevision = str_quickhash("exclient-contributors");
 	CardLayoutRevision = CardLayoutRevision * 1099511628211ULL ^ (uint64_t)(ActiveTab + 1);
 	CardLayoutRevision = CardLayoutRevision * 1099511628211ULL ^ (PrewarmOnly ? 1u : 0u);
 	CardLayoutRevision = CardLayoutRevision * 1099511628211ULL ^ (HasSponsorDeveloper ? 1u : 0u);
 	const uint64_t DefinitionsRevision = ResolveSettingsCardDefinitionsRevision(m_SettingsCardDeckDisplayCycle, m_MenuTextPoolGeneration, MainView.w, CardLayoutRevision);
 	const auto BuildDefinitions = [this, Metrics, ReadOnly = PrewarmOnly, ActiveTab, SponsorsRevision, HasSponsorDeveloper](std::vector<SSettingsCardDefinition> &vCards) {
-		if(ActiveTab == CREDITS_SETTINGS_TAB_QMCLIENT)
-			AppendQmClientContributorCards(vCards, Metrics, ReadOnly, SponsorsRevision, HasSponsorDeveloper);
+		if(ActiveTab == CREDITS_SETTINGS_TAB_EXCLIENT)
+			AppendExClientContributorCards(vCards, Metrics, ReadOnly, SponsorsRevision, HasSponsorDeveloper);
 		else
 		{
 			// 「其他」子页签已并入友链：友链 + DDNet/TClient 署名三张卡同页。
@@ -270,11 +270,11 @@ void CMenus::RenderSettingsContributors(CUIRect MainView, bool PrewarmOnly)
 		}
 	};
 
-	const SQmScrollRequest ScrollRequest{EQmScrollProfile::SETTINGS_OUTER};
-	const SQmResolvedScrollPolicy ScrollPolicy = QmResolveScrollPolicy(ScrollRequest, UiScale, 0.0f);
-	const CScrollRegionParams ScrollParams = QmScrollRegionParamsFromPolicy(ScrollPolicy);
+	const SExScrollRequest ScrollRequest{EExScrollProfile::SETTINGS_OUTER};
+	const SExResolvedScrollPolicy ScrollPolicy = ExResolveScrollPolicy(ScrollRequest, UiScale, 0.0f);
+	const CScrollRegionParams ScrollParams = ExScrollRegionParamsFromPolicy(ScrollPolicy);
 	static CScrollRegion s_ScrollRegion;
-	CQmScrollState &ScrollState = s_ScrollRegion.State();
+	CExScrollState &ScrollState = s_ScrollRegion.State();
 	(void)ScrollState;
 	SSettingsCardDeckInput InputState;
 	InputState.m_MouseX = ReadOnly ? 0.0f : Ui()->MouseX();
@@ -286,18 +286,18 @@ void CMenus::RenderSettingsContributors(CUIRect MainView, bool PrewarmOnly)
 	InputState.m_AllowHeaderDrag = !ReadOnly;
 	InputState.m_FrameDt = GameClient()->UiRuntimeV2()->FrameDt();
 	InputState.m_pScrollParams = Ui()->MeasurementOnly() ? nullptr : &ScrollParams;
-	static qm_card_order::CModel s_ContributorsPrewarmOrderModel;
+	static ex_card_order::CModel s_ContributorsPrewarmOrderModel;
 	static bool s_ContributorsPrewarmOrderModelInitialized = false;
 	static CSettingsCardDeck s_ContributorsPrewarmDeck;
 	if(Ui()->MeasurementOnly() && !s_ContributorsPrewarmOrderModelInitialized)
 	{
-		s_ContributorsPrewarmOrderModel.LoadMerged("", qm_card_registry::BuildDefaultEntries());
+		s_ContributorsPrewarmOrderModel.LoadMerged("", ex_card_registry::BuildDefaultEntries());
 		s_ContributorsPrewarmOrderModelInitialized = true;
 	}
-	qm_card_order::CModel &CardOrderModel = Ui()->MeasurementOnly() ? s_ContributorsPrewarmOrderModel : SettingsCardOrderModel();
+	ex_card_order::CModel &CardOrderModel = Ui()->MeasurementOnly() ? s_ContributorsPrewarmOrderModel : SettingsCardOrderModel();
 	CSettingsCardDeck &CardDeck = Ui()->MeasurementOnly() ? s_ContributorsPrewarmDeck : m_SettingsCardDeck;
 	// 信息 tab 删除前的旧 stable id 前缀也接受，保证旧的搜索/深链接定位仍能展开卡片。
-	if(!ReadOnly && (str_startswith(m_SettingsCardFocusStableId.c_str(), "deck:tclient-info-") != nullptr || str_startswith(m_SettingsCardFocusStableId.c_str(), "deck:qmclient-contributors-") != nullptr || str_startswith(m_SettingsCardFocusStableId.c_str(), "deck:credits-") != nullptr))
+	if(!ReadOnly && (str_startswith(m_SettingsCardFocusStableId.c_str(), "deck:tclient-info-") != nullptr || str_startswith(m_SettingsCardFocusStableId.c_str(), "deck:exclient-contributors-") != nullptr || str_startswith(m_SettingsCardFocusStableId.c_str(), "deck:credits-") != nullptr))
 	{
 		CardDeck.RequestReveal(m_SettingsCardFocusStableId.c_str());
 		m_SettingsCardFocusStableId.clear();
@@ -316,7 +316,7 @@ void CMenus::AppendDdnetContributorCard(std::vector<SSettingsCardDefinition> &vC
 	const float ParagraphLineSpacing = ui_token::settings::RowGap(LineSpacing);
 
 	SSettingsCardDefinition DdnetCredits;
-	DdnetCredits.m_Spec = {"deck:qmclient-contributors-ddnet", Localize("DDNet"), qm_card_registry::ResolveLocalizedDescription("deck:qmclient-contributors-ddnet")};
+	DdnetCredits.m_Spec = {"deck:exclient-contributors-ddnet", Localize("DDNet"), ex_card_registry::ResolveLocalizedDescription("deck:exclient-contributors-ddnet")};
 	static const char *const s_apDdnetContributors[] = {
 		"eeeee", "HMH", "east", "CookieMichal", "Learath2", "Savander", "laxa", "Tobii", "BeaR", "Wohoo", "nuborn", "timakro",
 		"Shiki", "trml", "Soreu", "hi_leute_gll", "Lady Saavik", "Chairn", "heinrich5991", "swick", "oy", "necropotame", "Ryozuki",
@@ -351,9 +351,9 @@ void CMenus::AppendDdnetContributorCard(std::vector<SSettingsCardDefinition> &vC
 		{
 			// 两枚入口按钮等分整行宽度，中缝留出行距。
 			Row.VSplitMid(&LeftButton, &RightButton, LineSpacing);
-			if(DoSettingsButton_Menu(SETTINGS_CONTRIBUTORS, -1, -1, &s_DdnetStaffButton, "qmclient-ddnet-staff", apLabels[0], ReadOnly ? -1 : 0, &LeftButton) && Flow.Input() && !ReadOnly && !Ui()->RenderOnly())
+			if(DoSettingsButton_Menu(SETTINGS_CONTRIBUTORS, -1, -1, &s_DdnetStaffButton, "exclient-ddnet-staff", apLabels[0], ReadOnly ? -1 : 0, &LeftButton) && Flow.Input() && !ReadOnly && !Ui()->RenderOnly())
 				Client()->ViewLink("https://ddnet.org/staff");
-			if(DoSettingsButton_Menu(SETTINGS_CONTRIBUTORS, -1, -1, &s_DdnetReleasesButton, "qmclient-ddnet-releases", apLabels[1], ReadOnly ? -1 : 0, &RightButton) && Flow.Input() && !ReadOnly && !Ui()->RenderOnly())
+			if(DoSettingsButton_Menu(SETTINGS_CONTRIBUTORS, -1, -1, &s_DdnetReleasesButton, "exclient-ddnet-releases", apLabels[1], ReadOnly ? -1 : 0, &RightButton) && Flow.Input() && !ReadOnly && !Ui()->RenderOnly())
 				Client()->ViewLink("https://ddnet.org/releases/");
 		}
 		Flow.Space(LineSpacing);
@@ -362,7 +362,7 @@ void CMenus::AppendDdnetContributorCard(std::vector<SSettingsCardDefinition> &vC
 		static SSettingsParagraphState s_ContributorNamesParagraph;
 		Flow.Text("ddnet-contributor-names", s_Contributors.c_str(), 0.0f, BodySize, 0.0f, [this, ParagraphLineSpacing](const char *pText, float Width, float Size) { return MeasureSettingsParagraph(TextRender(), pText, Width, Size, ParagraphLineSpacing); }, [this, BodySize, ParagraphLineSpacing](const CUIRect &Rect, const char *pText) { DrawSettingsParagraph(Ui(), s_ContributorNamesParagraph, Rect, pText, BodySize, ParagraphLineSpacing); }, LineHeight);
 	};
-	qm_settings_content::UseDeclaredContent(DdnetCredits, Ui(), TextRender());
+	ex_settings_content::UseDeclaredContent(DdnetCredits, Ui(), TextRender());
 	vCards.push_back(std::move(DdnetCredits));
 }
 
@@ -374,7 +374,7 @@ void CMenus::AppendTClientDeveloperCard(std::vector<SSettingsCardDefinition> &vC
 	const float BodySize = Metrics.m_BodySize;
 
 	SSettingsCardDefinition Developers;
-	Developers.m_Spec = {"deck:tclient-info-developers", Localize("TClient Developers"), qm_card_registry::ResolveLocalizedDescription("deck:tclient-info-developers")};
+	Developers.m_Spec = {"deck:tclient-info-developers", Localize("TClient Developers"), ex_card_registry::ResolveLocalizedDescription("deck:tclient-info-developers")};
 	Developers.m_RenderMeasured = [this, Metrics, LineHeight, LineSpacing, BodySize, ReadOnly](CUIRect &Content) {
 		static CButtonContainer s_DiscordButton, s_WebsiteButton, s_GithubButton, s_SupportButton;
 		CSettingsContentLayoutFlow Flow(Content);
@@ -453,14 +453,14 @@ void CMenus::AppendTClientDeveloperCard(std::vector<SSettingsCardDefinition> &vC
 				Button.h = LineHeight;
 				Button.y = Label.y + (Label.h - Button.h) * 0.5f;
 				DoSettingsLabel(SETTINGS_CONTRIBUTORS, -1, s_aDevelopers[Index].m_pName, &Label, s_aDevelopers[Index].m_pName, BodySize, TEXTALIGN_ML, {.m_MaxWidth = Label.w, .m_EllipsisAtEnd = true, .m_EnableWidthCheck = false});
-				if(Ui()->DoButton_QmIcon(&s_aLinkButtons[Index], EQmIcon::ARROW_UP_RIGHT_FROM_SQUARE, FONT_ICON_ARROW_UP_RIGHT_FROM_SQUARE, 0, &Button, IGraphics::CORNER_ALL) && Flow.Input() && !ReadOnly && !Ui()->RenderOnly())
+				if(Ui()->DoButton_ExIcon(&s_aLinkButtons[Index], EExIcon::ARROW_UP_RIGHT_FROM_SQUARE, FONT_ICON_ARROW_UP_RIGHT_FROM_SQUARE, 0, &Button, IGraphics::CORNER_ALL) && Flow.Input() && !ReadOnly && !Ui()->RenderOnly())
 					Client()->ViewLink(s_aDevelopers[Index].m_pUrl);
 				if(Flow.Drawing())
 					RenderDevSkin(TeeRect.Center(), TeeSize, s_aDevelopers[Index].m_pSkin, s_aDevelopers[Index].m_pUseCustomColors, s_aDevelopers[Index].m_CustomColors, 0, 0, 0, false, true, s_aDevelopers[Index].m_BodyColor, s_aDevelopers[Index].m_FeetColor);
 			}
 		}
 	};
-	qm_settings_content::UseDeclaredContent(Developers, Ui(), TextRender());
+	ex_settings_content::UseDeclaredContent(Developers, Ui(), TextRender());
 	vCards.push_back(std::move(Developers));
 }
 
@@ -471,7 +471,7 @@ void CMenus::AppendFriendLinkCards(std::vector<SSettingsCardDefinition> &vCards,
 	const float LineSpacing = Metrics.m_LineSpacing;
 
 	SSettingsCardDefinition FriendLinks;
-	FriendLinks.m_Spec = {"deck:credits-friend-links", Localize("Friend links"), qm_card_registry::ResolveLocalizedDescription("deck:credits-friend-links")};
+	FriendLinks.m_Spec = {"deck:credits-friend-links", Localize("Friend links"), ex_card_registry::ResolveLocalizedDescription("deck:credits-friend-links")};
 	FriendLinks.m_RenderMeasured = [this, Metrics, LineHeight, LineSpacing, ReadOnly](CUIRect &Content) {
 		static CButtonContainer s_DdnetWebsiteButton, s_TeeDataButton, s_DdStatsButton;
 		enum { ICON_DDNET, ICON_TEEDATA, ICON_DDSTATS, ICON_COUNT };
@@ -497,24 +497,24 @@ void CMenus::AppendFriendLinkCards(std::vector<SSettingsCardDefinition> &vCards,
 		if(Flow.Control("friend-link-actions-0", LineHeight, Row))
 		{
 			// 每行两枚按钮等分整行宽度，中缝留出行距。
-			if(DoSettingsButton_Menu(SETTINGS_CONTRIBUTORS, -1, -1, &s_DdnetWebsiteButton, "credits-links-ddnet-website", Localize("DDNet Website"), 0, &Row, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, ui_token::radius::BASE, ColorRGBA(1.0f, 1.0f, 1.0f, 0.5f), 0.0f, -1.0f, EQmIcon::EARTH_AMERICAS, FONT_ICON_EARTH_AMERICAS, &s_aSiteIcons[ICON_DDNET]) && Flow.Input() && !ReadOnly && !Ui()->RenderOnly())
+			if(DoSettingsButton_Menu(SETTINGS_CONTRIBUTORS, -1, -1, &s_DdnetWebsiteButton, "credits-links-ddnet-website", Localize("DDNet Website"), 0, &Row, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, ui_token::radius::BASE, ColorRGBA(1.0f, 1.0f, 1.0f, 0.5f), 0.0f, -1.0f, EExIcon::EARTH_AMERICAS, FONT_ICON_EARTH_AMERICAS, &s_aSiteIcons[ICON_DDNET]) && Flow.Input() && !ReadOnly && !Ui()->RenderOnly())
 				Client()->ViewLink("https://ddnet.org");
 		}
 		if(Flow.Control("friend-link-actions-2", LineHeight, Row, LineSpacing))
 		{
 			Row.VSplitMid(&LeftButton, &RightButton, LineSpacing);
-			if(DoSettingsButton_Menu(SETTINGS_CONTRIBUTORS, -1, -1, &s_TeeDataButton, "credits-links-teedata", "TeeData 官方资源库", 0, &LeftButton, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, ui_token::radius::BASE, ColorRGBA(1.0f, 1.0f, 1.0f, 0.5f), 0.0f, -1.0f, EQmIcon::FOLDER_OPEN, FONT_ICON_FOLDER_OPEN, &s_aSiteIcons[ICON_TEEDATA]) && Flow.Input() && !ReadOnly && !Ui()->RenderOnly())
+			if(DoSettingsButton_Menu(SETTINGS_CONTRIBUTORS, -1, -1, &s_TeeDataButton, "credits-links-teedata", "TeeData 官方资源库", 0, &LeftButton, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, ui_token::radius::BASE, ColorRGBA(1.0f, 1.0f, 1.0f, 0.5f), 0.0f, -1.0f, EExIcon::FOLDER_OPEN, FONT_ICON_FOLDER_OPEN, &s_aSiteIcons[ICON_TEEDATA]) && Flow.Input() && !ReadOnly && !Ui()->RenderOnly())
 				Client()->ViewLink("https://teedata.net/");
-			if(DoSettingsButton_Menu(SETTINGS_CONTRIBUTORS, -1, -1, &s_DdStatsButton, "credits-links-ddstats", "DDStats 官方统计网站", 0, &RightButton, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, ui_token::radius::BASE, ColorRGBA(1.0f, 1.0f, 1.0f, 0.5f), 0.0f, -1.0f, EQmIcon::LIST_UL, FONT_ICON_LIST_UL, &s_aSiteIcons[ICON_DDSTATS]) && Flow.Input() && !ReadOnly && !Ui()->RenderOnly())
+			if(DoSettingsButton_Menu(SETTINGS_CONTRIBUTORS, -1, -1, &s_DdStatsButton, "credits-links-ddstats", "DDStats 官方统计网站", 0, &RightButton, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, ui_token::radius::BASE, ColorRGBA(1.0f, 1.0f, 1.0f, 0.5f), 0.0f, -1.0f, EExIcon::LIST_UL, FONT_ICON_LIST_UL, &s_aSiteIcons[ICON_DDSTATS]) && Flow.Input() && !ReadOnly && !Ui()->RenderOnly())
 				Client()->ViewLink("https://ddstats.tw/");
 		}
 
 	};
-	qm_settings_content::UseDeclaredContent(FriendLinks, Ui(), TextRender());
+	ex_settings_content::UseDeclaredContent(FriendLinks, Ui(), TextRender());
 	vCards.push_back(std::move(FriendLinks));
 }
 
-void CMenus::AppendQmClientContributorCards(std::vector<SSettingsCardDefinition> &vCards, const SSettingsContentMetrics &Metrics, bool ReadOnly, int /* SponsorsRevision */, bool HasSponsorDeveloper)
+void CMenus::AppendExClientContributorCards(std::vector<SSettingsCardDefinition> &vCards, const SSettingsContentMetrics &Metrics, bool ReadOnly, int /* SponsorsRevision */, bool HasSponsorDeveloper)
 {
 	// 栖梦贡献者内容（社区/赞助支持/赞助头衔）由顶层「贡献者」页统一承载。
 	const float UiScale = Metrics.m_UiScale;
@@ -525,7 +525,7 @@ void CMenus::AppendQmClientContributorCards(std::vector<SSettingsCardDefinition>
 	vCards.reserve(vCards.size() + 4);
 
 	SSettingsCardDefinition Sponsors;
-	Sponsors.m_Spec = {"deck:qmclient-contributors-sponsors", Localize("Sponsor support"), Localize("Thanks for supporting EXclient")};
+	Sponsors.m_Spec = {"deck:exclient-contributors-sponsors", Localize("Sponsor support"), Localize("Thanks for supporting EXclient")};
 	Sponsors.m_RenderMeasured = [this, Metrics, UiScale, BodySize, LineHeight, LineSpacing, TipSize, ReadOnly, HasSponsorDeveloper](CUIRect &Content) {
 		CSettingsContentLayoutFlow Flow(Content);
 		CUIRect Row;
@@ -535,7 +535,7 @@ void CMenus::AppendQmClientContributorCards(std::vector<SSettingsCardDefinition>
 		};
 		static CButtonContainer s_SponsorButton;
 		static CButtonContainer s_RefreshSponsorsButton;
-		CQmClient &QmClient = GameClient()->m_QmClient;
+		CExClient &ExClient = GameClient()->m_ExClient;
 		IUiContext Ctx = SettingsUiContext("settings_sponsors", UiScale);
 		if(ReadOnly)
 		{
@@ -585,28 +585,28 @@ void CMenus::AppendQmClientContributorCards(std::vector<SSettingsCardDefinition>
 			}
 			else if(HasQr && Flow.Drawing() && !ReadOnly)
 			{
-				DoSettingsMenuLabel(SETTINGS_CONTRIBUTORS, -1, -1, "qmclient-community-sponsor-qr-decode-failed", &Row, Localize("Could not load sponsor QR code. Check the Base64 data"), TipSize, TEXTALIGN_ML, {}, (int)Row.w);
+				DoSettingsMenuLabel(SETTINGS_CONTRIBUTORS, -1, -1, "exclient-community-sponsor-qr-decode-failed", &Row, Localize("Could not load sponsor QR code. Check the Base64 data"), TipSize, TEXTALIGN_ML, {}, (int)Row.w);
 			}
 		}
 
 		const float AuthorTeeSize = std::max(LineHeight * 2.0f, 50.0f * UiScale);
 		CUIRect AuthorsRow;
-		const bool HasAuthors = Flow.Control("sponsor-authors-preview", QmSponsorAuthors::RowsHeight(AuthorTeeSize, LineSpacing, LineHeight), AuthorsRow);
-		const auto &Authors = QmSponsorAuthors::Authors();
+		const bool HasAuthors = Flow.Control("sponsor-authors-preview", ExSponsorAuthors::RowsHeight(AuthorTeeSize, LineSpacing, LineHeight), AuthorsRow);
+		const auto &Authors = ExSponsorAuthors::Authors();
 		const float AuthorGap = LineSpacing;
 		const float AuthorWidth = HasAuthors ? std::max(0.0f, (AuthorsRow.w - AuthorGap * (Authors.size() - 1)) / Authors.size()) : 0.0f;
 		for(size_t AuthorIndex = 0; HasAuthors && Flow.Drawing() && AuthorIndex < Authors.size(); ++AuthorIndex)
 		{
-			const QmSponsorAuthors::SAuthor &Author = Authors[AuthorIndex];
+			const ExSponsorAuthors::SAuthor &Author = Authors[AuthorIndex];
 			CUIRect AuthorColumn{AuthorsRow.x + AuthorIndex * (AuthorWidth + AuthorGap), AuthorsRow.y, AuthorWidth, AuthorsRow.h};
 			CUIRect TeeRect, Label;
 			AuthorColumn.HSplitTop(AuthorTeeSize, &TeeRect, &Label);
-			const auto Tee = QmSponsorAuthors::TeePresentation(Author, Client()->GlobalTime());
+			const auto Tee = ExSponsorAuthors::TeePresentation(Author, Client()->GlobalTime());
 			RenderDevSkin(TeeRect.Center(), AuthorTeeSize, Author.m_pSkin, "default", Author.m_CustomColors, 0, 0, 0, false, true, Author.m_FeetColor, Author.m_BodyColor, Tee.m_Glitch ? &Tee : nullptr);
 			Label.HSplitTop(LineSpacing, nullptr, &Label);
 			Label.HSplitTop(LineHeight, &Label, nullptr);
 			if(Author.m_Glitch)
-				m_QmAuthorName.Render(Ui(), Graphics(), Author, Label, BodySize, !ReadOnly && Ui()->VisualSurfaceHovered(Ui()->Screen()));
+				m_ExAuthorName.Render(Ui(), Graphics(), Author, Label, BodySize, !ReadOnly && Ui()->VisualSurfaceHovered(Ui()->Screen()));
 			else
 				DoSettingsMenuLabel(SETTINGS_CONTRIBUTORS, -1, -1, Author.m_pTextId, &Label, Author.m_pName, BodySize, TEXTALIGN_MC, {}, (int)Label.w);
 		}
@@ -621,28 +621,28 @@ void CMenus::AppendQmClientContributorCards(std::vector<SSettingsCardDefinition>
 			CUIRect RefreshRect;
 			Row.VSplitRight(RefreshWidth, &Row, &RefreshRect);
 			Row.VSplitRight(LineSpacing, &Row, nullptr);
-			DoSettingsMenuLabel(SETTINGS_CONTRIBUTORS, -1, -1, "qmclient-community-sponsors-label", &Row, Localize("Sponsors:"), TipSize, TEXTALIGN_ML, {.m_MaxWidth = Row.w, .m_EnableWidthCheck = false}, (int)Row.w);
+			DoSettingsMenuLabel(SETTINGS_CONTRIBUTORS, -1, -1, "exclient-community-sponsors-label", &Row, Localize("Sponsors:"), TipSize, TEXTALIGN_ML, {.m_MaxWidth = Row.w, .m_EnableWidthCheck = false}, (int)Row.w);
 			if(ui_widget::SecondaryButton(Ctx, &s_RefreshSponsorsButton, Localize("Reload"), RefreshRect) && Flow.Input() && !ReadOnly && !Ui()->RenderOnly())
-				QmClient.QmSponsorsRefresh();
+				ExClient.ExSponsorsRefresh();
 		}
 		Flow.Space(LineSpacing);
 		static int s_NamesRevision = -1;
 		static std::string s_Names;
-		if(s_NamesRevision != QmClient.QmSponsorsRevision())
+		if(s_NamesRevision != ExClient.ExSponsorsRevision())
 		{
 			s_Names.clear();
-			for(const std::string &Name : QmClient.QmSponsorNames())
+			for(const std::string &Name : ExClient.ExSponsorNames())
 			{
 				if(!s_Names.empty())
 					s_Names += ", ";
 				s_Names += Name;
 			}
-			s_NamesRevision = QmClient.QmSponsorsRevision();
+			s_NamesRevision = ExClient.ExSponsorsRevision();
 		}
 		const ColorRGBA PreviousColor = TextRender()->GetTextColor();
 		if(Flow.Drawing())
 			TextRender()->TextColor(ColorRGBA(0.95f, 0.8f, 0.2f, 1.0f));
-		const char *pNames = !QmClient.QmSponsorNames().empty() ? s_Names.c_str() : QmClient.QmSponsorsStatus() == CQmClient::ESponsorsStatus::IDLE ? Localize("Loading") :
+		const char *pNames = !ExClient.ExSponsorNames().empty() ? s_Names.c_str() : ExClient.ExSponsorsStatus() == CExClient::ESponsorsStatus::IDLE ? Localize("Loading") :
 																			      Localize("None");
 		const float NamesLineSpacing = std::max(LineSpacing, TipSize * 0.25f);
 		if(Flow.MeasuredControl("sponsor-names", pNames, LineHeight, TipSize, 0.0f, NamesLineSpacing, TipSize * 0.125f, Row,
@@ -654,7 +654,7 @@ void CMenus::AppendQmClientContributorCards(std::vector<SSettingsCardDefinition>
 			DrawSettingsParagraph(Ui(), s_SponsorNamesParagraph, Row, Flow.PublishedText("sponsor-names", pNames), TipSize, NamesLineSpacing);
 		}
 		Flow.Space(LineSpacing);
-		Text("qmclient-community-thanks", Localize("Thank you for your company and trust. This is what gives me the courage to keep going."), BodySize, 0.0f);
+		Text("exclient-community-thanks", Localize("Thank you for your company and trust. This is what gives me the courage to keep going."), BodySize, 0.0f);
 		if(Flow.Drawing())
 			TextRender()->TextColor(PreviousColor);
 
@@ -666,28 +666,28 @@ void CMenus::AppendQmClientContributorCards(std::vector<SSettingsCardDefinition>
 				const char *apActions[] = {Localize("Reload"), Localize("Publish"), Localize("Open folder")};
 				const auto Actions = ui_widget::PrepareSettingsActionGroup(*Ui(), s_DeveloperWidths, Row, apActions, 3, Metrics);
 				static CButtonContainer s_ReloadSponsorsDraftButton, s_PublishSponsorsButton, s_OpenSponsorsFolderButton;
-				const bool Publishing = QmClient.QmSponsorsPublishing();
+				const bool Publishing = ExClient.ExSponsorsPublishing();
 				if(ui_widget::SecondaryButton(Ctx, &s_ReloadSponsorsDraftButton, apActions[0], Actions.m_aButtons[0], Publishing) && Flow.Input() && !ReadOnly && !Ui()->RenderOnly())
-					QmClient.QmSponsorsReloadDraft();
-				if(ui_widget::PrimaryButton(Ctx, &s_PublishSponsorsButton, apActions[1], Actions.m_aButtons[1], Publishing || QmClient.QmSponsorsDraft()[0] == '\0') && Flow.Input() && !ReadOnly && !Ui()->RenderOnly())
-					QmClient.QmSponsorsPublishDraft();
+					ExClient.ExSponsorsReloadDraft();
+				if(ui_widget::PrimaryButton(Ctx, &s_PublishSponsorsButton, apActions[1], Actions.m_aButtons[1], Publishing || ExClient.ExSponsorsDraft()[0] == '\0') && Flow.Input() && !ReadOnly && !Ui()->RenderOnly())
+					ExClient.ExSponsorsPublishDraft();
 				if(ui_widget::SecondaryButton(Ctx, &s_OpenSponsorsFolderButton, apActions[2], Actions.m_aButtons[2]) && Flow.Input() && !ReadOnly && !Ui()->RenderOnly())
 				{
 					char aFolder[IO_MAX_PATH_LENGTH];
-					Storage()->GetCompletePath(IStorage::TYPE_SAVE, qm_storage::CONFIG_DRAFTS_DIR, aFolder, sizeof(aFolder));
+					Storage()->GetCompletePath(IStorage::TYPE_SAVE, ex_storage::CONFIG_DRAFTS_DIR, aFolder, sizeof(aFolder));
 					Client()->ViewFile(aFolder);
 				}
 			}
 			const char *pDevStatus = nullptr;
-			switch(QmClient.QmSponsorsStatus())
+			switch(ExClient.ExSponsorsStatus())
 			{
-			case CQmClient::ESponsorsStatus::PUBLISHING: pDevStatus = Localize("Publishing…"); break;
-			case CQmClient::ESponsorsStatus::PUBLISH_DENIED:
-			case CQmClient::ESponsorsStatus::PUBLISH_TOO_LARGE:
-			case CQmClient::ESponsorsStatus::PUBLISH_FAILED: pDevStatus = Localize("Publish failed"); break;
-			case CQmClient::ESponsorsStatus::PUBLISHED: pDevStatus = Localize("Published"); break;
+			case CExClient::ESponsorsStatus::PUBLISHING: pDevStatus = Localize("Publishing…"); break;
+			case CExClient::ESponsorsStatus::PUBLISH_DENIED:
+			case CExClient::ESponsorsStatus::PUBLISH_TOO_LARGE:
+			case CExClient::ESponsorsStatus::PUBLISH_FAILED: pDevStatus = Localize("Publish failed"); break;
+			case CExClient::ESponsorsStatus::PUBLISHED: pDevStatus = Localize("Published"); break;
 			default:
-				if(QmClient.QmSponsorsDraft()[0] == '\0')
+				if(ExClient.ExSponsorsDraft()[0] == '\0')
 					pDevStatus = Localize("Draft file is empty");
 				break;
 			}
@@ -698,15 +698,15 @@ void CMenus::AppendQmClientContributorCards(std::vector<SSettingsCardDefinition>
 				DraftStatus += ": ";
 				DraftStatus += pDevStatus;
 			}
-			Text("qmclient-community-sponsors-draft-status", DraftStatus.c_str(), TipSize, 0.0f);
+			Text("exclient-community-sponsors-draft-status", DraftStatus.c_str(), TipSize, 0.0f);
 		}
 	};
-	qm_settings_content::UseDeclaredContent(Sponsors, Ui(), TextRender());
+	ex_settings_content::UseDeclaredContent(Sponsors, Ui(), TextRender());
 	vCards.push_back(std::move(Sponsors));
 
-	qm_card_catalog::SQmCardBuildContext CardBuild;
+	ex_card_catalog::SExCardBuildContext CardBuild;
 	CardBuild.m_pMenus = this;
 	CardBuild.m_Metrics = Metrics;
 	CardBuild.m_ReadOnly = ReadOnly;
-	qm_card_catalog::BuildCards(CardBuild, qm_card_catalog::TitleCardStableIds(), vCards);
+	ex_card_catalog::BuildCards(CardBuild, ex_card_catalog::TitleCardStableIds(), vCards);
 }

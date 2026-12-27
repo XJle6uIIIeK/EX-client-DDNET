@@ -7,7 +7,7 @@
 #include <engine/serverbrowser.h>
 #include <engine/shared/config.h>
 
-#include <game/client/components/qmclient/modes.h>
+#include <game/client/components/exclient/modes.h>
 #include <game/client/gameclient.h>
 #include <game/map/map_render_items.h>
 
@@ -110,7 +110,7 @@ bool CMovingTiles::ShouldRenderMovingWater() const
 	}
 
 	const CCommunity *pCommunity = pServerBrowser && pCommunityId && pCommunityId[0] != '\0' ? pServerBrowser->Community(pCommunityId) : nullptr;
-	return ShouldEnableQmMovingWaterTiles(GameClient()->m_GameInfo.m_aGameType, pServerInfoGameType, pCommunityId, pCommunity ? pCommunity->Name() : nullptr);
+	return ShouldEnableExMovingWaterTiles(GameClient()->m_GameInfo.m_aGameType, pServerInfoGameType, pCommunityId, pCommunity ? pCommunity->Name() : nullptr);
 }
 
 void CMovingTiles::OnStateChange(int NewState, int OldState)
@@ -208,7 +208,7 @@ CMapLoadTask CMovingTiles::PrepareMap()
 
 void CMovingTiles::OnRender()
 {
-	if(!g_Config.m_QmMovingTilesEntities)
+	if(!g_Config.m_ExMovingTilesEntities)
 	{
 		if(m_MapPreparation.HasWork())
 			Reset();
@@ -306,7 +306,7 @@ void CMovingTiles::OnRender()
 				continue;
 			}
 
-			if(g_Config.m_QmMovingTilesEntities != 2 && pLayer->m_Image >= 0 && pLayer->m_Image < GameClient()->m_MapImages.Num())
+			if(g_Config.m_ExMovingTilesEntities != 2 && pLayer->m_Image >= 0 && pLayer->m_Image < GameClient()->m_MapImages.Num())
 				Graphics()->TextureSet(GameClient()->m_MapImages.Get(pLayer->m_Image));
 			else
 				Graphics()->TextureClear();
@@ -326,9 +326,9 @@ void CMovingTiles::OnRender()
 					continue;
 
 				ColorRGBA Color(1.0f, 1.0f, 1.0f, 1.0f);
-				if(g_Config.m_QmMovingTilesEntities != 2)
+				if(g_Config.m_ExMovingTilesEntities != 2)
 					EvalEnvelope(pQuad->m_ColorEnvOffset, pQuad->m_ColorEnv, Color, 4);
-				const bool UseAsset = g_Config.m_QmMovingTilesEntities > 1 ||
+				const bool UseAsset = g_Config.m_ExMovingTilesEntities > 1 ||
 					std::all_of(std::begin(pQuad->m_aColors), std::end(pQuad->m_aColors), [](const auto &Corner) { return Corner.a <= 0; });
 				if(UseAsset)
 					Color = Color.Multiply(GameClient()->m_MapImages.MovingTileColor(QuadData.m_Type));

@@ -56,7 +56,7 @@ namespace
 				return false;
 			}
 
-			m_pWindow = SDL_CreateWindow("QmClient Metal runtime test", 32, 32, SDL_WINDOW_HIDDEN | SDL_WINDOW_METAL);
+			m_pWindow = SDL_CreateWindow("ExClient Metal runtime test", 32, 32, SDL_WINDOW_HIDDEN | SDL_WINDOW_METAL);
 			if(m_pWindow == nullptr)
 			{
 				m_Error = SDL_GetError();
@@ -70,7 +70,7 @@ namespace
 				m_Error = "failed to create test storage";
 				return false;
 			}
-			if(!m_pStorage->FileExists("shader/metal/qmclient.metallib", IStorage::TYPE_ALL))
+			if(!m_pStorage->FileExists("shader/metal/exclient.metallib", IStorage::TYPE_ALL))
 			{
 				m_Error = "Metal shader library is not visible from the data root";
 				return false;
@@ -747,7 +747,7 @@ TEST(MetalBackendRuntime, ReadPixelSwapInvalidatesEarlierPresentedReadbackWithou
 	EXPECT_FALSE(Runtime.ReadPresentedImageData(Width, Height, Format, vData));
 }
 
-TEST(MetalBackendRuntime, QmSdfPipelinesRenderBackdropAlphaAndClip)
+TEST(MetalBackendRuntime, ExSdfPipelinesRenderBackdropAlphaAndClip)
 {
 	CMetalRuntimeBackend Runtime;
 	ASSERT_TRUE(Runtime.Init()) << Runtime.Error();

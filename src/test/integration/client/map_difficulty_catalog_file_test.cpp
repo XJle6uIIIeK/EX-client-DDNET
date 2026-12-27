@@ -1,10 +1,10 @@
 #include <base/time.h>
 
 #include <engine/serverbrowser.h>
-#include <engine/shared/qm_storage_layout.h>
+#include <engine/shared/ex_storage_layout.h>
 #include <engine/storage.h>
 
-#include <game/client/components/qmclient/map_difficulty_catalog.h>
+#include <game/client/components/exclient/map_difficulty_catalog.h>
 
 #include <gtest/gtest.h>
 #include <test/support/map_http_recorder.h>
@@ -24,8 +24,8 @@ namespace
 
 	protected:
 		std::unique_ptr<IStorage> m_pStorage;
-		CQmMapDifficultyCatalog m_Catalog;
-		const CQmMapDifficultyCatalog::SEntry *m_pOld = nullptr;
+		CExMapDifficultyCatalog m_Catalog;
+		const CExMapDifficultyCatalog::SEntry *m_pOld = nullptr;
 		void SetUp() override
 		{
 			m_Info.m_DeleteTestStorageFilesOnSuccess = false;
@@ -126,8 +126,8 @@ TEST_F(MapDifficultyCatalogFile, EmptyFileKeepsTheOldDirectory)
 
 TEST_F(MapDifficultyCatalogFile, NonFileInFirstStorageRootKeepsOldRowsUntilRemoved)
 {
-	for(const char *pDirectory : {"catalog_save", "catalog_save/qmclient", "catalog_app",
-		    "catalog_app/data", "catalog_app/data/mapres", "catalog_app/data/qmclient"})
+	for(const char *pDirectory : {"catalog_save", "catalog_save/exclient", "catalog_app",
+		    "catalog_app/data", "catalog_app/data/mapres", "catalog_app/data/exclient"})
 		ASSERT_TRUE(m_pStorage->CreateFolder(pDirectory, IStorage::TYPE_SAVE));
 	ASSERT_NO_FATAL_FAILURE(Write(SQL, "catalog_app/data/exclient/map_difficulty.sql"));
 	char aSave[IO_MAX_PATH_LENGTH], aExecutable[IO_MAX_PATH_LENGTH];
@@ -148,7 +148,7 @@ TEST_F(MapDifficultyCatalogFile, NonFileInFirstStorageRootKeepsOldRowsUntilRemov
 TEST_F(MapDifficultyCatalogFile, DownloadedDifficultySurvivesRestartWithoutBundledSql)
 {
 	MapHttpTest::CHttpRecorder Http;
-	CQmMapDifficultyCatalog Catalog(MapHttpTest::CreateResponse);
+	CExMapDifficultyCatalog Catalog(MapHttpTest::CreateResponse);
 	CServerInfo Server{};
 	str_copy(Server.m_aGameType, "DDNet");
 	str_copy(Server.m_aMap, "New map");
@@ -158,9 +158,9 @@ TEST_F(MapDifficultyCatalogFile, DownloadedDifficultySurvivesRestartWithoutBundl
 	ASSERT_TRUE(Catalog.PollDdnetRequests(time_freq()));
 	ASSERT_TRUE(Catalog.SaveDdnetCache(m_pStorage.get()));
 	EXPECT_FALSE(Catalog.DdnetCacheDirty());
-	EXPECT_TRUE(m_pStorage->FileExists(qm_storage::DDNET_MAP_DIFFICULTY_CACHE_FILE, IStorage::TYPE_SAVE));
+	EXPECT_TRUE(m_pStorage->FileExists(ex_storage::DDNET_MAP_DIFFICULTY_CACHE_FILE, IStorage::TYPE_SAVE));
 
-	CQmMapDifficultyCatalog Restored;
+	CExMapDifficultyCatalog Restored;
 	ASSERT_TRUE(Restored.Load(m_pStorage.get(), nullptr));
 	ASSERT_NE(Restored.FindForServer(Server), nullptr);
 	EXPECT_EQ(Restored.FindForServer(Server)->m_Stars, 4);
@@ -170,7 +170,7 @@ TEST_F(MapDifficultyCatalogFile, DownloadedDifficultySurvivesRestartWithoutBundl
 TEST_F(MapDifficultyCatalogFile, FailedDdnetSaveRetainsDirtyDataAndCleansCandidateForRetry)
 {
 	MapHttpTest::CHttpRecorder Http;
-	CQmMapDifficultyCatalog Catalog(MapHttpTest::CreateResponse);
+	CExMapDifficultyCatalog Catalog(MapHttpTest::CreateResponse);
 	CServerInfo Server{};
 	str_copy(Server.m_aGameType, "DDNet");
 	str_copy(Server.m_aMap, "New map");
@@ -178,28 +178,28 @@ TEST_F(MapDifficultyCatalogFile, FailedDdnetSaveRetainsDirtyDataAndCleansCandida
 	ASSERT_EQ(Http.m_vRequests.size(), 1u);
 	Http.m_vRequests[0]->Finish(R"({"name":"New map","type":"Brutal","difficulty":4})");
 	ASSERT_TRUE(Catalog.PollDdnetRequests(time_freq()));
-	ASSERT_TRUE(qm_storage::EnsureFolder(m_pStorage.get(), qm_storage::CACHE_MAPS_DIR));
-	ASSERT_TRUE(m_pStorage->CreateFolder(qm_storage::DDNET_MAP_DIFFICULTY_CACHE_FILE, IStorage::TYPE_SAVE));
+	ASSERT_TRUE(ex_storage::EnsureFolder(m_pStorage.get(), ex_storage::CACHE_MAPS_DIR));
+	ASSERT_TRUE(m_pStorage->CreateFolder(ex_storage::DDNET_MAP_DIFFICULTY_CACHE_FILE, IStorage::TYPE_SAVE));
 	EXPECT_FALSE(Catalog.SaveDdnetCache(m_pStorage.get()));
 	EXPECT_TRUE(Catalog.DdnetCacheDirty());
 	ASSERT_NE(Catalog.FindForServer(Server), nullptr);
 	char aCandidate[IO_MAX_PATH_LENGTH];
-	str_format(aCandidate, sizeof(aCandidate), "%s.%d.tmp", qm_storage::DDNET_MAP_DIFFICULTY_CACHE_FILE, pid());
+	str_format(aCandidate, sizeof(aCandidate), "%s.%d.tmp", ex_storage::DDNET_MAP_DIFFICULTY_CACHE_FILE, pid());
 	EXPECT_FALSE(m_pStorage->FileExists(aCandidate, IStorage::TYPE_SAVE));
-	ASSERT_TRUE(m_pStorage->RemoveFolder(qm_storage::DDNET_MAP_DIFFICULTY_CACHE_FILE, IStorage::TYPE_SAVE));
+	ASSERT_TRUE(m_pStorage->RemoveFolder(ex_storage::DDNET_MAP_DIFFICULTY_CACHE_FILE, IStorage::TYPE_SAVE));
 	ASSERT_TRUE(Catalog.SaveDdnetCache(m_pStorage.get()));
 	EXPECT_FALSE(Catalog.DdnetCacheDirty());
 }
 
 TEST_F(MapDifficultyCatalogFile, CorruptDdnetCacheKeepsSqlFallbackAndCanBeReplaced)
 {
-	ASSERT_TRUE(qm_storage::EnsureFolder(m_pStorage.get(), qm_storage::CACHE_MAPS_DIR));
+	ASSERT_TRUE(ex_storage::EnsureFolder(m_pStorage.get(), ex_storage::CACHE_MAPS_DIR));
 	ASSERT_NO_FATAL_FAILURE(Write(SQL));
-	ASSERT_NO_FATAL_FAILURE(Write("invalid cache", qm_storage::DDNET_MAP_DIFFICULTY_CACHE_FILE));
+	ASSERT_NO_FATAL_FAILURE(Write("invalid cache", ex_storage::DDNET_MAP_DIFFICULTY_CACHE_FILE));
 	ASSERT_TRUE(m_Catalog.Load(m_pStorage.get(), nullptr));
 	ASSERT_NE(m_Catalog.Find("New"), nullptr);
 	EXPECT_EQ(m_Catalog.Find("Reef"), nullptr);
-	ASSERT_NO_FATAL_FAILURE(Write(R"({"version":1,"entries":[{"name":"Reef","type":"Brutal","difficulty":4}]})", qm_storage::DDNET_MAP_DIFFICULTY_CACHE_FILE));
+	ASSERT_NO_FATAL_FAILURE(Write(R"({"version":1,"entries":[{"name":"Reef","type":"Brutal","difficulty":4}]})", ex_storage::DDNET_MAP_DIFFICULTY_CACHE_FILE));
 	ASSERT_TRUE(m_Catalog.Load(m_pStorage.get(), nullptr));
 	ASSERT_NE(m_Catalog.Find("Reef"), nullptr);
 	EXPECT_EQ(m_Catalog.Find("Reef")->m_Stars, 4);

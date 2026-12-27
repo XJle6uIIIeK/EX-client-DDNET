@@ -24,17 +24,17 @@ namespace
 		CSqlite m_pDisk;
 		std::unique_ptr<IServerBrowserPingCache> m_pCache;
 		NETADDR m_Localhost4{}, m_Localhost6{};
-		const int m_OldMaxAge = g_Config.m_QmPingCacheMaxAgeHours;
+		const int m_OldMaxAge = g_Config.m_ExPingCacheMaxAgeHours;
 
 		void SetUp() override
 		{
 			m_pStorage = m_Info.CreateTestStorage();
 			ASSERT_TRUE(m_pStorage);
-			g_Config.m_QmPingCacheMaxAgeHours = 0;
+			g_Config.m_ExPingCacheMaxAgeHours = 0;
 			ASSERT_EQ(net_addr_from_str(&m_Localhost4, "127.0.0.1:8303"), 0);
 			ASSERT_EQ(net_addr_from_str(&m_Localhost6, "[::1]:8304"), 0);
 		}
-		void TearDown() override { g_Config.m_QmPingCacheMaxAgeHours = m_OldMaxAge; }
+		void TearDown() override { g_Config.m_ExPingCacheMaxAgeHours = m_OldMaxAge; }
 		void CreateCache()
 		{
 			m_pCache.reset();
@@ -104,7 +104,7 @@ TEST_F(ServerBrowserPingCache, AgeLimitIgnoresOldMeasurementsButKeepsRecentOnes)
 {
 	CreateCache();
 	ASSERT_EQ(Execute("INSERT INTO server_pings VALUES ('127.0.0.1', 171, datetime('now', '-30 days')), ('[::1]', 123, datetime('now'))"), SQLITE_OK);
-	g_Config.m_QmPingCacheMaxAgeHours = 72;
+	g_Config.m_ExPingCacheMaxAgeHours = 72;
 	m_pCache->Load();
 	EXPECT_EQ(m_pCache->NumEntries(), 2);
 	EXPECT_EQ(m_pCache->GetPing(&m_Localhost4, 1), -1);
@@ -113,7 +113,7 @@ TEST_F(ServerBrowserPingCache, AgeLimitIgnoresOldMeasurementsButKeepsRecentOnes)
 
 TEST_F(ServerBrowserPingCache, DefaultAgeDoesNotExpireMeasurements)
 {
-	g_Config.m_QmPingCacheMaxAgeHours = DefaultConfig::QmPingCacheMaxAgeHours;
+	g_Config.m_ExPingCacheMaxAgeHours = DefaultConfig::ExPingCacheMaxAgeHours;
 	CreateCache();
 	ASSERT_EQ(Execute("INSERT INTO server_pings VALUES ('127.0.0.1', 171, datetime('now', '-30 days'))"), SQLITE_OK);
 	m_pCache->Load();
@@ -124,7 +124,7 @@ TEST_F(ServerBrowserPingCache, AgeLimitIgnoresUnknownTimestamps)
 {
 	CreateCache();
 	ASSERT_EQ(Execute("INSERT INTO server_pings VALUES ('127.0.0.1', 171, 'invalid timestamp')"), SQLITE_OK);
-	g_Config.m_QmPingCacheMaxAgeHours = 72;
+	g_Config.m_ExPingCacheMaxAgeHours = 72;
 	m_pCache->Load();
 	EXPECT_EQ(m_pCache->NumEntries(), 1);
 	EXPECT_EQ(m_pCache->GetPing(&m_Localhost4, 1), -1);
@@ -134,11 +134,11 @@ TEST_F(ServerBrowserPingCache, DisablingAgeLimitRestoresOldAndUnknownMeasurement
 {
 	CreateCache();
 	ASSERT_EQ(Execute("INSERT INTO server_pings VALUES ('127.0.0.1', 171, datetime('now', '-30 days')), ('[::1]', 123, 'invalid timestamp')"), SQLITE_OK);
-	g_Config.m_QmPingCacheMaxAgeHours = 72;
+	g_Config.m_ExPingCacheMaxAgeHours = 72;
 	m_pCache->Load();
 	EXPECT_EQ(m_pCache->GetPing(&m_Localhost4, 1), -1);
 	EXPECT_EQ(m_pCache->GetPing(&m_Localhost6, 1), -1);
-	g_Config.m_QmPingCacheMaxAgeHours = 0;
+	g_Config.m_ExPingCacheMaxAgeHours = 0;
 	EXPECT_EQ(m_pCache->GetPing(&m_Localhost4, 1), 171);
 	EXPECT_EQ(m_pCache->GetPing(&m_Localhost6, 1), 123);
 }

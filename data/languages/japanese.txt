@@ -1064,8 +1064,8 @@ AntiPing: predict other players
 AntiPing: predict weapons
 == AntiPing：武器を予測
 
-Any console command works, e.g. +fire, say gg or exec qm_bind/x.cfg
-== 任意のコンソールコマンドが使えます（例: +fire、say gg、exec qm_bind/x.cfg）
+Any console command works, e.g. +fire, say gg or exec ex_bind/x.cfg
+== 任意のコンソールコマンドが使えます（例: +fire、say gg、exec ex_bind/x.cfg）
 
 Anything smaller than the window supersamples: the frame is drawn at window size and scaled down, so 1080p to 720p gives smoother edges. Sizes above the window are ignored.
 == ウィンドウより小さいサイズはスーパーサンプリングになります。ウィンドウ解像度で描いてから縮小するため、1080p から 720p にすると輪郭が滑らかになります。ウィンドウより大きいサイズは無視されます。
@@ -1124,8 +1124,8 @@ Apply a writable preset and edit first
 Apply Changes
 == 変更を適用
 
-Apply Qm recommended appearance
-== Qm 推奨の外観を適用
+Apply Ex recommended appearance
+== Ex 推奨の外観を適用
 
 Apply quick input to other Tees as well
 == 他の Tee にもクイック入力を適用
@@ -2078,8 +2078,8 @@ Build the status text shown above Tees
 Built-in
 == 内蔵
 
-Built-in Shengyan LLM via QmClient service, no API key required.
-== QmClient サービス経由の組み込み Shengyan LLM（API キー不要）。
+Built-in Shengyan LLM via ExClient service, no API key required.
+== ExClient サービス経由の組み込み Shengyan LLM（API キー不要）。
 
 Bundled theme
 == クライアント同梱のテーマ
@@ -2306,11 +2306,11 @@ Censor replacement character
 Censor word list (comma-separated)
 == ブロックワードリスト（, で区切る）
 
-Center line color (requires qm_show_center)
-== センターラインの色（qm_show_center が必要）
+Center line color (requires ex_show_center)
+== センターラインの色（ex_show_center が必要）
 
-Center line width (requires qm_show_center)
-== センターラインの幅（qm_show_center が必要）
+Center line width (requires ex_show_center)
+== センターラインの幅（ex_show_center が必要）
 
 CFG
 == CFG
@@ -2993,8 +2993,8 @@ Command
 Command completion
 == コマンド補完
 
-Command executed by qm_mod_weapon, target id appended at end
-== qm_mod_weapon によって実行されるコマンド、末尾にターゲット ID が追加される
+Command executed by ex_mod_weapon, target id appended at end
+== ex_mod_weapon によって実行されるコマンド、末尾にターゲット ID が追加される
 
 Command executed when pointing at someone and shooting (default kill, only works when remote console is authenticated)
 == 誰かを狙って射撃したときに実行されるコマンド（デフォルトは kill、リモートコンソールが認証されている場合のみ動作）
@@ -3191,11 +3191,11 @@ Configure nameplate text, badges, and visibility
 Configure player identity and country
 == プレイヤー情報と国旗を設定
 
-Configure QmClient gameplay helpers
-== QmClient のゲーム補助機能を設定
+Configure ExClient gameplay helpers
+== ExClient のゲーム補助機能を設定
 
-Configure QmClient HUD elements
-== QmClient の HUD 要素を設定
+Configure ExClient HUD elements
+== ExClient の HUD 要素を設定
 
 Configure remaining DDNet client preferences
 == Configure remaining DDNet client preferences
@@ -3515,8 +3515,8 @@ Copied
 Copy
 == コピー
 
-Copy a .qmconfig file into the package folder, then refresh.
-== .qmconfig ファイルをパッケージフォルダーにコピーしてから更新してください。
+Copy a .exconfig file into the package folder, then refresh.
+== .exconfig ファイルをパッケージフォルダーにコピーしてから更新してください。
 
 Copy all
 == すべてコピー
@@ -3872,8 +3872,8 @@ Customize interface appearance and previews
 Customize laser shape and effects
 == Customize laser shape and effects
 
-Customize QmClient visuals and effects
-== QmClient の表示とエフェクトをカスタマイズ
+Customize ExClient visuals and effects
+== ExClient の表示とエフェクトをカスタマイズ
 
 Customize the position jump hint
 == Customize the position jump hint
@@ -4298,8 +4298,8 @@ Demos store raw network data, so long sessions produce large files.
 Depending on the number of supplied arguments, teleport yourself to; (0.) where you are spectating or aiming; (1.) the specified player name
 == 指定された引数の数に応じて、自分をテレポートします：(0) 観戦中または照準を合わせている場所へ；(1) 指定されたプレイヤー名へ
 
-Deprecated compatibility alias for qm_graphics_trace (macOS signposts)
-== qm_graphics_trace の非推奨互換エイリアス（macOS サインポスト）
+Deprecated compatibility alias for ex_graphics_trace (macOS signposts)
+== ex_graphics_trace の非推奨互換エイリアス（macOS サインポスト）
 
 Deprecated. Use either 'muteid <client_id> <seconds> <reason>' or 'muteip <ip> <seconds> <reason>'
 == 非推奨です。'muteid <client_id> <seconds> <reason>' または 'muteip <ip> <seconds> <reason>' を使用してください
@@ -5486,8 +5486,8 @@ Enable practice commands by default. Requires sv_test_cmds 1
 Enable practice mode for teams. Allows /rescue but scores not recorded
 == チームの練習モードを有効にする。/rescue が使用可能になるが、スコアは記録されない
 
-Enable QmClient style background 3D particles
-== QmClient スタイルの背景 3D パーティクルを有効化
+Enable ExClient style background 3D particles
+== ExClient スタイルの背景 3D パーティクルを有効化
 
 Enable rainbow rendering for hook
 == フックのレインボーレンダリングを有効化
@@ -5621,8 +5621,8 @@ Enable thinking mode (slower)
 Enable tile outlines
 == タイルアウトラインを有効にする
 
-Enable Tracy profiler markers (requires QMCLIENT_ENABLE_TRACY build)
-== Enable Tracy profiler markers (requires QMCLIENT_ENABLE_TRACY build)
+Enable Tracy profiler markers (requires EXCLIENT_ENABLE_TRACY build)
+== Enable Tracy profiler markers (requires EXCLIENT_ENABLE_TRACY build)
 
 Enable trails, choose length and fade, then turn off other players' trails if the screen gets crowded.
 == 軌跡を有効にして長さとフェードを選び、画面がごちゃつくなら他プレイヤーの軌跡はオフにします。
@@ -6353,8 +6353,8 @@ Find all ban records for the specified IP address
 Find CP
 == CP を検索
 
-Find QmClient communities and project links
-== Find QmClient communities and project links
+Find ExClient communities and project links
+== Find ExClient communities and project links
 
 Fine-tune improved anti-ping prediction
 == Fine-tune improved anti-ping prediction
@@ -8480,8 +8480,8 @@ Korean
 Kugou hook heartbeat timeout (milliseconds)
 == Kugou Hook のハートビートタイムアウト（ミリ秒）
 
-Kugou hook helper path (empty=beside QmClient)
-== Kugou Hook ヘルパーのパス（空欄の場合は QmClient と同じディレクトリ）
+Kugou hook helper path (empty=beside ExClient)
+== Kugou Hook ヘルパーのパス（空欄の場合は ExClient と同じディレクトリ）
 
 l = Local time
 == l = ローカル時間
@@ -8687,8 +8687,8 @@ Legacy keys found, but their cfg files could not be imported.
 Legacy option: connections that skip TLS verification are rejected
 == 旧オプション：TLS 検証を省略する接続は拒否されます
 
-Legacy realtime WebSocket URL (migrated to qm_websocket_url)
-== 旧リアルタイム WebSocket URL（qm_websocket_url に移行済み）
+Legacy realtime WebSocket URL (migrated to ex_websocket_url)
+== 旧リアルタイム WebSocket URL（ex_websocket_url に移行済み）
 
 Legacy settings card collapse states migrated
 == 旧形式の設定カードの折りたたみ状態を移行済み
@@ -8828,8 +8828,8 @@ Lists DDNet contributors and staff credits.
 Lists every bound key, grouped by purpose such as Movement, Weapon, Chat or Dummy.
 == 割り当て済みのキーを一覧し、移動、武器、チャット、dummy などの用途ごとにまとめます。
 
-Lists QmClient community groups and project links.
-== QmClient のコミュニティグループとプロジェクトへのリンクを一覧表示します。
+Lists ExClient community groups and project links.
+== ExClient のコミュニティグループとプロジェクトへのリンクを一覧表示します。
 
 Lists TClient developers, contributors and project links.
 == TClient の開発者、コントリビューター、プロジェクトのリンクを一覧表示します。
@@ -9650,8 +9650,8 @@ Mix rate
 Mixed
 == 混合
 
-Mobile only: copy the crash report to Downloads/QmClient on the next launch (0 = keep it inside the app sandbox)
-== モバイルのみ：次回起動時にクラッシュレポートを Downloads/QmClient にコピーします（0 = アプリのサンドボックス内に保持）
+Mobile only: copy the crash report to Downloads/ExClient on the next launch (0 = keep it inside the app sandbox)
+== モバイルのみ：次回起動時にクラッシュレポートを Downloads/ExClient にコピーします（0 = アプリのサンドボックス内に保持）
 
 Mobile only: treat this device as a spectator client (auto-join spectators, ignore gameplay input, enable mobile spectator controls). Applies immediately.
 == モバイル専用です。この端末を観戦用クライアントとして使用します。自動で観戦に参加し、プレイ操作を無視してモバイル用の観戦操作を有効にします。すぐに反映されます。
@@ -9980,8 +9980,8 @@ Name plates size
 Name shown in this list
 == この一覧に表示する名前
 
-Name to change to near finish (when qm_change_name_near_finish enabled)
-== ゴール付近で変更する名前（qm_change_name_near_finish が有効な場合）
+Name to change to near finish (when ex_change_name_near_finish enabled)
+== ゴール付近で変更する名前（ex_change_name_near_finish が有効な場合）
 
 Nameplate count that still keeps full text effect quality; beyond it effect layers scale down by count (higher=keep more)
 == 文字効果をフル品質で保つネームプレート数。超えると人数に応じて効果層を減らします（大きいほど保持）
@@ -10076,8 +10076,8 @@ Net
 Netease hook heartbeat timeout (milliseconds)
 == Netease Hook のハートビートタイムアウト（ミリ秒）
 
-Netease hook helper path (empty=beside QmClient)
-== Netease Hook ヘルパーのパス（空欄の場合は QmClient と同じディレクトリ）
+Netease hook helper path (empty=beside ExClient)
+== Netease Hook ヘルパーのパス（空欄の場合は ExClient と同じディレクトリ）
 
 Netlimit: exponential moving average alpha
 == Netlimit: 指数移動平均のアルファ
@@ -10826,8 +10826,8 @@ Open package folder
 Open pie menu
 == パイメニューを開く
 
-Open QmClient configuration file locations
-== Open QmClient configuration file locations
+Open ExClient configuration file locations
+== Open ExClient configuration file locations
 
 Open server browser
 == Open server browser
@@ -11180,8 +11180,8 @@ Paste friend code
 Paste sp_dc from Spotify web cookies
 == ブラウザの sp_dc クッキーを貼り付け
 
-Path must stay inside qm_bind/
-== パスは qm_bind/ 内に収める必要があります
+Path must stay inside ex_bind/
+== パスは ex_bind/ 内に収める必要があります
 
 Path to CA certificate for verifying the MySQL/MariaDB server certificate
 == MySQL/MariaDB サーバー証明書の検証に使用する CA 証明書のパス
@@ -12362,50 +12362,50 @@ Pyramid
 q = Connection quality
 == q = 接続品質
 
-Qm recommended appearance
-== Qm 推奨の外観
+Ex recommended appearance
+== Ex 推奨の外観
 
-Qm UI custom icon color
-== Qm UI アイコンのカスタム色
+Ex UI custom icon color
+== Ex UI アイコンのカスタム色
 
-Qm UI icon color: 1=White, 2=Black, 3=Custom, 4=Rainbow
-== Qm UI アイコンの色: 1=白、2=黒、3=カスタム、4=虹色
+Ex UI icon color: 1=White, 2=Black, 3=Custom, 4=Rainbow
+== Ex UI アイコンの色: 1=白、2=黒、3=カスタム、4=虹色
 
-Qm UI icon style: 0=Regular, 1=Bold, 2=Light (legacy), 3=Fill, 4=Light, 5=Bold (legacy)
-== Qm UI アイコンのスタイル: 0=標準、1=太字、2=ライト（旧設定）、3=塗りつぶし、4=ライト、5=太字（旧設定）
+Ex UI icon style: 0=Regular, 1=Bold, 2=Light (legacy), 3=Fill, 4=Light, 5=Bold (legacy)
+== Ex UI アイコンのスタイル: 0=標準、1=太字、2=ライト（旧設定）、3=塗りつぶし、4=ライト、5=太字（旧設定）
 
 ex_profile_queue: index must be between 1 and %d
 == ex_profile_queue：インデックスは 1 から %d の間でなければなりません
 
-QmClient
-== QmClient
+ExClient
+== ExClient
 
-QmClient chat log
-== QmClient チャットログ
+ExClient chat log
+== ExClient チャットログ
 
-QmClient Community
-== QmClient コミュニティ
+ExClient Community
+== ExClient コミュニティ
 
-QmClient community and project information
-== QmClient のコミュニティとプロジェクト情報
+ExClient community and project information
+== ExClient のコミュニティとプロジェクト情報
 
-QmClient information and project links
-== QmClient information and project links
+ExClient information and project links
+== ExClient information and project links
 
-QmClient sidebar module collapse state
+ExClient sidebar module collapse state
 == 栖夢サイドバーモジュール折りたたみ状態
 
-QmClient sidebar module order
+ExClient sidebar module order
 == 栖夢サイドバーモジュール並び順
 
-QmClient Website
-== QmClient 公式サイト
+ExClient Website
+== ExClient 公式サイト
 
-QmUi animation intensity: 0=Off, 1=Reduced, 2=Full
-== QmUi アニメーション強度：0=オフ 1=低減 2=フル
+ExUi animation intensity: 0=Off, 1=Reduced, 2=Full
+== ExUi アニメーション強度：0=オフ 1=低減 2=フル
 
-QmUi color animation interpolation: 0=sRGB linear, 1=OKLAB perceptually uniform
-== QmUi カラーアニメーション補間：0=sRGB 線形 1=OKLAB 知覚均一
+ExUi color animation interpolation: 0=sRGB linear, 1=OKLAB perceptually uniform
+== ExUi カラーアニメーション補間：0=sRGB 線形 1=OKLAB 知覚均一
 
 QQ group: 1076765929 (click to copy)
 == QQ グループ：1076765929（クリックしてコピー）
@@ -12413,8 +12413,8 @@ QQ group: 1076765929 (click to copy)
 QQ Music hook heartbeat timeout (milliseconds)
 == QQ Music Hook のハートビートタイムアウト（ミリ秒）
 
-QQ Music hook helper path (empty=beside QmClient)
-== QQ Music Hook ヘルパーのパス（空欄の場合は QmClient と同じディレクトリ）
+QQ Music hook helper path (empty=beside ExClient)
+== QQ Music Hook ヘルパーのパス（空欄の場合は ExClient と同じディレクトリ）
 
 QQ received a new message
 == QQ に新しいメッセージが届きました
@@ -12689,8 +12689,8 @@ Ratio threshold for local target language detection
 Read QQ messages from Windows notifications
 == Windows の通知から QQ のメッセージを読み取る
 
-Read the listed rows, then press "Apply Qm recommended appearance"; if the font is missing, the panel says so and your current fonts stay.
-== 一覧を確認してから Qm 推奨外観を適用のボタンを押します。フォントが無い場合はパネルに表示され、現在のフォントはそのまま残ります。
+Read the listed rows, then press "Apply Ex recommended appearance"; if the font is missing, the panel says so and your current fonts stay.
+== 一覧を確認してから Ex 推奨外観を適用のボタンを押します。フォントが無い場合はパネルに表示され、現在のフォントはそのまま残ります。
 
 Ready
 == 準備完了
@@ -13253,8 +13253,8 @@ Requesting to join the game
 Require matching X coordinates rounded to hundredths of a tile for the whole interval. Normal mode allows a difference of 0.03 tiles.
 == 判定時間中、タイル単位で小数第2位まで丸めた X 座標が一致すると強調します。通常は 0.03 タイルまでの差を許容します。
 
-Rescan fonts and query resolved Unicode face and glyph when qm_graphics_trace is enabled
-== qm_graphics_trace が有効なとき、フォントを再走査して解決済みの Unicode フォントフェイスとグリフを照会
+Rescan fonts and query resolved Unicode face and glyph when ex_graphics_trace is enabled
+== ex_graphics_trace が有効なとき、フォントを再走査して解決済みの Unicode フォントフェイスとグリフを照会
 
 Rescue is not enabled on this server and you're not in a team with /practice turned on. Note that you can't earn a rank with practice enabled.
 == このサーバーではレスキューが有効ではなく、/practice が有効なチームにも参加していません。練習モードではランクを獲得できないことに注意してください。
@@ -13382,8 +13382,8 @@ Restarting. Please wait…
 Restore a recently used Tee skin
 == 最近使った Tee スキンを復元
 
-Restore a two-player save? /qm Yes uses the newest; /qm Yes number selects another. /qm No dismisses.
-== 2人用セーブを復元しますか？ /qm Yes で最新、/qm Yes 番号 で別のセーブを選択、/qm No で閉じます。
+Restore a two-player save? /ex Yes uses the newest; /ex Yes number selects another. /ex No dismisses.
+== 2人用セーブを復元しますか？ /ex Yes で最新、/ex Yes 番号 で別のセーブを選択、/ex No で閉じます。
 
 Restore Kugou files
 == Kugou の元ファイルを復元
@@ -13733,8 +13733,8 @@ Save-function is disabled on this server
 Saved
 == 保存しました
 
-Saved with your title and shared with other QmClient players.
-== 称号と一緒に保存され、他のQmClientプレイヤーに共有されます。
+Saved with your title and shared with other ExClient players.
+== 称号と一緒に保存され、他のExClientプレイヤーに共有されます。
 
 Saves and loads complete client profiles, including name, chat settings and bind wheel presets.
 == 名前、チャット設定、バインドホイールのプリセットを含むクライアントプロファイルを丸ごと保存・読み込みします。
@@ -13745,8 +13745,8 @@ Saves file
 Saves on this map · %d
 == このマップのセーブ · %d 件
 
-Saves on this map · %d · /qm yes to restore
-== このマップのセーブ · %d 件 · /qm yes でロード
+Saves on this map · %d · /ex yes to restore
+== このマップのセーブ · %d 件 · /ex yes でロード
 
 Saving draft
 == 下書きを保存中
@@ -13940,8 +13940,8 @@ Search maps or mappers
 Search mascot poke
 == 検索マスコットのつつき
 
-Search matches config names too, so qm_ queries find raw options.
-== 検索は設定名にも一致するため、qm_ で検索すると元のオプションが見つかります。
+Search matches config names too, so ex_ queries find raw options.
+== 検索は設定名にも一致するため、ex_ で検索すると元のオプションが見つかります。
 
 Search online fonts…
 == オンラインフォントを検索…
@@ -14180,8 +14180,8 @@ Server alert
 Server best:
 == サーバーベスト：
 
-Server browser content column order (comma separated ids: community,name,map,difficulty,gametype,friends,players,qm,ping; empty = default)
-== サーバーブラウザの列順（カンマ区切りのID：community,name,map,difficulty,gametype,friends,players,qm,ping。空欄で既定値）
+Server browser content column order (comma separated ids: community,name,map,difficulty,gametype,friends,players,ex,ping; empty = default)
+== サーバーブラウザの列順（カンマ区切りのID：community,name,map,difficulty,gametype,friends,players,ex,ping。空欄で既定値）
 
 Server browser exclude string
 == サーバーブラウザ除外文字列
@@ -14753,8 +14753,8 @@ Show existing saves
 Show eye wheel and expressions
 == 目のホイールと表情を表示
 
-Show feat-003 shared UI primitives dogfood page (takes over QmClient settings page, for visual verification of 11 primitives + spring/easing animations)
-== feat-003 共有 UI プリミティブ dogfood ページを表示（QmClient 設定ページを引き継ぎ、11 個のプリミティブ + spring/easing アニメーションの視覚検証用）
+Show feat-003 shared UI primitives dogfood page (takes over ExClient settings page, for visual verification of 11 primitives + spring/easing animations)
+== feat-003 共有 UI プリミティブ dogfood ページを表示（ExClient 設定ページを引き継ぎ、11 個のプリミティブ + spring/easing アニメーションの視覚検証用）
 
 Show filtered words in console
 == コンソールにブロックワードを表示
@@ -15239,20 +15239,20 @@ Show practice timer
 Show pressed keys
 == 押されたキーを表示
 
-Show Qm antibot status
-== Qm のアンチボット状態を表示
+Show Ex antibot status
+== Ex のアンチボット状態を表示
 
-Show Qm badge
-== Qm バッジを表示
+Show Ex badge
+== Ex バッジを表示
 
-Show Qm badge: identify via central server and mark QmClient users on nameplate/scoreboard
-== Qm マークを表示：中央サーバー経由で識別し、ネームプレート/スコアボードに QmClient ユーザーをマーク
+Show Ex badge: identify via central server and mark ExClient users on nameplate/scoreboard
+== Ex マークを表示：中央サーバー経由で識別し、ネームプレート/スコアボードに ExClient ユーザーをマーク
 
-Show QmClient config variables
-== QmClient 設定変数を表示
+Show ExClient config variables
+== ExClient 設定変数を表示
 
-Show QmClient title in player nameplate (0 = hide)
-== プレイヤーのネームプレートにQmClientのタイトルを表示（0 = 非表示）
+Show ExClient title in player nameplate (0 = hide)
+== プレイヤーのネームプレートにExClientのタイトルを表示（0 = 非表示）
 
 Show radial indicators of other Tees
 == 他の Tee の放射状インジケーターを表示
@@ -15422,11 +15422,11 @@ Show the pet
 Show the practice run timer in the HUD
 == HUD に今回の練習タイムを表示します
 
-Show the QmClient logo on the title
-== 称号に QmClient ロゴを表示
+Show the ExClient logo on the title
+== 称号に ExClient ロゴを表示
 
-Show the QmClient logo on the title backdrop
-== 称号の背景に QmClient ロゴを表示
+Show the ExClient logo on the title backdrop
+== 称号の背景に ExClient ロゴを表示
 
 Show the reason in name plates
 == ネームプレートに理由を表示
@@ -15605,8 +15605,8 @@ Shows the current song's lyric line in the Dynamic Island and lets you pick whic
 Shows the global points of a player beginning with name r (your rank by default)
 == 名前 r で始まるプレイヤーのグローバルポイントを表示（デフォルトは自分の順位）
 
-Shows the people supporting QmClient development.
-== QmClient の開発を支援している人々を表示します。
+Shows the people supporting ExClient development.
+== ExClient の開発を支援している人々を表示します。
 
 Shows the rank of player with name r (your rank by default)
 == 名前 r のプレイヤーの順位を表示（デフォルトは自分の順位）
@@ -15932,8 +15932,8 @@ Social
 SodaMusic hook heartbeat timeout (milliseconds)
 == SodaMusic Hook のハートビートタイムアウト（ミリ秒）
 
-SodaMusic hook helper path (empty=beside QmClient)
-== SodaMusic Hook ヘルパーのパス（空欄の場合は QmClient と同じディレクトリ）
+SodaMusic hook helper path (empty=beside ExClient)
+== SodaMusic Hook ヘルパーのパス（空欄の場合は ExClient と同じディレクトリ）
 
 Soft
 == ソフト
@@ -16001,8 +16001,8 @@ Sort by key
 Sort by number of friends
 == フレンド数順に並べ替え
 
-Sort by number of QmClient players
-== QmClientプレイヤー数順に並べ替え
+Sort by number of ExClient players
+== ExClientプレイヤー数順に並べ替え
 
 Sort column in ghost list
 == ゴーストリストのソート列
@@ -16559,8 +16559,8 @@ Switch failed
 Switch interval
 == 切り替え間隔
 
-Switch on only the ones you recognize; chat completion affects the chat input, and "Show Qm badge" adds the Qm marker next to names on the scoreboard.
-== 分かるものだけをオンにしてください。チャット補完はチャット入力欄に作用し、「Qm バッジを表示」はスコアボードの名前の横に Qm の印を付けます。
+Switch on only the ones you recognize; chat completion affects the chat input, and "Show Ex badge" adds the Ex marker next to names on the scoreboard.
+== 分かるものだけをオンにしてください。チャット補完はチャット入力欄に作用し、「Ex バッジを表示」はスコアボードの名前の横に Ex の印を付けます。
 
 Switch on the status rows you need, then list the binds you want to watch.
 == 必要な状態スイッチをオンにし、監視したいbindをカスタムリストに入力します。
@@ -17087,8 +17087,8 @@ Texture memory
 Thank you for your company and trust. This is what gives me the courage to keep going.
 == ご支援と信頼に感謝します。それが私に前進し続ける勇気を与えてくれます。
 
-Thanks for supporting QmClient
-== QmClient へのご支援ありがとうございます
+Thanks for supporting ExClient
+== ExClient へのご支援ありがとうございます
 
 That cfg file does not exist yet
 == その cfg ファイルはまだ存在しません
@@ -17426,8 +17426,8 @@ Tick "Show others" to draw other teams translucently, set their shadow opacity i
 Tick any of "Show key stuck status", "Show hammer status", "Show dummy control status" or "Show dummy copy status".
 == キーの引っかかり表示、ハンマー状態を表示、dummy 操作状態を表示、dummy コピー状態を表示のうち、必要なものをオンにします。
 
-Tick delay before executing qm_execute_on_join
-== qm_execute_on_join 実行前の遅延（tick）
+Tick delay before executing ex_execute_on_join
+== ex_execute_on_join 実行前の遅延（tick）
 
 Tick the actions you want, such as "Auto unspec on unfreeze" or "Auto team lock"; "Lock delay" and "Spectator opacity" appear below.
 == 解凍時に自動でスペック解除やチームの自動ロックなど、必要な動作にチェックを入れます。下にロック遅延とスペクテイターの不透明度が表示されます。
@@ -17618,8 +17618,8 @@ to check a server setting say /settings and setting's name, setting names are:
 To save all players in your team have to be alive and not in '/spec'
 == 保存するには、チーム内の全プレイヤーが生存し、'/spec' 状態でない必要があります
 
-Toast uses UiTokens + QmMotion slide
-== Toast は UiTokens + QmMotion スライドを使用
+Toast uses UiTokens + ExMotion slide
+== Toast は UiTokens + ExMotion スライドを使用
 
 Together
 == 一斉
@@ -18533,8 +18533,8 @@ Usage: /%s %s
 Use /pause first then you can kill
 == 先に /pause を使ってから自殺してください
 
-Use /qm Yes [number] to restore a save, or /qm No to dismiss.
-== /qm Yes [番号] でセーブを復元、/qm No で通知を閉じます。
+Use /ex Yes [number] to restore a save, or /ex No to dismiss.
+== /ex Yes [番号] でセーブを復元、/ex No で通知を閉じます。
 
 Use /r once for both tees after more than 100 ticks frozen together in local fast practice or in a practice team with only you and your dummy.
 == ローカルの高速練習か、自分とダミーだけの練習チームで、二人が同時に100ティックを超えて凍結し続けると、それぞれ /r を一回実行します。
@@ -18554,8 +18554,8 @@ Use alternative antiping smoothing, incompatible with cl_antiping_smooth
 Use alternative world tick calculation making hooks behave as if all players have Strong.
 == 代替ワールドティック計算を使用し、全プレイヤーが Strong を持っているかのようにフックを動作させる。
 
-Use animated title style (overrides qm_title_color_mode)
-== タイトルのアニメーションスタイルを使う（qm_title_color_mode を上書き）
+Use animated title style (overrides ex_title_color_mode)
+== タイトルのアニメーションスタイルを使う（ex_title_color_mode を上書き）
 
 Use compact list view for config variables
 == 設定変数にコンパクトリスト表示を使用
@@ -18842,8 +18842,8 @@ View tele found (at offset) with given number
 View the developers, contributors, and project links
 == 開発者・コントリビューター・プロジェクトリンクを見る
 
-View the people supporting QmClient development
-== View the people supporting QmClient development
+View the people supporting ExClient development
+== View the people supporting ExClient development
 
 View the selected pose file
 == 選択したポーズファイルを表示
@@ -19346,8 +19346,8 @@ Width of name column in server browser
 Width of players column in server browser
 == サーバーブラウザのプレイヤー列の幅
 
-Width of Qm clients column in server browser
-== サーバーブラウザーの Qm クライアント列の幅
+Width of Ex clients column in server browser
+== サーバーブラウザーの Ex クライアント列の幅
 
 Width of type column in server browser
 == サーバーブラウザのタイプ列の幅
@@ -20058,12 +20058,12 @@ All players
 == %s（デフォルト: %d、最小値: %d、最大値: %d）
 
 [data_version.h]
-You may have installed only DDNet.exe. Please use the full QmClient folder.
-== DDNet.exe のみをインストールした可能性があります。完全な QmClient フォルダーを使用してください。
+You may have installed only DDNet.exe. Please use the full ExClient folder.
+== DDNet.exe のみをインストールした可能性があります。完全な ExClient フォルダーを使用してください。
 
 [data_version.h]
-You may have replaced only DDNet.exe and skipped QmClient.zip.\nPlease install the full QmClient package.
-== DDNet.exe のみを置き換え、QmClient.zip をスキップした可能性があります。\n完全な QmClient パッケージをインストールしてください。
+You may have replaced only DDNet.exe and skipped ExClient.zip.\nPlease install the full ExClient package.
+== DDNet.exe のみを置き換え、ExClient.zip をスキップした可能性があります。\n完全な ExClient パッケージをインストールしてください。
 
 [Demo details]
 map not included
@@ -20142,8 +20142,8 @@ Could not initialize the given graphics backend, this is probably because you di
 == 指定のグラフィックスバックエンドを初期化できませんでした。内蔵グラフィックカードのドライバがインストールされていない可能性があります。
 
 [Graphics error]
-Failed during initialization. Try to change gfx_backend to OpenGL or Vulkan in qmclient/settings.cfg in the config directory and try again.
-== 初期化に失敗しました。設定ディレクトリの qmclient/settings.cfg で gfx_backend を OpenGL または Vulkan に変更して、再試行してください。
+Failed during initialization. Try to change gfx_backend to OpenGL or Vulkan in exclient/settings.cfg in the config directory and try again.
+== 初期化に失敗しました。設定ディレクトリの exclient/settings.cfg で gfx_backend を OpenGL または Vulkan に変更して、再試行してください。
 
 [Graphics error]
 Failed to swap framebuffers. Try to update your GPU drivers.
@@ -20158,8 +20158,8 @@ Submitting the render commands failed. Try to update your GPU drivers.
 == レンダリングコマンドの送信に失敗しました。GPU ドライバーを更新してみてください。
 
 [Graphics error]
-Unknown error. Try to change gfx_backend to OpenGL or Vulkan in qmclient/settings.cfg in the config directory and try again.
-== 不明なエラー。設定ディレクトリの qmclient/settings.cfg で gfx_backend を OpenGL または Vulkan に変更して、再試行してください。
+Unknown error. Try to change gfx_backend to OpenGL or Vulkan in exclient/settings.cfg in the config directory and try again.
+== 不明なエラー。設定ディレクトリの exclient/settings.cfg で gfx_backend を OpenGL または Vulkan に変更して、再試行してください。
 
 [Hammer Mode]
 Normal
@@ -20491,4 +20491,4 @@ Included
 
 [Translation credits: Add your own name here when you update translations]
 English translation by the DDNet Team
-== 日本語翻訳は DDNet チームと QmClient コントリビューターによるものです
+== 日本語翻訳は DDNet チームと ExClient コントリビューターによるものです

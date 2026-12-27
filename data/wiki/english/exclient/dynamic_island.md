@@ -24,5 +24,5 @@ Appearance and content switches for the Dynamic Island at the top of the screen:
 
 ## Related
 
-- [Lyrics](qm:lyrics)
+- [Lyrics](ex:lyrics)
 - [TClient HUD](tclient:hud)

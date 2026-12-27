@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QmClient 长期架构改造计划（2026-11-11）</title>
+<title>ExClient 长期架构改造计划（2026-11-11）</title>
 <style>
   :root {
     --bg: #0f1218;
@@ -66,7 +66,7 @@
 <body>
 <div class="wrap">
 
-<h1>QmClient 长期架构改造计划</h1>
+<h1>ExClient 长期架构改造计划</h1>
 <p class="meta">日期：2026-11-11 ｜ 状态：规划中（未开工） ｜ 归口：本文是长期架构项的单一文档</p>
 
 <nav>
@@ -75,7 +75,7 @@
     <li><a href="#why">为什么单独立项</a></li>
     <li><a href="#base">现状基线</a></li>
     <li><a href="#a">工作项 A：消除卡片内容声明重放</a></li>
-    <li><a href="#b">工作项 B：CQmClient 分域拆分</a></li>
+    <li><a href="#b">工作项 B：CExClient 分域拆分</a></li>
     <li><a href="#c">工作项 C：卡片注册表统一与 CMenus 解耦</a></li>
     <li><a href="#order">排序、依赖与槽位</a></li>
     <li><a href="#risk">风险登记</a></li>
@@ -98,12 +98,12 @@
 <p>下列数字是 2026-11-11 当前工作树的静态统计，用于日后对照，不代表发布验证结论。</p>
 
 <div class="grid">
-  <div class="stat"><b>197</b><span>QmUi 目录文件数（约 4.7 万行）</span></div>
-  <div class="stat"><b>65</b><span>QmUi 下 include <code>components/menus.h</code> 的 .cpp</span></div>
-  <div class="stat"><b>201</b><span><code>CMenus::</code> 在 QmUi 目录的出现次数</span></div>
+  <div class="stat"><b>197</b><span>ExUi 目录文件数（约 4.7 万行）</span></div>
+  <div class="stat"><b>65</b><span>ExUi 下 include <code>components/menus.h</code> 的 .cpp</span></div>
+  <div class="stat"><b>201</b><span><code>CMenus::</code> 在 ExUi 目录的出现次数</span></div>
   <div class="stat"><b>163</b><span>已注册设置卡片</span></div>
   <div class="stat"><b>5–7</b><span>维护同一张卡身份的独立表</span></div>
-  <div class="stat"><b>239</b><span><code>CQmClient</code> 方法数（83 个成员，10+ 领域）</span></div>
+  <div class="stat"><b>239</b><span><code>CExClient</code> 方法数（83 个成员，10+ 领域）</span></div>
 </div>
 
 <p>本轮已完成、且与本文直接相关的改动：</p>
@@ -142,8 +142,8 @@
 </ul>
 <p><strong>前置</strong>：先补 <code>SettingsCardDeck</code> 基准与 <code>heap_allocs</code> 真实赋值。没有对照数据，A2 不应开工。</p>
 
-<h2 id="b">4. 工作项 B：CQmClient 分域拆分</h2>
-<p><code>CQmClient</code> 目前 333 行头、239 个方法、83 个成员，混合 WebSocket 实时服务、匿名表情、新闻/markdown、赞助列表、头衔鉴权、生命周期标记、游玩时长、DDNet 档案抓取、本地统计、开发者认证、地图标签等领域。HTTP/WS 任务与失败回滚交织，无法按服务注入 fake。</p>
+<h2 id="b">4. 工作项 B：CExClient 分域拆分</h2>
+<p><code>CExClient</code> 目前 333 行头、239 个方法、83 个成员，混合 WebSocket 实时服务、匿名表情、新闻/markdown、赞助列表、头衔鉴权、生命周期标记、游玩时长、DDNet 档案抓取、本地统计、开发者认证、地图标签等领域。HTTP/WS 任务与失败回滚交织，无法按服务注入 fake。</p>
 
 <h3>拆分顺序（离网络越远越先拆）</h3>
 <table>
@@ -159,7 +159,7 @@
 
 <h3>机械做法</h3>
 <ul class="tight">
-  <li>每个域抽成独立服务类，放在 <code>components/qmclient/</code>；<code>CQmClient</code> 保留同名转发方法，65 个 UI 文件一行不用改。</li>
+  <li>每个域抽成独立服务类，放在 <code>components/exclient/</code>；<code>CExClient</code> 保留同名转发方法，65 个 UI 文件一行不用改。</li>
   <li>每个域一个独立提交，可单独回退；同一时间只迁一个域。</li>
   <li>真正的难点是生命周期：谁拥有 job、谁负责 cancel、析构与 <code>CJobPool::Shutdown</code> 的顺序。每个域落地前先写这段说明，再写代码。</li>
 </ul>
@@ -189,7 +189,7 @@
   <tr><td>2</td><td>A1 视口延迟测量</td><td>观测</td><td>固定槽位</td></tr>
   <tr><td>3</td><td>C1 descriptor 表</td><td>无（可与 A 并行，但不同槽位）</td><td>独占槽位</td></tr>
   <tr><td>4</td><td>A2 依赖修订号</td><td>A1 + 基准</td><td>固定槽位</td></tr>
-  <tr><td>5</td><td>B CQmClient 分域</td><td>无，但每域一个提交</td><td>独占槽位</td></tr>
+  <tr><td>5</td><td>B CExClient 分域</td><td>无，但每域一个提交</td><td>独占槽位</td></tr>
   <tr><td>6</td><td>C2 CMenus 解耦</td><td>C1 完成</td><td>独占槽位</td></tr>
 </table>
 <p>三项都不应在多人共用的默认工作树里推进：同一目录只允许一个写入会话。开工前确认当前槽位没有其他会话的未提交改动，并在本文追加开工记录。</p>

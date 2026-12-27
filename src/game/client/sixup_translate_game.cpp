@@ -5,8 +5,8 @@
 #include <generated/protocol7.h>
 
 #include <game/client/components/countryflags.h>
-#include <game/client/components/qmclient/translated_game_message.h>
-#include <game/client/components/qmclient/vote_option_packet.h>
+#include <game/client/components/exclient/translated_game_message.h>
+#include <game/client/components/exclient/vote_option_packet.h>
 #include <game/client/gameclient.h>
 #include <game/gamecore.h>
 #include <game/localization.h>
@@ -197,7 +197,7 @@ void *CGameClient::TranslateGameMsg(int *pMsgId, CUnpacker *pUnpacker, int Conn)
 		dbg_msg("sixup", "dropped weird message '%s' (%d), failed on '%s'", m_NetObjHandler7.GetMsgName(*pMsgId), *pMsgId, m_NetObjHandler7.FailedMsgOn());
 		return nullptr;
 	}
-	static CQmTranslatedGameMessage s_Message;
+	static CExTranslatedGameMessage s_Message;
 
 	if(*pMsgId == protocol7::NETMSGTYPE_SV_MOTD)
 	{
@@ -388,7 +388,7 @@ void *CGameClient::TranslateGameMsg(int *pMsgId, CUnpacker *pUnpacker, int Conn)
 			return nullptr;
 		}
 		auto *pMsg = s_Message.Reset<::CNetMsg_Sv_VoteOptionListAdd>();
-		pMsg->m_NumOptions = ReadQmVoteOptions(*pUnpacker, NumOptions, [pMsg](int i, const char *pDescription) {
+		pMsg->m_NumOptions = ReadExVoteOptions(*pUnpacker, NumOptions, [pMsg](int i, const char *pDescription) {
 			switch(i)
 			{
 			case 0: (pMsg->m_pDescription0 = pDescription); break;
@@ -550,7 +550,7 @@ void *CGameClient::TranslateGameMsg(int *pMsgId, CUnpacker *pUnpacker, int Conn)
 		Client.m_Team = pMsg7->m_Team;
 		str_copy(Client.m_aName, pMsg7->m_pName);
 		str_copy(Client.m_aClan, pMsg7->m_pClan);
-		Client.m_Country = QmNormalizeCountryCode(pMsg7->m_Country);
+		Client.m_Country = ExNormalizeCountryCode(pMsg7->m_Country);
 		ApplySkin7InfoFromGameMsg(pMsg7, pMsg7->m_ClientId, Conn, m_pClient->m_TranslationContext.m_GameFlags);
 		if(m_pClient->m_TranslationContext.m_aLocalClientId[Conn] == -1)
 			return nullptr;

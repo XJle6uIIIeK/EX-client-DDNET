@@ -1,4 +1,4 @@
-#include <game/client/QmUi/QmPieMenuRender.h>
+#include <game/client/ExUi/ExPieMenuRender.h>
 
 #include <gtest/gtest.h>
 
@@ -6,7 +6,7 @@
 
 namespace
 {
-	using namespace qm_pie_menu_ui;
+	using namespace ex_pie_menu_ui;
 
 	float Cross(vec2 A, vec2 B)
 	{

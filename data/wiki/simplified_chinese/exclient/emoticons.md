@@ -24,5 +24,5 @@
 
 ## 相关
 
-- [聊天气泡](qm:chat_bubble)
-- [绑定一览](qm:bind_overview)
+- [聊天气泡](ex:chat_bubble)
+- [绑定一览](ex:bind_overview)

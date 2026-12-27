@@ -4,7 +4,7 @@
 #include <engine/console.h>
 #include <engine/kernel.h>
 #include <engine/shared/config.h>
-#include <engine/shared/qm_storage_layout.h>
+#include <engine/shared/ex_storage_layout.h>
 #include <engine/storage.h>
 
 #include <gtest/gtest.h>
@@ -113,7 +113,7 @@ namespace
 			m_pStorage = m_Info.CreateTestStorage();
 			ASSERT_NE(m_pStorage, nullptr);
 			ASSERT_TRUE(m_pStorage->CreateFolder("exclient", IStorage::TYPE_SAVE));
-			ASSERT_TRUE(m_pStorage->CreateFolder(qm_storage::CONFIG_DIR, IStorage::TYPE_SAVE));
+			ASSERT_TRUE(m_pStorage->CreateFolder(ex_storage::CONFIG_DIR, IStorage::TYPE_SAVE));
 		}
 
 		void TearDown() override { g_Config = m_PreviousConfig; }
@@ -283,16 +283,16 @@ TEST_F(CConfigPersistence, DeletedExternalSettingsAreNotRecreatedByStaleSession)
 TEST_F(CConfigPersistence, ReadableCommandDomainChangeBeforeSaveUsesLastWriterPolicy)
 {
 	Write(SETTINGS_PATH, "cl_showhud 0\n");
-	Write(qm_storage::PROFILES_FILE, "echo original\n");
+	Write(ex_storage::PROFILES_FILE, "echo original\n");
 	CConfigSession Session(m_pStorage.get());
-	Write(qm_storage::PROFILES_FILE, "echo external\n");
+	Write(ex_storage::PROFILES_FILE, "echo external\n");
 	Session.Config()->RegisterCallback([](IConfigManager *pConfig, void *) {
 		pConfig->WriteLine("echo last-writer", ConfigDomain::TCLIENTPROFILES);
 	},
 		nullptr, ConfigDomain::TCLIENTPROFILES);
 	ASSERT_TRUE(Session.Config()->Save());
 	EXPECT_EQ(Read().find("cl_showhud 0"), std::string::npos);
-	EXPECT_NE(Read(qm_storage::PROFILES_FILE).find("echo last-writer"), std::string::npos);
+	EXPECT_NE(Read(ex_storage::PROFILES_FILE).find("echo last-writer"), std::string::npos);
 }
 
 TEST_F(CConfigPersistence, UnreadableExternalChangeBeforeSaveStillPreservesOriginal)
@@ -393,33 +393,33 @@ TEST_F(CConfigPersistence, InvalidUtf16TextIsNotOverwritten)
 
 TEST_F(CConfigPersistence, LegacyConfigCanBeLoadedAndSavedToMergedFile)
 {
-	Write("settings_qmclient.cfg", "tc_show_chat_client 0\n");
+	Write("settings_exclient.cfg", "tc_show_chat_client 0\n");
 	CConfigSession Session(m_pStorage.get());
-	ASSERT_TRUE(Session.Load("settings_qmclient.cfg"));
+	ASSERT_TRUE(Session.Load("settings_exclient.cfg"));
 	ASSERT_TRUE(Session.Config()->Save(true));
 	EXPECT_NE(Read().find("ex_show_chat_client 0"), std::string::npos);
 	EXPECT_EQ(Read().find("tc_show_chat_client"), std::string::npos);
 }
 
-TEST_F(CConfigPersistence, PartialV2MigrationPreservesPreviousQmSettings)
+TEST_F(CConfigPersistence, PartialV2MigrationPreservesPreviousExSettings)
 {
-	constexpr const char *pLegacyPath = "settings_qmclient.cfg";
+	constexpr const char *pLegacyPath = "settings_exclient.cfg";
 	Write("exclient/settings_ddnet.cfg", "cl_showhud 0\n");
 	Write(pLegacyPath, "tc_auto_reply_muted_message \"legacy reply\"\n");
 
 	CConfigSession Session(m_pStorage.get());
 	std::vector<const char *> vPaths;
-	QmGetVariableConfigLoadPaths(m_pStorage.get(), vPaths);
+	ExGetVariableConfigLoadPaths(m_pStorage.get(), vPaths);
 	for(const char *pPath : vPaths)
 		ASSERT_TRUE(Session.Load(pPath));
 	ASSERT_TRUE(Session.Config()->Save(true));
-	ASSERT_TRUE(QmFinalizeConfigMigration(m_pStorage.get()));
+	ASSERT_TRUE(ExFinalizeConfigMigration(m_pStorage.get()));
 	EXPECT_FALSE(m_pStorage->FileExists(pLegacyPath, IStorage::TYPE_SAVE));
 
 	CConfigSession Reloaded(m_pStorage.get());
 	ASSERT_TRUE(Reloaded.Load());
 	EXPECT_EQ(g_Config.m_ClShowhud, 0);
-	EXPECT_STREQ(g_Config.m_QmAutoReplyMutedMessage, "legacy reply");
+	EXPECT_STREQ(g_Config.m_ExAutoReplyMutedMessage, "legacy reply");
 }
 
 #if defined(CONF_FAMILY_UNIX)
@@ -451,15 +451,15 @@ TEST_F(CConfigPersistence, SaveRejectsPathThatWouldAliasTheMainConfig)
 TEST_F(CConfigPersistence, StagingFailureKeepsAllExistingConfigFiles)
 {
 	Write(SETTINGS_PATH, "cl_showhud 0\n");
-	Write(qm_storage::PROFILES_FILE, "echo original\n");
+	Write(ex_storage::PROFILES_FILE, "echo original\n");
 	CConfigSession Session(m_pStorage.get());
 	char aTempPath[IO_MAX_PATH_LENGTH];
-	IStorage::FormatTmpPath(aTempPath, sizeof(aTempPath), qm_storage::PROFILES_FILE);
+	IStorage::FormatTmpPath(aTempPath, sizeof(aTempPath), ex_storage::PROFILES_FILE);
 	ASSERT_TRUE(m_pStorage->CreateFolder(aTempPath, IStorage::TYPE_SAVE));
 	g_Config.m_ClShowhud = 1;
 	EXPECT_FALSE(Session.Config()->Save());
 	EXPECT_EQ(Read(), "cl_showhud 0\n");
-	EXPECT_EQ(Read(qm_storage::PROFILES_FILE), "echo original\n");
+	EXPECT_EQ(Read(ex_storage::PROFILES_FILE), "echo original\n");
 	ASSERT_TRUE(m_pStorage->RemoveFolder(aTempPath, IStorage::TYPE_SAVE));
 	EXPECT_TRUE(Session.Config()->Save());
 }
@@ -568,9 +568,9 @@ TEST_F(CConfigPersistence, ReentrantSaveDoesNotDisturbOuterStagedFiles)
 TEST_F(CConfigPersistence, SaveWaitsForAnotherInstanceReleasingTheLock)
 {
 	CConfigSession Session(m_pStorage.get());
-	ASSERT_TRUE(m_pStorage->CreateFolder(qm_storage::RUNTIME_DIR, IStorage::TYPE_SAVE));
+	ASSERT_TRUE(m_pStorage->CreateFolder(ex_storage::RUNTIME_DIR, IStorage::TYPE_SAVE));
 	char aLockPath[IO_MAX_PATH_LENGTH];
-	m_pStorage->GetCompletePath(IStorage::TYPE_SAVE, qm_storage::CONFIG_SAVE_LOCK_FILE, aLockPath, sizeof(aLockPath));
+	m_pStorage->GetCompletePath(IStorage::TYPE_SAVE, ex_storage::CONFIG_SAVE_LOCK_FILE, aLockPath, sizeof(aLockPath));
 	const std::wstring Path = windows_utf8_to_wide(aLockPath);
 	std::atomic<bool> Holding{false};
 	std::atomic<bool> Acquired{false};

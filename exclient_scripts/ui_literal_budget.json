@@ -1,0 +1,19 @@
+{
+	"total": 35,
+	"files": {
+		"src/game/client/ExUi/cards/ExCardCatalogBind.cpp": 1,
+		"src/game/client/ExUi/cards/ExCardCatalogControls.cpp": 3,
+		"src/game/client/ExUi/cards/ExCardCatalogIme.cpp": 1,
+		"src/game/client/ExUi/cards/ExCardCatalogSound.cpp": 1,
+		"src/game/client/ExUi/cards/ExCardCatalogTClientFont.cpp": 1,
+		"src/game/client/ExUi/cards/ExCardCatalogTClientProfiles.cpp": 2,
+		"src/game/client/ExUi/cards/ExCardCatalogTClientStatusBar.cpp": 3,
+		"src/game/client/ExUi/cards/ExCardCatalogTee.cpp": 3,
+		"src/game/client/ExUi/ExDemoCameraPanel.cpp": 3,
+		"src/game/client/ExUi/ExPlayersMenu.cpp": 2,
+		"src/game/client/ExUi/ExScreenshotEditor.cpp": 6,
+		"src/game/client/ExUi/ExToastRender.cpp": 1,
+		"src/game/client/ExUi/ExVoteMenu.cpp": 7,
+		"src/game/client/ExUi/SettingsCard.cpp": 1
+	}
+}

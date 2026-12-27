@@ -1,6 +1,6 @@
 #include <base/borrowed_allocator.h>
 
-#include <game/client/components/qmclient/skin_usage_tracking.h>
+#include <game/client/components/exclient/skin_usage_tracking.h>
 
 #include <gtest/gtest.h>
 
@@ -43,7 +43,7 @@ TEST(SkinUsageTracking, ExistingEntryMovesToFrontWithoutAllocationOrInvalidating
 	const auto *pName = &*Entry.value();
 	const int Allocations = Memory.m_Allocations, Deallocations = Memory.m_Deallocations;
 	Memory.m_Fail = true;
-	QmTouchSkinUsageEntry(Usage, Entry, Background, BackgroundEntry, "skin");
+	ExTouchSkinUsageEntry(Usage, Entry, Background, BackgroundEntry, "skin");
 	EXPECT_EQ(Usage.front(), "skin");
 	EXPECT_EQ(Usage.back(), "other");
 	EXPECT_EQ(&*Entry.value(), pName);
@@ -61,7 +61,7 @@ TEST(SkinUsageTracking, RepeatedTouchOfFrontEntryKeepsOneStableNode)
 	const int Allocations = Memory.m_Allocations, Deallocations = Memory.m_Deallocations;
 	Memory.m_Fail = true;
 	for(int Attempt = 0; Attempt < 3; ++Attempt)
-		QmTouchSkinUsageEntry(Usage, Entry, Background, BackgroundEntry, "skin");
+		ExTouchSkinUsageEntry(Usage, Entry, Background, BackgroundEntry, "skin");
 	ASSERT_EQ(Usage.size(), 1u);
 	EXPECT_EQ(&Usage.front(), pName);
 	EXPECT_EQ(Memory.m_Allocations, Allocations);
@@ -77,7 +77,7 @@ TEST(SkinUsageTracking, FailedPromotionPreservesBackgroundNodeAndOtherUsageEntri
 	std::optional<TList::iterator> Entry, BackgroundEntry = Background.begin();
 	const auto *pBackgroundName = &*BackgroundEntry.value();
 	Memory.m_Fail = true;
-	EXPECT_THROW(QmTouchSkinUsageEntry(Usage, Entry, Background, BackgroundEntry, "skin"), std::bad_alloc);
+	EXPECT_THROW(ExTouchSkinUsageEntry(Usage, Entry, Background, BackgroundEntry, "skin"), std::bad_alloc);
 	EXPECT_FALSE(Entry.has_value());
 	ASSERT_TRUE(BackgroundEntry.has_value());
 	EXPECT_EQ(&*BackgroundEntry.value(), pBackgroundName);
@@ -94,9 +94,9 @@ TEST(SkinUsageTracking, PromotionAfterFailurePublishesUsageThenRemovesBackground
 	Background.emplace_back("skin");
 	std::optional<TList::iterator> Entry, BackgroundEntry = Background.begin();
 	Memory.m_Fail = true;
-	EXPECT_THROW(QmTouchSkinUsageEntry(Usage, Entry, Background, BackgroundEntry, "skin"), std::bad_alloc);
+	EXPECT_THROW(ExTouchSkinUsageEntry(Usage, Entry, Background, BackgroundEntry, "skin"), std::bad_alloc);
 	Memory.m_Fail = false;
-	QmTouchSkinUsageEntry(Usage, Entry, Background, BackgroundEntry, "skin");
+	ExTouchSkinUsageEntry(Usage, Entry, Background, BackgroundEntry, "skin");
 	ASSERT_TRUE(Entry.has_value());
 	EXPECT_EQ(Entry.value(), Usage.begin());
 	ASSERT_EQ(Usage.size(), 1u);

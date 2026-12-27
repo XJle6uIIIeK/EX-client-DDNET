@@ -6,7 +6,7 @@
 #define GAME_CLIENT_COMPONENTS_PIE_MENU_H
 
 #include "pie_menu_logic.h"
-#include "qmclient/pie_menu_points.h"
+#include "exclient/pie_menu_points.h"
 
 #include <base/vmath.h>
 
@@ -21,13 +21,13 @@
 class CPieMenu : public CComponent
 {
 public:
-	using EMenuState = qm_pie_menu::CMenuLifecycle::EState;
+	using EMenuState = ex_pie_menu::CMenuLifecycle::EState;
 
-	using EMenuOption = qm_pie_menu::EOption;
+	using EMenuOption = ex_pie_menu::EOption;
 
 private:
 	// Menu state
-	qm_pie_menu::CMenuLifecycle m_Lifecycle;
+	ex_pie_menu::CMenuLifecycle m_Lifecycle;
 	int m_TargetClientId;
 	std::string m_TargetName;
 	std::string m_TargetClan;
@@ -41,10 +41,10 @@ private:
 	int64_t m_CloseTime = 0;
 	bool m_WasPressed;
 	vec2 m_SelectorMouse; // Mouse position for selection
-	std::vector<qm_pie_menu::SRenameOption> m_vRenameQueue;
-	std::array<EMenuOption, qm_pie_menu::OPTION_COUNT> m_vVisibleOptions{};
+	std::vector<ex_pie_menu::SRenameOption> m_vRenameQueue;
+	std::array<EMenuOption, ex_pie_menu::OPTION_COUNT> m_vVisibleOptions{};
 	int m_VisibleOptionCount = 0;
-	qm_pie_menu::CPointsRequest m_PointsRequest;
+	ex_pie_menu::CPointsRequest m_PointsRequest;
 
 	// Menu parameters (in screen pixels) - scaled 1.8x
 	static constexpr float INNER_RADIUS = 108.0f; // 60 * 1.8

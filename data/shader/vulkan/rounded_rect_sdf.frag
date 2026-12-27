@@ -413,7 +413,7 @@ float Coverage(float DistanceValue, float PixelSize)
 	return 1.0 - smoothstep(-Feather * 0.5, Feather * 0.5, DistanceValue);
 }
 
-// 渐变语义与 CPU 端 SQmColorGradient::Position/Sample 保持一致。
+// 渐变语义与 CPU 端 SExColorGradient::Position/Sample 保持一致。
 float GradientAmount(vec2 UV, vec4 Params0, vec4 Params1)
 {
 	vec2 Offset = UV - Params0.yz;

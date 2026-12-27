@@ -12,7 +12,7 @@ namespace
 			str_copy(Info.m_aCommunityId, "new");
 			str_copy(Info.m_aCommunityCountry, "New country");
 			str_copy(Info.m_aCommunityType, "New type");
-			Info.m_QmClientCount = 7;
+			Info.m_ExClientCount = 7;
 			Info.m_Latency = 999;
 			Info.m_HasRank = CServerInfo::RANK_UNAVAILABLE;
 			Info.m_Favorite = TRISTATE::ALL;
@@ -81,7 +81,7 @@ TEST_F(ServerBrowserEntryReplace, SuccessCommitsPreparedFieldsAndKeepsPlayersAnd
 	EXPECT_STREQ(pEntry->m_Info.m_aCommunityId, "new");
 	EXPECT_STREQ(pEntry->m_Info.m_aCommunityCountry, "New country");
 	EXPECT_STREQ(pEntry->m_Info.m_aCommunityType, "New type");
-	EXPECT_EQ(pEntry->m_Info.m_QmClientCount, 7);
+	EXPECT_EQ(pEntry->m_Info.m_ExClientCount, 7);
 	EXPECT_EQ(pEntry->m_Info.m_Latency, 999);
 	EXPECT_EQ(pEntry->m_Info.m_Favorite, TRISTATE::ALL);
 	EXPECT_EQ(pEntry->m_Info.m_FavoriteAllowPing, TRISTATE::SOME);

@@ -14,5 +14,5 @@ TClient 的署名与入口。上半是 Discord、官网、Github、支持 ♥ �
 
 ## 相关
 
-- [DDNet 署名](deck:qmclient-contributors-ddnet)
+- [DDNet 署名](deck:exclient-contributors-ddnet)
 - [友链](deck:credits-friend-links)

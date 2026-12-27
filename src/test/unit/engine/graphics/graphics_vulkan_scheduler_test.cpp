@@ -11,7 +11,7 @@
 
 TEST(GraphicsVulkanScheduler, LightLoadsAndSingleThreadAvoidWorkerDispatch)
 {
-	CQmVulkanRenderScheduler Scheduler;
+	CExVulkanRenderScheduler Scheduler;
 	for(const size_t Draws : {size_t(0), size_t(1), size_t(127)})
 	{
 		Scheduler.NewFrame();
@@ -25,7 +25,7 @@ TEST(GraphicsVulkanScheduler, LightLoadsAndSingleThreadAvoidWorkerDispatch)
 
 TEST(GraphicsVulkanScheduler, WorkIsSplitByDrawsInsteadOfCommandCount)
 {
-	CQmVulkanRenderScheduler Scheduler;
+	CExVulkanRenderScheduler Scheduler;
 	Scheduler.StartCommands(3, 256);
 	EXPECT_EQ(Scheduler.ThreadIndex(false), 1u);
 	Scheduler.RecordDrawCalls(100);
@@ -38,7 +38,7 @@ TEST(GraphicsVulkanScheduler, WorkIsSplitByDrawsInsteadOfCommandCount)
 
 TEST(GraphicsVulkanScheduler, WorkerCountIsLimitedByUsefulWork)
 {
-	CQmVulkanRenderScheduler Scheduler;
+	CExVulkanRenderScheduler Scheduler;
 	Scheduler.StartCommands(16, 128);
 	EXPECT_EQ(Scheduler.ThreadIndex(false), 1u);
 	Scheduler.RecordDrawCalls(64);
@@ -47,7 +47,7 @@ TEST(GraphicsVulkanScheduler, WorkerCountIsLimitedByUsefulWork)
 
 TEST(GraphicsVulkanScheduler, HeavyCommandCanSkipEmptyWorkerRanges)
 {
-	CQmVulkanRenderScheduler Scheduler;
+	CExVulkanRenderScheduler Scheduler;
 	Scheduler.StartCommands(5, 1024);
 	EXPECT_EQ(Scheduler.ThreadIndex(false), 1u);
 	Scheduler.RecordDrawCalls(800);
@@ -58,7 +58,7 @@ TEST(GraphicsVulkanScheduler, HeavyCommandCanSkipEmptyWorkerRanges)
 
 TEST(GraphicsVulkanScheduler, MainThreadTailPersistsAcrossCommandBuffersUntilNextFrame)
 {
-	CQmVulkanRenderScheduler Scheduler;
+	CExVulkanRenderScheduler Scheduler;
 	Scheduler.StartCommands(3, 256);
 	EXPECT_EQ(Scheduler.ThreadIndex(false), 1u);
 	Scheduler.UseMainThread();
@@ -71,7 +71,7 @@ TEST(GraphicsVulkanScheduler, MainThreadTailPersistsAcrossCommandBuffersUntilNex
 
 TEST(GraphicsVulkanScheduler, LightOrExternalPassCannotReorderLaterHeavyWork)
 {
-	CQmVulkanRenderScheduler Scheduler;
+	CExVulkanRenderScheduler Scheduler;
 	Scheduler.StartCommands(3, 10);
 	EXPECT_EQ(Scheduler.ThreadIndex(false), 0u);
 	Scheduler.StartCommands(3, 512);
@@ -83,7 +83,7 @@ TEST(GraphicsVulkanScheduler, LightOrExternalPassCannotReorderLaterHeavyWork)
 
 TEST(GraphicsVulkanScheduler, AssignmentNeverMovesBackwardsWithinFrame)
 {
-	CQmVulkanRenderScheduler Scheduler;
+	CExVulkanRenderScheduler Scheduler;
 	Scheduler.StartCommands(5, 1024);
 	Scheduler.RecordDrawCalls(800);
 	EXPECT_EQ(Scheduler.ThreadIndex(false), 4u);
@@ -93,7 +93,7 @@ TEST(GraphicsVulkanScheduler, AssignmentNeverMovesBackwardsWithinFrame)
 
 TEST(GraphicsVulkanScheduler, EstimateAndAccumulationDoNotOverflow)
 {
-	CQmVulkanRenderScheduler Scheduler;
+	CExVulkanRenderScheduler Scheduler;
 	Scheduler.StartCommands(3, std::numeric_limits<size_t>::max());
 	EXPECT_EQ(Scheduler.ThreadIndex(false), 1u);
 	Scheduler.RecordDrawCalls(std::numeric_limits<size_t>::max());

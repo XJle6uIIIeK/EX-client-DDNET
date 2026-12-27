@@ -9,8 +9,8 @@
 #include <engine/shared/jobs.h>
 
 #include <game/client/component.h>
-#include <game/client/components/qmclient/community_icon_scan.h>
-#include <game/client/components/qmclient/community_icon_store.h>
+#include <game/client/components/exclient/community_icon_scan.h>
+#include <game/client/components/exclient/community_icon_store.h>
 #include <game/client/ui_rect.h>
 
 #include <deque>
@@ -28,7 +28,7 @@ public:
 
 	static bool AcceptLoadResult(bool Decoded, IHttpRequest *pResponse, bool InfoAvailable, const CCommunity *pCommunity, const SHA256_DIGEST &Sha256)
 	{
-		const bool Accepted = Decoded && qm_community_icons::AcceptsResult(InfoAvailable, pCommunity, Sha256);
+		const bool Accepted = Decoded && ex_community_icons::AcceptsResult(InfoAvailable, pCommunity, Sha256);
 		if(!pResponse)
 			return Accepted;
 
@@ -88,10 +88,10 @@ private:
 		std::shared_ptr<IHttpRequest> HttpRequest() { return m_pHttpRequest; }
 	};
 
-	qm_community_icons::CStore m_Icons;
-	qm_community_icons::CLoadQueue<CCommunityIconLoadJob> m_CommunityIconLoadJobs;
+	ex_community_icons::CStore m_Icons;
+	ex_community_icons::CLoadQueue<CCommunityIconLoadJob> m_CommunityIconLoadJobs;
 	std::deque<std::shared_ptr<CCommunityIconDownloadJob>> m_CommunityIconDownloadJobs;
-	qm_community_icons::CScan m_IconScan;
+	ex_community_icons::CScan m_IconScan;
 	bool m_ScanPreparationFailed = false;
 	bool m_CleanupFailed = false;
 	bool QueueLoadJob(const char *pCommunityId, int StorageType, std::shared_ptr<IHttpRequest> pResponse = nullptr);

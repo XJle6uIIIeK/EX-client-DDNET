@@ -1,7 +1,7 @@
 #include <engine/shared/config.h>
 
-#include <game/client/QmUi/SettingsBindCache.h>
-#include <game/client/QmUi/SettingsControlsHistory.h>
+#include <game/client/ExUi/SettingsBindCache.h>
+#include <game/client/ExUi/SettingsControlsHistory.h>
 #include <game/client/components/binds.h>
 #include <game/client/components/binds_deepfly_mode.h>
 
@@ -121,12 +121,12 @@ TEST(BindRebindIntegration, MovingTheExecutingBindingPreservesTheOriginalConsole
 class ControlsHistory : public testing::Test
 {
 protected:
-	using CEdit = qm_controls_history::CEdit;
+	using CEdit = ex_controls_history::CEdit;
 	CBindStorage m_Binds;
 	CConfig m_Config{};
 
-	void SetUp() override { qm_ui_undo::Clear(); }
-	void TearDown() override { qm_ui_undo::Clear(); }
+	void SetUp() override { ex_ui_undo::Clear(); }
+	void TearDown() override { ex_ui_undo::Clear(); }
 
 	bool Change(CBindSlot Old, CBindSlot Target, const char *pCommand)
 	{
@@ -149,10 +149,10 @@ TEST_F(ControlsHistory, AddingAndRemovingASecondKeyPreservesTheOriginalBinding)
 	EXPECT_FALSE(Change(EMPTY_BIND_SLOT, TARGET, "+left; +jump"));
 	ASSERT_TRUE(Change(TARGET, EMPTY_BIND_SLOT, "+left; +jump"));
 	EXPECT_STREQ(m_Binds.Get(TARGET.m_Key, TARGET.m_ModifierMask), "");
-	ASSERT_TRUE(qm_ui_undo::Undo());
+	ASSERT_TRUE(ex_ui_undo::Undo());
 	EXPECT_STREQ(m_Binds.Get(TARGET.m_Key, TARGET.m_ModifierMask), "+left; +jump");
-	ASSERT_TRUE(qm_ui_undo::Undo());
-	EXPECT_FALSE(qm_ui_undo::CanUndo());
+	ASSERT_TRUE(ex_ui_undo::Undo());
+	EXPECT_FALSE(ex_ui_undo::CanUndo());
 	EXPECT_STREQ(m_Binds.Get(TARGET.m_Key, TARGET.m_ModifierMask), "");
 	EXPECT_STREQ(m_Binds.Get(OLD.m_Key, OLD.m_ModifierMask), "+jump; +left; emote 2");
 }
@@ -165,25 +165,25 @@ TEST_F(ControlsHistory, UndoAndRedoMoveTheWholeScriptAndRestoreTheOverwrittenKey
 	ASSERT_TRUE(Change(OLD, TARGET, "+left; +jump"));
 	EXPECT_STREQ(m_Binds.Get(OLD.m_Key, OLD.m_ModifierMask), "");
 	EXPECT_STREQ(m_Binds.Get(TARGET.m_Key, TARGET.m_ModifierMask), pScript);
-	ASSERT_TRUE(qm_ui_undo::Undo());
+	ASSERT_TRUE(ex_ui_undo::Undo());
 	EXPECT_STREQ(m_Binds.Get(OLD.m_Key, OLD.m_ModifierMask), pScript);
 	EXPECT_STREQ(m_Binds.Get(TARGET.m_Key, TARGET.m_ModifierMask), "+hook");
-	ASSERT_TRUE(qm_ui_undo::Redo());
+	ASSERT_TRUE(ex_ui_undo::Redo());
 	EXPECT_STREQ(m_Binds.Get(TARGET.m_Key, TARGET.m_ModifierMask), pScript);
 	EXPECT_STREQ(m_Binds.Get(OLD.m_Key, OLD.m_ModifierMask), "");
-	ASSERT_TRUE(qm_ui_undo::Undo());
+	ASSERT_TRUE(ex_ui_undo::Undo());
 	ASSERT_TRUE(Change(EMPTY_BIND_SLOT, {KEY_Q, KeyModifier::NONE}, "+right"));
-	EXPECT_FALSE(qm_ui_undo::CanRedo());
+	EXPECT_FALSE(ex_ui_undo::CanRedo());
 }
 
 TEST_F(ControlsHistory, RejectedRebindKeepsTheRedoAction)
 {
 	ASSERT_TRUE(Change(EMPTY_BIND_SLOT, OLD, "+jump"));
-	ASSERT_TRUE(qm_ui_undo::Undo());
+	ASSERT_TRUE(ex_ui_undo::Undo());
 	auto Edit = CEdit::RecordRebind(m_Binds, EMPTY_BIND_SLOT, TARGET, "+left", [](const char *) { return false; });
 	std::move(Edit).Push("Key binds", m_Binds, m_Config);
-	EXPECT_FALSE(qm_ui_undo::CanUndo());
-	ASSERT_TRUE(qm_ui_undo::Redo());
+	EXPECT_FALSE(ex_ui_undo::CanUndo());
+	ASSERT_TRUE(ex_ui_undo::Redo());
 	EXPECT_STREQ(m_Binds.Get(OLD.m_Key, OLD.m_ModifierMask), "+jump");
 }
 
@@ -193,7 +193,7 @@ TEST_F(ControlsHistory, UndoDoesNotPartiallyRestoreAKeyChangedFromTheConsole)
 	ASSERT_TRUE(Change(OLD, TARGET, "+jump"));
 	ASSERT_TRUE(m_Binds.Bind(TARGET.m_Key, "say other", false, TARGET.m_ModifierMask));
 	const auto Revision = m_Binds.Revision();
-	EXPECT_FALSE(qm_ui_undo::Undo());
+	EXPECT_FALSE(ex_ui_undo::Undo());
 	EXPECT_EQ(m_Binds.Revision(), Revision);
 	EXPECT_STREQ(m_Binds.Get(OLD.m_Key, OLD.m_ModifierMask), "");
 	EXPECT_STREQ(m_Binds.Get(TARGET.m_Key, TARGET.m_ModifierMask), "say other");
@@ -212,8 +212,8 @@ TEST_F(ControlsHistory, ResetRestoresBindingsMouseAndControllerTogether)
 		m_Config.m_ClDDRaceBindsSet = 3;
 	});
 	std::move(Edit).Push("Reset", m_Binds, m_Config);
-	ASSERT_TRUE(qm_ui_undo::Undo());
-	EXPECT_FALSE(qm_ui_undo::CanUndo());
+	ASSERT_TRUE(ex_ui_undo::Undo());
+	EXPECT_FALSE(ex_ui_undo::CanUndo());
 	EXPECT_STREQ(m_Binds.Get(TARGET.m_Key, TARGET.m_ModifierMask), COMMAND);
 	EXPECT_STREQ(m_Binds.Get(KEY_A, KeyModifier::NONE), "");
 	EXPECT_EQ(m_Config.m_InpMousesens, 127);
@@ -221,7 +221,7 @@ TEST_F(ControlsHistory, ResetRestoresBindingsMouseAndControllerTogether)
 	EXPECT_EQ(m_Config.m_InpControllerAbsolute, 1);
 	EXPECT_EQ(m_Config.m_ClDDRaceBindsSet, 0);
 	EXPECT_STREQ(m_Config.m_InpControllerGUID, "original-device");
-	ASSERT_TRUE(qm_ui_undo::Redo());
+	ASSERT_TRUE(ex_ui_undo::Redo());
 	EXPECT_STREQ(m_Binds.Get(TARGET.m_Key, TARGET.m_ModifierMask), "");
 	EXPECT_STREQ(m_Binds.Get(KEY_A, KeyModifier::NONE), "+left");
 	EXPECT_EQ(m_Config.m_InpMousesens, 200);
@@ -237,6 +237,6 @@ TEST_F(ControlsHistory, ManualSensitivityChangesSurviveUndoingReset)
 	auto Edit = CEdit::Reset(m_Binds, m_Config, [] {});
 	std::move(Edit).Push("Reset", m_Binds, m_Config);
 	m_Config.m_InpMousesens = 88;
-	ASSERT_TRUE(qm_ui_undo::Undo());
+	ASSERT_TRUE(ex_ui_undo::Undo());
 	EXPECT_EQ(m_Config.m_InpMousesens, 88);
 }

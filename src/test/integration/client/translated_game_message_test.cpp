@@ -1,7 +1,7 @@
 #include <engine/message.h>
 #include <engine/shared/packer.h>
 
-#include <game/client/components/qmclient/translated_game_message.h>
+#include <game/client/components/exclient/translated_game_message.h>
 
 #include <gtest/gtest.h>
 
@@ -25,13 +25,13 @@ namespace
 	}
 
 	template<typename TMessage>
-	void CheckMessageAlignment(CQmTranslatedGameMessage &Storage)
+	void CheckMessageAlignment(CExTranslatedGameMessage &Storage)
 	{
 		EXPECT_EQ(reinterpret_cast<std::uintptr_t>(Storage.Reset<TMessage>()) % alignof(TMessage), 0u);
 	}
 
 	template<typename... TMessages>
-	void CheckAlignment(CQmTranslatedGameMessage &Storage)
+	void CheckAlignment(CExTranslatedGameMessage &Storage)
 	{
 		(CheckMessageAlignment<TMessages>(Storage), ...);
 	}
@@ -42,7 +42,7 @@ TEST(TranslatedGameMessage, EveryNativeTypeRemainsAlignedInsideAPrefixedOwner)
 	struct SOwner
 	{
 		char m_Prefix = 0;
-		CQmTranslatedGameMessage m_Storage;
+		CExTranslatedGameMessage m_Storage;
 	} Owner;
 	CheckAlignment<CNetMsg_Sv_Motd, CNetMsg_Sv_Broadcast, CNetMsg_Cl_SetTeam,
 		CNetMsg_Sv_WeaponPickup, CNetMsg_Sv_RaceFinish, CNetMsg_Sv_DDRaceTime,
@@ -54,7 +54,7 @@ TEST(TranslatedGameMessage, EveryNativeTypeRemainsAlignedInsideAPrefixedOwner)
 
 TEST(TranslatedGameMessage, SwitchingTypesAndReusingVoteSetCreatesFreshValues)
 {
-	CQmTranslatedGameMessage Storage;
+	CExTranslatedGameMessage Storage;
 	auto *pVote = Storage.Reset<CNetMsg_Sv_VoteSet>();
 	pVote->m_Timeout = 15;
 	pVote->m_pDescription = "old vote";
@@ -70,7 +70,7 @@ TEST(TranslatedGameMessage, SwitchingTypesAndReusingVoteSetCreatesFreshValues)
 
 TEST(TranslatedGameMessage, VoteSetPacksAndUnpacksWithOriginalFields)
 {
-	CQmTranslatedGameMessage Storage;
+	CExTranslatedGameMessage Storage;
 	auto *pVote = Storage.Reset<CNetMsg_Sv_VoteSet>();
 	pVote->m_Timeout = 30;
 	pVote->m_pDescription = "restart";
@@ -84,7 +84,7 @@ TEST(TranslatedGameMessage, VoteSetPacksAndUnpacksWithOriginalFields)
 
 TEST(TranslatedGameMessage, VoteOptionListPreservesAllDescriptionSlots)
 {
-	CQmTranslatedGameMessage Storage;
+	CExTranslatedGameMessage Storage;
 	auto *pList = Storage.Reset<CNetMsg_Sv_VoteOptionListAdd>();
 	pList->m_NumOptions = 15;
 	pList->m_pDescription0 = "first";
@@ -124,7 +124,7 @@ TEST(TranslatedGameMessage, VoteOptionListPreservesAllDescriptionSlots)
 
 TEST(TranslatedGameMessage, RaceFinishKeepsTimeDifferenceAndRecordFlags)
 {
-	CQmTranslatedGameMessage Storage;
+	CExTranslatedGameMessage Storage;
 	auto *pFinish = Storage.Reset<CNetMsg_Sv_RaceFinish>();
 	pFinish->m_ClientId = 3;
 	pFinish->m_Time = 12345;
@@ -142,7 +142,7 @@ TEST(TranslatedGameMessage, RaceFinishKeepsTimeDifferenceAndRecordFlags)
 
 TEST(TranslatedGameMessage, ChatThenKillUsesEachNativeMessageFormat)
 {
-	CQmTranslatedGameMessage Storage;
+	CExTranslatedGameMessage Storage;
 	auto *pChat = Storage.Reset<CNetMsg_Sv_Chat>();
 	pChat->m_Team = 0;
 	pChat->m_ClientId = 3;
@@ -165,7 +165,7 @@ TEST(TranslatedGameMessage, ChatThenKillUsesEachNativeMessageFormat)
 
 TEST(TranslatedGameMessage, CommandInfoBorrowsStringsAndPacksTheirContents)
 {
-	CQmTranslatedGameMessage Storage;
+	CExTranslatedGameMessage Storage;
 	std::string Name = "help", Args = "?r[topic]", Help = "show help";
 	auto *pCommand = Storage.Reset<CNetMsg_Sv_CommandInfo>();
 	pCommand->m_pName = Name.c_str();
@@ -181,7 +181,7 @@ TEST(TranslatedGameMessage, CommandInfoBorrowsStringsAndPacksTheirContents)
 
 TEST(TranslatedGameMessage, EmptyReadyAndClearMessagesRemainValidNativeMessages)
 {
-	CQmTranslatedGameMessage Storage;
+	CExTranslatedGameMessage Storage;
 	ASSERT_NO_FATAL_FAILURE(CheckPacket(*Storage.Reset<CNetMsg_Sv_ReadyToEnter>(), [](const auto &) {}));
 	ASSERT_NO_FATAL_FAILURE(CheckPacket(*Storage.Reset<CNetMsg_Sv_VoteClearOptions>(), [](const auto &) {}));
 }

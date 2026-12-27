@@ -59,7 +59,7 @@
 #endif
 
 #include "graphics_threaded.h"
-#include "qm_festive_message_box.h"
+#include "ex_festive_message_box.h"
 
 #include <engine/graphics.h>
 
@@ -95,7 +95,7 @@ void CCommandProcessorFragment_SDL::Cmd_Swap(const CCommandBuffer::SCommand_Swap
 	if(m_GLContext)
 	{
 		static bool s_MetadataLogged = false;
-		if(g_Config.m_QmGraphicsTrace >= 1 && !s_MetadataLogged)
+		if(g_Config.m_ExGraphicsTrace >= 1 && !s_MetadataLogged)
 		{
 			const char *pVendor = reinterpret_cast<const char *>(glGetString(GL_VENDOR));
 			const char *pRenderer = reinterpret_cast<const char *>(glGetString(GL_RENDERER));
@@ -103,11 +103,11 @@ void CCommandProcessorFragment_SDL::Cmd_Swap(const CCommandBuffer::SCommand_Swap
 			dbg_msg("perf/graphics/opengl", "event=context vendor=%s renderer=%s version=%s vsync=%d", pVendor ? pVendor : "unknown", pRenderer ? pRenderer : "unknown", pVersion ? pVersion : "unknown", g_Config.m_GfxVsync);
 			s_MetadataLogged = true;
 		}
-		else if(g_Config.m_QmGraphicsTrace == 0)
+		else if(g_Config.m_ExGraphicsTrace == 0)
 			s_MetadataLogged = false;
-		const auto SwapStart = g_Config.m_QmGraphicsTrace >= 2 ? time_get_nanoseconds() : std::chrono::nanoseconds::zero();
+		const auto SwapStart = g_Config.m_ExGraphicsTrace >= 2 ? time_get_nanoseconds() : std::chrono::nanoseconds::zero();
 		SDL_GL_SwapWindow(m_pWindow);
-		if(g_Config.m_QmGraphicsTrace >= 2)
+		if(g_Config.m_ExGraphicsTrace >= 2)
 		{
 			const double SwapMs = std::chrono::duration<double, std::milli>(time_get_nanoseconds() - SwapStart).count();
 			if(SwapMs >= 8.0)
@@ -723,9 +723,9 @@ static Uint32 MessageBoxTypeToSdlFlags(IGraphics::EMessageBoxType Type)
 static std::optional<int> ShowMessageBoxImpl(const IGraphics::CMessageBox &MessageBox, SDL_Window *pWindow)
 {
 	dbg_assert(!MessageBox.m_vButtons.empty(), "At least one button is required");
-	if(MessageBox.m_Style == IGraphics::EMessageBoxStyle::QM_FESTIVE && str_comp(g_Config.m_ClLanguagefile, "languages/simplified_chinese.txt") == 0)
+	if(MessageBox.m_Style == IGraphics::EMessageBoxStyle::EX_FESTIVE && str_comp(g_Config.m_ClLanguagefile, "languages/simplified_chinese.txt") == 0)
 	{
-		const std::optional<int> FestiveResult = ShowQmFestiveMessageBox(MessageBox);
+		const std::optional<int> FestiveResult = ShowExFestiveMessageBox(MessageBox);
 		if(FestiveResult)
 			return FestiveResult;
 	}
@@ -1333,7 +1333,7 @@ int CGraphicsBackend_SDL_GL::Init(const char *pName, int *pScreen, int *pWidth, 
 			return EGraphicsBackendErrorCodes::GRAPHICS_BACKEND_ERROR_CODE_SDL_WINDOW_CREATE_FAILED;
 	}
 
-	if(g_Config.m_QmGraphicsTrace >= 1 && (SDL_GetWindowFlags(m_pWindow) & SDL_WINDOW_HIDDEN) == 0)
+	if(g_Config.m_ExGraphicsTrace >= 1 && (SDL_GetWindowFlags(m_pWindow) & SDL_WINDOW_HIDDEN) == 0)
 		dbg_msg("gfx/window", "event=startup_show phase=create flags=%llu", (unsigned long long)SDL_GetWindowFlags(m_pWindow));
 
 	int GlewMajor = 0;
@@ -1714,7 +1714,7 @@ void CGraphicsBackend_SDL_GL::ShowWindow()
 	if(m_pWindow == nullptr || (SDL_GetWindowFlags(m_pWindow) & SDL_WINDOW_HIDDEN) == 0)
 		return;
 	SDL_ShowWindow(m_pWindow);
-	if(g_Config.m_QmGraphicsTrace >= 1)
+	if(g_Config.m_ExGraphicsTrace >= 1)
 		dbg_msg("gfx/window", "event=startup_show flags=%llu", (unsigned long long)SDL_GetWindowFlags(m_pWindow));
 }
 

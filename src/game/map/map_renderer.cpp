@@ -185,7 +185,7 @@ void CMapRenderer::LoadStep(int MaxLayers, CMapLoadTask::TClock::time_point Dead
 					if(!m_pEntityRegions)
 					{
 						m_pEntityRegions = std::make_shared<CEntityRegions>();
-						if(g_Config.m_BcEntitiesRounding > 0)
+						if(g_Config.m_ExEntitiesRounding > 0)
 							m_pEntityRegions->Load(m_pLoadLayers);
 					}
 					const int RegionLayer = LayerType == LAYER_GAME ? 0 : LayerType == LAYER_FRONT ? 1 : LayerType == LAYER_TELE ? 2 : 3;
@@ -261,7 +261,7 @@ void CMapRenderer::Load(ERenderType Type, CLayers *pLayers, IMapImages *pMapImag
 
 void CMapRenderer::Render(const CRenderLayerParams &Params, const std::function<void()> &BeforeWorldTiles)
 {
-	if(Params.m_EntityOverlayVal && g_Config.m_BcEntitiesRounding > 0 && m_pEntityRegions && m_pEntityRegions->m_vTypes.empty() && m_pLoadLayers && m_pLoadLayers->Map())
+	if(Params.m_EntityOverlayVal && g_Config.m_ExEntitiesRounding > 0 && m_pEntityRegions && m_pEntityRegions->m_vTypes.empty() && m_pLoadLayers && m_pLoadLayers->Map())
 		m_pEntityRegions->Load(m_pLoadLayers);
 
 	std::array<float, 4> aRestoreScreen;

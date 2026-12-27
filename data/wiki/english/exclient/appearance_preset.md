@@ -20,5 +20,5 @@ After applying, the menu and settings page immediately turn into translucent dar
 
 ## Related
 
-- [Tee appearance](qm:skin_appearance)
-- [Skin switch animation](qm:skin_transition)
+- [Tee appearance](ex:skin_appearance)
+- [Skin switch animation](ex:skin_transition)

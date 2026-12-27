@@ -7,7 +7,7 @@
 #include <base/system.h>
 
 #include <engine/shared/config.h>
-#include <engine/shared/qm_crash_context.h>
+#include <engine/shared/ex_crash_context.h>
 #include <engine/storage.h>
 
 #if defined(CONF_VIDEORECORDER)
@@ -135,7 +135,7 @@ int CDemoRecorder::Start(class IStorage *pStorage, const char *pFilename, const 
 try
 {
 	dbg_assert(m_File == 0, "Demo recorder already recording");
-	const QmCrashContext::CPhaseScope Phase(QmCrashContext::EPhase::DEMO_START);
+	const ExCrashContext::CPhaseScope Phase(ExCrashContext::EPhase::DEMO_START);
 
 	auto pBuffers = std::make_unique<CRecordingBuffers>();
 	m_pStorage = pStorage;
@@ -447,7 +447,7 @@ void CDemoRecorder::RecordSnapshot(int Tick, const void *pData, int Size)
 
 void CDemoRecorder::RecordSnapshot(int Tick, const void *pData, int Size, bool Keyframe)
 {
-	const QmCrashContext::CPhaseScope Phase(QmCrashContext::EPhase::DEMO_SNAPSHOT);
+	const ExCrashContext::CPhaseScope Phase(ExCrashContext::EPhase::DEMO_SNAPSHOT);
 	if(Keyframe || m_LastKeyFrame == -1 || (Tick - m_LastKeyFrame) > SERVER_TICK_SPEED * 5)
 	{
 		// write full tickmarker
@@ -490,7 +490,7 @@ void CDemoRecorder::RecordTickMarker(int Tick, bool Keyframe)
 
 void CDemoRecorder::RecordMessage(const void *pData, int Size)
 {
-	const QmCrashContext::CPhaseScope Phase(QmCrashContext::EPhase::DEMO_MESSAGE);
+	const ExCrashContext::CPhaseScope Phase(ExCrashContext::EPhase::DEMO_MESSAGE);
 	if(m_pfnFilter)
 	{
 		if(m_pfnFilter(pData, Size, m_pUser))
@@ -542,7 +542,7 @@ bool demo_output::CCapturedSource::Claim(IOHANDLE Original, const char *pSource)
 	const size_t NameStart = OriginalName.find_last_of("/\\") + 1;
 	// 超长文件名也要能停录；同目录的短名避免超出单段或完整路径限制。
 	const std::string Prefix = OriginalName.size() - NameStart > 240 || OriginalName.size() + sizeof(".saving.63/source.demo") > IO_MAX_PATH_LENGTH ?
-					   OriginalName.substr(0, NameStart) + ".qm-replay" :
+					   OriginalName.substr(0, NameStart) + ".ex-replay" :
 					   OriginalName + ".saving";
 	for(int Attempt = 0; Attempt < 64; ++Attempt)
 	{
@@ -597,7 +597,7 @@ int CDemoRecorder::Stop(IDemoRecorder::EStopMode Mode, const char *pTargetFilena
 {
 	if(!m_File)
 		return -1;
-	const QmCrashContext::CPhaseScope Phase(QmCrashContext::EPhase::DEMO_STOP);
+	const ExCrashContext::CPhaseScope Phase(ExCrashContext::EPhase::DEMO_STOP);
 
 	if(Mode == IDemoRecorder::EStopMode::KEEP_FILE && !m_WriteError)
 	{

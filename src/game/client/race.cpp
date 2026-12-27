@@ -1,6 +1,6 @@
 #include "race.h"
 
-#include <game/client/components/qmclient/race_start_detection.h>
+#include <game/client/components/exclient/race_start_detection.h>
 #include <game/client/gameclient.h>
 #include <game/collision.h>
 #include <game/mapitems.h>
@@ -42,6 +42,6 @@ bool CRaceHelper::IsStart(vec2 Prev, vec2 Pos) const
 	}
 	else
 	{
-		return qm_race_start::IsTileStart(*m_pGameClient->Collision(), Prev, Pos);
+		return ex_race_start::IsTileStart(*m_pGameClient->Collision(), Prev, Pos);
 	}
 }

@@ -25,7 +25,7 @@
 struct SLabelProperties;
 typedef struct _json_value json_value;
 
-namespace qm_touch_controls
+namespace ex_touch_controls
 {
 	inline constexpr char CONFIGURATION_FILENAME[] = "touch_controls.json";
 

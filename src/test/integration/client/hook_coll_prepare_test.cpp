@@ -1,6 +1,6 @@
-#include <game/client/components/qmclient/qm_hook_coll_candidates.h>
-#include <game/client/components/qmclient/qm_hook_coll_geometry.h>
-#include <game/client/components/qmclient/qm_hook_coll_spatial_index.h>
+#include <game/client/components/exclient/ex_hook_coll_candidates.h>
+#include <game/client/components/exclient/ex_hook_coll_geometry.h>
+#include <game/client/components/exclient/ex_hook_coll_spatial_index.h>
 
 #include <gtest/gtest.h>
 #include <test/support/prediction_allocation_failure.h>
@@ -11,13 +11,13 @@ namespace
 {
 	struct SScenario
 	{
-		CQmHookCollCandidates m_Candidates;
-		CQmHookCollSpatialIndex m_Index;
-		SQmHookCollLineScratch m_Geometry;
+		CExHookCollCandidates m_Candidates;
+		CExHookCollSpatialIndex m_Index;
+		SExHookCollLineScratch m_Geometry;
 		std::array<vec2, MAX_CLIENTS> m_aPositions;
 		std::array<bool, MAX_CLIENTS> m_aEligible{};
 		int m_PositionSamples = 0;
-		SQmHookCollSegment m_Segment{vec2(0, 0), vec2(80, 0), 30};
+		SExHookCollSegment m_Segment{vec2(0, 0), vec2(80, 0), 30};
 
 		SScenario()
 		{
@@ -40,7 +40,7 @@ namespace
 					++m_PositionSamples;
 					return m_aPositions[Id]; }, [&](int Id) { return m_aEligible[Id]; });
 				vec2 Hit;
-				if(QmIntersectHookCollTargets(m_Segment, Hit, vNearby, [&](int Id) { return m_aPositions[Id]; }, 30) == -1)
+				if(ExIntersectHookCollTargets(m_Segment, Hit, vNearby, [&](int Id) { return m_aPositions[Id]; }, 30) == -1)
 					return false;
 				// 合成一条绘制计划；资格、空间筛选、求交和几何提交均使用生产模块。
 				m_Geometry.m_vLineSegments.emplace_back(m_Segment.m_Start, Hit);
@@ -56,12 +56,12 @@ namespace
 			for(int Id = 0; Id < MAX_CLIENTS; ++Id)
 				m_aPositions[Id] = vec2(Id * 100.0f, 0);
 			const auto &vAllowed = Allowed();
-			const SQmHookCollSegment Empty(vec2(-500, 0), vec2(-400, 0), 30);
+			const SExHookCollSegment Empty(vec2(-500, 0), vec2(-400, 0), 30);
 			for(int Query = 0; Query < 40; ++Query)
 				m_Index.GetCandidates(Empty, vAllowed, [&](int Id) {
 					++m_PositionSamples;
 					return m_aPositions[Id]; }, [](int) { return true; });
-			m_Segment = SQmHookCollSegment(vec2(100, 0), vec2(120, 0), 30);
+			m_Segment = SExHookCollSegment(vec2(100, 0), vec2(120, 0), 30);
 		}
 	};
 

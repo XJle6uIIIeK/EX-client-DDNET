@@ -1,0 +1,199 @@
+{
+	"version": 1,
+	"entries": [
+		{
+			"name": "ex_color_picker_shape",
+			"category": "in-context",
+			"note": "取色器弹层内部“方图/色环”按钮"
+		},
+		{
+			"name": "ex_console_filter_mask",
+			"category": "in-context",
+			"note": "控制台内部日志分类按钮"
+		},
+		{
+			"name": "ex_crash_report_on_startup",
+			"category": "console-only",
+			"note": "启动崩溃报告开关，按设计无设置页入口，只通过控制台或配置文件修改"
+		},
+		{
+			"name": "ex_deepfly_mode",
+			"category": "internal",
+			"note": "由按键绑定自动探测，不是用户手设项"
+		},
+		{
+			"name": "ex_ddstats_skin_download_url",
+			"category": "internal",
+			"note": "DDStats 皮肤下载端点，设置页只切换来源，不提供 URL 编辑入口"
+		},
+		{
+			"name": "ex_defaults_profile_version",
+			"category": "internal",
+			"note": "默认外观配置迁移版本号，代码内部状态"
+		},
+		{
+			"name": "ex_dummy_skin_queue_rotate_map",
+			"category": "internal",
+			"note": "分身皮肤预览队列的换图策略，跟随地图刷新，不设用户入口"
+		},
+		{
+			"name": "ex_echo_merge_window_ms",
+			"category": "internal",
+			"note": "聊天 echo 合并窗口，内部时序参数"
+		},
+		{
+			"name": "ex_enhanced_procedural_ring",
+			"category": "internal",
+			"note": "渲染管线开关，随性能档位自动选择"
+		},
+		{
+			"name": "ex_join_watchdog",
+			"category": "console-only",
+			"note": "通过控制台控制进服地图信息超时后是否自动重连"
+		},
+		{
+			"name": "ex_join_watchdog_max_retries",
+			"category": "console-only",
+			"note": "通过控制台调整进服自动重连次数上限"
+		},
+		{
+			"name": "ex_join_watchdog_timeout_ms",
+			"category": "console-only",
+			"note": "通过控制台调整进服等待地图信息的超时时间"
+		},
+		{
+			"name": "ex_mobile_crash_report_export",
+			"category": "console-only",
+			"note": "仅移动端下次启动导出崩溃报告，桌面设置页不提供入口"
+		},
+		{
+			"name": "ex_nameplate_show_scope_migrated",
+			"category": "internal",
+			"note": "名牌作用域迁移标记，代码内部状态"
+		},
+		{
+			"name": "ex_outline_color_count_deep_freeze",
+			"category": "in-context",
+			"note": "TClient 描边卡通过 PaletteConfig 暴露深度冻结颜色数量"
+		},
+		{
+			"name": "ex_outline_color_count_deep_unfreeze",
+			"category": "in-context",
+			"note": "TClient 描边卡通过 PaletteConfig 暴露深度解冻颜色数量"
+		},
+		{
+			"name": "ex_outline_color_count_freeze",
+			"category": "in-context",
+			"note": "TClient 描边卡通过 PaletteConfig 暴露冻结颜色数量"
+		},
+		{
+			"name": "ex_outline_color_count_kill",
+			"category": "in-context",
+			"note": "TClient 描边卡通过 PaletteConfig 暴露自杀区域颜色数量"
+		},
+		{
+			"name": "ex_outline_color_count_nohook",
+			"category": "in-context",
+			"note": "TClient 描边卡通过 PaletteConfig 暴露不可钩墙体颜色数量"
+		},
+		{
+			"name": "ex_outline_color_count_solid",
+			"category": "in-context",
+			"note": "TClient 描边卡通过 PaletteConfig 暴露可钩墙体颜色数量"
+		},
+		{
+			"name": "ex_outline_color_count_tele",
+			"category": "in-context",
+			"note": "TClient 描边卡通过 PaletteConfig 暴露传送区域颜色数量"
+		},
+		{
+			"name": "ex_outline_color_count_unfreeze",
+			"category": "in-context",
+			"note": "TClient 描边卡通过 PaletteConfig 暴露解冻颜色数量"
+		},
+		{
+			"name": "ex_netease_hook_helper_path",
+			"category": "internal",
+			"note": "网易云助手路径，首次使用时自动探测"
+		},
+		{
+			"name": "ex_perf_auto_record",
+			"category": "console-only",
+			"note": "性能诊断开关由 ex_perf 1/0 写入并记忆，刻意不做设置页入口"
+		},
+		{
+			"name": "ex_ping_cache_max_age_hours",
+			"category": "internal",
+			"note": "服务器 ping 缓存过期策略，内部参数"
+		},
+		{
+			"name": "ex_scoreboard_sort_mode",
+			"category": "in-context",
+			"note": "计分板标题栏排序按钮"
+		},
+		{
+			"name": "ex_settings_prewarm_migrated",
+			"category": "internal",
+			"note": "设置页预热迁移标记，代码内部状态"
+		},
+		{
+			"name": "ex_skin_queue_rotate_map",
+			"category": "internal",
+			"note": "皮肤预览队列的换图策略，跟随地图刷新，不设用户入口"
+		},
+		{
+			"name": "ex_text_raster_mode",
+			"category": "internal",
+			"note": "字形光栅化模式：同步或 CPU worker 后台预热，内部性能开关"
+		},
+		{
+			"name": "ex_ui_corner_smoothing",
+			"category": "internal",
+			"note": "UI 圆角平滑算法选择，随主题固定"
+		},
+		{
+			"name": "ex_ui_corner_smoothing_apple",
+			"category": "internal",
+			"note": "UI 圆角平滑参数（Apple 曲线），随主题固定"
+		},
+		{
+			"name": "ex_ui_corner_smoothing_conic",
+			"category": "internal",
+			"note": "UI 圆角平滑参数（Conic 曲线），随主题固定"
+		},
+		{
+			"name": "ex_ui_corner_smoothing_squircle",
+			"category": "internal",
+			"note": "UI 圆角平滑参数（Squircle 曲线），随主题固定"
+		},
+		{
+			"name": "ex_tracy",
+			"category": "console-only",
+			"note": "Tracy 标记运行时开关（构建期 EXCLIENT_ENABLE_TRACY 决定链接），按设计无设置页入口，只通过控制台修改"
+		},
+		{
+			"name": "ex_tracy_force_single_thread",
+			"category": "console-only",
+			"note": "Tracy GPU 测量：标记命令依赖录制顺序，测多线程开销时显式关为 0 作 A/B；默认 1 保证 trace 完整"
+		},
+		{
+			"name": "ex_tracy_gpu_zones",
+			"category": "console-only",
+			"note": "GPU 子区标记开关（测多线程纯开销时显式关为 0），默认 1"
+		},
+		{
+			"name": "ex_blur_roi_probe",
+			"category": "console-only",
+			"note": "模糊 ROI 诊断采样开关（物理像素矩形与调用者统计），默认 0"
+		},
+		{
+			"category": "console-only",
+			"note": "单 ROI 局部模糊开关（Vulkan 子集捕获），默认 1；关时走原全屏模糊链"
+		},
+		{
+			"name": "ex_quad_blend_off",
+			"category": "console-only",
+			"note": "第二刀：无纹理全不透明 Quad 层关混合开关，默认 1；关时恢复恒混合"
+		}
+	]
+}

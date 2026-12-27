@@ -17,11 +17,11 @@ java {
 }
 
 android {
-	namespace = "com.qmclient.client"
+	namespace = "com.exclient.client"
 	compileSdk 37
 	buildToolsVersion "37.0.0"
 	defaultConfig {
-		applicationId "com.qmclient.client"
+		applicationId "com.exclient.client"
 		minSdk 24
 		targetSdk 37
 		versionCode TW_VERSION_CODE

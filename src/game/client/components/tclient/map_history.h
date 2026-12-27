@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-namespace QmMapHistory
+namespace ExMapHistory
 {
 
 	struct SMapHistoryRecord
@@ -57,6 +57,6 @@ namespace QmMapHistory
 		std::vector<SMapHistoryRecord> m_vEntries;
 	};
 
-} // namespace QmMapHistory
+} // namespace ExMapHistory
 
 #endif

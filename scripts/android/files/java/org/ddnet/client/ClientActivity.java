@@ -22,11 +22,11 @@ public class ClientActivity extends SDLActivity {
 	private static final int COMMAND_RESTART_APP = SDLActivity.COMMAND_USER + 1;
 
 	private String[] launchArguments = new String[0];
-	private QmMediaExporter mediaExporter;
+	private ExMediaExporter mediaExporter;
 
-	private final QmServerBinding<Messenger> serverBinding = new QmServerBinding<>();
+	private final ExServerBinding<Messenger> serverBinding = new ExServerBinding<>();
 
-	private final class ServerConnection implements ServiceConnection, QmServerBinding.Connection {
+	private final class ServerConnection implements ServiceConnection, ExServerBinding.Connection {
 		private final Intent intent;
 		private boolean bindingAttempted;
 
@@ -101,7 +101,7 @@ public class ClientActivity extends SDLActivity {
 	public void onCreate(Bundle savedInstanceState) {
 		setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
 		// 必须在 super.onCreate 之前读：SDL 主线程随后会写入本次预建的条目名。
-		final String previousCrashReport = QmCrashReportSink.takePreviousReportName(this);
+		final String previousCrashReport = ExCrashReportSink.takePreviousReportName(this);
 
 		// 手机端默认 GLES：Vulkan 在部分驱动的表面/交换链生命周期上仍不稳定，
 		// 先默认走 GLES；需要 Vulkan 时用 intent extra "gfx-backend=Vulkan" 覆盖。
@@ -120,16 +120,16 @@ public class ClientActivity extends SDLActivity {
 
 		super.onCreate(savedInstanceState);
 		// 先落系统退出记录：原生搬运逻辑随后就要扫描报告目录，晚于它就得等下次启动。
-		QmCrashExitInfo.collect(this);
-		mediaExporter = new QmMediaExporter(this, savedInstanceState);
+		ExCrashExitInfo.collect(this);
+		mediaExporter = new ExMediaExporter(this, savedInstanceState);
 
 		if(previousCrashReport != null) {
 			// MediaStore 查询走 binder，放后台线程，避免拖慢启动。
 			new Thread(() -> {
-				final String confirmed = QmCrashReportSink.confirmCrashReport(this, previousCrashReport);
+				final String confirmed = ExCrashReportSink.confirmCrashReport(this, previousCrashReport);
 				if(confirmed == null)
 					return;
-				final String message = "上次运行发生崩溃，报告已保存到 下载/QmClient/" + confirmed;
+				final String message = "上次运行发生崩溃，报告已保存到 下载/ExClient/" + confirmed;
 				runOnUiThread(() -> Toast.makeText(this, message, Toast.LENGTH_LONG).show());
 			}).start();
 		}
@@ -150,7 +150,7 @@ public class ClientActivity extends SDLActivity {
 	}
 
 	// 由 SDL 主线程通过 JNI 调用，原生对话框在 Android UI 线程打开。
-// 由 SDL 主线程通过 JNI 调用：把单个文件导出到公共「下载/QmClient」，
+// 由 SDL 主线程通过 JNI 调用：把单个文件导出到公共「下载/ExClient」，
 	// Android 10+ 走 MediaStore（不需要存储权限），旧版本走公共目录直写。
 // 用系统文件管理器打开「下载」目录（DocumentsUI），不再自绘文件列表。
 	public void openDownloadsFolder() {
@@ -160,13 +160,13 @@ public class ClientActivity extends SDLActivity {
 				Intent intent = new Intent(Intent.ACTION_VIEW);
 				intent.setDataAndType(root, "vnd.android.document/directory");
 				if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-					final Uri target = Uri.parse("content://com.android.externalstorage.documents/document/primary%3ADownload%2FQmClient");
+					final Uri target = Uri.parse("content://com.android.externalstorage.documents/document/primary%3ADownload%2FExClient");
 					intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, target);
 				}
 				startActivity(intent);
 			} catch(Throwable e) {
-				Log.w("qmclient", "open downloads folder failed", e);
-				Toast.makeText(this, "文件已保存到 下载/QmClient", Toast.LENGTH_LONG).show();
+				Log.w("exclient", "open downloads folder failed", e);
+				Toast.makeText(this, "文件已保存到 下载/ExClient", Toast.LENGTH_LONG).show();
 			}
 		});
 	}
@@ -187,13 +187,13 @@ public class ClientActivity extends SDLActivity {
 	private boolean exportFileToDownloads(File source) {
 		final String saved;
 		try {
-			saved = QmMediaExporter.copyToDownloads(getApplicationContext(), source);
+			saved = ExMediaExporter.copyToDownloads(getApplicationContext(), source);
 		} catch(IOException | RuntimeException | OutOfMemoryError error) {
-			Log.w("qmclient", "export failed", error);
+			Log.w("exclient", "export failed", error);
 			showDownloadResult("导出失败");
 			return false;
 		}
-		showDownloadResult("已保存到 下载/QmClient/" + saved);
+		showDownloadResult("已保存到 下载/ExClient/" + saved);
 		return true;
 	}
 
@@ -204,15 +204,15 @@ public class ClientActivity extends SDLActivity {
 					Toast.makeText(this, message, Toast.LENGTH_LONG).show();
 			});
 		} catch(RuntimeException | OutOfMemoryError error) {
-			Log.w("qmclient", "could not show export result", error);
+			Log.w("exclient", "could not show export result", error);
 		}
 	}
 
 	// Called from native code, see android_main.cpp
-	// 预打开「下载/QmClient」里的崩溃报告条目，返回裸 fd；失败返回 -1，
+	// 预打开「下载/ExClient」里的崩溃报告条目，返回裸 fd；失败返回 -1，
 	// 此时客户端回退到沙盒报告 + 下次启动搬运。
 	public int prepareCrashReport(String displayName) {
-		return QmCrashReportSink.prepare(this, displayName);
+		return ExCrashReportSink.prepare(this, displayName);
 	}
 
 	public void showMediaFiles(String directory, boolean videos, String[] excluded) {
@@ -237,7 +237,7 @@ public class ClientActivity extends SDLActivity {
 			} finally {
 				super.onDestroy();
 				if(isFinishing())
-					QmCrashReportSink.discard(this);
+					ExCrashReportSink.discard(this);
 			}
 		}
 	}
@@ -260,7 +260,7 @@ public class ClientActivity extends SDLActivity {
 	public void restartApp() {
 		Intent launchIntent = getPackageManager().getLaunchIntentForPackage(getPackageName());
 		if(launchIntent == null || launchIntent.getComponent() == null) {
-			Log.w("qmclient", "restart failed: no launch activity");
+			Log.w("exclient", "restart failed: no launch activity");
 			return;
 		}
 		Intent restartIntent = Intent.makeRestartActivityTask(launchIntent.getComponent());

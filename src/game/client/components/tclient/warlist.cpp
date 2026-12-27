@@ -91,7 +91,7 @@ void CWarList::ConClan(IConsole::IResult *pResult, void *pUserData)
 	CWarList *pThis = static_cast<CWarList *>(pUserData);
 	pThis->AddWarEntry("", pClan, pReason, pType);
 }
-static void RemoveWarEntryByGroupName(CQmWarListModel &WarList, const char *pName, const char *pClan, const char *pGroup)
+static void RemoveWarEntryByGroupName(CExWarListModel &WarList, const char *pName, const char *pClan, const char *pGroup)
 {
 	const CWarType *pWarType = WarList.FindWarType(pGroup);
 	// FindWarType 找不到分组时会返回 none，只有显式指定该分组才能删除它的条目。

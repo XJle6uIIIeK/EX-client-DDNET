@@ -1,4 +1,4 @@
-#include <engine/client/backend/vulkan/backend_vulkan_qm_ext.h>
+#include <engine/client/backend/vulkan/backend_vulkan_ex_ext.h>
 
 #include <gtest/gtest.h>
 
@@ -7,9 +7,9 @@ namespace
 	class VulkanDeferredDeviceLoss : public ::testing::Test
 	{
 	protected:
-		qm_vulkan_ext::CDeferredDeviceLoss m_Pending;
-		qm_vulkan_ext::EEnhancedMode m_Mode = qm_vulkan_ext::EEnhancedMode::AUTO;
-		qm_vulkan_ext::EDisableReason m_Reason = qm_vulkan_ext::EDisableReason::NONE;
+		ex_vulkan_ext::CDeferredDeviceLoss m_Pending;
+		ex_vulkan_ext::EEnhancedMode m_Mode = ex_vulkan_ext::EEnhancedMode::AUTO;
+		ex_vulkan_ext::EDisableReason m_Reason = ex_vulkan_ext::EDisableReason::NONE;
 		bool m_SessionDisabled = false;
 		bool m_ReportDuringMode = false;
 		bool m_ReportDuringDisable = false;
@@ -25,7 +25,7 @@ namespace
 					m_ReportDuringMode = false;
 					m_Pending.Report();
 				}
-				return m_Mode; }, [&](qm_vulkan_ext::EDisableReason Reason) noexcept {
+				return m_Mode; }, [&](ex_vulkan_ext::EDisableReason Reason) noexcept {
 				++m_Disables;
 				m_Reason = Reason;
 				if(m_ReportDuringDisable)
@@ -51,7 +51,7 @@ TEST_F(VulkanDeferredDeviceLoss, RepeatedReportsDisableAutoOnceWhenConsumed)
 	EXPECT_EQ(m_ModeReads, 0);
 	EXPECT_EQ(m_Disables, 0);
 	EXPECT_TRUE(Consume());
-	EXPECT_EQ(m_Reason, qm_vulkan_ext::EDisableReason::DEVICE_LOST);
+	EXPECT_EQ(m_Reason, ex_vulkan_ext::EDisableReason::DEVICE_LOST);
 	EXPECT_FALSE(Consume());
 	EXPECT_EQ(m_ModeReads, 1);
 	EXPECT_EQ(m_Disables, 1);
@@ -59,13 +59,13 @@ TEST_F(VulkanDeferredDeviceLoss, RepeatedReportsDisableAutoOnceWhenConsumed)
 
 TEST_F(VulkanDeferredDeviceLoss, ExplicitModesConsumeReportWithoutDisabling)
 {
-	for(const auto Mode : {qm_vulkan_ext::EEnhancedMode::OFF, qm_vulkan_ext::EEnhancedMode::ON})
+	for(const auto Mode : {ex_vulkan_ext::EEnhancedMode::OFF, ex_vulkan_ext::EEnhancedMode::ON})
 	{
 		SCOPED_TRACE(static_cast<int>(Mode));
 		m_Mode = Mode;
 		m_Pending.Report();
 		EXPECT_FALSE(Consume());
-		m_Mode = qm_vulkan_ext::EEnhancedMode::AUTO;
+		m_Mode = ex_vulkan_ext::EEnhancedMode::AUTO;
 		EXPECT_FALSE(Consume());
 	}
 	EXPECT_EQ(m_ModeReads, 2);

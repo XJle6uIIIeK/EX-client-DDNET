@@ -2,13 +2,13 @@
 #ifndef ENGINE_CLIENT_TEXT_LAYOUT_STRING_H
 #define ENGINE_CLIENT_TEXT_LAYOUT_STRING_H
 
-#include "qm_font_category.h"
+#include "ex_font_category.h"
 
 #include <base/mem.h>
 #include <base/str.h>
 
 // 逐词测量已给出字节上限，避免为每个词重新扫描整段文字的剩余后缀。
-inline int QmTextLayoutByteLength(const char *pText, int Length)
+inline int ExTextLayoutByteLength(const char *pText, int Length)
 {
 	if(Length < 0)
 		return str_length(pText);
@@ -19,7 +19,7 @@ inline int QmTextLayoutByteLength(const char *pText, int Length)
 	return Result;
 }
 
-inline int QmTextLayoutDecodeCharacter(const char *&pCursor, const char *pEnd)
+inline int ExTextLayoutDecodeCharacter(const char *&pCursor, const char *pEnd)
 {
 	const auto Remaining = pEnd - pCursor;
 	if(Remaining == 0)
@@ -36,14 +36,14 @@ inline int QmTextLayoutDecodeCharacter(const char *&pCursor, const char *pEnd)
 	return Character;
 }
 
-inline bool QmTextLayoutIsWhitespace(int Character)
+inline bool ExTextLayoutIsWhitespace(int Character)
 {
 	return Character == '\n' || Character == '\t' || Character == ' ' || Character == 0x3000;
 }
 
 // 中文/日文/韩文没有词间空格，排版时每个 CJK 字符都是断行机会。
 // 这些标点不能出现在行首，必须跟在前一个字后面。
-inline bool QmTextLayoutIsNoLineStart(int Character)
+inline bool ExTextLayoutIsNoLineStart(int Character)
 {
 	switch(Character)
 	{
@@ -97,7 +97,7 @@ inline bool QmTextLayoutIsNoLineStart(int Character)
 }
 
 // 开引号/开括号不能单独留在行尾，必须和后面的内容一起换行。
-inline bool QmTextLayoutIsNoLineEnd(int Character)
+inline bool ExTextLayoutIsNoLineEnd(int Character)
 {
 	switch(Character)
 	{
@@ -130,24 +130,24 @@ inline bool QmTextLayoutIsNoLineEnd(int Character)
 
 // 返回从 pText 起一个可排版的词/字符单元。普通拉丁词仍按空白切分；
 // CJK 每个字都可以断行，收尾标点跟随前一个字，开标点跟随后一个字。
-inline int QmTextWordLength(const char *pText, const char *pEnd)
+inline int ExTextWordLength(const char *pText, const char *pEnd)
 {
 	const char *pCursor = pText;
 	if(pCursor >= pEnd)
 		return 0;
 
-	const int FirstCharacter = QmTextLayoutDecodeCharacter(pCursor, pEnd);
-	if(QmTextLayoutIsWhitespace(FirstCharacter))
+	const int FirstCharacter = ExTextLayoutDecodeCharacter(pCursor, pEnd);
+	if(ExTextLayoutIsWhitespace(FirstCharacter))
 		return pCursor - pText;
 
 	const auto ConsumeTrailingPunctuation = [&]() {
 		while(pCursor < pEnd)
 		{
 			const char *pNextStart = pCursor;
-			const int Next = QmTextLayoutDecodeCharacter(pCursor, pEnd);
-			if(Next == 0 || QmTextLayoutIsWhitespace(Next))
+			const int Next = ExTextLayoutDecodeCharacter(pCursor, pEnd);
+			if(Next == 0 || ExTextLayoutIsWhitespace(Next))
 				break;
-			if(QmTextLayoutIsNoLineStart(Next))
+			if(ExTextLayoutIsNoLineStart(Next))
 				continue;
 			pCursor = pNextStart;
 			break;
@@ -160,15 +160,15 @@ inline int QmTextWordLength(const char *pText, const char *pEnd)
 		while(pCursor < pEnd)
 		{
 			const char *pCharStart = pCursor;
-			const int Character = QmTextLayoutDecodeCharacter(pCursor, pEnd);
-			if(Character == 0 || QmTextLayoutIsWhitespace(Character))
+			const int Character = ExTextLayoutDecodeCharacter(pCursor, pEnd);
+			if(Character == 0 || ExTextLayoutIsWhitespace(Character))
 			{
 				pCursor = pCharStart;
 				break;
 			}
-			if(QmIsCjkCodepoint(Character))
+			if(ExIsCjkCodepoint(Character))
 			{
-				if(QmTextLayoutIsNoLineStart(Character))
+				if(ExTextLayoutIsNoLineStart(Character))
 				{
 					ConsumeTrailingPunctuation();
 					break;
@@ -183,40 +183,40 @@ inline int QmTextWordLength(const char *pText, const char *pEnd)
 		if(pCursor >= pEnd)
 			return;
 		const char *pCharStart = pCursor;
-		const int Character = QmTextLayoutDecodeCharacter(pCursor, pEnd);
-		if(!QmTextLayoutIsWhitespace(Character))
+		const int Character = ExTextLayoutDecodeCharacter(pCursor, pEnd);
+		if(!ExTextLayoutIsWhitespace(Character))
 			pCursor = pCharStart;
 	};
 
-	if(!QmIsCjkCodepoint(FirstCharacter))
+	if(!ExIsCjkCodepoint(FirstCharacter))
 	{
 		ConsumeLatinWord();
 	}
-	else if(QmTextLayoutIsNoLineStart(FirstCharacter))
+	else if(ExTextLayoutIsNoLineStart(FirstCharacter))
 	{
 		// 行首孤立的收尾标点只作为兜底单元，避免返回 0 让排版循环停滞。
 		ConsumeTrailingPunctuation();
 	}
-	else if(QmTextLayoutIsNoLineEnd(FirstCharacter))
+	else if(ExTextLayoutIsNoLineEnd(FirstCharacter))
 	{
 		// 开引号/开括号跟随后面的第一个内容单元，连续开标点继续向后黏连。
 		while(pCursor < pEnd)
 		{
 			const char *pCharStart = pCursor;
-			const int Character = QmTextLayoutDecodeCharacter(pCursor, pEnd);
-			if(Character == 0 || QmTextLayoutIsWhitespace(Character))
+			const int Character = ExTextLayoutDecodeCharacter(pCursor, pEnd);
+			if(Character == 0 || ExTextLayoutIsWhitespace(Character))
 			{
 				pCursor = pCharStart;
 				break;
 			}
-			if(QmIsCjkCodepoint(Character))
+			if(ExIsCjkCodepoint(Character))
 			{
-				if(QmTextLayoutIsNoLineEnd(Character))
+				if(ExTextLayoutIsNoLineEnd(Character))
 					continue;
 				ConsumeTrailingPunctuation();
 				break;
 			}
-			if(QmTextLayoutIsNoLineEnd(Character))
+			if(ExTextLayoutIsNoLineEnd(Character))
 				continue;
 			ConsumeLatinWord();
 			break;

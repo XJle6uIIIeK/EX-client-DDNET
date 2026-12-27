@@ -10,14 +10,14 @@
 #include <generated/protocol.h>
 
 #include <game/client/component.h>
-#include <game/client/components/qmclient/local_world.h>
-#include <game/client/components/qmclient/practice_branch_state.h>
-#include <game/client/components/qmclient/practice_commands.h>
-#include <game/client/components/qmclient/practice_hook_input.h>
-#include <game/client/components/qmclient/practice_input_lock.h>
-#include <game/client/components/qmclient/practice_predict_plan.h>
-#include <game/client/components/qmclient/practice_recorder.h>
-#include <game/client/components/qmclient/practice_rescue.h>
+#include <game/client/components/exclient/local_world.h>
+#include <game/client/components/exclient/practice_branch_state.h>
+#include <game/client/components/exclient/practice_commands.h>
+#include <game/client/components/exclient/practice_hook_input.h>
+#include <game/client/components/exclient/practice_input_lock.h>
+#include <game/client/components/exclient/practice_predict_plan.h>
+#include <game/client/components/exclient/practice_recorder.h>
+#include <game/client/components/exclient/practice_rescue.h>
 #include <game/client/prediction/gameworld.h>
 #include <game/gamecore.h>
 
@@ -125,7 +125,7 @@ private:
 		bool m_RightHeld = false;
 		bool m_RightReleased = true;
 		bool m_JumpReleased = true;
-		CQmPracticeHookInput m_Hook;
+		CExPracticeHookInput m_Hook;
 	};
 
 	struct SPracticeCommandState
@@ -134,18 +134,18 @@ private:
 		bool m_HasRescueAuto = false;
 		bool m_HasRescueManual = false;
 		bool m_InvincibleAddedEndlessJump = false;
-		SQmPracticeSavedTee m_AutoTee;
-		SQmPracticeSavedTee m_ManualTee;
+		SExPracticeSavedTee m_AutoTee;
+		SExPracticeSavedTee m_ManualTee;
 		// 当前平台上最近一次安全站立点；离开地面/冻结时固化成 /r 的自动救援点。
 		// 站地期间不直接改 m_AutoTee，/r 才能回到“上一个平台”而不是原地。
 		bool m_HasGroundTee = false;
-		SQmPracticeSavedTee m_GroundTee;
+		SExPracticeSavedTee m_GroundTee;
 		// /back 与 /lasttp 的记录，写入规则见 practice_commands.h。
-		SQmPracticeCommandRecords m_Records;
+		SExPracticeCommandRecords m_Records;
 		// 用户显式设置的重生点，独立于救援点，重开世界后依然保留。
 		bool m_HasCheckpoint = false;
-		SQmPracticeSavedTee m_CheckpointTee;
-		SQmPracticeEyeEmoteState m_EyeEmote;
+		SExPracticeSavedTee m_CheckpointTee;
+		SExPracticeEyeEmoteState m_EyeEmote;
 	};
 
 	bool m_Enabled = false;
@@ -156,7 +156,7 @@ private:
 	std::array<int, NUM_DUMMIES> m_aLastFeedbackTick{};
 	bool m_RequireDummy = false;
 	int64_t m_PracticeRunTicks = 0;
-	CQmDuoPracticeRescue m_DuoPracticeRescue;
+	CExDuoPracticeRescue m_DuoPracticeRescue;
 	// 启用时本体所在连接：服务器重进换 id 后，用它把参与者重绑回同一条连接。
 	int m_EnableLocalConn = -1;
 	int m_EnableLocalClientId = -1;
@@ -169,7 +169,7 @@ private:
 	// 分身接入/断开会重新 fork 分支世界。这份待还原的本地 tee 让角色留在
 	// 练习分支的位置上，而不是被换回服务器世界里的 tee。
 	bool m_HasPendingLocalTee = false;
-	SQmPracticeSavedTee m_PendingLocalTee;
+	SExPracticeSavedTee m_PendingLocalTee;
 	// client id 改变时旧分支的 solo 不能按新 id 找到；重绑时先把状态寄存，
 	// 等 InitPracticeWorld 建出新参与者后再写回。
 	bool m_HasPendingLocalSolo = false;
@@ -264,7 +264,7 @@ private:
 	bool ResolvePracticeRoles(int &LocalClientId, int &DummyClientId) const;
 	bool IsPracticeServerPauseActive() const;
 	bool ShiftPracticeWorldTicks(int64_t TickDelta);
-	static bool ShiftPracticeGunTicks(std::vector<SPracticeGun> &vGuns, int64_t TickDelta, QmTickShift::EMode Mode);
+	static bool ShiftPracticeGunTicks(std::vector<SPracticeGun> &vGuns, int64_t TickDelta, ExTickShift::EMode Mode);
 	// 旁观时 m_PredictedWorld 归服务器预测所有；这里直接推进分支世界，
 	// 用中性输入继续计时、机关与轨迹采样，退出旁观无需追赶。
 	void TickPracticeWorldDuringSpectate();
@@ -285,7 +285,7 @@ private:
 	// 仍然是有效的；fork 失败后 base 被服务器世界覆盖，这里才置 false。
 	// 捕获开关状态看它，不能看 m_PracticeWorldInitialized。
 	bool m_PracticeBranchLive = false;
-	// 重新 fork 前暂存的开关状态与当时的分支 tick，fork 后由 QmCarryPracticeSwitchers
+	// 重新 fork 前暂存的开关状态与当时的分支 tick，fork 后由 ExCarryPracticeSwitchers
 	// 按 tick 差接回，/setswitch 的改动不因分身接入/断开、旁观返回而丢失。
 	bool m_HasCarriedSwitchers = false;
 	int m_CarriedSwitchersTick = 0;
@@ -371,8 +371,8 @@ private:
 	void CaptureServerLockedInputs();
 	bool TryAttachDummyFromSnapshot();
 	bool IsInFreezePickupRange(CCharacter *pChar) const;
-	void CapturePracticeRescueTee(const CCharacter *pChar, int NowTick, SQmPracticeSavedTee &Tee) const;
-	void ApplyPracticeRescueTee(CCharacter *pChar, const SQmPracticeSavedTee &Tee) const;
+	void CapturePracticeRescueTee(const CCharacter *pChar, int NowTick, SExPracticeSavedTee &Tee) const;
+	void ApplyPracticeRescueTee(CCharacter *pChar, const SExPracticeSavedTee &Tee) const;
 	void RescuePracticeCharacter(int ClientId, CCharacter *pChar);
 	void TrackSafeRescuePosition(int ClientId, CCharacter *pChar);
 	void ResetPracticeTimelineState();

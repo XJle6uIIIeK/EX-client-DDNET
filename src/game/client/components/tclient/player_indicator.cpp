@@ -20,7 +20,7 @@ void CPlayerIndicator::OnRender()
 {
 	if(GameClient()->ReplaySessionStatus().ViewMode())
 		return;
-	if(g_Config.m_QmPlayerIndicator != 1)
+	if(g_Config.m_ExPlayerIndicator != 1)
 		return;
 
 	const int LocalClientId = GameClient()->m_Snap.m_LocalClientId;
@@ -38,9 +38,9 @@ void CPlayerIndicator::OnRender()
 
 	Graphics()->TextureClear();
 	ColorRGBA Col = ColorRGBA(0.0f, 0.0f, 0.0f, 1.0f);
-	if(!(GameClient()->m_Teams.Team(LocalClientId) == 0 && g_Config.m_QmIndicatorTeamOnly))
+	if(!(GameClient()->m_Teams.Team(LocalClientId) == 0 && g_Config.m_ExIndicatorTeamOnly))
 	{
-		const bool HideVisible = g_Config.m_QmIndicatorHideVisible != 0;
+		const bool HideVisible = g_Config.m_ExIndicatorHideVisible != 0;
 		float ScreenX0 = 0.0f;
 		float ScreenY0 = 0.0f;
 		float ScreenX1 = 0.0f;
@@ -49,11 +49,11 @@ void CPlayerIndicator::OnRender()
 			Graphics()->GetScreen(&ScreenX0, &ScreenY0, &ScreenX1, &ScreenY1);
 
 		auto &WarList = GameClient()->m_WarList;
-		const bool UseWarList = g_Config.m_QmWarListIndicator != 0;
-		const CWarType *pTeamType = UseWarList && g_Config.m_QmWarListIndicatorTeam ?
+		const bool UseWarList = g_Config.m_ExWarListIndicator != 0;
+		const CWarType *pTeamType = UseWarList && g_Config.m_ExWarListIndicatorTeam ?
 						    WarList.FindActiveBuiltinWarType(WARLIST_BUILTIN_GROUP_TEAM) :
 						    nullptr;
-		const CWarType *pEnemyType = UseWarList && g_Config.m_QmWarListIndicatorEnemy ?
+		const CWarType *pEnemyType = UseWarList && g_Config.m_ExWarListIndicatorEnemy ?
 						     WarList.FindActiveBuiltinWarType(WARLIST_BUILTIN_GROUP_ENEMY) :
 						     nullptr;
 		for(int i = 0; i < MAX_CLIENTS; ++i)
@@ -67,7 +67,7 @@ void CPlayerIndicator::OnRender()
 				!OtherTee.m_Spec &&
 				GameClient()->m_Snap.m_aCharacters[i].m_Active)
 			{
-				if(g_Config.m_QmPlayerIndicatorFreeze && !(OtherTee.m_FreezeEnd > 0 || OtherTee.m_DeepFrozen))
+				if(g_Config.m_ExPlayerIndicatorFreeze && !(OtherTee.m_FreezeEnd > 0 || OtherTee.m_DeepFrozen))
 					continue;
 
 				// Hide tees on our screen if the config is set to do so
@@ -76,30 +76,30 @@ void CPlayerIndicator::OnRender()
 
 				const vec2 Norm = DirectionTo(OtherTee.m_RenderPos, Position) * (-1.0f);
 
-				float Offset = g_Config.m_QmIndicatorOffset;
-				if(g_Config.m_QmIndicatorVariableDistance && g_Config.m_QmIndicatorMaxDistance > 0)
+				float Offset = g_Config.m_ExIndicatorOffset;
+				if(g_Config.m_ExIndicatorVariableDistance && g_Config.m_ExIndicatorMaxDistance > 0)
 				{
-					Offset = mix((float)g_Config.m_QmIndicatorOffset, (float)g_Config.m_QmIndicatorOffsetMax,
-						std::min(distance(Position, OtherTee.m_RenderPos) / (float)g_Config.m_QmIndicatorMaxDistance, 1.0f));
+					Offset = mix((float)g_Config.m_ExIndicatorOffset, (float)g_Config.m_ExIndicatorOffsetMax,
+						std::min(distance(Position, OtherTee.m_RenderPos) / (float)g_Config.m_ExIndicatorMaxDistance, 1.0f));
 				}
 
 				vec2 IndicatorPos(Norm.x * Offset + Position.x, Norm.y * Offset + Position.y);
 				CTeeRenderInfo TeeInfo = OtherTee.m_RenderInfo;
-				float Alpha = g_Config.m_QmIndicatorOpacity / 100.0f;
+				float Alpha = g_Config.m_ExIndicatorOpacity / 100.0f;
 				if(OtherTee.m_FreezeEnd > 0 || OtherTee.m_DeepFrozen)
 				{
 					// check if player is frozen or is getting saved
 					if(OtherCharacter.m_IsInFreeze == 0)
 					{
 						// player is on the way to get free again
-						Col = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmIndicatorSaved));
+						Col = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ExIndicatorSaved));
 					}
 					else
 					{
 						// player is frozen
-						Col = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmIndicatorFreeze));
+						Col = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ExIndicatorFreeze));
 					}
-					if(g_Config.m_QmIndicatorTees)
+					if(g_Config.m_ExIndicatorTees)
 					{
 						TeeInfo.m_ColorBody.r *= 0.4f;
 						TeeInfo.m_ColorBody.g *= 0.4f;
@@ -112,14 +112,14 @@ void CPlayerIndicator::OnRender()
 				}
 				else
 				{
-					Col = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmIndicatorAlive));
+					Col = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ExIndicatorAlive));
 				}
 				bool HideIfNotWar = false;
 				ColorRGBA PrevCol = Col;
 				if(UseWarList)
 				{
 					HideIfNotWar = true;
-					if(g_Config.m_QmWarListIndicatorAll && WarList.GetAnyWar(i))
+					if(g_Config.m_ExWarListIndicatorAll && WarList.GetAnyWar(i))
 					{
 						Col = WarList.GetPriorityColor(i);
 						HideIfNotWar = false;
@@ -143,14 +143,14 @@ void CPlayerIndicator::OnRender()
 
 				if(HideIfNotWar)
 					continue;
-				if(!g_Config.m_QmWarListIndicatorColors)
+				if(!g_Config.m_ExWarListIndicatorColors)
 					Col = PrevCol;
 
 				Col.a = Alpha;
 
-				TeeInfo.m_Size = g_Config.m_QmIndicatorRadius * 4.0f;
+				TeeInfo.m_Size = g_Config.m_ExIndicatorRadius * 4.0f;
 
-				if(g_Config.m_QmIndicatorTees)
+				if(g_Config.m_ExIndicatorTees)
 				{
 					RenderTools()->RenderTee(CAnimState::GetIdle(), &TeeInfo, OtherTee.m_RenderCur.m_Emote, vec2(1.0f, 0.0f), IndicatorPos, Col.a);
 				}
@@ -158,7 +158,7 @@ void CPlayerIndicator::OnRender()
 				{
 					Graphics()->QuadsBegin();
 					Graphics()->SetColor(Col);
-					Graphics()->DrawCircle(IndicatorPos.x, IndicatorPos.y, g_Config.m_QmIndicatorRadius, 16);
+					Graphics()->DrawCircle(IndicatorPos.x, IndicatorPos.y, g_Config.m_ExIndicatorRadius, 16);
 					Graphics()->QuadsEnd();
 				}
 			}

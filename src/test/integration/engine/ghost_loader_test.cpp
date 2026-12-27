@@ -7,8 +7,8 @@
 #include <engine/shared/network.h>
 #include <engine/storage.h>
 
-#include <game/client/components/qmclient/ghost_path.h>
-#include <game/client/components/qmclient/ghost_timeline.h>
+#include <game/client/components/exclient/ghost_path.h>
+#include <game/client/components/exclient/ghost_timeline.h>
 
 #include <gtest/gtest.h>
 #include <test/test.h>
@@ -181,13 +181,13 @@ TEST_F(GhostLoaderIntegration, FailedRecordingStartIgnoresWritesAndAllowsAValidR
 
 TEST_F(GhostLoaderIntegration, PathAllocationFailureDoesNotPublishTheReadRecordAndTheFileCanReopen)
 {
-	class CHeap : public qm_ghost_path::CAllocation
+	class CHeap : public ex_ghost_path::CAllocation
 	{
 	public:
 		bool m_Fail = true;
 		void *Allocate(size_t Count, size_t Size) override { return m_Fail ? nullptr : CAllocation::Allocate(Count, Size); }
 	} Heap;
-	qm_ghost_path::CChunkedPath<uint32_t> Path(1, &Heap);
+	ex_ghost_path::CChunkedPath<uint32_t> Path(1, &Heap);
 	ASSERT_NO_FATAL_FAILURE(Write(6, {{2, {7}}, {2, {11}}}));
 	ASSERT_NO_FATAL_FAILURE(Open());
 	int Type = -1;
@@ -212,7 +212,7 @@ TEST_F(GhostLoaderIntegration, ReadingAnOlderPrefixIntoThePathKeepsTheNewFieldZe
 		uint32_t m_Value;
 		uint32_t m_NewField;
 	};
-	qm_ghost_path::CChunkedPath<SRecord> Path;
+	ex_ghost_path::CChunkedPath<SRecord> Path;
 	ASSERT_NO_FATAL_FAILURE(Write(4, {{2, {7}}}));
 	ASSERT_NO_FATAL_FAILURE(Open());
 	int Type = -1;
@@ -230,7 +230,7 @@ TEST_F(GhostLoaderIntegration, DecodedDescendingTimelineIsRejectedAndANewFileCan
 		int m_Tick;
 		int m_AttackTick;
 	};
-	qm_ghost_path::CChunkedPath<SFrame> Path;
+	ex_ghost_path::CChunkedPath<SFrame> Path;
 	ASSERT_NO_FATAL_FAILURE(Write(6, {{2, {7, 0}}, {2, {1, 0}}}));
 	ASSERT_NO_FATAL_FAILURE(Open());
 	for(int i = 0; i < 2; ++i)
@@ -241,7 +241,7 @@ TEST_F(GhostLoaderIntegration, DecodedDescendingTimelineIsRejectedAndANewFileCan
 	}
 	m_Loader.Close();
 	int Start = -1;
-	EXPECT_FALSE(qm_ghost_timeline::Prepare(Path, true, Start));
+	EXPECT_FALSE(ex_ghost_timeline::Prepare(Path, true, Start));
 	EXPECT_EQ(Start, -1);
 	Path.Reset();
 	ASSERT_NO_FATAL_FAILURE(Write(6, {{2, {7, 0}}, {2, {9, 0}}}));
@@ -253,7 +253,7 @@ TEST_F(GhostLoaderIntegration, DecodedDescendingTimelineIsRejectedAndANewFileCan
 		ASSERT_TRUE(Path.ReadAndAdd([&](SFrame &Value) { return m_Loader.ReadData(Type, &Value, sizeof(Value)); }));
 	}
 	m_Loader.Close();
-	ASSERT_TRUE(qm_ghost_timeline::Prepare(Path, true, Start));
+	ASSERT_TRUE(ex_ghost_timeline::Prepare(Path, true, Start));
 	EXPECT_EQ(Start, 7);
 	EXPECT_EQ(Path.Get(1)->m_Tick, 9);
 }
@@ -265,7 +265,7 @@ TEST_F(GhostLoaderIntegration, DecodedLegacyAttackUnderflowDoesNotPartiallyRewri
 		int m_AttackTick;
 		int m_Tick;
 	};
-	qm_ghost_path::CChunkedPath<SFrame> Path;
+	ex_ghost_path::CChunkedPath<SFrame> Path;
 	ASSERT_NO_FATAL_FAILURE(Write(4, {{1, {0}}, {1, {0x80000000u}}}));
 	ASSERT_NO_FATAL_FAILURE(Open());
 	for(int i = 0; i < 2; ++i)
@@ -276,7 +276,7 @@ TEST_F(GhostLoaderIntegration, DecodedLegacyAttackUnderflowDoesNotPartiallyRewri
 	}
 	m_Loader.Close();
 	int Start = -1;
-	EXPECT_FALSE(qm_ghost_timeline::Prepare(Path, false, Start));
+	EXPECT_FALSE(ex_ghost_timeline::Prepare(Path, false, Start));
 	EXPECT_EQ(Start, -1);
 	EXPECT_EQ(Path.Get(0)->m_Tick, 0);
 	EXPECT_EQ(Path.Get(1)->m_Tick, 0);

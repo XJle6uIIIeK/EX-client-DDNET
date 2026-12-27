@@ -6,7 +6,7 @@
 
 #include <generated/protocol.h>
 
-#include <game/client/components/qmclient/bind_editor.h>
+#include <game/client/components/exclient/bind_editor.h>
 #include <game/client/gameclient.h>
 #include <game/localization.h>
 
@@ -208,7 +208,7 @@ void CSkinProfiles::ConfigSaveCallback(IConfigManager *pConfigManager, void *pUs
 		pConfigManager->WriteLine("ex_profile_clan", ConfigDomain::TCLIENTPROFILES);
 		for(const std::string &Clan : pThis->m_vProfileClans)
 		{
-			const std::string Line = "ex_profile_clan " + qm_bind_editor::QuoteArgument(Clan);
+			const std::string Line = "ex_profile_clan " + ex_bind_editor::QuoteArgument(Clan);
 			pConfigManager->WriteLine(Line.c_str(), ConfigDomain::TCLIENTPROFILES);
 		}
 	}
@@ -222,7 +222,7 @@ void CSkinProfiles::ConfigSaveCallback(IConfigManager *pConfigManager, void *pUs
 		for(const char *pValue : {Profile.m_Label, Profile.m_SkinName, Profile.m_Name, Profile.m_Clan})
 		{
 			Line += ' ';
-			Line += qm_bind_editor::QuoteArgument(pValue);
+			Line += ex_bind_editor::QuoteArgument(pValue);
 		}
 		pConfigManager->WriteLine(Line.c_str(), ConfigDomain::TCLIENTPROFILES);
 	}

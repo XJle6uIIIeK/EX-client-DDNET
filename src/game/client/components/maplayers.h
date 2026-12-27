@@ -46,10 +46,10 @@ public:
 
 	virtual CCamera *GetCurCamera();
 
-	// QmClient: 供菜单背景等调用方判断图层是否已经可以渲染，避免加载期间误报渲染成功。
+	// ExClient: 供菜单背景等调用方判断图层是否已经可以渲染，避免加载期间误报渲染成功。
 	bool IsMapLoaded() const { return m_MapLoaded; }
 
-	// QmClient: 离线用途（地图预览等）覆盖实体叠加透明度；>=0 时生效，
+	// ExClient: 离线用途（地图预览等）覆盖实体叠加透明度；>=0 时生效，
 	// 100 = 只渲染实体层（贴图层与四边形全部跳过，引擎既有语义）。
 protected:
 	int m_EntityOverlayValOverride = -1;

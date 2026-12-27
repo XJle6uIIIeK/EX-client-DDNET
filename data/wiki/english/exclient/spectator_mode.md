@@ -14,5 +14,5 @@ Applies in online spectating and demo playback. Moving the camera with the mouse
 
 ## Related
 
-- [Camera and view](qm:camera_view)
+- [Camera and view](ex:camera_view)
 - [Demo player](deck:ddnet-demo)

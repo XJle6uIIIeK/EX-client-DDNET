@@ -13,18 +13,18 @@
 #include <game/client/components/binds.h>
 #include <game/client/components/ghost.h>
 #include <game/client/components/particles.h>
-#include <game/client/components/qmclient/map_mechanism_builder.h>
-#include <game/client/components/qmclient/modes.h>
-#include <game/client/components/qmclient/practice_branch_state.h>
-#include <game/client/components/qmclient/practice_cursor.h>
-#include <game/client/components/qmclient/practice_predict_publish.h>
-#include <game/client/components/qmclient/practice_rescue.h>
-#include <game/client/components/qmclient/practice_tick_shift.h>
-#include <game/client/components/qmclient/practice_timeline.h>
-#include <game/client/components/qmclient/predicted_event_queue.h>
-#include <game/client/components/qmclient/snapshot_entities.h>
-#include <game/client/components/qmclient/water_hammer_indicator_logic.h>
-#include <game/client/components/qmclient/world_event_gate.h>
+#include <game/client/components/exclient/map_mechanism_builder.h>
+#include <game/client/components/exclient/modes.h>
+#include <game/client/components/exclient/practice_branch_state.h>
+#include <game/client/components/exclient/practice_cursor.h>
+#include <game/client/components/exclient/practice_predict_publish.h>
+#include <game/client/components/exclient/practice_rescue.h>
+#include <game/client/components/exclient/practice_tick_shift.h>
+#include <game/client/components/exclient/practice_timeline.h>
+#include <game/client/components/exclient/predicted_event_queue.h>
+#include <game/client/components/exclient/snapshot_entities.h>
+#include <game/client/components/exclient/water_hammer_indicator_logic.h>
+#include <game/client/components/exclient/world_event_gate.h>
 #include <game/client/gameclient.h>
 #include <game/client/laser_data.h>
 #include <game/client/pickup_data.h>
@@ -117,7 +117,7 @@ namespace
 		if(!pChar)
 			return false;
 		const CCharacterCore &Core = *pChar->Core();
-		return QmPracticeIsFrozenForRescue(pChar->m_FreezeTime, Core.m_DeepFrozen, Core.m_LiveFrozen, Core.m_FreezeEnd);
+		return ExPracticeIsFrozenForRescue(pChar->m_FreezeTime, Core.m_DeepFrozen, Core.m_LiveFrozen, Core.m_FreezeEnd);
 	}
 
 	struct STrackedProjectile
@@ -426,7 +426,7 @@ int CFastPractice::CurrentLocalPracticeId() const
 		return -1;
 
 	// 当前控制的连接优先，切换 cl_dummy 后命令与检查点跟着换人。
-	return QmResolveControlledPracticeClientId(GameClient()->m_aLocalIds, g_Config.m_ClDummy != 0,
+	return ExResolveControlledPracticeClientId(GameClient()->m_aLocalIds, g_Config.m_ClDummy != 0,
 		m_EnableLocalClientId, m_EnableDummyClientId);
 }
 
@@ -466,7 +466,7 @@ bool CFastPractice::TryRebindPracticeParticipants()
 	int LocalConn = m_EnableLocalConn;
 	if(LocalConn < 0)
 		LocalConn = g_Config.m_ClDummy ? IClient::CONN_DUMMY : IClient::CONN_MAIN;
-	const SQmPracticeRebindDecision Decision = QmResolvePracticeRebind(
+	const SExPracticeRebindDecision Decision = ExResolvePracticeRebind(
 		GameClient()->m_aLocalIds, LocalConn, m_EnableLocalClientId, m_EnableDummyClientId, m_RequireDummy);
 	if(!Decision.m_Changed)
 		return false;
@@ -516,9 +516,9 @@ float CFastPractice::ServerTeeAlpha(int ClientId, float DefaultAlpha) const
 	if(!m_Enabled || ClientId < 0 || IsPracticeParticipant(ClientId))
 		return DefaultAlpha;
 	// 关掉开关就是整组隐藏，配合不透明度调整"看得见但让位"的程度。
-	if(!g_Config.m_QmFastPracticeShowMainWorld)
+	if(!g_Config.m_ExFastPracticeShowMainWorld)
 		return 0.0f;
-	const float GhostAlpha = std::clamp(g_Config.m_QmFastPracticeMainWorldAlpha, 0, 100) / 100.0f;
+	const float GhostAlpha = std::clamp(g_Config.m_ExFastPracticeMainWorldAlpha, 0, 100) / 100.0f;
 	return std::min(DefaultAlpha, GhostAlpha);
 }
 
@@ -559,7 +559,7 @@ bool CFastPractice::IsPracticeDummy(int ClientId) const
 
 int64_t CFastPractice::PracticeRunCentiseconds() const
 {
-	return QmPracticeRunCentiseconds(m_PracticeRunTicks, Client()->GameTickSpeed());
+	return ExPracticeRunCentiseconds(m_PracticeRunTicks, Client()->GameTickSpeed());
 }
 
 bool CFastPractice::IsPracticeServerPauseActive() const
@@ -618,18 +618,18 @@ bool CFastPractice::ShiftPracticeWorldTicks(int64_t TickDelta)
 {
 	if(TickDelta <= 0)
 		return true;
-	using QmTickShift::EMode;
+	using ExTickShift::EMode;
 	const auto Shift = [&](EMode Mode) {
-		if(!QmPractice::ShiftWorldTicks(m_PracticeBaseWorld, TickDelta, m_aLastAttackTick, Mode) ||
+		if(!ExPractice::ShiftWorldTicks(m_PracticeBaseWorld, TickDelta, m_aLastAttackTick, Mode) ||
 			!GameClient()->m_LocalWorld.ShiftTrackTicks(TickDelta, Mode) ||
 			!ShiftPracticeGunTicks(m_vPracticeGuns, TickDelta, Mode) ||
-			!QmTickShift::TryShiftFields(TickDelta, Mode, {m_EventBarrierTick >= 0 ? &m_EventBarrierTick : nullptr}))
+			!ExTickShift::TryShiftFields(TickDelta, Mode, {m_EventBarrierTick >= 0 ? &m_EventBarrierTick : nullptr}))
 			return false;
 		for(auto &Event : m_PracticeBaseWorld.m_PredictedEvents)
-			if(!QmTickShift::TryShiftFields(TickDelta, Mode, {&Event.m_Tick}))
+			if(!ExTickShift::TryShiftFields(TickDelta, Mode, {&Event.m_Tick}))
 				return false;
 		for(auto &State : m_aPracticeCommandState)
-			if(!QmTickShift::TryShiftFields(TickDelta, Mode, {State.m_EyeEmote.m_EndTick >= 0 ? &State.m_EyeEmote.m_EndTick : nullptr}))
+			if(!ExTickShift::TryShiftFields(TickDelta, Mode, {State.m_EyeEmote.m_EndTick >= 0 ? &State.m_EyeEmote.m_EndTick : nullptr}))
 				return false;
 		return true;
 	};
@@ -645,19 +645,19 @@ bool CFastPractice::ShiftPracticeWorldTicks(int64_t TickDelta)
 	return Shift(EMode::COMMIT);
 }
 
-bool CFastPractice::ShiftPracticeGunTicks(std::vector<SPracticeGun> &vGuns, int64_t TickDelta, QmTickShift::EMode Mode)
+bool CFastPractice::ShiftPracticeGunTicks(std::vector<SPracticeGun> &vGuns, int64_t TickDelta, ExTickShift::EMode Mode)
 {
 	if(TickDelta == 0)
 		return true;
 	for(SPracticeGun &Gun : vGuns)
 	{
-		if(!QmTickShift::TryShiftFields(TickDelta, Mode, {&Gun.m_EvalTick}))
+		if(!ExTickShift::TryShiftFields(TickDelta, Mode, {&Gun.m_EvalTick}))
 			return false;
 		for(int &LastFire : Gun.m_aLastFireTeam)
-			if(!QmTickShift::TryShiftFields(TickDelta, Mode, {&LastFire}))
+			if(!ExTickShift::TryShiftFields(TickDelta, Mode, {&LastFire}))
 				return false;
 		for(int &LastFire : Gun.m_aLastFireSolo)
-			if(!QmTickShift::TryShiftFields(TickDelta, Mode, {&LastFire}))
+			if(!ExTickShift::TryShiftFields(TickDelta, Mode, {&LastFire}))
 				return false;
 	}
 	return true;
@@ -702,9 +702,9 @@ bool CFastPractice::SuspendPracticeForTransientFailure(const char *pReason)
 	m_DuoPracticeRescue.Suspend();
 	// 服务器重进、分身重连等过渡期里角色与 id 会短暂对不上。直接 Disable 会连同
 	// 输入锁一起丢掉，练习输入立刻打到真身上；先冻结练习世界等恢复，宽限超时才退出。
-	const int GraceTicks = QmPracticeTransientGraceTicks(Client()->GameTickSpeed());
+	const int GraceTicks = ExPracticeTransientGraceTicks(Client()->GameTickSpeed());
 	m_TransientFailureTicks++;
-	if(QmResolvePracticeTransientFailure(m_TransientFailureTicks, GraceTicks) == EQmPracticeTransientFailureAction::HOLD)
+	if(ExResolvePracticeTransientFailure(m_TransientFailureTicks, GraceTicks) == EExPracticeTransientFailureAction::HOLD)
 	{
 		if(g_Config.m_Debug)
 			dbg_msg("fast_practice", "transient failure (%s): %d/%d ticks", pReason, m_TransientFailureTicks, GraceTicks);
@@ -772,7 +772,7 @@ void CFastPractice::LoadPracticeMapMechanisms(CGameWorld &World)
 	// 网络裁剪范围，武器、门与拖拉就会凭空消失。地图图层是整张地图的
 	// 静态数据源，直接按服务端 IGameController::OnEntity 的规则重建这些
 	// 机制，机关炮仍由 m_vPracticeGuns 模拟（它们不是地图实体）。
-	std::vector<qm_map_mechanisms::SSnapshotLaser> vSnapshots;
+	std::vector<ex_map_mechanisms::SSnapshotLaser> vSnapshots;
 	for(const CSnapEntities &Ent : GameClient()->SnapEntities())
 	{
 		if(Ent.m_Item.m_Type != NETOBJTYPE_LASER && Ent.m_Item.m_Type != NETOBJTYPE_DDNETLASER)
@@ -783,9 +783,9 @@ void CFastPractice::LoadPracticeMapMechanisms(CGameWorld &World)
 			continue;
 		vSnapshots.push_back({Data.m_To, Data.m_From, Data.m_StartTick, Data.m_Type, Data.m_SwitchNumber});
 	}
-	qm_map_mechanisms::SBuildOptions Options;
+	ex_map_mechanisms::SBuildOptions Options;
 	Options.m_pSnapshots = &vSnapshots;
-	const qm_map_mechanisms::SBuildCounts Counts = qm_map_mechanisms::Build(World, m_NextPracticeMapEntityId, Options);
+	const ex_map_mechanisms::SBuildCounts Counts = ex_map_mechanisms::Build(World, m_NextPracticeMapEntityId, Options);
 	dbg_msg("fast_practice", "map mechanisms: pickups=%d doors=%d draggers=%d lights=%d",
 		Counts.m_Pickups, Counts.m_Doors, Counts.m_Draggers, Counts.m_Lights);
 }
@@ -795,7 +795,7 @@ void CFastPractice::LoadPracticeGuns()
 	m_vPracticeGuns.clear();
 	m_PracticeGunsLoaded = true;
 
-	std::vector<qm_map_mechanisms::SSnapshotLaser> vGunSnapshots;
+	std::vector<ex_map_mechanisms::SSnapshotLaser> vGunSnapshots;
 	for(const CSnapEntities &Ent : GameClient()->SnapEntities())
 	{
 		if(Ent.m_Item.m_Type != NETOBJTYPE_LASER && Ent.m_Item.m_Type != NETOBJTYPE_DDNETLASER)
@@ -855,7 +855,7 @@ void CFastPractice::LoadPracticeGuns()
 				{
 					if(vUsedGunSnapshots[SnapshotIndex])
 						continue;
-					const qm_map_mechanisms::SSnapshotLaser &Snapshot = vGunSnapshots[SnapshotIndex];
+					const ex_map_mechanisms::SSnapshotLaser &Snapshot = vGunSnapshots[SnapshotIndex];
 					if(Snapshot.m_SwitchNumber != Number)
 						continue;
 					const float Distance = distance(Snapshot.m_Hub, Pos);
@@ -1094,7 +1094,7 @@ bool CFastPractice::InitPracticeWorld()
 	if(m_Enabled)
 		m_PracticeBaseWorld.m_GameTick = m_Clock.Tick();
 	if(m_HasCarriedSwitchers)
-		QmCarryPracticeSwitchers(m_PracticeBaseWorld.Switchers(), m_CarriedSwitchers,
+		ExCarryPracticeSwitchers(m_PracticeBaseWorld.Switchers(), m_CarriedSwitchers,
 			m_PracticeBaseWorld.GameTick() - m_CarriedSwitchersTick);
 	if(g_Config.m_Debug)
 		dbg_msg("fast_practice", "switch carry: live=%d has=%d count=%d status0=%d",
@@ -1102,7 +1102,7 @@ bool CFastPractice::InitPracticeWorld()
 			!m_PracticeBaseWorld.Switchers().empty() ? (m_PracticeBaseWorld.Switchers()[0].m_aStatus[0] ? 1 : 0) : -1);
 	// 服务器世界那份队列属于上一段时间线（也可能停在进入练习前的版本），
 	// 带进新的分支世界会让重算 tick 去重失效，整份作废。
-	QmResetPracticePredictedEvents(m_PracticeBaseWorld.m_PredictedEvents);
+	ExResetPracticePredictedEvents(m_PracticeBaseWorld.m_PredictedEvents);
 	PrunePracticeWorld(m_PracticeBaseWorld);
 	EnsurePracticeParticipants();
 	for(int Slot = 0; Slot < NUM_DUMMIES; Slot++)
@@ -1214,7 +1214,7 @@ bool CFastPractice::SanitizePracticeWorldHooks(CGameWorld &World) const
 
 		const int HookedPlayer = Core.HookedPlayer();
 		if(HookedPlayer >= 0 && HookedPlayer < MAX_CLIENTS &&
-			(QmPracticeHookShouldRelease(HookedPlayer, aParticipants[0], aParticipants[1]) || World.GetCharacterById(HookedPlayer) == nullptr))
+			(ExPracticeHookShouldRelease(HookedPlayer, aParticipants[0], aParticipants[1]) || World.GetCharacterById(HookedPlayer) == nullptr))
 		{
 			// 目标可能已被 PrunePracticeWorld 销毁，SetHookedPlayer 会安全跳过空槽。
 			Core.SetHookedPlayer(-1);
@@ -1268,7 +1268,7 @@ bool CFastPractice::ResolvePracticeSpectatorPosition(vec2 &Position)
 
 	const CCharacterCore *pPrevCore = ResolvePracticePreviousCore(SpecInfo.m_SpectatorId);
 	if(pPrevCore != nullptr)
-		Position = QmPracticeInterpolatedPosition(*pPrevCore, *pChar->Core(), PracticeIntraTick());
+		Position = ExPracticeInterpolatedPosition(*pPrevCore, *pChar->Core(), PracticeIntraTick());
 	else
 		Position = pChar->Core()->m_Pos;
 	return true;
@@ -1321,7 +1321,7 @@ int CFastPractice::ResolvePracticeEyeEmote(int ClientId, int ServerEmote, bool S
 	if(CCharacter *pChar = m_PracticeBaseWorld.GetCharacterById(ClientId))
 		pCore = pChar->Core();
 	const int ConfiguredEmote = ClientId == m_EnableDummyClientId ? g_Config.m_ClDummyDefaultEyes : g_Config.m_ClPlayerDefaultEyes;
-	return QmResolvePracticeEyeEmote(ServerEmote, ServerActive, ServerAfk,
+	return ExResolvePracticeEyeEmote(ServerEmote, ServerActive, ServerAfk,
 		pCore != nullptr && pCore->m_DeepFrozen, pCore != nullptr && pCore->m_LiveFrozen,
 		pCore != nullptr && pCore->m_FreezeEnd != 0, ConfiguredEmote,
 		m_aPracticeCommandState[ClientId].m_EyeEmote, m_PracticeBaseWorld.GameTick());
@@ -1427,10 +1427,10 @@ vec2 CFastPractice::ResolvePracticeCursorTarget()
 	const auto &SpecInfo = GameClient()->m_Snap.m_SpecInfo;
 	vec2 SpecPosition = SpecInfo.m_Position;
 	ResolvePracticeSpectatorPosition(SpecPosition);
-	return QmPracticeCursorWorldPosition(
+	return ExPracticeCursorWorldPosition(
 		GameClient()->m_Controls.m_aTargetPos[g_Config.m_ClDummy],
 		Camera.m_Center, SpecPosition, Camera.m_Zoom,
-		QmPracticeCursorSpaceFor(SpecInfo.m_Active, SpecInfo.m_UsePosition));
+		ExPracticeCursorSpaceFor(SpecInfo.m_Active, SpecInfo.m_UsePosition));
 }
 
 void CFastPractice::CaptureAnchorsFromSnapshot()
@@ -1534,7 +1534,7 @@ void CFastPractice::Enable(bool PreserveHeldInput)
 	}
 
 	// 只在入口与联机时间对齐。切换分身、重新建立分支和重开都沿用这只时钟。
-	m_PracticeBaseWorld.m_GameTick = QmPracticeClockTarget(Client()->PredGameTick(g_Config.m_ClDummy), m_PracticeBaseWorld.GameTick());
+	m_PracticeBaseWorld.m_GameTick = ExPracticeClockTarget(Client()->PredGameTick(g_Config.m_ClDummy), m_PracticeBaseWorld.GameTick());
 	m_Clock.Start(m_PracticeBaseWorld.GameTick(), time_get());
 	if(!PublishPracticeWorldSnapshot(m_PracticeBaseWorld, m_EnableLocalClientId, m_RequireDummy ? m_EnableDummyClientId : -1))
 	{
@@ -1692,7 +1692,7 @@ void CFastPractice::StandbyCharacter(CCharacter *pChar) const
 		return;
 
 	CNetObj_PlayerInput NeutralInput = *pChar->LatestInput();
-	QmNeutralizePracticeInput(NeutralInput);
+	ExNeutralizePracticeInput(NeutralInput);
 	pChar->SetInput(&NeutralInput);
 
 	CCharacterCore Core = pChar->GetCore();
@@ -1860,10 +1860,10 @@ bool CFastPractice::RestartPracticeFromStart()
 		return false;
 	}
 	const int64_t TickDelta = static_cast<int64_t>(m_Clock.Tick()) - RestartedWorld.GameTick();
-	using QmTickShift::EMode;
-	if(!QmPractice::ShiftWorldTicks(RestartedWorld, TickDelta, {}, EMode::CHECK) ||
+	using ExTickShift::EMode;
+	if(!ExPractice::ShiftWorldTicks(RestartedWorld, TickDelta, {}, EMode::CHECK) ||
 		!ShiftPracticeGunTicks(vRestartedGuns, TickDelta, EMode::CHECK) ||
-		!QmPractice::ShiftWorldTicks(RestartedWorld, TickDelta, {}, EMode::COMMIT) ||
+		!ExPractice::ShiftWorldTicks(RestartedWorld, TickDelta, {}, EMode::COMMIT) ||
 		!ShiftPracticeGunTicks(vRestartedGuns, TickDelta, EMode::COMMIT))
 		return false;
 	m_PracticeBaseWorld.AdoptCleanWorld(RestartedWorld);
@@ -1880,7 +1880,7 @@ bool CFastPractice::RestartPracticeFromStart()
 	// 门副本不接管碰撞，重开后必须重新装回共享 CCollision 的端点。
 	m_PracticeBaseWorld.ResetDoorCollision();
 	// 快照初刻留下的事件 tick 早已被屏障盖过，留着会在下一帧集中播放。
-	QmDropPracticePredictedEventsUntil(m_PracticeBaseWorld.m_PredictedEvents, m_EventBarrierTick);
+	ExDropPracticePredictedEventsUntil(m_PracticeBaseWorld.m_PredictedEvents, m_EventBarrierTick);
 	SanitizePracticeWorldHooks(m_PracticeBaseWorld);
 	SyncPracticeWorldConfig();
 
@@ -1981,7 +1981,7 @@ void CFastPractice::PublishPracticeWorldState()
 bool CFastPractice::PublishPracticeWorldSnapshot(CGameWorld &World, int LocalClientId, int DummyClientId)
 {
 	CPracticePredictStateSink Sink(GameClient());
-	if(!QmPublishPracticeWorldSnapshot(Sink, World, LocalClientId, DummyClientId, GameClient()->m_PredictedTick))
+	if(!ExPublishPracticeWorldSnapshot(Sink, World, LocalClientId, DummyClientId, GameClient()->m_PredictedTick))
 		return false;
 	// 重开、传送和重绑后不能沿用旧位置的外推样本。
 	m_aPositionHistory = {};
@@ -1992,21 +1992,21 @@ bool CFastPractice::PublishPracticeWorldSnapshot(CGameWorld &World, int LocalCli
 bool CFastPractice::PublishPracticePredictionBeforeStep(CGameWorld &World, const SPracticePredictTickPlan &Plan, int Tick, bool CopyWorldToPredicted, int LocalClientId)
 {
 	CPracticePredictStateSink Sink(GameClient());
-	return QmPublishPracticePredictionBeforeStep(Sink, World, Plan, Tick, CopyWorldToPredicted, LocalClientId);
+	return ExPublishPracticePredictionBeforeStep(Sink, World, Plan, Tick, CopyWorldToPredicted, LocalClientId);
 }
 
 void CFastPractice::PublishPracticePredictionAfterStep(CGameWorld &World, const SPracticePredictTickPlan &Plan, int Tick, int LocalClientId)
 {
 	CPracticePredictStateSink Sink(GameClient());
-	QmPublishPracticePredictionAfterStep(Sink, World, Plan, Tick, LocalClientId);
+	ExPublishPracticePredictionAfterStep(Sink, World, Plan, Tick, LocalClientId);
 }
 
 void CFastPractice::PublishPracticePredictedPositions(CGameWorld &World, int Tick)
 {
 	// 固定按进入练习时的角色划分记录，切换控制权不交换历史。
-	QmPublishPracticePredictedPosition(m_aPositionHistory[0], World, m_EnableLocalClientId, Tick);
+	ExPublishPracticePredictedPosition(m_aPositionHistory[0], World, m_EnableLocalClientId, Tick);
 	if(m_RequireDummy)
-		QmPublishPracticePredictedPosition(m_aPositionHistory[1], World, m_EnableDummyClientId, Tick);
+		ExPublishPracticePredictedPosition(m_aPositionHistory[1], World, m_EnableDummyClientId, Tick);
 }
 
 vec2 CFastPractice::FastInputPosition(int ClientId, vec2 Fallback) const
@@ -2021,7 +2021,7 @@ bool CFastPractice::PublishPracticeNewPredictedFeedback(int Slot, CCharacter *pC
 {
 	if(!pChar)
 		return false;
-	if(!QmPracticeConsumeNewPredictedTick(Tick, m_aLastFeedbackTick[Slot]))
+	if(!ExPracticeConsumeNewPredictedTick(Tick, m_aLastFeedbackTick[Slot]))
 		return false;
 
 	const vec2 Pos = pChar->Core()->m_Pos;
@@ -2034,7 +2034,7 @@ bool CFastPractice::PublishPracticeNewPredictedFeedback(int Slot, CCharacter *pC
 	if(g_Config.m_SndGame && !GameClient()->m_SuppressEvents)
 	{
 		if(Events & COREEVENT_GROUND_JUMP)
-			if(GetQmFocusModeDecisions().m_AirJump.m_PlaySound)
+			if(GetExFocusModeDecisions().m_AirJump.m_PlaySound)
 				GameClient()->m_Sounds.PlayAndRecord(CSounds::CHN_WORLD, SOUND_PLAYER_JUMP, 1.0f, Pos);
 		if(Events & COREEVENT_HOOK_ATTACH_PLAYER)
 			GameClient()->m_Sounds.PlayAndRecord(CSounds::CHN_WORLD, SOUND_HOOK_ATTACH_PLAYER, 1.0f, Pos);
@@ -2062,11 +2062,11 @@ void CFastPractice::TrackPracticeTileFeedback(int ClientId, CCharacter *pChar, c
 	// CCharacter::Die 写 m_LastDeath 的时机和内容一致。
 	// 地图传送 tile 不写任何命令记录：服务器同样不更新 m_LastTeleTee 与 m_LastDeath。
 	auto &State = m_aPracticeCommandState[ClientId];
-	QmRecordPracticeDeath(State.m_Records, State.m_AutoTee);
+	ExRecordPracticeDeath(State.m_Records, State.m_AutoTee);
 
 	// 死亡 tile 的落点：manual 模式下用显式救援点，否则用最近的安全点；
 	// 连救援点都还没采到时回到启用练习那一刻的起点。
-	const SQmPracticeSavedTee *pTee = nullptr;
+	const SExPracticeSavedTee *pTee = nullptr;
 	if(State.m_RescueManual && State.m_ManualTee.m_Valid)
 		pTee = &State.m_ManualTee;
 	else if(State.m_AutoTee.m_Valid)
@@ -2074,7 +2074,7 @@ void CFastPractice::TrackPracticeTileFeedback(int ClientId, CCharacter *pChar, c
 	CCharacter *pStartChar = m_PracticeStartWorld.GetCharacterById(ClientId);
 
 	const CCharacterCore *pCore = pChar->Core();
-	const SQmPracticeDeathTileDecision DeathDecision = QmEvaluatePracticeDeathTile(
+	const SExPracticeDeathTileDecision DeathDecision = ExEvaluatePracticeDeathTile(
 		FeedbackDecision.m_RecordDeath, pCore->m_Super || pCore->m_Invincible, pTee != nullptr || pStartChar != nullptr);
 	if(!DeathDecision.m_PlayFeedback)
 		return;
@@ -2084,7 +2084,7 @@ void CFastPractice::TrackPracticeTileFeedback(int ClientId, CCharacter *pChar, c
 	if(!GameClient()->m_SuppressEvents)
 		GameClient()->m_Effects.PlayerDeath(AfterPos, ClientId, GameClient()->OtherTeamAlpha(ClientId));
 	if(g_Config.m_SndGame && !GameClient()->m_SuppressEvents)
-		if(GetQmFocusModeDecisions().m_PlayDeathOrSpawnSound)
+		if(GetExFocusModeDecisions().m_PlayDeathOrSpawnSound)
 			GameClient()->m_Sounds.PlayAndRecord(CSounds::CHN_WORLD, SOUND_PLAYER_DIE, 1.0f, AfterPos);
 
 	if(!DeathDecision.m_ReturnToSavedPoint)
@@ -2117,22 +2117,22 @@ void CFastPractice::TickPracticeWorldDuringSpectate()
 
 	const int BaseTick = m_PracticeBaseWorld.GameTick();
 	const int TargetTick = m_Clock.Tick();
-	const SPracticePredictTickPlan TickPlan = QmBuildPracticePredictTickPlan(BaseTick, TargetTick, 0, true);
+	const SPracticePredictTickPlan TickPlan = ExBuildPracticePredictTickPlan(BaseTick, TargetTick, 0, true);
 	if(TickPlan.Empty())
 		return;
 
 	// 与主预测循环相同的断崖保护：超过两秒只平移时钟，不逐 tick 补算。
-	if(QmPracticeCatchUpNeedsShift(TickPlan.StepCount(), Client()->GameTickSpeed()))
+	if(ExPracticeCatchUpNeedsShift(TickPlan.StepCount(), Client()->GameTickSpeed()))
 	{
 		if(!ShiftPracticeWorldTicks(static_cast<int64_t>(TickPlan.m_FinalTickSelf) - BaseTick))
 			Disable();
 		return;
 	}
 
-	CQmAxiomQuadTimeScope PredictedQuadTime(Collision(), BaseTick, Client()->GameTickSpeed());
+	CExAxiomQuadTimeScope PredictedQuadTime(Collision(), BaseTick, Client()->GameTickSpeed());
 	for(int Tick = TickPlan.m_FirstTick; Tick <= TickPlan.m_FinalTickSelf; Tick++)
 	{
-		Collision()->SetQmAxiomQuadTick(Tick, Client()->GameTickSpeed());
+		Collision()->SetExAxiomQuadTick(Tick, Client()->GameTickSpeed());
 		pLocalChar = m_PracticeBaseWorld.GetCharacterById(LocalClientId);
 		pDummyChar = DummyClientId >= 0 ? m_PracticeBaseWorld.GetCharacterById(DummyClientId) : nullptr;
 		if(!pLocalChar || (m_RequireDummy && !pDummyChar))
@@ -2140,7 +2140,7 @@ void CFastPractice::TickPracticeWorldDuringSpectate()
 
 		// 旁观期间 m_PredictedWorld 归服务器预测所有，不能把分支铺进去再消费事件。
 		// 分支只在事件屏障之后创建自己的事件，随后在本函数末尾统一记账。
-		m_PracticeBaseWorld.m_WorldConfig.m_PredictEvents = QmPracticeTickAllowsPredictedEvents(Tick, m_EventBarrierTick);
+		m_PracticeBaseWorld.m_WorldConfig.m_PredictEvents = ExPracticeTickAllowsPredictedEvents(Tick, m_EventBarrierTick);
 
 		// 玩家不操控时两个参与者都保持中性输入，分支世界继续按自己的时间线走。
 		CNetObj_PlayerInput LocalInput = {};
@@ -2171,7 +2171,7 @@ void CFastPractice::TickPracticeWorldDuringSpectate()
 
 		// 旁观分支的事件先交给录制采样，再只做去重记账。服务器预测世界才是音效/特效
 		// 消费方，这里若直接播放会把观察中的练习世界声音叠到当前旁观视角上。
-		QmProcessPredictedEvents(m_PracticeBaseWorld.m_PredictedEvents, Tick, Client()->GameTickSpeed(),
+		ExProcessPredictedEvents(m_PracticeBaseWorld.m_PredictedEvents, Tick, Client()->GameTickSpeed(),
 			[](const CGameWorld::CPredictedEvent &) { return true; });
 		m_EventBarrierTick = std::max(m_EventBarrierTick, Tick);
 	}
@@ -2198,7 +2198,7 @@ bool CFastPractice::UpdateLocalPrediction()
 	if(!Advanced)
 		return m_PracticeWorldInitialized && Playing;
 
-	GameClient()->UpdateQmAxiomPrediction();
+	GameClient()->UpdateExAxiomPrediction();
 
 	// 旁观优先于“服务器暂停”判断：pause 型旁观在快照里同样带 paused 标记。
 	if(!InSpecPractice() && (GameClient()->m_Snap.m_SpecInfo.m_Active || (GameClient()->m_Snap.m_pLocalInfo && GameClient()->m_Snap.m_pLocalInfo->m_Team == TEAM_SPECTATORS)))
@@ -2252,7 +2252,7 @@ bool CFastPractice::UpdateLocalPrediction()
 	// 只管分身一侧：本体换 id 走下方既有的重绑路径，避免改变死亡重进的语义。
 	if(m_RequireDummy && m_PracticeWorldInitialized)
 	{
-		const SQmPracticeRebindDecision Rebind = QmResolvePracticeRebind(
+		const SExPracticeRebindDecision Rebind = ExResolvePracticeRebind(
 			GameClient()->m_aLocalIds, m_EnableLocalConn, m_EnableLocalClientId, m_EnableDummyClientId, m_RequireDummy);
 		// 分身刚上线、快照还没到时不重绑，等下一帧 id 稳定。
 		if(Rebind.m_Changed && Rebind.m_LocalClientId == m_EnableLocalClientId && Rebind.m_DummyClientId >= 0)
@@ -2332,7 +2332,7 @@ bool CFastPractice::UpdateLocalPrediction()
 
 	const int BaseGameTick = m_PracticeBaseWorld.GameTick();
 	const int FinalTickRegular = m_Clock.Tick();
-	const SPracticePredictTickPlan TickPlan = QmBuildPracticePredictTickPlan(BaseGameTick, FinalTickRegular, 0, true);
+	const SPracticePredictTickPlan TickPlan = ExBuildPracticePredictTickPlan(BaseGameTick, FinalTickRegular, 0, true);
 
 	const int LocalTickSlot = LocalInputConn;
 	const int DummyTickSlot = m_RequireDummy ? DummyInputConn : (LocalTickSlot ^ 1);
@@ -2345,7 +2345,7 @@ bool CFastPractice::UpdateLocalPrediction()
 	}
 
 	// 分支长时间未能发布时只平移时钟，不在主线程集中补算。
-	if(QmPracticeCatchUpNeedsShift(TickPlan.StepCount(), Client()->GameTickSpeed()))
+	if(ExPracticeCatchUpNeedsShift(TickPlan.StepCount(), Client()->GameTickSpeed()))
 	{
 		if(g_Config.m_Debug)
 			dbg_msg("fast_practice", "catch-up guard: %d steps, shifting branch clock", TickPlan.StepCount());
@@ -2364,10 +2364,10 @@ bool CFastPractice::UpdateLocalPrediction()
 		return true;
 	}
 
-	CQmAxiomQuadTimeScope PredictedQuadTime(Collision(), BaseGameTick, Client()->GameTickSpeed());
+	CExAxiomQuadTimeScope PredictedQuadTime(Collision(), BaseGameTick, Client()->GameTickSpeed());
 	for(int Tick = TickPlan.m_FirstTick; Tick <= TickPlan.m_FinalTickSelf; Tick++)
 	{
-		Collision()->SetQmAxiomQuadTick(Tick, Client()->GameTickSpeed());
+		Collision()->SetExAxiomQuadTick(Tick, Client()->GameTickSpeed());
 		std::vector<STrackedProjectile> vTrackedProjectilesBefore;
 		std::vector<STrackedProjectile> vTrackedProjectilesAfter;
 
@@ -2381,7 +2381,7 @@ bool CFastPractice::UpdateLocalPrediction()
 
 		// 事件屏障：重算已经播过的 tick 时不允许再创建预测事件。去重表跟着世界
 		// 重建，光靠 (id, tick) 匹配挡不住重复开火声，必须在源头关掉。
-		GameClient()->m_PredictedWorld.m_WorldConfig.m_PredictEvents = QmPracticeTickAllowsPredictedEvents(Tick, m_EventBarrierTick);
+		GameClient()->m_PredictedWorld.m_WorldConfig.m_PredictEvents = ExPracticeTickAllowsPredictedEvents(Tick, m_EventBarrierTick);
 
 		if(!PublishPracticePredictionBeforeStep(GameClient()->m_PredictedWorld, TickPlan, Tick, false, LocalClientId))
 			return true;
@@ -2399,9 +2399,9 @@ bool CFastPractice::UpdateLocalPrediction()
 		if(SuppressTransitionTick || SuppressCooldownTick)
 		{
 			// 开火状态沿用上一 tick，避免把松手边沿当成一次开火。
-			QmPracticeSuppressActionInput(*pInputData, pLocalChar->LatestInput()->m_Fire);
+			ExPracticeSuppressActionInput(*pInputData, pLocalChar->LatestInput()->m_Fire);
 			if(pDummyInputData)
-				QmPracticeSuppressActionInput(*pDummyInputData, pDummyChar->LatestInput()->m_Fire);
+				ExPracticeSuppressActionInput(*pDummyInputData, pDummyChar->LatestInput()->m_Fire);
 			if(m_InputSuppressTicks > 0)
 				m_InputSuppressTicks--;
 			m_SuppressFireOnNextPredictTick = false;
@@ -2434,7 +2434,7 @@ bool CFastPractice::UpdateLocalPrediction()
 		if(pDummyChar)
 			TrackPracticeTileFeedback(DummyClientId, pDummyChar, DummyPosBeforeTick);
 		// 只在分支实际推进时计时。直接对两名参与者执行本地 /r，不经过服务器聊天。
-		const bool BothFrozen = g_Config.m_QmDuoPracticeAutoRescue && pDummyChar &&
+		const bool BothFrozen = g_Config.m_ExDuoPracticeAutoRescue && pDummyChar &&
 					IsFrozenState(pLocalChar) && IsFrozenState(pDummyChar);
 		if(m_DuoPracticeRescue.Observe(m_PracticeRunTicks, BothFrozen))
 		{
@@ -2654,9 +2654,9 @@ void CFastPractice::OnRender()
 	// 主世界影子：练习推进时，服务器那条时间线里的自己停在开练习那一刻。
 	// 它和练习中的自己长同一个皮肤，重叠时很容易看错人，所以开关与不透明度
 	// 都交给配置；需要干净画面的人可以整条关掉。
-	if(!g_Config.m_QmFastPracticeShowMainWorld)
+	if(!g_Config.m_ExFastPracticeShowMainWorld)
 		return;
-	const float MainAlpha = std::clamp(g_Config.m_QmFastPracticeMainWorldAlpha, 0, 100) / 100.0f;
+	const float MainAlpha = std::clamp(g_Config.m_ExFastPracticeMainWorldAlpha, 0, 100) / 100.0f;
 	if(MainAlpha <= 0.0f)
 		return;
 	RenderRealMarker(m_MainGhost, MainAlpha);
@@ -2889,9 +2889,9 @@ void CFastPractice::RecordPracticeCommandTeleport(int ClientId, CCharacter *pCha
 
 	// 服务器在 Teleport 之后先 ResetJumps/Unfreeze/ResetVelocity 再存 m_LastTeleTee，
 	// 调用方已经做过等价的角色整理，这里直接采整份 tee。
-	SQmPracticeSavedTee Tee;
+	SExPracticeSavedTee Tee;
 	CapturePracticeRescueTee(pChar, m_PracticeBaseWorld.GameTick(), Tee);
-	QmRecordPracticeCommandTeleport(m_aPracticeCommandState[ClientId].m_Records, Tee);
+	ExRecordPracticeCommandTeleport(m_aPracticeCommandState[ClientId].m_Records, Tee);
 }
 
 bool CFastPractice::IsInFreezePickupRange(CCharacter *pChar) const
@@ -2912,13 +2912,13 @@ bool CFastPractice::IsInFreezePickupRange(CCharacter *pChar) const
 	return false;
 }
 
-void CFastPractice::CapturePracticeRescueTee(const CCharacter *pChar, int NowTick, SQmPracticeSavedTee &Tee) const
+void CFastPractice::CapturePracticeRescueTee(const CCharacter *pChar, int NowTick, SExPracticeSavedTee &Tee) const
 {
 	if(!pChar)
 		return;
 	// 核心字段与服务器 CSaveTee 对应；角色侧字段单独补齐，Rescue() 不恢复的那部分
-	//（速度、钩子、触发事件）由 QmApplyPracticeRescueCore 统一清空。
-	QmCapturePracticeRescueCore(*pChar->Core(), NowTick, Tee);
+	//（速度、钩子、触发事件）由 ExApplyPracticeRescueCore 统一清空。
+	ExCapturePracticeRescueCore(*pChar->Core(), NowTick, Tee);
 	Tee.m_FreezeTime = pChar->m_FreezeTime;
 	Tee.m_ReloadTimer = pChar->GetReloadTimer();
 	Tee.m_LastWeapon = pChar->GetLastWeapon();
@@ -2927,13 +2927,13 @@ void CFastPractice::CapturePracticeRescueTee(const CCharacter *pChar, int NowTic
 	Tee.m_TuneZone = pChar->GetPureTuneZone();
 }
 
-void CFastPractice::ApplyPracticeRescueTee(CCharacter *pChar, const SQmPracticeSavedTee &Tee) const
+void CFastPractice::ApplyPracticeRescueTee(CCharacter *pChar, const SExPracticeSavedTee &Tee) const
 {
 	if(!pChar || !Tee.m_Valid)
 		return;
 
 	CCharacterCore Core = pChar->GetCore();
-	QmApplyPracticeRescueCore(Core, pChar->GameWorld()->GameTick(), Tee);
+	ExApplyPracticeRescueCore(Core, pChar->GameWorld()->GameTick(), Tee);
 	pChar->SetCore(Core);
 
 	pChar->m_Pos = Tee.m_Pos;
@@ -2968,17 +2968,17 @@ void CFastPractice::TrackSafeRescuePosition(int ClientId, CCharacter *pChar)
 	const CCharacterCore *pCore = pChar->Core();
 	// 只看 m_IsInFreeze 会漏掉“脚在岸上、身体已进入水体”的情况：中心 tile
 	// 不是冻结 tile，但碰撞盒已经和水体重叠。此时继续刷新会把 /r 落到水边。
-	const bool InPenaltyVolume = QmPracticeBoxTouchesPenaltyVolume(pCore->m_Pos, CCharacterCore::PhysicalSize(),
+	const bool InPenaltyVolume = ExPracticeBoxTouchesPenaltyVolume(pCore->m_Pos, CCharacterCore::PhysicalSize(),
 		[this](vec2 Sample) {
 			const int MapIndex = Collision()->GetPureMapIndex(Sample);
-			return QmIsWaterHammerPenaltyTile(Collision()->GetTileIndex(MapIndex)) ||
-			       QmIsWaterHammerPenaltyTile(Collision()->GetFrontTileIndex(MapIndex)) ||
-			       QmIsWaterHammerPenaltyTile(Collision()->GetSwitchType(MapIndex));
+			return ExIsWaterHammerPenaltyTile(Collision()->GetTileIndex(MapIndex)) ||
+			       ExIsWaterHammerPenaltyTile(Collision()->GetFrontTileIndex(MapIndex)) ||
+			       ExIsWaterHammerPenaltyTile(Collision()->GetSwitchType(MapIndex));
 		});
-	const bool SafeGround = QmPracticeCanRefreshRescuePoint(IsFrozenState(pChar) || InPenaltyVolume, pCore->m_IsInFreeze,
+	const bool SafeGround = ExPracticeCanRefreshRescuePoint(IsFrozenState(pChar) || InPenaltyVolume, pCore->m_IsInFreeze,
 		pCore->m_DeepFrozen, pChar->IsGrounded(), IsInFreezePickupRange(pChar));
 	auto &State = m_aPracticeCommandState[ClientId];
-	const SQmPracticeRescueRefreshPlan Plan = QmPlanPracticeRescueRefresh(SafeGround, State.m_HasGroundTee, State.m_HasRescueAuto);
+	const SExPracticeRescueRefreshPlan Plan = ExPlanPracticeRescueRefresh(SafeGround, State.m_HasGroundTee, State.m_HasRescueAuto);
 	if(Plan.m_CaptureGround)
 	{
 		State.m_HasGroundTee = true;

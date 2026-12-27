@@ -9,14 +9,14 @@
 #include <memory>
 
 // 先用宽整数计算主音量，再限制到 PCM 范围，保留原来的音量缩放规则。
-inline short QmSoundMixSample(int MixedSample, int MasterVolume)
+inline short ExSoundMixSample(int MixedSample, int MasterVolume)
 {
 	const int64_t Scaled = ((static_cast<int64_t>(MixedSample) * MasterVolume) / 101) >> 8;
 	return static_cast<short>(std::clamp<int64_t>(Scaled, std::numeric_limits<short>::min(), std::numeric_limits<short>::max()));
 }
 
 // 混音索引和解码器的缓冲区长度均使用 int，先检查完整的交错采样数。
-inline bool QmSoundSampleCount(int64_t Frames, int Channels, size_t &Count)
+inline bool ExSoundSampleCount(int64_t Frames, int Channels, size_t &Count)
 {
 	Count = 0;
 	if(Frames <= 0 || Channels < 1 || Channels > 2 || Frames > std::numeric_limits<int>::max() / Channels)
@@ -27,11 +27,11 @@ inline bool QmSoundSampleCount(int64_t Frames, int Channels, size_t &Count)
 
 // 分配失败时不调用解码器，填充失败时不发布残缺 PCM；Allocate 可替换外部分配边界。
 template<typename TSample, typename TFill, typename TAllocate = decltype(&calloc)>
-std::unique_ptr<TSample, decltype(&free)> QmCreateSoundBuffer(int64_t Frames, int Channels, TFill Fill, TAllocate Allocate = &calloc)
+std::unique_ptr<TSample, decltype(&free)> ExCreateSoundBuffer(int64_t Frames, int Channels, TFill Fill, TAllocate Allocate = &calloc)
 {
 	std::unique_ptr<TSample, decltype(&free)> pBuffer(nullptr, &free);
 	size_t Count = 0;
-	if(!QmSoundSampleCount(Frames, Channels, Count) || Count > std::numeric_limits<size_t>::max() / sizeof(TSample))
+	if(!ExSoundSampleCount(Frames, Channels, Count) || Count > std::numeric_limits<size_t>::max() / sizeof(TSample))
 		return pBuffer;
 	pBuffer.reset(static_cast<TSample *>(Allocate(Count, sizeof(TSample))));
 	if(pBuffer && !Fill(pBuffer.get(), static_cast<int>(Count)))
@@ -39,10 +39,10 @@ std::unique_ptr<TSample, decltype(&free)> QmCreateSoundBuffer(int64_t Frames, in
 	return pBuffer;
 }
 
-inline int QmSoundResampledFrames(int Frames, int Channels, int SourceRate, int TargetRate)
+inline int ExSoundResampledFrames(int Frames, int Channels, int SourceRate, int TargetRate)
 {
 	size_t Count = 0;
-	if(!QmSoundSampleCount(Frames, Channels, Count) || SourceRate <= 0 || TargetRate <= 0)
+	if(!ExSoundSampleCount(Frames, Channels, Count) || SourceRate <= 0 || TargetRate <= 0)
 		return 0;
 	const double Resampled = static_cast<double>(Frames) * TargetRate / SourceRate;
 	if(Resampled < 1.0 || Resampled > std::numeric_limits<int>::max() / Channels)
@@ -50,7 +50,7 @@ inline int QmSoundResampledFrames(int Frames, int Channels, int SourceRate, int 
 	return static_cast<int>(Resampled);
 }
 
-inline int QmSoundResampledLoopStart(int LoopStart, int SourceRate, int TargetRate, int Frames)
+inline int ExSoundResampledLoopStart(int LoopStart, int SourceRate, int TargetRate, int Frames)
 {
 	if(LoopStart < 0 || SourceRate <= 0 || TargetRate <= 0 || Frames <= 0)
 		return 0;

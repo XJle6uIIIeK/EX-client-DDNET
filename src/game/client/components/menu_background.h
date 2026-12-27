@@ -3,10 +3,10 @@
 
 #include <game/client/components/background.h>
 #include <game/client/components/camera.h>
-#include <game/client/components/qmclient/background_map_load_job.h>
-#include <game/client/components/qmclient/menu_background_prepare.h>
-#include <game/client/components/qmclient/theme_catalog.h>
-#include <game/client/components/qmclient/theme_list_load_request.h>
+#include <game/client/components/exclient/background_map_load_job.h>
+#include <game/client/components/exclient/menu_background_prepare.h>
+#include <game/client/components/exclient/theme_catalog.h>
+#include <game/client/components/exclient/theme_list_load_request.h>
 
 #include <array>
 #include <chrono>
@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-class CQmThemeIconLoadJob;
+class CExThemeIconLoadJob;
 
 class CMenuMap : public CBackgroundEngineMap
 {
@@ -127,8 +127,8 @@ private:
 	void ParseLoadedMapPositions();
 
 	std::vector<CTheme> m_vThemes;
-	CQmThemeListLoadRequest m_ThemeListRequest;
-	std::vector<std::shared_ptr<CQmThemeIconLoadJob>> m_vThemeIconLoadJobs;
+	CExThemeListLoadRequest m_ThemeListRequest;
+	std::vector<std::shared_ptr<CExThemeIconLoadJob>> m_vThemeIconLoadJobs;
 	bool m_ThemeListLoaded = false;
 	bool m_ThemeRefreshPending = false;
 

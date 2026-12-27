@@ -19,8 +19,8 @@ use libz_rs_sys as _;
 
 mod config;
 #[cfg(windows)]
-mod qm_update;
-mod qm_websocket;
+mod ex_update;
+mod ex_websocket;
 mod rust_version;
 
 pub use config::*;

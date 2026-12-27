@@ -3,7 +3,7 @@
 #define ENGINE_CLIENT_FONT_SIZE_CACHE_H
 
 // 只记住最近一次成功的字号设置；所有绕过此入口的修改必须先失效。
-class CQmFontSizeCache
+class CExFontSizeCache
 {
 	const void *m_pFace = nullptr;
 	int m_Size = -1;

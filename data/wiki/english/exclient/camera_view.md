@@ -23,5 +23,5 @@ A set of camera feel options: speed-based camera drift, dynamic FOV that widens 
 
 ## Related
 
-- [Zen mode](qm:focus_mode)
-- [Spectator mode](qm:spectator_mode)
+- [Zen mode](ex:focus_mode)
+- [Spectator mode](ex:spectator_mode)

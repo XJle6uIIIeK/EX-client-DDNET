@@ -6,31 +6,31 @@
 
 #include "ui.h"
 
-#include <game/client/QmUi/QmScroll.h>
+#include <game/client/ExUi/ExScroll.h>
 
-constexpr bool QmScrollRegionCanConsumeWheel(bool HotFromPreviousFrame, bool HotThisFrame, bool UnderlyingScrollBlocked, bool RenderingPopup)
+constexpr bool ExScrollRegionCanConsumeWheel(bool HotFromPreviousFrame, bool HotThisFrame, bool UnderlyingScrollBlocked, bool RenderingPopup)
 {
 	return (HotFromPreviousFrame || HotThisFrame) && (!UnderlyingScrollBlocked || RenderingPopup);
 }
 
-constexpr bool QmScrollRegionShouldReserveScrollbarSpace(bool AlwaysReserved, bool ScrollbarShown)
+constexpr bool ExScrollRegionShouldReserveScrollbarSpace(bool AlwaysReserved, bool ScrollbarShown)
 {
 	return AlwaysReserved || ScrollbarShown;
 }
 
 // 覆盖式滚动条不占内容宽度：轨道直接压在内容边缘上，行宽与有没有滚动条完全一致。
-constexpr bool QmScrollRegionReservesScrollbarSpace(bool Overlay, bool AlwaysReserved, bool ScrollbarShown)
+constexpr bool ExScrollRegionReservesScrollbarSpace(bool Overlay, bool AlwaysReserved, bool ScrollbarShown)
 {
-	return !Overlay && QmScrollRegionShouldReserveScrollbarSpace(AlwaysReserved, ScrollbarShown);
+	return !Overlay && ExScrollRegionShouldReserveScrollbarSpace(AlwaysReserved, ScrollbarShown);
 }
 
 // 覆盖式滚动条淡出期间内容已经不溢出，但显示系数还没走完，仍要继续绘制一帧帧渐隐。
-constexpr bool QmScrollRegionOverlayFadingOut(bool Overlay, float Reveal)
+constexpr bool ExScrollRegionOverlayFadingOut(bool Overlay, float Reveal)
 {
 	return Overlay && Reveal > 0.001f;
 }
 
-constexpr bool QmScrollRegionShouldRevealSelection(bool ReScrollSelection, bool IsSelection)
+constexpr bool ExScrollRegionShouldRevealSelection(bool ReScrollSelection, bool IsSelection)
 {
 	// 只认本帧真正标记为选中的矩形。不能拿上一帧的矩形序号来猜，
 	// 否则列表在长帧后重绘时会把视窗滚到一条无关的行。
@@ -39,7 +39,7 @@ constexpr bool QmScrollRegionShouldRevealSelection(bool ReScrollSelection, bool 
 
 // 内容区拖动滚动是手机上的主操作：手指按住列表直接带动内容，而不是去够右侧滚动条。
 // 桌面仍以滚轮和滚动条为准，避免和列表内的拖拽交互（卡片排序、滑块）抢同一次按住。
-constexpr bool QmScrollRegionContentDragEnabled()
+constexpr bool ExScrollRegionContentDragEnabled()
 {
 #if defined(CONF_PLATFORM_ANDROID) || defined(CONF_PLATFORM_IOS) || defined(CONF_PLATFORM_HARMONYOS)
 	return true;
@@ -49,24 +49,24 @@ constexpr bool QmScrollRegionContentDragEnabled()
 }
 
 // 松手速度低于这个值就当作停住，避免轻点一下也滑出去一段。
-constexpr float QM_SCROLL_FLING_MIN_VELOCITY = 120.0f;
+constexpr float EX_SCROLL_FLING_MIN_VELOCITY = 120.0f;
 // 手机上手指一次滑动的位移有限，按 1:1 跟手会显得"滚得慢"；给一点增益让同样的
 // 滑动覆盖更多内容。取值过大时内容会与手指脱节，1.2 左右是手感与精度的折中。
-constexpr float QM_SCROLL_TOUCH_DRAG_GAIN = 1.5f;
+constexpr float EX_SCROLL_TOUCH_DRAG_GAIN = 1.5f;
 
 // 起手抖动不应被当成拖动：位移超过阈值才把候选按下升级为真正的内容拖动。
-constexpr float QmScrollRegionContentDragThreshold(float PixelSize)
+constexpr float ExScrollRegionContentDragThreshold(float PixelSize)
 {
 	return 6.0f * (PixelSize > 0.0f ? PixelSize : 1.0f);
 }
 
-constexpr bool QmScrollRegionContentDragBecomesActive(bool AlreadyActive, float DragDistance, float Threshold)
+constexpr bool ExScrollRegionContentDragBecomesActive(bool AlreadyActive, float DragDistance, float Threshold)
 {
 	return AlreadyActive || (DragDistance >= Threshold || -DragDistance >= Threshold);
 }
 
 // 相邻布局分割会留下微小的浮点误差。少于四分之一物理像素的尾部不应让滚动条在显示和隐藏间跳变。
-constexpr bool QmScrollRegionContentOverflows(float ContentSize, float ViewportSize, float PixelSize)
+constexpr bool ExScrollRegionContentOverflows(float ContentSize, float ViewportSize, float PixelSize)
 {
 	const float Tolerance = PixelSize > 0.0f ? PixelSize * 0.25f : 0.0f;
 	return ContentSize > ViewportSize + Tolerance;
@@ -121,25 +121,25 @@ struct CScrollRegionParams
 	}
 };
 
-inline CScrollRegionParams QmScrollRegionParamsForSize(EQmScrollSize Size, float UiScale = 1.0f, EQmScrollAxis Axis = EQmScrollAxis::VERTICAL)
+inline CScrollRegionParams ExScrollRegionParamsForSize(EExScrollSize Size, float UiScale = 1.0f, EExScrollAxis Axis = EExScrollAxis::VERTICAL)
 {
-	const SQmScrollContainerStyle Style = QmScrollContainerStyleForSize(Size, UiScale);
-	const SQmScrollConfig Config = QmNativeWheelScrollConfig(UiScale, 0.0f);
+	const SExScrollContainerStyle Style = ExScrollContainerStyleForSize(Size, UiScale);
+	const SExScrollConfig Config = ExNativeWheelScrollConfig(UiScale, 0.0f);
 	CScrollRegionParams Params;
 	Params.m_ScrollbarThickness = Style.m_ScrollbarWidth;
 	Params.m_ScrollbarMargin = Style.m_ScrollbarMargin;
 	Params.m_SliderMinSize = Style.m_MinThumbHeight;
 	Params.m_SliderSizeExponent = Style.m_ThumbSizeExponent;
 	// 整面板级滚动面（wiki 弹窗、统计页、音频包编辑器、控制台卡等）与设置主区
-	// 同口径：每档 = ex_ui_scroll_step × QmPanelWheelStepMultiplier()。此前直接
+	// 同口径：每档 = ex_ui_scroll_step × ExPanelWheelStepMultiplier()。此前直接
 	// 取 step 基准值（默认 10px），只有设置页的 1/12，二级面板的滚轮手感因此
 	// 明显脱节。
-	Params.m_ScrollUnit = Config.m_WheelScale * QmPanelWheelStepMultiplier();
-	Params.m_ScrollHorizontal = Axis == EQmScrollAxis::HORIZONTAL;
+	Params.m_ScrollUnit = Config.m_WheelScale * ExPanelWheelStepMultiplier();
+	Params.m_ScrollHorizontal = Axis == EExScrollAxis::HORIZONTAL;
 	return Params;
 }
 
-inline CScrollRegionParams QmScrollRegionParamsFromPolicy(const SQmResolvedScrollPolicy &Policy)
+inline CScrollRegionParams ExScrollRegionParamsFromPolicy(const SExResolvedScrollPolicy &Policy)
 {
 	CScrollRegionParams Params;
 	Params.m_ScrollbarThickness = Policy.m_Style.m_ScrollbarWidth;
@@ -148,15 +148,15 @@ inline CScrollRegionParams QmScrollRegionParamsFromPolicy(const SQmResolvedScrol
 	Params.m_SliderMinSize = Policy.m_Style.m_MinThumbHeight;
 	Params.m_SliderSizeExponent = Policy.m_Style.m_ThumbSizeExponent;
 	Params.m_ScrollUnit = Policy.m_Config.m_WheelScale;
-	Params.m_HideScrollbar = Policy.m_RailVisibility == EQmScrollRailVisibility::HIDDEN;
-	Params.m_ScrollHorizontal = Policy.m_Style.m_Axis == EQmScrollAxis::HORIZONTAL;
+	Params.m_HideScrollbar = Policy.m_RailVisibility == EExScrollRailVisibility::HIDDEN;
+	Params.m_ScrollHorizontal = Policy.m_Style.m_Axis == EExScrollAxis::HORIZONTAL;
 	return Params;
 }
 
 inline CScrollRegionParams::CScrollRegionParams()
 {
-	const SQmScrollContainerStyle Style = QmScrollContainerStyleForSize(EQmScrollSize::MEDIUM);
-	const SQmScrollConfig Config = QmNativeWheelScrollConfig(1.0f, 0.0f);
+	const SExScrollContainerStyle Style = ExScrollContainerStyleForSize(EExScrollSize::MEDIUM);
+	const SExScrollConfig Config = ExNativeWheelScrollConfig(1.0f, 0.0f);
 	m_ScrollbarThickness = Style.m_ScrollbarWidth;
 	m_ScrollbarMargin = Style.m_ScrollbarMargin;
 	m_ScrollbarAlwaysReserved = false;
@@ -243,11 +243,11 @@ public:
 	};
 
 public:
-	CQmScrollState &State() { return m_ScrollState; }
-	const CQmScrollState &State() const { return m_ScrollState; }
+	CExScrollState &State() { return m_ScrollState; }
+	const CExScrollState &State() const { return m_ScrollState; }
 
 private:
-	CQmScrollState m_ScrollState;
+	CExScrollState m_ScrollState;
 	float m_ContentSize;
 	EScrollRelative m_ScrollDirection;
 	float m_ScrollSpeedMultiplier;
@@ -312,8 +312,8 @@ private:
 	// 覆盖式显示系数：目标由「内容是否溢出」决定，回退到 snap 时直接落在目标值。
 	float ResolveOverlayReveal(float Target);
 	void DrawOverlayRail(float Alpha, float SlideOffset);
-	SQmScrollMetrics ScrollMetrics() const;
-	SQmScrollConfig ScrollConfig() const;
+	SExScrollMetrics ScrollMetrics() const;
+	SExScrollConfig ScrollConfig() const;
 	vec2 ContentScrollOffset() const;
 	void ClampBackgroundScrollOffset();
 	void DoContentDrag();

@@ -1,7 +1,7 @@
 #include "background.h"
 
-#include "qmclient/background_image_load_job.h"
-#include "qmclient/background_map_load_job.h"
+#include "exclient/background_image_load_job.h"
+#include "exclient/background_map_load_job.h"
 
 #include <base/log.h>
 #include <base/math.h>

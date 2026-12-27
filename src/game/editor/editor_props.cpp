@@ -3,7 +3,7 @@
 
 #include <engine/textrender.h>
 
-#include <game/client/qm_icon.h>
+#include <game/client/ex_icon.h>
 #include <game/editor/mapitems/image.h>
 #include <game/editor/mapitems/sound.h>
 
@@ -49,13 +49,13 @@ SEditResult<E> CEditor::DoPropertiesWithState(CUIRect *pToolBox, CProperty *pPro
 				}
 				State = NewValueRes.m_State;
 			}
-			if(DoButton_QmIcon((char *)&pIds[i] + 1, EQmIcon::MINUS, FONT_ICON_MINUS, 0, &Dec, BUTTONFLAG_LEFT, Localize("Decrease value.", "Editor"), IGraphics::CORNER_L, 7.0f))
+			if(DoButton_ExIcon((char *)&pIds[i] + 1, EExIcon::MINUS, FONT_ICON_MINUS, 0, &Dec, BUTTONFLAG_LEFT, Localize("Decrease value.", "Editor"), IGraphics::CORNER_L, 7.0f))
 			{
 				*pNewVal = EditorValueSelector::Adjust(pProps[i].m_Value, pProps[i].m_Min, pProps[i].m_Max, 1, -1);
 				Change = i;
 				State = EEditState::ONE_GO;
 			}
-			if(DoButton_QmIcon(((char *)&pIds[i]) + 2, EQmIcon::PLUS, FONT_ICON_PLUS, 0, &Inc, BUTTONFLAG_LEFT, Localize("Increase value.", "Editor"), IGraphics::CORNER_R, 7.0f))
+			if(DoButton_ExIcon(((char *)&pIds[i]) + 2, EExIcon::PLUS, FONT_ICON_PLUS, 0, &Inc, BUTTONFLAG_LEFT, Localize("Increase value.", "Editor"), IGraphics::CORNER_R, 7.0f))
 			{
 				*pNewVal = EditorValueSelector::Adjust(pProps[i].m_Value, pProps[i].m_Min, pProps[i].m_Max, 1, 1);
 				Change = i;
@@ -90,14 +90,14 @@ SEditResult<E> CEditor::DoPropertiesWithState(CUIRect *pToolBox, CProperty *pPro
 
 			auto NewValueRes = UiDoValueSelector(pId, &Shifter, "", pProps[i].m_Value, pProps[i].m_Min, pProps[i].m_Max, Step, Shift ? 1.0f : 10.0f, Localize("Use left mouse button to drag and change the value. Hold shift to be more precise. Right click to edit as text.", "Editor"), false, false, 0);
 			int NewValue = NewValueRes.m_Value;
-			if(DoButton_QmIcon(pId + 1, EQmIcon::MINUS, FONT_ICON_MINUS, 0, &Dec, BUTTONFLAG_LEFT, Localize("Decrease value.", "Editor"), IGraphics::CORNER_L, 7.0f))
+			if(DoButton_ExIcon(pId + 1, EExIcon::MINUS, FONT_ICON_MINUS, 0, &Dec, BUTTONFLAG_LEFT, Localize("Decrease value.", "Editor"), IGraphics::CORNER_L, 7.0f))
 			{
 				NewValue = (std::ceil((pProps[i].m_Value / (float)Step)) - 1) * Step;
 				if(NewValue < 0)
 					NewValue += 360;
 				NewValueRes.m_State = EEditState::ONE_GO;
 			}
-			if(DoButton_QmIcon(pId + 2, EQmIcon::PLUS, FONT_ICON_PLUS, 0, &Inc, BUTTONFLAG_LEFT, Localize("Increase value.", "Editor"), IGraphics::CORNER_R, 7.0f))
+			if(DoButton_ExIcon(pId + 2, EExIcon::PLUS, FONT_ICON_PLUS, 0, &Inc, BUTTONFLAG_LEFT, Localize("Increase value.", "Editor"), IGraphics::CORNER_R, 7.0f))
 			{
 				NewValue = (pProps[i].m_Value + Step) / Step * Step;
 				NewValueRes.m_State = EEditState::ONE_GO;
@@ -161,25 +161,25 @@ SEditResult<E> CEditor::DoPropertiesWithState(CUIRect *pToolBox, CProperty *pPro
 			Shifter.VSplitRight(10.0f, &Shifter, &Down);
 			Shifter.Draw(ColorRGBA(1, 1, 1, 0.5f), IGraphics::CORNER_NONE, 0.0f);
 			Ui()->DoLabel(&Shifter, "Y", 10.0f, TEXTALIGN_MC);
-			if(DoButton_QmIcon(&pIds[i], EQmIcon::MINUS, FONT_ICON_MINUS, 0, &Left, BUTTONFLAG_LEFT, Localize("Shift left.", "Editor"), IGraphics::CORNER_L, 7.0f))
+			if(DoButton_ExIcon(&pIds[i], EExIcon::MINUS, FONT_ICON_MINUS, 0, &Left, BUTTONFLAG_LEFT, Localize("Shift left.", "Editor"), IGraphics::CORNER_L, 7.0f))
 			{
 				*pNewVal = (int)EShiftDirection::LEFT;
 				Change = i;
 				State = EEditState::ONE_GO;
 			}
-			if(DoButton_QmIcon(((char *)&pIds[i]) + 3, EQmIcon::PLUS, FONT_ICON_PLUS, 0, &Right, BUTTONFLAG_LEFT, Localize("Shift right.", "Editor"), IGraphics::CORNER_R, 7.0f))
+			if(DoButton_ExIcon(((char *)&pIds[i]) + 3, EExIcon::PLUS, FONT_ICON_PLUS, 0, &Right, BUTTONFLAG_LEFT, Localize("Shift right.", "Editor"), IGraphics::CORNER_R, 7.0f))
 			{
 				*pNewVal = (int)EShiftDirection::RIGHT;
 				Change = i;
 				State = EEditState::ONE_GO;
 			}
-			if(DoButton_QmIcon(((char *)&pIds[i]) + 1, EQmIcon::MINUS, FONT_ICON_MINUS, 0, &Up, BUTTONFLAG_LEFT, Localize("Shift up.", "Editor"), IGraphics::CORNER_L, 7.0f))
+			if(DoButton_ExIcon(((char *)&pIds[i]) + 1, EExIcon::MINUS, FONT_ICON_MINUS, 0, &Up, BUTTONFLAG_LEFT, Localize("Shift up.", "Editor"), IGraphics::CORNER_L, 7.0f))
 			{
 				*pNewVal = (int)EShiftDirection::UP;
 				Change = i;
 				State = EEditState::ONE_GO;
 			}
-			if(DoButton_QmIcon(((char *)&pIds[i]) + 2, EQmIcon::PLUS, FONT_ICON_PLUS, 0, &Down, BUTTONFLAG_LEFT, Localize("Shift down.", "Editor"), IGraphics::CORNER_R, 7.0f))
+			if(DoButton_ExIcon(((char *)&pIds[i]) + 2, EExIcon::PLUS, FONT_ICON_PLUS, 0, &Down, BUTTONFLAG_LEFT, Localize("Shift down.", "Editor"), IGraphics::CORNER_R, 7.0f))
 			{
 				*pNewVal = (int)EShiftDirection::DOWN;
 				Change = i;
@@ -286,13 +286,13 @@ SEditResult<E> CEditor::DoPropertiesWithState(CUIRect *pToolBox, CProperty *pPro
 				State = NewValueRes.m_State;
 			}
 
-			if(DoButton_QmIcon((char *)&pIds[i] + 1, EQmIcon::MINUS, FONT_ICON_MINUS, 0, &Dec, BUTTONFLAG_LEFT, Localize("Select previous envelope.", "Editor envelope selector"), IGraphics::CORNER_L, 7.0f))
+			if(DoButton_ExIcon((char *)&pIds[i] + 1, EExIcon::MINUS, FONT_ICON_MINUS, 0, &Dec, BUTTONFLAG_LEFT, Localize("Select previous envelope.", "Editor envelope selector"), IGraphics::CORNER_L, 7.0f))
 			{
 				*pNewVal = EditorValueSelector::Adjust(CurValue, 0, NumEnvelopes, 1, -1);
 				Change = i;
 				State = EEditState::ONE_GO;
 			}
-			if(DoButton_QmIcon(((char *)&pIds[i]) + 2, EQmIcon::PLUS, FONT_ICON_PLUS, 0, &Inc, BUTTONFLAG_LEFT, Localize("Select next envelope.", "Editor envelope selector"), IGraphics::CORNER_R, 7.0f))
+			if(DoButton_ExIcon(((char *)&pIds[i]) + 2, EExIcon::PLUS, FONT_ICON_PLUS, 0, &Inc, BUTTONFLAG_LEFT, Localize("Select next envelope.", "Editor envelope selector"), IGraphics::CORNER_R, 7.0f))
 			{
 				*pNewVal = EditorValueSelector::Adjust(CurValue, 0, NumEnvelopes, 1, 1);
 				Change = i;

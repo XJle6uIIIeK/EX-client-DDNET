@@ -6,7 +6,7 @@
 
 namespace
 {
-	using namespace qm_pie_menu;
+	using namespace ex_pie_menu;
 
 	TEST(PieMenuRename, MixedQueueKeepsPairedNamesInOneSector)
 	{
@@ -188,7 +188,7 @@ namespace
 
 TEST(PieMenuLifecycle, CommitClosesInteractionBeforeReentrantOrRepeatedInput)
 {
-	qm_pie_menu::CMenuLifecycle Menu;
+	ex_pie_menu::CMenuLifecycle Menu;
 	Menu.Open();
 	ASSERT_TRUE(Menu.IsInteractive());
 	ASSERT_TRUE(Menu.BeginCommit());
@@ -201,7 +201,7 @@ TEST(PieMenuLifecycle, CommitClosesInteractionBeforeReentrantOrRepeatedInput)
 
 TEST(PieMenuLifecycle, CancelAndReopenStartFreshInteraction)
 {
-	qm_pie_menu::CMenuLifecycle Menu;
+	ex_pie_menu::CMenuLifecycle Menu;
 	EXPECT_FALSE(Menu.BeginCommit());
 	Menu.Open();
 	Menu.Cancel();
@@ -220,8 +220,8 @@ TEST(PieMenuLifecycle, CancelAndReopenStartFreshInteraction)
 
 TEST(PieMenuLifecycle, ClosingBlocksActionsButKeepsReopenBindingAvailable)
 {
-	qm_pie_menu::CMenuLifecycle Menu;
-	using EInputKind = qm_pie_menu::CMenuLifecycle::EInputKind;
+	ex_pie_menu::CMenuLifecycle Menu;
+	using EInputKind = ex_pie_menu::CMenuLifecycle::EInputKind;
 	Menu.Open();
 	ASSERT_TRUE(Menu.BeginCommit());
 	EXPECT_TRUE(Menu.CapturesClosingInput(EInputKind::ACTION));

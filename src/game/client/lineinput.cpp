@@ -2,14 +2,14 @@
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 #include "lineinput.h"
 
-#include "QmUi/QmTheme.h"
-#include "QmUi/UiTextCaret.h"
+#include "ExUi/ExTheme.h"
+#include "ExUi/UiTextCaret.h"
 #include "ui.h"
 
 #include <engine/external/tinyexpr.h>
 #include <engine/keys.h>
 #include <engine/shared/config.h>
-#include <engine/shared/qm_ime_policy.h>
+#include <engine/shared/ex_ime_policy.h>
 
 #include <algorithm>
 #include <chrono>
@@ -30,9 +30,9 @@ float CLineInput::ms_CompositionLineHeight = 0.0f;
 
 namespace
 {
-	constexpr size_t QM_LINEINPUT_UNDO_LIMIT = 32;
-	constexpr size_t QM_LINEINPUT_UNDO_BYTES = 64 * 1024;
-	constexpr int64_t QM_LINEINPUT_UNDO_COALESCE_NS = 600'000'000;
+	constexpr size_t EX_LINEINPUT_UNDO_LIMIT = 32;
+	constexpr size_t EX_LINEINPUT_UNDO_BYTES = 64 * 1024;
+	constexpr int64_t EX_LINEINPUT_UNDO_COALESCE_NS = 600'000'000;
 
 	// 粘贴文本清洗：单行输入把控制字符压成空格（既有语义）；
 	// 多行输入保留换行，并把 CRLF / 单独 CR 统一成 LF，方便 Markdown 等长文本编辑。
@@ -64,7 +64,7 @@ namespace
 	// 文本渲染器的 m_GlyphCount / m_CursorCharacter 按「实际渲染出来的字形」计数，换行不是字形；
 	// 而 str_utf8_offset_* 按字符计数，换行会占一个。多行文本直接用后者换算，偏移会少算
 	// 「光标之前的换行数」个字符——表现就是「在末尾输入，字符却插到前面几行」。
-	size_t QmGlyphToByteOffset(const char *pText, int GlyphCount)
+	size_t ExGlyphToByteOffset(const char *pText, int GlyphCount)
 	{
 		if(pText == nullptr || GlyphCount <= 0)
 			return 0;
@@ -81,7 +81,7 @@ namespace
 		return static_cast<size_t>(pCursor - pText);
 	}
 
-	int QmByteOffsetToGlyph(const char *pText, size_t ByteOffset)
+	int ExByteOffsetToGlyph(const char *pText, size_t ByteOffset)
 	{
 		if(pText == nullptr)
 			return 0;
@@ -102,7 +102,7 @@ namespace
 	// 多行布局溢出输入框时从上往下排：按垂直居中排会让首行落到框外、末行也落到框外，
 	// 光标怎么滚都在看不见的地方。单行（LineWidth < 0）保持既有的居中观感。
 	// ScrollOffsetY 是可见带的上移量，0 表示内容顶部贴着输入框顶部。
-	void QmApplyMultilineScrollY(const float LineWidth, const CUIRect *pRect, const STextBoundingBox &BoundingBox, const float ScrollOffsetY, vec2 &CursorPos)
+	void ExApplyMultilineScrollY(const float LineWidth, const CUIRect *pRect, const STextBoundingBox &BoundingBox, const float ScrollOffsetY, vec2 &CursorPos)
 	{
 		// 控制台用零高度矩形作为底部锚点，不能将它当成可滚动的可视区域。
 		if(LineWidth < 0.0f || pRect == nullptr || pRect->h <= 0.0f)
@@ -206,13 +206,13 @@ void CLineInput::ClearUndoHistory()
 
 void CLineInput::TrimUndoHistory()
 {
-	while(m_vUndo.size() > QM_LINEINPUT_UNDO_LIMIT ||
-		(m_UndoBytes > QM_LINEINPUT_UNDO_BYTES && m_vUndo.size() > 1))
+	while(m_vUndo.size() > EX_LINEINPUT_UNDO_LIMIT ||
+		(m_UndoBytes > EX_LINEINPUT_UNDO_BYTES && m_vUndo.size() > 1))
 	{
 		m_UndoBytes -= m_vUndo.front().m_Text.size();
 		m_vUndo.erase(m_vUndo.begin());
 	}
-	while(m_vRedo.size() > QM_LINEINPUT_UNDO_LIMIT)
+	while(m_vRedo.size() > EX_LINEINPUT_UNDO_LIMIT)
 		m_vRedo.erase(m_vRedo.begin());
 }
 
@@ -244,7 +244,7 @@ void CLineInput::RecordUndoIfChanged(const SEditSnapshot &Before, bool Coalesce)
 
 	const int64_t NowNs = time_get_nanoseconds().count();
 	if(Coalesce && m_LastUndoCoalesced && !m_vUndo.empty() &&
-		NowNs - m_LastUndoRecordNs <= QM_LINEINPUT_UNDO_COALESCE_NS)
+		NowNs - m_LastUndoRecordNs <= EX_LINEINPUT_UNDO_COALESCE_NS)
 	{
 		m_LastUndoRecordNs = NowNs;
 		CancelClearAction();
@@ -462,7 +462,7 @@ bool CLineInput::ProcessInput(const IInput::CEvent &Event)
 
 	if(Event.m_Flags & IInput::FLAG_TEXT)
 	{
-		if(QmImeTextEventShouldMutateBuffer(Event.m_aText))
+		if(ExImeTextEventShouldMutateBuffer(Event.m_aText))
 		{
 			SetRange(Event.m_aText, m_SelectionStart, m_SelectionEnd);
 		}
@@ -472,7 +472,7 @@ bool CLineInput::ProcessInput(const IInput::CEvent &Event)
 	if(Event.m_Flags & IInput::FLAG_PRESS)
 	{
 		// 输入法处于组合输入状态时，退格、删除、导航与回车由 IME 内部消费，避免误删现有文本或移位光标。
-		if(Input()->HasComposition() && QmImeKeyConsumedByComposition(Event.m_Key))
+		if(Input()->HasComposition() && ExImeKeyConsumedByComposition(Event.m_Key))
 		{
 			RecordUndoIfChanged(UndoBefore, UndoCoalesce);
 			return true;
@@ -731,10 +731,10 @@ STextBoundingBox CLineInput::Render(const CUIRect *pRect, float FontSize, int Al
 	CTextCursor Cursor;
 	Cursor.m_UseByteOffsets = m_Multiline;
 	const auto ToTextOffset = [&](size_t Offset) {
-		return Cursor.m_UseByteOffsets ? static_cast<int>(Offset) : QmByteOffsetToGlyph(pDisplayStr, Offset);
+		return Cursor.m_UseByteOffsets ? static_cast<int>(Offset) : ExByteOffsetToGlyph(pDisplayStr, Offset);
 	};
 	const auto ToActualOffset = [&](int Offset) {
-		return OffsetFromDisplayToActual(Cursor.m_UseByteOffsets ? static_cast<size_t>(Offset) : QmGlyphToByteOffset(pDisplayStr, Offset));
+		return OffsetFromDisplayToActual(Cursor.m_UseByteOffsets ? static_cast<size_t>(Offset) : ExGlyphToByteOffset(pDisplayStr, Offset));
 	};
 	if(!Draw)
 		Cursor.m_Flags &= ~TEXTFLAG_RENDER;
@@ -767,7 +767,7 @@ STextBoundingBox CLineInput::Render(const CUIRect *pRect, float FontSize, int Al
 			pDisplayStr = DisplayStrBuffer.c_str();
 		}
 		if(Draw)
-			m_InputMotion.Update(pDisplayStr, time_get_nanoseconds(), g_Config.m_QmUiMotionLevel,
+			m_InputMotion.Update(pDisplayStr, time_get_nanoseconds(), g_Config.m_ExUiMotionLevel,
 				!IsPlaceholder && !IsHidden() && !m_MouseSelection.m_Selecting && (HasComposition || !HasSelection()));
 
 		const STextBoundingBox BoundingBox = TextRender()->TextBoundingBox(FontSize, pDisplayStr, -1, LineWidth, LineSpacing);
@@ -776,7 +776,7 @@ STextBoundingBox CLineInput::Render(const CUIRect *pRect, float FontSize, int Al
 		// 共用同一视觉中心；多行或无字形数据仍走整行框居中。
 		const float *pInkHeight = CenterVerticallyByInk && BoundingBox.m_LineCount == 1 && BoundingBox.m_MaxCharacterHeight > 0.0f ? &BoundingBox.m_MaxCharacterHeight : nullptr;
 		vec2 CursorPos = CUi::CalcAlignedCursorPos(pRect, BoundingBox.Size(), Align, pInkHeight);
-		QmApplyMultilineScrollY(LineWidth, pRect, BoundingBox, m_ScrollOffsetY, CursorPos);
+		ExApplyMultilineScrollY(LineWidth, pRect, BoundingBox, m_ScrollOffsetY, CursorPos);
 
 		Cursor.SetPosition(CursorPos);
 		Cursor.m_FontSize = FontSize;
@@ -842,7 +842,7 @@ STextBoundingBox CLineInput::Render(const CUIRect *pRect, float FontSize, int Al
 			Cursor.m_SelectionHeightFactor = 0.1f;
 			Cursor.m_SelectionStart = ToTextOffset(DisplayCompositionStart);
 			Cursor.m_SelectionEnd = ToTextOffset(DisplayCompositionEnd);
-			TextRender()->TextSelectionColor(qm_theme::IME.m_CompositionSelection);
+			TextRender()->TextSelectionColor(ex_theme::IME.m_CompositionSelection);
 			RenderTextWithSelectionUnderlay();
 			TextRender()->TextSelectionColor(PreviousTextSelectionColor);
 		}
@@ -897,7 +897,7 @@ STextBoundingBox CLineInput::Render(const CUIRect *pRect, float FontSize, int Al
 		// 与激活态一致：普通单行按行框居中，数值框可选按最大字形居中。
 		const float *pInkHeight = CenterVerticallyByInk && BoundingBox.m_LineCount == 1 && BoundingBox.m_MaxCharacterHeight > 0.0f ? &BoundingBox.m_MaxCharacterHeight : nullptr;
 		vec2 CursorPos = CUi::CalcAlignedCursorPos(pRect, BoundingBox.Size(), Align, pInkHeight);
-		QmApplyMultilineScrollY(LineWidth, pRect, BoundingBox, m_ScrollOffsetY, CursorPos);
+		ExApplyMultilineScrollY(LineWidth, pRect, BoundingBox, m_ScrollOffsetY, CursorPos);
 		Cursor.SetPosition(CursorPos);
 		Cursor.m_FontSize = FontSize;
 		Cursor.m_LineWidth = LineWidth;
@@ -947,20 +947,20 @@ void CLineInput::RenderCaret(const CTextCursor &Cursor, bool ForceVisible, Color
 	Graphics()->GetScreen(&ScreenX0, &ScreenY0, &ScreenX1, &ScreenY1);
 	const float WorldPerPixel = (ScreenX1 - ScreenX0) / (float)std::max(Graphics()->ScreenWidth(), 1);
 
-	qm_text_caret::SCaretParams Params;
-	Params.m_Style = qm_text_caret::StyleFromConfig(g_Config.m_QmTextCaretStyle);
+	ex_text_caret::SCaretParams Params;
+	Params.m_Style = ex_text_caret::StyleFromConfig(g_Config.m_ExTextCaretStyle);
 	Params.m_Cell = {DrawPosition.x, DrawPosition.y, 0.0f, CaretHeight};
 	Params.m_WorldPerPixel = WorldPerPixel;
 	// 相位只由绝对时间推导：所有输入框同相位，组件本身不保存跨帧状态。
 	Params.m_TimeSec = std::chrono::duration<double>(time_get_nanoseconds()).count();
 	// 选区与输入法组合期间恒亮（与既有观感一致）；动效等级关闭时同样恒亮，不闪成半周期可见。
-	Params.m_Blink = !ForceVisible && g_Config.m_QmUiMotionLevel > 0;
+	Params.m_Blink = !ForceVisible && g_Config.m_ExUiMotionLevel > 0;
 	Params.m_HorizBounds = Bounds;
 
-	const qm_text_caret::SCaretShape Shape = qm_text_caret::ResolveShape(Params);
+	const ex_text_caret::SCaretShape Shape = ex_text_caret::ResolveShape(Params);
 	if(!Shape.m_Visible)
 		return;
-	qm_text_caret::Render(Graphics(), Shape, TextColor, TextOutlineColor);
+	ex_text_caret::Render(Graphics(), Shape, TextColor, TextOutlineColor);
 }
 
 bool CLineInput::ValidateActiveInputRenderedThisFrame()
@@ -1028,7 +1028,7 @@ bool CLineInput::RenderLegacyCandidates()
 	Quad = IGraphics::CQuadItem(Position.x, Position.y, RectWidth, RectHeight);
 	Graphics()->QuadsDrawTL(&Quad, 1);
 
-	const int SelectedIndex = qm_ime_overlay::NormalizeSelectedCandidateIndex(Input()->GetCandidateSelectedIndex(), CandidateCount);
+	const int SelectedIndex = ex_ime_overlay::NormalizeSelectedCandidateIndex(Input()->GetCandidateSelectedIndex(), CandidateCount);
 	if(SelectedIndex >= 0)
 	{
 		Graphics()->SetColor(0.1f, 0.4f, 0.8f, 1.0f);

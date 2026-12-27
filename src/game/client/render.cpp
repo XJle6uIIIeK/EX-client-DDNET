@@ -1,11 +1,11 @@
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
-#include <game/client/components/bestclient/cursor_trail.h>
+#include <game/client/components/exclient/cursor_trail.h>
 #include "render.h"
 
 #include "animstate.h"
 #include "components/nameplate_text_effects.h"
-#include "components/qmclient/qm_text_effect_render.h"
+#include "components/exclient/ex_text_effect_render.h"
 
 #include <base/math.h>
 
@@ -18,7 +18,7 @@
 #include <generated/protocol.h>
 #include <generated/protocol7.h>
 
-#include <game/client/components/qmclient/qm_skin_outline.h>
+#include <game/client/components/exclient/ex_skin_outline.h>
 #include <game/client/gameclient.h>
 #include <game/mapitems.h>
 
@@ -206,12 +206,12 @@ void CRenderTools::RenderIcon(int ImageId, int SpriteId, const CUIRect *pRect, c
 	Graphics()->QuadsEnd();
 }
 
-void CRenderTools::RenderTextContainerWithEffects(const STextContainerIndex &TextContainerIndex, const SQmTextEffectRenderStyle &Style, float X, float Y) const
+void CRenderTools::RenderTextContainerWithEffects(const STextContainerIndex &TextContainerIndex, const SExTextEffectRenderStyle &Style, float X, float Y) const
 {
-	QmRenderTextContainerWithEffects(*TextRender(), TextContainerIndex, Style, X, Y);
+	ExRenderTextContainerWithEffects(*TextRender(), TextContainerIndex, Style, X, Y);
 }
 
-void CRenderTools::RenderTitleContainerWithPolishedEffects(const STextContainerIndex &Index, const SQmTitlePolishStyle &Style, float X, float Y) const
+void CRenderTools::RenderTitleContainerWithPolishedEffects(const STextContainerIndex &Index, const SExTitlePolishStyle &Style, float X, float Y) const
 {
 	if(!Index.Valid())
 		return;
@@ -247,7 +247,7 @@ void CRenderTools::RenderTitleContainerWithPolishedEffects(const STextContainerI
 	Draw(ColorRGBA(Base.r, Base.g, Base.b, Alpha), 0.0f, 0.0f);
 }
 
-void CRenderTools::RenderTitleContainerWithCalamityEffects(const STextContainerIndex &Index, const SQmTitleEffectStyle &Style, float X, float Y) const
+void CRenderTools::RenderTitleContainerWithCalamityEffects(const STextContainerIndex &Index, const SExTitleEffectStyle &Style, float X, float Y) const
 {
 	if(!Index.Valid())
 		return;
@@ -261,7 +261,7 @@ void CRenderTools::RenderTitleContainerWithCalamityEffects(const STextContainerI
 		for(const vec2 &Direction : s_aDirections)
 			TextRender()->RenderTextContainer(Index, Empty, Style.m_OutlineColor, X + Direction.x * Style.m_OutlineRadius, Y + Direction.y * Style.m_OutlineRadius);
 	}
-	const ColorRGBA BloomColor = QmTitleEffectBloomColor(Style);
+	const ColorRGBA BloomColor = ExTitleEffectBloomColor(Style);
 	if(Style.m_BloomDraws > 0 && BloomColor.a > 0.0f)
 	{
 		const float Radius = Style.m_BloomRadius + Style.m_BloomPulse;
@@ -310,7 +310,7 @@ void CRenderTools::RenderTeeWithSkinChangeTransition(const CAnimState *pAnim, co
 		return;
 	}
 
-	const SSkinChangeTransitionBlend Blend = ComputeSkinChangeTransitionBlend(Progress, BodyScale, FeetScale, g_Config.m_QmSkinChangeTransitionType, g_Config.m_QmSkinChangeTransitionEasing, g_Config.m_QmSkinChangeTransitionIntensity);
+	const SSkinChangeTransitionBlend Blend = ComputeSkinChangeTransitionBlend(Progress, BodyScale, FeetScale, g_Config.m_ExSkinChangeTransitionType, g_Config.m_ExSkinChangeTransitionEasing, g_Config.m_ExSkinChangeTransitionIntensity);
 	if(Blend.m_PreviousAlpha > 0.0f)
 	{
 		RenderTee(pAnim, pPreviousInfo, Emote, Dir, Pos + Blend.m_PreviousPosOffset, Alpha * Blend.m_PreviousAlpha, Blend.m_PreviousBodyScale, Blend.m_PreviousFeetScale, BodyAngle + Blend.m_PreviousAngleOffset, FeetAngle + Blend.m_PreviousAngleOffset);
@@ -404,21 +404,21 @@ void CRenderTools::RenderTeeGlow(const CAnimState *pAnim, const CTeeRenderInfo *
 		return;
 
 	const ColorRGBA Color = GlowColor.WithAlpha(FinalAlpha);
-	// 使用皮肤纯白距离场光晕遮罩（CQmSkinOutline::RenderGlow），避免经典黑描边贴图乘色变黑。
+	// 使用皮肤纯白距离场光晕遮罩（CExSkinOutline::RenderGlow），避免经典黑描边贴图乘色变黑。
 	const auto &Sixup = pInfo->m_aSixup[g_Config.m_ClDummy];
 	const bool SixupBodyValid = IsDrawableTextureAlive(Graphics(), Sixup.PartTexture(protocol7::SKINPART_BODY));
 	const bool SixBodyValid = IsDrawableTextureAlive(Graphics(), pInfo->m_CustomColoredSkin ? pInfo->m_ColorableRenderSkin.m_Body : pInfo->m_OriginalRenderSkin.m_Body);
 	if(SixupBodyValid)
 	{
 		const float AnimScale = pInfo->m_Size / 64.0f;
-		if(Sixup.m_apQmSkinOutlines[protocol7::SKINPART_FEET])
+		if(Sixup.m_apExSkinOutlines[protocol7::SKINPART_FEET])
 		{
 			for(int Front = 0; Front < 2; ++Front)
 			{
 				if(!HasTeePreviewLayer(pInfo->m_TeeRenderFlags, Front ? TEE_PREVIEW_LAYER_FRONT_FEET_OUTLINE : TEE_PREVIEW_LAYER_BACK_FEET_OUTLINE))
 					continue;
 				const CAnimKeyframe *pFoot = Front ? pAnim->GetFrontFoot() : pAnim->GetBackFoot();
-				Sixup.m_apQmSkinOutlines[protocol7::SKINPART_FEET]->RenderGlow(Graphics(), Pos + vec2(pFoot->m_X, pFoot->m_Y) * AnimScale,
+				Sixup.m_apExSkinOutlines[protocol7::SKINPART_FEET]->RenderGlow(Graphics(), Pos + vec2(pFoot->m_X, pFoot->m_Y) * AnimScale,
 					FeetScale * (pInfo->m_Size / 2.1f), pFoot->m_Angle * pi * 2 + FeetAngle, Color, GlowRadius);
 			}
 		}
@@ -426,8 +426,8 @@ void CRenderTools::RenderTeeGlow(const CAnimState *pAnim, const CTeeRenderInfo *
 		{
 			for(int Part : {protocol7::SKINPART_DECORATION, protocol7::SKINPART_BODY})
 			{
-				if(Sixup.m_apQmSkinOutlines[Part])
-					Sixup.m_apQmSkinOutlines[Part]->RenderGlow(Graphics(), Pos + vec2(pAnim->GetBody()->m_X, pAnim->GetBody()->m_Y) * AnimScale,
+				if(Sixup.m_apExSkinOutlines[Part])
+					Sixup.m_apExSkinOutlines[Part]->RenderGlow(Graphics(), Pos + vec2(pAnim->GetBody()->m_X, pAnim->GetBody()->m_Y) * AnimScale,
 						BodyScale * pInfo->m_Size, pAnim->GetBody()->m_Angle * pi * 2 + BodyAngle, Color, GlowRadius);
 			}
 		}
@@ -436,14 +436,14 @@ void CRenderTools::RenderTeeGlow(const CAnimState *pAnim, const CTeeRenderInfo *
 	{
 		const float TinyBodyScale = 0.7f;
 		const float TinyFeetScale = 0.85f;
-		const float SizeMultiplier = g_Config.m_QmTinyTeeSize / 100.0f;
-		bool TinyTee = g_Config.m_QmTinyTees != 0;
-		if(!m_LocalTeeRender && !g_Config.m_QmTinyTeesOthers)
+		const float SizeMultiplier = g_Config.m_ExTinyTeeSize / 100.0f;
+		bool TinyTee = g_Config.m_ExTinyTees != 0;
+		if(!m_LocalTeeRender && !g_Config.m_ExTinyTeesOthers)
 			TinyTee = false;
 
 		float AnimScale, BaseSize;
 		GetRenderTeeAnimScaleAndBaseSize(pInfo, AnimScale, BaseSize);
-		const auto &pFeetOutline = pInfo->m_OriginalRenderSkin.m_QmFeetOutline;
+		const auto &pFeetOutline = pInfo->m_OriginalRenderSkin.m_ExFeetOutline;
 		if(pFeetOutline)
 		{
 			const float FeetWidth = BaseSize * FeetScale.x * (TinyTee ? TinyFeetScale * SizeMultiplier : 1.0f);
@@ -457,13 +457,13 @@ void CRenderTools::RenderTeeGlow(const CAnimState *pAnim, const CTeeRenderInfo *
 					vec2(FeetWidth, FeetHeight), pFoot->m_Angle * pi * 2 + FeetAngle, Color, GlowRadius, Dir.x < 0 && pInfo->m_FeetFlipped);
 			}
 		}
-		if(pInfo->m_OriginalRenderSkin.m_QmBodyOutline && HasTeePreviewLayer(pInfo->m_TeeRenderFlags, TEE_PREVIEW_LAYER_BODY_OUTLINE))
+		if(pInfo->m_OriginalRenderSkin.m_ExBodyOutline && HasTeePreviewLayer(pInfo->m_TeeRenderFlags, TEE_PREVIEW_LAYER_BODY_OUTLINE))
 		{
 			const float BodyAnimScale = AnimScale * (TinyTee ? TinyBodyScale * SizeMultiplier : 1.0f);
 			const float BodyBaseSize = BaseSize * (TinyTee ? TinyBodyScale * SizeMultiplier : 1.0f);
 			float RenderBodyScale;
 			GetRenderTeeBodyScale(BodyBaseSize, RenderBodyScale);
-			pInfo->m_OriginalRenderSkin.m_QmBodyOutline->RenderGlow(Graphics(), Pos + vec2(pAnim->GetBody()->m_X, pAnim->GetBody()->m_Y) * BodyAnimScale,
+			pInfo->m_OriginalRenderSkin.m_ExBodyOutline->RenderGlow(Graphics(), Pos + vec2(pAnim->GetBody()->m_X, pAnim->GetBody()->m_Y) * BodyAnimScale,
 				BodyScale * (64.0f * RenderBodyScale), pAnim->GetBody()->m_Angle * pi * 2 + BodyAngle, Color, GlowRadius);
 		}
 	}
@@ -478,29 +478,29 @@ void CRenderTools::RenderTee7(const CAnimState *pAnim, const CTeeRenderInfo *pIn
 	vec2 Position = Pos;
 	const bool IsBot = IsDrawableTextureAlive(Graphics(), pInfo->m_aSixup[g_Config.m_ClDummy].m_BotTexture);
 
-	if(pInfo->m_QmSkinOutlineWidth > 0 && Alpha > 0.0f)
+	if(pInfo->m_ExSkinOutlineWidth > 0 && Alpha > 0.0f)
 	{
 		const auto &Sixup = pInfo->m_aSixup[g_Config.m_ClDummy];
 		const float OutlineAnimScale = pInfo->m_Size / 64.0f;
-		const ColorRGBA OutlineColor = pInfo->m_QmSkinOutlineColor.WithAlpha(pInfo->m_QmSkinOutlineColor.a * Alpha);
+		const ColorRGBA OutlineColor = pInfo->m_ExSkinOutlineColor.WithAlpha(pInfo->m_ExSkinOutlineColor.a * Alpha);
 		if(HasTeePreviewLayer(pInfo->m_TeeRenderFlags, TEE_PREVIEW_LAYER_BODY_OUTLINE))
 		{
 			for(int Part : {protocol7::SKINPART_DECORATION, protocol7::SKINPART_BODY})
 			{
-				if(Sixup.m_apQmSkinOutlines[Part])
-					Sixup.m_apQmSkinOutlines[Part]->Render(Graphics(), Pos + vec2(pAnim->GetBody()->m_X, pAnim->GetBody()->m_Y) * OutlineAnimScale,
-						BodyScale * pInfo->m_Size, pAnim->GetBody()->m_Angle * pi * 2 + BodyAngle, OutlineColor, pInfo->m_QmSkinOutlineWidth);
+				if(Sixup.m_apExSkinOutlines[Part])
+					Sixup.m_apExSkinOutlines[Part]->Render(Graphics(), Pos + vec2(pAnim->GetBody()->m_X, pAnim->GetBody()->m_Y) * OutlineAnimScale,
+						BodyScale * pInfo->m_Size, pAnim->GetBody()->m_Angle * pi * 2 + BodyAngle, OutlineColor, pInfo->m_ExSkinOutlineWidth);
 			}
 		}
-		if(Sixup.m_apQmSkinOutlines[protocol7::SKINPART_FEET])
+		if(Sixup.m_apExSkinOutlines[protocol7::SKINPART_FEET])
 		{
 			for(int Front = 0; Front < 2; ++Front)
 			{
 				if(!HasTeePreviewLayer(pInfo->m_TeeRenderFlags, Front ? TEE_PREVIEW_LAYER_FRONT_FEET_OUTLINE : TEE_PREVIEW_LAYER_BACK_FEET_OUTLINE))
 					continue;
 				const CAnimKeyframe *pFoot = Front ? pAnim->GetFrontFoot() : pAnim->GetBackFoot();
-				Sixup.m_apQmSkinOutlines[protocol7::SKINPART_FEET]->Render(Graphics(), Pos + vec2(pFoot->m_X, pFoot->m_Y) * OutlineAnimScale,
-					FeetScale * (pInfo->m_Size / 2.1f), pFoot->m_Angle * pi * 2 + FeetAngle, OutlineColor, pInfo->m_QmSkinOutlineWidth);
+				Sixup.m_apExSkinOutlines[protocol7::SKINPART_FEET]->Render(Graphics(), Pos + vec2(pFoot->m_X, pFoot->m_Y) * OutlineAnimScale,
+					FeetScale * (pInfo->m_Size / 2.1f), pFoot->m_Angle * pi * 2 + FeetAngle, OutlineColor, pInfo->m_ExSkinOutlineWidth);
 			}
 		}
 	}
@@ -698,7 +698,7 @@ void CRenderTools::RenderTee7(const CAnimState *pAnim, const CTeeRenderInfo *pIn
 				(!OutLine && !HasTeePreviewLayer(pInfo->m_TeeRenderFlags, FootLayer)))
 				continue;
 			const CTeeRenderInfo::CSixup &Sixup = pInfo->m_aSixup[g_Config.m_ClDummy];
-			const IGraphics::CTextureHandle &FeetTexture = (g_Config.m_QmWhiteFeet && !Sixup.m_aUseCustomColors[protocol7::SKINPART_FEET] &&
+			const IGraphics::CTextureHandle &FeetTexture = (g_Config.m_ExWhiteFeet && !Sixup.m_aUseCustomColors[protocol7::SKINPART_FEET] &&
 									       IsDrawableTextureAlive(Graphics(), Sixup.m_aColorableTextures[protocol7::SKINPART_FEET])) ?
 									       Sixup.m_aColorableTextures[protocol7::SKINPART_FEET] :
 									       Sixup.PartTexture(protocol7::SKINPART_FEET);
@@ -724,7 +724,7 @@ void CRenderTools::RenderTee7(const CAnimState *pAnim, const CTeeRenderInfo *pIn
 				float ColorScale = 1.0f;
 				if(Indicate)
 					ColorScale = 0.5f;
-				const bool WhiteFeet = g_Config.m_QmWhiteFeet && (pInfo->m_CustomColoredSkin || Sixup.m_aUseCustomColors[protocol7::SKINPART_FEET] ||
+				const bool WhiteFeet = g_Config.m_ExWhiteFeet && (pInfo->m_CustomColoredSkin || Sixup.m_aUseCustomColors[protocol7::SKINPART_FEET] ||
 											 IsDrawableTextureAlive(Graphics(), Sixup.m_aColorableTextures[protocol7::SKINPART_FEET]));
 				if(WhiteFeet)
 					Graphics()->SetColor(ColorScale, ColorScale, ColorScale, Alpha);
@@ -751,27 +751,27 @@ void CRenderTools::RenderTee6(const CAnimState *pAnim, const CTeeRenderInfo *pIn
 
 	const float TinyBodyScale = 0.7f;
 	const float TinyFeetScale = 0.85f;
-	float SizeMultiplier = (g_Config.m_QmTinyTeeSize / 100.0f);
-	bool TinyTee = g_Config.m_QmTinyTees;
-	if(!m_LocalTeeRender && !g_Config.m_QmTinyTeesOthers)
+	float SizeMultiplier = (g_Config.m_ExTinyTeeSize / 100.0f);
+	bool TinyTee = g_Config.m_ExTinyTees;
+	if(!m_LocalTeeRender && !g_Config.m_ExTinyTeesOthers)
 		TinyTee = false;
 
 	const CSkin::CSkinTextures *pSkinTextures = pInfo->m_CustomColoredSkin ? &pInfo->m_ColorableRenderSkin : &pInfo->m_OriginalRenderSkin;
 	// 白脚映射：只要当前皮肤存在可着色的脚部贴图，就允许用白色乘色显示。
 	// 不要求整套皮肤已经切到自定义颜色，否则未开自定义色的预览里开关完全看不出变化。
-	const bool WhiteFeet = g_Config.m_QmWhiteFeet && (pInfo->m_CustomColoredSkin ||
+	const bool WhiteFeet = g_Config.m_ExWhiteFeet && (pInfo->m_CustomColoredSkin ||
 								 IsDrawableTextureAlive(Graphics(), pInfo->m_ColorableRenderSkin.m_Feet));
 	// 描边在贴图之前画：整皮肤描边只有身体与脚两处，与经典皮肤的 Pass/Filling 无关。
-	if(pInfo->m_QmSkinOutlineWidth > 0 && Alpha > 0.0f)
+	if(pInfo->m_ExSkinOutlineWidth > 0 && Alpha > 0.0f)
 	{
-		const ColorRGBA Color = pInfo->m_QmSkinOutlineColor.WithAlpha(pInfo->m_QmSkinOutlineColor.a * Alpha);
+		const ColorRGBA Color = pInfo->m_ExSkinOutlineColor.WithAlpha(pInfo->m_ExSkinOutlineColor.a * Alpha);
 		const float BodySize = pInfo->m_Size * (TinyTee ? TinyBodyScale * SizeMultiplier : 1.0f);
 		float BodyRenderScale;
 		GetRenderTeeBodyScale(BodySize, BodyRenderScale);
-		if(pInfo->m_OriginalRenderSkin.m_QmBodyOutline && HasTeePreviewLayer(pInfo->m_TeeRenderFlags, TEE_PREVIEW_LAYER_BODY_OUTLINE))
-			pInfo->m_OriginalRenderSkin.m_QmBodyOutline->Render(Graphics(), Pos + vec2(pAnim->GetBody()->m_X, pAnim->GetBody()->m_Y) * (BodySize / 64.0f),
-				BodyScale * (64.0f * BodyRenderScale), pAnim->GetBody()->m_Angle * pi * 2 + BodyAngle, Color, pInfo->m_QmSkinOutlineWidth);
-		const auto &pFeetOutline = pInfo->m_OriginalRenderSkin.m_QmFeetOutline;
+		if(pInfo->m_OriginalRenderSkin.m_ExBodyOutline && HasTeePreviewLayer(pInfo->m_TeeRenderFlags, TEE_PREVIEW_LAYER_BODY_OUTLINE))
+			pInfo->m_OriginalRenderSkin.m_ExBodyOutline->Render(Graphics(), Pos + vec2(pAnim->GetBody()->m_X, pAnim->GetBody()->m_Y) * (BodySize / 64.0f),
+				BodyScale * (64.0f * BodyRenderScale), pAnim->GetBody()->m_Angle * pi * 2 + BodyAngle, Color, pInfo->m_ExSkinOutlineWidth);
+		const auto &pFeetOutline = pInfo->m_OriginalRenderSkin.m_ExFeetOutline;
 		if(pFeetOutline)
 		{
 			const float FeetSize = pInfo->m_Size * (TinyTee ? TinyFeetScale * SizeMultiplier : 1.0f);
@@ -781,7 +781,7 @@ void CRenderTools::RenderTee6(const CAnimState *pAnim, const CTeeRenderInfo *pIn
 					continue;
 				const CAnimKeyframe *pFoot = Front ? pAnim->GetFrontFoot() : pAnim->GetBackFoot();
 				pFeetOutline->Render(Graphics(), Pos + vec2(pFoot->m_X, pFoot->m_Y) * (pInfo->m_Size / 64.0f),
-					vec2(FeetSize * FeetScale.x, FeetSize * 0.5f * FeetScale.y), pFoot->m_Angle * pi * 2 + FeetAngle, Color, pInfo->m_QmSkinOutlineWidth, Dir.x < 0 && pInfo->m_FeetFlipped);
+					vec2(FeetSize * FeetScale.x, FeetSize * 0.5f * FeetScale.y), pFoot->m_Angle * pi * 2 + FeetAngle, Color, pInfo->m_ExSkinOutlineWidth, Dir.x < 0 && pInfo->m_FeetFlipped);
 			}
 		}
 	}

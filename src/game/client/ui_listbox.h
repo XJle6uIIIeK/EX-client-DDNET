@@ -5,30 +5,30 @@
 
 #include "ui_scrollregion.h"
 
-#include <game/client/QmUi/QmAnimResolve.h>
-#include <game/client/QmUi/QmListEntryAnimation.h>
-#include <game/client/QmUi/UiTokens.h>
+#include <game/client/ExUi/ExAnimResolve.h>
+#include <game/client/ExUi/ExListEntryAnimation.h>
+#include <game/client/ExUi/UiTokens.h>
 
 #include <algorithm>
 #include <cstdint>
 #include <optional>
 
-constexpr float QmListBoxScrollbarMetric(float PolicyValue, float CurrentValue, bool Overridden)
+constexpr float ExListBoxScrollbarMetric(float PolicyValue, float CurrentValue, bool Overridden)
 {
 	return Overridden ? CurrentValue : PolicyValue;
 }
 
-constexpr bool QmListBoxShouldScrollToInitialSelection(bool InitialScrollPending, int SelectedIndex)
+constexpr bool ExListBoxShouldScrollToInitialSelection(bool InitialScrollPending, int SelectedIndex)
 {
 	return InitialScrollPending && SelectedIndex >= 0;
 }
 
-constexpr bool QmListBoxInitialScrollRemainsPending(bool InitialScrollPending, int SelectedIndex)
+constexpr bool ExListBoxInitialScrollRemainsPending(bool InitialScrollPending, int SelectedIndex)
 {
 	return InitialScrollPending && SelectedIndex < 0;
 }
 
-constexpr bool QmListBoxShouldScrollToSelectionAfterRenderGap(bool AutoScrollOnReentry, bool WasDrawnBefore, int64_t RenderGap, int64_t Frequency, int SelectedIndex)
+constexpr bool ExListBoxShouldScrollToSelectionAfterRenderGap(bool AutoScrollOnReentry, bool WasDrawnBefore, int64_t RenderGap, int64_t Frequency, int SelectedIndex)
 {
 	return AutoScrollOnReentry && WasDrawnBefore && SelectedIndex >= 0 &&
 	       RenderGap > std::max<int64_t>(1, Frequency) / 4;
@@ -36,7 +36,7 @@ constexpr bool QmListBoxShouldScrollToSelectionAfterRenderGap(bool AutoScrollOnR
 
 // 列表行的选中/悬停反馈复用一条轨道：旧行淡出、新行淡入，不逐行建节点。
 // 滚动期间直接 snap，避免滚动中的行索引与上一帧反馈错位。
-class CQmListRowFeedback
+class CExListRowFeedback
 {
 public:
 	void Reset()
@@ -221,7 +221,7 @@ private:
 	bool m_ScrollbarShown;
 	float m_AutoSpacing;
 	CScrollRegion m_ScrollRegion;
-	EQmScrollProfile m_ScrollProfile = EQmScrollProfile::MENU_LIST;
+	EExScrollProfile m_ScrollProfile = EExScrollProfile::MENU_LIST;
 	int m_BackgroundCorners;
 	float m_ScrollbarWidth;
 	float m_ScrollbarMargin;
@@ -241,7 +241,7 @@ private:
 	// 上一帧绘制时间：列表被隐藏后再次出现时重新把选中项滚进视野。
 	int64_t m_LastDrawTime = 0;
 	float m_EntryAnimationElapsedSec;
-	CQmListEntryAnimation m_EntryAnimation;
+	CExListEntryAnimation m_EntryAnimation;
 	// 当前行的入场透明度在下一行或 DoEnd 前恢复。
 	std::optional<CUiScopedControlAlphaScale> m_EntryAlphaScope;
 	float m_ItemSelectionInset = 0.0f;
@@ -290,11 +290,11 @@ private:
 	bool m_HeaderThisFrame = false;
 	// 本帧是否画了容器背板：只有背板才有圆角，胶囊行也才需要为它内退。
 	bool m_BackgroundDrawn = false;
-	CQmListRowFeedback m_SelectedFeedback;
-	CQmListRowFeedback m_HoverFeedback;
+	CExListRowFeedback m_SelectedFeedback;
+	CExListRowFeedback m_HoverFeedback;
 	bool m_ScrollFeedbackSnap = false;
 	int m_FeedbackNumItems = -1;
-	void QmRestoreEntryScope();
+	void ExRestoreEntryScope();
 	void ApplyEntryAnimation(CUIRect &Rect);
 	// 行反馈圆角：调用点没显式给半径时，单列整行是胶囊，多列网格沿用旧的小圆角。
 	float ResolveRowCornerRadius() const;
@@ -426,7 +426,7 @@ public:
 	bool Active() const { return m_Active; }
 	void SetWheelOwnerPriority(EUiWheelOwnerPriority Priority) { m_WheelOwnerPriority = Priority; }
 	void SetActive(bool Active) { m_Active = Active; }
-	void SetScrollProfile(EQmScrollProfile Profile) { m_ScrollProfile = Profile; }
+	void SetScrollProfile(EExScrollProfile Profile) { m_ScrollProfile = Profile; }
 	void SetWheelStepScale(float Scale) { m_WheelStepScale = std::clamp(Scale, 0.1f, 4.0f); }
 	void SetHideScrollbar(bool HideScrollbar) { m_HideScrollbar = HideScrollbar; }
 	void SetScrollbarAlwaysReserved(bool AlwaysReserved) { m_ScrollbarAlwaysReserved = AlwaysReserved; }

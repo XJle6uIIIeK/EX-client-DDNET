@@ -30,5 +30,5 @@ All sub-items default to off: with only the master switch on, nothing changes on
 
 ## Related
 
-- [HUD notifications](qm:hud_notifications)
+- [HUD notifications](ex:hud_notifications)
 - [TClient HUD](tclient:hud)

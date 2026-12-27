@@ -1,4 +1,4 @@
-#include <game/client/components/qmclient/water_hammer_indicator_logic.h>
+#include <game/client/components/exclient/water_hammer_indicator_logic.h>
 #include <game/layers.h>
 
 #include <gtest/gtest.h>
@@ -29,7 +29,7 @@ namespace
 TEST_F(WaterHammerCollisionSampling, EmptyGameLayerDoesNotReportAPenalty)
 {
 	Initialize();
-	EXPECT_FALSE(QmIsWaterHammerPenaltyArea(m_Collision, vec2(100, 200)));
+	EXPECT_FALSE(ExIsWaterHammerPenaltyArea(m_Collision, vec2(100, 200)));
 }
 
 TEST_F(WaterHammerCollisionSampling, AllFourPenaltyTypesAreReadThroughRealCollision)
@@ -38,7 +38,7 @@ TEST_F(WaterHammerCollisionSampling, AllFourPenaltyTypesAreReadThroughRealCollis
 	{
 		m_Map.SetGameTile(4, 4, Tile);
 		Initialize();
-		EXPECT_TRUE(QmIsWaterHammerPenaltyArea(m_Collision, vec2(144, 144))) << Tile;
+		EXPECT_TRUE(ExIsWaterHammerPenaltyArea(m_Collision, vec2(144, 144))) << Tile;
 	}
 }
 
@@ -47,14 +47,14 @@ TEST_F(WaterHammerCollisionSampling, ACornerSampleCanReachTheNeighboringPenaltyT
 	m_Map.SetGameTile(1, 1, TILE_FREEZE);
 	Initialize();
 	EXPECT_EQ(m_Collision.GetTileIndex(m_Collision.GetPureMapIndex(vec2(31, 31))), TILE_AIR);
-	EXPECT_TRUE(QmIsWaterHammerPenaltyArea(m_Collision, vec2(31, 31)));
+	EXPECT_TRUE(ExIsWaterHammerPenaltyArea(m_Collision, vec2(31, 31)));
 }
 
 TEST_F(WaterHammerCollisionSampling, ValidNegativePositionsKeepTheExistingMapEdgeClamp)
 {
 	m_Map.SetGameTile(0, 0, TILE_DEATH);
 	Initialize();
-	EXPECT_TRUE(QmIsWaterHammerPenaltyArea(m_Collision, vec2(-1000, -1000)));
+	EXPECT_TRUE(ExIsWaterHammerPenaltyArea(m_Collision, vec2(-1000, -1000)));
 }
 
 TEST_F(WaterHammerCollisionSampling, InvalidPositionIsNotClampedIntoAPenaltyAndTheNextQueryStillWorks)
@@ -63,7 +63,7 @@ TEST_F(WaterHammerCollisionSampling, InvalidPositionIsNotClampedIntoAPenaltyAndT
 	m_Map.SetGameTile(15, 0, TILE_DEATH);
 	Initialize();
 	const float Max = static_cast<float>(std::numeric_limits<int>::max());
-	EXPECT_FALSE(QmIsWaterHammerPenaltyArea(m_Collision, vec2(Max, 0)));
-	EXPECT_FALSE(QmIsWaterHammerPenaltyArea(m_Collision, vec2(0, std::numeric_limits<float>::quiet_NaN())));
-	EXPECT_TRUE(QmIsWaterHammerPenaltyArea(m_Collision, vec2(16, 16)));
+	EXPECT_FALSE(ExIsWaterHammerPenaltyArea(m_Collision, vec2(Max, 0)));
+	EXPECT_FALSE(ExIsWaterHammerPenaltyArea(m_Collision, vec2(0, std::numeric_limits<float>::quiet_NaN())));
+	EXPECT_TRUE(ExIsWaterHammerPenaltyArea(m_Collision, vec2(16, 16)));
 }

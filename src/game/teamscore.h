@@ -13,7 +13,7 @@ enum
 	VANILLA_TEAM_SUPER = VANILLA_MAX_CLIENTS
 };
 
-inline int QmNormalizeNumDDRaceTeams(int NumDDRaceTeams)
+inline int ExNormalizeNumDDRaceTeams(int NumDDRaceTeams)
 {
 	if(NumDDRaceTeams < VANILLA_MAX_CLIENTS + 1 || NumDDRaceTeams > NUM_DDRACE_TEAMS)
 		return LEGACY_MAX_CLIENTS + 1;
@@ -43,7 +43,7 @@ public:
 
 	int TeamSuper() const
 	{
-		return QmNormalizeNumDDRaceTeams(m_NumDDRaceTeams) - 1;
+		return ExNormalizeNumDDRaceTeams(m_NumDDRaceTeams) - 1;
 	}
 
 	bool SameTeam(int ClientId1, int ClientId2) const;

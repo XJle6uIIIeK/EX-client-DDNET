@@ -1064,8 +1064,8 @@ AntiPing: predict other players
 AntiPing: predict weapons
 == AntiPing: предсказывать оружие
 
-Any console command works, e.g. +fire, say gg or exec qm_bind/x.cfg
-== Подойдёт любая консольная команда, например +fire, say gg или exec qm_bind/x.cfg
+Any console command works, e.g. +fire, say gg or exec ex_bind/x.cfg
+== Подойдёт любая консольная команда, например +fire, say gg или exec ex_bind/x.cfg
 
 Anything smaller than the window supersamples: the frame is drawn at window size and scaled down, so 1080p to 720p gives smoother edges. Sizes above the window are ignored.
 == Размер меньше окна даёт суперсэмплинг: кадр рисуется в размере окна и уменьшается, поэтому 1080p в 720p даёт более гладкие края. Размеры больше окна игнорируются.
@@ -2306,11 +2306,11 @@ Censor replacement character
 Censor word list (comma-separated)
 == Список слов для блокировки (разделяйте запятыми)
 
-Center line color (requires qm_show_center)
-== Цвет центральной линии (требуется qm_show_center)
+Center line color (requires ex_show_center)
+== Цвет центральной линии (требуется ex_show_center)
 
-Center line width (requires qm_show_center)
-== Ширина центральной линии (требуется qm_show_center)
+Center line width (requires ex_show_center)
+== Ширина центральной линии (требуется ex_show_center)
 
 CFG
 == CFG
@@ -2993,8 +2993,8 @@ Command
 Command completion
 == Дополнение команд
 
-Command executed by qm_mod_weapon, target id appended at end
-== Команда, выполняемая qm_mod_weapon, ID цели добавляется в конец
+Command executed by ex_mod_weapon, target id appended at end
+== Команда, выполняемая ex_mod_weapon, ID цели добавляется в конец
 
 Command executed when pointing at someone and shooting (default kill, only works when remote console is authenticated)
 == Команда при прицеливании и стрельбе (по умолчанию kill, работает только при аутентификации удалённой консоли)
@@ -3515,8 +3515,8 @@ Copied
 Copy
 == Копировать
 
-Copy a .qmconfig file into the package folder, then refresh.
-== Скопируйте файл .qmconfig в папку пакетов, затем обновите список.
+Copy a .exconfig file into the package folder, then refresh.
+== Скопируйте файл .exconfig в папку пакетов, затем обновите список.
 
 Copy all
 == Копировать все
@@ -4298,8 +4298,8 @@ Demos store raw network data, so long sessions produce large files.
 Depending on the number of supplied arguments, teleport yourself to; (0.) where you are spectating or aiming; (1.) the specified player name
 == В зависимости от количества переданных аргументов, телепортироваться: (0.) туда, куда вы смотрите или за кем наблюдаете; (1.) к указанному игроку
 
-Deprecated compatibility alias for qm_graphics_trace (macOS signposts)
-== Устаревший псевдоним совместимости для qm_graphics_trace (сигнпосты macOS)
+Deprecated compatibility alias for ex_graphics_trace (macOS signposts)
+== Устаревший псевдоним совместимости для ex_graphics_trace (сигнпосты macOS)
 
 Deprecated. Use either 'muteid <client_id> <seconds> <reason>' or 'muteip <ip> <seconds> <reason>'
 == Устарело. Используйте 'muteid <client_id> <seconds> <reason>' или 'muteip <ip> <seconds> <reason>'
@@ -5621,8 +5621,8 @@ Enable thinking mode (slower)
 Enable tile outlines
 == Включить контуры тайлов
 
-Enable Tracy profiler markers (requires QMCLIENT_ENABLE_TRACY build)
-== Включить маркеры профилировщика Tracy (нужна сборка с QMCLIENT_ENABLE_TRACY)
+Enable Tracy profiler markers (requires EXCLIENT_ENABLE_TRACY build)
+== Включить маркеры профилировщика Tracy (нужна сборка с EXCLIENT_ENABLE_TRACY)
 
 Enable trails, choose length and fade, then turn off other players' trails if the screen gets crowded.
 == Включите шлейфы, выберите длину и затухание, а если экран перегружен — отключите шлейфы других игроков.
@@ -8684,8 +8684,8 @@ Legacy keys found, but their cfg files could not be imported.
 Legacy option: connections that skip TLS verification are rejected
 == Устаревшая опция: подключения без проверки TLS отклоняются
 
-Legacy realtime WebSocket URL (migrated to qm_websocket_url)
-== Старый адрес WebSocket для канала реального времени (перенесён в qm_websocket_url)
+Legacy realtime WebSocket URL (migrated to ex_websocket_url)
+== Старый адрес WebSocket для канала реального времени (перенесён в ex_websocket_url)
 
 Legacy settings card collapse states migrated
 == Старые состояния сворачивания карточек настроек перенесены
@@ -9647,8 +9647,8 @@ Mix rate
 Mixed
 == Смешанный
 
-Mobile only: copy the crash report to Downloads/QmClient on the next launch (0 = keep it inside the app sandbox)
-== Только для мобильных: при следующем запуске скопировать отчёт о сбое в Downloads/QmClient (0 = оставить в песочнице приложения)
+Mobile only: copy the crash report to Downloads/ExClient on the next launch (0 = keep it inside the app sandbox)
+== Только для мобильных: при следующем запуске скопировать отчёт о сбое в Downloads/ExClient (0 = оставить в песочнице приложения)
 
 Mobile only: treat this device as a spectator client (auto-join spectators, ignore gameplay input, enable mobile spectator controls). Applies immediately.
 == Только для мобильных устройств. Клиент автоматически переходит в наблюдатели, игнорирует игровые команды ввода и включает мобильное управление наблюдением. Изменения вступают в силу сразу.
@@ -9977,8 +9977,8 @@ Name plates size
 Name shown in this list
 == Имя в этом списке
 
-Name to change to near finish (when qm_change_name_near_finish enabled)
-== Имя для смены рядом с финишем (когда включено qm_change_name_near_finish)
+Name to change to near finish (when ex_change_name_near_finish enabled)
+== Имя для смены рядом с финишем (когда включено ex_change_name_near_finish)
 
 Nameplate count that still keeps full text effect quality; beyond it effect layers scale down by count (higher=keep more)
 == Число табличек, при котором сохраняется полное качество эффектов; выше — слои сокращаются по числу игроков (больше = сохранить больше)
@@ -11168,8 +11168,8 @@ Paste a friend code first.
 Paste friend code
 == Вставить код друзей
 
-Path must stay inside qm_bind/
-== Путь должен оставаться внутри qm_bind/
+Path must stay inside ex_bind/
+== Путь должен оставаться внутри ex_bind/
 
 Path to CA certificate for verifying the MySQL/MariaDB server certificate
 == Путь к сертификату CA для проверки сертификата сервера MySQL/MariaDB
@@ -12389,11 +12389,11 @@ EXclient sidebar module order
 EXclient Website
 == Сайт EXclient
 
-QmUi animation intensity: 0=Off, 1=Reduced, 2=Full
-== Интенсивность анимации QmUi: 0=Выкл 1=Пониженная 2=Полная
+ExUi animation intensity: 0=Off, 1=Reduced, 2=Full
+== Интенсивность анимации ExUi: 0=Выкл 1=Пониженная 2=Полная
 
-QmUi color animation interpolation: 0=sRGB linear, 1=OKLAB perceptually uniform
-== QmUi Интерполяция цвета анимации: 0=sRGB линейная 1=OKLAB перцептивно равномерная
+ExUi color animation interpolation: 0=sRGB linear, 1=OKLAB perceptually uniform
+== ExUi Интерполяция цвета анимации: 0=sRGB линейная 1=OKLAB перцептивно равномерная
 
 QQ group: 1076765929 (click to copy)
 == QQ-группа: 1076765929 (нажмите, чтобы скопировать)
@@ -13241,8 +13241,8 @@ Requesting to join the game
 Require matching X coordinates rounded to hundredths of a tile for the whole interval. Normal mode allows a difference of 0.03 tiles.
 == Координаты X, округлённые до сотых долей тайла, должны совпадать весь интервал. Обычный режим допускает разницу в 0,03 тайла.
 
-Rescan fonts and query resolved Unicode face and glyph when qm_graphics_trace is enabled
-== При включённом qm_graphics_trace повторно сканировать шрифты и запрашивать выбранное начертание и глиф Unicode
+Rescan fonts and query resolved Unicode face and glyph when ex_graphics_trace is enabled
+== При включённом ex_graphics_trace повторно сканировать шрифты и запрашивать выбранное начертание и глиф Unicode
 
 Rescue is not enabled on this server and you're not in a team with /practice turned on. Note that you can't earn a rank with practice enabled.
 == Rescue не включён на этом сервере, и вы не в команде с включённым /practice. Обратите внимание, что с включённым тренировочным режимом нельзя получить рейтинг.
@@ -13370,8 +13370,8 @@ Restarting. Please wait…
 Restore a recently used Tee skin
 == Восстановить недавно использованный скин Tee
 
-Restore a two-player save? /qm Yes uses the newest; /qm Yes number selects another. /qm No dismisses.
-== Восстановить сохранение для двоих? /qm Yes — последнее, /qm Yes номер — другое, /qm No — отмена.
+Restore a two-player save? /ex Yes uses the newest; /ex Yes number selects another. /ex No dismisses.
+== Восстановить сохранение для двоих? /ex Yes — последнее, /ex Yes номер — другое, /ex No — отмена.
 
 Restore Kugou files
 == Восстановить файлы Kugou
@@ -13733,8 +13733,8 @@ Saves file
 Saves on this map · %d
 == Сохранений на карте · %d
 
-Saves on this map · %d · /qm yes to restore
-== Сохранений на карте · %d · /qm yes для загрузки
+Saves on this map · %d · /ex yes to restore
+== Сохранений на карте · %d · /ex yes для загрузки
 
 Saving draft
 == Сохранение черновика
@@ -13928,8 +13928,8 @@ Search maps or mappers
 Search mascot poke
 == Тычок талисмана поиска
 
-Search matches config names too, so qm_ queries find raw options.
-== Поиск находит и названия конфигов, поэтому запросы вида qm_ находят сами параметры.
+Search matches config names too, so ex_ queries find raw options.
+== Поиск находит и названия конфигов, поэтому запросы вида ex_ находят сами параметры.
 
 Search online fonts…
 == Поиск шрифтов онлайн…
@@ -14168,8 +14168,8 @@ Server alert
 Server best:
 == Лучший на сервере:
 
-Server browser content column order (comma separated ids: community,name,map,difficulty,gametype,friends,players,qm,ping; empty = default)
-== Порядок столбцов браузера серверов (ID через запятую: community,name,map,difficulty,gametype,friends,players,qm,ping; пусто = по умолчанию)
+Server browser content column order (comma separated ids: community,name,map,difficulty,gametype,friends,players,ex,ping; empty = default)
+== Порядок столбцов браузера серверов (ID через запятую: community,name,map,difficulty,gametype,friends,players,ex,ping; пусто = по умолчанию)
 
 Server browser exclude string
 == Строка исключения в браузере серверов
@@ -17408,8 +17408,8 @@ Tick "Show others" to draw other teams translucently, set their shadow opacity i
 Tick any of "Show key stuck status", "Show hammer status", "Show dummy control status" or "Show dummy copy status".
 == Отметьте нужные: показ зажатых клавиш, состояние молота, состояние управления dummy или состояние копии dummy.
 
-Tick delay before executing qm_execute_on_join
-== Задержка в тиках перед выполнением qm_execute_on_join
+Tick delay before executing ex_execute_on_join
+== Задержка в тиках перед выполнением ex_execute_on_join
 
 Tick the actions you want, such as "Auto unspec on unfreeze" or "Auto team lock"; "Lock delay" and "Spectator opacity" appear below.
 == Отметьте нужные действия, например авто-снятие спектатора при разморозке или авто-блокировка команды; ниже появятся задержка блокировки и прозрачность наблюдателя.
@@ -17600,8 +17600,8 @@ to check a server setting say /settings and setting's name, setting names are:
 To save all players in your team have to be alive and not in '/spec'
 == Чтобы сохранить команду, все игроки в ней должны быть живы и не в '/spec'
 
-Toast uses UiTokens + QmMotion slide
-== Toast использует UiTokens + слайд QmMotion
+Toast uses UiTokens + ExMotion slide
+== Toast использует UiTokens + слайд ExMotion
 
 Together
 == Сразу
@@ -18515,8 +18515,8 @@ Usage: /%s %s
 Use /pause first then you can kill
 == Сначала используйте /pause, потом сможете умереть
 
-Use /qm Yes [number] to restore a save, or /qm No to dismiss.
-== Введите /qm Yes [номер] для восстановления или /qm No для отмены.
+Use /ex Yes [number] to restore a save, or /ex No to dismiss.
+== Введите /ex Yes [номер] для восстановления или /ex No для отмены.
 
 Use /r once for both tees after more than 100 ticks frozen together in local fast practice or in a practice team with only you and your dummy.
 == В локальной быстрой тренировке или в тренировочной команде только с вашим дамми оба ти выполнят /r по одному разу, если будут заморожены вместе дольше 100 тиков.
@@ -18536,8 +18536,8 @@ Use alternative antiping smoothing, incompatible with cl_antiping_smooth
 Use alternative world tick calculation making hooks behave as if all players have Strong.
 == Использовать альтернативный расчёт мирового тика, делающий крюки такими, будто у всех игроков есть Strong.
 
-Use animated title style (overrides qm_title_color_mode)
-== Использовать анимированный стиль титула (переопределяет qm_title_color_mode)
+Use animated title style (overrides ex_title_color_mode)
+== Использовать анимированный стиль титула (переопределяет ex_title_color_mode)
 
 Use compact list view for config variables
 == Использовать компактный список для переменных конфигурации
@@ -20136,8 +20136,8 @@ Could not initialize the given graphics backend, this is probably because you di
 == Не удалось инициализировать указанный графический бэкенд. Вероятно, вы не установили драйвер встроенной видеокарты.
 
 [Graphics error]
-Failed during initialization. Try to change gfx_backend to OpenGL or Vulkan in qmclient/settings.cfg in the config directory and try again.
-== Ошибка инициализации. Попробуйте изменить gfx_backend на OpenGL или Vulkan в файле qmclient/settings.cfg в папке конфигурации и повторите попытку.
+Failed during initialization. Try to change gfx_backend to OpenGL or Vulkan in exclient/settings.cfg in the config directory and try again.
+== Ошибка инициализации. Попробуйте изменить gfx_backend на OpenGL или Vulkan в файле exclient/settings.cfg в папке конфигурации и повторите попытку.
 
 [Graphics error]
 Failed to swap framebuffers. Try to update your GPU drivers.
@@ -20152,8 +20152,8 @@ Submitting the render commands failed. Try to update your GPU drivers.
 == Ошибка отправки команд рендеринга. Попробуйте обновить драйверы GPU.
 
 [Graphics error]
-Unknown error. Try to change gfx_backend to OpenGL or Vulkan in qmclient/settings.cfg in the config directory and try again.
-== Неизвестная ошибка. Попробуйте изменить gfx_backend на OpenGL или Vulkan в файле qmclient/settings.cfg в папке конфигурации и повторите попытку.
+Unknown error. Try to change gfx_backend to OpenGL or Vulkan in exclient/settings.cfg in the config directory and try again.
+== Неизвестная ошибка. Попробуйте изменить gfx_backend на OpenGL или Vulkan в файле exclient/settings.cfg в папке конфигурации и повторите попытку.
 
 [Hammer Mode]
 Normal
@@ -20844,8 +20844,8 @@ Disable the tee status bar to hide the row of portraits.
 Exported chat logs
 == Экспорт чата
 
-Open qmclient/content/chat_logs in the data directory.
-== Откройте qmclient/content/chat_logs в каталоге данных.
+Open exclient/content/chat_logs in the data directory.
+== Откройте exclient/content/chat_logs в каталоге данных.
 
 Sound packs
 == Звуковые пакеты
@@ -20886,8 +20886,8 @@ Enable automatic startup in Steam integration and restart the client.
 Game crash
 == Вылет игры
 
-Record the version, map and last actions. Check dumps/QmClient_Crash for reports.
-== Запишите версию, карту и последние действия. Отчёты ищите в dumps/QmClient_Crash.
+Record the version, map and last actions. Check dumps/ExClient_Crash for reports.
+== Запишите версию, карту и последние действия. Отчёты ищите в dumps/ExClient_Crash.
 
 Stuck keys
 == Залипание клавиш
@@ -20958,8 +20958,8 @@ Hide individual indicators in DDRace HUD Pro.
 Game stutters
 == Игра тормозит
 
-Enable ex_perf 1 in F1, reproduce the stutter and check dumps/QmClient_Perf.
-== Введите ex_perf 1 в F1, повторите проблему и проверьте dumps/QmClient_Perf.
+Enable ex_perf 1 in F1, reproduce the stutter and check dumps/ExClient_Perf.
+== Введите ex_perf 1 в F1, повторите проблему и проверьте dumps/ExClient_Perf.
 
 Where are screenshots saved?
 == Где лежат снимки экрана?
@@ -21213,8 +21213,8 @@ Connected, waiting for lyrics
 Waiting for playback
 == Ожидание воспроизведения
 
-Could not start the Kugou helper. Check qm-music-helper.exe.
-== Не удалось запустить модуль Kugou. Проверьте qm-music-helper.exe.
+Could not start the Kugou helper. Check ex-music-helper.exe.
+== Не удалось запустить модуль Kugou. Проверьте ex-music-helper.exe.
 
 Enable Open API in LX Music settings
 == Включите Open API в настройках LX Music
@@ -22367,8 +22367,8 @@ Body view
 Built-in cfg is empty - nothing was installed
 == Встроенный конфиг пуст. Установка отменена.
 
-Cannot create the qm_bind folder in the config directory
-== Не удалось создать папку qm_bind в папке настроек
+Cannot create the ex_bind folder in the config directory
+== Не удалось создать папку ex_bind в папке настроек
 
 Cannot install cfg: storage is not ready
 == Хранилище недоступно. Конфиг не установлен.
@@ -22886,3 +22886,12 @@ Voice received
 
 Voice sent
 == Голос отправлен
+
+Rotate 90° clockwise
+== Повернуть на 90° по часовой
+
+Restore part from saved pack
+== Вернуть деталь из сохранённого пака
+
+Part restored from the saved pack.
+== Деталь восстановлена из сохранённого пака.

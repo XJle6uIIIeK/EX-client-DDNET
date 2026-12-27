@@ -61,7 +61,7 @@
 <div class="wrap">
 
 <h1>键盘 GPU 实时 3D 渲染通道 · 方案</h1>
-<p class="lead">在 QmClient 引擎里新增一条通用的 3D 几何渲染通道，让「控制 → 绑定」页面承载一个可自由旋转、有真实光照与逐键 RGB 的键盘模型。</p>
+<p class="lead">在 ExClient 引擎里新增一条通用的 3D 几何渲染通道，让「控制 → 绑定」页面承载一个可自由旋转、有真实光照与逐键 RGB 的键盘模型。</p>
 
 <div class="meta">
   <span>2026-11-20</span>
@@ -129,7 +129,7 @@
 <ul>
   <li><code>src/engine/client/graphics_threaded.h</code> 里加 <code>SCommand_*</code> 结构与 <code>IGraphics</code> 虚函数；</li>
   <li><code>graphics_threaded.cpp</code> 里加 <code>Begin/End</code> 状态机与命令入队；</li>
-  <li>各后端在 <code>*_qm_pipelines*.cpp</code> / <code>backend_vulkan_qm_pipelines_impl.h</code> 里注册 pipeline；</li>
+  <li>各后端在 <code>*_ex_pipelines*.cpp</code> / <code>backend_vulkan_ex_pipelines_impl.h</code> 里注册 pipeline；</li>
   <li>shader 放 <code>data/shader/</code>，Vulkan 走 <code>.spv</code>，Metal 走 shader manifest。</li>
 </ul>
 
@@ -179,7 +179,7 @@
 <h2 id="arch">4 · 总体架构</h2>
 
 <pre><code>┌─────────────────────────────────────────────────────────────┐
-│ 业务层  src/game/client/components/qmclient/keyboard3d/      │
+│ 业务层  src/game/client/components/exclient/keyboard3d/      │
 │   model.cpp     程序化生成机身/键帽/轴体，输出网格 + 键表      │
 │   renderer.cpp  相机、光照参数、RGB 求值、每帧提交             │
 │   page.cpp      页面布局、拖拽、拾取、接 bind 状态             │
@@ -332,7 +332,7 @@ color = ACES(color * uExposure);</code></pre>
   <li>每个键帽顶面的 UV 在生成模型时直接写死成图集里对应的矩形，零运行时开销。</li>
 </ul>
 
-<p>图集用现有的 Python 管线生成（<code>tmp/kb3d/render.py</code> 已经在做透视贴字，抽出来改写成图集即可），产物进 <code>data/qmclient/keyboard/keycap_atlas.png</code>。</p>
+<p>图集用现有的 Python 管线生成（<code>tmp/kb3d/render.py</code> 已经在做透视贴字，抽出来改写成图集即可），产物进 <code>data/exclient/keyboard/keycap_atlas.png</code>。</p>
 
 <div class="callout">
   <b>备选：</b>如果不想加图集资产，键名可以退化成「屏幕空间文字」，由 2D UI 在 3D 之后叠加。缺点是不随键帽倾斜，视角一斜就露馅。建议一步到位做图集。
@@ -413,15 +413,15 @@ src/engine/client/backend/metal/…             + pipeline state、深度纹理
 data/shader/prim3d_lit.vert / .frag           + GL 着色器
 data/shader/vulkan/prim3d_lit.*.spv           + 预编译
 data/shader/metal/manifest                    + 注册
-data/qmclient/keyboard/keycap_atlas.png       + 键名图集</code></pre>
+data/exclient/keyboard/keycap_atlas.png       + 键名图集</code></pre>
 
 <h3>业务层（新增）</h3>
-<pre><code>src/game/client/components/qmclient/keyboard3d/model.cpp      键位表 + 网格生成
-src/game/client/components/qmclient/keyboard3d/model.h
-src/game/client/components/qmclient/keyboard3d/renderer.cpp   相机/光照/RGB/提交
-src/game/client/components/qmclient/keyboard3d/renderer.h
-src/game/client/components/qmclient/keyboard3d/page.cpp       页面与交互
-src/game/client/components/qmclient/keyboard3d/page.h</code></pre>
+<pre><code>src/game/client/components/exclient/keyboard3d/model.cpp      键位表 + 网格生成
+src/game/client/components/exclient/keyboard3d/model.h
+src/game/client/components/exclient/keyboard3d/renderer.cpp   相机/光照/RGB/提交
+src/game/client/components/exclient/keyboard3d/renderer.h
+src/game/client/components/exclient/keyboard3d/page.cpp       页面与交互
+src/game/client/components/exclient/keyboard3d/page.h</code></pre>
 
 <h2 id="phase">15 · 分阶段实施</h2>
 
@@ -452,7 +452,7 @@ src/game/client/components/qmclient/keyboard3d/page.h</code></pre>
 </table>
 
 <div class="callout danger">
-  <b>回退方案：</b>配置项 <code>qm_keyboard3d_mode</code>（0=关闭走烘焙贴图，1=GPU 3D）。烘焙版资产已经在 <code>tmp/kb3d/assets/</code> 验证过可用，页面结构（左导航 / 键盘画布 / 检查器）两者共用，切换只换中间那块绘制。
+  <b>回退方案：</b>配置项 <code>ex_keyboard3d_mode</code>（0=关闭走烘焙贴图，1=GPU 3D）。烘焙版资产已经在 <code>tmp/kb3d/assets/</code> 验证过可用，页面结构（左导航 / 键盘画布 / 检查器）两者共用，切换只换中间那块绘制。
 </div>
 
 <h2 id="accept">17 · 验收标准</h2>
@@ -479,7 +479,7 @@ src/game/client/components/qmclient/keyboard3d/page.h</code></pre>
 <table>
   <tr><th style="width:280px">文档</th><th>与本方案的关系</th></tr>
   <tr><td><a href="../规格/2026-11-20-Bind编辑器-现状及改进方案.md">Bind 编辑器：现状及改进方案</a></td><td>定义工作区布局、CFG 文件模型、蓝图与键盘的联动方式、实施顺序。本篇只补充「键盘这一块怎么渲染」。</td></tr>
-  <tr><td><a href="../规格/2026-11-20-DDNet-Bind指南.md">DDNet Bind 指南</a></td><td>绑定语义的唯一依据：<code>bind</code> 没有独立的按下/松开字段，<code>+cmd</code> 由命令自己处理起止；<code>+toggle_restore</code> / <code>+toggle_exec</code> 是 QmClient 扩展。</td></tr>
+  <tr><td><a href="../规格/2026-11-20-DDNet-Bind指南.md">DDNet Bind 指南</a></td><td>绑定语义的唯一依据：<code>bind</code> 没有独立的按下/松开字段，<code>+cmd</code> 由命令自己处理起止；<code>+toggle_restore</code> / <code>+toggle_exec</code> 是 ExClient 扩展。</td></tr>
 </table>
 
 <h3>3D 模型的来源</h3>
@@ -493,14 +493,14 @@ src/game/client/components/qmclient/keyboard3d/page.h</code></pre>
 <table>
   <tr><th style="width:330px">位置</th><th>用途</th></tr>
   <tr><td><code>src/game/client/components/menus.cpp</code>（约 2925 行）</td><td>右侧顶部导航的 5 个槽位，新增入口改这里</td></tr>
-  <tr><td><code>src/game/client/components/qmclient/bind_settings.cpp</code></td><td>现有平面键面、<code>CBindSlot</code> 选中状态、键位表</td></tr>
-  <tr><td><code>src/game/client/components/qmclient/bind_workshop.cpp</code></td><td>蓝图画布：缩放、平移、命中、框选、拓扑排序、CFG 导出</td></tr>
-  <tr><td><code>src/engine/client/backend/*/…qm_pipelines*</code></td><td>新增 3D pipeline 的注册位置</td></tr>
+  <tr><td><code>src/game/client/components/exclient/bind_settings.cpp</code></td><td>现有平面键面、<code>CBindSlot</code> 选中状态、键位表</td></tr>
+  <tr><td><code>src/game/client/components/exclient/bind_workshop.cpp</code></td><td>蓝图画布：缩放、平移、命中、框选、拓扑排序、CFG 导出</td></tr>
+  <tr><td><code>src/engine/client/backend/*/…ex_pipelines*</code></td><td>新增 3D pipeline 的注册位置</td></tr>
   <tr><td><code>src/engine/client/graphics_threaded.h</code></td><td><code>SCommand_*</code> 命令结构的既有范式</td></tr>
 </table>
 
 <h3>回退用的烘焙资产</h3>
-<p><code>tmp/kb3d/assets/</code> 里有一版离线渲染的键盘（1800×660 PNG + 102 键四边形表），是 <code>qm_keyboard3d_mode=0</code> 时的绘制来源。取景页源码在 <code>tmp/kb3d/capture/</code>，需要重渲时放进 KeyForge 仓库的根目录即可。</p>
+<p><code>tmp/kb3d/assets/</code> 里有一版离线渲染的键盘（1800×660 PNG + 102 键四边形表），是 <code>ex_keyboard3d_mode=0</code> 时的绘制来源。取景页源码在 <code>tmp/kb3d/capture/</code>，需要重渲时放进 KeyForge 仓库的根目录即可。</p>
 
 </div>
 </body>

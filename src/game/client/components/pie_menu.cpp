@@ -21,7 +21,7 @@
 #include <generated/client_data.h>
 #include <generated/protocol.h>
 
-#include <game/client/QmUi/QmPieMenuRender.h>
+#include <game/client/ExUi/ExPieMenuRender.h>
 #include <game/client/gameclient.h>
 #include <game/client/render.h>
 
@@ -70,7 +70,7 @@ void CPieMenu::OnRelease()
 
 void CPieMenu::OnUpdate()
 {
-	if(m_Lifecycle.IsVisible() && !g_Config.m_QmPieMenuEnabled)
+	if(m_Lifecycle.IsVisible() && !g_Config.m_ExPieMenuEnabled)
 		CloseMenu();
 	UpdatePointsRequest();
 }
@@ -107,7 +107,7 @@ void CPieMenu::ConKeyPieMenu(IConsole::IResult *pResult, void *pUserData)
 
 int CPieMenu::FindNearestPlayer()
 {
-	if(!g_Config.m_QmPieMenuEnabled)
+	if(!g_Config.m_ExPieMenuEnabled)
 		return -1;
 
 	const bool Spectating = GameClient()->m_Snap.m_SpecInfo.m_Active ||
@@ -118,7 +118,7 @@ int CPieMenu::FindNearestPlayer()
 
 	int NearestClientId = -1;
 	float NearestDistanceSq = Spectating ? std::numeric_limits<float>::max() :
-					       (float)g_Config.m_QmPieMenuMaxDistance * g_Config.m_QmPieMenuMaxDistance;
+					       (float)g_Config.m_ExPieMenuMaxDistance * g_Config.m_ExPieMenuMaxDistance;
 
 	// Iterate through all players
 	for(int i = 0; i < MAX_CLIENTS; i++)
@@ -161,7 +161,7 @@ void CPieMenu::OpenMenu()
 {
 	if(m_Lifecycle.IsVisible() && m_Lifecycle.State() != EMenuState::CLOSING)
 		return;
-	if(!g_Config.m_QmPieMenuEnabled || Client()->State() != IClient::STATE_ONLINE)
+	if(!g_Config.m_ExPieMenuEnabled || Client()->State() != IClient::STATE_ONLINE)
 		return;
 
 	const bool UseDummy = g_Config.m_ClDummy && Client()->DummyConnected();
@@ -199,7 +199,7 @@ void CPieMenu::OpenMenu()
 	m_CommittedRenameIndex = -1;
 	m_AnimationProgress = 0.0f;
 	m_OpenTime = time_get();
-	if(!g_Config.m_QmPieMenuEffects || g_Config.m_QmUiMotionLevel == 0)
+	if(!g_Config.m_ExPieMenuEffects || g_Config.m_ExUiMotionLevel == 0)
 	{
 		m_Lifecycle.FinishOpening();
 		m_AnimationProgress = 1.0f;
@@ -251,7 +251,7 @@ bool CPieMenu::OnCursorMove(float x, float y, IInput::ECursorType CursorType)
 
 bool CPieMenu::OnInput(const IInput::CEvent &Event)
 {
-	if(!g_Config.m_QmPieMenuEnabled)
+	if(!g_Config.m_ExPieMenuEnabled)
 		return false;
 
 	// 数字键依次对应当前可见扇区，第十项使用 0。
@@ -259,7 +259,7 @@ bool CPieMenu::OnInput(const IInput::CEvent &Event)
 	{
 		if(!m_Lifecycle.IsInteractive())
 		{
-			using EInputKind = qm_pie_menu::CMenuLifecycle::EInputKind;
+			using EInputKind = ex_pie_menu::CMenuLifecycle::EInputKind;
 			const EInputKind Kind = Event.m_Key == KEY_ESCAPE ? EInputKind::CANCEL : (Event.m_Key >= KEY_1 && Event.m_Key <= KEY_0) ? EInputKind::ACTION :
 																		  EInputKind::OTHER;
 			if(!m_Lifecycle.CapturesClosingInput(Kind))
@@ -324,31 +324,31 @@ void CPieMenu::UpdateSelection()
 
 void CPieMenu::RefreshRenameQueue()
 {
-	m_vRenameQueue = qm_pie_menu::ParseRenameQueue(g_Config.m_QmPieMenuRenameQueue);
+	m_vRenameQueue = ex_pie_menu::ParseRenameQueue(g_Config.m_ExPieMenuRenameQueue);
 }
 
 void CPieMenu::RefreshVisibleOptions()
 {
-	std::array<bool, qm_pie_menu::OPTION_COUNT> Enabled{};
-	Enabled[static_cast<size_t>(EMenuOption::FRIEND)] = g_Config.m_QmPieMenuFriendEnabled != 0;
-	Enabled[static_cast<size_t>(EMenuOption::WHISPER)] = g_Config.m_QmPieMenuWhisperEnabled != 0;
-	Enabled[static_cast<size_t>(EMenuOption::MENTION)] = g_Config.m_QmPieMenuMentionEnabled != 0;
-	Enabled[static_cast<size_t>(EMenuOption::COPY_SKIN)] = g_Config.m_QmPieMenuCopySkinEnabled != 0;
-	Enabled[static_cast<size_t>(EMenuOption::SWAP)] = g_Config.m_QmPieMenuSwapEnabled != 0;
-	Enabled[static_cast<size_t>(EMenuOption::SPECTATE)] = g_Config.m_QmPieMenuSpectateEnabled != 0;
-	Enabled[static_cast<size_t>(EMenuOption::INVITE_TEAM)] = g_Config.m_QmPieMenuInviteTeamEnabled != 0;
-	Enabled[static_cast<size_t>(EMenuOption::JOIN_TEAM)] = g_Config.m_QmPieMenuJoinTeamEnabled != 0;
-	Enabled[static_cast<size_t>(EMenuOption::FOLLOW)] = g_Config.m_QmPieMenuFollowEnabled != 0;
-	Enabled[static_cast<size_t>(EMenuOption::SCORE)] = g_Config.m_QmPieMenuScoreEnabled != 0;
-	Enabled[static_cast<size_t>(EMenuOption::COPY_NAME)] = g_Config.m_QmPieMenuCopyNameEnabled != 0;
-	m_VisibleOptionCount = qm_pie_menu::BuildVisibleOptions(Enabled, m_vVisibleOptions);
+	std::array<bool, ex_pie_menu::OPTION_COUNT> Enabled{};
+	Enabled[static_cast<size_t>(EMenuOption::FRIEND)] = g_Config.m_ExPieMenuFriendEnabled != 0;
+	Enabled[static_cast<size_t>(EMenuOption::WHISPER)] = g_Config.m_ExPieMenuWhisperEnabled != 0;
+	Enabled[static_cast<size_t>(EMenuOption::MENTION)] = g_Config.m_ExPieMenuMentionEnabled != 0;
+	Enabled[static_cast<size_t>(EMenuOption::COPY_SKIN)] = g_Config.m_ExPieMenuCopySkinEnabled != 0;
+	Enabled[static_cast<size_t>(EMenuOption::SWAP)] = g_Config.m_ExPieMenuSwapEnabled != 0;
+	Enabled[static_cast<size_t>(EMenuOption::SPECTATE)] = g_Config.m_ExPieMenuSpectateEnabled != 0;
+	Enabled[static_cast<size_t>(EMenuOption::INVITE_TEAM)] = g_Config.m_ExPieMenuInviteTeamEnabled != 0;
+	Enabled[static_cast<size_t>(EMenuOption::JOIN_TEAM)] = g_Config.m_ExPieMenuJoinTeamEnabled != 0;
+	Enabled[static_cast<size_t>(EMenuOption::FOLLOW)] = g_Config.m_ExPieMenuFollowEnabled != 0;
+	Enabled[static_cast<size_t>(EMenuOption::SCORE)] = g_Config.m_ExPieMenuScoreEnabled != 0;
+	Enabled[static_cast<size_t>(EMenuOption::COPY_NAME)] = g_Config.m_ExPieMenuCopyNameEnabled != 0;
+	m_VisibleOptionCount = ex_pie_menu::BuildVisibleOptions(Enabled, m_vVisibleOptions);
 }
 
 // ========== Rendering ==========
 
 void CPieMenu::OnRender()
 {
-	if(!m_Lifecycle.IsVisible() || !g_Config.m_QmPieMenuEnabled)
+	if(!m_Lifecycle.IsVisible() || !g_Config.m_ExPieMenuEnabled)
 		return;
 
 	// Update animation
@@ -357,7 +357,7 @@ void CPieMenu::OnRender()
 	if(m_Lifecycle.State() == EMenuState::OPENING)
 	{
 		float TimeSinceOpen = (time_get() - m_OpenTime) / (float)time_freq();
-		const float t = g_Config.m_QmPieMenuEffects && g_Config.m_QmUiMotionLevel > 0 ? std::min(std::max(TimeSinceOpen / ANIMATION_DURATION, 0.0f), 1.0f) : 1.0f;
+		const float t = g_Config.m_ExPieMenuEffects && g_Config.m_ExUiMotionLevel > 0 ? std::min(std::max(TimeSinceOpen / ANIMATION_DURATION, 0.0f), 1.0f) : 1.0f;
 		const float Inv = 1.0f - t;
 		// 平滑三次缓出：前段迅猛旋开扩张，后段柔和卡入锁定
 		m_AnimationProgress = 1.0f - Inv * Inv * Inv;
@@ -370,7 +370,7 @@ void CPieMenu::OnRender()
 	else if(m_Lifecycle.State() == EMenuState::CLOSING)
 	{
 		float TimeSinceClose = (time_get() - m_CloseTime) / (float)time_freq();
-		const float t = g_Config.m_QmPieMenuEffects && g_Config.m_QmUiMotionLevel > 0 ? std::min(std::max(TimeSinceClose / CLOSE_DURATION, 0.0f), 1.0f) : 1.0f;
+		const float t = g_Config.m_ExPieMenuEffects && g_Config.m_ExUiMotionLevel > 0 ? std::min(std::max(TimeSinceClose / CLOSE_DURATION, 0.0f), 1.0f) : 1.0f;
 		CommitProgress = t;
 		m_AnimationProgress = 1.0f - t;
 		if(t >= 1.0f)
@@ -397,7 +397,7 @@ void CPieMenu::OnRender()
 	m_MenuCenter = vec2(Graphics()->ScreenWidth() * 0.5f, Graphics()->ScreenHeight() * 0.5f);
 	const vec2 ScreenCenter = m_MenuCenter;
 	const float Scale = MenuScale();
-	const float Alpha = m_AnimationProgress * (g_Config.m_QmPieMenuOpacity / 100.0f);
+	const float Alpha = m_AnimationProgress * (g_Config.m_ExPieMenuOpacity / 100.0f);
 
 	const float BaseInnerRadius = INNER_RADIUS * Scale;
 	const float BaseOuterRadius = OUTER_RADIUS * Scale;
@@ -406,7 +406,7 @@ void CPieMenu::OnRender()
 
 	// 虹膜机械动态参数
 	const float OpeningProgress = m_Lifecycle.State() == EMenuState::OPENING ? IrisProgress : 1.0f;
-	const auto PrimaryLayout = qm_pie_menu_ui::ResolvePrimaryRing(BaseInnerRadius, BaseOuterRadius, OpeningProgress);
+	const auto PrimaryLayout = ex_pie_menu_ui::ResolvePrimaryRing(BaseInnerRadius, BaseOuterRadius, OpeningProgress);
 	const float PrimaryAngleOffset = PrimaryLayout.m_AngleOffset;
 	const float PrimarySpanFactor = PrimaryLayout.m_SpanFactor;
 	float PrimaryBladeEdgeAlpha = 0.0f;
@@ -450,7 +450,7 @@ void CPieMenu::OnRender()
 					// 击发回馈：被选中的扇区向中心收束微震，保持高亮
 					const float Pulse = 1.0f + 0.15f * std::sin(CommitProgress * pi);
 					ItemOuter *= Pulse;
-					SectorAlpha = (1.0f - CommitProgress * 0.5f) * (g_Config.m_QmPieMenuOpacity / 100.0f);
+					SectorAlpha = (1.0f - CommitProgress * 0.5f) * (g_Config.m_ExPieMenuOpacity / 100.0f);
 				}
 				else
 				{
@@ -467,7 +467,7 @@ void CPieMenu::OnRender()
 	if(!m_vRenameQueue.empty())
 	{
 		const int SectorCount = (int)m_vRenameQueue.size();
-		const auto SecondaryLayout = qm_pie_menu_ui::ResolveSecondaryRing(SectorOuter, BaseSecondaryInnerRadius, BaseSecondaryOuterRadius, Scale, OpeningProgress);
+		const auto SecondaryLayout = ex_pie_menu_ui::ResolveSecondaryRing(SectorOuter, BaseSecondaryInnerRadius, BaseSecondaryOuterRadius, Scale, OpeningProgress);
 
 		for(int i = 0; i < SectorCount; i++)
 		{
@@ -481,7 +481,7 @@ void CPieMenu::OnRender()
 				{
 					const float Pulse = 1.0f + 0.15f * std::sin(CommitProgress * pi);
 					ItemOuter *= Pulse;
-					SectorAlpha = (1.0f - CommitProgress * 0.5f) * (g_Config.m_QmPieMenuOpacity / 100.0f);
+					SectorAlpha = (1.0f - CommitProgress * 0.5f) * (g_Config.m_ExPieMenuOpacity / 100.0f);
 				}
 				else
 				{
@@ -496,13 +496,13 @@ void CPieMenu::OnRender()
 	// Draw center circle for player name (aperture pupil)
 	if(PupilRadius > 1.0f)
 	{
-		qm_pie_menu_ui::DrawDisc(Graphics(), ScreenCenter, PupilRadius, ColorRGBA(0.12f, 0.13f, 0.17f, 0.92f * Alpha));
+		ex_pie_menu_ui::DrawDisc(Graphics(), ScreenCenter, PupilRadius, ColorRGBA(0.12f, 0.13f, 0.17f, 0.92f * Alpha));
 
 		// 开合动画期间渲染虹膜内圈光晕 (Iris Aperture Ring)
 		if(m_Lifecycle.State() == EMenuState::OPENING && IrisProgress < 0.98f)
 		{
-			qm_pie_menu_ui::DrawDisc(Graphics(), ScreenCenter, PupilRadius + 1.8f * Scale, ColorRGBA(0.35f, 0.70f, 1.0f, (1.0f - IrisProgress) * 0.55f * Alpha));
-			qm_pie_menu_ui::DrawDisc(Graphics(), ScreenCenter, PupilRadius, ColorRGBA(0.12f, 0.13f, 0.17f, 0.92f * Alpha));
+			ex_pie_menu_ui::DrawDisc(Graphics(), ScreenCenter, PupilRadius + 1.8f * Scale, ColorRGBA(0.35f, 0.70f, 1.0f, (1.0f - IrisProgress) * 0.55f * Alpha));
+			ex_pie_menu_ui::DrawDisc(Graphics(), ScreenCenter, PupilRadius, ColorRGBA(0.12f, 0.13f, 0.17f, 0.92f * Alpha));
 		}
 	}
 
@@ -518,7 +518,7 @@ void CPieMenu::OnRender()
 	}
 
 	// Render cursor (hide cursor during closing commit)；手机是手指直接点，不画箭头。
-	if(m_Lifecycle.State() != EMenuState::CLOSING && !QmUiMobilePlatform())
+	if(m_Lifecycle.State() != EMenuState::CLOSING && !ExUiMobilePlatform())
 		RenderTools()->RenderCursor(ScreenCenter + m_SelectorMouse, 43.0f, Alpha); // 24 * 1.8
 	TextRender()->TextColor(TextRender()->DefaultTextColor());
 }
@@ -543,8 +543,8 @@ void CPieMenu::RenderSector(int Index, float InnerRadius, float OuterRadius, boo
 
 	// 悬停只改变颜色，轮廓保持在原命中半径，避免凸入外侧改名环。
 	const ColorRGBA Color = GetOptionColor(Option, Highlighted).WithMultipliedAlpha(Alpha);
-	const auto Geometry = qm_pie_menu_ui::BuildSector(InnerRadius, OuterRadius, StartAngle, EndAngle, SectorGap, qm_pie_menu_ui::PixelSize(Graphics()));
-	qm_pie_menu_ui::DrawGeometry(Graphics(), m_MenuCenter, Geometry, Color);
+	const auto Geometry = ex_pie_menu_ui::BuildSector(InnerRadius, OuterRadius, StartAngle, EndAngle, SectorGap, ex_pie_menu_ui::PixelSize(Graphics()));
+	ex_pie_menu_ui::DrawGeometry(Graphics(), m_MenuCenter, Geometry, Color);
 
 	// 虹膜机械叶片边缘高光 (Iris Blade Leading Edge)
 	if(BladeEdgeAlpha > 0.01f && Geometry.m_PointCount > 0 && !Geometry.m_FullRing)
@@ -586,7 +586,7 @@ void CPieMenu::RenderSector(int Index, float InnerRadius, float OuterRadius, boo
 
 	TextRender()->TextColor(1.0f, 1.0f, 1.0f, ContentAlpha);
 	// 旧字形入口也统一从图标注册表解析，图集不可用时才交给随包字体。
-	Ui()->DrawQmIconAt(ItemPos.x - IconSize / 2.0f, ItemPos.y - IconSize / 2.0f - 14.0f * Scale, IconSize, CQmIconRegistry::IconFromGlyph(pIcon), pIcon, ColorRGBA(1.0f, 1.0f, 1.0f, ContentAlpha));
+	Ui()->DrawExIconAt(ItemPos.x - IconSize / 2.0f, ItemPos.y - IconSize / 2.0f - 14.0f * Scale, IconSize, CExIconRegistry::IconFromGlyph(pIcon), pIcon, ColorRGBA(1.0f, 1.0f, 1.0f, ContentAlpha));
 
 	// Draw label below icon
 	const char *pName = GetOptionName(Option);
@@ -616,9 +616,9 @@ void CPieMenu::RenderRenameSector(int Index, int SectorCount, float InnerRadius,
 
 	ColorRGBA Color = Highlighted ? ColorRGBA(0.36f, 0.75f, 0.52f, 0.95f) : ColorRGBA(0.28f, 0.58f, 0.43f, 0.78f);
 	if(Highlighted)
-		Color = qm_pie_menu_ui::SelectionTint(Color, color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmPieMenuSelectedColor, true)));
+		Color = ex_pie_menu_ui::SelectionTint(Color, color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ExPieMenuSelectedColor, true)));
 	Color = Color.WithMultipliedAlpha(Alpha);
-	qm_pie_menu_ui::DrawSector(Graphics(), m_MenuCenter, InnerRadius, OuterRadius, StartAngle, EndAngle, DynamicGap, Color);
+	ex_pie_menu_ui::DrawSector(Graphics(), m_MenuCenter, InnerRadius, OuterRadius, StartAngle, EndAngle, DynamicGap, Color);
 
 	float ContentAlpha = Alpha * std::clamp(SpanFactor * 1.5f - 0.5f, 0.0f, 1.0f);
 	if(ContentAlpha < 0.02f)
@@ -693,7 +693,7 @@ float CPieMenu::MenuScale() const
 {
 	const float MaximumRadius = m_vRenameQueue.empty() ? OUTER_RADIUS * 1.12f : SECONDARY_OUTER_RADIUS * 1.06f;
 	const float FitScale = std::min(Graphics()->ScreenWidth(), Graphics()->ScreenHeight()) * 0.46f / MaximumRadius;
-	return std::min(g_Config.m_QmPieMenuScale / 100.0f, FitScale);
+	return std::min(g_Config.m_ExPieMenuScale / 100.0f, FitScale);
 }
 
 vec2 CPieMenu::GetSectorPosition(int Index, float Radius) const
@@ -755,44 +755,44 @@ ColorRGBA CPieMenu::GetOptionColor(EMenuOption Option, bool Highlighted) const
 	switch(Option)
 	{
 	case EMenuOption::FRIEND:
-		ConfigColor = g_Config.m_QmPieMenuColorFriend;
+		ConfigColor = g_Config.m_ExPieMenuColorFriend;
 		break;
 	case EMenuOption::WHISPER:
-		ConfigColor = g_Config.m_QmPieMenuColorWhisper;
+		ConfigColor = g_Config.m_ExPieMenuColorWhisper;
 		break;
 	case EMenuOption::MENTION:
-		ConfigColor = g_Config.m_QmPieMenuColorMention;
+		ConfigColor = g_Config.m_ExPieMenuColorMention;
 		break;
 	case EMenuOption::COPY_SKIN:
-		ConfigColor = g_Config.m_QmPieMenuColorCopySkin;
+		ConfigColor = g_Config.m_ExPieMenuColorCopySkin;
 		break;
 	case EMenuOption::SWAP:
-		ConfigColor = g_Config.m_QmPieMenuColorSwap;
+		ConfigColor = g_Config.m_ExPieMenuColorSwap;
 		break;
 	case EMenuOption::SPECTATE:
-		ConfigColor = g_Config.m_QmPieMenuColorSpectate;
+		ConfigColor = g_Config.m_ExPieMenuColorSpectate;
 		break;
 	case EMenuOption::INVITE_TEAM:
-		ConfigColor = g_Config.m_QmPieMenuColorInviteTeam;
+		ConfigColor = g_Config.m_ExPieMenuColorInviteTeam;
 		break;
 	case EMenuOption::JOIN_TEAM:
-		ConfigColor = g_Config.m_QmPieMenuColorJoinTeam;
+		ConfigColor = g_Config.m_ExPieMenuColorJoinTeam;
 		break;
 	case EMenuOption::FOLLOW:
-		ConfigColor = g_Config.m_QmPieMenuColorFollow;
+		ConfigColor = g_Config.m_ExPieMenuColorFollow;
 		break;
 	case EMenuOption::SCORE:
-		ConfigColor = g_Config.m_QmPieMenuColorScore;
+		ConfigColor = g_Config.m_ExPieMenuColorScore;
 		break;
 	case EMenuOption::COPY_NAME:
-		ConfigColor = g_Config.m_QmPieMenuColorCopyName;
+		ConfigColor = g_Config.m_ExPieMenuColorCopyName;
 		break;
 	default:
 		ConfigColor = 0x4D6680BF;
 	}
 
-	return qm_pie_menu_ui::OptionColor(color_cast<ColorRGBA>(ColorHSLA(ConfigColor, Option >= EMenuOption::INVITE_TEAM)), Highlighted,
-		color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmPieMenuSelectedColor, true)));
+	return ex_pie_menu_ui::OptionColor(color_cast<ColorRGBA>(ColorHSLA(ConfigColor, Option >= EMenuOption::INVITE_TEAM)), Highlighted,
+		color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ExPieMenuSelectedColor, true)));
 }
 
 bool CPieMenu::IsMouseInCenter() const
@@ -807,7 +807,7 @@ bool CPieMenu::HasTargetPlayer() const
 	if(Client()->State() != IClient::STATE_ONLINE || m_TargetClientId < 0 || m_TargetClientId >= MAX_CLIENTS)
 		return false;
 	const auto &Player = GameClient()->m_aClients[m_TargetClientId];
-	return Player.m_Active && qm_pie_menu::MatchesPlayer(Player.m_aName, Player.m_aClan, m_TargetName.c_str(), m_TargetClan.c_str());
+	return Player.m_Active && ex_pie_menu::MatchesPlayer(Player.m_aName, Player.m_aClan, m_TargetName.c_str(), m_TargetClan.c_str());
 }
 
 bool CPieMenu::IsFollowingTarget() const
@@ -819,9 +819,9 @@ int CPieMenu::GetHoveredOption() const
 {
 	const float Scale = MenuScale();
 	const float Progress = m_Lifecycle.State() == EMenuState::OPENING ? m_AnimationProgress : 1.0f;
-	const auto Layout = qm_pie_menu_ui::ResolvePrimaryRing(INNER_RADIUS * Scale, OUTER_RADIUS * Scale, Progress);
+	const auto Layout = ex_pie_menu_ui::ResolvePrimaryRing(INNER_RADIUS * Scale, OUTER_RADIUS * Scale, Progress);
 	// 选择器与菜单半径均为屏幕像素，不读取其他组件遗留的 MapScreen 映射。
-	return qm_pie_menu_ui::HoveredSector(m_SelectorMouse, Layout.m_InnerRadius, Layout.m_OuterRadius,
+	return ex_pie_menu_ui::HoveredSector(m_SelectorMouse, Layout.m_InnerRadius, Layout.m_OuterRadius,
 		START_ANGLE + Layout.m_AngleOffset, VisibleOptionCount(), SECTOR_GAP, 1.0f, Layout.m_SpanFactor);
 }
 
@@ -829,9 +829,9 @@ int CPieMenu::GetHoveredRenameOption() const
 {
 	const float Scale = MenuScale();
 	const float Progress = m_Lifecycle.State() == EMenuState::OPENING ? m_AnimationProgress : 1.0f;
-	const auto Primary = qm_pie_menu_ui::ResolvePrimaryRing(INNER_RADIUS * Scale, OUTER_RADIUS * Scale, Progress);
-	const auto Layout = qm_pie_menu_ui::ResolveSecondaryRing(Primary.m_OuterRadius, SECONDARY_INNER_RADIUS * Scale, SECONDARY_OUTER_RADIUS * Scale, Scale, Progress);
-	return qm_pie_menu_ui::HoveredSector(m_SelectorMouse, Layout.m_InnerRadius, Layout.m_OuterRadius,
+	const auto Primary = ex_pie_menu_ui::ResolvePrimaryRing(INNER_RADIUS * Scale, OUTER_RADIUS * Scale, Progress);
+	const auto Layout = ex_pie_menu_ui::ResolveSecondaryRing(Primary.m_OuterRadius, SECONDARY_INNER_RADIUS * Scale, SECONDARY_OUTER_RADIUS * Scale, Scale, Progress);
+	return ex_pie_menu_ui::HoveredSector(m_SelectorMouse, Layout.m_InnerRadius, Layout.m_OuterRadius,
 		START_ANGLE + Layout.m_AngleOffset, static_cast<int>(m_vRenameQueue.size()), SECTOR_GAP, 1.0f, Layout.m_SpanFactor);
 }
 

@@ -7,11 +7,11 @@
 
 #include <engine/engine.h>
 
-#include <game/client/QmUi/QmToast.h>
-#include <game/client/components/qmclient/browser_status_layout.h>
-#include <game/client/components/qmclient/screenshot_viewer.h>
+#include <game/client/ExUi/ExToast.h>
+#include <game/client/components/exclient/browser_status_layout.h>
+#include <game/client/components/exclient/screenshot_viewer.h>
 #include <game/client/gameclient.h>
-#include <game/client/qm_icon.h>
+#include <game/client/ex_icon.h>
 #include <game/client/ui_listbox.h>
 #include <game/client/ui_scrollregion.h>
 #include <game/localization.h>
@@ -33,7 +33,7 @@ namespace
 	// 预览图宽高比（高 / 宽）：卡片尺寸只跟列宽走，窗口变宽卡片等比变大。
 	constexpr float SCREENSHOT_GALLERY_PREVIEW_ASPECT = 0.60f;
 
-	void RenderScreenshotTexture(IGraphics *pGraphics, const CQmScreenshotManager::SThumbnail &Thumbnail, CUIRect Rect)
+	void RenderScreenshotTexture(IGraphics *pGraphics, const CExScreenshotManager::SThumbnail &Thumbnail, CUIRect Rect)
 	{
 		if(!Thumbnail.m_Texture.IsValid() || Thumbnail.m_Width <= 0 || Thumbnail.m_Height <= 0)
 			return;
@@ -92,10 +92,10 @@ void CMenus::OpenDemoScreenshotViewer(const CDemoItem &Item)
 {
 	if(!DemoBrowserBrowsingScreenshots() || Item.m_IsDir)
 		return;
-	const std::string Path = qmclient::demo_browser::BuildScreenshotViewerPath(*Storage(), Item.m_StorageType, m_aCurrentDemoFolder, Item.m_aFilename);
+	const std::string Path = exclient::demo_browser::BuildScreenshotViewerPath(*Storage(), Item.m_StorageType, m_aCurrentDemoFolder, Item.m_aFilename);
 	// 外部查看器起不来只影响这一次点击，再点一次就是重试：用非阻断失败提示。
-	if(Path.empty() || !OpenQmScreenshotViewer(Client(), Path.c_str(), Localize("Error opening screenshot"), Localize("Unable to open the screenshot file")))
-		qm_ui::Toast(EQmToastKind::FAILED, Localize("Unable to open the screenshot file"));
+	if(Path.empty() || !OpenExScreenshotViewer(Client(), Path.c_str(), Localize("Error opening screenshot"), Localize("Unable to open the screenshot file")))
+		ex_ui::Toast(EExToastKind::FAILED, Localize("Unable to open the screenshot file"));
 }
 
 void CMenus::RenderDemoScreenshotWatermarkPreview(CUIRect PreviewRect, const CDemoItem &Item)
@@ -183,7 +183,7 @@ bool CMenus::DoDemoScreenshotWatermarkButton(const CUIRect &Rect)
 	const unsigned PreviousFlags = TextRender()->GetRenderFlags();
 	TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
 	TextRender()->SetRenderFlags(ETextRenderFlags::TEXT_RENDER_FLAG_ONLY_ADVANCE_WIDTH | ETextRenderFlags::TEXT_RENDER_FLAG_NO_X_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_Y_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_PIXEL_ALIGNMENT | ETextRenderFlags::TEXT_RENDER_FLAG_NO_OVERSIZE);
-	const bool Clicked = DoButton_Menu_QmIcon(&s_WatermarkButton, EQmIcon::PENCIL, FONT_ICON_PENCIL, 0, &Rect);
+	const bool Clicked = DoButton_Menu_ExIcon(&s_WatermarkButton, EExIcon::PENCIL, FONT_ICON_PENCIL, 0, &Rect);
 	TextRender()->SetRenderFlags(PreviousFlags);
 	TextRender()->SetFontPreset(PreviousPreset);
 	GameClient()->m_Tooltips.DoToolTip(&s_WatermarkButton, &Rect, Localize("Watermark editor"));
@@ -238,7 +238,7 @@ void CMenus::RenderDemoScreenshotGallery(CUIRect ListBox, bool &WasListboxItemAc
 	// 负责剩下的内容。绝不反过来拉伸卡片去凑满高度（那样一屏反而只放得下两行）。
 	// 格间距取列表的网格档（不是行胶囊那半档），卡片之间才有读得出来的缝。
 	const float GallerySpacing = ui_token::list::GRID_SPACING;
-	const float RowHeight = QmResolveGalleryRowHeight(GalleryCellWidth, SCREENSHOT_GALLERY_CAPTION_HEIGHT, SCREENSHOT_GALLERY_PREVIEW_ASPECT);
+	const float RowHeight = ExResolveGalleryRowHeight(GalleryCellWidth, SCREENSHOT_GALLERY_CAPTION_HEIGHT, SCREENSHOT_GALLERY_PREVIEW_ASPECT);
 	const float RowPitch = RowHeight + GallerySpacing;
 	const float GalleryPadding = ui_token::list::ContainerPadding(RowHeight);
 	// 向上取整：末行只露出一部分也要算进可视范围，否则滚动条少算一行、
@@ -288,7 +288,7 @@ void CMenus::RenderDemoScreenshotGallery(CUIRect ListBox, bool &WasListboxItemAc
 		// 一层卡片：上半缩略图 + 底部一行说明。以前是「卡片 + 内层暗底板 + 两层内边距 +
 		// 阴影」四层嵌套，缩略图看着像被塞进一个小框里（实机反馈「嵌套太多」）。
 		const ColorRGBA CardColor = Selected && !Focused ?
-						    Ui()->ScaleBackgroundAlpha(Ui()->QmControlTheme().m_Selected) :
+						    Ui()->ScaleBackgroundAlpha(Ui()->ExControlTheme().m_Selected) :
 						    ColorRGBA(1.0f, 1.0f, 1.0f, 0.09f);
 		Card.Draw(CardColor, IGraphics::CORNER_ALL, CardRadius);
 
@@ -299,19 +299,19 @@ void CMenus::RenderDemoScreenshotGallery(CUIRect ListBox, bool &WasListboxItemAc
 		if(pItem->m_IsDir)
 		{
 			const bool ParentFolder = str_comp(pItem->m_aFilename, "..") == 0;
-			const EQmIcon Icon = ParentFolder || pItem->m_IsLink ? EQmIcon::FOLDER_TREE : EQmIcon::FOLDER;
+			const EExIcon Icon = ParentFolder || pItem->m_IsLink ? EExIcon::FOLDER_TREE : EExIcon::FOLDER;
 			const char *pIcon = ParentFolder || pItem->m_IsLink ? FONT_ICON_FOLDER_TREE : FONT_ICON_FOLDER;
 			// 图标占预览区高度的一档，再按墨迹高反算字号：先定视觉高度，各字形自己
 			// 换算，避免同字号并排时一大一小。旧实现把字号卡在 26，大卡片里图标显得
 			// 又小又空（实机反馈「图标可以大一些」）。
 			const float IconInkHeight = std::clamp(Preview.h * 0.34f, 18.0f, 64.0f);
-			Ui()->DoLabel_QmIcon(&Preview, Icon, pIcon, QmIconInkFontSize(Icon, IconInkHeight), TEXTALIGN_MC);
+			Ui()->DoLabel_ExIcon(&Preview, Icon, pIcon, ExIconInkFontSize(Icon, IconInkHeight), TEXTALIGN_MC);
 		}
 		else
 		{
 			char aPath[IO_MAX_PATH_LENGTH];
 			str_format(aPath, sizeof(aPath), "%s/%s", m_aCurrentDemoFolder, pItem->m_aFilename);
-			const CQmScreenshotManager::SThumbnail *pThumbnail = m_ScreenshotManager.LoadThumbnail(aPath, pItem->m_StorageType);
+			const CExScreenshotManager::SThumbnail *pThumbnail = m_ScreenshotManager.LoadThumbnail(aPath, pItem->m_StorageType);
 			if(pThumbnail != nullptr && pThumbnail->m_Texture.IsValid())
 			{
 				RenderScreenshotTexture(Graphics(), *pThumbnail, Preview);

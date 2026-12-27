@@ -1,4 +1,4 @@
-#include <game/client/components/qmclient/connection_resource_preparation.h>
+#include <game/client/components/exclient/connection_resource_preparation.h>
 
 #include <gtest/gtest.h>
 

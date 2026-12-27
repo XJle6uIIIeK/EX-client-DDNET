@@ -21,4 +21,4 @@ Open F1 and the panel renders with your font size and background color. With "Hi
 
 ## Related
 
-- [Debug mode](qm:debug_mode)
+- [Debug mode](ex:debug_mode)

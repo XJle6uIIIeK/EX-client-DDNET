@@ -5,11 +5,11 @@
 #include "assets_resource_registry.h"
 #include "background.h"
 
-#include <engine/shared/qm_storage_layout.h>
+#include <engine/shared/ex_storage_layout.h>
 
 #include <string>
 
-inline constexpr const char *LOCAL_ASSET_AUTHOR_CACHE_FILENAME = qm_storage::WORKSHOP_AUTHOR_CACHE_FILE;
+inline constexpr const char *LOCAL_ASSET_AUTHOR_CACHE_FILENAME = ex_storage::WORKSHOP_AUTHOR_CACHE_FILE;
 
 inline bool SupportsPersistedLocalAssetAuthorCategory(const char *pCategoryId)
 {

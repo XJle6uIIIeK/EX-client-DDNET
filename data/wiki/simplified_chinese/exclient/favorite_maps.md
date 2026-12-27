@@ -25,5 +25,5 @@
 
 ## 相关
 
-- [上传地图](qm:map_upload)
-- [控制台](qm:console)
+- [上传地图](ex:map_upload)
+- [控制台](ex:console)

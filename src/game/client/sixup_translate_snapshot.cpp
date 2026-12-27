@@ -8,7 +8,7 @@
 #include <generated/protocol7.h>
 
 #include <game/client/components/countryflags.h>
-#include <game/client/components/qmclient/sixup_damage_display.h>
+#include <game/client/components/exclient/sixup_damage_display.h>
 #include <game/client/gameclient.h>
 
 #include <cstdint>
@@ -383,7 +383,7 @@ int CGameClient::TranslateSnap(CSnapshotBuffer *pSnapDstSix, CSnapshot *pSnapSrc
 				continue;
 
 			int ClientId = pDmg7->m_ClientId;
-			QmForEachSixupDamageAngle(Amount, TranslationContext.m_aDamageTaken[ClientId], TranslationContext.m_aDamageTakenTick[ClientId], LocalTime, [&](int Angle) {
+			ExForEachSixupDamageAngle(Amount, TranslationContext.m_aDamageTaken[ClientId], TranslationContext.m_aDamageTakenTick[ClientId], LocalTime, [&](int Angle) {
 				CNetEvent_DamageInd Dmg6 = {};
 				Dmg6.m_X = pDmg7->m_X;
 				Dmg6.m_Y = pDmg7->m_Y;
@@ -415,7 +415,7 @@ int CGameClient::TranslateSnap(CSnapshotBuffer *pSnapDstSix, CSnapshot *pSnapSrc
 			Client.m_Team = pInfo->m_Team;
 			IntsToStr(pInfo->m_aName, std::size(pInfo->m_aName), Client.m_aName, std::size(Client.m_aName));
 			IntsToStr(pInfo->m_aClan, std::size(pInfo->m_aClan), Client.m_aClan, std::size(Client.m_aClan));
-			Client.m_Country = QmNormalizeCountryCode(pInfo->m_Country);
+			Client.m_Country = ExNormalizeCountryCode(pInfo->m_Country);
 
 			if(pTranslation)
 				pTranslation->m_aSkinUpdates[ClientId] = {pInfo, TranslationContext.m_GameFlags};

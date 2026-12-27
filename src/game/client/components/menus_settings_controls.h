@@ -3,10 +3,10 @@
 #ifndef GAME_CLIENT_COMPONENTS_MENUS_SETTINGS_CONTROLS_H
 #define GAME_CLIENT_COMPONENTS_MENUS_SETTINGS_CONTROLS_H
 
-#include <game/client/QmUi/SettingsPageLayout.h>
+#include <game/client/ExUi/SettingsPageLayout.h>
 #include <game/client/component.h>
 #include <game/client/components/binds.h>
-#include <game/client/components/qmclient/bind_overview.h>
+#include <game/client/components/exclient/bind_overview.h>
 #include <game/client/lineinput.h>
 #include <game/client/ui.h>
 #include <game/client/ui_scrollregion.h>
@@ -17,10 +17,10 @@
 
 struct SSettingsCardDefinition;
 class CSettingsContentLayoutFlow;
-namespace qm_card_catalog
+namespace ex_card_catalog
 {
-	struct SQmCardBuildContext;
-	struct QmCardRenderHook;
+	struct SExCardBuildContext;
+	struct ExCardRenderHook;
 }
 
 class CBindSlotUiElement
@@ -65,7 +65,7 @@ public:
 		CONTROLS,
 		CONFIGS,
 		WORKSHOP,
-		// CFG 文本编辑器：编辑 qm_bind/ 下的 cfg 脚本，可运行、可绑定 exec（取代旧的蓝图页签）。
+		// CFG 文本编辑器：编辑 ex_bind/ 下的 cfg 脚本，可运行、可绑定 exec（取代旧的蓝图页签）。
 		CFG_EDITOR,
 		NUM,
 	};
@@ -76,13 +76,13 @@ public:
 
 private:
 	friend class CMenus;
-	friend struct qm_card_catalog::QmCardRenderHook;
+	friend struct ex_card_catalog::ExCardRenderHook;
 	SSettingsContentMetrics m_CardMetrics{};
 	ETab m_Tab = ETab::CONTROLS;
 	CScrollRegion *m_pCardScrollRegion = nullptr;
 	void PrepareSettingsCards(const SSettingsContentMetrics &Metrics, bool ReadOnly, CScrollRegion *pScrollRegion);
 	uint64_t SettingsCardsRevision(bool ReadOnly) const;
-	bool BuildSettingsCard(const qm_card_catalog::SQmCardBuildContext &Ctx, const char *pStableId, SSettingsCardDefinition &Out);
+	bool BuildSettingsCard(const ex_card_catalog::SExCardBuildContext &Ctx, const char *pStableId, SSettingsCardDefinition &Out);
 	static const char *BindGroupCardStableId(EBindOptionGroup Group);
 	static void SyncBindGroupExpanded(bool *pExpanded);
 	bool m_aBindGroupExpanded[(int)EBindOptionGroup::NUM];

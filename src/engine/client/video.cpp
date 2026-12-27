@@ -30,21 +30,21 @@ extern "C" {
 
 using namespace std::chrono_literals;
 
-#if defined(CONF_QMCLIENT_TEST_STORAGE)
+#if defined(CONF_EXCLIENT_TEST_STORAGE)
 // 仅隔离存储的进程测试构建启用：在真实客户端里注入音频转换失败，
 // 验证转换错误不会被当成静音继续提交，也不会提交半成品成片。
-static bool QmVideoTestAudioFailureRequested()
+static bool ExVideoTestAudioFailureRequested()
 {
-	static const bool s_Requested = std::getenv("QMCLIENT_TEST_VIDEO_AUDIO_FAIL") != nullptr;
+	static const bool s_Requested = std::getenv("EXCLIENT_TEST_VIDEO_AUDIO_FAIL") != nullptr;
 	return s_Requested;
 }
 #endif
 
-#if defined(CONF_QMCLIENT_TEST_STORAGE)
+#if defined(CONF_EXCLIENT_TEST_STORAGE)
 // 只在隔离测试构建里拒绝真实工作线程的可写申请，验证错误扩散和退出。
-static bool QmVideoTestFrameFailureRequested()
+static bool ExVideoTestFrameFailureRequested()
 {
-	static const bool s_Requested = std::getenv("QMCLIENT_TEST_VIDEO_CONVERSION_FAIL") != nullptr;
+	static const bool s_Requested = std::getenv("EXCLIENT_TEST_VIDEO_CONVERSION_FAIL") != nullptr;
 	return s_Requested;
 }
 #endif
@@ -113,8 +113,8 @@ CVideo::CVideo(IGraphics *pGraphics, ISound *pSound, IStorage *pStorage, int Wid
 	if(pDisplaySnapshot)
 		m_DisplaySnapshot = *pDisplaySnapshot;
 	else
-		m_DisplaySnapshot = {g_Config.m_QmDemoShowDirection, g_Config.m_QmDemoShowStrongWeak, g_Config.m_QmDemoStrongWeakScope,
-			g_Config.m_ClNamePlatesStrongSize, g_Config.m_QmDemoShowHud != 0, g_Config.m_QmDemoShowChat != 0};
+		m_DisplaySnapshot = {g_Config.m_ExDemoShowDirection, g_Config.m_ExDemoShowStrongWeak, g_Config.m_ExDemoStrongWeakScope,
+			g_Config.m_ClNamePlatesStrongSize, g_Config.m_ExDemoShowHud != 0, g_Config.m_ExDemoShowChat != 0};
 
 	m_pFormatContext = nullptr;
 	m_pFormat = nullptr;
@@ -189,7 +189,7 @@ bool CVideo::Start()
 	m_AudioThreads = 2;
 #else
 	// 转换线程固定上限（可配置，配置系统已 clamp），不随 CPU 核数线性增长
-	m_ConvertThreads = std::max<size_t>(1, (size_t)g_Config.m_QmVideoConvertThreads);
+	m_ConvertThreads = std::max<size_t>(1, (size_t)g_Config.m_ExVideoConvertThreads);
 	// 音频帧轻量，线程数同样固定上限
 	m_AudioThreads = std::min<size_t>((std::thread::hardware_concurrency() / 2) + 2, 4);
 #endif
@@ -197,7 +197,7 @@ bool CVideo::Start()
 	m_CurAudioThreadIndex = 0;
 
 	// 有界捕获槽队列：内存占用 = 槽数 × 全尺寸 RGBA，与核数无关
-	const size_t QueueFrames = std::max<size_t>(2, (size_t)g_Config.m_QmVideoQueueFrames);
+	const size_t QueueFrames = std::max<size_t>(2, (size_t)g_Config.m_ExVideoQueueFrames);
 	const size_t VideoBufferSize = (size_t)4 * m_Width * m_Height * sizeof(uint8_t);
 	m_vVideoSlots.resize(QueueFrames);
 	for(size_t i = 0; i < QueueFrames; ++i)
@@ -770,8 +770,8 @@ void CVideo::RunAudioThread(size_t ParentThreadIndex, size_t ThreadIndex)
 
 bool CVideo::FillAudioFrame(size_t ThreadIndex)
 {
-#if defined(CONF_QMCLIENT_TEST_STORAGE)
-	if(QmVideoTestAudioFailureRequested())
+#if defined(CONF_EXCLIENT_TEST_STORAGE)
+	if(ExVideoTestAudioFailureRequested())
 	{
 		log_error("videorecorder", "Could not convert audio frame: injected test failure");
 		m_EncodeError.store(true, std::memory_order_release);
@@ -868,8 +868,8 @@ void CVideo::RunVideoConvertThread(size_t ThreadIndex)
 bool CVideo::FillVideoFrame(size_t ThreadIndex, size_t SlotIndex)
 {
 	SVideoFrameConversionApi Api;
-#if defined(CONF_QMCLIENT_TEST_STORAGE)
-	if(QmVideoTestFrameFailureRequested())
+#if defined(CONF_EXCLIENT_TEST_STORAGE)
+	if(ExVideoTestFrameFailureRequested())
 		Api.m_pMakeWritable = [](AVFrame *) { return AVERROR(ENOMEM); };
 #endif
 	const int Result = ConvertVideoFrame(m_VideoStream.m_vpSwsContexts[ThreadIndex], m_VideoStream.m_vpFrames[ThreadIndex],
@@ -1113,7 +1113,7 @@ bool CVideo::AddStream(COutputStream *pStream, AVFormatContext *pFormatContext, 
 	{
 		// 编码器选择优先级：显式配置（含 h264/hevc/av1 家族别名）→ 4K 自动硬件 → 封装器默认。
 		// 别名让预设不必写死某个厂商：没有 NVENC 的机器会自动落到 QSV/AMF/软件实现。
-		const char *pConfigured = g_Config.m_QmVideoEncoder;
+		const char *pConfigured = g_Config.m_ExVideoEncoder;
 		char aEncoder[48];
 		bool HaveEncoder = false;
 		if(pConfigured[0] != '\0')
@@ -1255,7 +1255,7 @@ bool CVideo::AddStream(COutputStream *pStream, AVFormatContext *pFormatContext, 
 		// GOP 可配置（M4）：默认 60（原 12 为 FFmpeg 示例遗留，偏小）。
 		// 1 = 全帧内：每帧都是关键帧，剪辑任意切点、随机定位与 ProRes 等价，
 		// 体积仍远小于 ProRes（实测同画质约为其 1/17）。
-		const int RequestedGop = g_Config.m_QmVideoGop > 0 ? g_Config.m_QmVideoGop : video_encoder::DEFAULT_GOP;
+		const int RequestedGop = g_Config.m_ExVideoGop > 0 ? g_Config.m_ExVideoGop : video_encoder::DEFAULT_GOP;
 		// NVENC 拒绝 gop_size=1（InitializeEncoder: "Gop Length should be greater than
 		// number of B frames + 1"），降到 2 = 隔帧关键帧；否则请求全帧内会直接打不开编码器。
 		const bool IsNvencEncoder = str_find_nocase((*ppCodec)->name, "nvenc") != nullptr;
@@ -1274,21 +1274,21 @@ bool CVideo::AddStream(COutputStream *pStream, AVFormatContext *pFormatContext, 
 		// 在段边界携带上一段尾部状态，导致段 2 首包推导出倒退 dts（EINVAL）。
 		// 无 B 帧时 pts==dts==解码序，网格严格单调，拼接天然无重排序。
 		// 全帧内导出同样禁用 B 帧：I 帧之间没有参考帧，B 帧没有收益。
-		if(m_Segmented || g_Config.m_QmVideoSegmentSeconds > 0 || RequestedGop <= 1)
+		if(m_Segmented || g_Config.m_ExVideoSegmentSeconds > 0 || RequestedGop <= 1)
 			pContext->max_b_frames = 0;
 		// 像素格式协商（M4/M6）：家族默认列表叠加 ex_video_pixfmt 偏好。
-		const video_encoder::EPixelFormat PixFmtPreference = (video_encoder::EPixelFormat)std::clamp(g_Config.m_QmVideoPixelFormat, 0, 3);
+		const video_encoder::EPixelFormat PixFmtPreference = (video_encoder::EPixelFormat)std::clamp(g_Config.m_ExVideoPixelFormat, 0, 3);
 		const AVPixelFormat *pWanted = video_encoder::WantedPixelFormatsForPreference(
 			(*ppCodec)->name, PixFmtPreference, video_encoder::WantedPixelFormatsFor((*ppCodec)->name));
 		pContext->pix_fmt = video_encoder::NegotiatePixelFormat(*ppCodec, pContext, pWanted);
 		if(pContext->pix_fmt == AV_PIX_FMT_NONE)
 		{
-			log_error("videorecorder", "Encoder '%s' does not support the requested pixel format (ex_video_pixfmt %d)", (*ppCodec)->name, g_Config.m_QmVideoPixelFormat);
+			log_error("videorecorder", "Encoder '%s' does not support the requested pixel format (ex_video_pixfmt %d)", (*ppCodec)->name, g_Config.m_ExVideoPixelFormat);
 			return false;
 		}
 		// ProRes profile 必须与像素格式匹配：4444 配 422 输入会让编码器补成 12bit 422
 		// （实测体积 +48%、画质零收益），因此按实际协商出的格式推导，而不是看质量值。
-		int ProresProfile = g_Config.m_QmVideoProresProfile;
+		int ProresProfile = g_Config.m_ExVideoProresProfile;
 		if(ProresProfile < 0)
 		{
 			const bool Is444 = pContext->pix_fmt == AV_PIX_FMT_YUV444P10LE || pContext->pix_fmt == AV_PIX_FMT_YUV444P12LE || pContext->pix_fmt == AV_PIX_FMT_YUV444P;
@@ -1316,7 +1316,7 @@ bool CVideo::AddStream(COutputStream *pStream, AVFormatContext *pFormatContext, 
 		// ex_video_quality >= 0 时为统一质量值，-1 沿用 cl_video_crf（既有行为）。
 		// 选项被编码器拒绝时明确失败（原 dbg_assert 会在非法组合下崩溃）。
 		{
-			const int QualityValue = g_Config.m_QmVideoQuality >= 0 ? g_Config.m_QmVideoQuality : g_Config.m_ClVideoX264Crf;
+			const int QualityValue = g_Config.m_ExVideoQuality >= 0 ? g_Config.m_ExVideoQuality : g_Config.m_ClVideoX264Crf;
 			int QualityKind = (int)video_encoder::EQualityKind::NONE;
 			if(!video_encoder::ApplyQualityOptions(pContext, (*ppCodec)->name, QualityValue, g_Config.m_ClVideoX264Preset, QualityKind, ProresProfile))
 			{

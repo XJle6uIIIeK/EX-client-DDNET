@@ -1,7 +1,7 @@
 #ifndef ENGINE_CLIENT_INPUT_IME_H
 #define ENGINE_CLIENT_INPUT_IME_H
 
-#include <engine/shared/qm_ime_policy.h>
+#include <engine/shared/ex_ime_policy.h>
 
 #include <memory>
 #include <optional>
@@ -32,7 +32,7 @@ bool QueueNativeImeMessage(TQueue &Queue, const typename TQueue::value_type &Mes
 
 // 先接管上下文再读取；读取回调处理空上下文，释放回调不得抛出异常。
 template<typename TContext, typename TRelease, typename TRead>
-std::optional<SQmImeCandidateList> ReadNativeImeCandidates(TContext *pContext, TRelease Release, TRead Read) noexcept
+std::optional<SExImeCandidateList> ReadNativeImeCandidates(TContext *pContext, TRelease Release, TRead Read) noexcept
 {
 	std::unique_ptr<TContext, TRelease> pOwnedContext(pContext, Release);
 	try

@@ -26,4 +26,4 @@
 ## 相关
 
 - [自动回复](tclient:auto-reply)
-- [屏蔽词](qm:block_words)
+- [屏蔽词](ex:block_words)

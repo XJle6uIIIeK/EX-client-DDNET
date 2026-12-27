@@ -22,4 +22,4 @@
 
 ## 相关
 
-- [记分板改进](qm:better_scoreboard)
+- [记分板改进](ex:better_scoreboard)

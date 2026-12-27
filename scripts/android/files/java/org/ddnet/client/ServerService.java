@@ -51,7 +51,7 @@ public class ServerService extends Service {
 	private Messenger messenger;
 	private NotificationManager notificationManager;
 	private NativeServerThread thread;
-	private QmServerCommands nativeCommands;
+	private ExServerCommands nativeCommands;
 	private boolean startFailed;
 
 	@Override
@@ -68,11 +68,11 @@ public class ServerService extends Service {
 			);
 			// Activity 也调用本类的 Intent 和 Message 工厂。只有服务进程加载本地库。
 			System.loadLibrary("DDNet-Server");
-			nativeCommands = new QmServerCommands(NativeServer::executeCommand);
+			nativeCommands = new ExServerCommands(NativeServer::executeCommand);
 		} catch(RuntimeException | LinkageError | OutOfMemoryError error) {
 			startFailed = true;
 			try {
-				Log.e("qmclient", "Local server service failed to start", error);
+				Log.e("exclient", "Local server service failed to start", error);
 			} finally {
 				NativeServerThread.failStart(this);
 			}
@@ -136,7 +136,7 @@ public class ServerService extends Service {
 				thread = null;
 				if(current != null) {
 					try {
-						QmServerCompletion.awaitStop(current, NativeServerThread::terminateProcess);
+						ExServerCompletion.awaitStop(current, NativeServerThread::terminateProcess);
 					} catch(RuntimeException | OutOfMemoryError error) {
 						NativeServerThread.terminateProcess();
 					}
@@ -291,11 +291,11 @@ public class ServerService extends Service {
  * we don't block the service's main thread which is responsible for handling the
  * service's lifecycle.
  */
-class NativeServerThread extends Thread implements QmServerCompletion.Worker {
+class NativeServerThread extends Thread implements ExServerCompletion.Worker {
 
 	private final Context applicationContext;
 	private final String[] arguments;
-	private final QmServerCompletion completion = new QmServerCompletion();
+	private final ExServerCompletion completion = new ExServerCompletion();
 
 	public NativeServerThread(Context context, String[] arguments) {
 		this.applicationContext = context.getApplicationContext();

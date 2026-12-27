@@ -83,13 +83,13 @@ bool IsAndroidServerRunning();
 // 打开应用内媒体列表，导出与分享由系统 UI 完成；排除仍在录制的文件。
 bool ShowAndroidMediaFiles(const char *pDirectory, bool Videos, const char *const *ppExcluded, size_t NumExcluded);
 
-// 把单个文件异步导出到系统「下载/QmClient」。返回 true 表示 Java 后台线程已接手。
+// 把单个文件异步导出到系统「下载/ExClient」。返回 true 表示 Java 后台线程已接手。
 bool ExportAndroidMediaFile(const char *pPath);
 
 // 同步导出崩溃报告。只有公共下载文件发布成功才返回 true。
 bool ExportAndroidCrashReport(const char *pPath);
 
-// 预打开系统「下载/QmClient」里的崩溃报告条目，返回可写裸 fd（失败 -1）。
+// 预打开系统「下载/ExClient」里的崩溃报告条目，返回可写裸 fd（失败 -1）。
 // 崩溃处理器只做 ftruncate/write/fsync，报告因此在崩溃后立即可见，
 // 不依赖下一次启动；失败时客户端回退到沙盒报告 + 下次启动搬运。
 int PrepareAndroidCrashReportSink(const char *pDisplayName);

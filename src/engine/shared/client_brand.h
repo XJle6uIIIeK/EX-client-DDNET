@@ -8,7 +8,7 @@ inline constexpr int CLIENT_BRANDS_PROTOCOL_VERSION = 2;
 enum class EClientBrand
 {
 	NONE = 0,
-	QM,
+	EX,
 	ARG,
 };
 
@@ -16,8 +16,8 @@ inline EClientBrand ClientBrandFromVersionString(const char *pVersion)
 {
 	if(!pVersion)
 		return EClientBrand::NONE;
-	if(str_find_nocase(pVersion, "EXclient") || str_find_nocase(pVersion, "QmClient"))
-		return EClientBrand::QM;
+	if(str_find_nocase(pVersion, "EXclient") || str_find_nocase(pVersion, "ExClient"))
+		return EClientBrand::EX;
 	if(str_find_nocase(pVersion, "Arghena") || str_find_nocase(pVersion, "ArgClient"))
 		return EClientBrand::ARG;
 	return EClientBrand::NONE;
@@ -28,7 +28,7 @@ inline EClientBrand ClientBrandFromInt(int Brand)
 	switch(static_cast<EClientBrand>(Brand))
 	{
 	case EClientBrand::NONE:
-	case EClientBrand::QM:
+	case EClientBrand::EX:
 	case EClientBrand::ARG:
 		return static_cast<EClientBrand>(Brand);
 	}
@@ -39,7 +39,7 @@ inline const char *ClientBrandPrefix(EClientBrand Brand)
 {
 	switch(Brand)
 	{
-	case EClientBrand::QM:
+	case EClientBrand::EX:
 		return "EX";
 	case EClientBrand::ARG:
 		return "Arg";

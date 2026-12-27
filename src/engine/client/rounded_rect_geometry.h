@@ -62,7 +62,7 @@ enum
 // 苹果连续曲率圆角相对半径多出来的单侧足迹：满强度时曲线从直边 1.528665 r 处起弯
 // （= Apple 的 cornerCurveExpansionFactor），最贴角点 0.41225 r。三份着色器用的是
 // 同一组数字，改这里必须同步 data/shader/rounded_rect_sdf.frag、vulkan 同名文件与
-// data/shader/metal/qmclient.metal。
+// data/shader/metal/exclient.metal。
 inline constexpr float APPLE_CORNER_FOOTPRINT = 0.528665f;
 
 // 苹果连续胶囊（SwiftUI Capsule(style: .continuous) / 原生 iOS 胶囊实测）：

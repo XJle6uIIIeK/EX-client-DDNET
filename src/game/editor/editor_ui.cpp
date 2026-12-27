@@ -1,7 +1,7 @@
 #include <base/color.h>
 #include <base/math.h>
 
-#include <game/client/QmUi/UiSurface.h>
+#include <game/client/ExUi/UiSurface.h>
 #include <game/client/ui.h>
 #include <game/editor/editor.h>
 #include <game/editor/editor_ui.h>
@@ -142,12 +142,12 @@ int CEditor::DoButton_FontIcon(const void *pId, const char *pText, int Checked, 
 	return DoButtonLogic(pId, Checked, pRect, Flags, pToolTip);
 }
 
-int CEditor::DoButton_QmIcon(const void *pId, EQmIcon Icon, const char *pFallbackIcon, int Checked, const CUIRect *pRect, int Flags, const char *pToolTip, int Corners, float FontSize)
+int CEditor::DoButton_ExIcon(const void *pId, EExIcon Icon, const char *pFallbackIcon, int Checked, const CUIRect *pRect, int Flags, const char *pToolTip, int Corners, float FontSize)
 {
 	DrawRoundedSurface(Ui(), *pRect, GetButtonColor(pId, Checked), ColorRGBA(), Corners == IGraphics::CORNER_NONE ? 0.0f : 3.0f, 0.0f, Corners);
 
-	// 图集优先；图集未就绪时 DoLabel_QmIcon 内部回退到 pFallbackIcon 字形。
-	Ui()->DoLabel_QmIcon(pRect, Icon, pFallbackIcon, FontSize, TEXTALIGN_MC);
+	// 图集优先；图集未就绪时 DoLabel_ExIcon 内部回退到 pFallbackIcon 字形。
+	Ui()->DoLabel_ExIcon(pRect, Icon, pFallbackIcon, FontSize, TEXTALIGN_MC);
 
 	return DoButtonLogic(pId, Checked, pRect, Flags, pToolTip);
 }

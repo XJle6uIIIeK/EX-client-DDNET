@@ -12,7 +12,7 @@
 | 瞄缝救人 | `+toggle_restore inp_mousesens 1` | 灵敏度临时设 1，松手恢复原值 |
 | 左跳 / 右跳 | `+jump; +left` / `+jump; +right` | 同一帧跳加方向 |
 | 武器辅助线 | `+showweapontrajectory` | 按住显示弹道 |
-| 主动断开 | `qm_timeout_disconnect` | 按下静默断线 |
+| 主动断开 | `ex_timeout_disconnect` | 按下静默断线 |
 
 ## 为什么 HDF 用 +toggle 而不是 toggle
 
@@ -41,6 +41,6 @@
 
 ## 相关
 
-- [绑定](qm:bind_editor)
-- [绑定一览](qm:bind_overview)
-- [武器辅助线](qm:weapon_trajectory)
+- [绑定](ex:bind_editor)
+- [绑定一览](ex:bind_overview)
+- [武器辅助线](ex:weapon_trajectory)

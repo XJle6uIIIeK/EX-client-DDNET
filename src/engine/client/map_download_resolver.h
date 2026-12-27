@@ -7,7 +7,7 @@
 #include <string>
 #include <string_view>
 
-enum class EQmMapDownloadSource
+enum class EExMapDownloadSource
 {
 	// 服务器在 NETMSG_MAP_DETAILS 里直接给了地图 URL。
 	SERVER_URL,
@@ -19,7 +19,7 @@ enum class EQmMapDownloadSource
 	SERVER_TRANSFER,
 };
 
-struct SQmMapDownloadRequest
+struct SExMapDownloadRequest
 {
 	const char *m_pMapName = nullptr;
 	// 64 位十六进制；为空表示服务器没给哈希。
@@ -31,16 +31,16 @@ struct SQmMapDownloadRequest
 	const char *m_pBaseUrl = "https://maps.ddnet.org";
 };
 
-struct SQmMapDownloadPlan
+struct SExMapDownloadPlan
 {
-	EQmMapDownloadSource m_Source = EQmMapDownloadSource::SERVER_TRANSFER;
+	EExMapDownloadSource m_Source = EExMapDownloadSource::SERVER_TRANSFER;
 	std::string m_Url;
 	// 与官方 FormatMapDownloadFilename 一致：downloadedmaps/<名>_<sha|crc>.map
 	std::string m_FileName;
 	bool m_Valid = false;
 };
 
-inline bool QmMapNameIsSafe(const char *pMapName)
+inline bool ExMapNameIsSafe(const char *pMapName)
 {
 	if(pMapName == nullptr || pMapName[0] == '\0')
 		return false;
@@ -53,19 +53,19 @@ inline bool QmMapNameIsSafe(const char *pMapName)
 	return true;
 }
 
-inline bool QmMapDownloadHashIsHex(std::string_view Hash)
+inline bool ExMapDownloadHashIsHex(std::string_view Hash)
 {
 	return Hash.find_first_not_of("0123456789abcdefABCDEF") == std::string_view::npos;
 }
 
-inline bool QmMapSha256IsHex(const char *pSha256)
+inline bool ExMapSha256IsHex(const char *pSha256)
 {
 	const std::string_view Hash = pSha256 != nullptr ? pSha256 : "";
-	return Hash.size() == 64 && QmMapDownloadHashIsHex(Hash);
+	return Hash.size() == 64 && ExMapDownloadHashIsHex(Hash);
 }
 
 // 地图名后的文件尾只允许 CRC、SHA256 或以 CRC 开头的双段哈希。
-inline bool QmMapDownloadSuffixIsHashed(std::string_view Suffix)
+inline bool ExMapDownloadSuffixIsHashed(std::string_view Suffix)
 {
 	if(!Suffix.ends_with(".map"))
 		return false;
@@ -73,21 +73,21 @@ inline bool QmMapDownloadSuffixIsHashed(std::string_view Suffix)
 	const size_t Separator = Suffix.find('_');
 	if(Separator != std::string_view::npos)
 	{
-		if(Separator != 8 || !QmMapDownloadHashIsHex(Suffix.substr(0, Separator)))
+		if(Separator != 8 || !ExMapDownloadHashIsHex(Suffix.substr(0, Separator)))
 			return false;
 		Suffix.remove_prefix(Separator + 1);
 	}
-	return (Suffix.size() == 8 || Suffix.size() == 64) && QmMapDownloadHashIsHex(Suffix);
+	return (Suffix.size() == 8 || Suffix.size() == 64) && ExMapDownloadHashIsHex(Suffix);
 }
 
-inline std::string QmMapDownloadUrlEncode(const char *pText)
+inline std::string ExMapDownloadUrlEncode(const char *pText)
 {
 	char aEscaped[2048];
 	EscapeUrl(aEscaped, sizeof(aEscaped), pText);
 	return aEscaped;
 }
 
-inline std::string QmMapDownloadBaseUrl(const char *pBaseUrl)
+inline std::string ExMapDownloadBaseUrl(const char *pBaseUrl)
 {
 	std::string Base = pBaseUrl != nullptr && pBaseUrl[0] != '\0' ? pBaseUrl : "https://maps.ddnet.org";
 	while(!Base.empty() && Base.back() == '/')
@@ -95,12 +95,12 @@ inline std::string QmMapDownloadBaseUrl(const char *pBaseUrl)
 	return Base;
 }
 
-inline std::string QmMapDownloadFileName(const char *pMapName, const char *pSha256Hex, int Crc)
+inline std::string ExMapDownloadFileName(const char *pMapName, const char *pSha256Hex, int Crc)
 {
-	if(!QmMapNameIsSafe(pMapName))
+	if(!ExMapNameIsSafe(pMapName))
 		return {};
 	char aSuffix[96];
-	if(QmMapSha256IsHex(pSha256Hex))
+	if(ExMapSha256IsHex(pSha256Hex))
 		str_copy(aSuffix, pSha256Hex);
 	else if(Crc >= 0)
 		str_format(aSuffix, sizeof(aSuffix), "%08x", Crc);
@@ -110,47 +110,47 @@ inline std::string QmMapDownloadFileName(const char *pMapName, const char *pSha2
 }
 
 // 官方进服下载的解析规则。服务器 URL > SHA256 CDN > 服务器传输。
-inline bool QmBuildMapDownloadPlan(const SQmMapDownloadRequest &Request, SQmMapDownloadPlan *pPlan)
+inline bool ExBuildMapDownloadPlan(const SExMapDownloadRequest &Request, SExMapDownloadPlan *pPlan)
 {
 	if(pPlan == nullptr)
 		return false;
-	const std::string FileName = QmMapDownloadFileName(Request.m_pMapName, Request.m_pSha256Hex, Request.m_Crc);
+	const std::string FileName = ExMapDownloadFileName(Request.m_pMapName, Request.m_pSha256Hex, Request.m_Crc);
 	if(FileName.empty())
 		return false;
 
-	*pPlan = SQmMapDownloadPlan{};
+	*pPlan = SExMapDownloadPlan{};
 	pPlan->m_FileName = FileName;
 	pPlan->m_Valid = true;
 	if(Request.m_pServerUrl != nullptr && Request.m_pServerUrl[0] != '\0')
 	{
-		pPlan->m_Source = EQmMapDownloadSource::SERVER_URL;
+		pPlan->m_Source = EExMapDownloadSource::SERVER_URL;
 		pPlan->m_Url = Request.m_pServerUrl;
 		return true;
 	}
-	if(QmMapSha256IsHex(Request.m_pSha256Hex))
+	if(ExMapSha256IsHex(Request.m_pSha256Hex))
 	{
-		pPlan->m_Source = EQmMapDownloadSource::CDN_HASH;
-		pPlan->m_Url = QmMapDownloadBaseUrl(Request.m_pBaseUrl) + "/" + QmMapDownloadUrlEncode(pPlan->m_FileName.c_str() + std::strlen("downloadedmaps/"));
+		pPlan->m_Source = EExMapDownloadSource::CDN_HASH;
+		pPlan->m_Url = ExMapDownloadBaseUrl(Request.m_pBaseUrl) + "/" + ExMapDownloadUrlEncode(pPlan->m_FileName.c_str() + std::strlen("downloadedmaps/"));
 		return true;
 	}
-	pPlan->m_Source = EQmMapDownloadSource::SERVER_TRANSFER;
+	pPlan->m_Source = EExMapDownloadSource::SERVER_TRANSFER;
 	return true;
 }
 
 // 只有地图名时的回退：Href 必须是 CDN 索引中的 <URL 编码名>_<哈希>.map。
-inline bool QmBuildIndexedMapDownloadPlan(const char *pMapName, const std::string_view Href, const char *pBaseUrl, SQmMapDownloadPlan *pPlan)
+inline bool ExBuildIndexedMapDownloadPlan(const char *pMapName, const std::string_view Href, const char *pBaseUrl, SExMapDownloadPlan *pPlan)
 {
-	if(pPlan == nullptr || !QmMapNameIsSafe(pMapName) || !str_valid_filename(pMapName))
+	if(pPlan == nullptr || !ExMapNameIsSafe(pMapName) || !str_valid_filename(pMapName))
 		return false;
-	const std::string Prefix = QmMapDownloadUrlEncode(pMapName) + "_";
+	const std::string Prefix = ExMapDownloadUrlEncode(pMapName) + "_";
 	if(!Href.starts_with(Prefix))
 		return false;
 	const std::string_view Suffix = Href.substr(Prefix.size());
-	if(!QmMapDownloadSuffixIsHashed(Suffix))
+	if(!ExMapDownloadSuffixIsHashed(Suffix))
 		return false;
-	*pPlan = SQmMapDownloadPlan{};
-	pPlan->m_Source = EQmMapDownloadSource::CDN_NAME_INDEX;
-	pPlan->m_Url = QmMapDownloadBaseUrl(pBaseUrl) + "/" + std::string(Href);
+	*pPlan = SExMapDownloadPlan{};
+	pPlan->m_Source = EExMapDownloadSource::CDN_NAME_INDEX;
+	pPlan->m_Url = ExMapDownloadBaseUrl(pBaseUrl) + "/" + std::string(Href);
 	pPlan->m_FileName = std::string("downloadedmaps/") + pMapName + "_" + std::string(Suffix);
 	pPlan->m_Valid = true;
 	return true;

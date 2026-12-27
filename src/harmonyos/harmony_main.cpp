@@ -43,10 +43,10 @@ namespace
 		const std::string Directory(Buffer.data(), Length);
 		if(chdir(Directory.c_str()) != 0)
 		{
-			napi_throw_error(Env, nullptr, "Could not enter the QmClient engine directory");
+			napi_throw_error(Env, nullptr, "Could not enter the ExClient engine directory");
 			return nullptr;
 		}
-		setenv("QM_HARMONY_ENGINE_DIR", Directory.c_str(), 1);
+		setenv("EX_HARMONY_ENGINE_DIR", Directory.c_str(), 1);
 		setenv("HOME", Directory.c_str(), 1);
 		setenv("XDG_DATA_HOME", (Directory + "/.local/share").c_str(), 1);
 		const std::string TempDirectory = Directory + "/tmp";
@@ -114,7 +114,7 @@ napi_value SendEscapeKey(napi_env Env, napi_callback_info Info)
 		return Undefined;
 	}
 
-	napi_value RegisterQmClient(napi_env Env, napi_value Exports)
+	napi_value RegisterExClient(napi_env Env, napi_value Exports)
 	{
 		const napi_property_descriptor aDescriptors[] = {
 			{"prepareEngine", nullptr, PrepareEngine, nullptr, nullptr, nullptr, napi_default, nullptr},
@@ -127,8 +127,8 @@ napi_value SendEscapeKey(napi_env Env, napi_callback_info Info)
 
 }
 
-extern "C" __attribute__((constructor)) void RegisterQmClientHarmonyModule()
+extern "C" __attribute__((constructor)) void RegisterExClientHarmonyModule()
 {
-	static napi_module Module = {1, 0, nullptr, RegisterQmClient, "main", nullptr, {0}};
+	static napi_module Module = {1, 0, nullptr, RegisterExClient, "main", nullptr, {0}};
 	napi_module_register(&Module);
 }

@@ -74,7 +74,7 @@ void CAssertionLogger::Dump()
 			str_copy(aOsVersion, "unknown");
 		char aHeader[1024];
 		str_format(aHeader, sizeof(aHeader),
-			"QmClient assertion diagnostic log\n"
+			"ExClient assertion diagnostic log\n"
 			"Timestamp: %s\n"
 			"Process ID: %d\n"
 			"Game name: %s\n"

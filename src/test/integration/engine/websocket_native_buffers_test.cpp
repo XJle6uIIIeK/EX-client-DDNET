@@ -180,7 +180,7 @@ TEST(WebsocketNativeHandshake, Ipv6LoopbackUsesBracketedHostWithPort)
 	Info.iface = "::1";
 	Info.port = 0;
 	Info.options = LWS_SERVER_OPTION_FAIL_UPON_UNABLE_TO_BIND | LWS_SERVER_OPTION_IPV6_V6ONLY_VALUE | LWS_SERVER_OPTION_IPV6_V6ONLY_MODIFY;
-	Info.vhost_name = "qm-native-ws-test";
+	Info.vhost_name = "ex-native-ws-test";
 	Info.gid = -1;
 	Info.uid = -1;
 	Info.protocols = s_aProtocols;

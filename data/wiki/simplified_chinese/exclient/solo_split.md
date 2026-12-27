@@ -22,4 +22,4 @@
 ## 相关
 
 - [分身控制](deck:controls-dummy)
-- [分身小窗](qm:dummy_miniview)
+- [分身小窗](ex:dummy_miniview)

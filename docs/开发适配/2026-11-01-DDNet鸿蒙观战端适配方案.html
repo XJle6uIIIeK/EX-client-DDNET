@@ -234,7 +234,7 @@ svg text{font-family:var(--sans)}
   <div class="hero">
     <div class="eyebrow">技术方案 · 移动端适配</div>
     <h1>DDNet 鸿蒙观战端适配方案</h1>
-    <p class="lede">把 QmClient 的纯观战能力带到 HarmonyOS 7：侧载分发、GLES 先行、按白名单瘦身，并以 SDL 3.6 正式版作为开工门禁。本文给出架构、界面取舍、裁剪清单、路线图与验收方式。</p>
+    <p class="lede">把 ExClient 的纯观战能力带到 HarmonyOS 7：侧载分发、GLES 先行、按白名单瘦身，并以 SDL 3.6 正式版作为开工门禁。本文给出架构、界面取舍、裁剪清单、路线图与验收方式。</p>
     <div class="metas">
       <span class="meta-chip ok">目标 <b>HarmonyOS 7 · API 26</b></span>
       <span class="meta-chip">兼容 <b>6.0+ · API 20</b></span>
@@ -267,7 +267,7 @@ svg text{font-family:var(--sans)}
       <tr><td>3</td><td>既然移动端，为什么不重写 UI</td><td>分层：页面层可交给 ArkTS，世界层留在 C++；P1 先不重写，P2 再评估</td><td>见 §4，结论是「能写，但不该一次全写」</td></tr>
       <tr><td>4</td><td>等 SDL 3.6 正式版再做</td><td>设硬门禁：SDL ≥ 3.6.0 正式发布才进主线</td><td>现在做 T0（不依赖 SDL 的部分），见 §7</td></tr>
       <tr><td>5</td><td>图形先做 GLES</td><td>只编 OpenGL ES 3.0 后端；Vulkan 代码保留但不编入</td><td>少 1.1 万行编译单元与一个高风险面（鸿蒙 surface 扩展）</td></tr>
-      <tr><td>6</td><td>能砍的都砍，轻量化</td><td>编译期白名单 QM_SPECTATOR_ONLY：服务器列表 + 好友 + Demo + 回放 + 音频（含 opus / ogg / wavpack 解码）+ 视频导出（ffmpeg）+ 字体；<b>只砍语音联机</b></td><td>data 基本不变（只删编辑器资源约 3 MB，字体全留），见 §5.4</td></tr>
+      <tr><td>6</td><td>能砍的都砍，轻量化</td><td>编译期白名单 EX_SPECTATOR_ONLY：服务器列表 + 好友 + Demo + 回放 + 音频（含 opus / ogg / wavpack 解码）+ 视频导出（ffmpeg）+ 字体；<b>只砍语音联机</b></td><td>data 基本不变（只删编辑器资源约 3 MB，字体全留），见 §5.4</td></tr>
       <tr><td>7</td><td>沉淀文档 + 参考官方 Skills</td><td>本文 + §10 的技能清单（官方 91 项里挑 12 项）</td><td>正式开工时按清单安装</td></tr>
       </tbody>
     </table></div>
@@ -341,7 +341,7 @@ svg text{font-family:var(--sans)}
       <div class="adr"><div class="h"><span class="id">ADR-01</span><h4>混合界面</h4></div><p>系统与页面用 ArkTS，世界与 HUD 用 C++ 自绘。<b>理由</b>：每帧变化的内容不适合声明式 UI。</p></div>
       <div class="adr halt"><div class="h"><span class="id">ADR-02</span><h4>SDL 3.6 门禁</h4></div><p>只等正式版，不接受 main 分支进主线。<b>理由</b>：3.6 之前没有任何发布版包含鸿蒙后端，pin 一个移动分支等于替上游做 QA。</p></div>
       <div class="adr"><div class="h"><span class="id">ADR-03</span><h4>GLES 优先</h4></div><p>只编 GLES 3.0；Vulkan 不编译。<b>理由</b>：Android 已证明 GLES 路径稳定，鸿蒙 Vulkan 需专用 surface 扩展，收益不确定。</p></div>
-      <div class="adr"><div class="h"><span class="id">ADR-04</span><h4>单仓 + 编译期白名单</h4></div><p>不 fork、不另起仓库，用 <code>QM_SPECTATOR_ONLY</code> 裁模块。<b>理由</b>：共享内核与修 bug 的成本最低，但裁剪必须覆盖构建、资源和入口。</p></div>
+      <div class="adr"><div class="h"><span class="id">ADR-04</span><h4>单仓 + 编译期白名单</h4></div><p>不 fork、不另起仓库，用 <code>EX_SPECTATOR_ONLY</code> 裁模块。<b>理由</b>：共享内核与修 bug 的成本最低，但裁剪必须覆盖构建、资源和入口。</p></div>
     </div>
     <div class="adr" style="margin-top:var(--s4)"><div class="h"><span class="id">ADR-05</span><h4>候选：把 HTTP 上移到 ArkTS，砍掉 curl + boringssl</h4></div>
       <p>curl 与 boringssl 是整套依赖里最难交叉编译的两个。鸿蒙的 <code>@ohos.net.http</code> 可以直接发请求，若在 T0 阶段这两个库的移植超出预算，就把 <code>CHttp</code> 的传输层换成 NAPI 回调（对外接口不变），代价约 5–8 人日。</p>
@@ -435,10 +435,10 @@ onStateChange(state): void                  // 菜单页 / 观战页 切换</pre
       <tr><td>地图编辑器</td><td class="num">37.3k 行</td><td><code>src/game/editor</code> + <code>data/editor</code>（3.2 MB）</td><td>从 <code>CLIENT_SRC</code> 移除 <code>GAME_EDITOR</code>，并去掉入口</td></tr>
       <tr><td>服务端</td><td class="num">37.1k 行</td><td><code>src/game/server</code> 26.8k + <code>src/engine/server</code> 10.2k</td><td>不构建 server 目标</td></tr>
       <tr><td>Vulkan 后端</td><td class="num">11.4k 行</td><td><code>backend/vulkan</code></td><td><code>-DVULKAN=OFF</code>，代码保留</td></tr>
-      <tr><td>语音联机</td><td class="num">4.9k 行</td><td><code>components/qmclient/voice</code></td><td>唯一要砍的功能块：不编译、去掉设置入口。opus / ogg <b>不再</b>跟着砍——地图音频包要用</td></tr>
-      <tr><td>网易云 / 汽水 Hook</td><td class="num">3.3k 行</td><td><code>qmclient/netease*</code>、<code>src/qm/hooks</code></td><td>本来就是 Windows-only</td></tr>
+      <tr><td>语音联机</td><td class="num">4.9k 行</td><td><code>components/exclient/voice</code></td><td>唯一要砍的功能块：不编译、去掉设置入口。opus / ogg <b>不再</b>跟着砍——地图音频包要用</td></tr>
+      <tr><td>网易云 / 汽水 Hook</td><td class="num">3.3k 行</td><td><code>exclient/netease*</code>、<code>src/ex/hooks</code></td><td>本来就是 Windows-only</td></tr>
       <tr><td>桌面向组件</td><td class="num">—</td><td>Steam / Discord / 更新器 / MPRIS / 本地服务器 / 歌词汇演</td><td>按宏关闭，入口隐藏</td></tr>
-      <tr><td>翻译服务</td><td class="num">—</td><td><code>qmclient/translate</code></td><td>需要网络与密钥，观战端先不要</td></tr>
+      <tr><td>翻译服务</td><td class="num">—</td><td><code>exclient/translate</code></td><td>需要网络与密钥，观战端先不要</td></tr>
       </tbody>
     </table></div>
     <h3>5.5 字体策略：不裁剪，另议读系统字体</h3>
@@ -474,7 +474,7 @@ onStateChange(state): void                  // 菜单页 / 观战页 切换</pre
     <div class="sec-head"><span class="sec-num">§6</span><h2>工程与构建</h2></div>
     <p class="sub">新增的东西集中在三个目录，不动现有平台分支的行为。</p>
     <h3>6.1 目录结构</h3>
-    <div class="code"><button class="copy">复制</button><pre>QmClient/
+    <div class="code"><button class="copy">复制</button><pre>ExClient/
 ├─ app/harmonyos/                 # DevEco 工程（ArkTS）
 │  ├─ AppScope/app.json5          # bundleName / 图标 / 版本
 │  ├─ entry/src/main/ets/
@@ -486,7 +486,7 @@ onStateChange(state): void                  // 菜单页 / 观战页 切换</pre
 │  ├─ main.cpp                    # SDL 启动 / 生命周期
 │  └─ napi_bridge.cpp             # §4.5 契约实现
 ├─ cmake/ohos.cmake               # 平台检测与链接库
-└─ qmclient_scripts/harmonyos/
+└─ exclient_scripts/harmonyos/
    ├─ harmony-env.sh              # SDK / NDK / hvigor 环境
    └─ cmake_ohos.sh               # 配置 + 构建 + 打包 + 安装</pre></div>
 
@@ -501,8 +501,8 @@ set(PLATFORM_CLIENT_LIBS
 add_compile_definitions(CONF_PLATFORM_HARMONYOS)
 
 # 白名单
-option(QM_SPECTATOR_ONLY "Build the spectator-only client" OFF)
-if(QM_SPECTATOR_ONLY)
+option(EX_SPECTATOR_ONLY "Build the spectator-only client" OFF)
+if(EX_SPECTATOR_ONLY)
   list(REMOVE_ITEM CLIENT_SRC ${GAME_EDITOR})
   add_compile_definitions(SPECTATOR_ONLY)
 endif()</pre></div>
@@ -527,14 +527,14 @@ endif()</pre></div>
     <h3>6.4 侧载链路</h3>
     <div class="code"><button class="copy">复制</button><pre># 一次性：DevEco 生成调试签名（证书 + Profile，绑定设备）
 # 每次构建
-source qmclient_scripts/harmonyos/harmony-env.sh
-bash qmclient_scripts/harmonyos/cmake_ohos.sh arm64
+source exclient_scripts/harmonyos/harmony-env.sh
+bash exclient_scripts/harmonyos/cmake_ohos.sh arm64
 
 # 安装与运行
 hdc list targets
 hdc install entry/build/default/outputs/default/entry-default-signed.hap
-hdc shell aa start -a EntryAbility -b com.qmclient.client
-hdc hilog | Select-String "com.qmclient.client/"</pre></div>
+hdc shell aa start -a EntryAbility -b com.exclient.client
+hdc hilog | Select-String "com.exclient.client/"</pre></div>
     <p class="tbl-note">签名有有效期：调试证书 / Profile 过期后需重新签发，侧载包随时可能装不上——这是不上架路线的固定成本，写进发布说明。</p>
   </section>
 
@@ -660,7 +660,7 @@ npx skills add openharmonyinsight/openharmony-skills@openharmony-cpp</pre></div>
       <li>仓库内：<a href="../规格/2026-10-29-移动端观战端适配.md">移动端观战端适配</a> · <a href="../规格/2026-10-12-Android纯观战与录像导出.md">Android 纯观战与录像导出</a> · <a href="../规格/2026-10-28-移动端开发环境调研与搭建.md">移动端开发环境调研</a></li>
     </ul>
     <footer>
-      本文从属于 QmClient 开发适配文档。<br>
+      本文从属于 ExClient 开发适配文档。<br>
       所有工时为人日估算，口径为「熟悉 DDNet 的 C++ 工程师」，区间含 ±40% 误差；技术事实以 2026-11-01 的可查来源为准，SDL 与鸿蒙版本推进后需复核。
     </footer>
   </section>
@@ -673,7 +673,7 @@ npx skills add openharmonyinsight/openharmony-skills@openharmony-cpp</pre></div>
   var root = document.documentElement;
   var themeBtn = document.getElementById("themeBtn");
   var saved = null;
-  try { saved = localStorage.getItem("qm-doc-theme"); } catch (e) {}
+  try { saved = localStorage.getItem("ex-doc-theme"); } catch (e) {}
   if (saved) root.setAttribute("data-theme", saved);
   function label(t){
     themeBtn.textContent = t === "dark" ? "亮色" : (t === "light" ? "深色" : "主题");
@@ -683,7 +683,7 @@ npx skills add openharmonyinsight/openharmony-skills@openharmony-cpp</pre></div>
     var cur = root.getAttribute("data-theme") || "auto";
     var next = cur === "dark" ? "light" : (cur === "light" ? "auto" : "dark");
     root.setAttribute("data-theme", next);
-    try { localStorage.setItem("qm-doc-theme", next); } catch (e) {}
+    try { localStorage.setItem("ex-doc-theme", next); } catch (e) {}
     label(next);
   });
 

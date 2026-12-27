@@ -19,7 +19,7 @@ namespace
 		bool m_Sixup;
 	};
 
-	class CQmUpstreamRedundancyLoopback : public ::testing::TestWithParam<CProtocolCase>
+	class CExUpstreamRedundancyLoopback : public ::testing::TestWithParam<CProtocolCase>
 	{
 	protected:
 		using TPackets = std::vector<std::vector<unsigned char>>;
@@ -112,7 +112,7 @@ namespace
 	};
 }
 
-TEST_P(CQmUpstreamRedundancyLoopback, DataPacketsUseConfiguredCopyCount)
+TEST_P(CExUpstreamRedundancyLoopback, DataPacketsUseConfiguredCopyCount)
 {
 	for(int Copies : {1, 2, 3})
 	{
@@ -121,13 +121,13 @@ TEST_P(CQmUpstreamRedundancyLoopback, DataPacketsUseConfiguredCopyCount)
 	}
 }
 
-TEST_P(CQmUpstreamRedundancyLoopback, CopyCountStaysWithinOneAndThree)
+TEST_P(CExUpstreamRedundancyLoopback, CopyCountStaysWithinOneAndThree)
 {
 	EXPECT_EQ(SendPacket(DataPacket(), 0).size(), 1u);
 	EXPECT_EQ(SendPacket(DataPacket(), 10).size(), 3u);
 }
 
-TEST_P(CQmUpstreamRedundancyLoopback, CompressedPacketsRetainEveryCopy)
+TEST_P(CExUpstreamRedundancyLoopback, CompressedPacketsRetainEveryCopy)
 {
 	auto Packets = SendPacket(DataPacket(128), 3);
 	ASSERT_EQ(Packets.size(), 3u);
@@ -143,7 +143,7 @@ TEST_P(CQmUpstreamRedundancyLoopback, CompressedPacketsRetainEveryCopy)
 	}
 }
 
-TEST_P(CQmUpstreamRedundancyLoopback, CopiesHaveIdenticalPackedBytes)
+TEST_P(CExUpstreamRedundancyLoopback, CopiesHaveIdenticalPackedBytes)
 {
 	const auto Packets = SendPacket(DataPacket(128), 3);
 	ASSERT_EQ(Packets.size(), 3u);
@@ -151,14 +151,14 @@ TEST_P(CQmUpstreamRedundancyLoopback, CopiesHaveIdenticalPackedBytes)
 	EXPECT_EQ(Packets[0], Packets[2]);
 }
 
-TEST_P(CQmUpstreamRedundancyLoopback, ResendDataPacketsRetainEveryCopy)
+TEST_P(CExUpstreamRedundancyLoopback, ResendDataPacketsRetainEveryCopy)
 {
 	auto Packet = DataPacket();
 	Packet.m_Flags = NET_PACKETFLAG_RESEND;
 	EXPECT_EQ(SendPacket(Packet, 2).size(), 2u);
 }
 
-TEST_P(CQmUpstreamRedundancyLoopback, ControlPacketsStaySingle)
+TEST_P(CExUpstreamRedundancyLoopback, ControlPacketsStaySingle)
 {
 	CNetPacketConstruct Packet = {};
 	Packet.m_Flags = NET_PACKETFLAG_CONTROL;
@@ -167,7 +167,7 @@ TEST_P(CQmUpstreamRedundancyLoopback, ControlPacketsStaySingle)
 	EXPECT_EQ(SendPacket(Packet, 3).size(), 1u);
 }
 
-TEST_P(CQmUpstreamRedundancyLoopback, SixupHandshakeWaitsForCompleteTokenReply)
+TEST_P(CExUpstreamRedundancyLoopback, SixupHandshakeWaitsForCompleteTokenReply)
 {
 	if(!GetParam().m_Sixup)
 		GTEST_SKIP() << "Token replies are part of the 0.7 handshake";
@@ -184,7 +184,7 @@ TEST_P(CQmUpstreamRedundancyLoopback, SixupHandshakeWaitsForCompleteTokenReply)
 	EXPECT_EQ(Connection.State(), CNetConnection::EState::WANT_TOKEN);
 }
 
-TEST_P(CQmUpstreamRedundancyLoopback, ConnectRetrySendsTheSameControlRequest)
+TEST_P(CExUpstreamRedundancyLoopback, ConnectRetrySendsTheSameControlRequest)
 {
 	CNetConnection Connection;
 	Connection.Init(m_Sender, false);
@@ -219,14 +219,14 @@ TEST_P(CQmUpstreamRedundancyLoopback, ConnectRetrySendsTheSameControlRequest)
 	EXPECT_EQ(Retry, First);
 }
 
-TEST_P(CQmUpstreamRedundancyLoopback, EmptyResendRequestsStaySingle)
+TEST_P(CExUpstreamRedundancyLoopback, EmptyResendRequestsStaySingle)
 {
 	CNetPacketConstruct Packet = {};
 	Packet.m_Flags = NET_PACKETFLAG_RESEND;
 	EXPECT_EQ(SendPacket(Packet, 3).size(), 1u);
 }
 
-TEST_P(CQmUpstreamRedundancyLoopback, TrafficCountersIncludeAllSuccessfulCopies)
+TEST_P(CExUpstreamRedundancyLoopback, TrafficCountersIncludeAllSuccessfulCopies)
 {
 	NETSTATS Before;
 	net_stats(&Before);
@@ -238,7 +238,7 @@ TEST_P(CQmUpstreamRedundancyLoopback, TrafficCountersIncludeAllSuccessfulCopies)
 	EXPECT_EQ(After.sent_bytes - Before.sent_bytes, 3u * Packets[0].size());
 }
 
-TEST_P(CQmUpstreamRedundancyLoopback, SendFailureStopsRemainingCopiesAndCountsError)
+TEST_P(CExUpstreamRedundancyLoopback, SendFailureStopsRemainingCopiesAndCountsError)
 {
 	NETSTATS Before;
 	net_stats(&Before);
@@ -252,42 +252,42 @@ TEST_P(CQmUpstreamRedundancyLoopback, SendFailureStopsRemainingCopiesAndCountsEr
 	EXPECT_EQ(After.send_errors - Before.send_errors, 1u);
 }
 
-TEST_P(CQmUpstreamRedundancyLoopback, CopySettingIsLocalToOneConnection)
+TEST_P(CExUpstreamRedundancyLoopback, CopySettingIsLocalToOneConnection)
 {
 	CNetConnection First;
 	CNetConnection Second;
 	InitConnection(First);
 	InitConnection(Second);
-	First.SetQmUpstreamCopies(3);
+	First.SetExUpstreamCopies(3);
 	EXPECT_EQ(SendConnection(First).size(), 3u);
 	EXPECT_EQ(SendConnection(Second).size(), 1u);
 }
 
-TEST_P(CQmUpstreamRedundancyLoopback, ResetRemovesPreviousSessionCopySetting)
+TEST_P(CExUpstreamRedundancyLoopback, ResetRemovesPreviousSessionCopySetting)
 {
 	CNetConnection Connection;
 	InitConnection(Connection);
-	Connection.SetQmUpstreamCopies(3);
+	Connection.SetExUpstreamCopies(3);
 	Connection.Reset();
 	Connection.DirectInit(m_Target, TOKEN, TOKEN, GetParam().m_Sixup);
 	EXPECT_EQ(SendConnection(Connection).size(), 1u);
 }
 
-TEST_P(CQmUpstreamRedundancyLoopback, DisablingCopiesRestoresSingleSend)
+TEST_P(CExUpstreamRedundancyLoopback, DisablingCopiesRestoresSingleSend)
 {
 	CNetConnection Connection;
 	InitConnection(Connection);
-	Connection.SetQmUpstreamCopies(3);
+	Connection.SetExUpstreamCopies(3);
 	EXPECT_EQ(SendConnection(Connection).size(), 3u);
-	Connection.SetQmUpstreamCopies(1);
+	Connection.SetExUpstreamCopies(1);
 	EXPECT_EQ(SendConnection(Connection).size(), 1u);
 }
 
-TEST_P(CQmUpstreamRedundancyLoopback, ConnectionlessAndRawUdpTrafficStaySingle)
+TEST_P(CExUpstreamRedundancyLoopback, ConnectionlessAndRawUdpTrafficStaySingle)
 {
 	CNetConnection Connection;
 	InitConnection(Connection);
-	Connection.SetQmUpstreamCopies(3);
+	Connection.SetExUpstreamCopies(3);
 	const unsigned char aData[] = {0, 0, 1, 2, 3};
 	CNetBase::SendPacketConnless(m_Sender, &m_Target, aData, sizeof(aData), false, nullptr);
 	EXPECT_EQ(ReceivePackets().size(), 1u);
@@ -295,7 +295,7 @@ TEST_P(CQmUpstreamRedundancyLoopback, ConnectionlessAndRawUdpTrafficStaySingle)
 	EXPECT_EQ(ReceivePackets().size(), 1u);
 }
 
-INSTANTIATE_TEST_SUITE_P(Protocols, CQmUpstreamRedundancyLoopback,
+INSTANTIATE_TEST_SUITE_P(Protocols, CExUpstreamRedundancyLoopback,
 	::testing::Values(CProtocolCase{NETTYPE_IPV4, false}, CProtocolCase{NETTYPE_IPV4, true}, CProtocolCase{NETTYPE_IPV6, false}, CProtocolCase{NETTYPE_IPV6, true}),
 	[](const ::testing::TestParamInfo<CProtocolCase> &Info) {
 		return std::string(Info.param.m_NetType == NETTYPE_IPV4 ? "IPv4" : "IPv6") + (Info.param.m_Sixup ? "Sixup" : "Legacy");

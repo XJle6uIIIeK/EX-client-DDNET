@@ -8,8 +8,8 @@
 #include <engine/shared/config.h>
 #include <engine/shared/json.h>
 
-#include <game/client/components/qmclient/custom_community_info.h>
-#include <game/client/components/qmclient/perf_logging.h>
+#include <game/client/components/exclient/custom_community_info.h>
+#include <game/client/components/exclient/perf_logging.h>
 
 #include <new>
 #include <utility>
@@ -26,7 +26,7 @@ void CCustomCommunities::DownloadCustomCommunitiesDDNetInfo()
 		m_pCustomCommunitiesResponseJob->Abort();
 	m_pCustomCommunitiesResponseJob.reset();
 
-	if(g_Config.m_QmCustomCommunitiesUrl[0] == '\0')
+	if(g_Config.m_ExCustomCommunitiesUrl[0] == '\0')
 	{
 		auto *pServerBrowser = dynamic_cast<CServerBrowser *>(ServerBrowser());
 		dbg_assert(pServerBrowser, "pServerBrowser is nullptr");
@@ -36,10 +36,10 @@ void CCustomCommunities::DownloadCustomCommunitiesDDNetInfo()
 	}
 
 	// 加载页同样需要持续响应输入；旧缓存的磁盘读取和解析只能在后台进行。
-	m_pCustomCommunitiesCacheJob = CQmCustomCommunityCacheJob::TryQueue(*Engine(), Storage());
+	m_pCustomCommunitiesCacheJob = CExCustomCommunityCacheJob::TryQueue(*Engine(), Storage());
 	try
 	{
-		std::shared_ptr<IHttpRequest> pRequest = HttpGetBoth(g_Config.m_QmCustomCommunitiesUrl, Storage(), QMCLIENT_CUSTOM_COMMUNITIES_INFO_FILE, IStorage::TYPE_SAVE);
+		std::shared_ptr<IHttpRequest> pRequest = HttpGetBoth(g_Config.m_ExCustomCommunitiesUrl, Storage(), EXCLIENT_CUSTOM_COMMUNITIES_INFO_FILE, IStorage::TYPE_SAVE);
 		pRequest->ValidateBeforeOverwrite(true);
 		pRequest->Timeout(CTimeout{10000, 0, 500, 10});
 		pRequest->SkipByFileTime(false); // Always re-download.
@@ -56,13 +56,13 @@ void CCustomCommunities::DownloadCustomCommunitiesDDNetInfo()
 	}
 }
 
-void CCustomCommunities::ApplyCustomCommunitiesInfo(TQmCommunityInfo pInfo)
+void CCustomCommunities::ApplyCustomCommunitiesInfo(TExCommunityInfo pInfo)
 {
 	auto *pServerBrowser = dynamic_cast<CServerBrowser *>(ServerBrowser());
 	dbg_assert(pServerBrowser, "pServerBrowser is nullptr");
 
 	// Apply new data
-	CPerfTimer ApplyTimer(QmPerfEnabled());
+	CPerfTimer ApplyTimer(ExPerfEnabled());
 	if(m_pCustomCommunitiesDDNetInfo)
 		json_value_free(m_pCustomCommunitiesDDNetInfo);
 	m_pCustomCommunitiesDDNetInfo = pInfo.release();
@@ -77,7 +77,7 @@ void CCustomCommunities::ApplyCustomCommunitiesInfo(TQmCommunityInfo pInfo)
 		}
 	};
 	pServerBrowser->LoadDDNetServers();
-	QmPerfLogStage("perf/custom_communities", "apply", ApplyTimer.ElapsedMs(), false, Client());
+	ExPerfLogStage("perf/custom_communities", "apply", ApplyTimer.ElapsedMs(), false, Client());
 }
 
 void CCustomCommunities::OnConsoleInit()
@@ -104,8 +104,8 @@ void CCustomCommunities::OnRender()
 		if(auto pInfo = m_pCustomCommunitiesCacheJob->TakeInfo())
 		{
 			ApplyCustomCommunitiesInfo(std::move(pInfo));
-			if(QmPerfEnabled())
-				QmPerfLogPayloadForce("perf/custom_communities", "event=cache_applied", Client());
+			if(ExPerfEnabled())
+				ExPerfLogPayloadForce("perf/custom_communities", "event=cache_applied", Client());
 		}
 		m_pCustomCommunitiesCacheJob = nullptr;
 	}
@@ -114,8 +114,8 @@ void CCustomCommunities::OnRender()
 		if(auto pInfo = m_pCustomCommunitiesResponseJob->TakeInfo())
 		{
 			ApplyCustomCommunitiesInfo(std::move(pInfo));
-			if(QmPerfEnabled())
-				QmPerfLogPayloadForce("perf/custom_communities", "event=response_applied", Client());
+			if(ExPerfEnabled())
+				ExPerfLogPayloadForce("perf/custom_communities", "event=response_applied", Client());
 			// 仅有效新响应才能替代旧缓存；损坏响应不能丢弃仍在读取的可用缓存。
 			if(m_pCustomCommunitiesCacheJob)
 				m_pCustomCommunitiesCacheJob->Abort();
@@ -130,7 +130,7 @@ void CCustomCommunities::OnRender()
 		{
 			// 失败保留已经加载的社区；成功只消费内存响应，不在交互帧重读缓存。
 			if(State == EHttpState::DONE)
-				m_pCustomCommunitiesResponseJob = CQmCustomCommunityCacheJob::TryQueue(*Engine(), Storage(), m_pCustomCommunitiesDDNetInfoTask);
+				m_pCustomCommunitiesResponseJob = CExCustomCommunityCacheJob::TryQueue(*Engine(), Storage(), m_pCustomCommunitiesDDNetInfoTask);
 			m_pCustomCommunitiesDDNetInfoTask.reset();
 		}
 	}

@@ -485,7 +485,7 @@ public:
 		// 圆角曲线档位放在 m_ShapeParams：两者共用同一分量时，切换曲线会顺带
 		// 打开或关闭边框渐变（彩虹光环那类描边会因此变色）。
 		vec4 m_Params{};
-		// 可选渐变填充：最多七色，和 CPU 端 SQmColorGradient 使用同一套语义。
+		// 可选渐变填充：最多七色，和 CPU 端 SExColorGradient 使用同一套语义。
 		vec4 m_aGradientColors[ROUNDED_RECT_SDF_GRADIENT_MAX_COLORS]{};
 		// x=类型, y=中心 x, z=中心 y, w=范围
 		vec4 m_GradientParams0{};
@@ -561,7 +561,7 @@ public:
 		vec4 m_Params0{};
 		// x = 渐变强度，y = 本地玩家 x，z = 本地玩家 y，w = 预留
 		vec4 m_Params1{};
-		// 7 类实体填充色，顺序与 CQmEntityOverlayBuildPlan::ECategory 一致。
+		// 7 类实体填充色，顺序与 CExEntityOverlayBuildPlan::ECategory 一致。
 		vec4 m_aCategoryColors[7]{};
 		// 数字透明/已触发/下一检查点/未来检查点 4 种颜色。
 		vec4 m_aDigitColors[4]{};
@@ -1222,7 +1222,7 @@ public:
 	/**
 	 * @deprecated Use @link SetColor(ColorRGBA) @endlink instead of this function (avoid primitive obsession code smell).
 	 */
-	// QmClient：角点颜色提交单元。m_Index 为角点槽位（0=左上、1=右上、2=右下、3=左下）。
+	// ExClient：角点颜色提交单元。m_Index 为角点槽位（0=左上、1=右上、2=右下、3=左下）。
 	struct CColorVertex
 	{
 		int m_Index;
@@ -1243,7 +1243,7 @@ public:
 		return {Channel(Color.r), Channel(Color.g), Channel(Color.b), Channel(Color.a)};
 	}
 
-	// QmClient：按 CColorVertex 的 m_Index 逐槽提交角点颜色，
+	// ExClient：按 CColorVertex 的 m_Index 逐槽提交角点颜色，
 	// 供需要在一次绘制里指定任意角点颜色的调用点使用；未指定的槽位保持原值。
 	virtual void SetColorVertex(const CColorVertex *pArray, size_t Num) = 0;
 	virtual void SetColor(float r, float g, float b, float a) = 0;
@@ -1311,7 +1311,7 @@ public:
 	//
 	// 尚未完成的部分（调用方必须自己解决，否则四个块会各画一整幅）：
 	//   1. 世界几何是"世界坐标 + 相机视图投影"直接画进目标的，改 MapScreen 只影响
-	//      屏幕空间（UI/文字），所以必须按块驱动相机（qm_pose::TileView）。
+	//      屏幕空间（UI/文字），所以必须按块驱动相机（ex_pose::TileView）。
 	//   2. 文字按逻辑屏高度光栅化，与"物理块只有窗口大"之间存在换算关系，
 	//      相机分块与文字 N 倍放大目前不能同时成立。
 	// 本接口提供"逻辑/物理分家"这一层，TileOriginX/Y 目前只做边界校验。
@@ -1397,7 +1397,7 @@ public:
 	enum class EMessageBoxStyle
 	{
 		SYSTEM,
-		QM_FESTIVE,
+		EX_FESTIVE,
 	};
 	/**
 	 * Description of a message box popup button.
@@ -1507,9 +1507,9 @@ public:
 	void Shutdown() override = 0;
 
 	virtual void Minimize() = 0;
-	// QmClient: 直接隐藏窗口（不经渲染线程），供退出清理前使用。
+	// ExClient: 直接隐藏窗口（不经渲染线程），供退出清理前使用。
 	virtual void HideWindow() = 0;
-	// QmClient: 显示窗口。启动时窗口以隐藏状态创建，等第一帧真有内容
+	// ExClient: 显示窗口。启动时窗口以隐藏状态创建，等第一帧真有内容
 	// （加载界面 + 主题背景）present 之后再显示，避免启动先闪一帧纯黑。
 	virtual void ShowWindow() = 0;
 

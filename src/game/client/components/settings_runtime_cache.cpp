@@ -4,9 +4,9 @@
 
 #include <engine/shared/config.h>
 
-#include <game/client/QmUi/QmUiFormFactor.h>
+#include <game/client/ExUi/ExUiFormFactor.h>
 #include <game/client/components/menus.h>
-#include <game/client/components/qmclient/perf_logging.h>
+#include <game/client/components/exclient/perf_logging.h>
 
 #include <algorithm>
 #include <cstdio>
@@ -41,7 +41,7 @@ int SettingsCanonicalPage(int Page)
 
 bool SettingsMobilePlatform()
 {
-	return QmUiPhoneLayout();
+	return ExUiPhoneLayout();
 }
 
 bool SettingsPageHiddenForMobile(int Page, bool MobilePlatform)
@@ -221,13 +221,13 @@ bool SettingsRuntimeCacheAllowsVisibleCompactText(const char *pRenderName)
 
 void LogSettingsResourcePerf(int Page, const char *pJob, int Count, int Budget, int Remaining, ESettingsWarmupMissReason Reason, double DurationMs)
 {
-	if(!QmPerfEnabled())
+	if(!ExPerfEnabled())
 		return;
 	const std::string PageName = SettingsPageCacheKey(Page, -1);
 	char aPayload[256];
 	str_format(aPayload, sizeof(aPayload), "job=%s count=%d budget=%d remaining=%d reason=%s cost_ms=%.3f",
 		pJob != nullptr ? pJob : "unknown", Count, Budget, Remaining, SettingsWarmupMissReasonName(Reason), DurationMs);
-	QmPerfLogPayload("perf/settings-resource", aPayload, nullptr, PageName.c_str());
+	ExPerfLogPayload("perf/settings-resource", aPayload, nullptr, PageName.c_str());
 }
 
 bool SettingsInvalidationClearsTextPool(ESettingsInvalidationReason Reason)
@@ -287,7 +287,7 @@ static std::string SettingsRuntimePageName(int Page)
 	case CMenus::SETTINGS_DDNET: return "ddnet";
 	case CMenus::SETTINGS_ASSETS: return "assets";
 	case CMenus::SETTINGS_TCLIENT: return "tclient";
-	case CMenus::SETTINGS_QMCLIENT: return "qmclient";
+	case CMenus::SETTINGS_EXCLIENT: return "exclient";
 	case CMenus::SETTINGS_SEARCH: return "search";
 	case CMenus::SETTINGS_CONTRIBUTORS: return "contributors";
 	default: return "unknown";

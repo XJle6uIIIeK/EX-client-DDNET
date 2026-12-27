@@ -4,13 +4,13 @@
 #include <base/str.h>
 
 // 显式字节范围内解码；0 表示结束，-1 表示跳过一段无效编码。
-class CQmTextUtf8Cursor
+class CExTextUtf8Cursor
 {
 	const char *m_pText;
 	int m_Remaining;
 
 public:
-	CQmTextUtf8Cursor(const char *pText, int Length) :
+	CExTextUtf8Cursor(const char *pText, int Length) :
 		m_pText(pText), m_Remaining(Length) {}
 
 	int Next()

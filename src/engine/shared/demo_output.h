@@ -172,7 +172,7 @@ namespace demo_output
 			for(int Attempt = 0; Attempt < 64; ++Attempt)
 			{
 				char aName[64];
-				str_format(aName, sizeof(aName), ".qm-demo-%d-%llx", pid(), static_cast<unsigned long long>(ms_Sequence.fetch_add(1, std::memory_order_relaxed)));
+				str_format(aName, sizeof(aName), ".ex-demo-%d-%llx", pid(), static_cast<unsigned long long>(ms_Sequence.fetch_add(1, std::memory_order_relaxed)));
 				if(static_cast<size_t>(PrefixLength) + str_length(aName) + sizeof("/output.demo") > sizeof(m_aTemporary))
 					return false;
 				str_format(m_aDirectory, sizeof(m_aDirectory), "%.*s%s", PrefixLength, Destination.c_str(), aName);

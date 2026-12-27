@@ -4,10 +4,10 @@
 #include <base/system.h>
 
 #include <engine/shared/config.h>
-#include <engine/shared/qm_storage_layout.h>
+#include <engine/shared/ex_storage_layout.h>
 #include <engine/storage.h>
 
-#include <game/client/components/qmclient/perf_logging.h>
+#include <game/client/components/exclient/perf_logging.h>
 #include <game/client/components/settings_runtime_cache.h>
 
 #include <cerrno>
@@ -314,7 +314,7 @@ bool CSectionLoader::Process(bool RenderSections)
 	ClearSectionCallbacks(m_vSections);
 
 	// Profiling: log when budget is exceeded and perf-debug is enabled
-	if(g_Config.m_QmPerfEnabled && m_TotalFrameTimeMs > 1.0)
+	if(g_Config.m_ExPerfEnabled && m_TotalFrameTimeMs > 1.0)
 	{
 		char aPayload[320];
 		str_format(aPayload, sizeof(aPayload),
@@ -326,7 +326,7 @@ bool CSectionLoader::Process(bool RenderSections)
 			SettingsCacheDirtyReasonName(m_LastFrameStats.m_DirtyReason),
 			m_BudgetPerFrameMs, m_TotalFrameTimeMs,
 			m_Complete ? 1 : 0);
-		QmPerfLogPayload("perf/section_loader", aPayload);
+		ExPerfLogPayload("perf/section_loader", aPayload);
 	}
 
 	return !m_Complete;
@@ -594,8 +594,8 @@ bool CSectionLoader::LoadSessionCache(SSessionUiCache &Cache, const char *pFilen
 				Valid = ParseSessionCacheNumber(pValue, pEnd, Candidate.m_LastSettingsPage);
 			else if(Key == "tab_tclient")
 				Valid = ParseSessionCacheNumber(pValue, pEnd, Candidate.m_LastTClientTab);
-			else if(Key == "tab_qm")
-				Valid = ParseSessionCacheNumber(pValue, pEnd, Candidate.m_LastQmTab);
+			else if(Key == "tab_ex")
+				Valid = ParseSessionCacheNumber(pValue, pEnd, Candidate.m_LastExTab);
 			else if(Key == "scroll_y")
 				Valid = ParseSessionCacheNumber(pValue, pEnd, Candidate.m_LastScrollY);
 			else if(Key == "viewport_width")
@@ -620,7 +620,7 @@ bool CSectionLoader::LoadSessionCache(SSessionUiCache &Cache, const char *pFilen
 				break;
 			p = pLineEnd + 1;
 		}
-		Candidate.m_Valid = Candidate.m_LastSettingsPage >= 0 || Candidate.m_LastTClientTab >= 0 || Candidate.m_LastQmTab >= 0;
+		Candidate.m_Valid = Candidate.m_LastSettingsPage >= 0 || Candidate.m_LastTClientTab >= 0 || Candidate.m_LastExTab >= 0;
 		if(!Candidate.m_Valid)
 			return false;
 		Cache = Candidate;
@@ -637,26 +637,26 @@ bool CSectionLoader::SaveSessionCache(const SSessionUiCache &Cache, const char *
 	try
 	{
 		if(!pStorage || !pFilename || !pFilename[0] || !Cache.m_Valid || !std::isfinite(Cache.m_LastScrollY) ||
-			(Cache.m_LastSettingsPage < 0 && Cache.m_LastTClientTab < 0 && Cache.m_LastQmTab < 0))
+			(Cache.m_LastSettingsPage < 0 && Cache.m_LastTClientTab < 0 && Cache.m_LastExTab < 0))
 			return false;
 		char aData[512];
 		const int Length = str_format(aData, sizeof(aData),
-			"settings_page=%d\ntab_tclient=%d\ntab_qm=%d\nscroll_y=%f\nviewport_width=%d\nviewport_height=%d\nui_scale=%d\nconfig_hash=%llu\nlanguage_hash=%llu\nfont_hash=%llu\nbackend_hash=%llu\nwindow_hash=%llu\n",
-			Cache.m_LastSettingsPage, Cache.m_LastTClientTab, Cache.m_LastQmTab, Cache.m_LastScrollY,
+			"settings_page=%d\ntab_tclient=%d\ntab_ex=%d\nscroll_y=%f\nviewport_width=%d\nviewport_height=%d\nui_scale=%d\nconfig_hash=%llu\nlanguage_hash=%llu\nfont_hash=%llu\nbackend_hash=%llu\nwindow_hash=%llu\n",
+			Cache.m_LastSettingsPage, Cache.m_LastTClientTab, Cache.m_LastExTab, Cache.m_LastScrollY,
 			Cache.m_RuntimeKey.m_ViewportWidth, Cache.m_RuntimeKey.m_ViewportHeight, Cache.m_RuntimeKey.m_UiScale,
 			static_cast<unsigned long long>(Cache.m_RuntimeKey.m_ConfigHash), static_cast<unsigned long long>(Cache.m_RuntimeKey.m_LanguageHash),
 			static_cast<unsigned long long>(Cache.m_RuntimeKey.m_FontHash), static_cast<unsigned long long>(Cache.m_RuntimeKey.m_BackendHash), static_cast<unsigned long long>(Cache.m_RuntimeKey.m_WindowHash));
 		if(Length <= 0 || Length >= static_cast<int>(sizeof(aData)) - 1)
 			return false;
 		const std::string Target(pFilename);
-		const std::string Temporary = Target + ".qm-save." + std::to_string(pid()) + ".tmp";
+		const std::string Temporary = Target + ".ex-save." + std::to_string(pid()) + ".tmp";
 		char aRoot[IO_MAX_PATH_LENGTH] = "";
 		pStorage->GetCompletePath(IStorage::TYPE_SAVE, "", aRoot, sizeof(aRoot));
 		if(!aRoot[0] || str_length(aRoot) + Temporary.size() >= IO_MAX_PATH_LENGTH ||
 			pStorage->FileExists(Temporary.c_str(), IStorage::TYPE_SAVE) || pStorage->FolderExists(Temporary.c_str(), IStorage::TYPE_SAVE))
 			return false;
 		const auto ParentEnd = Target.rfind('/');
-		if(ParentEnd != std::string::npos && !qm_storage::EnsureFolder(pStorage, Target.substr(0, ParentEnd).c_str()))
+		if(ParentEnd != std::string::npos && !ex_storage::EnsureFolder(pStorage, Target.substr(0, ParentEnd).c_str()))
 			return false;
 		CSessionCacheFileOperations Default;
 		auto &Operations = pOperations ? *pOperations : Default;

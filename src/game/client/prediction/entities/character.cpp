@@ -12,7 +12,7 @@
 
 #include <game/collision.h>
 #include <game/mapitems.h>
-#include <game/qm_axiom_quad_collision.h>
+#include <game/ex_axiom_quad_collision.h>
 
 // Character, "physical" player's part
 
@@ -252,7 +252,7 @@ void CCharacter::FireWeapon()
 	if(m_NumInputs < 2)
 		return;
 
-	const bool LocalHammer = m_IsLocal && BcInputMode() == BC_INPUTS_EXTENDED && g_Config.m_ClPredict &&
+	const bool LocalHammer = m_IsLocal && ExInputMode() == EX_INPUTS_EXTENDED && g_Config.m_ClPredict &&
 		g_Config.m_ClAntiPingWeapons && (m_QueuedWeapon == -1 ? m_Core.m_ActiveWeapon : m_QueuedWeapon) == WEAPON_HAMMER;
 	if(!GameWorld()->m_WorldConfig.m_PredictWeapons && !LocalHammer)
 		return;
@@ -624,12 +624,12 @@ void CCharacter::PreTick()
 {
 	if(m_PredictedDead)
 		return;
-	UpdateQmAxiomHook();
+	UpdateExAxiomHook();
 	DDRaceTick();
 
 	m_Core.m_Input = m_Input;
 	m_Core.Tick(true, !m_pGameWorld->m_WorldConfig.m_NoWeakHookAndBounce);
-	UpdateQmAxiomHook();
+	UpdateExAxiomHook();
 }
 
 void CCharacter::Tick()
@@ -647,7 +647,7 @@ void CCharacter::Tick()
 
 	// handle Weapons
 	HandleWeapons();
-	HandleQmAxiomQuads();
+	HandleExAxiomQuads();
 
 	DDRacePostCoreTick();
 
@@ -1193,7 +1193,7 @@ void CCharacter::HandleTuneLayer()
 	int CurrentIndex = Collision()->GetMapIndex(m_Pos);
 	int Zone = GameWorld()->m_WorldConfig.m_UseTuneZones ? Collision()->IsTune(CurrentIndex) : 0;
 	if(Zone == 0 && GameWorld()->m_WorldConfig.m_UseTuneZones)
-		Zone = Collision()->GetQmAxiomQuadTuneZone(m_Pos);
+		Zone = Collision()->GetExAxiomQuadTuneZone(m_Pos);
 	SetTuneZone(Zone);
 	m_Core.m_Tuning = *GetTuning(GetOverriddenTuneZone());
 }
@@ -1220,12 +1220,12 @@ void CCharacter::DDRaceTick()
 			Unfreeze();
 
 		m_AliveAccumulation = std::min(m_AliveAccumulation - 1, 0);
-		m_AliveAccumulation = std::max(m_AliveAccumulation, -g_Config.m_QmUnfreezeLagDelayTicks);
+		m_AliveAccumulation = std::max(m_AliveAccumulation, -g_Config.m_ExUnfreezeLagDelayTicks);
 	}
 	else
 	{
 		m_AliveAccumulation = std::max(m_AliveAccumulation, 1);
-		m_AliveAccumulation = std::min(m_AliveAccumulation + 1, g_Config.m_QmUnfreezeLagDelayTicks);
+		m_AliveAccumulation = std::min(m_AliveAccumulation + 1, g_Config.m_ExUnfreezeLagDelayTicks);
 	}
 
 	HandleTuneLayer();
@@ -1245,11 +1245,11 @@ void CCharacter::DDRaceTick()
 			break;
 		}
 	}
-	for(int Tile : Collision()->GetQmAxiomQuadTiles(m_Pos))
+	for(int Tile : Collision()->GetExAxiomQuadTiles(m_Pos))
 		m_Core.m_IsInFreeze |= Tile == TILE_FREEZE || Tile == TILE_DFREEZE || Tile == TILE_LFREEZE || Tile == TILE_DEATH;
 	if(m_Core.m_IsInFreeze && IsGrounded())
 	{
-		m_FreezeAccumulation = std::min(m_FreezeAccumulation + 1, g_Config.m_QmUnfreezeLagDelayTicks);
+		m_FreezeAccumulation = std::min(m_FreezeAccumulation + 1, g_Config.m_ExUnfreezeLagDelayTicks);
 	}
 	else
 	{
@@ -1335,7 +1335,7 @@ bool CCharacter::Freeze(int Seconds)
 	if(m_Core.m_FreezeStart >= static_cast<int64_t>(GameWorld()->GameTick()) - GameWorld()->GameTickSpeed())
 		return false;
 	// 核心结束 tick 保持原 int 字段，无法表示时不发布半份冻结状态。
-	if(!m_Core.m_DeepFrozen && !QmTickShift::CanShift(GameWorld()->GameTick(), FreezeTicks))
+	if(!m_Core.m_DeepFrozen && !ExTickShift::CanShift(GameWorld()->GameTick(), FreezeTicks))
 		return false;
 	m_FreezeTime = FreezeTicks;
 	m_Core.m_FreezeStart = GameWorld()->GameTick();
@@ -1433,9 +1433,9 @@ void CCharacter::ApplyMoveRestrictions()
 	m_Core.m_Vel = ClampVel(m_MoveRestrictions, m_Core.m_Vel);
 }
 
-bool CCharacter::ShiftTickBase(int64_t TickDelta, QmTickShift::EMode Mode)
+bool CCharacter::ShiftTickBase(int64_t TickDelta, ExTickShift::EMode Mode)
 {
-	return QmTickShift::TryShiftFields(TickDelta, Mode, {&m_AttackTick, m_LastDamageTick >= 0 ? &m_LastDamageTick : nullptr, &m_LastWeaponSwitchTick, &m_LastTuneZoneTick, m_Core.m_aWeapons[WEAPON_NINJA].m_Got ? &m_Core.m_Ninja.m_ActivationTick : nullptr, m_Core.m_FreezeStart > 0 ? &m_Core.m_FreezeStart : nullptr, m_Core.m_FreezeEnd > 0 ? &m_Core.m_FreezeEnd : nullptr});
+	return ExTickShift::TryShiftFields(TickDelta, Mode, {&m_AttackTick, m_LastDamageTick >= 0 ? &m_LastDamageTick : nullptr, &m_LastWeaponSwitchTick, &m_LastTuneZoneTick, m_Core.m_aWeapons[WEAPON_NINJA].m_Got ? &m_Core.m_Ninja.m_ActivationTick : nullptr, m_Core.m_FreezeStart > 0 ? &m_Core.m_FreezeStart : nullptr, m_Core.m_FreezeEnd > 0 ? &m_Core.m_FreezeEnd : nullptr});
 }
 
 CTeamsCore *CCharacter::TeamsCore()
@@ -1491,7 +1491,7 @@ void CCharacter::AntiPingInterference(int ClientId, bool DisallowReset, bool Has
 	if(HasToBeUnfrozen && m_FreezeTime)
 		return;
 
-	// QmClient: 目标角色可能不在预测世界中（尚未预测或已被移除），
+	// ExClient: 目标角色可能不在预测世界中（尚未预测或已被移除），
 	// GetCharacterById 会返回 nullptr，直接解引用会崩溃（写 m_Interfering 空指针）。
 	CCharacter *pInterferingChar = GameWorld()->GetCharacterById(ClientId);
 	if(pInterferingChar == nullptr)
@@ -1514,8 +1514,8 @@ void CCharacter::AntiPingInterference(int ClientId, bool DisallowReset, bool Has
 
 void CCharacter::ResetPrediction()
 {
-	m_QmAxiomHookQuad = -1;
-	m_LastQmAxiomRefillJumps = false;
+	m_ExAxiomHookQuad = -1;
+	m_LastExAxiomRefillJumps = false;
 	SetSolo(false);
 	SetSuper(false);
 	m_Core.m_EndlessHook = false;
@@ -1559,15 +1559,15 @@ void CCharacter::Read(CNetObj_Character *pChar, CNetObj_DDNetCharacter *pExtende
 	// 预测世界未必带碰撞对象（只做几何推演的单测世界就是这样），传指针让作用域
 	// 自己判空；这里写 *Collision() 会把空指针绑成引用（UBSan: reference binding
 	// to null pointer of type 'CCollision'）。
-	CQmAxiomQuadTimeScope QuadTime(Collision(), GameWorld()->GameTick(), GameWorld()->GameTickSpeed());
+	CExAxiomQuadTimeScope QuadTime(Collision(), GameWorld()->GameTick(), GameWorld()->GameTickSpeed());
 	// 服务端快照替换钩子位置；世界复制则保留各自的局部锚点。
-	m_QmAxiomHookQuad = -1;
+	m_ExAxiomHookQuad = -1;
 	m_PredictedDead = false;
 	m_PracticeMode = pExtended && (pExtended->m_Flags & CHARACTERFLAG_PRACTICE_MODE);
 	m_Core.Read((const CNetObj_CharacterCore *)pChar);
 	CCollision *const pCollision = Collision();
 	if(m_Core.m_HookState == HOOK_GRABBED && m_Core.HookedPlayer() == -1 && pCollision != nullptr)
-		pCollision->FindQmAxiomHookAnchor(m_Core.m_HookPos, &m_QmAxiomHookQuad, &m_QmAxiomHookLocalPos);
+		pCollision->FindExAxiomHookAnchor(m_Core.m_HookPos, &m_ExAxiomHookQuad, &m_ExAxiomHookLocalPos);
 	m_IsLocal = IsLocal;
 
 	if(pExtended)
@@ -1825,33 +1825,33 @@ CCharacter::~CCharacter()
 		GameWorld()->RemoveCharacter(this);
 }
 
-void CCharacter::UpdateQmAxiomHook()
+void CCharacter::UpdateExAxiomHook()
 {
-	if(!Collision()->QmAxiomQuadCollisionEnabled() || m_Core.m_HookState != HOOK_GRABBED || m_Core.HookedPlayer() != -1)
-		m_QmAxiomHookQuad = -1;
-	else if(m_QmAxiomHookQuad >= 0)
+	if(!Collision()->ExAxiomQuadCollisionEnabled() || m_Core.m_HookState != HOOK_GRABBED || m_Core.HookedPlayer() != -1)
+		m_ExAxiomHookQuad = -1;
+	else if(m_ExAxiomHookQuad >= 0)
 	{
-		if(!Collision()->GetQmAxiomHookAnchor(m_QmAxiomHookQuad, m_QmAxiomHookLocalPos, &m_Core.m_HookPos))
+		if(!Collision()->GetExAxiomHookAnchor(m_ExAxiomHookQuad, m_ExAxiomHookLocalPos, &m_Core.m_HookPos))
 		{
-			m_QmAxiomHookQuad = -1;
+			m_ExAxiomHookQuad = -1;
 			m_Core.m_HookState = HOOK_RETRACTED;
 			m_Core.m_HookPos = m_Core.m_Pos;
 		}
 	}
 	else
-		Collision()->FindQmAxiomHookAnchor(m_Core.m_HookPos, &m_QmAxiomHookQuad, &m_QmAxiomHookLocalPos);
+		Collision()->FindExAxiomHookAnchor(m_Core.m_HookPos, &m_ExAxiomHookQuad, &m_ExAxiomHookLocalPos);
 }
 
-void CCharacter::HandleQmAxiomQuads()
+void CCharacter::HandleExAxiomQuads()
 {
-	if(!Collision()->QmAxiomQuadCollisionEnabled() || !GameWorld()->m_WorldConfig.m_PredictDDRace)
+	if(!Collision()->ExAxiomQuadCollisionEnabled() || !GameWorld()->m_WorldConfig.m_PredictDDRace)
 	{
-		m_LastQmAxiomRefillJumps = false;
+		m_LastExAxiomRefillJumps = false;
 		return;
 	}
 	bool Refill = false;
 	// 按组、图层和四边形顺序处理全部命中，后续解冻层可以覆盖冻结。
-	for(int Tile : Collision()->GetQmAxiomQuadTiles(m_Pos))
+	for(int Tile : Collision()->GetExAxiomQuadTiles(m_Pos))
 	{
 		if(Tile == TILE_FREEZE && !m_Core.m_Super && !m_Core.m_Invincible && !m_Core.m_DeepFrozen)
 			Freeze();
@@ -1868,12 +1868,12 @@ void CCharacter::HandleQmAxiomQuads()
 		else if(Tile == TILE_REFILL_JUMPS)
 		{
 			Refill = true;
-			if(!m_LastQmAxiomRefillJumps)
+			if(!m_LastExAxiomRefillJumps)
 				m_Core.m_JumpedTotal = m_Core.m_Jumped = 0;
 		}
 		else if(Tile == TILE_TELECHECKINEVIL && !m_Core.m_Super && !m_Core.m_Invincible)
 		{
-			const auto *pvOuts = qm_axiom::FindTeleCheckpointOuts(m_TeleCheckpoint, [this](int Index) -> const std::vector<vec2> & {
+			const auto *pvOuts = ex_axiom::FindTeleCheckpointOuts(m_TeleCheckpoint, [this](int Index) -> const std::vector<vec2> & {
 				return Collision()->TeleCheckOuts(Index);
 			});
 			if(pvOuts)
@@ -1889,7 +1889,7 @@ void CCharacter::HandleQmAxiomQuads()
 		}
 		// QKill 与 QFinish 可供碰撞查询，死亡和过关仍由服务端确认。
 	}
-	m_LastQmAxiomRefillJumps = Refill;
+	m_LastExAxiomRefillJumps = Refill;
 }
 
 // FoxNet moving zones, Entity Client 5746937.

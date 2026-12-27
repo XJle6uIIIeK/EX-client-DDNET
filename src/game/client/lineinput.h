@@ -3,7 +3,7 @@
 #ifndef GAME_CLIENT_LINEINPUT_H
 #define GAME_CLIENT_LINEINPUT_H
 
-#include "QmUi/QmLineInputMotion.h"
+#include "ExUi/ExLineInputMotion.h"
 
 #include <base/vmath.h>
 
@@ -27,12 +27,12 @@ enum class EInputPriority
 	CONSOLE,
 };
 
-namespace qm_ime_overlay
+namespace ex_ime_overlay
 {
 	// 常见 IME 一页有 9～10 项，不能额外固定为七项而隐藏本页尾部候选。
 	inline constexpr int FIXED_CANDIDATE_VIEWPORT_SIZE = 16;
 
-	struct SQmImeCandidateViewport
+	struct SExImeCandidateViewport
 	{
 		int m_Start = 0;
 		int m_Count = 0;
@@ -46,9 +46,9 @@ namespace qm_ime_overlay
 			return 0;
 		return SelectedIndex;
 	}
-	inline SQmImeCandidateViewport BuildCandidateViewport(int CandidateCount, int SelectedIndex, int PreviousStart)
+	inline SExImeCandidateViewport BuildCandidateViewport(int CandidateCount, int SelectedIndex, int PreviousStart)
 	{
-		SQmImeCandidateViewport Viewport;
+		SExImeCandidateViewport Viewport;
 		if(CandidateCount <= 0)
 			return Viewport;
 
@@ -63,7 +63,7 @@ namespace qm_ime_overlay
 		Viewport.m_Start = std::clamp(Start, 0, MaxStart);
 		return Viewport;
 	}
-} // namespace qm_ime_overlay
+} // namespace ex_ime_overlay
 
 // line input helper
 class CLineInput
@@ -129,7 +129,7 @@ private:
 	float m_ScrollOffsetY = 0.0f;
 	float m_ScrollOffsetYChange = 0.0f;
 	vec2 m_CaretPosition;
-	CQmLineInputMotion m_InputMotion;
+	CExLineInputMotion m_InputMotion;
 	SMouseSelection m_MouseSelection;
 	size_t m_LastCompositionCursorPos;
 

@@ -5,7 +5,7 @@
 
 #include <engine/shared/config.h>
 
-#include <game/client/components/qmclient/chat_bind_config.h>
+#include <game/client/components/exclient/chat_bind_config.h>
 #include <game/client/gameclient.h>
 
 static constexpr LOG_COLOR BINDCHAT_PRINT_COLOR{255, 255, 204};
@@ -102,7 +102,7 @@ void CBindChat::ConBindchatDefaults(IConsole::IResult *pResult, void *pUserData)
 
 bool CBindChat::AddBind(const CBind &Bind)
 {
-	return QmPublishChatBind(m_vBinds, Bind);
+	return ExPublishChatBind(m_vBinds, Bind);
 }
 
 bool CBindChat::RemoveBind(const char *pName)
@@ -180,7 +180,7 @@ bool CBindChat::ChatDoBinds(const char *pText)
 		{
 			ExecuteBind(Bind, pSpace ? pSpace + 1 : nullptr);
 			// Add to history (see CChat::SendChatQueued)
-			QmAppendChatHistory(Chat.m_History, 0, pText);
+			ExAppendChatHistory(Chat.m_History, 0, pText);
 			return true;
 		}
 	}
@@ -193,7 +193,7 @@ void CBindChat::ConfigSaveCallback(IConfigManager *pConfigManager, void *pUserDa
 	std::vector<std::reference_wrapper<const CBind>> vDefaultBinds;
 	for(const CBind &Bind : gs_aDefaultChatBinds)
 		vDefaultBinds.emplace_back(Bind);
-	const auto vLines = QmPrepareChatBindConfig(pThis->m_vBinds, std::move(vDefaultBinds));
+	const auto vLines = ExPrepareChatBindConfig(pThis->m_vBinds, std::move(vDefaultBinds));
 	for(const auto &Line : vLines)
 		pConfigManager->WriteLine(Line.c_str(), ConfigDomain::TCLIENTCHATBINDS);
 }

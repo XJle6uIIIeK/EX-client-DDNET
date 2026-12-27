@@ -33,5 +33,5 @@ These are external sites; the client is not responsible for their content, and a
 
 ## Related
 
-- [EXclient community](deck:qmclient-contributors-community)
-- [DDNet](deck:qmclient-contributors-ddnet)
+- [EXclient community](deck:exclient-contributors-community)
+- [DDNet](deck:exclient-contributors-ddnet)

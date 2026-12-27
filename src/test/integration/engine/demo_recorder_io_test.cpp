@@ -4,10 +4,10 @@
 #include <engine/shared/config.h>
 #include <engine/shared/demo.h>
 #include <engine/shared/network.h>
-#include <engine/shared/qm_crash_context.h>
+#include <engine/shared/ex_crash_context.h>
 #include <engine/storage.h>
 
-#include <game/client/components/qmclient/race_demo_storage.h>
+#include <game/client/components/exclient/race_demo_storage.h>
 
 #include <gtest/gtest.h>
 #include <test/test.h>
@@ -36,8 +36,8 @@ namespace
 
 		std::array<int, COUNT> m_aCalls{};
 #if defined(CONF_FAMILY_WINDOWS) && defined(CONF_CRASHDUMP)
-		QmCrashContext::EPhase m_LastWritePhase = QmCrashContext::EPhase::STARTUP;
-		QmCrashContext::EPhase m_LastClosePhase = QmCrashContext::EPhase::STARTUP;
+		ExCrashContext::EPhase m_LastWritePhase = ExCrashContext::EPhase::STARTUP;
+		ExCrashContext::EPhase m_LastClosePhase = ExCrashContext::EPhase::STARTUP;
 #endif
 		EOperation m_Failure = COUNT;
 		int m_FailureCall = 0;
@@ -61,8 +61,8 @@ namespace
 		unsigned Write(IOHANDLE File, const void *pData, unsigned Size) noexcept override
 		{
 #if defined(CONF_FAMILY_WINDOWS) && defined(CONF_CRASHDUMP)
-			if(QmCrashContext::gs_pPhase)
-				m_LastWritePhase = QmCrashContext::gs_pPhase->load();
+			if(ExCrashContext::gs_pPhase)
+				m_LastWritePhase = ExCrashContext::gs_pPhase->load();
 #endif
 			return CFileOperations::Write(File, pData, Fails(WRITE) && Size > 0 ? Size - 1 : Size);
 		}
@@ -91,8 +91,8 @@ namespace
 		int Close(IOHANDLE File) noexcept override
 		{
 #if defined(CONF_FAMILY_WINDOWS) && defined(CONF_CRASHDUMP)
-			if(QmCrashContext::gs_pPhase)
-				m_LastClosePhase = QmCrashContext::gs_pPhase->load();
+			if(ExCrashContext::gs_pPhase)
+				m_LastClosePhase = ExCrashContext::gs_pPhase->load();
 #endif
 			const int Result = CFileOperations::Close(File);
 			return Fails(CLOSE) ? 1 : Result;
@@ -222,13 +222,13 @@ TEST_F(DemoRecorderIoIntegration, HealthySnapshotAndMessageChunksRemainReadable)
 #if defined(CONF_FAMILY_WINDOWS) && defined(CONF_CRASHDUMP)
 TEST_F(DemoRecorderIoIntegration, ReportsOnlyTheActiveRecordingOperationAndRestoresUpdateAfterFailure)
 {
-	using QmCrashContext::EPhase;
+	using ExCrashContext::EPhase;
 	struct CBinding
 	{
 		std::atomic<EPhase> m_Phase{EPhase::UPDATE};
-		std::atomic<EPhase> *m_pPrevious = QmCrashContext::gs_pPhase;
-		CBinding() { QmCrashContext::gs_pPhase = &m_Phase; }
-		~CBinding() { QmCrashContext::gs_pPhase = m_pPrevious; }
+		std::atomic<EPhase> *m_pPrevious = ExCrashContext::gs_pPhase;
+		CBinding() { ExCrashContext::gs_pPhase = &m_Phase; }
+		~CBinding() { ExCrashContext::gs_pPhase = m_pPrevious; }
 	} Binding;
 
 	ASSERT_EQ(Start(), 0);
@@ -603,16 +603,16 @@ TEST_F(DemoRecorderIoIntegration, RaceFinalizerRetainsBrokenRealRecordingAndPrev
 	ASSERT_EQ(Start(), 0);
 	m_Operations.Fail(COperations::WRITE);
 	m_Recorder.RecordTickMarker(100);
-	qm_race_demo::CFinalizer Finalizer;
+	ex_race_demo::CFinalizer Finalizer;
 	ASSERT_TRUE(Finalizer.Queue(SOURCE, "map", "", false, 10000));
-	qm_race_demo::CStorageOperations StorageOperations(*m_pStorage);
+	ex_race_demo::CStorageOperations StorageOperations(*m_pStorage);
 	int Notifications = 0;
 	const auto Result = Finalizer.Try(std::chrono::nanoseconds(0), StorageOperations, [&]() {
 			EXPECT_EQ(m_Recorder.Stop(IDemoRecorder::EStopMode::KEEP_FILE), -1);
-			return qm_race_demo::CFinalizer::CStopResult{!m_Recorder.IsRecording(), !m_Recorder.HasWriteError()}; }, []() {}, [&](bool AfterCommit) {
+			return ex_race_demo::CFinalizer::CStopResult{!m_Recorder.IsRecording(), !m_Recorder.HasWriteError()}; }, []() {}, [&](bool AfterCommit) {
 			EXPECT_FALSE(AfterCommit);
 			++Notifications; });
-	EXPECT_EQ(Result, qm_race_demo::CFinalizer::EOutcome::RETRY);
+	EXPECT_EQ(Result, ex_race_demo::CFinalizer::EOutcome::RETRY);
 	EXPECT_TRUE(Finalizer.Pending());
 	EXPECT_TRUE(m_pStorage->FileExists(SOURCE, IStorage::TYPE_SAVE));
 	EXPECT_EQ(Read("map_20.000.demo"), "previous best");
@@ -626,13 +626,13 @@ TEST_F(DemoRecorderIoIntegration, RaceFinalizerRefusesCaptureWhoseOnlyFailureIsC
 	ASSERT_EQ(Start(), 0);
 	m_Recorder.RecordTickMarker(100);
 	m_Operations.Fail(COperations::CLOSE);
-	qm_race_demo::CFinalizer Finalizer;
+	ex_race_demo::CFinalizer Finalizer;
 	ASSERT_TRUE(Finalizer.Queue(SOURCE, "map", "", false, 10000));
-	qm_race_demo::CStorageOperations StorageOperations(*m_pStorage);
+	ex_race_demo::CStorageOperations StorageOperations(*m_pStorage);
 	const auto Result = Finalizer.Try(std::chrono::nanoseconds(0), StorageOperations, [&]() {
 			EXPECT_EQ(m_Recorder.Stop(IDemoRecorder::EStopMode::KEEP_FILE), -1);
-			return qm_race_demo::CFinalizer::CStopResult{!m_Recorder.IsRecording(), !m_Recorder.HasWriteError()}; }, []() {}, [](bool) {});
-	EXPECT_EQ(Result, qm_race_demo::CFinalizer::EOutcome::RETRY);
+			return ex_race_demo::CFinalizer::CStopResult{!m_Recorder.IsRecording(), !m_Recorder.HasWriteError()}; }, []() {}, [](bool) {});
+	EXPECT_EQ(Result, ex_race_demo::CFinalizer::EOutcome::RETRY);
 	EXPECT_FALSE(m_Recorder.IsRecording());
 	EXPECT_TRUE(m_Recorder.HasWriteError());
 	EXPECT_EQ(Read("map_20.000.demo"), "previous best");

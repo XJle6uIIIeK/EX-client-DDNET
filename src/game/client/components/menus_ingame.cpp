@@ -31,29 +31,29 @@
 #include <generated/client_data.h>
 #include <generated/protocol.h>
 
-#include <game/client/QmUi/QmAnimResolve.h>
-#include <game/client/QmUi/QmListToolbar.h>
-#include <game/client/QmUi/QmMotdLayout.h>
-#include <game/client/QmUi/QmServerInfoGeometry.h>
-#include <game/client/QmUi/QmTree.h>
-#include <game/client/QmUi/UiButtons.h>
-#include <game/client/QmUi/UiForms.h>
-#include <game/client/QmUi/UiNavigation.h>
-#include <game/client/QmUi/UiSurface.h>
-#include <game/client/QmUi/UiTextRenderState.h>
+#include <game/client/ExUi/ExAnimResolve.h>
+#include <game/client/ExUi/ExListToolbar.h>
+#include <game/client/ExUi/ExMotdLayout.h>
+#include <game/client/ExUi/ExServerInfoGeometry.h>
+#include <game/client/ExUi/ExTree.h>
+#include <game/client/ExUi/UiButtons.h>
+#include <game/client/ExUi/UiForms.h>
+#include <game/client/ExUi/UiNavigation.h>
+#include <game/client/ExUi/UiSurface.h>
+#include <game/client/ExUi/UiTextRenderState.h>
 #include <game/client/animstate.h>
 #include <game/client/components/countryflags.h>
-#include <game/client/components/qmclient/browser_status_layout.h>
-#include <game/client/components/qmclient/browser_workspace_route.h>
-#include <game/client/components/qmclient/perf_logging.h>
-#include <game/client/components/qmclient/rank_demo_sort.h>
-#include <game/client/components/qmclient/rank_list_controller.h>
-#include <game/client/components/qmclient/rank_list_layout.h>
-#include <game/client/components/qmclient/scoreboard_skin.h>
+#include <game/client/components/exclient/browser_status_layout.h>
+#include <game/client/components/exclient/browser_workspace_route.h>
+#include <game/client/components/exclient/perf_logging.h>
+#include <game/client/components/exclient/rank_demo_sort.h>
+#include <game/client/components/exclient/rank_list_controller.h>
+#include <game/client/components/exclient/rank_list_layout.h>
+#include <game/client/components/exclient/scoreboard_skin.h>
 #include <game/client/components/touch_controls.h>
 #include <game/client/frame_scheduler.h>
 #include <game/client/gameclient.h>
-#include <game/client/qm_icon.h>
+#include <game/client/ex_icon.h>
 #include <game/client/ui.h>
 #include <game/client/ui_listbox.h>
 #include <game/client/ui_scrollregion.h>
@@ -81,7 +81,7 @@ namespace
 
 	void LogIngamePerfStage(IClient *pClient, const char *pStage, const double DurationMs, const bool Force = false, const char *pExtra = nullptr)
 	{
-		QmPerfLogStage("perf/menu", pStage, DurationMs, Force, pClient, nullptr, nullptr, pExtra);
+		ExPerfLogStage("perf/menu", pStage, DurationMs, Force, pClient, nullptr, nullptr, pExtra);
 	}
 
 	struct SUnfinishedMapsQuery
@@ -299,7 +299,7 @@ void CMenus::RenderGame(CUIRect MainView)
 	}
 
 	const bool HasLocalInfo = GameClient()->m_Snap.m_pLocalInfo != nullptr;
-	const bool SpectatorOnly = qm_mobile_spectator::Enabled();
+	const bool SpectatorOnly = ex_mobile_spectator::Enabled();
 	const bool HasGameInfo = GameClient()->m_Snap.m_pGameInfoObj != nullptr;
 	const bool IsTeamPlay = GameClient()->IsTeamPlay();
 	const int LocalTeam = HasLocalInfo ? GameClient()->m_Snap.m_pLocalInfo->m_Team : TEAM_SPECTATORS;
@@ -491,7 +491,7 @@ void CMenus::RenderGame(CUIRect MainView)
 	const float SaveReplayButtonWidth = UseCompactUtilityButtons ? SaveReplayButtonWidthCompact : SaveReplayButtonWidthNormal;
 	const float DemoMarkerButtonWidth = UseCompactUtilityButtons ? DemoMarkerButtonWidthCompact : DemoMarkerButtonWidthNormal;
 
-	// QmClient: 分段计时，定位首次打开 ESC 时按钮列 17ms 尖峰的来源
+	// ExClient: 分段计时，定位首次打开 ESC 时按钮列 17ms 尖峰的来源
 	CPerfTimer UtilityButtonsTimer;
 	UtilityButtonBar.VSplitRight(DisconnectButtonWidth, &UtilityButtonBar, &Button);
 	static CButtonContainer s_DisconnectButton;
@@ -558,7 +558,7 @@ void CMenus::RenderGame(CUIRect MainView)
 		{
 			if(!Client()->DummyConnected())
 			{
-				GameClient()->m_QmAxiomAutoLogin.EnableDummyReconnectForServer();
+				GameClient()->m_ExAxiomAutoLogin.EnableDummyReconnectForServer();
 				Client()->DummyConnect();
 			}
 			else
@@ -783,7 +783,7 @@ void CMenus::RenderGame(CUIRect MainView)
 
 		bool Active = GameClient()->m_Camera.m_AutoSpecCamera && GameClient()->m_Camera.SpectatingPlayer() && GameClient()->m_Camera.CanUseAutoSpecCamera();
 		bool Enabled = g_Config.m_ClSpecAutoSync;
-		if(Ui()->DoButton_QmIcon(&s_AutoCameraButton, EQmIcon::CAMERA, FONT_ICON_CAMERA, !Active, &Button, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, Enabled))
+		if(Ui()->DoButton_ExIcon(&s_AutoCameraButton, EExIcon::CAMERA, FONT_ICON_CAMERA, !Active, &Button, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, Enabled))
 		{
 			GameClient()->m_Camera.ToggleAutoSpecCamera();
 		}
@@ -1202,18 +1202,18 @@ void CMenus::DrainSnapshotTextContainers()
 			m_SnapshotTextLastReadyByScope[Key.m_Scope] = Entry.m_pLastReadyElement;
 		}
 	}
-	if(QmPerfEnabled() && (SnapshotCacheMiss > 0 || TextContainerNew > 0))
+	if(ExPerfEnabled() && (SnapshotCacheMiss > 0 || TextContainerNew > 0))
 	{
 		char aPayload[192];
 		str_format(aPayload, sizeof(aPayload), "event=text_runtime_budget page=game operation=ingame_server_info frame=%" PRIu64 " snapshot_cache_miss=%d text_container_new=%d text_container_uploads=%d text_container_create_ms=0.000 text_container_upload_ms=0.000",
 			(uint64_t)Client()->PerfFrame(), SnapshotCacheMiss, TextContainerNew, TextContainerNew);
-		QmPerfLogPayload("perf/text", aPayload, Client(), "game");
+		ExPerfLogPayload("perf/text", aPayload, Client(), "game");
 	}
 }
 
 void CMenus::PrepareIngameServerInfoTextRuntime(const CUIRect *pMainView)
 {
-	// QmClient: 细分计时定位 prepare 的 20ms 尖峰（plan 收集 vs 同步预建）
+	// ExClient: 细分计时定位 prepare 的 20ms 尖峰（plan 收集 vs 同步预建）
 	CPerfTimer PrebuildTimer;
 	PrebuildIngameEscTextPoolBeforeOpen(16);
 	LogIngamePerfStage(Client(), "ingame_server_info_prebuild", PrebuildTimer.ElapsedMs(), false, nullptr);
@@ -1239,9 +1239,9 @@ void CMenus::PrepareIngameServerInfoTextRuntime(const CUIRect *pMainView)
 	str_copy(TextBudgetInput.m_aPage, "game", sizeof(TextBudgetInput.m_aPage));
 	str_copy(TextBudgetInput.m_aTab, "server_info", sizeof(TextBudgetInput.m_aTab));
 	str_copy(TextBudgetInput.m_aContext, SettingsPerfContextName(), sizeof(TextBudgetInput.m_aContext));
-	TextBudgetInput.m_FrameMsAverage = QmUiCpuMsAverage();
-	TextBudgetInput.m_FrameMsP95 = QmUiCpuMsP95();
-	TextBudgetInput.m_TargetFrameMs = QmUiTargetFrameMs();
+	TextBudgetInput.m_FrameMsAverage = ExUiCpuMsAverage();
+	TextBudgetInput.m_FrameMsP95 = ExUiCpuMsP95();
+	TextBudgetInput.m_TargetFrameMs = ExUiTargetFrameMs();
 	TextBudgetInput.m_BackgroundBacklog = std::max(1, (int)m_SnapshotTextPending.size() + 1);
 	TextBudgetInput.m_VisibleWaiting = 1;
 	PrepareSettingsAdaptiveBudgetInput(TextBudgetInput);
@@ -1252,14 +1252,14 @@ void CMenus::PrepareIngameServerInfoTextRuntime(const CUIRect *pMainView)
 	const CServerInfo &CurrentServerInfo = Client()->ServerInfo();
 
 	MainView.Margin(10.0f, &MainView);
-	const auto Layout = QmServerInfoGeometry::Layout(MainView, false);
-	CUIRect ServerInfo = QmServerInfoGeometry::ContentRect(Layout.m_Server);
-	CUIRect GameInfo = QmServerInfoGeometry::ContentRect(Layout.m_Game);
-	CUIRect Motd = QmServerInfoGeometry::ContentRect(Layout.m_Motd);
-	const float ServerScale = QmServerInfoGeometry::FitScale(ServerInfo, 280.0f, QmServerInfoGeometry::ServerContentHeight(GameClient()->m_Snap.m_pLocalInfo != nullptr, ServerBrowser()->Community(CurrentServerInfo.m_aCommunityId) != nullptr));
+	const auto Layout = ExServerInfoGeometry::Layout(MainView, false);
+	CUIRect ServerInfo = ExServerInfoGeometry::ContentRect(Layout.m_Server);
+	CUIRect GameInfo = ExServerInfoGeometry::ContentRect(Layout.m_Game);
+	CUIRect Motd = ExServerInfoGeometry::ContentRect(Layout.m_Motd);
+	const float ServerScale = ExServerInfoGeometry::FitScale(ServerInfo, 280.0f, ExServerInfoGeometry::ServerContentHeight(GameClient()->m_Snap.m_pLocalInfo != nullptr, ServerBrowser()->Community(CurrentServerInfo.m_aCommunityId) != nullptr));
 	const auto *pGameInfoObj = GameClient()->m_Snap.m_pGameInfoObj;
 	const int OptionalFields = pGameInfoObj ? (int)(pGameInfoObj->m_ScoreLimit != 0) + (int)(pGameInfoObj->m_TimeLimit != 0) + (int)(pGameInfoObj->m_RoundCurrent && pGameInfoObj->m_RoundNum) : 0;
-	const float GameScale = QmServerInfoGeometry::FitScale(GameInfo, 280.0f, QmServerInfoGeometry::GameContentHeight(OptionalFields + 1, GameClient()->m_GameInfo.m_DDRaceTeam, CurrentServerInfo.m_aMap[0] != '\0'));
+	const float GameScale = ExServerInfoGeometry::FitScale(GameInfo, 280.0f, ExServerInfoGeometry::GameContentHeight(OptionalFields + 1, GameClient()->m_GameInfo.m_DDRaceTeam, CurrentServerInfo.m_aMap[0] != '\0'));
 	float FontSizeTitle = ui_token::server_info::TITLE_SIZE * ServerScale;
 	float FontSizeBody = ui_token::server_info::BODY_SIZE * ServerScale;
 	// 字段行高单独一档：字号缩小后行距不跟着缩到密排。
@@ -1351,16 +1351,16 @@ void CMenus::PrepareIngameServerInfoTextRuntime(const CUIRect *pMainView)
 	RequestServerInfoField("ingame-game-info-players-value", &Label, aBuf);
 
 	CUIRect MotdHeader;
-	const float MotdScale = QmServerInfoGeometry::FitScale(Motd, ui_token::motd::DESIGN_WIDTH, ui_token::motd::DESIGN_HEIGHT);
+	const float MotdScale = ExServerInfoGeometry::FitScale(Motd, ui_token::motd::DESIGN_WIDTH, ui_token::motd::DESIGN_HEIGHT);
 	Motd.HSplitTop(ui_token::motd::TITLE_HEIGHT_RATIO * MotdFontSize * MotdScale, &MotdHeader, &Motd);
 	Motd.HSplitTop(ui_token::motd::TITLE_GAP * MotdScale, nullptr, &Motd);
 	RequestIngameMotdParagraphCache(Motd, MotdFontSize);
 
-	if(QmPerfEnabled())
+	if(ExPerfEnabled())
 	{
 		char aPayload[192];
 		str_format(aPayload, sizeof(aPayload), "event=server_info_text_prepare frame=%" PRIu64 " pending_snapshot=%d motd_pending=%d", (uint64_t)Client()->PerfFrame(), (int)m_SnapshotTextPending.size(), m_IngameMotdParagraphCache.m_Pending ? 1 : 0);
-		QmPerfLogPayload("perf/text", aPayload, Client(), "game");
+		ExPerfLogPayload("perf/text", aPayload, Client(), "game");
 	}
 }
 
@@ -1378,7 +1378,7 @@ namespace
 		uint64_t m_GlyphAtlasRevision = 0;
 		float m_Width = 0.0f;
 		float m_FontSize = 0.0f;
-		QmMotdLayout::SLayout m_Layout;
+		ExMotdLayout::SLayout m_Layout;
 		int m_Row = 0;
 		int m_RowGlyph = 0;
 		int m_RowByteOffset = 0;
@@ -1442,7 +1442,7 @@ namespace
 		float CellAdvance = 0.0f;
 		float LineHeight = 0.0f;
 		MeasureIngameMotdBoxMetrics(pTextRender, FontSize, CellAdvance, LineHeight);
-		Build.m_Layout = QmMotdLayout::Build(pMotd, Width, CellAdvance, LineHeight);
+		Build.m_Layout = ExMotdLayout::Build(pMotd, Width, CellAdvance, LineHeight);
 		Build.m_Valid = true;
 		Build.m_TextHash = TextHash;
 		Build.m_UpdateTime = UpdateTime;
@@ -1483,8 +1483,8 @@ namespace
 
 		const CUiScopedTextRenderState TextState(*pTextRender);
 		pTextRender->SetRenderFlags(pTextRender->GetRenderFlags() | TEXT_RENDER_FLAG_NO_AUTOMATIC_QUAD_UPLOAD);
-		const QmMotdLayout::SLine &Line = vLines[Build.m_Row];
-		if(Line.m_Mode == QmMotdLayout::ELineMode::BOX)
+		const ExMotdLayout::SLine &Line = vLines[Build.m_Row];
+		if(Line.m_Mode == ExMotdLayout::ELineMode::BOX)
 		{
 			// 框线行：一格一字形。字形按格子位置显式定位，所以相邻横线首尾相接，
 			// 不会像普通文本排版那样被字距切成一节一节。
@@ -1639,7 +1639,7 @@ void CMenus::DrainIngameMotdParagraphCache(CUIRect Motd, float FontSize, bool Vi
 			BudgetBlocked = true;
 		}
 		const int ParagraphLayoutTokens = m_IngameTextFrameBudget.m_ParagraphLayoutTokens;
-		if(!QmMotdLayout::CanAdvanceParagraph(Visible, Frame <= m_IngameMotdParagraphCache.m_PendingFrame, ParagraphLayoutTokens))
+		if(!ExMotdLayout::CanAdvanceParagraph(Visible, Frame <= m_IngameMotdParagraphCache.m_PendingFrame, ParagraphLayoutTokens))
 		{
 			BudgetBlocked = true;
 		}
@@ -1675,15 +1675,15 @@ void CMenus::DrainIngameMotdParagraphCache(CUIRect Motd, float FontSize, bool Vi
 			}
 		}
 	}
-	if(QmPerfEnabled())
+	if(ExPerfEnabled())
 	{
-		if(CacheHit || CacheMiss || BudgetBlocked || ParagraphLayoutMs >= QmPerfThresholdMs())
+		if(CacheHit || CacheMiss || BudgetBlocked || ParagraphLayoutMs >= ExPerfThresholdMs())
 		{
 			char aPayload[256];
 			str_format(aPayload, sizeof(aPayload),
 				"event=text_runtime_budget page=game operation=ingame_server_info frame=%" PRIu64 " paragraph_cache_hit=%d paragraph_cache_miss=%d paragraph_budget_blocked=%d paragraph_layout_ms=%.3f",
 				(uint64_t)Client()->PerfFrame(), CacheHit ? 1 : 0, CacheMiss ? 1 : 0, BudgetBlocked ? 1 : 0, ParagraphLayoutMs);
-			QmPerfLogPayload("perf/text", aPayload, Client(), "game");
+			ExPerfLogPayload("perf/text", aPayload, Client(), "game");
 		}
 	}
 }
@@ -1694,11 +1694,11 @@ bool CMenus::RenderIngameMotdParagraph(CUIRect Motd)
 	auto &Cache = m_IngameMotdParagraphCache;
 	const bool CompleteReady = Cache.m_Valid && m_MotdTextContainerIndex.Valid();
 	const bool PartialReady = Cache.m_Pending && Build.m_Valid && Cache.m_BuildTextContainerIndex.Valid();
-	const auto Source = QmMotdLayout::SelectParagraphSource(CompleteReady, PartialReady, Cache.m_TextHash == Cache.m_PendingTextHash);
-	if(Source == QmMotdLayout::EParagraphSource::NONE)
+	const auto Source = ExMotdLayout::SelectParagraphSource(CompleteReady, PartialReady, Cache.m_TextHash == Cache.m_PendingTextHash);
+	if(Source == ExMotdLayout::EParagraphSource::NONE)
 		return false;
 
-	const bool ShowBuild = Source == QmMotdLayout::EParagraphSource::BUILDING;
+	const bool ShowBuild = Source == ExMotdLayout::EParagraphSource::BUILDING;
 	const STextContainerIndex &Container = ShowBuild ? Cache.m_BuildTextContainerIndex : m_MotdTextContainerIndex;
 	float ContentWidth = s_IngameMotdContentWidth;
 	float ContentHeight = s_IngameMotdContentHeight;
@@ -1709,7 +1709,7 @@ bool CMenus::RenderIngameMotdParagraph(CUIRect Motd)
 		ContentHeight = Build.m_Layout.PreviewHeight(Build.m_Row, Build.m_RowTop, CurrentRowLineCount);
 		ContentWidth = Build.m_ContentWidth;
 	}
-	const float Scale = QmServerInfoGeometry::FitScale(Motd, ContentWidth, ContentHeight);
+	const float Scale = ExServerInfoGeometry::FitScale(Motd, ContentWidth, ContentHeight);
 	if(Scale <= 0.0f)
 		return false;
 	if(ShowBuild && Build.m_NeedsUpload)
@@ -1753,9 +1753,9 @@ void CMenus::RenderServerInfo(CUIRect MainView)
 	str_copy(TextBudgetInput.m_aPage, "game", sizeof(TextBudgetInput.m_aPage));
 	str_copy(TextBudgetInput.m_aTab, "server_info", sizeof(TextBudgetInput.m_aTab));
 	str_copy(TextBudgetInput.m_aContext, SettingsPerfContextName(), sizeof(TextBudgetInput.m_aContext));
-	TextBudgetInput.m_FrameMsAverage = QmUiCpuMsAverage();
-	TextBudgetInput.m_FrameMsP95 = QmUiCpuMsP95();
-	TextBudgetInput.m_TargetFrameMs = QmUiTargetFrameMs();
+	TextBudgetInput.m_FrameMsAverage = ExUiCpuMsAverage();
+	TextBudgetInput.m_FrameMsP95 = ExUiCpuMsP95();
+	TextBudgetInput.m_TargetFrameMs = ExUiTargetFrameMs();
 	TextBudgetInput.m_BackgroundBacklog = std::max(1, (int)m_SnapshotTextPending.size() + (m_IngameMotdParagraphCache.m_Pending ? 1 : 0));
 	TextBudgetInput.m_VisibleWaiting = m_IngameMotdParagraphCache.m_Pending ? 2 : 1;
 	PrepareSettingsAdaptiveBudgetInput(TextBudgetInput);
@@ -1766,14 +1766,14 @@ void CMenus::RenderServerInfo(CUIRect MainView)
 	AddMenuHitRegion(MainView);
 	MainView.Draw(ms_ColorTabbarActive, MenuShellCorners(), 10.0f);
 	MainView.Margin(10.0f, &MainView);
-	const auto Layout = QmServerInfoGeometry::Layout(MainView, false);
+	const auto Layout = ExServerInfoGeometry::Layout(MainView, false);
 	CUIRect ServerInfo = Layout.m_Server;
 	CUIRect GameInfo = Layout.m_Game;
 	const CCommunity *pCommunity = ServerBrowser()->Community(CurrentServerInfo.m_aCommunityId);
 
 	ServerInfo.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.25f), IGraphics::CORNER_ALL, ui_token::server_info::CARD_RADIUS);
-	ServerInfo = QmServerInfoGeometry::ContentRect(ServerInfo);
-	const float ServerScale = QmServerInfoGeometry::FitScale(ServerInfo, 280.0f, QmServerInfoGeometry::ServerContentHeight(GameClient()->m_Snap.m_pLocalInfo != nullptr, pCommunity != nullptr));
+	ServerInfo = ExServerInfoGeometry::ContentRect(ServerInfo);
+	const float ServerScale = ExServerInfoGeometry::FitScale(ServerInfo, 280.0f, ExServerInfoGeometry::ServerContentHeight(GameClient()->m_Snap.m_pLocalInfo != nullptr, pCommunity != nullptr));
 	float FontSizeTitle = ui_token::server_info::TITLE_SIZE * ServerScale;
 	float FontSizeBody = ui_token::server_info::BODY_SIZE * ServerScale;
 	float ServerInfoLabelWidth = ui_token::server_info::LABEL_WIDTH * ServerScale;
@@ -1871,12 +1871,12 @@ void CMenus::RenderServerInfo(CUIRect MainView)
 	if(!m_MenuTextPlanCollecting)
 		Ui()->ClipDisable();
 	GameInfo.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.25f), IGraphics::CORNER_ALL, ui_token::server_info::CARD_RADIUS);
-	GameInfo = QmServerInfoGeometry::ContentRect(GameInfo);
+	GameInfo = ExServerInfoGeometry::ContentRect(GameInfo);
 	if(!m_MenuTextPlanCollecting)
 		Ui()->ClipEnable(&GameInfo);
 	const auto *pGameInfoObj = GameClient()->m_Snap.m_pGameInfoObj;
 	const int OptionalFields = pGameInfoObj ? (int)(pGameInfoObj->m_ScoreLimit != 0) + (int)(pGameInfoObj->m_TimeLimit != 0) + (int)(pGameInfoObj->m_RoundCurrent && pGameInfoObj->m_RoundNum) : 0;
-	const float GameScale = QmServerInfoGeometry::FitScale(GameInfo, 280.0f, QmServerInfoGeometry::GameContentHeight(OptionalFields + 1, GameClient()->m_GameInfo.m_DDRaceTeam, CurrentServerInfo.m_aMap[0] != '\0'));
+	const float GameScale = ExServerInfoGeometry::FitScale(GameInfo, 280.0f, ExServerInfoGeometry::GameContentHeight(OptionalFields + 1, GameClient()->m_GameInfo.m_DDRaceTeam, CurrentServerInfo.m_aMap[0] != '\0'));
 	FontSizeTitle = ui_token::server_info::TITLE_SIZE * GameScale;
 	FontSizeBody = ui_token::server_info::BODY_SIZE * GameScale;
 	ServerInfoLabelWidth = ui_token::server_info::LABEL_WIDTH * GameScale;
@@ -2068,8 +2068,8 @@ void CMenus::RenderServerInfoMotd(CUIRect Motd)
 {
 	const float MotdFontSize = ui_token::motd::FONT_SIZE;
 	Motd.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.25f), IGraphics::CORNER_ALL, ui_token::server_info::CARD_RADIUS);
-	Motd = QmServerInfoGeometry::ContentRect(Motd);
-	const float MotdScale = QmServerInfoGeometry::FitScale(Motd, ui_token::motd::DESIGN_WIDTH, ui_token::motd::DESIGN_HEIGHT);
+	Motd = ExServerInfoGeometry::ContentRect(Motd);
+	const float MotdScale = ExServerInfoGeometry::FitScale(Motd, ui_token::motd::DESIGN_WIDTH, ui_token::motd::DESIGN_HEIGHT);
 
 	CUIRect MotdHeader;
 	SLabelProperties HeaderProps;
@@ -2088,11 +2088,11 @@ void CMenus::RenderServerInfoMotd(CUIRect Motd)
 	Ui()->ClipEnable(&Motd);
 	const bool RenderedMotdParagraph = RenderIngameMotdParagraph(Motd);
 	Ui()->ClipDisable();
-	if(!RenderedMotdParagraph && QmPerfEnabled())
+	if(!RenderedMotdParagraph && ExPerfEnabled())
 	{
 		char aPayload[160];
 		str_format(aPayload, sizeof(aPayload), "event=text_runtime_budget page=game operation=ingame_server_info frame=%" PRIu64 " server_info_not_ready=1", (uint64_t)Client()->PerfFrame());
-		QmPerfLogPayload("perf/text", aPayload, Client(), "game");
+		ExPerfLogPayload("perf/text", aPayload, Client(), "game");
 	}
 }
 
@@ -2330,7 +2330,7 @@ void CMenus::RenderUnfinishedMaps(CUIRect MainView)
 
 void CMenus::RenderInGameNetwork(CUIRect MainView)
 {
-	const SQmBrowserNavigationLayout NetworkLayout = QmBrowserNavigationLayout(MainView, MENU_MENUBAR_CAPSULE_ROW_HEIGHT_NEW);
+	const SExBrowserNavigationLayout NetworkLayout = ExBrowserNavigationLayout(MainView, MENU_MENUBAR_CAPSULE_ROW_HEIGHT_NEW);
 	const CUIRect TabBar = NetworkLayout.m_TabBar;
 	MainView = NetworkLayout.m_Content;
 	AddMenuHitRegion(TabBar);
@@ -2344,7 +2344,7 @@ void CMenus::RenderInGameNetwork(CUIRect MainView)
 	struct SServerTab
 	{
 		int m_Page;
-		EQmIcon m_Icon;
+		EExIcon m_Icon;
 		const char *m_pIcon;
 		const CCommunityIcon *m_pCommunityIcon;
 		const char *m_pTooltip;
@@ -2354,7 +2354,7 @@ void CMenus::RenderInGameNetwork(CUIRect MainView)
 	CUIRect aServerTabSlots[std::size(s_aServerTabButtons)];
 	int NumServerTabs = 0;
 	int ActiveServerTab = -1;
-	auto AddServerTab = [&](int Page, EQmIcon Icon, const char *pIcon, const CCommunityIcon *pCommunityIcon, const char *pTooltip, float AppearStrength, const CUIRect &Slot) {
+	auto AddServerTab = [&](int Page, EExIcon Icon, const char *pIcon, const CCommunityIcon *pCommunityIcon, const char *pTooltip, float AppearStrength, const CUIRect &Slot) {
 		aServerTabs[NumServerTabs] = {Page, Icon, pIcon, pCommunityIcon, pTooltip, AppearStrength};
 		aServerTabSlots[NumServerTabs] = Slot;
 		if(g_Config.m_UiPage == Page)
@@ -2367,7 +2367,7 @@ void CMenus::RenderInGameNetwork(CUIRect MainView)
 	CUIRect TabsRemainder = TabBar;
 	{
 		const int aFixedPages[] = {PAGE_INTERNET, PAGE_LAN, PAGE_FAVORITES, PAGE_FAVORITE_MAPS};
-		const EQmIcon aFixedIcons[] = {EQmIcon::EARTH_AMERICAS, EQmIcon::NETWORK_WIRED, EQmIcon::STAR, EQmIcon::BOOKMARK};
+		const EExIcon aFixedIcons[] = {EExIcon::EARTH_AMERICAS, EExIcon::NETWORK_WIRED, EExIcon::STAR, EExIcon::BOOKMARK};
 		const char *const apFixedIcons[] = {FONT_ICON_EARTH_AMERICAS, FONT_ICON_NETWORK_WIRED, FONT_ICON_STAR, FONT_ICON_BOOKMARK};
 		const char *const apFixedTooltips[] = {Localize("Internet"), Localize("LAN"), Localize("Favorites"), Localize("Favorite map")};
 		for(size_t Fixed = 0; Fixed < std::size(aFixedPages); ++Fixed)
@@ -2407,7 +2407,7 @@ void CMenus::RenderInGameNetwork(CUIRect MainView)
 		Slot.w = RevealWidth;
 
 		const int Page = PAGE_FAVORITE_COMMUNITY_1 + (NumServerTabs - 4);
-		AddServerTab(Page, EQmIcon::ELLIPSIS, FONT_ICON_ELLIPSIS, m_CommunityIcons.Find(pCommunity->Id()), pCommunity->Name(), AppearStrength, Slot);
+		AddServerTab(Page, EExIcon::ELLIPSIS, FONT_ICON_ELLIPSIS, m_CommunityIcons.Find(pCommunity->Id()), pCommunity->Name(), AppearStrength, Slot);
 	}
 
 	const IUiContext TabBarCtx = TabBarUiContext();
@@ -2472,13 +2472,13 @@ void CMenus::RenderInGameNetwork(CUIRect MainView)
 		const SServerTab &Tab = aServerTabs[TabIndex];
 		const CUIRect &Slot = aServerTabSlots[TabIndex];
 		const bool TabActive = NewPage == Tab.m_Page;
-		ColorRGBA InactiveColor = QmMenuTabDefaultColor();
-		ColorRGBA ActiveColor = QmMenuTabActiveColor();
-		ColorRGBA HoverColor = QmMenuMenubarHoverColor();
+		ColorRGBA InactiveColor = ExMenuTabDefaultColor();
+		ColorRGBA ActiveColor = ExMenuTabActiveColor();
+		ColorRGBA HoverColor = ExMenuMenubarHoverColor();
 		InactiveColor.a *= Tab.m_AppearStrength;
 		ActiveColor.a *= Tab.m_AppearStrength;
 		HoverColor.a *= Tab.m_AppearStrength;
-		DoMenuTabV2_QmIcon(&s_aServerTabButtons[TabIndex], Tab.m_Icon, Tab.m_pIcon, TabActive, &Slot, IGraphics::CORNER_ALL, &InactiveColor, &ActiveColor, &HoverColor, Tab.m_pCommunityIcon, nullptr, MENU_MENUBAR_CONTENT_SCALE_NEW, true);
+		DoMenuTabV2_ExIcon(&s_aServerTabButtons[TabIndex], Tab.m_Icon, Tab.m_pIcon, TabActive, &Slot, IGraphics::CORNER_ALL, &InactiveColor, &ActiveColor, &HoverColor, Tab.m_pCommunityIcon, nullptr, MENU_MENUBAR_CONTENT_SCALE_NEW, true);
 		GameClient()->m_Tooltips.DoToolTip(&s_aServerTabButtons[TabIndex], &Slot, Tab.m_pTooltip);
 	}
 	TextRender()->SetRenderFlags(0);
@@ -2488,7 +2488,7 @@ void CMenus::RenderInGameNetwork(CUIRect MainView)
 	if(PressedServerTab >= 0 || NewPage != g_Config.m_UiPage)
 		SetMenuPage(NewPage);
 
-	if(QmBrowserWorkspace::ResolveIngameContent(m_MenuPage, PAGE_STATS) == QmBrowserWorkspace::EIngameContent::STATISTICS)
+	if(ExBrowserWorkspace::ResolveIngameContent(m_MenuPage, PAGE_STATS) == ExBrowserWorkspace::EIngameContent::STATISTICS)
 		RenderStatistics(MainView);
 	else
 		RenderServerbrowser(MainView, false); // 服务器列表、状态栏与工具箱，不叠加整页背景。
@@ -2520,7 +2520,7 @@ class CMenus::CGhostListLoadJob final : public IJob
 		if(IsDir)
 		{
 			char aEvents[IO_MAX_PATH_LENGTH];
-			str_format(aEvents, sizeof(aEvents), "%s/events.qmevt", Row.m_aFilename);
+			str_format(aEvents, sizeof(aEvents), "%s/events.exevt", Row.m_aFilename);
 			if(!Job.m_pStorage->FileExists(aEvents, Job.m_StorageType))
 				return 0;
 			str_format(aTrack, sizeof(aTrack), "%s/track0.gho", Row.m_aFilename);
@@ -2921,7 +2921,7 @@ void CMenus::RenderGhost(CUIRect MainView)
 				SLabelProperties Props;
 				Props.m_MaxWidth = Button.w;
 				Props.m_EllipsisAtEnd = true;
-				// QmClient: 官方 rank 影子加 [Rank] 标签，便于和玩家自己的影子区分
+				// ExClient: 官方 rank 影子加 [Rank] 标签，便于和玩家自己的影子区分
 				if(pGhost->m_RankGhost)
 				{
 					char aNameBuf[MAX_NAME_LENGTH + 16];
@@ -3059,15 +3059,15 @@ void CMenus::RenderGhost(CUIRect MainView)
 		}
 		if(pGhost->m_PracticeGroup)
 		{
-			// 组目录里是 trackN.gho + events.qmevt，逐个删；空目录留着也不会
-			// 再被扫描到（缺 events.qmevt 就不算练习组）。
+			// 组目录里是 trackN.gho + events.exevt，逐个删；空目录留着也不会
+			// 再被扫描到（缺 events.exevt 就不算练习组）。
 			char aFile[IO_MAX_PATH_LENGTH];
 			for(int i = 0; i < 8; i++)
 			{
 				str_format(aFile, sizeof(aFile), "%s/track%d.gho", pGhost->m_aFilename, i);
 				Storage()->RemoveFile(aFile, fs_is_relative_path(aFile) ? IStorage::TYPE_SAVE : IStorage::TYPE_ABSOLUTE);
 			}
-			str_format(aFile, sizeof(aFile), "%s/events.qmevt", pGhost->m_aFilename);
+			str_format(aFile, sizeof(aFile), "%s/events.exevt", pGhost->m_aFilename);
 			Storage()->RemoveFile(aFile, fs_is_relative_path(aFile) ? IStorage::TYPE_SAVE : IStorage::TYPE_ABSOLUTE);
 		}
 		GameClient()->m_Ghost.ForgetUnsavedBest(*pGhost);
@@ -3135,7 +3135,7 @@ void CMenus::RenderRankDemo(CUIRect MainView)
 
 	// 顶部工具栏：搜索框 + 圆形刷新 + 圆形目录。
 	// 刷新与目录从底部移到顶部，底部只保留条目动作。
-	static qmclient::rank_demo::SListSelection s_Selection;
+	static exclient::rank_demo::SListSelection s_Selection;
 	static CButtonContainer s_RefreshButton;
 	static CButtonContainer s_DirectoryButton;
 	ui_widget::SListToolbarOptions ToolbarOptions;
@@ -3200,14 +3200,14 @@ void CMenus::RenderRankDemo(CUIRect MainView)
 	// 测量与行内绘制统一用 BODY，避免用 SMALL 量、用 BODY 画导致文字越界。
 	const float ColumnGap = ui_token::spacing::SM;
 	const float CellPadX = 2.0f * ui_token::spacing::SM;
-	qmclient::rank_demo::SRankListColumnMetrics ColumnMetrics;
+	exclient::rank_demo::SRankListColumnMetrics ColumnMetrics;
 	ColumnMetrics.m_AvailableWidth = Headers.w;
 	ColumnMetrics.m_Gap = ColumnGap;
 	ColumnMetrics.m_ActiveWidth = ui_token::spacing::XL;
 	ColumnMetrics.m_ModeWidth = std::max(TextRender()->TextWidth(ui_token::font::BODY, Localize("Mode")), TextRender()->TextWidth(ui_token::font::BODY, Localize("Team"))) + CellPadX;
 	ColumnMetrics.m_TimeWidth = std::max(TextRender()->TextWidth(ui_token::font::BODY, Localize("Time")), TextRender()->TextWidth(ui_token::font::BODY, "1h02m03s")) + CellPadX;
 	ColumnMetrics.m_DateWidth = std::max(TextRender()->TextWidth(ui_token::font::BODY, Localize("Date")), TextRender()->TextWidth(ui_token::font::BODY, "2000-01-01 00:00")) + CellPadX;
-	const qmclient::rank_demo::SRankListColumns Columns = qmclient::rank_demo::LayoutRankListColumns(ColumnMetrics);
+	const exclient::rank_demo::SRankListColumns Columns = exclient::rank_demo::LayoutRankListColumns(ColumnMetrics);
 
 	static CColumn s_aCols[] = {
 		{"", COL_ACTIVE, {0}},
@@ -3217,7 +3217,7 @@ void CMenus::RenderRankDemo(CUIRect MainView)
 		{Localizable("Date"), COL_DATE, {0}},
 		{Localizable("Status"), COL_STATE, {0}},
 	};
-	static_assert(std::size(s_aCols) == qmclient::rank_demo::RANK_LIST_COLUMN_COUNT);
+	static_assert(std::size(s_aCols) == exclient::rank_demo::RANK_LIST_COLUMN_COUNT);
 
 	for(int i = 0; i < NUM_COLS; i++)
 	{
@@ -3228,23 +3228,23 @@ void CMenus::RenderRankDemo(CUIRect MainView)
 	}
 
 	// 表头点击排序：同一列翻转方向，换列从升序开始；状态列依赖缓存与激活状态，不排序。
-	static qmclient::rank_demo::SSortState s_SortState;
-	const qmclient::rank_demo::ESortColumn aSortColumns[NUM_COLS] = {
-		qmclient::rank_demo::ESortColumn::NONE,
-		qmclient::rank_demo::ESortColumn::MODE,
-		qmclient::rank_demo::ESortColumn::PLAYERS,
-		qmclient::rank_demo::ESortColumn::TIME,
-		qmclient::rank_demo::ESortColumn::DATE,
-		qmclient::rank_demo::ESortColumn::NONE,
+	static exclient::rank_demo::SSortState s_SortState;
+	const exclient::rank_demo::ESortColumn aSortColumns[NUM_COLS] = {
+		exclient::rank_demo::ESortColumn::NONE,
+		exclient::rank_demo::ESortColumn::MODE,
+		exclient::rank_demo::ESortColumn::PLAYERS,
+		exclient::rank_demo::ESortColumn::TIME,
+		exclient::rank_demo::ESortColumn::DATE,
+		exclient::rank_demo::ESortColumn::NONE,
 	};
 	for(int i = 0; i < NUM_COLS; i++)
 	{
-		const qmclient::rank_demo::ESortColumn SortColumn = aSortColumns[i];
+		const exclient::rank_demo::ESortColumn SortColumn = aSortColumns[i];
 		int Checked = 0;
-		if(SortColumn != qmclient::rank_demo::ESortColumn::NONE && s_SortState.m_Column == SortColumn)
+		if(SortColumn != exclient::rank_demo::ESortColumn::NONE && s_SortState.m_Column == SortColumn)
 			Checked = s_SortState.m_Descending ? 2 : 1;
 		if(s_aCols[i].m_pCaption[0] != '\0' && DoButton_GridHeader(&s_aCols[i].m_Id, Localize(s_aCols[i].m_pCaption), Checked, &s_aCols[i].m_Rect, s_SortState.m_Descending))
-			qmclient::rank_demo::ToggleSort(s_SortState, SortColumn);
+			exclient::rank_demo::ToggleSort(s_SortState, SortColumn);
 	}
 
 	View.Draw(ColorRGBA(0, 0, 0, 0.15f), 0, 0);
@@ -3252,11 +3252,11 @@ void CMenus::RenderRankDemo(CUIRect MainView)
 	constexpr int RANK_SEARCH_DISPLAY_LIMIT = 100;
 	const char *pMapName = Client()->GetCurrentMap();
 	const bool Searching = m_RankSearchInput.GetString()[0] != '\0';
-	std::vector<qmclient::rank_demo::SEntry> vCollected = Searching ? RankGhost.CollectSearchEntries(m_RankSearchInput.GetString(), 1) : RankGhost.CollectRankEntries(pMapName, 1);
+	std::vector<exclient::rank_demo::SEntry> vCollected = Searching ? RankGhost.CollectSearchEntries(m_RankSearchInput.GetString(), 1) : RankGhost.CollectRankEntries(pMapName, 1);
 	// 排序作用于全部匹配项，搜索截断只限制最终展示条数；选中项按 demo 身份回填。
-	const qmclient::rank_demo::SListSnapshot Snapshot = qmclient::rank_demo::BuildRankListSnapshot(
+	const exclient::rank_demo::SListSnapshot Snapshot = exclient::rank_demo::BuildRankListSnapshot(
 		std::move(vCollected), s_SortState, Searching ? RANK_SEARCH_DISPLAY_LIMIT : 0, s_Selection);
-	const std::vector<qmclient::rank_demo::SEntry> &vEntries = Snapshot.m_vEntries;
+	const std::vector<exclient::rank_demo::SEntry> &vEntries = Snapshot.m_vEntries;
 	const int NumEntries = (int)vEntries.size();
 	// 行距只留半档；视口按可用高度收敛到整数行（同影子列表），不随条目数收高度。
 	const int ListVisibleRows = std::max(1, (int)((std::max(0.0f, View.h) + ui_token::list::ROW_SPACING) / (17.0f + ui_token::list::ROW_SPACING)));
@@ -3267,7 +3267,7 @@ void CMenus::RenderRankDemo(CUIRect MainView)
 	char aBuf[256];
 	for(int i = 0; i < NumEntries; i++)
 	{
-		const qmclient::rank_demo::SEntry *pEntry = &vEntries[i];
+		const exclient::rank_demo::SEntry *pEntry = &vEntries[i];
 		// 行 ID 必须逐帧稳定：vEntries 每帧重建、元素地址会漂移，用指针作 ID
 		// 会让悬停高亮闪烁，这里改用序号。
 		const CListboxItem Item = s_ListBox.DoNextItem((const void *)(size_t)(i + 1));
@@ -3275,7 +3275,7 @@ void CMenus::RenderRankDemo(CUIRect MainView)
 			continue;
 
 		const bool Active = RankGhost.IsEntryGhostActive(*pEntry);
-		const bool TeamEntry = qmclient::rank_demo::IsTeamEntry(*pEntry);
+		const bool TeamEntry = exclient::rank_demo::IsTeamEntry(*pEntry);
 
 		// 行配色与影子列表统一：激活金色、队伍浅蓝、单人默认白
 		if(Active)
@@ -3398,7 +3398,7 @@ void CMenus::RenderRankDemo(CUIRect MainView)
 	// 必须关闭列表的滚动/裁剪区域：否则裁剪会泄漏到本帧后续绘制与下一帧，
 	// 导致底部按钮与顶部菜单 tab 栏被裁掉、高亮随热项状态闪烁。
 	const int SelectedIndex = s_ListBox.DoEnd();
-	qmclient::rank_demo::CommitListSelection(s_Selection, vEntries, SelectedIndex);
+	exclient::rank_demo::CommitListSelection(s_Selection, vEntries, SelectedIndex);
 
 	const bool Busy = RankGhost.IsBusy();
 	const CRankGhost::EManifestState ManifestState = RankGhost.ManifestState();
@@ -3432,7 +3432,7 @@ void CMenus::RenderRankDemo(CUIRect MainView)
 
 	if(SelectedIndex >= 0 && SelectedIndex < NumEntries)
 	{
-		const qmclient::rank_demo::SEntry &Entry = vEntries[SelectedIndex];
+		const exclient::rank_demo::SEntry &Entry = vEntries[SelectedIndex];
 
 		char aDemoPath[IO_MAX_PATH_LENGTH];
 		const bool DemoCached = RankGhost.IsEntryDemoCached(Entry, aDemoPath, sizeof(aDemoPath));
@@ -3445,8 +3445,8 @@ void CMenus::RenderRankDemo(CUIRect MainView)
 		const bool TaskBusy = RankGhost.IsBusy();
 		const bool ItemActivated = s_ListBox.WasItemActivated();
 		// 双击语义与按钮共用一份判定：未缓存→下载，已缓存→加载影子，任务中→忽略。
-		const qmclient::rank_demo::ERowActivation Activation =
-			ItemActivated ? qmclient::rank_demo::ResolveRowActivation(TaskBusy, GhostActive, DemoCached) : qmclient::rank_demo::ERowActivation::NONE;
+		const exclient::rank_demo::ERowActivation Activation =
+			ItemActivated ? exclient::rank_demo::ResolveRowActivation(TaskBusy, GhostActive, DemoCached) : exclient::rank_demo::ERowActivation::NONE;
 
 		// 右侧动作（全部常驻，不可用/进行中置灰）：影子加载 | 画面内回放 | 下载回放 | 播放回放 | 删除。
 		// 主操作固定在最右、删除固定在最后，与影子页的动作栏顺序一致。
@@ -3456,7 +3456,7 @@ void CMenus::RenderRankDemo(CUIRect MainView)
 			const CUIRect Button = NextIngameActionButton(Status, pGhostText);
 			if(Button.w > 0.0f && (DoIngameMenuButton(PAGE_RANK_DEMO, GhostActive ? "ingame-rank-demo-ghost-off" : "ingame-rank-demo-ghost-on", &s_GhostButton,
 						       pGhostText, 0, &Button, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, ui_token::radius::PILL, TaskBusy) ||
-						      Activation == qmclient::rank_demo::ERowActivation::LOAD_GHOST))
+						      Activation == exclient::rank_demo::ERowActivation::LOAD_GHOST))
 			{
 				if(GhostActive)
 					RankGhost.RequestGhostOff();
@@ -3485,7 +3485,7 @@ void CMenus::RenderRankDemo(CUIRect MainView)
 			const CUIRect Button = NextIngameActionButton(Status, Localize("Download replay"));
 			// 双击行等同「下载回放」：未缓存且没有其它任务时直接开始下载。
 			if(Button.w > 0.0f && (DoIngameMenuButton(PAGE_RANK_DEMO, "ingame-rank-demo-download", &s_DownloadButton, Localize("Download replay"), 0, &Button, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, ui_token::radius::PILL, DemoCached || DownloadQueued || EntryTaskActive) ||
-						      Activation == qmclient::rank_demo::ERowActivation::DOWNLOAD_REPLAY))
+						      Activation == exclient::rank_demo::ERowActivation::DOWNLOAD_REPLAY))
 				RankGhost.RequestDemoDownload(Entry.m_Demo.c_str());
 		}
 
@@ -3524,7 +3524,7 @@ void CMenus::RenderRankDemo(CUIRect MainView)
 				if(Status.w > ui_token::spacing::XS)
 					Status.VSplitLeft(ui_token::spacing::XS, nullptr, &Status);
 				static CButtonContainer s_OpenWebsiteButton;
-				if(Ui()->DoButton_QmIcon(&s_OpenWebsiteButton, EQmIcon::ARROW_UP_RIGHT_FROM_SQUARE, FONT_ICON_ARROW_UP_RIGHT_FROM_SQUARE, 0, &LinkButton, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL))
+				if(Ui()->DoButton_ExIcon(&s_OpenWebsiteButton, EExIcon::ARROW_UP_RIGHT_FROM_SQUARE, FONT_ICON_ARROW_UP_RIGHT_FROM_SQUARE, 0, &LinkButton, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL))
 				{
 					char aEncoded[384];
 					char aUrl[640];

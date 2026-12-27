@@ -8,7 +8,7 @@
 #include <game/client/components/important_alert.h>
 
 #include <gtest/gtest.h>
-#include <test/support/qm_ui_test_client.h>
+#include <test/support/ex_ui_test_client.h>
 
 #include <memory>
 #include <stdexcept>
@@ -17,7 +17,7 @@
 
 namespace
 {
-	class CAlertPlaybackClient final : public qm_ui_test::CTestUiClient
+	class CAlertPlaybackClient final : public ex_ui_test::CTestUiClient
 	{
 	public:
 		CAlertPlaybackClient() { m_State = STATE_DEMOPLAYBACK; }

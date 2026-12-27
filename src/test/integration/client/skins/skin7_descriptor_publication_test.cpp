@@ -1,7 +1,7 @@
 #include <base/borrowed_allocator.h>
 
-#include <game/client/components/qmclient/skin7_descriptor_publication.h>
-#include <game/client/components/qmclient/skin7_save.h>
+#include <game/client/components/exclient/skin7_descriptor_publication.h>
+#include <game/client/components/exclient/skin7_save.h>
 #include <game/client/components/skins7.h>
 
 #include <gtest/gtest.h>
@@ -30,13 +30,13 @@ namespace
 		bool m_Fail = false;
 	};
 
-	class CQmSkin7DescriptorPublicationTest : public ::testing::Test
+	class CExSkin7DescriptorPublicationTest : public ::testing::Test
 	{
 	protected:
 		std::array<CSkins7::CSkinPart, protocol7::NUM_SKINPARTS> m_aDefaults;
 		std::array<CSkins7::CSkinPart, protocol7::NUM_SKINPARTS> m_aNamed;
 		std::vector<CSkins7::CSkin> m_Skins;
-		qm_skin7_descriptor::SStatus m_Status;
+		ex_skin7_descriptor::SStatus m_Status;
 		bool m_ThrowLookup = false;
 		bool m_ThrowDiagnostic = false;
 		bool m_SawSpecial = false;
@@ -55,7 +55,7 @@ namespace
 		template<typename TAllocator>
 		bool PublishTo(std::vector<CSkins7::CSkin, TAllocator> &Skins, const json_value &Info, const char *pName = "skin", int Flags = 0, bool Special = false)
 		{
-			return qm_skin7_descriptor::Publish(Skins, pName, Flags, Special, Info, CSkins7::ms_apSkinPartNames, CSkins7::ms_apColorComponents, [&](int Part, const char *pFilename, bool AllowSpecial) -> const CSkins7::CSkinPart * {
+			return ex_skin7_descriptor::Publish(Skins, pName, Flags, Special, Info, CSkins7::ms_apSkinPartNames, CSkins7::ms_apColorComponents, [&](int Part, const char *pFilename, bool AllowSpecial) -> const CSkins7::CSkinPart * {
 					if(m_ThrowLookup)
 						throw std::bad_alloc();
 					m_SawSpecial = m_SawSpecial || AllowSpecial;
@@ -64,7 +64,7 @@ namespace
 						++m_DefaultLookups;
 						return &m_aDefaults[Part];
 					}
-					return &m_aNamed[Part]; }, [&](qm_skin7_descriptor::SStatus Status) {
+					return &m_aNamed[Part]; }, [&](ex_skin7_descriptor::SStatus Status) {
 					m_Status = Status;
 					if(m_ThrowDiagnostic)
 						throw std::bad_alloc(); });
@@ -75,22 +75,22 @@ namespace
 			return PublishTo(m_Skins, Info, pName, Flags, Special);
 		}
 
-		TQmSkin7Info Parse(const char *pJson) { return QmParseSkin7Info(pJson, str_length(pJson)); }
+		TExSkin7Info Parse(const char *pJson) { return ExParseSkin7Info(pJson, str_length(pJson)); }
 	};
 
-	class CQmSkin7DescriptorBindingJobTest : public CQmSkin7DescriptorPublicationTest
+	class CExSkin7DescriptorBindingJobTest : public CExSkin7DescriptorPublicationTest
 	{
 	protected:
 		CTestInfo m_Info;
 		std::unique_ptr<IStorage> m_pStorage;
 		CJobPool m_Pool;
 		bool m_PoolActive = false;
-		std::shared_ptr<CQmSkin7InfoJob> m_pJob;
+		std::shared_ptr<CExSkin7InfoJob> m_pJob;
 		size_t m_Next = 0;
 
 		void SetUp() override
 		{
-			CQmSkin7DescriptorPublicationTest::SetUp();
+			CExSkin7DescriptorPublicationTest::SetUp();
 			m_pStorage = m_Info.CreateTestStorage();
 			ASSERT_NE(m_pStorage, nullptr);
 			ASSERT_TRUE(m_pStorage->CreateFolder("skins7", IStorage::TYPE_SAVE));
@@ -100,15 +100,15 @@ namespace
 
 		void QueueTarget(const char *pJson)
 		{
-			IOHANDLE File = m_pStorage->OpenFile("skins7/qm_desc_retry.json", IOFLAG_WRITE, IStorage::TYPE_SAVE);
+			IOHANDLE File = m_pStorage->OpenFile("skins7/ex_desc_retry.json", IOFLAG_WRITE, IStorage::TYPE_SAVE);
 			ASSERT_NE(File, nullptr);
 			ASSERT_EQ(io_write(File, pJson, str_length(pJson)), static_cast<unsigned>(str_length(pJson)));
 			ASSERT_EQ(io_close(File), 0);
-			m_pJob = std::make_shared<CQmSkin7InfoJob>(m_pStorage.get());
+			m_pJob = std::make_shared<CExSkin7InfoJob>(m_pStorage.get());
 			ASSERT_TRUE(m_Pool.TryAdd(m_pJob));
 			ASSERT_TRUE(WaitForJobDone(*m_pJob));
 			const auto &Entries = m_pJob->Entries();
-			const auto Found = std::find_if(Entries.begin(), Entries.end(), [](const auto &Entry) { return Entry.m_Name == "qm_desc_retry"; });
+			const auto Found = std::find_if(Entries.begin(), Entries.end(), [](const auto &Entry) { return Entry.m_Name == "ex_desc_retry"; });
 			ASSERT_NE(Found, Entries.end());
 			m_Next = std::distance(Entries.begin(), Found);
 		}
@@ -116,7 +116,7 @@ namespace
 		template<typename TAllocator>
 		bool FinalizeTo(std::vector<CSkins7::CSkin, TAllocator> &Skins)
 		{
-			return QmTryFinalizeNextSkin7(*m_pJob, m_Next, [&](const auto &Entry) {
+			return ExTryFinalizeNextSkin7(*m_pJob, m_Next, [&](const auto &Entry) {
 				return PublishTo(Skins, *Entry.m_pInfo, Entry.m_Name.c_str());
 			});
 		}
@@ -129,7 +129,7 @@ namespace
 	};
 }
 
-TEST_F(CQmSkin7DescriptorPublicationTest, OmittedPartsUseDefaultsAndExistingColorDefaults)
+TEST_F(CExSkin7DescriptorPublicationTest, OmittedPartsUseDefaultsAndExistingColorDefaults)
 {
 	auto Info = Parse(R"({"skin":{}})");
 	ASSERT_NE(Info, nullptr);
@@ -144,7 +144,7 @@ TEST_F(CQmSkin7DescriptorPublicationTest, OmittedPartsUseDefaultsAndExistingColo
 	}
 }
 
-TEST_F(CQmSkin7DescriptorPublicationTest, ValidByteComponentsAndMarkingAlphaKeepPackedColors)
+TEST_F(CExSkin7DescriptorPublicationTest, ValidByteComponentsAndMarkingAlphaKeepPackedColors)
 {
 	auto Info = Parse(R"({"skin":{"body":{"filename":"standard","custom_colors":true,"hue":18,"sat":52,"lgt":86},"marking":{"filename":"mark","custom_colors":true,"hue":101,"sat":67,"lgt":33,"alp":135}}})");
 	ASSERT_NE(Info, nullptr);
@@ -154,7 +154,7 @@ TEST_F(CQmSkin7DescriptorPublicationTest, ValidByteComponentsAndMarkingAlphaKeep
 	EXPECT_EQ(m_Skins[0].m_apParts[protocol7::SKINPART_BODY], &m_aNamed[protocol7::SKINPART_BODY]);
 }
 
-TEST_F(CQmSkin7DescriptorPublicationTest, NegativeAndOversizedComponentsKeepTheirDefaultBytes)
+TEST_F(CExSkin7DescriptorPublicationTest, NegativeAndOversizedComponentsKeepTheirDefaultBytes)
 {
 	auto Info = Parse(R"({"skin":{"body":{"filename":"standard","custom_colors":true,"hue":-1,"sat":17,"lgt":18},"marking":{"filename":"mark","custom_colors":true,"hue":10,"sat":256,"lgt":-2,"alp":255}}})");
 	ASSERT_NE(Info, nullptr);
@@ -163,7 +163,7 @@ TEST_F(CQmSkin7DescriptorPublicationTest, NegativeAndOversizedComponentsKeepThei
 	EXPECT_EQ(m_Skins[0].m_aPartColors[protocol7::SKINPART_MARKING], 0xff0aff80u);
 }
 
-TEST_F(CQmSkin7DescriptorPublicationTest, ExtremeJsonNumbersKeepDefaultBytes)
+TEST_F(CExSkin7DescriptorPublicationTest, ExtremeJsonNumbersKeepDefaultBytes)
 {
 	auto Info = Parse(R"({"skin":{"marking":{"filename":"mark","custom_colors":true,"hue":9223372036854775807,"sat":-9223372036854775808,"lgt":42,"alp":9223372036854775807}}})");
 	ASSERT_NE(Info, nullptr);
@@ -171,7 +171,7 @@ TEST_F(CQmSkin7DescriptorPublicationTest, ExtremeJsonNumbersKeepDefaultBytes)
 	EXPECT_EQ(m_Skins[0].m_aPartColors[protocol7::SKINPART_MARKING], 0xff00ff2au);
 }
 
-TEST_F(CQmSkin7DescriptorPublicationTest, ZeroAndMaximumByteAreAcceptedIncludingUnsignedAlpha)
+TEST_F(CExSkin7DescriptorPublicationTest, ZeroAndMaximumByteAreAcceptedIncludingUnsignedAlpha)
 {
 	auto Info = Parse(R"({"skin":{"body":{"filename":"standard","custom_colors":true,"hue":0,"sat":0,"lgt":0},"marking":{"filename":"mark","custom_colors":true,"hue":255,"sat":255,"lgt":255,"alp":255}}})");
 	ASSERT_NE(Info, nullptr);
@@ -180,7 +180,7 @@ TEST_F(CQmSkin7DescriptorPublicationTest, ZeroAndMaximumByteAreAcceptedIncluding
 	EXPECT_EQ(m_Skins[0].m_aPartColors[protocol7::SKINPART_MARKING], 0xffffffffu);
 }
 
-TEST_F(CQmSkin7DescriptorPublicationTest, NonIntegerComponentsKeepDefaults)
+TEST_F(CExSkin7DescriptorPublicationTest, NonIntegerComponentsKeepDefaults)
 {
 	auto Info = Parse(R"({"skin":{"marking":{"filename":"mark","custom_colors":true,"hue":1.5,"sat":"42","lgt":true,"alp":null}}})");
 	ASSERT_NE(Info, nullptr);
@@ -188,7 +188,7 @@ TEST_F(CQmSkin7DescriptorPublicationTest, NonIntegerComponentsKeepDefaults)
 	EXPECT_EQ(m_Skins[0].m_aPartColors[protocol7::SKINPART_MARKING], 0xff00ff80u);
 }
 
-TEST_F(CQmSkin7DescriptorPublicationTest, ExistingBooleanAndExactTrueStringRulesArePreserved)
+TEST_F(CExSkin7DescriptorPublicationTest, ExistingBooleanAndExactTrueStringRulesArePreserved)
 {
 	auto Info = Parse(R"({"skin":{"body":{"filename":"standard","custom_colors":"true","hue":1},"marking":{"filename":"mark","custom_colors":"false","hue":1},"hands":{"filename":"hand","custom_colors":true,"hue":1},"feet":{"filename":"foot","custom_colors":1,"hue":1},"eyes":{"filename":"eye","custom_colors":"TRUE","hue":1}}})");
 	ASSERT_NE(Info, nullptr);
@@ -200,7 +200,7 @@ TEST_F(CQmSkin7DescriptorPublicationTest, ExistingBooleanAndExactTrueStringRules
 	EXPECT_EQ(m_Skins[0].m_aUseCustomColors[protocol7::SKINPART_EYES], 0);
 }
 
-TEST_F(CQmSkin7DescriptorPublicationTest, DisabledCustomColorsIgnoreProvidedComponents)
+TEST_F(CExSkin7DescriptorPublicationTest, DisabledCustomColorsIgnoreProvidedComponents)
 {
 	auto Info = Parse(R"({"skin":{"body":{"filename":"standard","custom_colors":false,"hue":42,"sat":17,"lgt":18}}})");
 	ASSERT_NE(Info, nullptr);
@@ -208,7 +208,7 @@ TEST_F(CQmSkin7DescriptorPublicationTest, DisabledCustomColorsIgnoreProvidedComp
 	EXPECT_EQ(m_Skins[0].m_aPartColors[protocol7::SKINPART_BODY], 0x00ff80u);
 }
 
-TEST_F(CQmSkin7DescriptorPublicationTest, NonMarkingAlphaNeverChangesPackedColor)
+TEST_F(CExSkin7DescriptorPublicationTest, NonMarkingAlphaNeverChangesPackedColor)
 {
 	auto Info = Parse(R"({"skin":{"body":{"filename":"standard","custom_colors":true,"alp":255}}})");
 	ASSERT_NE(Info, nullptr);
@@ -216,7 +216,7 @@ TEST_F(CQmSkin7DescriptorPublicationTest, NonMarkingAlphaNeverChangesPackedColor
 	EXPECT_EQ(m_Skins[0].m_aPartColors[protocol7::SKINPART_BODY], 0x00ff80u);
 }
 
-TEST_F(CQmSkin7DescriptorPublicationTest, InvalidPartDoesNotPublishPartiallyPreparedDescriptor)
+TEST_F(CExSkin7DescriptorPublicationTest, InvalidPartDoesNotPublishPartiallyPreparedDescriptor)
 {
 	auto Good = Parse(R"({"skin":{}})");
 	auto Bad = Parse(R"({"skin":{"body":false}})");
@@ -226,11 +226,11 @@ TEST_F(CQmSkin7DescriptorPublicationTest, InvalidPartDoesNotPublishPartiallyPrep
 	EXPECT_FALSE(Publish(*Bad, "bad"));
 	ASSERT_EQ(m_Skins.size(), 1u);
 	EXPECT_STREQ(m_Skins[0].m_aName, "keep");
-	EXPECT_EQ(m_Status.m_Error, qm_skin7_descriptor::EError::PART_OBJECT);
+	EXPECT_EQ(m_Status.m_Error, ex_skin7_descriptor::EError::PART_OBJECT);
 	EXPECT_EQ(m_Status.m_Part, protocol7::SKINPART_BODY);
 }
 
-TEST_F(CQmSkin7DescriptorPublicationTest, MissingOrWrongFilenameRejectsWholeDescriptor)
+TEST_F(CExSkin7DescriptorPublicationTest, MissingOrWrongFilenameRejectsWholeDescriptor)
 {
 	for(const char *pJson : {R"({"skin":{"body":{}}})", R"({"skin":{"body":{"filename":7}}})"})
 	{
@@ -239,11 +239,11 @@ TEST_F(CQmSkin7DescriptorPublicationTest, MissingOrWrongFilenameRejectsWholeDesc
 		ASSERT_NE(Info, nullptr);
 		EXPECT_FALSE(Publish(*Info));
 		EXPECT_TRUE(m_Skins.empty());
-		EXPECT_EQ(m_Status.m_Error, qm_skin7_descriptor::EError::FILENAME_STRING);
+		EXPECT_EQ(m_Status.m_Error, ex_skin7_descriptor::EError::FILENAME_STRING);
 	}
 }
 
-TEST_F(CQmSkin7DescriptorPublicationTest, CaseInsensitiveDescriptorOrderingUsesNativeRecordComparator)
+TEST_F(CExSkin7DescriptorPublicationTest, CaseInsensitiveDescriptorOrderingUsesNativeRecordComparator)
 {
 	auto Info = Parse(R"({"skin":{}})");
 	ASSERT_NE(Info, nullptr);
@@ -255,7 +255,7 @@ TEST_F(CQmSkin7DescriptorPublicationTest, CaseInsensitiveDescriptorOrderingUsesN
 	EXPECT_STREQ(m_Skins[2].m_aName, "zulu");
 }
 
-TEST_F(CQmSkin7DescriptorPublicationTest, DiagnosticExceptionDoesNotBlockValidPublication)
+TEST_F(CExSkin7DescriptorPublicationTest, DiagnosticExceptionDoesNotBlockValidPublication)
 {
 	auto Info = Parse(R"({"skin":{}})");
 	ASSERT_NE(Info, nullptr);
@@ -264,7 +264,7 @@ TEST_F(CQmSkin7DescriptorPublicationTest, DiagnosticExceptionDoesNotBlockValidPu
 	EXPECT_EQ(m_Skins.size(), 1u);
 }
 
-TEST_F(CQmSkin7DescriptorPublicationTest, DiagnosticExceptionDoesNotTurnInvalidDescriptorIntoPublishedSkin)
+TEST_F(CExSkin7DescriptorPublicationTest, DiagnosticExceptionDoesNotTurnInvalidDescriptorIntoPublishedSkin)
 {
 	auto Info = Parse(R"({"skin":{"body":false}})");
 	ASSERT_NE(Info, nullptr);
@@ -273,7 +273,7 @@ TEST_F(CQmSkin7DescriptorPublicationTest, DiagnosticExceptionDoesNotTurnInvalidD
 	EXPECT_TRUE(m_Skins.empty());
 }
 
-TEST_F(CQmSkin7DescriptorPublicationTest, LookupExceptionKeepsPublishedListUntilRetry)
+TEST_F(CExSkin7DescriptorPublicationTest, LookupExceptionKeepsPublishedListUntilRetry)
 {
 	auto Info = Parse(R"({"skin":{}})");
 	ASSERT_NE(Info, nullptr);
@@ -286,7 +286,7 @@ TEST_F(CQmSkin7DescriptorPublicationTest, LookupExceptionKeepsPublishedListUntil
 	EXPECT_TRUE(Publish(*Info, "new"));
 }
 
-TEST_F(CQmSkin7DescriptorPublicationTest, VectorGrowthFailurePreservesExistingDescriptors)
+TEST_F(CExSkin7DescriptorPublicationTest, VectorGrowthFailurePreservesExistingDescriptors)
 {
 	auto Info = Parse(R"({"skin":{}})");
 	ASSERT_NE(Info, nullptr);
@@ -302,7 +302,7 @@ TEST_F(CQmSkin7DescriptorPublicationTest, VectorGrowthFailurePreservesExistingDe
 	EXPECT_TRUE(PublishTo(Skins, *Info, "new"));
 }
 
-TEST_F(CQmSkin7DescriptorPublicationTest, DescriptorFlagsAndSpecialLookupContextAreForwarded)
+TEST_F(CExSkin7DescriptorPublicationTest, DescriptorFlagsAndSpecialLookupContextAreForwarded)
 {
 	auto Info = Parse(R"({"skin":{"body":{"filename":"x_special"}}})");
 	ASSERT_NE(Info, nullptr);
@@ -311,20 +311,20 @@ TEST_F(CQmSkin7DescriptorPublicationTest, DescriptorFlagsAndSpecialLookupContext
 	EXPECT_TRUE(m_SawSpecial);
 }
 
-TEST_F(CQmSkin7DescriptorPublicationTest, NativeSaveEncodingRoundTripsThroughActualDescriptorPublisher)
+TEST_F(CExSkin7DescriptorPublicationTest, NativeSaveEncodingRoundTripsThroughActualDescriptorPublisher)
 {
-	qm_skin7_save::TParts Parts{};
+	ex_skin7_save::TParts Parts{};
 	Parts[protocol7::SKINPART_BODY] = {"standard", true, 0x00123456u};
 	Parts[protocol7::SKINPART_MARKING] = {"mark", true, 0x87654321u};
-	const auto Json = qm_skin7_save::Encode(Parts);
-	auto Info = QmParseSkin7Info(Json.data(), Json.size());
+	const auto Json = ex_skin7_save::Encode(Parts);
+	auto Info = ExParseSkin7Info(Json.data(), Json.size());
 	ASSERT_NE(Info, nullptr);
 	ASSERT_TRUE(Publish(*Info));
 	EXPECT_EQ(m_Skins[0].m_aPartColors[protocol7::SKINPART_BODY], Parts[protocol7::SKINPART_BODY].m_Color);
 	EXPECT_EQ(m_Skins[0].m_aPartColors[protocol7::SKINPART_MARKING], Parts[protocol7::SKINPART_MARKING].m_Color);
 }
 
-TEST_F(CQmSkin7DescriptorBindingJobTest, NativeEntryIsReleasedAndCursorAdvancedOnlyAfterPublication)
+TEST_F(CExSkin7DescriptorBindingJobTest, NativeEntryIsReleasedAndCursorAdvancedOnlyAfterPublication)
 {
 	QueueTarget(R"({"skin":{}})");
 	ASSERT_FALSE(HasFatalFailure());
@@ -333,10 +333,10 @@ TEST_F(CQmSkin7DescriptorBindingJobTest, NativeEntryIsReleasedAndCursorAdvancedO
 	EXPECT_EQ(m_Next, Before + 1);
 	EXPECT_EQ(m_pJob->Entries()[Before].m_pInfo, nullptr);
 	ASSERT_EQ(m_Skins.size(), 1u);
-	EXPECT_STREQ(m_Skins[0].m_aName, "qm_desc_retry");
+	EXPECT_STREQ(m_Skins[0].m_aName, "ex_desc_retry");
 }
 
-TEST_F(CQmSkin7DescriptorBindingJobTest, NativeEntryAndCursorSurviveVectorAllocationFailure)
+TEST_F(CExSkin7DescriptorBindingJobTest, NativeEntryAndCursorSurviveVectorAllocationFailure)
 {
 	QueueTarget(R"({"skin":{}})");
 	ASSERT_FALSE(HasFatalFailure());
@@ -356,7 +356,7 @@ TEST_F(CQmSkin7DescriptorBindingJobTest, NativeEntryAndCursorSurviveVectorAlloca
 	EXPECT_EQ(Skins.size(), 1u);
 }
 
-TEST_F(CQmSkin7DescriptorBindingJobTest, NativeEntrySurvivesLookupFailureAndCanBeRetried)
+TEST_F(CExSkin7DescriptorBindingJobTest, NativeEntrySurvivesLookupFailureAndCanBeRetried)
 {
 	QueueTarget(R"({"skin":{}})");
 	ASSERT_FALSE(HasFatalFailure());
@@ -370,7 +370,7 @@ TEST_F(CQmSkin7DescriptorBindingJobTest, NativeEntrySurvivesLookupFailureAndCanB
 	EXPECT_EQ(m_Next, Before + 1);
 }
 
-TEST_F(CQmSkin7DescriptorBindingJobTest, InvalidNativeDescriptorIsConsumedWithoutPublishingPartialSkin)
+TEST_F(CExSkin7DescriptorBindingJobTest, InvalidNativeDescriptorIsConsumedWithoutPublishingPartialSkin)
 {
 	QueueTarget(R"({"skin":{"body":false}})");
 	ASSERT_FALSE(HasFatalFailure());
@@ -381,12 +381,12 @@ TEST_F(CQmSkin7DescriptorBindingJobTest, InvalidNativeDescriptorIsConsumedWithou
 	EXPECT_TRUE(m_Skins.empty());
 }
 
-TEST_F(CQmSkin7DescriptorBindingJobTest, FinishedCursorDoesNotCallPublisherOrReleaseAnotherEntry)
+TEST_F(CExSkin7DescriptorBindingJobTest, FinishedCursorDoesNotCallPublisherOrReleaseAnotherEntry)
 {
 	QueueTarget(R"({"skin":{}})");
 	ASSERT_FALSE(HasFatalFailure());
 	m_Next = m_pJob->Entries().size();
-	EXPECT_FALSE(QmTryFinalizeNextSkin7(*m_pJob, m_Next, [](const auto &) {
+	EXPECT_FALSE(ExTryFinalizeNextSkin7(*m_pJob, m_Next, [](const auto &) {
 		ADD_FAILURE() << "finished descriptor cursor reached publisher";
 		return true;
 	}));

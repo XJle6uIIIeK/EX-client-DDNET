@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Bind UI · 按真实 token 重绘</title>
 <style>
-  /* ===== token 全部取自 src/game/client/QmUi/UiTokens.h ===== */
+  /* ===== token 全部取自 src/game/client/ExUi/UiTokens.h ===== */
   :root{
     --r-card:14px;      /* ui_token::radius::CARD */
     --r-base:8px;       /* radius::BASE */
@@ -25,7 +25,7 @@
     --tab-h:26px;       /* settings::TAB_HEIGHT */
     --tab-gap:10px;     /* settings::TAB_GAP */
 
-    /* qm_ui_color=0x000000 + qm_ui_opacity：默认 12，这里按 40 渲染才读得清 */
+    /* ex_ui_color=0x000000 + ex_ui_opacity：默认 12，这里按 40 渲染才读得清 */
     --surface:rgba(19,20,22,.80);
     --surface-2:rgba(8,9,11,.55);
     --card:rgba(255,255,255,.078);      /* SURFACE_HIGHLIGHT 5% */
@@ -38,7 +38,7 @@
     --text-2:rgba(255,255,255,.72);     /* TEXT_SECONDARY */
     --text-3:rgba(255,255,255,.55);
     --accent:#66c0f4;                   /* ACCENT_PRIMARY 0.4/0.753/0.957 */
-    --selected:rgba(143,6,29,.62);      /* qm_ui_selected_color 0x8F061D */
+    --selected:rgba(143,6,29,.62);      /* ex_ui_selected_color 0x8F061D */
     --danger:#f26861;
   }
   *{box-sizing:border-box;margin:0;padding:0}
@@ -95,7 +95,7 @@
         padding:var(--pad-card);display:flex;flex-direction:column;min-height:0}
   .card-h{display:flex;align-items:flex-start;gap:8px}
   .card-t{font-size:var(--f-title);font-weight:400;line-height:1.1;
-          /* 彩虹标题：qm_ui_card_rainbow_titles 默认=1，色相 = 时间相位 + stableId 哈希相位 */
+          /* 彩虹标题：ex_ui_card_rainbow_titles 默认=1，色相 = 时间相位 + stableId 哈希相位 */
           background:linear-gradient(92deg,#c9a4ff,#ffe08a);
           -webkit-background-clip:text;background-clip:text;color:transparent}
   .card-sub{font-size:var(--f-small);color:var(--text-2);margin-top:3px}

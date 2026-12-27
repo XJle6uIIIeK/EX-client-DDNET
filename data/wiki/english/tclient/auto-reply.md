@@ -23,5 +23,5 @@ Chat auto-reply: when someone whispers you or points at your name in public chat
 
 ## Related
 
-- [Block words](qm:block_words)
+- [Block words](ex:block_words)
 - [Bind menu editor](deck:tclient-bind-wheel-editor)

@@ -7,13 +7,13 @@
 #include <engine/console.h>
 
 #include <game/client/component.h>
-#include <game/client/components/qmclient/online_replay_player.h>
+#include <game/client/components/exclient/online_replay_player.h>
 #include <game/client/lineinput.h>
 #include <game/client/ui.h>
 
 #include <optional>
 
-namespace QmSpectatorSelection
+namespace ExSpectatorSelection
 {
 	template<typename TIsSnapshotPlayerActive>
 	bool ShouldDimDemoPlayer(bool DemoPlayback, bool RankViewActive, TIsSnapshotPlayerActive IsSnapshotPlayerActive)
@@ -31,7 +31,7 @@ class CSpectator : public CComponent
 		NO_SELECTION = -3,
 	};
 
-	// QmClient：按传送点编号查找的输入状态。
+	// ExClient：按传送点编号查找的输入状态。
 	enum class ETeleSearchStatus
 	{
 		IDLE,
@@ -51,7 +51,7 @@ class CSpectator : public CComponent
 
 	float m_MultiViewActivateDelay;
 
-	// QmClient：输入传送点编号后跳到该编号的传送点；同编号再次查找会循环到下一处。
+	// ExClient：输入传送点编号后跳到该编号的传送点；同编号再次查找会循环到下一处。
 	CLineInputBuffered<4> m_TeleNumberInput;
 	// 数字既经按键录入又会产生文本事件，用该标志丢掉随后那一次重复文本事件。
 	bool m_IgnoreTeleNumberTextEvent = false;
@@ -63,7 +63,7 @@ class CSpectator : public CComponent
 	vec2 m_TeleSearchPosition = vec2(0.0f, 0.0f);
 
 	bool CanChangeSpectatorId();
-	// QmClient：按编号查找传送点，以及承载它的输入行 UI。
+	// ExClient：按编号查找传送点，以及承载它的输入行 UI。
 	void FindTele();
 	void RenderTeleSearch(vec2 Center, const CUIRect &RowRect, const CUIRect &StatusRect, float Alpha, bool MousePressed);
 	// 在线回放使用正常旁观选择器与共用 demo 播放 HUD。
@@ -92,7 +92,7 @@ public:
 	// 触控旁观与控制台共用玩家顺序，调用方决定是否允许离开录制者视角。
 	void SpectateNext(bool Reverse);
 	void SpectateClosest();
-	// QmClient：正在输入传送点编号时，demo 快捷键等其它按键语义必须让位。
+	// ExClient：正在输入传送点编号时，demo 快捷键等其它按键语义必须让位。
 	bool IsEditingTeleNumber() const { return m_Active && m_TeleNumberInput.IsActive(); }
 
 	bool PlaybackControlsActive() const;

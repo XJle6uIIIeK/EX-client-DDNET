@@ -9,8 +9,8 @@
 
 #include <generated/protocol.h>
 
-#include <game/client/QmUi/UiTextRenderState.h>
-#include <game/client/QmUi/UiTokens.h>
+#include <game/client/ExUi/UiTextRenderState.h>
+#include <game/client/ExUi/UiTokens.h>
 #include <game/client/gameclient.h>
 #include <game/client/prediction/entities/character.h>
 #include <game/localization.h>

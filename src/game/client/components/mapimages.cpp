@@ -23,8 +23,8 @@
 #include <generated/client_data.h>
 
 #include <game/client/components/assets_resource_registry.h>
-#include <game/client/components/qmclient/map_image_decode_job.h>
-#include <game/client/components/qmclient/perf_logging.h>
+#include <game/client/components/exclient/map_image_decode_job.h>
+#include <game/client/components/exclient/perf_logging.h>
 #include <game/client/gameclient.h>
 #include <game/layers.h>
 #include <game/localization.h>
@@ -199,7 +199,7 @@ static void LogEntityTexturePrewarm(
 	const char *pPath,
 	const char *pDetail = nullptr)
 {
-	if(!QmPerfEnabled())
+	if(!ExPerfEnabled())
 		return;
 
 	const char *pModName = ModType >= 0 && ModType < MAP_IMAGE_MOD_TYPE_COUNT ? gs_apModEntitiesNames[ModType] : "unknown";
@@ -221,7 +221,7 @@ static void LogEntityTexturePrewarm(
 		"event=entity_texture_prewarm state=%s slot=%d mod=%s masked=%d blank=%d layer=%d step=%d steps=%d image_w=%zu image_h=%zu texture_bytes=%zu decode_ms=%.2f step_ms=%.3f total_ms=%.2f path=\"%s\"%s",
 		pState, Slot, pModName, Masked ? 1 : 0, Blank ? 1 : 0, Layer, Step, TotalSteps,
 		ImageWidth, ImageHeight, TextureBytes, DecodeMs, StepMs, TotalMs, pPath != nullptr ? pPath : "", aDetail);
-	QmPerfLogPayload("perf/connect", aPayload, pClient, "assets");
+	ExPerfLogPayload("perf/connect", aPayload, pClient, "assets");
 }
 
 CMapImages::CMapImages()
@@ -246,7 +246,7 @@ void CMapImages::OnInit()
 	m_TextureScale = g_Config.m_ClTextEntitiesSize;
 	InitOverlayTextures();
 
-	const auto Selection = ResolveEntitiesAssetSelection(g_Config.m_ClAssetsEntities, g_Config.m_QmBlankAssetFallback != 0);
+	const auto Selection = ResolveEntitiesAssetSelection(g_Config.m_ClAssetsEntities, g_Config.m_ExBlankAssetFallback != 0);
 	str_copy(m_aEntitiesPath, Selection.m_Path.c_str());
 	m_EntitiesIsBlank = Selection.m_IsBlank;
 
@@ -383,7 +383,7 @@ CMapLoadTask CMapImages::LoadMapImages(CLayers *pLayers, IMap *pMap, bool Live, 
 			continue;
 		}
 
-		const bool Trace = Live && QmPerfEnabled();
+		const bool Trace = Live && ExPerfEnabled();
 		double ReadMs = 0.0;
 		double DecodeMs = 0.0;
 		double SubmitMs = 0.0;
@@ -537,7 +537,7 @@ CMapLoadTask CMapImages::LoadMapImages(CLayers *pLayers, IMap *pMap, bool Live, 
 			char aExtra[224];
 			str_format(aExtra, sizeof(aExtra), "image=%d external=%d read_ms=%.3f decode_ms=%.3f submit_ms=%.3f read_includes_decode=%d",
 				i, ImageItem->m_External != 0, ReadMs, DecodeMs, SubmitMs, CombinedReadDecode ? 1 : 0);
-			QmPerfLogStage("perf/connect", "map_image_prepare", ReadMs + DecodeMs + SubmitMs, true, Client(), nullptr, nullptr, aExtra);
+			ExPerfLogStage("perf/connect", "map_image_prepare", ReadMs + DecodeMs + SubmitMs, true, Client(), nullptr, nullptr, aExtra);
 		}
 		pMap->UnloadData(ImageItem->m_ImageName);
 		ShowWarning = ShowWarning || m_aTextures[i].IsNullTexture();
@@ -655,7 +655,7 @@ static std::shared_ptr<CImageInfo> MakeEntityPrewarmImage(CImageInfo &&Image)
 // 实体纹理的 CPU 构建放在 job 线程，主线程只负责轮询、提交纹理上传。
 // 每层单独一个 job，因此同一时刻最多只保留一份构建输出，不会把四层
 // 4096² 图像同时压在内存里。
-class CQmEntityPrewarmBuildJob final : public IJob
+class CExEntityPrewarmBuildJob final : public IJob
 {
 public:
 	enum class EKind
@@ -664,7 +664,7 @@ public:
 		TUNE_COLOR,
 	};
 
-	CQmEntityPrewarmBuildJob(
+	CExEntityPrewarmBuildJob(
 		std::shared_ptr<CImageInfo> pSource,
 		int ModType,
 		bool Masked,
@@ -679,7 +679,7 @@ public:
 		Abortable(true);
 	}
 
-	~CQmEntityPrewarmBuildJob() override
+	~CExEntityPrewarmBuildJob() override
 	{
 		m_Build.Free();
 	}
@@ -945,23 +945,23 @@ IGraphics::CTextureHandle CMapImages::GetEntities(EMapImageEntityLayerType Entit
 	// 正常路径下启动预热已经跨帧完成；这里只在进服早于预热完成时收尾。
 	// 解码尚未完成则取消预热并回退旧同步路径，保证请求不会等待 job。
 	if(!m_aEntitiesIsLoaded[EntityTextureSlot] &&
-		m_QmEntityPrewarmState != EQmEntityPrewarmState::NONE &&
-		m_QmEntityPrewarmState != EQmEntityPrewarmState::FAILED &&
-		m_QmEntityPrewarmModType == EntitiesModType && m_QmEntityPrewarmMasked == EntitiesAreMasked)
+		m_ExEntityPrewarmState != EExEntityPrewarmState::NONE &&
+		m_ExEntityPrewarmState != EExEntityPrewarmState::FAILED &&
+		m_ExEntityPrewarmModType == EntitiesModType && m_ExEntityPrewarmMasked == EntitiesAreMasked)
 	{
-		if(m_QmEntityPrewarmState == EQmEntityPrewarmState::DECODING)
+		if(m_ExEntityPrewarmState == EExEntityPrewarmState::DECODING)
 			(void)FinishEntitiesPrewarmDecode();
-		while(m_QmEntityPrewarmState == EQmEntityPrewarmState::BUILDING && AdvanceEntitiesPrewarmStep())
+		while(m_ExEntityPrewarmState == EExEntityPrewarmState::BUILDING && AdvanceEntitiesPrewarmStep())
 		{
 		}
-		if(m_QmEntityPrewarmState == EQmEntityPrewarmState::DECODING ||
-			m_QmEntityPrewarmState == EQmEntityPrewarmState::BUILDING)
+		if(m_ExEntityPrewarmState == EExEntityPrewarmState::DECODING ||
+			m_ExEntityPrewarmState == EExEntityPrewarmState::BUILDING)
 			CancelEntitiesPrewarm();
 	}
 
 	if(!m_aEntitiesIsLoaded[EntityTextureSlot])
 	{
-		const bool Trace = QmPerfEnabled() && Client()->State() == IClient::STATE_LOADING;
+		const bool Trace = ExPerfEnabled() && Client()->State() == IClient::STATE_LOADING;
 		CPerfTimer Timer(Trace);
 		m_aEntitiesIsLoaded[EntityTextureSlot] = true;
 
@@ -1075,7 +1075,7 @@ IGraphics::CTextureHandle CMapImages::GetEntities(EMapImageEntityLayerType Entit
 			ImgInfo.Free();
 		}
 		if(Trace)
-			QmPerfLogStage("perf/connect", "entity_texture_prepare", Timer.ElapsedMs(), true, Client());
+			ExPerfLogStage("perf/connect", "entity_texture_prepare", Timer.ElapsedMs(), true, Client());
 	}
 
 	return m_aaEntitiesTextures[EntityTextureSlot][EntityLayerType];
@@ -1087,11 +1087,11 @@ void CMapImages::PrewarmEntities()
 		return;
 	const bool Masked = !GameClient()->m_GameInfo.m_DontMaskEntities;
 	const int ModType = GetEntitiesModType(GameClient()->m_GameInfo);
-	if(m_QmEntityPrewarmState == EQmEntityPrewarmState::DECODING ||
-		m_QmEntityPrewarmState == EQmEntityPrewarmState::BUILDING ||
-		m_QmEntityPrewarmState == EQmEntityPrewarmState::COMPLETE)
+	if(m_ExEntityPrewarmState == EExEntityPrewarmState::DECODING ||
+		m_ExEntityPrewarmState == EExEntityPrewarmState::BUILDING ||
+		m_ExEntityPrewarmState == EExEntityPrewarmState::COMPLETE)
 	{
-		if(m_QmEntityPrewarmModType == ModType && m_QmEntityPrewarmMasked == Masked)
+		if(m_ExEntityPrewarmModType == ModType && m_ExEntityPrewarmMasked == Masked)
 			return;
 	}
 	// 启动阶段可能先按默认 GameInfo 预热；后续拿到真实服务器信息时必须允许
@@ -1108,24 +1108,24 @@ void CMapImages::PrewarmEntitiesForGameInfo(const CGameInfo &GameInfo, bool Repl
 	const int ModType = GetEntitiesModType(GameInfo);
 	const int Slot = (ModType * 2) + (int)Masked;
 	const int TotalSteps = MAP_IMAGE_ENTITY_LAYER_TYPE_COUNT + (Graphics()->HasTextureArraysSupport() ? 1 : 0);
-	const bool SameTarget = m_QmEntityPrewarmModType == ModType && m_QmEntityPrewarmMasked == Masked;
-	if(SameTarget && (m_QmEntityPrewarmState == EQmEntityPrewarmState::DECODING || m_QmEntityPrewarmState == EQmEntityPrewarmState::BUILDING))
+	const bool SameTarget = m_ExEntityPrewarmModType == ModType && m_ExEntityPrewarmMasked == Masked;
+	if(SameTarget && (m_ExEntityPrewarmState == EExEntityPrewarmState::DECODING || m_ExEntityPrewarmState == EExEntityPrewarmState::BUILDING))
 		return;
-	if(SameTarget && m_QmEntityPrewarmState == EQmEntityPrewarmState::COMPLETE)
+	if(SameTarget && m_ExEntityPrewarmState == EExEntityPrewarmState::COMPLETE)
 		return;
 
 	// 连接信息确认后目标 mod 可能变化。已完成的其他槽位纹理保持跨地图可用，
 	// 但未完成的半成品必须卸载，避免切换目标后留下无主纹理。
-	if(m_QmEntityPrewarmState == EQmEntityPrewarmState::DECODING || m_QmEntityPrewarmState == EQmEntityPrewarmState::BUILDING)
+	if(m_ExEntityPrewarmState == EExEntityPrewarmState::DECODING || m_ExEntityPrewarmState == EExEntityPrewarmState::BUILDING)
 		CancelEntitiesPrewarm(true);
-	else if(m_QmEntityPrewarmState != EQmEntityPrewarmState::NONE)
+	else if(m_ExEntityPrewarmState != EExEntityPrewarmState::NONE)
 		CancelEntitiesPrewarm(false);
 
 	if(m_aEntitiesIsLoaded[Slot] && !ReplaceLoaded)
 	{
-		m_QmEntityPrewarmModType = ModType;
-		m_QmEntityPrewarmMasked = Masked;
-		m_QmEntityPrewarmState = EQmEntityPrewarmState::COMPLETE;
+		m_ExEntityPrewarmModType = ModType;
+		m_ExEntityPrewarmMasked = Masked;
+		m_ExEntityPrewarmState = EExEntityPrewarmState::COMPLETE;
 		LogEntityTexturePrewarm(Client(), "reuse", Slot, ModType, Masked, m_EntitiesIsBlank,
 			0, 0, TotalSteps, nullptr, 0.0, 0.0, 0.0, m_aEntitiesPath);
 		return;
@@ -1134,7 +1134,7 @@ void CMapImages::PrewarmEntitiesForGameInfo(const CGameInfo &GameInfo, bool Repl
 	char aPath[IO_MAX_PATH_LENGTH];
 	if(!ResolveEntitiesImagePath(Storage(), m_aEntitiesPath, ModType, aPath, sizeof(aPath)))
 	{
-		m_QmEntityPrewarmState = EQmEntityPrewarmState::FAILED;
+		m_ExEntityPrewarmState = EExEntityPrewarmState::FAILED;
 		LogEntityTexturePrewarm(Client(), "missing", Slot, ModType, Masked, m_EntitiesIsBlank,
 			0, 0, TotalSteps, nullptr, 0.0, 0.0, 0.0, m_aEntitiesPath, "no_image");
 		return;
@@ -1146,33 +1146,33 @@ void CMapImages::PrewarmEntitiesForGameInfo(const CGameInfo &GameInfo, bool Repl
 		auto pJob = std::make_shared<CMapImageDecodeJob>(Storage(), aPath, false);
 		if(!Engine()->TryAddJob(pJob))
 		{
-			m_QmEntityPrewarmState = EQmEntityPrewarmState::FAILED;
+			m_ExEntityPrewarmState = EExEntityPrewarmState::FAILED;
 			LogEntityTexturePrewarm(Client(), "queue_failed", Slot, ModType, Masked, m_EntitiesIsBlank,
 				0, 0, TotalSteps, nullptr, 0.0, 0.0, 0.0, aPath, "job_rejected");
 			return;
 		}
-		m_pQmEntityPrewarmDecode = std::move(pJob);
-		m_pQmEntityPrewarmSource.reset();
-		m_pQmEntityPrewarmBuildJob.reset();
-		str_copy(m_aQmEntityPrewarmPath, aPath, sizeof(m_aQmEntityPrewarmPath));
-		m_QmEntityPrewarmModType = ModType;
-		m_QmEntityPrewarmMasked = Masked;
+		m_pExEntityPrewarmDecode = std::move(pJob);
+		m_pExEntityPrewarmSource.reset();
+		m_pExEntityPrewarmBuildJob.reset();
+		str_copy(m_aExEntityPrewarmPath, aPath, sizeof(m_aExEntityPrewarmPath));
+		m_ExEntityPrewarmModType = ModType;
+		m_ExEntityPrewarmMasked = Masked;
 		m_EntitiesPrewarmReplaceLoaded = ReplaceLoaded;
-		m_QmEntityPrewarmNextStep = 0;
-		m_QmEntityPrewarmTextureLoadFlag = 0;
-		m_QmEntityPrewarmCopyWidth = 0;
-		m_QmEntityPrewarmCopyHeight = 0;
-		m_QmEntityPrewarmStartNs = StartNs;
-		m_QmEntityPrewarmDecodeDoneNs = 0;
-		m_QmEntityPrewarmNextStepNs = 0;
-		m_QmEntityPrewarmState = EQmEntityPrewarmState::DECODING;
+		m_ExEntityPrewarmNextStep = 0;
+		m_ExEntityPrewarmTextureLoadFlag = 0;
+		m_ExEntityPrewarmCopyWidth = 0;
+		m_ExEntityPrewarmCopyHeight = 0;
+		m_ExEntityPrewarmStartNs = StartNs;
+		m_ExEntityPrewarmDecodeDoneNs = 0;
+		m_ExEntityPrewarmNextStepNs = 0;
+		m_ExEntityPrewarmState = EExEntityPrewarmState::DECODING;
 		LogEntityTexturePrewarm(Client(), "start", Slot, ModType, Masked, m_EntitiesIsBlank,
 			0, 0, TotalSteps, nullptr, 0.0, 0.0, 0.0, aPath);
 	}
 	catch(const std::exception &Error)
 	{
 		log_error("mapimages", "Failed to start entity texture prewarm: %s", Error.what());
-		m_QmEntityPrewarmState = EQmEntityPrewarmState::FAILED;
+		m_ExEntityPrewarmState = EExEntityPrewarmState::FAILED;
 		LogEntityTexturePrewarm(Client(), "start_failed", Slot, ModType, Masked, m_EntitiesIsBlank,
 			0, 0, TotalSteps, nullptr, 0.0, 0.0, 0.0, aPath, "exception");
 	}
@@ -1180,15 +1180,15 @@ void CMapImages::PrewarmEntitiesForGameInfo(const CGameInfo &GameInfo, bool Repl
 
 void CMapImages::CancelEntitiesPrewarm(bool UnloadPartialTextures)
 {
-	if(m_pQmEntityPrewarmDecode != nullptr)
+	if(m_pExEntityPrewarmDecode != nullptr)
 	{
-		m_pQmEntityPrewarmDecode->Abort();
-		m_pQmEntityPrewarmDecode.reset();
+		m_pExEntityPrewarmDecode->Abort();
+		m_pExEntityPrewarmDecode.reset();
 	}
-	if(m_pQmEntityPrewarmBuildJob != nullptr)
+	if(m_pExEntityPrewarmBuildJob != nullptr)
 	{
-		m_pQmEntityPrewarmBuildJob->Abort();
-		m_pQmEntityPrewarmBuildJob.reset();
+		m_pExEntityPrewarmBuildJob->Abort();
+		m_pExEntityPrewarmBuildJob.reset();
 	}
 	if(UnloadPartialTextures)
 	{
@@ -1202,158 +1202,158 @@ void CMapImages::CancelEntitiesPrewarm(bool UnloadPartialTextures)
 			Graphics()->UnloadTexture(&m_EntitiesPrewarmTuneTexture);
 		m_EntitiesPrewarmTuneTexture.Invalidate();
 	}
-	m_pQmEntityPrewarmSource.reset();
-	m_pQmEntityPrewarmBuildJob.reset();
-	m_aQmEntityPrewarmPath[0] = '\0';
-	m_QmEntityPrewarmModType = -1;
-	m_QmEntityPrewarmMasked = false;
-	m_QmEntityPrewarmNextStep = 0;
-	m_QmEntityPrewarmTextureLoadFlag = 0;
-	m_QmEntityPrewarmCopyWidth = 0;
-	m_QmEntityPrewarmCopyHeight = 0;
-	m_QmEntityPrewarmStartNs = 0;
-	m_QmEntityPrewarmDecodeDoneNs = 0;
-	m_QmEntityPrewarmNextStepNs = 0;
-	m_QmEntityPrewarmState = EQmEntityPrewarmState::NONE;
+	m_pExEntityPrewarmSource.reset();
+	m_pExEntityPrewarmBuildJob.reset();
+	m_aExEntityPrewarmPath[0] = '\0';
+	m_ExEntityPrewarmModType = -1;
+	m_ExEntityPrewarmMasked = false;
+	m_ExEntityPrewarmNextStep = 0;
+	m_ExEntityPrewarmTextureLoadFlag = 0;
+	m_ExEntityPrewarmCopyWidth = 0;
+	m_ExEntityPrewarmCopyHeight = 0;
+	m_ExEntityPrewarmStartNs = 0;
+	m_ExEntityPrewarmDecodeDoneNs = 0;
+	m_ExEntityPrewarmNextStepNs = 0;
+	m_ExEntityPrewarmState = EExEntityPrewarmState::NONE;
 }
 
 bool CMapImages::FinishEntitiesPrewarmDecode()
 {
-	if(m_QmEntityPrewarmState != EQmEntityPrewarmState::DECODING)
-		return m_QmEntityPrewarmState == EQmEntityPrewarmState::BUILDING || m_QmEntityPrewarmState == EQmEntityPrewarmState::COMPLETE;
-	if(m_pQmEntityPrewarmDecode == nullptr || !m_pQmEntityPrewarmDecode->Done())
+	if(m_ExEntityPrewarmState != EExEntityPrewarmState::DECODING)
+		return m_ExEntityPrewarmState == EExEntityPrewarmState::BUILDING || m_ExEntityPrewarmState == EExEntityPrewarmState::COMPLETE;
+	if(m_pExEntityPrewarmDecode == nullptr || !m_pExEntityPrewarmDecode->Done())
 		return false;
-	if(m_pQmEntityPrewarmDecode->State() == IJob::STATE_DONE && m_pQmEntityPrewarmDecode->m_Image.m_pData != nullptr)
+	if(m_pExEntityPrewarmDecode->State() == IJob::STATE_DONE && m_pExEntityPrewarmDecode->m_Image.m_pData != nullptr)
 	{
-		m_pQmEntityPrewarmSource = MakeEntityPrewarmImage(std::move(m_pQmEntityPrewarmDecode->m_Image));
-		m_pQmEntityPrewarmDecode.reset();
-		m_QmEntityPrewarmDecodeDoneNs = time_get_nanoseconds().count();
+		m_pExEntityPrewarmSource = MakeEntityPrewarmImage(std::move(m_pExEntityPrewarmDecode->m_Image));
+		m_pExEntityPrewarmDecode.reset();
+		m_ExEntityPrewarmDecodeDoneNs = time_get_nanoseconds().count();
 		if(m_EntitiesIsBlank)
-			ClearImageToTransparent(*m_pQmEntityPrewarmSource);
-		UpdateTilesDominantColors(m_aaMovingTileColors[m_QmEntityPrewarmModType], *m_pQmEntityPrewarmSource);
-		m_QmEntityPrewarmState = EQmEntityPrewarmState::BUILDING;
-		const int Slot = (m_QmEntityPrewarmModType * 2) + (int)m_QmEntityPrewarmMasked;
+			ClearImageToTransparent(*m_pExEntityPrewarmSource);
+		UpdateTilesDominantColors(m_aaMovingTileColors[m_ExEntityPrewarmModType], *m_pExEntityPrewarmSource);
+		m_ExEntityPrewarmState = EExEntityPrewarmState::BUILDING;
+		const int Slot = (m_ExEntityPrewarmModType * 2) + (int)m_ExEntityPrewarmMasked;
 		const int TotalSteps = MAP_IMAGE_ENTITY_LAYER_TYPE_COUNT + (Graphics()->HasTextureArraysSupport() ? 1 : 0);
-		const double DecodeMs = m_QmEntityPrewarmStartNs > 0 ? (double)(m_QmEntityPrewarmDecodeDoneNs - m_QmEntityPrewarmStartNs) / 1000000.0 : 0.0;
-		LogEntityTexturePrewarm(Client(), "decoded", Slot, m_QmEntityPrewarmModType, m_QmEntityPrewarmMasked, m_EntitiesIsBlank,
-			-1, 0, TotalSteps, m_pQmEntityPrewarmSource.get(), DecodeMs, 0.0, DecodeMs, m_aQmEntityPrewarmPath);
+		const double DecodeMs = m_ExEntityPrewarmStartNs > 0 ? (double)(m_ExEntityPrewarmDecodeDoneNs - m_ExEntityPrewarmStartNs) / 1000000.0 : 0.0;
+		LogEntityTexturePrewarm(Client(), "decoded", Slot, m_ExEntityPrewarmModType, m_ExEntityPrewarmMasked, m_EntitiesIsBlank,
+			-1, 0, TotalSteps, m_pExEntityPrewarmSource.get(), DecodeMs, 0.0, DecodeMs, m_aExEntityPrewarmPath);
 		return true;
 	}
-	m_pQmEntityPrewarmDecode.reset();
-	const int Slot = (m_QmEntityPrewarmModType * 2) + (int)m_QmEntityPrewarmMasked;
+	m_pExEntityPrewarmDecode.reset();
+	const int Slot = (m_ExEntityPrewarmModType * 2) + (int)m_ExEntityPrewarmMasked;
 	const int TotalSteps = MAP_IMAGE_ENTITY_LAYER_TYPE_COUNT + (Graphics()->HasTextureArraysSupport() ? 1 : 0);
 	const int64_t NowNs = time_get_nanoseconds().count();
-	const double TotalMs = m_QmEntityPrewarmStartNs > 0 ? (double)(NowNs - m_QmEntityPrewarmStartNs) / 1000000.0 : 0.0;
-	LogEntityTexturePrewarm(Client(), "decode_failed", Slot, m_QmEntityPrewarmModType, m_QmEntityPrewarmMasked, m_EntitiesIsBlank,
-		-1, 0, TotalSteps, nullptr, TotalMs, 0.0, TotalMs, m_aQmEntityPrewarmPath);
+	const double TotalMs = m_ExEntityPrewarmStartNs > 0 ? (double)(NowNs - m_ExEntityPrewarmStartNs) / 1000000.0 : 0.0;
+	LogEntityTexturePrewarm(Client(), "decode_failed", Slot, m_ExEntityPrewarmModType, m_ExEntityPrewarmMasked, m_EntitiesIsBlank,
+		-1, 0, TotalSteps, nullptr, TotalMs, 0.0, TotalMs, m_aExEntityPrewarmPath);
 	CancelEntitiesPrewarm(true);
-	m_QmEntityPrewarmState = EQmEntityPrewarmState::FAILED;
+	m_ExEntityPrewarmState = EExEntityPrewarmState::FAILED;
 	return false;
 }
 
 bool CMapImages::AdvanceEntitiesPrewarmStep()
 {
-	if(m_QmEntityPrewarmState == EQmEntityPrewarmState::DECODING && !FinishEntitiesPrewarmDecode())
+	if(m_ExEntityPrewarmState == EExEntityPrewarmState::DECODING && !FinishEntitiesPrewarmDecode())
 		return false;
-	if(m_QmEntityPrewarmState != EQmEntityPrewarmState::BUILDING)
-		return m_QmEntityPrewarmState == EQmEntityPrewarmState::COMPLETE;
+	if(m_ExEntityPrewarmState != EExEntityPrewarmState::BUILDING)
+		return m_ExEntityPrewarmState == EExEntityPrewarmState::COMPLETE;
 
 	const int64_t StepStartNs = time_get_nanoseconds().count();
 	try
 	{
-		if(m_pQmEntityPrewarmSource == nullptr)
+		if(m_pExEntityPrewarmSource == nullptr)
 			throw std::runtime_error("missing decoded entity image");
-		const CImageInfo &Source = *m_pQmEntityPrewarmSource;
-		const int Slot = (m_QmEntityPrewarmModType * 2) + (int)m_QmEntityPrewarmMasked;
+		const CImageInfo &Source = *m_pExEntityPrewarmSource;
+		const int Slot = (m_ExEntityPrewarmModType * 2) + (int)m_ExEntityPrewarmMasked;
 		const int TotalSteps = MAP_IMAGE_ENTITY_LAYER_TYPE_COUNT + (Graphics()->HasTextureArraysSupport() ? 1 : 0);
-		const double DecodeMs = m_QmEntityPrewarmStartNs > 0 && m_QmEntityPrewarmDecodeDoneNs > 0 ?
-						(double)(m_QmEntityPrewarmDecodeDoneNs - m_QmEntityPrewarmStartNs) / 1000000.0 :
+		const double DecodeMs = m_ExEntityPrewarmStartNs > 0 && m_ExEntityPrewarmDecodeDoneNs > 0 ?
+						(double)(m_ExEntityPrewarmDecodeDoneNs - m_ExEntityPrewarmStartNs) / 1000000.0 :
 						0.0;
 
-		if(m_QmEntityPrewarmNextStep == 0 && m_QmEntityPrewarmCopyWidth == 0)
+		if(m_ExEntityPrewarmNextStep == 0 && m_ExEntityPrewarmCopyWidth == 0)
 		{
 			if(Source.m_pData == nullptr || Source.m_Width == 0 || Source.m_Height == 0 ||
 				(Source.m_Format != CImageInfo::FORMAT_RGB && Source.m_Format != CImageInfo::FORMAT_RGBA))
 				throw std::runtime_error("invalid decoded entity image");
-			m_QmEntityPrewarmCopyWidth = Source.m_Width / 16;
-			m_QmEntityPrewarmCopyHeight = Source.m_Height / 16;
-			if(m_QmEntityPrewarmCopyWidth == 0 || m_QmEntityPrewarmCopyHeight == 0)
+			m_ExEntityPrewarmCopyWidth = Source.m_Width / 16;
+			m_ExEntityPrewarmCopyHeight = Source.m_Height / 16;
+			if(m_ExEntityPrewarmCopyWidth == 0 || m_ExEntityPrewarmCopyHeight == 0)
 				throw std::runtime_error("entity image is smaller than its tile grid");
 
-			const size_t TuneTileX = static_cast<size_t>(TILE_TUNE % 16) * m_QmEntityPrewarmCopyWidth;
-			const size_t TuneTileY = static_cast<size_t>(TILE_TUNE / 16) * m_QmEntityPrewarmCopyHeight;
-			ConvertToGrayscaleRect(*m_pQmEntityPrewarmSource, TuneTileX, TuneTileY, m_QmEntityPrewarmCopyWidth, m_QmEntityPrewarmCopyHeight);
-			m_QmEntityPrewarmTextureLoadFlag = Graphics()->HasTextureArraysSupport() ?
+			const size_t TuneTileX = static_cast<size_t>(TILE_TUNE % 16) * m_ExEntityPrewarmCopyWidth;
+			const size_t TuneTileY = static_cast<size_t>(TILE_TUNE / 16) * m_ExEntityPrewarmCopyHeight;
+			ConvertToGrayscaleRect(*m_pExEntityPrewarmSource, TuneTileX, TuneTileY, m_ExEntityPrewarmCopyWidth, m_ExEntityPrewarmCopyHeight);
+			m_ExEntityPrewarmTextureLoadFlag = Graphics()->HasTextureArraysSupport() ?
 								   (Graphics()->TextureLoadFlags() | IGraphics::TEXLOAD_NO_2D_TEXTURE) :
 								   0;
 		}
 
-		if(m_pQmEntityPrewarmBuildJob != nullptr)
+		if(m_pExEntityPrewarmBuildJob != nullptr)
 		{
-			if(!m_pQmEntityPrewarmBuildJob->Finished())
+			if(!m_pExEntityPrewarmBuildJob->Finished())
 			{
-				const auto JobState = m_pQmEntityPrewarmBuildJob->State();
+				const auto JobState = m_pExEntityPrewarmBuildJob->State();
 				if(JobState == IJob::STATE_ABORTED || JobState == IJob::STATE_FAILED)
 				{
-					m_pQmEntityPrewarmBuildJob.reset();
+					m_pExEntityPrewarmBuildJob.reset();
 					throw std::runtime_error("entity texture build job was canceled or failed");
 				}
 				return false;
 			}
 
-			if(m_pQmEntityPrewarmBuildJob->State() != IJob::STATE_DONE || !m_pQmEntityPrewarmBuildJob->Succeeded())
+			if(m_pExEntityPrewarmBuildJob->State() != IJob::STATE_DONE || !m_pExEntityPrewarmBuildJob->Succeeded())
 			{
-				m_pQmEntityPrewarmBuildJob.reset();
+				m_pExEntityPrewarmBuildJob.reset();
 				throw std::runtime_error("entity texture build job failed");
 			}
 
-			CImageInfo BuildImage = m_pQmEntityPrewarmBuildJob->TakeImage();
-			m_pQmEntityPrewarmBuildJob.reset();
-			if(m_QmEntityPrewarmNextStep < MAP_IMAGE_ENTITY_LAYER_TYPE_COUNT)
+			CImageInfo BuildImage = m_pExEntityPrewarmBuildJob->TakeImage();
+			m_pExEntityPrewarmBuildJob.reset();
+			if(m_ExEntityPrewarmNextStep < MAP_IMAGE_ENTITY_LAYER_TYPE_COUNT)
 			{
-				const int LayerType = m_QmEntityPrewarmNextStep;
+				const int LayerType = m_ExEntityPrewarmNextStep;
 				m_aEntitiesPrewarmTextures[LayerType] = Graphics()->LoadTextureRawMove(
-					BuildImage, m_QmEntityPrewarmTextureLoadFlag, m_aQmEntityPrewarmPath);
+					BuildImage, m_ExEntityPrewarmTextureLoadFlag, m_aExEntityPrewarmPath);
 				if(!m_aEntitiesPrewarmTextures[LayerType].IsValid())
 					throw std::runtime_error("entity texture upload could not be queued");
-				++m_QmEntityPrewarmNextStep;
+				++m_ExEntityPrewarmNextStep;
 				const int64_t NowNs = time_get_nanoseconds().count();
-				LogEntityTexturePrewarm(Client(), "layer", Slot, m_QmEntityPrewarmModType, m_QmEntityPrewarmMasked, m_EntitiesIsBlank,
-					LayerType, m_QmEntityPrewarmNextStep, TotalSteps, Source.m_pData != nullptr ? m_pQmEntityPrewarmSource.get() : nullptr, DecodeMs,
+				LogEntityTexturePrewarm(Client(), "layer", Slot, m_ExEntityPrewarmModType, m_ExEntityPrewarmMasked, m_EntitiesIsBlank,
+					LayerType, m_ExEntityPrewarmNextStep, TotalSteps, Source.m_pData != nullptr ? m_pExEntityPrewarmSource.get() : nullptr, DecodeMs,
 					(double)(NowNs - StepStartNs) / 1000000.0,
-					m_QmEntityPrewarmStartNs > 0 ? (double)(NowNs - m_QmEntityPrewarmStartNs) / 1000000.0 : 0.0,
-					m_aQmEntityPrewarmPath);
+					m_ExEntityPrewarmStartNs > 0 ? (double)(NowNs - m_ExEntityPrewarmStartNs) / 1000000.0 : 0.0,
+					m_aExEntityPrewarmPath);
 				return true;
 			}
 
-			m_EntitiesPrewarmTuneTexture = Graphics()->LoadTextureRawMove(BuildImage, m_QmEntityPrewarmTextureLoadFlag);
+			m_EntitiesPrewarmTuneTexture = Graphics()->LoadTextureRawMove(BuildImage, m_ExEntityPrewarmTextureLoadFlag);
 			if(!m_EntitiesPrewarmTuneTexture.IsValid())
 				throw std::runtime_error("tune texture upload could not be queued");
-			m_QmEntityPrewarmNextStep = TotalSteps;
+			m_ExEntityPrewarmNextStep = TotalSteps;
 			return true;
 		}
 
-		if(m_QmEntityPrewarmNextStep < MAP_IMAGE_ENTITY_LAYER_TYPE_COUNT)
+		if(m_ExEntityPrewarmNextStep < MAP_IMAGE_ENTITY_LAYER_TYPE_COUNT)
 		{
-			const int LayerType = m_QmEntityPrewarmNextStep;
-			auto pJob = std::make_shared<CQmEntityPrewarmBuildJob>(
-				m_pQmEntityPrewarmSource, m_QmEntityPrewarmModType, m_QmEntityPrewarmMasked,
-				LayerType, CQmEntityPrewarmBuildJob::EKind::LAYER);
+			const int LayerType = m_ExEntityPrewarmNextStep;
+			auto pJob = std::make_shared<CExEntityPrewarmBuildJob>(
+				m_pExEntityPrewarmSource, m_ExEntityPrewarmModType, m_ExEntityPrewarmMasked,
+				LayerType, CExEntityPrewarmBuildJob::EKind::LAYER);
 			if(!Engine()->TryAddJob(pJob))
 				throw std::runtime_error("entity texture build queue unavailable");
-			m_pQmEntityPrewarmBuildJob = std::move(pJob);
+			m_pExEntityPrewarmBuildJob = std::move(pJob);
 			return false;
 		}
 
-		if(Graphics()->HasTextureArraysSupport() && m_QmEntityPrewarmNextStep < TotalSteps &&
+		if(Graphics()->HasTextureArraysSupport() && m_ExEntityPrewarmNextStep < TotalSteps &&
 			(!m_TuneColorsIsLoaded || m_EntitiesPrewarmReplaceLoaded))
 		{
-			auto pJob = std::make_shared<CQmEntityPrewarmBuildJob>(
-				m_pQmEntityPrewarmSource, m_QmEntityPrewarmModType, m_QmEntityPrewarmMasked,
-				-1, CQmEntityPrewarmBuildJob::EKind::TUNE_COLOR);
+			auto pJob = std::make_shared<CExEntityPrewarmBuildJob>(
+				m_pExEntityPrewarmSource, m_ExEntityPrewarmModType, m_ExEntityPrewarmMasked,
+				-1, CExEntityPrewarmBuildJob::EKind::TUNE_COLOR);
 			if(!Engine()->TryAddJob(pJob))
 				throw std::runtime_error("tune color build queue unavailable");
-			m_pQmEntityPrewarmBuildJob = std::move(pJob);
+			m_pExEntityPrewarmBuildJob = std::move(pJob);
 			return false;
 		}
 		for(int LayerType = 0; LayerType < MAP_IMAGE_ENTITY_LAYER_TYPE_COUNT; ++LayerType)
@@ -1376,29 +1376,29 @@ bool CMapImages::AdvanceEntitiesPrewarmStep()
 		}
 
 		m_aEntitiesIsLoaded[Slot] = true;
-		m_QmEntityPrewarmState = EQmEntityPrewarmState::COMPLETE;
+		m_ExEntityPrewarmState = EExEntityPrewarmState::COMPLETE;
 		const int64_t NowNs = time_get_nanoseconds().count();
-		LogEntityTexturePrewarm(Client(), "complete", Slot, m_QmEntityPrewarmModType, m_QmEntityPrewarmMasked, m_EntitiesIsBlank,
-			-1, TotalSteps, TotalSteps, m_pQmEntityPrewarmSource.get(), DecodeMs,
+		LogEntityTexturePrewarm(Client(), "complete", Slot, m_ExEntityPrewarmModType, m_ExEntityPrewarmMasked, m_EntitiesIsBlank,
+			-1, TotalSteps, TotalSteps, m_pExEntityPrewarmSource.get(), DecodeMs,
 			(double)(NowNs - StepStartNs) / 1000000.0,
-			m_QmEntityPrewarmStartNs > 0 ? (double)(NowNs - m_QmEntityPrewarmStartNs) / 1000000.0 : 0.0,
-			m_aQmEntityPrewarmPath);
-		m_pQmEntityPrewarmSource.reset();
+			m_ExEntityPrewarmStartNs > 0 ? (double)(NowNs - m_ExEntityPrewarmStartNs) / 1000000.0 : 0.0,
+			m_aExEntityPrewarmPath);
+		m_pExEntityPrewarmSource.reset();
 		return true;
 	}
 	catch(const std::exception &Error)
 	{
 		log_error("mapimages", "Failed to prewarm entity textures: %s", Error.what());
-		const int Slot = (m_QmEntityPrewarmModType * 2) + (int)m_QmEntityPrewarmMasked;
+		const int Slot = (m_ExEntityPrewarmModType * 2) + (int)m_ExEntityPrewarmMasked;
 		const int TotalSteps = MAP_IMAGE_ENTITY_LAYER_TYPE_COUNT + (Graphics()->HasTextureArraysSupport() ? 1 : 0);
 		const int64_t NowNs = time_get_nanoseconds().count();
-		LogEntityTexturePrewarm(Client(), "failed", Slot, m_QmEntityPrewarmModType, m_QmEntityPrewarmMasked, m_EntitiesIsBlank,
-			-1, m_QmEntityPrewarmNextStep, TotalSteps, m_pQmEntityPrewarmSource.get(), 0.0,
+		LogEntityTexturePrewarm(Client(), "failed", Slot, m_ExEntityPrewarmModType, m_ExEntityPrewarmMasked, m_EntitiesIsBlank,
+			-1, m_ExEntityPrewarmNextStep, TotalSteps, m_pExEntityPrewarmSource.get(), 0.0,
 			(double)(NowNs - StepStartNs) / 1000000.0,
-			m_QmEntityPrewarmStartNs > 0 ? (double)(NowNs - m_QmEntityPrewarmStartNs) / 1000000.0 : 0.0,
-			m_aQmEntityPrewarmPath, "exception");
+			m_ExEntityPrewarmStartNs > 0 ? (double)(NowNs - m_ExEntityPrewarmStartNs) / 1000000.0 : 0.0,
+			m_aExEntityPrewarmPath, "exception");
 		CancelEntitiesPrewarm(true);
-		m_QmEntityPrewarmState = EQmEntityPrewarmState::FAILED;
+		m_ExEntityPrewarmState = EExEntityPrewarmState::FAILED;
 		return false;
 	}
 }
@@ -1407,30 +1407,30 @@ void CMapImages::AdvanceEntitiesPrewarm()
 {
 	if(!Graphics()->IsIdle())
 		return;
-	if(m_QmEntityPrewarmState == EQmEntityPrewarmState::NONE ||
-		m_QmEntityPrewarmState == EQmEntityPrewarmState::COMPLETE ||
-		m_QmEntityPrewarmState == EQmEntityPrewarmState::FAILED)
+	if(m_ExEntityPrewarmState == EExEntityPrewarmState::NONE ||
+		m_ExEntityPrewarmState == EExEntityPrewarmState::COMPLETE ||
+		m_ExEntityPrewarmState == EExEntityPrewarmState::FAILED)
 		return;
 	// 解码完成前只轮询，不占用上传预算；构建阶段按显示器刷新周期推进，
 	// 避免进服后的正常帧一帧连做多层纹理上传。
-	if(m_QmEntityPrewarmState == EQmEntityPrewarmState::DECODING)
+	if(m_ExEntityPrewarmState == EExEntityPrewarmState::DECODING)
 	{
 		(void)FinishEntitiesPrewarmDecode();
 		return;
 	}
 	const int64_t NowNs = time_get_nanoseconds().count();
-	if(NowNs < m_QmEntityPrewarmNextStepNs)
+	if(NowNs < m_ExEntityPrewarmNextStepNs)
 		return;
 	const int RefreshRate = std::max(60, Graphics()->ScreenRefreshRate());
 	(void)AdvanceEntitiesPrewarmStep();
-	m_QmEntityPrewarmNextStepNs = NowNs + 1000000000LL / RefreshRate;
+	m_ExEntityPrewarmNextStepNs = NowNs + 1000000000LL / RefreshRate;
 }
 
 bool CMapImages::EntitiesPrewarmFinished() const
 {
-	return m_QmEntityPrewarmState == EQmEntityPrewarmState::NONE ||
-	       m_QmEntityPrewarmState == EQmEntityPrewarmState::COMPLETE ||
-	       m_QmEntityPrewarmState == EQmEntityPrewarmState::FAILED;
+	return m_ExEntityPrewarmState == EExEntityPrewarmState::NONE ||
+	       m_ExEntityPrewarmState == EExEntityPrewarmState::COMPLETE ||
+	       m_ExEntityPrewarmState == EExEntityPrewarmState::FAILED;
 }
 
 IGraphics::CTextureHandle CMapImages::GetSpeedupArrow()
@@ -1476,7 +1476,7 @@ IGraphics::CTextureHandle CMapImages::GetOverlayCenter()
 
 void CMapImages::ChangeEntitiesPath(const char *pPath)
 {
-	const auto Selection = ResolveEntitiesAssetSelection(pPath, g_Config.m_QmBlankAssetFallback != 0);
+	const auto Selection = ResolveEntitiesAssetSelection(pPath, g_Config.m_ExBlankAssetFallback != 0);
 	str_copy(m_aEntitiesPath, Selection.m_Path.c_str());
 	m_EntitiesIsBlank = Selection.m_IsBlank;
 

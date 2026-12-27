@@ -82,14 +82,14 @@ TEST(SkinsContract, TeeSkinListSortModeKeepsFavoritesPinnedThenUsesOfficialDate)
 {
 	const std::string Header = ReadTestSourceFile("src/game/client/components/skins.h");
 	const std::string Source = ReadTestSourceFile("src/game/client/components/skins.cpp");
-	const std::string ConfigSource = ReadTestSourceFile("src/engine/shared/config_variables_qmclient.h");
-	const std::string MenusI18nSource = ReadTestSourceFile("qmclient_scripts/languages_qmclient/translations/i18n/menus.toml");
+	const std::string ConfigSource = ReadTestSourceFile("src/engine/shared/config_variables_exclient.h");
+	const std::string MenusI18nSource = ReadTestSourceFile("exclient_scripts/languages_exclient/translations/i18n/menus.toml");
 	const size_t ComparePos = Source.find("bool CSkins::CSkinListEntry::operator<");
 	ASSERT_NE(ComparePos, std::string::npos);
 	const std::string CompareBody = Source.substr(ComparePos, 1200);
 
-	EXPECT_NE(ConfigSource.find("MACRO_CONFIG_INT(QmSkinSortMode, ex_skin_sort_mode, 0, 0, 1"), std::string::npos);
-	EXPECT_NE(ConfigSource.find("MACRO_CONFIG_INT(QmSkinShowMetadata, ex_skin_show_metadata, 0, 0, 1"), std::string::npos);
+	EXPECT_NE(ConfigSource.find("MACRO_CONFIG_INT(ExSkinSortMode, ex_skin_sort_mode, 0, 0, 1"), std::string::npos);
+	EXPECT_NE(ConfigSource.find("MACRO_CONFIG_INT(ExSkinShowMetadata, ex_skin_show_metadata, 0, 0, 1"), std::string::npos);
 	EXPECT_NE(Header.find("time_t m_LastModified"), std::string::npos);
 	EXPECT_NE(Header.find("time_t LastModified() const"), std::string::npos);
 	EXPECT_NE(Header.find("int m_OfficialReleaseDate"), std::string::npos);
@@ -104,7 +104,7 @@ TEST(SkinsContract, TeeSkinListSortModeKeepsFavoritesPinnedThenUsesOfficialDate)
 	EXPECT_NE(Source.find("QueueSkinCatalogRequests();"), std::string::npos);
 	EXPECT_NE(Source.find("LoadSkinCatalogCaches();"), std::string::npos);
 	EXPECT_NE(Source.find("pInfo->m_TimeModified"), std::string::npos);
-	EXPECT_NE(CompareBody.find("g_Config.m_QmSkinSortMode"), std::string::npos);
+	EXPECT_NE(CompareBody.find("g_Config.m_ExSkinSortMode"), std::string::npos);
 	EXPECT_NE(CompareBody.find("OfficialReleaseDate()"), std::string::npos);
 	EXPECT_NE(CompareBody.find("LastModified()"), std::string::npos);
 	EXPECT_NE(CompareBody.find("SkinListValueOrder("), std::string::npos);

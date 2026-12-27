@@ -29,4 +29,4 @@ Size 50–200%, zoom 10–300%. The window sits at the top right by default and 
 ## Related
 
 - [Dummy controls](deck:controls-dummy)
-- [HUD notifications](qm:hud_notifications)
+- [HUD notifications](ex:hud_notifications)

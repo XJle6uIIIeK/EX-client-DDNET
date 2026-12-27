@@ -38,7 +38,7 @@ public:
 	IConfigManager *Config() { return m_pConfig.get(); }
 	bool Load()
 	{
-		return m_pConsole->ExecuteFile(s_aConfigDomains[ConfigDomain::QMCLIENT].m_aConfigPath, IConsole::CLIENT_ID_UNSPECIFIED, false, IStorage::TYPE_SAVE, true);
+		return m_pConsole->ExecuteFile(s_aConfigDomains[ConfigDomain::EXCLIENT].m_aConfigPath, IConsole::CLIENT_ID_UNSPECIFIED, false, IStorage::TYPE_SAVE, true);
 	}
 };
 

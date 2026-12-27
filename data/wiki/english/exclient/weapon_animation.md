@@ -24,5 +24,5 @@ The instant you switch, the weapon slides in from the side while rotating; durat
 
 ## Related
 
-- [Weapon trajectory](qm:weapon_trajectory)
+- [Weapon trajectory](ex:weapon_trajectory)
 - [Weapon](deck:controls-weapon)

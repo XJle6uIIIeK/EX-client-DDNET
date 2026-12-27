@@ -1,9 +1,9 @@
-#include <test/support/qm_tsf_sink_test.h>
+#include <test/support/ex_tsf_sink_test.h>
 
-using qm_tsf_test::CQmTsfLifecycleTest;
-using qm_tsf_test::CreateCandidates;
+using ex_tsf_test::CExTsfLifecycleTest;
+using ex_tsf_test::CreateCandidates;
 
-TEST_F(CQmTsfLifecycleTest, BeginPublishesReadyCandidatesWithoutAnUpdate)
+TEST_F(CExTsfLifecycleTest, BeginPublishesReadyCandidatesWithoutAnUpdate)
 {
 	BeginCandidates();
 	EXPECT_EQ(m_State.Candidates().m_vCandidates, (std::vector<std::string>{"你", "好", "吗"}));
@@ -14,7 +14,7 @@ TEST_F(CQmTsfLifecycleTest, BeginPublishesReadyCandidatesWithoutAnUpdate)
 	EXPECT_TRUE(m_State.Candidates().m_vCandidates.empty());
 }
 
-TEST_F(CQmTsfLifecycleTest, EmptyBeginKeepsOwnershipUntilTheFirstUpdate)
+TEST_F(CExTsfLifecycleTest, EmptyBeginKeepsOwnershipUntilTheFirstUpdate)
 {
 	m_pElement->m_vStrings.clear();
 	BeginCandidates();
@@ -29,7 +29,7 @@ TEST_F(CQmTsfLifecycleTest, EmptyBeginKeepsOwnershipUntilTheFirstUpdate)
 	EXPECT_FALSE(m_pElement->m_Shown);
 }
 
-TEST_F(CQmTsfLifecycleTest, FailedInitialReadLeavesNativeUiAndAcceptsSdlAndImm)
+TEST_F(CExTsfLifecycleTest, FailedInitialReadLeavesNativeUiAndAcceptsSdlAndImm)
 {
 	m_pElement->m_FailedStringIndex = 1;
 	BOOL Show = FALSE;
@@ -48,11 +48,11 @@ TEST_F(CQmTsfLifecycleTest, FailedInitialReadLeavesNativeUiAndAcceptsSdlAndImm)
 	const char *apSdlCandidates[] = {"1 SDL 候选"};
 	m_State.UpdateFromSdl(apSdlCandidates, 1, 0, true);
 	EXPECT_EQ(m_State.Candidates().m_vCandidates, (std::vector<std::string>{"SDL 候选"}));
-	m_State.UpdateFromNative(SQmImeCandidateList{{"IMM 候选"}}, false);
+	m_State.UpdateFromNative(SExImeCandidateList{{"IMM 候选"}}, false);
 	EXPECT_EQ(m_State.Candidates().m_vCandidates, (std::vector<std::string>{"IMM 候选"}));
 }
 
-TEST_F(CQmTsfLifecycleTest, DuplicateBeginDoesNotRereadOrReplaceCandidates)
+TEST_F(CExTsfLifecycleTest, DuplicateBeginDoesNotRereadOrReplaceCandidates)
 {
 	BeginCandidates();
 	const int PreviousReads = m_pElement->m_StringCalls;
@@ -64,7 +64,7 @@ TEST_F(CQmTsfLifecycleTest, DuplicateBeginDoesNotRereadOrReplaceCandidates)
 	EXPECT_EQ(m_State.Candidates().m_vCandidates, (std::vector<std::string>{"你", "好", "吗"}));
 }
 
-TEST_F(CQmTsfLifecycleTest, NestedUpdateDuringBeginKeepsItsNewerSnapshot)
+TEST_F(CExTsfLifecycleTest, NestedUpdateDuringBeginKeepsItsNewerSnapshot)
 {
 	m_pElement->m_vStrings = {L"旧候选"};
 	m_pElement->m_OnGetString = [this] {
@@ -79,7 +79,7 @@ TEST_F(CQmTsfLifecycleTest, NestedUpdateDuringBeginKeepsItsNewerSnapshot)
 	EXPECT_EQ(m_pElement->m_ShowCalls, 0);
 }
 
-TEST_F(CQmTsfLifecycleTest, NestedReadFailureDuringBeginLeavesNativeUiVisible)
+TEST_F(CExTsfLifecycleTest, NestedReadFailureDuringBeginLeavesNativeUiVisible)
 {
 	m_pElement->m_OnGetString = [this] {
 		m_pElement->m_FailedStringIndex = 0;
@@ -94,7 +94,7 @@ TEST_F(CQmTsfLifecycleTest, NestedReadFailureDuringBeginLeavesNativeUiVisible)
 	EXPECT_TRUE(m_State.Candidates().m_vCandidates.empty());
 }
 
-TEST_F(CQmTsfLifecycleTest, FailedSystemFallbackAllowsNextSuccessfulCandidateRead)
+TEST_F(CExTsfLifecycleTest, FailedSystemFallbackAllowsNextSuccessfulCandidateRead)
 {
 	BeginCandidates();
 	m_pElement->m_FailedStringIndex = 0;
@@ -112,7 +112,7 @@ TEST_F(CQmTsfLifecycleTest, FailedSystemFallbackAllowsNextSuccessfulCandidateRea
 	EXPECT_FALSE(m_pElement->m_Shown);
 }
 
-TEST_F(CQmTsfLifecycleTest, FailedSystemFallbackRetriesWhenCandidateReadStillFails)
+TEST_F(CExTsfLifecycleTest, FailedSystemFallbackRetriesWhenCandidateReadStillFails)
 {
 	BeginCandidates();
 	m_pElement->m_FailedStringIndex = 0;
@@ -128,14 +128,14 @@ TEST_F(CQmTsfLifecycleTest, FailedSystemFallbackRetriesWhenCandidateReadStillFai
 	EXPECT_TRUE(m_State.Candidates().m_vCandidates.empty());
 }
 
-TEST_F(CQmTsfLifecycleTest, SuccessfulSystemFallbackSuppressesNativeAndSdlCandidatesUntilEnd)
+TEST_F(CExTsfLifecycleTest, SuccessfulSystemFallbackSuppressesNativeAndSdlCandidatesUntilEnd)
 {
 	BeginCandidates();
 	m_pElement->m_FailedStringIndex = 0;
 	ASSERT_EQ(m_pSink->UpdateUIElement(ELEMENT_ID), S_OK);
 	ASSERT_TRUE(m_pElement->m_Shown);
 
-	SQmImeCandidateList NativeCandidates;
+	SExImeCandidateList NativeCandidates;
 	NativeCandidates.m_vCandidates = {"旧候选"};
 	NativeCandidates.m_PageSize = NativeCandidates.m_TotalCount = 1;
 	m_State.UpdateFromNative(NativeCandidates, true);
@@ -153,7 +153,7 @@ TEST_F(CQmTsfLifecycleTest, SuccessfulSystemFallbackSuppressesNativeAndSdlCandid
 	EXPECT_EQ(m_State.Candidates().m_vCandidates, NativeCandidates.m_vCandidates);
 }
 
-TEST_F(CQmTsfLifecycleTest, BeginInterruptedBySessionRestartLeavesOldElementNative)
+TEST_F(CExTsfLifecycleTest, BeginInterruptedBySessionRestartLeavesOldElementNative)
 {
 	m_pManager->m_OnGetUiElement = [this] {
 		m_pSink->Disable();
@@ -172,7 +172,7 @@ TEST_F(CQmTsfLifecycleTest, BeginInterruptedBySessionRestartLeavesOldElementNati
 	EXPECT_EQ(m_State.Candidates().m_vCandidates, (std::vector<std::string>{"你", "好", "吗"}));
 }
 
-TEST_F(CQmTsfLifecycleTest, OldReadCannotOverwriteRestartedElementWithSameIdAndPointer)
+TEST_F(CExTsfLifecycleTest, OldReadCannotOverwriteRestartedElementWithSameIdAndPointer)
 {
 	BeginCandidates();
 	m_pElement->m_vStrings = {L"旧"};
@@ -189,7 +189,7 @@ TEST_F(CQmTsfLifecycleTest, OldReadCannotOverwriteRestartedElementWithSameIdAndP
 	EXPECT_FALSE(m_pElement->m_Shown);
 }
 
-TEST_F(CQmTsfLifecycleTest, NestedUpdateKeepsTheNewerCandidateSnapshot)
+TEST_F(CExTsfLifecycleTest, NestedUpdateKeepsTheNewerCandidateSnapshot)
 {
 	BeginCandidates();
 	m_pElement->m_vStrings = {L"旧"};
@@ -204,7 +204,7 @@ TEST_F(CQmTsfLifecycleTest, NestedUpdateKeepsTheNewerCandidateSnapshot)
 	EXPECT_EQ(m_pElement->m_ShowCalls, 0);
 }
 
-TEST_F(CQmTsfLifecycleTest, DisableClearsCandidatesAndRejectsLateCallbacks)
+TEST_F(CExTsfLifecycleTest, DisableClearsCandidatesAndRejectsLateCallbacks)
 {
 	BeginCandidates();
 	ASSERT_EQ(m_pSink->UpdateUIElement(ELEMENT_ID), S_OK);
@@ -224,7 +224,7 @@ TEST_F(CQmTsfLifecycleTest, DisableClearsCandidatesAndRejectsLateCallbacks)
 	EXPECT_TRUE(m_State.Candidates().m_vCandidates.empty());
 }
 
-TEST_F(CQmTsfLifecycleTest, RepeatedEnablePreservesCurrentCandidateOwnership)
+TEST_F(CExTsfLifecycleTest, RepeatedEnablePreservesCurrentCandidateOwnership)
 {
 	BeginCandidates();
 	ASSERT_EQ(m_pSink->UpdateUIElement(ELEMENT_ID), S_OK);
@@ -240,7 +240,7 @@ TEST_F(CQmTsfLifecycleTest, RepeatedEnablePreservesCurrentCandidateOwnership)
 	EXPECT_EQ(m_State.Candidates().m_vCandidates, (std::vector<std::string>{"新"}));
 }
 
-TEST_F(CQmTsfLifecycleTest, DisablingOldSessionPreservesElementReopenedDuringRestore)
+TEST_F(CExTsfLifecycleTest, DisablingOldSessionPreservesElementReopenedDuringRestore)
 {
 	BeginCandidates();
 	const auto pOldElement = m_pElement;
@@ -263,7 +263,7 @@ TEST_F(CQmTsfLifecycleTest, DisablingOldSessionPreservesElementReopenedDuringRes
 	EXPECT_TRUE(m_State.Candidates().m_vCandidates.empty());
 }
 
-TEST_F(CQmTsfLifecycleTest, ShutdownPreventsLateCallbacksFromReactivatingTheSink)
+TEST_F(CExTsfLifecycleTest, ShutdownPreventsLateCallbacksFromReactivatingTheSink)
 {
 	BeginCandidates();
 	ASSERT_EQ(m_pSink->UpdateUIElement(ELEMENT_ID), S_OK);
@@ -283,7 +283,7 @@ TEST_F(CQmTsfLifecycleTest, ShutdownPreventsLateCallbacksFromReactivatingTheSink
 	EXPECT_EQ(m_pElement->m_StringCalls, PreviousReadCount);
 }
 
-TEST_F(CQmTsfLifecycleTest, UnknownUiElementKeepsItsNativeWindow)
+TEST_F(CExTsfLifecycleTest, UnknownUiElementKeepsItsNativeWindow)
 {
 	m_pElement->m_IsCandidateList = false;
 	BOOL Show = FALSE;
@@ -296,7 +296,7 @@ TEST_F(CQmTsfLifecycleTest, UnknownUiElementKeepsItsNativeWindow)
 	EXPECT_TRUE(m_State.Candidates().m_vCandidates.empty());
 }
 
-TEST_F(CQmTsfLifecycleTest, SystemFallbackIgnoresSynchronousUpdateFromShow)
+TEST_F(CExTsfLifecycleTest, SystemFallbackIgnoresSynchronousUpdateFromShow)
 {
 	BeginCandidates();
 	m_pElement->m_FailedStringIndex = 0;
@@ -311,7 +311,7 @@ TEST_F(CQmTsfLifecycleTest, SystemFallbackIgnoresSynchronousUpdateFromShow)
 	EXPECT_TRUE(m_State.Candidates().m_vCandidates.empty());
 }
 
-TEST_F(CQmTsfLifecycleTest, UpdateFallbackQueriesVisibilityEvenIfTipIgnoresShow)
+TEST_F(CExTsfLifecycleTest, UpdateFallbackQueriesVisibilityEvenIfTipIgnoresShow)
 {
 	BeginCandidates();
 	m_pElement->m_FailedStringIndex = 0;
@@ -324,7 +324,7 @@ TEST_F(CQmTsfLifecycleTest, UpdateFallbackQueriesVisibilityEvenIfTipIgnoresShow)
 	EXPECT_FALSE(m_pElement->m_Shown);
 }
 
-TEST_F(CQmTsfLifecycleTest, ElementReleaseCannotClearNewCandidatesWithTheSameId)
+TEST_F(CExTsfLifecycleTest, ElementReleaseCannotClearNewCandidatesWithTheSameId)
 {
 	BeginCandidates();
 	ASSERT_EQ(m_pSink->UpdateUIElement(ELEMENT_ID), S_OK);

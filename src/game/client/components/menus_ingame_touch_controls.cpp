@@ -11,14 +11,14 @@
 #include <engine/shared/localization.h>
 #include <engine/textrender.h>
 
-#include <game/client/QmUi/QmAnimResolve.h>
-#include <game/client/QmUi/QmToast.h>
-#include <game/client/QmUi/UiForms.h>
-#include <game/client/QmUi/UiNavigation.h>
+#include <game/client/ExUi/ExAnimResolve.h>
+#include <game/client/ExUi/ExToast.h>
+#include <game/client/ExUi/UiForms.h>
+#include <game/client/ExUi/UiNavigation.h>
 #include <game/client/components/touch_controls.h>
 #include <game/client/gameclient.h>
 #include <game/client/lineinput.h>
-#include <game/client/qm_icon.h>
+#include <game/client/ex_icon.h>
 #include <game/client/ui.h>
 #include <game/client/ui_listbox.h>
 #include <game/client/ui_rect.h>
@@ -278,7 +278,7 @@ void CMenusIngameTouchControls::RenderTouchButtonEditor(CUIRect MainView)
 	{
 		if(Checked)
 		{
-			qm_ui::Toast(EQmToastKind::WARNING, Localize("Please save your changes before duplicating a button."));
+			ex_ui::Toast(EExToastKind::WARNING, Localize("Please save your changes before duplicating a button."));
 		}
 		else
 		{
@@ -440,7 +440,7 @@ bool CMenusIngameTouchControls::RenderBehaviorSettingBlock(CUIRect Block)
 		Changed = true;
 	}
 	static CButtonContainer s_OpenBehaviorHelpButton;
-	if(Ui()->DoButton_QmIcon(&s_OpenBehaviorHelpButton, EQmIcon::QUESTION, FontIcons::FONT_ICON_QUESTION, 0, &RightButton, BUTTONFLAG_LEFT))
+	if(Ui()->DoButton_ExIcon(&s_OpenBehaviorHelpButton, EExIcon::QUESTION, FontIcons::FONT_ICON_QUESTION, 0, &RightButton, BUTTONFLAG_LEFT))
 	{
 		const char *pHelpMessage = HelpMessageForBehaviorType(m_EditBehaviorType);
 		ShowTouchControlsMessage(GameClient()->m_Menus.Ui(), pHelpMessage);
@@ -516,7 +516,7 @@ bool CMenusIngameTouchControls::RenderBehaviorSettingBlock(CUIRect Block)
 			Changed = true;
 		}
 		static CButtonContainer s_OpenPredefinedBehaviorHelpButton;
-		if(Ui()->DoButton_QmIcon(&s_OpenPredefinedBehaviorHelpButton, EQmIcon::QUESTION, FontIcons::FONT_ICON_QUESTION, 0, &RightButton, BUTTONFLAG_LEFT))
+		if(Ui()->DoButton_ExIcon(&s_OpenPredefinedBehaviorHelpButton, EExIcon::QUESTION, FontIcons::FONT_ICON_QUESTION, 0, &RightButton, BUTTONFLAG_LEFT))
 		{
 			const char *pHelpMessage = HelpMessageForPredefinedType(m_PredefinedBehaviorType);
 			ShowTouchControlsMessage(GameClient()->m_Menus.Ui(), pHelpMessage);
@@ -530,7 +530,7 @@ bool CMenusIngameTouchControls::RenderBehaviorSettingBlock(CUIRect Block)
 		EditBox.VSplitMid(&LeftButton, &MiddleButton);
 		EditBox.VSplitLeft(ROWSIZE, &LeftButton, &MiddleButton);
 		static CButtonContainer s_ExtraMenuDecreaseButton;
-		if(Ui()->DoButton_QmIcon(&s_ExtraMenuDecreaseButton, EQmIcon::MINUS, FontIcons::FONT_ICON_MINUS, 0, &LeftButton, BUTTONFLAG_LEFT))
+		if(Ui()->DoButton_ExIcon(&s_ExtraMenuDecreaseButton, EExIcon::MINUS, FontIcons::FONT_ICON_MINUS, 0, &LeftButton, BUTTONFLAG_LEFT))
 		{
 			if(m_CachedExtraMenuNumber > 0)
 			{
@@ -544,7 +544,7 @@ bool CMenusIngameTouchControls::RenderBehaviorSettingBlock(CUIRect Block)
 		MiddleButton.VSplitRight(ROWSIZE, &LeftButton, &MiddleButton);
 		Ui()->DoLabel(&LeftButton, std::to_string(m_CachedExtraMenuNumber + 1).c_str(), FONTSIZE, TEXTALIGN_MC);
 		static CButtonContainer s_ExtraMenuIncreaseButton;
-		if(Ui()->DoButton_QmIcon(&s_ExtraMenuIncreaseButton, EQmIcon::PLUS, FontIcons::FONT_ICON_PLUS, 0, &MiddleButton, BUTTONFLAG_LEFT))
+		if(Ui()->DoButton_ExIcon(&s_ExtraMenuIncreaseButton, EExIcon::PLUS, FontIcons::FONT_ICON_PLUS, 0, &MiddleButton, BUTTONFLAG_LEFT))
 		{
 			if(m_CachedExtraMenuNumber < CTouchControls::MAX_EXTRA_MENU_NUMBER - 1)
 			{
@@ -559,7 +559,7 @@ bool CMenusIngameTouchControls::RenderBehaviorSettingBlock(CUIRect Block)
 	{
 		static CScrollRegion s_BindToggleScrollRegion;
 		CScrollRegionParams ScrollParam;
-		ScrollParam.m_ScrollUnit = QmNativeWheelScrollConfig(1.0f, 0.0f).m_WheelScale * QmPanelWheelStepMultiplier();
+		ScrollParam.m_ScrollUnit = ExNativeWheelScrollConfig(1.0f, 0.0f).m_WheelScale * ExPanelWheelStepMultiplier();
 		// Begin 已把轨道占位（thickness）从 clip 扣掉并回写，行内不要再手扣
 		// ScrollParam.m_ScrollbarThickness / 2：那是双扣，内容会被压窄 10px。
 		s_BindToggleScrollRegion.Begin(&Block, &ScrollParam);
@@ -573,7 +573,7 @@ bool CMenusIngameTouchControls::RenderBehaviorSettingBlock(CUIRect Block)
 				EditBox.VSplitLeft(ROWSIZE, &MiddleButton, &EditBox);
 				EditBox.VSplitLeft(SUBMARGIN, nullptr, &LeftButton);
 				Ui()->DoLabel(&LeftButton, Localize("Add command"), FONTSIZE, TEXTALIGN_ML);
-				if(Ui()->DoButton_QmIcon(&m_vBehaviorElements[CommandIndex]->m_BindToggleAddButtons, EQmIcon::PLUS, FontIcons::FONT_ICON_PLUS, 0, &MiddleButton, BUTTONFLAG_LEFT))
+				if(Ui()->DoButton_ExIcon(&m_vBehaviorElements[CommandIndex]->m_BindToggleAddButtons, EExIcon::PLUS, FontIcons::FONT_ICON_PLUS, 0, &MiddleButton, BUTTONFLAG_LEFT))
 				{
 					m_vBehaviorElements.emplace(m_vBehaviorElements.begin() + CommandIndex, std::make_unique<CBehaviorElements>());
 					m_vBehaviorElements[CommandIndex]->UpdateInputs();
@@ -583,7 +583,7 @@ bool CMenusIngameTouchControls::RenderBehaviorSettingBlock(CUIRect Block)
 				RightButton.VSplitLeft(ROWSIZE, &MiddleButton, &RightButton);
 				RightButton.VSplitLeft(SUBMARGIN, nullptr, &LeftButton);
 				Ui()->DoLabel(&LeftButton, Localize("Delete command"), FONTSIZE, TEXTALIGN_ML);
-				if(Ui()->DoButton_QmIcon(&m_vBehaviorElements[CommandIndex]->m_BindToggleDeleteButtons, EQmIcon::TRASH, FontIcons::FONT_ICON_TRASH, 0, &MiddleButton, BUTTONFLAG_LEFT))
+				if(Ui()->DoButton_ExIcon(&m_vBehaviorElements[CommandIndex]->m_BindToggleDeleteButtons, EExIcon::TRASH, FontIcons::FONT_ICON_TRASH, 0, &MiddleButton, BUTTONFLAG_LEFT))
 				{
 					SetUnsavedChanges(true);
 					Changed = true;
@@ -672,7 +672,7 @@ bool CMenusIngameTouchControls::RenderBehaviorSettingBlock(CUIRect Block)
 			EditBox.VSplitLeft(SUBMARGIN, nullptr, &LeftButton);
 			Ui()->DoLabel(&LeftButton, Localize("Add command"), FONTSIZE, TEXTALIGN_ML);
 			static CButtonContainer s_FinalAddButton;
-			if(Ui()->DoButton_QmIcon(&s_FinalAddButton, EQmIcon::PLUS, FontIcons::FONT_ICON_PLUS, 0, &MiddleButton, BUTTONFLAG_LEFT))
+			if(Ui()->DoButton_ExIcon(&s_FinalAddButton, EExIcon::PLUS, FontIcons::FONT_ICON_PLUS, 0, &MiddleButton, BUTTONFLAG_LEFT))
 			{
 				m_vBehaviorElements.emplace_back(std::make_unique<CBehaviorElements>());
 				Changed = true;
@@ -697,7 +697,7 @@ bool CMenusIngameTouchControls::RenderVisibilitySettingBlock(CUIRect Block)
 	// Block.HSplitTop(ROWGAP, nullptr, &Block);
 	static CScrollRegion s_VisibilityScrollRegion;
 	CScrollRegionParams ScrollParam;
-	ScrollParam.m_ScrollUnit = QmNativeWheelScrollConfig(1.0f, 0.0f).m_WheelScale * QmPanelWheelStepMultiplier();
+	ScrollParam.m_ScrollUnit = ExNativeWheelScrollConfig(1.0f, 0.0f).m_WheelScale * ExPanelWheelStepMultiplier();
 	// Begin 已占掉轨道那一列，行内不要再手扣 m_ScrollbarThickness / 2（双扣）。
 	s_VisibilityScrollRegion.Begin(&Block, &ScrollParam);
 
@@ -721,7 +721,7 @@ bool CMenusIngameTouchControls::RenderVisibilitySettingBlock(CUIRect Block)
 			if(Current <= (unsigned)CTouchControls::EButtonVisibility::EXTRA_MENU_1)
 			{
 				const char *pHelpMessage = HelpMessageForVisibilityType((CTouchControls::EButtonVisibility)Current);
-				if(Ui()->DoButton_QmIcon(&s_aHelpButtons[Current], EQmIcon::QUESTION, FontIcons::FONT_ICON_QUESTION, 0, &HelpButton, BUTTONFLAG_LEFT))
+				if(Ui()->DoButton_ExIcon(&s_aHelpButtons[Current], EExIcon::QUESTION, FontIcons::FONT_ICON_QUESTION, 0, &HelpButton, BUTTONFLAG_LEFT))
 				{
 					ShowTouchControlsMessage(GameClient()->m_Menus.Ui(), pHelpMessage);
 				}
@@ -783,7 +783,7 @@ void CMenusIngameTouchControls::RenderTouchButtonBrowser(CUIRect MainView)
 	Row.VMargin(5.0f, &Row);
 	Ui()->DoLabel(&Row, Localize("Button browser"), TITLESIZE, TEXTALIGN_MC);
 	static CButtonContainer s_OpenHelpButton;
-	if(Ui()->DoButton_QmIcon(&s_OpenHelpButton, EQmIcon::QUESTION, FontIcons::FONT_ICON_QUESTION, 0, &RightButton, BUTTONFLAG_LEFT))
+	if(Ui()->DoButton_ExIcon(&s_OpenHelpButton, EExIcon::QUESTION, FontIcons::FONT_ICON_QUESTION, 0, &RightButton, BUTTONFLAG_LEFT))
 	{
 		ShowTouchControlsMessage(GameClient()->m_Menus.Ui(), Localize("You can select buttons directly in the list below, or long press on a touch button on the screen to select it. You can also move and resize buttons by touch."));
 	}
@@ -959,7 +959,7 @@ void CMenusIngameTouchControls::RenderTouchButtonBrowser(CUIRect MainView)
 				EditBox.VSplitLeft(ROWSIZE, &LeftButton, &EditBox);
 				TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
 				TextRender()->SetRenderFlags(ETextRenderFlags::TEXT_RENDER_FLAG_ONLY_ADVANCE_WIDTH | ETextRenderFlags::TEXT_RENDER_FLAG_NO_X_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_Y_BEARING);
-				Ui()->DoLabel_QmIcon(&LeftButton, m_vpMutableButtons[ButtonIndex]->m_VisibilityCached ? EQmIcon::EYE : EQmIcon::EYE_OFF, m_vpMutableButtons[ButtonIndex]->m_VisibilityCached ? FontIcons::FONT_ICON_EYE : FontIcons::FONT_ICON_EYE_SLASH, FONTSIZE, TEXTALIGN_ML);
+				Ui()->DoLabel_ExIcon(&LeftButton, m_vpMutableButtons[ButtonIndex]->m_VisibilityCached ? EExIcon::EYE : EExIcon::EYE_OFF, m_vpMutableButtons[ButtonIndex]->m_VisibilityCached ? FontIcons::FONT_ICON_EYE : FontIcons::FONT_ICON_EYE_SLASH, FONTSIZE, TEXTALIGN_ML);
 				TextRender()->SetRenderFlags(0);
 				TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
 				EditBox.VSplitLeft(LabelRect.w, &LeftButton, &EditBox);
@@ -1117,10 +1117,10 @@ void CMenusIngameTouchControls::RenderPreviewSettings(CUIRect MainView)
 	EditBox.VMargin(5.0f, &EditBox);
 	Ui()->DoLabel(&EditBox, Localize("Preview visibilities"), TITLESIZE, TEXTALIGN_MC);
 	static CButtonContainer s_OpenHelpButton;
-	if(Ui()->DoButton_QmIcon(&s_OpenHelpButton, EQmIcon::QUESTION, FontIcons::FONT_ICON_QUESTION, 0, &Button, BUTTONFLAG_LEFT))
+	if(Ui()->DoButton_ExIcon(&s_OpenHelpButton, EExIcon::QUESTION, FontIcons::FONT_ICON_QUESTION, 0, &Button, BUTTONFLAG_LEFT))
 	{
 		// 一句话提示不值得占一个模态：非阻断提示，看一眼继续编辑。
-		qm_ui::Toast(EQmToastKind::INFO, Localize("Preview button visibility while the editor is active."));
+		ex_ui::Toast(EExToastKind::INFO, Localize("Preview button visibility while the editor is active."));
 	}
 
 	MainView.HSplitBottom(ROWSIZE, &MainView, &EditBox);
@@ -1137,7 +1137,7 @@ void CMenusIngameTouchControls::RenderPreviewSettings(CUIRect MainView)
 	MainView.HMargin(ROWGAP, &MainView);
 	static CScrollRegion s_VirtualVisibilityScrollRegion;
 	CScrollRegionParams ScrollParam;
-	ScrollParam.m_ScrollUnit = QmNativeWheelScrollConfig(1.0f, 0.0f).m_WheelScale * QmPanelWheelStepMultiplier();
+	ScrollParam.m_ScrollUnit = ExNativeWheelScrollConfig(1.0f, 0.0f).m_WheelScale * ExPanelWheelStepMultiplier();
 	// Begin 已占掉轨道那一列，行内不要再手扣 m_ScrollbarThickness / 2（双扣）。
 	s_VirtualVisibilityScrollRegion.Begin(&MainView, &ScrollParam);
 	std::array<bool, (size_t)CTouchControls::EButtonVisibility::NUM_VISIBILITIES> aVirtualVisibilities = GameClient()->m_TouchControls.VirtualVisibilities();
@@ -1181,7 +1181,7 @@ void CMenusIngameTouchControls::RenderTouchControlsEditor(CUIRect MainView)
 	Ui()->DoLabel(&Label, Localize("Edit touch controls"), TITLESIZE, TEXTALIGN_MC);
 
 	static CButtonContainer s_OpenHelpButton;
-	if(Ui()->DoButton_QmIcon(&s_OpenHelpButton, EQmIcon::QUESTION, FontIcons::FONT_ICON_QUESTION, 0, &Button, BUTTONFLAG_LEFT))
+	if(Ui()->DoButton_ExIcon(&s_OpenHelpButton, EExIcon::QUESTION, FontIcons::FONT_ICON_QUESTION, 0, &Button, BUTTONFLAG_LEFT))
 	{
 		ShowTouchConfirm(Ui(), ETouchConfirm::INFO_WIKI, Localize("You can manage your touch controls settings on this page. Only changes that are saved will be available after restarting the client. You can share your touch controls with others by exporting them to the clipboard.\n\nYou can find more detailed information about the touch controls on the DDNet Wiki."), Localize("Open DDNet Wiki"), Localize("Ok"), false);
 	}
@@ -1282,7 +1282,7 @@ void CMenusIngameTouchControls::PollConfirm()
 		return;
 
 	const uint64_t Frame = pUi->PopupSourceFrame();
-	if(!QmDropdownSourceAlive(Frame, gs_TouchConfirmSourceFrame, true))
+	if(!ExDropdownSourceAlive(Frame, gs_TouchConfirmSourceFrame, true))
 	{
 		// 离开编辑器后丢弃上次会话的确认结果。
 		gs_TouchConfirmAction = ETouchConfirm::NONE;

@@ -3,7 +3,7 @@
 
 #include <engine/graphics.h>
 
-#include <game/map/qm_entity_overlay_build_plan.h>
+#include <game/map/ex_entity_overlay_build_plan.h>
 
 enum EMapImageEntityLayerType
 {

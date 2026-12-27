@@ -2,9 +2,9 @@
 
 #include <gtest/gtest.h>
 
-TEST(QmFontSizeCache, SkipsRepeatedSetForSameFaceAndSize)
+TEST(ExFontSizeCache, SkipsRepeatedSetForSameFaceAndSize)
 {
-	CQmFontSizeCache Cache;
+	CExFontSizeCache Cache;
 	int Face = 0;
 	int Calls = 0;
 
@@ -15,9 +15,9 @@ TEST(QmFontSizeCache, SkipsRepeatedSetForSameFaceAndSize)
 	EXPECT_EQ(Calls, 1);
 }
 
-TEST(QmFontSizeCache, SetsAgainWhenFaceOrSizeChanges)
+TEST(ExFontSizeCache, SetsAgainWhenFaceOrSizeChanges)
 {
-	CQmFontSizeCache Cache;
+	CExFontSizeCache Cache;
 	int FaceA = 0;
 	int FaceB = 0;
 	int Calls = 0;
@@ -38,9 +38,9 @@ TEST(QmFontSizeCache, SetsAgainWhenFaceOrSizeChanges)
 	EXPECT_EQ(Calls, 4);
 }
 
-TEST(QmFontSizeCache, FailedSetIsNotRemembered)
+TEST(ExFontSizeCache, FailedSetIsNotRemembered)
 {
-	CQmFontSizeCache Cache;
+	CExFontSizeCache Cache;
 	int Face = 0;
 	int Calls = 0;
 
@@ -55,9 +55,9 @@ TEST(QmFontSizeCache, FailedSetIsNotRemembered)
 	EXPECT_EQ(Calls, 3);
 }
 
-TEST(QmFontSizeCache, NullFaceIsSkippedAndResetForcesNextSet)
+TEST(ExFontSizeCache, NullFaceIsSkippedAndResetForcesNextSet)
 {
-	CQmFontSizeCache Cache;
+	CExFontSizeCache Cache;
 	int Calls = 0;
 	const auto SetSize = [&]() { ++Calls; return 0; };
 
@@ -78,9 +78,9 @@ TEST(QmFontSizeCache, NullFaceIsSkippedAndResetForcesNextSet)
 	EXPECT_EQ(Calls, 2);
 }
 
-TEST(QmFontSizeCache, FailedSizeChangeInvalidatesPreviouslySuccessfulSize)
+TEST(ExFontSizeCache, FailedSizeChangeInvalidatesPreviouslySuccessfulSize)
 {
-	CQmFontSizeCache Cache;
+	CExFontSizeCache Cache;
 	int Face = 0;
 	int SuccessfulCalls = 0;
 	int FailedCalls = 0;

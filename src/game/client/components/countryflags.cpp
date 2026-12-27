@@ -13,7 +13,7 @@
 #include <engine/storage.h>
 
 #include <game/client/components/menus.h>
-#include <game/client/components/qmclient/perf_logging.h>
+#include <game/client/components/exclient/perf_logging.h>
 #include <game/client/components/settings_runtime_cache.h>
 #include <game/client/gameclient.h>
 
@@ -21,14 +21,14 @@ namespace
 {
 	bool CountryFlagsPerfDebugEnabled()
 	{
-		return g_Config.m_QmPerfEnabled;
+		return g_Config.m_ExPerfEnabled;
 	}
 
 	void LogCountryFlagsPerfStage(const char *pStage, const char *pExtra)
 	{
 		if(!CountryFlagsPerfDebugEnabled())
 			return;
-		QmPerfLogStage("perf/countryflags", pStage, 0.0, true, nullptr, nullptr, nullptr, pExtra);
+		ExPerfLogStage("perf/countryflags", pStage, 0.0, true, nullptr, nullptr, nullptr, pExtra);
 	}
 
 	void LogCountryFlagSettingsResourcePerf(const char *pJob, int Count, int Budget, int Remaining, ESettingsWarmupMissReason Reason, double DurationMs)
@@ -260,7 +260,7 @@ const CCountryFlags::CCountryFlag &CCountryFlags::GetByCountryCode(int CountryCo
 	static const CCountryFlag s_InvalidFlag{};
 	if(m_vCountryFlags.empty())
 		return s_InvalidFlag;
-	CountryCode = QmNormalizeCountryCode(CountryCode);
+	CountryCode = ExNormalizeCountryCode(CountryCode);
 	size_t Index = m_aCodeIndexLUT[std::max(0, (CountryCode - CODE_LB) % CODE_RANGE)];
 	if(Index >= m_vCountryFlags.size())
 		return s_InvalidFlag;
@@ -279,7 +279,7 @@ void CCountryFlags::PrewarmByCountryCodes(const std::vector<int> &vCountryCodes)
 {
 	for(int CountryCode : vCountryCodes)
 	{
-		CountryCode = QmNormalizeCountryCode(CountryCode);
+		CountryCode = ExNormalizeCountryCode(CountryCode);
 		size_t Index = m_aCodeIndexLUT[std::max(0, (CountryCode - CODE_LB) % CODE_RANGE)];
 		StartFlagLoadJob(Index);
 	}
@@ -297,7 +297,7 @@ bool CCountryFlags::PrewarmByCountryCodesReady(const std::vector<int> &vCountryC
 	int StartsThisCall = 0;
 	for(int CountryCode : vCountryCodes)
 	{
-		CountryCode = QmNormalizeCountryCode(CountryCode);
+		CountryCode = ExNormalizeCountryCode(CountryCode);
 		size_t Index = m_aCodeIndexLUT[std::max(0, (CountryCode - CODE_LB) % CODE_RANGE)];
 		if(Index >= m_vCountryFlags.size() || m_vLoadTriggered[Index])
 			continue;
@@ -308,7 +308,7 @@ bool CCountryFlags::PrewarmByCountryCodesReady(const std::vector<int> &vCountryC
 	ProcessCompletedJobs();
 	for(int CountryCode : vCountryCodes)
 	{
-		CountryCode = QmNormalizeCountryCode(CountryCode);
+		CountryCode = ExNormalizeCountryCode(CountryCode);
 		size_t Index = m_aCodeIndexLUT[std::max(0, (CountryCode - CODE_LB) % CODE_RANGE)];
 		if(Index >= m_vCountryFlags.size() || !m_vCountryFlags[Index].m_Loaded)
 			return false;
@@ -348,10 +348,10 @@ void CCountryFlags::Render(const CCountryFlag &Flag, ColorRGBA Color, float x, f
 		float RenderH = h;
 		ColorRGBA RenderColor = Color;
 
-		const auto Pass = Ui()->MeasurementOnly()  ? EQmCountryFlagRenderPass::MEASUREMENT :
-				  Ui()->BackgroundRender() ? EQmCountryFlagRenderPass::BACKGROUND :
-							     EQmCountryFlagRenderPass::INTERACTIVE;
-		const auto Visual = Flag.ResolveEntryAnimation(Pass, g_Config.m_QmUiMotionLevel, CustomStartTime, time_get(), time_freq());
+		const auto Pass = Ui()->MeasurementOnly()  ? EExCountryFlagRenderPass::MEASUREMENT :
+				  Ui()->BackgroundRender() ? EExCountryFlagRenderPass::BACKGROUND :
+							     EExCountryFlagRenderPass::INTERACTIVE;
+		const auto Visual = Flag.ResolveEntryAnimation(Pass, g_Config.m_ExUiMotionLevel, CustomStartTime, time_get(), time_freq());
 		if(!Visual.m_Visible)
 			return;
 		ComputeCountryFlagEntryRect(x, y, w, h, Visual.m_Scale, RenderX, RenderY, RenderW, RenderH);

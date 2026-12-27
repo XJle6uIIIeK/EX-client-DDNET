@@ -23,5 +23,5 @@
 
 ## 相关
 
-- [聚焦模式](qm:focus_mode)
-- [观赏模式](qm:spectator_mode)
+- [聚焦模式](ex:focus_mode)
+- [观赏模式](ex:spectator_mode)

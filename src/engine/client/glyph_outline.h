@@ -7,7 +7,7 @@
 #include <cmath>
 
 // 输入输出缓冲不重叠；字形描边当前最大半径为 4。
-inline void QmGrowGlyphOutline(const unsigned char *pIn, unsigned char *pOut, int Width, int Height, int Radius)
+inline void ExGrowGlyphOutline(const unsigned char *pIn, unsigned char *pOut, int Width, int Height, int Radius)
 {
 	dbg_assert(Radius >= 0 && Radius <= 4, "unsupported glyph outline radius");
 	float aMask[9][9] = {};
@@ -31,15 +31,15 @@ inline void QmGrowGlyphOutline(const unsigned char *pIn, unsigned char *pOut, in
 }
 
 // 世界名牌保持固定字形比例；最大栅格字号 128 对应半径 6.4。
-inline constexpr int QM_NAMEPLATE_MAX_GLYPH_SIZE = 128;
+inline constexpr int EX_NAMEPLATE_MAX_GLYPH_SIZE = 128;
 
-inline float QmNameplateGlyphOutlineRadius(int FontSize)
+inline float ExNameplateGlyphOutlineRadius(int FontSize)
 {
-	return std::clamp(FontSize, 6, QM_NAMEPLATE_MAX_GLYPH_SIZE) / 20.0f;
+	return std::clamp(FontSize, 6, EX_NAMEPLATE_MAX_GLYPH_SIZE) / 20.0f;
 }
 
 // 小数半径以覆盖度扩张，保留原填充。输入输出不重叠；超出边界不读邻居。
-inline void QmGrowGlyphOutlineContinuous(const unsigned char *pIn, unsigned char *pOut, int Width, int Height, float Radius)
+inline void ExGrowGlyphOutlineContinuous(const unsigned char *pIn, unsigned char *pOut, int Width, int Height, float Radius)
 {
 	dbg_assert(std::isfinite(Radius) && Radius >= 0.0f && Radius <= 8.0f, "unsupported continuous glyph outline radius");
 	const int Extent = static_cast<int>(std::ceil(Radius));

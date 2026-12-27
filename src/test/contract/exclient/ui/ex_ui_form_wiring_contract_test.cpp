@@ -1,0 +1,49 @@
+#include <gtest/gtest.h>
+#include <test/support/exclient_source_contract_test.h>
+
+#include <array>
+#include <fstream>
+#include <sstream>
+#include <string>
+
+TEST(ExTooltips, FriendNotesUseBoundedTooltipRects)
+{
+	const std::string BrowserSource = ReadTextFile("src/game/client/components/menus_browser.cpp");
+	const std::string FriendsRender = FunctionBody(BrowserSource, "void CMenus::RenderServerbrowserFriends(CUIRect View)");
+	EXPECT_NE(FriendsRender.find("DoToolTipFromSide(pListItemId, &Rect, TooltipText.c_str(), EExTooltipPlacement::LEFT, 320.0f);"), std::string::npos);
+	EXPECT_NE(FriendsRender.find("DoToolTip(pSkinTooltipId, &Skin, pFriendSkin);"), std::string::npos);
+}
+
+TEST(ExNewUiMenuBranches, SettingsNumericFieldRectanglesInitializeBeforeLayoutBranching)
+{
+	const std::string Source = ReadTextFile("src/game/client/ExUi/UiForms.cpp");
+	const std::string Body = FunctionBody(Source, "bool NumericField(const IUiContext &Ctx");
+	ASSERT_FALSE(Body.empty());
+	EXPECT_NE(Body.find("CUIRect Label{}, Controls{}, ValueRect{}, ScrollBar{}, InputField{};"), std::string::npos);
+	EXPECT_NE(Body.find("Controls.VSplitRight(ValueWidth, &ScrollBar, &InputField);"), std::string::npos);
+	EXPECT_NE(Body.find("FieldOptions.m_TextAlign = TEXTALIGN_MC;"), std::string::npos);
+	EXPECT_NE(Body.find("FieldOptions.m_pTrailingText = HasSuffix ? Options.m_pSuffix : nullptr;"), std::string::npos);
+	EXPECT_NE(Body.find("FieldOptions.m_InlineTrailingText = HasSuffix;"), std::string::npos);
+}
+
+TEST(ExNewUiMenuBranches, NumericInputKeepsValueAndUnitInOneGeometry)
+{
+	const std::string Forms = ReadTextFile("src/game/client/ExUi/UiForms.cpp");
+	const std::string Header = ReadTextFile("src/game/client/ExUi/UiForms.h");
+	EXPECT_NE(Header.find("struct SInlineTrailingTextLayout"), std::string::npos);
+	EXPECT_NE(Header.find("ResolveInlineTrailingTextLayout("), std::string::npos);
+	EXPECT_NE(Forms.find("const SInlineTrailingTextLayout InlineLayout = ResolveInlineTrailingTextLayout"), std::string::npos);
+	EXPECT_NE(Forms.find("FieldOptions.m_TextAlign = TEXTALIGN_MC;"), std::string::npos);
+	EXPECT_NE(Forms.find("FieldOptions.m_InlineTrailingText = HasSuffix;"), std::string::npos);
+	EXPECT_EQ(Forms.find("m_pInactiveDisplayText"), std::string::npos);
+}
+
+TEST(ExNewUiMenuBranches, EditBoxesRequirePressInsideConfiguredHitRect)
+{
+	const std::string Source = ReadTextFile("src/game/client/ui.cpp");
+	const std::string Body = FunctionBody(Source, "bool CUi::DoEditBox(CLineInput *pLineInput, const CUIRect *pRect, float FontSize, int Corners, const std::vector<STextColorSplit> &vColorSplits, int Align, const SEditBoxRenderOptions &RenderOptions)");
+	ASSERT_FALSE(Body.empty());
+	EXPECT_NE(Body.find("ExEditBoxShouldStartActivation(Inside, MouseButtonClicked(0))"), std::string::npos);
+	EXPECT_EQ(Body.find("else if(Inside)"), std::string::npos);
+	EXPECT_EQ(Body.find("else if(HotItem() == pLineInput)"), std::string::npos);
+}

@@ -1,5 +1,5 @@
 #include <engine/client/glyph_atlas_growth.h>
-#include <engine/client/qm_video_memory.h>
+#include <engine/client/ex_video_memory.h>
 
 #include <gtest/gtest.h>
 
@@ -82,9 +82,9 @@ TEST(GlyphAtlasGrowth, MissingSourceTextureDoesNotAllocateOrReadPartialData)
 
 TEST(GlyphAtlasGrowth, InitialDimensionUsesDedicatedBudgetWithoutGuessing)
 {
-	EXPECT_EQ(QmChooseInitialGlyphAtlasDimension(-1), 4096u);
-	EXPECT_EQ(QmChooseInitialGlyphAtlasDimension(0), 4096u);
-	EXPECT_EQ(QmChooseInitialGlyphAtlasDimension(2047), 4096u);
-	EXPECT_EQ(QmChooseInitialGlyphAtlasDimension(2048), 8192u);
-	EXPECT_EQ(QmChooseInitialGlyphAtlasDimension(7181), 8192u);
+	EXPECT_EQ(ExChooseInitialGlyphAtlasDimension(-1), 4096u);
+	EXPECT_EQ(ExChooseInitialGlyphAtlasDimension(0), 4096u);
+	EXPECT_EQ(ExChooseInitialGlyphAtlasDimension(2047), 4096u);
+	EXPECT_EQ(ExChooseInitialGlyphAtlasDimension(2048), 8192u);
+	EXPECT_EQ(ExChooseInitialGlyphAtlasDimension(7181), 8192u);
 }

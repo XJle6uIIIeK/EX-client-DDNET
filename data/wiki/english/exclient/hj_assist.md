@@ -31,5 +31,5 @@ Line connects the two tees; Droplet adds a drop at each end pointing towards the
 
 ## Related
 
-- [Water hammer highlight](qm:water_hammer)
-- [Solo split](qm:solo_split)
+- [Water hammer highlight](ex:water_hammer)
+- [Solo split](ex:solo_split)

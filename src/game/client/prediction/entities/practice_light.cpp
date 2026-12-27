@@ -2,7 +2,7 @@
 
 #include "character.h"
 
-#include <game/client/components/qmclient/practice_light_phase.h>
+#include <game/client/components/exclient/practice_light_phase.h>
 #include <game/collision.h>
 #include <game/mapitems.h>
 #include <game/teamscore.h>
@@ -53,8 +53,8 @@ bool CPracticeLight::HitCharacter()
 
 void CPracticeLight::Move()
 {
-	qm_practice_light::SPhase Phase{m_Rotation, m_CurveLength, m_LengthL, m_Speed};
-	qm_practice_light::Step(Phase, m_Length, m_AngularSpeed, m_Tick);
+	ex_practice_light::SPhase Phase{m_Rotation, m_CurveLength, m_LengthL, m_Speed};
+	ex_practice_light::Step(Phase, m_Length, m_AngularSpeed, m_Tick);
 	m_Rotation = Phase.m_Rotation;
 	m_CurveLength = Phase.m_CurveLength;
 	m_LengthL = Phase.m_LengthL;

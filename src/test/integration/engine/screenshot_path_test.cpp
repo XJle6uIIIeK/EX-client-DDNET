@@ -66,7 +66,7 @@ TEST_F(ScreenshotPath, SupportedSuffixesAndNestedNamesKeepTheirNamingRules)
 
 TEST_F(ScreenshotPath, RelativeSettingCreatesParentsBelowTheIsolatedSaveRoot)
 {
-	str_copy(m_Config.m_QmScreenshotDirectory, "captures/images");
+	str_copy(m_Config.m_ExScreenshotDirectory, "captures/images");
 	ASSERT_TRUE(Prepare("auto/manual.webp"));
 	EXPECT_EQ(std::string(m_aPath), Absolute("captures/images/auto/manual_2026-11-12_12-34-56.webp"));
 	EXPECT_TRUE(fs_is_dir(Absolute("captures/images/auto").c_str()));
@@ -75,7 +75,7 @@ TEST_F(ScreenshotPath, RelativeSettingCreatesParentsBelowTheIsolatedSaveRoot)
 TEST_F(ScreenshotPath, AbsoluteSettingKeepsItsDestination)
 {
 	const std::string Root = Absolute("custom screenshots");
-	str_copy(m_Config.m_QmScreenshotDirectory, Root.c_str());
+	str_copy(m_Config.m_ExScreenshotDirectory, Root.c_str());
 	ASSERT_TRUE(Prepare("manual"));
 	EXPECT_EQ(std::string(m_aPath), Root + "/manual_2026-11-12_12-34-56.png");
 }
@@ -89,11 +89,11 @@ TEST_F(ScreenshotPath, DirectoryFailureKeepsThePendingPathAndTheNextRequestCanRe
 	for(const char *pDirectory : {"blocked", "blocked/inside"})
 	{
 		SCOPED_TRACE(pDirectory);
-		str_copy(m_Config.m_QmScreenshotDirectory, pDirectory);
+		str_copy(m_Config.m_ExScreenshotDirectory, pDirectory);
 		EXPECT_FALSE(Prepare("replacement"));
 		EXPECT_STREQ(m_aPath, Pending.c_str());
 	}
-	m_Config.m_QmScreenshotDirectory[0] = '\0';
+	m_Config.m_ExScreenshotDirectory[0] = '\0';
 	ASSERT_TRUE(Prepare("retry"));
 	EXPECT_STREQ(m_aPath, "screenshots/retry_2026-11-12_12-34-56.png");
 }
@@ -107,7 +107,7 @@ TEST_F(ScreenshotPath, RejectedParentTraversalDoesNotRedirectThePendingRequest)
 
 TEST_F(ScreenshotPath, EveryNativePreparationAllocationFailureKeepsThePendingPath)
 {
-	str_copy(m_Config.m_QmScreenshotDirectory, "captures/native-allocation/images");
+	str_copy(m_Config.m_ExScreenshotDirectory, "captures/native-allocation/images");
 	ASSERT_TRUE(Prepare("warmup"));
 	std::size_t Allocations;
 	bool Prepared;

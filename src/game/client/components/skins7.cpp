@@ -23,12 +23,12 @@
 
 #include <generated/client_data7.h>
 
-#include <game/client/components/qmclient/perf_logging.h>
-#include <game/client/components/qmclient/qm_skin_outline.h>
-#include <game/client/components/qmclient/skin7_descriptor_publication.h>
-#include <game/client/components/qmclient/skin7_info_job.h>
-#include <game/client/components/qmclient/skin7_save.h>
-#include <game/client/components/qmclient/skin_load_budget.h>
+#include <game/client/components/exclient/perf_logging.h>
+#include <game/client/components/exclient/ex_skin_outline.h>
+#include <game/client/components/exclient/skin7_descriptor_publication.h>
+#include <game/client/components/exclient/skin7_info_job.h>
+#include <game/client/components/exclient/skin7_save.h>
+#include <game/client/components/exclient/skin_load_budget.h>
 #include <game/client/gameclient.h>
 #include <game/localization.h>
 
@@ -74,20 +74,20 @@ static ColorRGBA DetermineBloodColorFromInfo(const CImageInfo &Info)
 // const float MIN_EYE_BODY_COLOR_DIST = 80.f; // between body and eyes (LAB color space)
 
 // 六个部件各自的描边：从原图取「填充 + 描边」两个素材生成遮罩，供 sixup 渲染按部件画描边。
-static std::shared_ptr<CQmSkinOutline> CreateSkinPartOutline(const CImageInfo &Image, int Part)
+static std::shared_ptr<CExSkinOutline> CreateSkinPartOutline(const CImageInfo &Image, int Part)
 {
 	if(Part == protocol7::SKINPART_BODY)
-		return QmCreateSkinOutline(Image, client_data7::g_pData->m_aSprites[client_data7::SPRITE_TEE_BODY], client_data7::g_pData->m_aSprites[client_data7::SPRITE_TEE_BODY_OUTLINE], vec2(64, 64));
+		return ExCreateSkinOutline(Image, client_data7::g_pData->m_aSprites[client_data7::SPRITE_TEE_BODY], client_data7::g_pData->m_aSprites[client_data7::SPRITE_TEE_BODY_OUTLINE], vec2(64, 64));
 	if(Part == protocol7::SKINPART_FEET)
-		return QmCreateSkinOutline(Image, client_data7::g_pData->m_aSprites[client_data7::SPRITE_TEE_FOOT], client_data7::g_pData->m_aSprites[client_data7::SPRITE_TEE_FOOT_OUTLINE], vec2(64.0f / 2.1f, 64.0f / 2.1f));
+		return ExCreateSkinOutline(Image, client_data7::g_pData->m_aSprites[client_data7::SPRITE_TEE_FOOT], client_data7::g_pData->m_aSprites[client_data7::SPRITE_TEE_FOOT_OUTLINE], vec2(64.0f / 2.1f, 64.0f / 2.1f));
 	if(Part == protocol7::SKINPART_DECORATION)
-		return QmCreateSkinOutline(Image, client_data7::g_pData->m_aSprites[client_data7::SPRITE_TEE_DECORATION], client_data7::g_pData->m_aSprites[client_data7::SPRITE_TEE_DECORATION_OUTLINE], vec2(64, 64));
+		return ExCreateSkinOutline(Image, client_data7::g_pData->m_aSprites[client_data7::SPRITE_TEE_DECORATION], client_data7::g_pData->m_aSprites[client_data7::SPRITE_TEE_DECORATION_OUTLINE], vec2(64, 64));
 	return nullptr;
 }
 // 六人皮肤按部件拆成独立图片：这里把每个部件用到的素材缩成 CPU 副本供聊天导出复用。
-static std::shared_ptr<const QmChatAvatar::SSource> CreateChatAvatarPartSource(const CImageInfo &Image, int Part)
+static std::shared_ptr<const ExChatAvatar::SSource> CreateChatAvatarPartSource(const CImageInfo &Image, int Part)
 {
-	using namespace QmChatAvatar;
+	using namespace ExChatAvatar;
 	auto pSource = std::make_shared<SSource>();
 	const auto Copy = [&](ESprite Target, int Sprite) {
 		pSource->m_aSprites[Target] = CopySprite(Image, client_data7::g_pData->m_aSprites[Sprite]);
@@ -123,7 +123,7 @@ static std::shared_ptr<const QmChatAvatar::SSource> CreateChatAvatarPartSource(c
 static void PrepareSkinPartVisuals(CSkins7::CSkinPartLoadJob::SResult &Result)
 {
 	Result.m_BloodColor = DetermineBloodColorFromInfo(Result.m_OriginalImage);
-	Result.m_QmSkinOutline = CreateSkinPartOutline(Result.m_OriginalImage, Result.m_PartType);
+	Result.m_ExSkinOutline = CreateSkinPartOutline(Result.m_OriginalImage, Result.m_PartType);
 	Result.m_pChatAvatarOriginal = CreateChatAvatarPartSource(Result.m_OriginalImage, Result.m_PartType);
 	Result.m_pChatAvatarColorable = CreateChatAvatarPartSource(Result.m_GrayscaleImage, Result.m_PartType);
 }
@@ -132,7 +132,7 @@ void CSkins7::CSkinPart::ApplyTo(CTeeRenderInfo::CSixup &SixupRenderInfo) const
 {
 	SixupRenderInfo.m_aOriginalTextures[m_Type] = m_OriginalTexture;
 	SixupRenderInfo.m_aColorableTextures[m_Type] = m_ColorableTexture;
-	SixupRenderInfo.m_apQmSkinOutlines[m_Type] = m_QmSkinOutline;
+	SixupRenderInfo.m_apExSkinOutlines[m_Type] = m_ExSkinOutline;
 	SixupRenderInfo.m_apChatAvatarOriginal[m_Type] = m_pChatAvatarOriginal;
 	SixupRenderInfo.m_apChatAvatarColorable[m_Type] = m_pChatAvatarColorable;
 	if(m_Type == protocol7::SKINPART_BODY)
@@ -195,9 +195,9 @@ void CSkins7::ProcessCompletedJobs()
 	// 后台扫描的结果分帧入队；文件多时不能一次创建全部任务阻塞输入。
 	const auto &Parts = m_pSkinInfoJob->Parts();
 	int Scheduled = 0;
-	while(m_NextPart < Parts.size() && QmSkinCanFinalize(Scheduled, time_get_nanoseconds() - Begin, std::chrono::milliseconds(1)))
+	while(m_NextPart < Parts.size() && ExSkinCanFinalize(Scheduled, time_get_nanoseconds() - Begin, std::chrono::milliseconds(1)))
 	{
-		if(!QmTryQueueNextSkin7Part(Parts, m_NextPart, m_PendingSkinPartJobs, *Engine(), [this](const auto &Part) {
+		if(!ExTryQueueNextSkin7Part(Parts, m_NextPart, m_PendingSkinPartJobs, *Engine(), [this](const auto &Part) {
 			   return CreateSkinPartLoadJob(Part.m_Part, Part.m_Name.c_str(), Part.m_StorageType);
 		   }))
 			break;
@@ -206,13 +206,13 @@ void CSkins7::ProcessCompletedJobs()
 	// GPU 句柄只能在主线程创建，读盘和解码已由描述任务完成。
 	// 1ms 是批处理软预算，单次驱动上传无法抢占，上传后不再开始超预算的下一项。
 	auto &UploadLimiter = *GameClient()->GpuUploadLimiter();
-	using ECompletion = CQmSkin7PartPublisher::ECompletion;
+	using ECompletion = CExSkin7PartPublisher::ECompletion;
 	while(m_NextAccessory < 2 && time_get_nanoseconds() - Begin < std::chrono::milliseconds(1))
 	{
 		const char *pSkippedAccessory = nullptr;
 		if(!m_pSkinInfoJob->PublishNextAccessory(m_NextAccessory, [&](const CImageInfo &Image, bool Hat) {
 			   const char *pName = Hat ? "skins7/xmas_hat.png" : "skins7/bot.png";
-			   const auto Completion = CQmSkin7PartPublisher::PublishWithRetry(UploadLimiter, m_FailedAccessoryUploadAttempts, [&] {
+			   const auto Completion = CExSkin7PartPublisher::PublishWithRetry(UploadLimiter, m_FailedAccessoryUploadAttempts, [&] {
 				   return m_PartPublisher.TryPublishAccessory(Image, Hat ? m_XmasHatTexture : m_BotTexture, *Graphics(), UploadLimiter, pName);
 			   });
 			   if(Completion == ECompletion::SKIPPED)
@@ -247,7 +247,7 @@ void CSkins7::ProcessCompletedJobs()
 		int LoadedPart = -1;
 		bool Skipped = false;
 		if(!pJob->PublishResult([&](const CSkinPartLoadJob::SResult &Result) {
-			   const auto Completion = CQmSkin7PartPublisher::PublishWithRetry(UploadLimiter, pJob->m_FailedUploadAttempts, [&] {
+			   const auto Completion = CExSkin7PartPublisher::PublishWithRetry(UploadLimiter, pJob->m_FailedUploadAttempts, [&] {
 				   return m_PartPublisher.TryPublish(Result, m_avSkinParts[Result.m_PartType], *Graphics(), UploadLimiter);
 			   });
 			   if(Completion == ECompletion::DEFERRED)
@@ -282,11 +282,11 @@ void CSkins7::ProcessCompletedJobs()
 		if(!RebuildSkins())
 			return;
 		m_LoadCompletion.Complete(m_Loading, m_ResourceLifecycle, m_LastRefreshTime, time_get_nanoseconds(), [this] {
-			if(QmPerfEnabled())
+			if(ExPerfEnabled())
 			{
 				char aPayload[96];
 				str_format(aPayload, sizeof(aPayload), "event=resource_load_complete skins=%zu", m_vSkins.size());
-				QmPerfLogPayloadForce("perf/skins7", aPayload, Client());
+				ExPerfLogPayloadForce("perf/skins7", aPayload, Client());
 			}
 		});
 	}
@@ -298,9 +298,9 @@ bool CSkins7::RebuildSkins()
 	const auto Begin = time_get_nanoseconds();
 	const auto &Entries = m_pSkinInfoJob->Entries();
 	int Processed = 0;
-	while(m_NextSkin < Entries.size() && QmSkinCanFinalize(Processed, time_get_nanoseconds() - Begin, std::chrono::milliseconds(1)))
+	while(m_NextSkin < Entries.size() && ExSkinCanFinalize(Processed, time_get_nanoseconds() - Begin, std::chrono::milliseconds(1)))
 	{
-		if(!QmTryFinalizeNextSkin7(*m_pSkinInfoJob, m_NextSkin, [this](const auto &Entry) {
+		if(!ExTryFinalizeNextSkin7(*m_pSkinInfoJob, m_NextSkin, [this](const auto &Entry) {
 			   return LoadSkin(Entry.m_Name.c_str(), Entry.m_StorageType, *Entry.m_pInfo);
 		   }))
 			return false;
@@ -319,8 +319,8 @@ bool CSkins7::LoadSkin(const char *pName, int DirType, const json_value &Info)
 	const auto Lookup = [this](int Part, const char *pFilename, bool AllowSpecial) {
 		return pFilename ? FindSkinPart(Part, pFilename, AllowSpecial) : FindDefaultSkinPart(Part);
 	};
-	const auto Diagnose = [this, pName](qm_skin7_descriptor::SStatus Status) {
-		using EError = qm_skin7_descriptor::EError;
+	const auto Diagnose = [this, pName](ex_skin7_descriptor::SStatus Status) {
+		using EError = ex_skin7_descriptor::EError;
 		if(Status.m_Error == EError::PART_OBJECT)
 			log_error("skins7", "Failed to parse skin json file '" SKINS_DIR "/%s.json': attribute '%s' must specify an object", pName, ms_apSkinPartNames[Status.m_Part]);
 		else if(Status.m_Error == EError::FILENAME_STRING)
@@ -328,7 +328,7 @@ bool CSkins7::LoadSkin(const char *pName, int DirType, const json_value &Info)
 		else if(Config()->m_Debug)
 			log_trace("skins7", "Loaded skin '%s'", pName);
 	};
-	return qm_skin7_descriptor::Publish(m_vSkins, pName, Flags, Special, Info, ms_apSkinPartNames, ms_apColorComponents, Lookup, Diagnose);
+	return ex_skin7_descriptor::Publish(m_vSkins, pName, Flags, Special, Info, ms_apSkinPartNames, ms_apColorComponents, Lookup, Diagnose);
 }
 
 void CSkins7::OnInit()
@@ -412,20 +412,20 @@ void CSkins7::CancelPendingLoads()
 void CSkins7::OnUpdate()
 {
 	m_PartPublisher.TryRelease(*Graphics());
-	if(!QmNeedsSkin7Resources(Client()->State(), Client()->IsSixup()))
+	if(!ExNeedsSkin7Resources(Client()->State(), Client()->IsSixup()))
 	{
 		m_RefreshRequest.Cancel();
 		m_LoadCompletion.Cancel();
 	}
 	const auto Action = m_ResourceLifecycle.Update(Client()->State(), Client()->IsSixup());
-	if(Action == CQmSkin7ResourceLifecycle::EAction::LOAD)
+	if(Action == CExSkin7ResourceLifecycle::EAction::LOAD)
 		GameClient()->RefreshSkins(CSkinDescriptor::FLAG_SEVEN);
-	else if(Action == CQmSkin7ResourceLifecycle::EAction::CANCEL)
+	else if(Action == CExSkin7ResourceLifecycle::EAction::CANCEL)
 	{
 		try
 		{
-			if(QmPerfEnabled())
-				QmPerfLogPayloadForce("perf/skins7", "event=resource_load_cancel", Client());
+			if(ExPerfEnabled())
+				ExPerfLogPayloadForce("perf/skins7", "event=resource_load_cancel", Client());
 		}
 		catch(...)
 		{
@@ -434,7 +434,7 @@ void CSkins7::OnUpdate()
 	}
 	else
 		TryStartRefresh();
-	if(QmNeedsSkin7Resources(Client()->State(), Client()->IsSixup()))
+	if(ExNeedsSkin7Resources(Client()->State(), Client()->IsSixup()))
 	{
 		ProcessCompletedJobs();
 		m_LoadCompletion.Dispatch(m_Loading);
@@ -476,7 +476,7 @@ void CSkins7::TryStartRefresh()
 		});
 	};
 	// 离线也只继续释放既有资源，不创建新任务或上传新图。
-	if(!DrainRetired() || !QmNeedsSkin7Resources(Client()->State(), Client()->IsSixup()))
+	if(!DrainRetired() || !ExNeedsSkin7Resources(Client()->State(), Client()->IsSixup()))
 		return;
 	if(!m_StartingRefresh)
 	{
@@ -502,8 +502,8 @@ void CSkins7::TryStartRefresh()
 		m_Loading = true;
 		try
 		{
-			if(QmPerfEnabled())
-				QmPerfLogPayloadForce("perf/skins7", "event=resource_load_begin", Client());
+			if(ExPerfEnabled())
+				ExPerfLogPayloadForce("perf/skins7", "event=resource_load_begin", Client());
 		}
 		catch(...)
 		{
@@ -699,14 +699,14 @@ bool CSkins7::ValidateSkinParts(char *apPartNames[protocol7::NUM_SKINPARTS], int
 // NOLINTNEXTLINE(misc-use-internal-linkage)
 bool SaveSkinfileFromParts(IStorage *pStorage, const char *pName, const char *pBodyPartName, const char *pMarkingPartName, const char *pDecorationPartName, const char *pHandsPartName, const char *pFeetPartName, const char *pEyesPartName)
 {
-	const qm_skin7_save::TParts Parts{{{pBodyPartName}, {pMarkingPartName}, {pDecorationPartName}, {pHandsPartName}, {pFeetPartName}, {pEyesPartName}}};
-	return qm_skin7_save::Save(pStorage, pName, Parts);
+	const ex_skin7_save::TParts Parts{{{pBodyPartName}, {pMarkingPartName}, {pDecorationPartName}, {pHandsPartName}, {pFeetPartName}, {pEyesPartName}}};
+	return ex_skin7_save::Save(pStorage, pName, Parts);
 }
 
 bool CSkins7::SaveSkinfile(const char *pName, int Dummy)
 {
 	dbg_assert(!IsSpecialSkin(pName), "Cannot save special skins");
-	qm_skin7_save::TParts Parts;
+	ex_skin7_save::TParts Parts;
 	for(int Part = 0; Part < protocol7::NUM_SKINPARTS; ++Part)
 	{
 		Parts[Part] = {ms_apSkinVariables[Dummy][Part], *ms_apUCCVariables[Dummy][Part] != 0, *ms_apColorVariables[Dummy][Part]};

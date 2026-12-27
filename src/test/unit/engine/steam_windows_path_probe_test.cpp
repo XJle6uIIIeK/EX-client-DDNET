@@ -77,11 +77,11 @@ namespace
 		ASSERT_LT(Length, std::size(aSystemDirectory));
 		const std::wstring Root(aSystemDirectory, 3);
 		ASSERT_NE(SetCurrentDirectoryW(Root.c_str()), 0);
-		ASSERT_NE(SetEnvironmentVariableW(L"PATH", (Root + L"QmSteamTestPath").c_str()), 0);
+		ASSERT_NE(SetEnvironmentVariableW(L"PATH", (Root + L"ExSteamTestPath").c_str()), 0);
 
 		const auto Current = windows_wide_to_utf8((Root + L"steam.exe").c_str());
 		const auto System = windows_wide_to_utf8((std::wstring(aSystemDirectory, Length) + L"\\steam.exe").c_str());
-		const auto Path = windows_wide_to_utf8((Root + L"QmSteamTestPath\\steam.exe").c_str());
+		const auto Path = windows_wide_to_utf8((Root + L"ExSteamTestPath\\steam.exe").c_str());
 		ASSERT_TRUE(Current.has_value());
 		ASSERT_TRUE(System.has_value());
 		ASSERT_TRUE(Path.has_value());

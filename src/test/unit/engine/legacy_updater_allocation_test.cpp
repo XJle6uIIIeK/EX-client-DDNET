@@ -15,14 +15,14 @@ TEST(LegacyUpdaterAllocation, EachCppPreparationFailurePreservesThePreviousPlanA
 	for(int Allocation = 0; Allocation < 128; ++Allocation)
 	{
 		SCOPED_TRACE(Allocation);
-		QmLegacyUpdater::SUpdatePlan Plan;
+		ExLegacyUpdater::SUpdatePlan Plan;
 		Plan.m_ServerUpdate = true;
 		Plan.m_FileJobs.emplace_front("previous.bin", false);
 		const auto *pPrevious = &Plan.m_FileJobs.front();
 		bool Parsed, Triggered;
 		{
 			CPredictionAllocationFailure Failure(Allocation);
-			Parsed = QmLegacyUpdater::ParseManifest(Content, "1", Plan);
+			Parsed = ExLegacyUpdater::ParseManifest(Content, "1", Plan);
 			Triggered = Failure.Triggered();
 		}
 		if(!Triggered)
@@ -39,7 +39,7 @@ TEST(LegacyUpdaterAllocation, EachCppPreparationFailurePreservesThePreviousPlanA
 		EXPECT_TRUE(Plan.m_ServerUpdate);
 		EXPECT_FALSE(Plan.m_ClientUpdate);
 		EXPECT_EQ((std::vector<std::pair<std::string, bool>>{Plan.m_FileJobs.begin(), Plan.m_FileJobs.end()}), (std::vector<std::pair<std::string, bool>>{{"previous.bin", false}}));
-		ASSERT_TRUE(QmLegacyUpdater::ParseManifest(Content, "1", Plan));
+		ASSERT_TRUE(ExLegacyUpdater::ParseManifest(Content, "1", Plan));
 		EXPECT_TRUE(Plan.m_ClientUpdate);
 		EXPECT_FALSE(Plan.m_ServerUpdate);
 		EXPECT_EQ((std::vector<std::pair<std::string, bool>>{Plan.m_FileJobs.begin(), Plan.m_FileJobs.end()}), Expected);

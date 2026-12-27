@@ -335,7 +335,7 @@ struct SSessionUiCache
 {
 	int m_LastSettingsPage = -1;
 	int m_LastTClientTab = -1;
-	int m_LastQmTab = -1;
+	int m_LastExTab = -1;
 	float m_LastScrollY = 0.0f;
 	SSettingsSectionCacheRuntimeKey m_RuntimeKey;
 	bool m_Valid = false;

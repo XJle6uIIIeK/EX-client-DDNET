@@ -11,7 +11,7 @@
 
 namespace
 {
-	using namespace QmLegacyUpdater;
+	using namespace ExLegacyUpdater;
 	using TJobs = std::vector<std::pair<std::string, bool>>;
 	TJobs Jobs(const SUpdatePlan &Plan) { return {Plan.m_FileJobs.begin(), Plan.m_FileJobs.end()}; }
 	SUpdatePlan PreviousPlan()

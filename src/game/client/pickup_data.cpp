@@ -7,12 +7,12 @@
 
 #include <generated/protocol.h>
 
-#include <game/client/components/qmclient/collision_position.h>
+#include <game/client/components/exclient/collision_position.h>
 #include <game/collision.h>
 
 bool CPickupData::HasValidPosition() const
 {
-	return QmCollision::CanRoundPosition(m_Pos);
+	return ExCollision::CanRoundPosition(m_Pos);
 }
 
 bool CPickupData::TryFillNetObj(CNetObj_Pickup &Out) const

@@ -491,7 +491,7 @@ std::shared_ptr<CDataFileWriterFinishJob> CEditorMap::PrepareSave(const char *pF
 			ErrorHandler(Localize("Error: Saving is not possible because there are too many envelope points.", "Editor"));
 			return nullptr;
 		}
-		Writer.AddItem(MAPITEMTYPE_QM_ENVELOPE_CHANNELS, e, ChannelData.size() * sizeof(int), ChannelData.data());
+		Writer.AddItem(MAPITEMTYPE_EX_ENVELOPE_CHANNELS, e, ChannelData.size() * sizeof(int), ChannelData.data());
 	}
 
 	// save points
@@ -1249,7 +1249,7 @@ bool CEditorMap::Load(const char *pFilename, int StorageType, const FErrorHandle
 					mem_copy(&vRuntimePoints[PointIndex].m_Bezier, pPointBezier, sizeof(CEnvPointBezier));
 			}
 			pEnvelope->ImportPoints(vRuntimePoints);
-			const int ChannelsItem = pMap->FindItemIndex(MAPITEMTYPE_QM_ENVELOPE_CHANNELS, EnvelopeIndex);
+			const int ChannelsItem = pMap->FindItemIndex(MAPITEMTYPE_EX_ENVELOPE_CHANNELS, EnvelopeIndex);
 			if(ChannelsItem >= 0)
 			{
 				const int DataSize = pMap->GetItemSize(ChannelsItem);

@@ -10,8 +10,8 @@
 #include <engine/client/enums.h>
 #include <engine/graphics.h>
 
-#include <game/client/QmUi/QmAnimResolve.h>
-#include <game/client/components/qmclient/collision_position.h>
+#include <game/client/ExUi/ExAnimResolve.h>
+#include <game/client/components/exclient/collision_position.h>
 #include <game/client/components/tclient/swap_countdown_message.h>
 #include <game/client/ui_rect.h>
 #include <game/teamscore.h>
@@ -97,27 +97,27 @@ struct SHudSwitchCountdownTracker
 };
 
 template<typename TCollision>
-int QmHudSwitchCountdownMapIndex(TCollision &Collision, vec2 Position)
+int ExHudSwitchCountdownMapIndex(TCollision &Collision, vec2 Position)
 {
-	return QmCollision::CanRoundPosition(Position) ? Collision.GetPureMapIndex(Position) : -1;
+	return ExCollision::CanRoundPosition(Position) ? Collision.GetPureMapIndex(Position) : -1;
 }
 
-inline uint64_t QmHudSwitchCountdownSecondsLeft(int64_t EndTick, int CurrentTick, int TickSpeed)
+inline uint64_t ExHudSwitchCountdownSecondsLeft(int64_t EndTick, int CurrentTick, int TickSpeed)
 {
 	if(TickSpeed <= 0 || EndTick <= CurrentTick)
 		return 0;
 	const uint64_t Remaining = static_cast<uint64_t>(EndTick) - static_cast<uint64_t>(CurrentTick);
 	return Remaining / TickSpeed + (Remaining % TickSpeed != 0);
 }
-constexpr float QmHudMediaIslandDesignScale = 0.7f;
+constexpr float ExHudMediaIslandDesignScale = 0.7f;
 
 // 灵动岛基础胶囊高度（设计单位，未乘 DesignScale）。
 // hud.cpp 两处 BaseIslandHeight 与状态区图标垂直居中共用此值。
-constexpr float QmHudMediaIslandBaseHeight = 16.0f;
+constexpr float ExHudMediaIslandBaseHeight = 16.0f;
 
-constexpr float QmHudMediaIslandScaled(float Value)
+constexpr float ExHudMediaIslandScaled(float Value)
 {
-	return Value * QmHudMediaIslandDesignScale;
+	return Value * ExHudMediaIslandDesignScale;
 }
 
 struct SHudMediaIslandExpansionState
@@ -128,7 +128,7 @@ struct SHudMediaIslandExpansionState
 	bool m_StartCapsuleMorph = false;
 };
 
-inline SHudMediaIslandExpansionState QmHudMediaIslandUpdateExpansion(
+inline SHudMediaIslandExpansionState ExHudMediaIslandUpdateExpansion(
 	SHudMediaIslandExpansionState State,
 	bool HasMedia,
 	bool LyricsActive,
@@ -174,19 +174,19 @@ inline SHudMediaIslandExpansionState QmHudMediaIslandUpdateExpansion(
 }
 
 // 歌名/歌手独立于歌词行，未开启常显时按截止时间收起。
-inline bool QmHudMediaIslandShouldShowTrackDetails(int64_t Now, int64_t DetailsUntilTick, bool AlwaysShow)
+inline bool ExHudMediaIslandShouldShowTrackDetails(int64_t Now, int64_t DetailsUntilTick, bool AlwaysShow)
 {
 	return AlwaysShow || (DetailsUntilTick > 0 && Now < DetailsUntilTick);
 }
 
-inline bool QmHudMediaIslandShouldResetMarquee(const char *pPrevious, const char *pCurrent)
+inline bool ExHudMediaIslandShouldResetMarquee(const char *pPrevious, const char *pCurrent)
 {
 	return str_comp(pPrevious != nullptr ? pPrevious : "", pCurrent != nullptr ? pCurrent : "") != 0;
 }
 
 // SDF 抗锯齿羽化宽度用的「屏幕映射单位 → 物理像素」比例：取 x/y 两个方向里较大的那个，
 // 保证非等比拉伸时羽化在较细的方向上也够宽。灵动岛与录制红点共用同一口径。
-inline float QmHudMediaIslandScreenPixelSize(float ScreenX0, float ScreenY0, float ScreenX1, float ScreenY1, int ScreenWidth, int ScreenHeight)
+inline float ExHudMediaIslandScreenPixelSize(float ScreenX0, float ScreenY0, float ScreenX1, float ScreenY1, int ScreenWidth, int ScreenHeight)
 {
 	return std::max(
 		(ScreenX1 - ScreenX0) / (float)std::max(1, ScreenWidth),
@@ -205,10 +205,10 @@ struct SHudRecordingPresentation
 	}
 };
 
-inline SHudRecordingPresentation QmHudRecordingPresentation(bool Recording, bool ScoreboardExpanded, bool LocalTime, bool FrozenSummary)
+inline SHudRecordingPresentation ExHudRecordingPresentation(bool Recording, bool ScoreboardExpanded, bool LocalTime, bool FrozenSummary)
 {
 	// 计分板展开时录像详情不再独占状态区：它与本地时间/冻结摘要并列显示
-	// （本地时间位置见 QmHudInfoStackLines）。录像仍在录时玩家既能看时间也能看时长。
+	// （本地时间位置见 ExHudInfoStackLines）。录像仍在录时玩家既能看时间也能看时长。
 	const bool ShowRecordingText = Recording && ScoreboardExpanded;
 	return {LocalTime || FrozenSummary || ShowRecordingText, ShowRecordingText};
 }
@@ -223,7 +223,7 @@ struct SHudInfoStackLines
 	bool m_HasSecondary = false;
 };
 
-inline SHudInfoStackLines QmHudInfoStackLines(const char *pLocalTime, const char *pFrozenSummary, const char *pRecordingStatus)
+inline SHudInfoStackLines ExHudInfoStackLines(const char *pLocalTime, const char *pFrozenSummary, const char *pRecordingStatus)
 {
 	SHudInfoStackLines Lines;
 	const char *apCandidates[] = {pLocalTime, pFrozenSummary, pRecordingStatus};
@@ -253,7 +253,7 @@ struct SHudPracticeIslandText
 	int m_RowCount = 0;
 };
 
-inline SHudPracticeIslandText QmHudPracticeIslandText(bool Enabled, bool ShowTimer, int64_t RunCentiseconds,
+inline SHudPracticeIslandText ExHudPracticeIslandText(bool Enabled, bool ShowTimer, int64_t RunCentiseconds,
 	const char *pTitle, const char *pCommandPrefix)
 {
 	SHudPracticeIslandText Text;
@@ -287,14 +287,14 @@ struct SHudConnectionSignalSlot
 	float m_Width; // 状态区布局中图标占位的总宽度（含右侧间隙）。
 };
 
-inline SHudConnectionSignalSlot QmHudConnectionSignalSlot()
+inline SHudConnectionSignalSlot ExHudConnectionSignalSlot()
 {
 	// 图标与信息栈文本字号解绑：文本在单行/双行间变化，信号图标按
 	// 胶囊高度取固定比例（0.7 倍胶囊高），保证放大后的最高档墨迹
 	// （1.5×0.5625=0.844 方框字号）完整落在占位方框内，与计时器数字
 	// 保持可读的大小关系。原 8.4（半高）经用户反馈偏小。
-	constexpr float Size = QmHudMediaIslandScaled(11.2f);
-	return {Size, 0.0f, Size + QmHudMediaIslandScaled(1.6f)};
+	constexpr float Size = ExHudMediaIslandScaled(11.2f);
+	return {Size, 0.0f, Size + ExHudMediaIslandScaled(1.6f)};
 }
 
 // 信号图标的绘制 y：占位方框在胶囊内垂直居中（状态区文本同样按胶囊
@@ -302,23 +302,23 @@ inline SHudConnectionSignalSlot QmHudConnectionSignalSlot()
 // 按字形实高在方框内居中，方框中心即视觉中心，四档天然对称、
 // 不需要基线补偿。
 // Tier 参数保留（0=NONE 1=LOW 2=MEDIUM 3=HIGH），当前所有档位共用居中位置。
-inline float QmHudConnectionSignalIconY(float BoxY, float BoxSize, int Tier)
+inline float ExHudConnectionSignalIconY(float BoxY, float BoxSize, int Tier)
 {
 	(void)Tier;
 	// 调用方传入 BoxY=IslandY（胶囊顶），方框高 BoxSize < 胶囊高时
 	// 下移 (胶囊高-方框高)/2 使其居中；胶囊高与 hud.cpp BaseIslandHeight 同源。
-	const float IslandHeight = QmHudMediaIslandScaled(QmHudMediaIslandBaseHeight);
+	const float IslandHeight = ExHudMediaIslandScaled(ExHudMediaIslandBaseHeight);
 	return BoxY + std::max(0.0f, (IslandHeight - BoxSize) * 0.5f);
 }
 
 // 两处录制红点共用 2.4 秒呼吸周期，透明度保持在 65%～95%，不影响布局和显隐条件。
-inline float QmHudRecordingDotAlpha(double Seconds)
+inline float ExHudRecordingDotAlpha(double Seconds)
 {
 	const double Phase = std::fmod(Seconds, 2.4) / 2.4;
 	return static_cast<float>(0.80 + 0.15 * std::cos(Phase * 2.0 * pi));
 }
 
-inline float QmHudMediaIslandMarqueeOffset(float TextWidth, float ViewportWidth, float ElapsedSeconds, float Speed = 32.0f)
+inline float ExHudMediaIslandMarqueeOffset(float TextWidth, float ViewportWidth, float ElapsedSeconds, float Speed = 32.0f)
 {
 	const float Distance = std::max(0.0f, TextWidth - ViewportWidth);
 	if(Distance <= 0.0f || Speed <= 0.0f || ElapsedSeconds <= 0.0f)
@@ -431,7 +431,7 @@ enum class EHudMediaIslandTrackUpdate
 	COVER_ARRIVED_DURING_FADE,
 };
 
-inline bool QmHudMediaIslandShouldRevealTrackDetails(
+inline bool ExHudMediaIslandShouldRevealTrackDetails(
 	EHudMediaIslandTrackUpdate Update,
 	bool HadMeaningfulIdentity,
 	bool HasMeaningfulIdentity)
@@ -466,34 +466,34 @@ struct SHudMediaIslandCountdownInput
 	bool m_SwapOutgoing = false;
 };
 
-enum class EQmSwitchCountdownMode
+enum class EExSwitchCountdownMode
 {
 	FOLLOW_TEE = 0,
 	MEDIA_ISLAND,
 	BOTH,
 };
 
-inline bool QmHudSwitchCountdownShowsFollowTee(int Mode)
+inline bool ExHudSwitchCountdownShowsFollowTee(int Mode)
 {
-	return Mode == static_cast<int>(EQmSwitchCountdownMode::FOLLOW_TEE) ||
-	       Mode == static_cast<int>(EQmSwitchCountdownMode::BOTH);
+	return Mode == static_cast<int>(EExSwitchCountdownMode::FOLLOW_TEE) ||
+	       Mode == static_cast<int>(EExSwitchCountdownMode::BOTH);
 }
 
-inline bool QmHudSwitchCountdownShowsMediaIsland(int Mode)
+inline bool ExHudSwitchCountdownShowsMediaIsland(int Mode)
 {
-	return Mode == static_cast<int>(EQmSwitchCountdownMode::MEDIA_ISLAND) ||
-	       Mode == static_cast<int>(EQmSwitchCountdownMode::BOTH);
+	return Mode == static_cast<int>(EExSwitchCountdownMode::MEDIA_ISLAND) ||
+	       Mode == static_cast<int>(EExSwitchCountdownMode::BOTH);
 }
 
-inline int QmHudSwitchCountdownModeFromLocations(bool FollowTee, bool MediaIsland, int CurrentMode)
+inline int ExHudSwitchCountdownModeFromLocations(bool FollowTee, bool MediaIsland, int CurrentMode)
 {
 	if(FollowTee && MediaIsland)
-		return static_cast<int>(EQmSwitchCountdownMode::BOTH);
+		return static_cast<int>(EExSwitchCountdownMode::BOTH);
 	if(FollowTee)
-		return static_cast<int>(EQmSwitchCountdownMode::FOLLOW_TEE);
+		return static_cast<int>(EExSwitchCountdownMode::FOLLOW_TEE);
 	if(MediaIsland)
-		return static_cast<int>(EQmSwitchCountdownMode::MEDIA_ISLAND);
-	return std::clamp(CurrentMode, static_cast<int>(EQmSwitchCountdownMode::FOLLOW_TEE), static_cast<int>(EQmSwitchCountdownMode::BOTH));
+		return static_cast<int>(EExSwitchCountdownMode::MEDIA_ISLAND);
+	return std::clamp(CurrentMode, static_cast<int>(EExSwitchCountdownMode::FOLLOW_TEE), static_cast<int>(EExSwitchCountdownMode::BOTH));
 }
 
 struct SHudSwitchCountdownEntry
@@ -507,7 +507,7 @@ struct SHudSwitchCountdownEntry
 	int m_CurrentTick = 0;
 };
 
-inline int QmHudSelectLatestSwitchCountdowns(
+inline int ExHudSelectLatestSwitchCountdowns(
 	const SHudSwitchCountdownEntry *pEntries,
 	size_t EntryCount,
 	SHudSwitchCountdownEntry *pSelected,
@@ -543,14 +543,14 @@ inline int QmHudSelectLatestSwitchCountdowns(
 	return static_cast<int>(SelectedCount);
 }
 
-inline int QmHudSwitchCountdownFollowSide(float TeeX, bool PetVisible, float PetX)
+inline int ExHudSwitchCountdownFollowSide(float TeeX, bool PetVisible, float PetX)
 {
 	if(PetVisible && PetX < TeeX)
 		return 1;
 	return -1;
 }
 
-inline vec2 QmHudSwitchCountdownFollowTarget(vec2 TeePosition, int Side, int Slot, float Now)
+inline vec2 ExHudSwitchCountdownFollowTarget(vec2 TeePosition, int Side, int Slot, float Now)
 {
 	constexpr float BaseOffsetX = 48.0f;
 	constexpr float ItemSpacing = 24.0f;
@@ -573,7 +573,7 @@ struct SHudMediaIslandSwapLifecycle
 	float m_Progress = 0.0f;
 };
 
-inline SHudMediaIslandSwapLifecycle QmHudMediaIslandSwapLifecycle(int64_t StartTick, int64_t NowTick, int TickSpeed)
+inline SHudMediaIslandSwapLifecycle ExHudMediaIslandSwapLifecycle(int64_t StartTick, int64_t NowTick, int TickSpeed)
 {
 	SHudMediaIslandSwapLifecycle Lifecycle;
 	if(StartTick <= 0 || TickSpeed <= 0 || NowTick < StartTick)
@@ -594,7 +594,7 @@ inline SHudMediaIslandSwapLifecycle QmHudMediaIslandSwapLifecycle(int64_t StartT
 	return Lifecycle;
 }
 
-inline SHudMediaIslandCountdownInput QmHudMediaIslandSwapCountdownInput(int Id, int64_t StartTick, const SHudMediaIslandSwapLifecycle &Lifecycle, bool SwapOutgoing)
+inline SHudMediaIslandCountdownInput ExHudMediaIslandSwapCountdownInput(int Id, int64_t StartTick, const SHudMediaIslandSwapLifecycle &Lifecycle, bool SwapOutgoing)
 {
 	return {
 		EHudMediaIslandCountdownType::SWAP,
@@ -607,18 +607,18 @@ inline SHudMediaIslandCountdownInput QmHudMediaIslandSwapCountdownInput(int Id, 
 		SwapOutgoing};
 }
 
-inline bool QmHudMediaIslandSwapVisibleForConnection(int SwapConnection, int ActiveConnection)
+inline bool ExHudMediaIslandSwapVisibleForConnection(int SwapConnection, int ActiveConnection)
 {
 	return SwapConnection >= 0 && ActiveConnection >= 0 && SwapConnection == ActiveConnection;
 }
 
-inline std::optional<SHudMediaIslandCountdownInput> QmHudMediaIslandVisibleSwap(const SSwapCountdownState &Swap, int Dummy, int Tick, int TickSpeed)
+inline std::optional<SHudMediaIslandCountdownInput> ExHudMediaIslandVisibleSwap(const SSwapCountdownState &Swap, int Dummy, int Tick, int TickSpeed)
 {
-	const auto Id = QmSwapCountdownDisplayId(Swap.m_InstanceId, Dummy);
-	const auto Lifecycle = QmHudMediaIslandSwapLifecycle(Swap.m_StartTick, Tick, TickSpeed);
+	const auto Id = ExSwapCountdownDisplayId(Swap.m_InstanceId, Dummy);
+	const auto Lifecycle = ExHudMediaIslandSwapLifecycle(Swap.m_StartTick, Tick, TickSpeed);
 	if(!Id || !Lifecycle.m_Visible)
 		return std::nullopt;
-	return QmHudMediaIslandSwapCountdownInput(*Id, Swap.m_StartTick, Lifecycle, Swap.m_Outgoing);
+	return ExHudMediaIslandSwapCountdownInput(*Id, Swap.m_StartTick, Lifecycle, Swap.m_Outgoing);
 }
 
 struct SHudMediaIslandSwapSelection
@@ -628,7 +628,7 @@ struct SHudMediaIslandSwapSelection
 };
 
 template<size_t N>
-inline SHudMediaIslandSwapSelection QmHudMediaIslandCollectSwaps(const std::vector<SSwapCountdownState> &vSwaps, int Dummy, int Tick, float IntraTick, int TickSpeed, std::array<SHudMediaIslandCountdownInput, N> &aInputs)
+inline SHudMediaIslandSwapSelection ExHudMediaIslandCollectSwaps(const std::vector<SSwapCountdownState> &vSwaps, int Dummy, int Tick, float IntraTick, int TickSpeed, std::array<SHudMediaIslandCountdownInput, N> &aInputs)
 {
 	SHudMediaIslandSwapSelection Result;
 	if(vSwaps.empty() || TickSpeed <= 0)
@@ -638,7 +638,7 @@ inline SHudMediaIslandSwapSelection QmHudMediaIslandCollectSwaps(const std::vect
 	float Remaining = 10.0f;
 	for(size_t i = 0; i < vSwaps.size(); ++i)
 	{
-		const auto Input = QmHudMediaIslandVisibleSwap(vSwaps[i], Dummy, Tick, TickSpeed);
+		const auto Input = ExHudMediaIslandVisibleSwap(vSwaps[i], Dummy, Tick, TickSpeed);
 		if(!Input)
 			continue;
 		if(Result.m_Count < (int)aInputs.size())
@@ -655,13 +655,13 @@ inline SHudMediaIslandSwapSelection QmHudMediaIslandCollectSwaps(const std::vect
 	return Result;
 }
 
-inline bool QmHudMediaIslandShouldShowTeam(bool ShowTeam, bool EntitiesDDRace, int Team)
+inline bool ExHudMediaIslandShouldShowTeam(bool ShowTeam, bool EntitiesDDRace, int Team)
 {
 	return ShowTeam && EntitiesDDRace && Team > 0;
 }
 
 // 无媒体或队伍内容时，倒计时直接依附计时器；计时器隐藏时才保留独立载体。
-inline bool QmHudMediaIslandShouldReserveMainCapsule(bool HasMediaState, bool HasOtherMainContent, bool HasCountdownSatellite, bool HasTimer)
+inline bool ExHudMediaIslandShouldReserveMainCapsule(bool HasMediaState, bool HasOtherMainContent, bool HasCountdownSatellite, bool HasTimer)
 {
 	return HasMediaState || HasOtherMainContent || (HasCountdownSatellite && !HasTimer);
 }
@@ -672,16 +672,16 @@ struct SHudMediaIslandTimerAnchor
 	float m_MainX;
 };
 
-inline SHudMediaIslandTimerAnchor QmHudMediaIslandAnchorTimer(float CenterX, float TimerWidth, float MainWidth, float MainGap)
+inline SHudMediaIslandTimerAnchor ExHudMediaIslandAnchorTimer(float CenterX, float TimerWidth, float MainWidth, float MainGap)
 {
 	const float TimerX = CenterX - TimerWidth * 0.5f;
 	return {TimerX, TimerX - MainWidth - MainGap};
 }
 
-inline CUIRect QmHudMediaIslandEditorTransformRect(const CUIRect &AnchorRect)
+inline CUIRect ExHudMediaIslandEditorTransformRect(const CUIRect &AnchorRect)
 {
 	// 变换原点位于时间中心；无时间时使用主胶囊中心，附岛不参与定位。
-	constexpr float AnchorSize = QmHudMediaIslandScaled(QmHudMediaIslandBaseHeight);
+	constexpr float AnchorSize = ExHudMediaIslandScaled(ExHudMediaIslandBaseHeight);
 	return {AnchorRect.x + AnchorRect.w * 0.5f, AnchorRect.y, AnchorSize, AnchorSize};
 }
 
@@ -693,7 +693,7 @@ struct SHudMediaIslandTimerRowLayout
 	float m_CheckpointH = 0.0f;
 };
 
-inline SHudMediaIslandTimerRowLayout QmHudMediaIslandTimerRows(float BoxY, float BoxH, bool HasSecondaryLine)
+inline SHudMediaIslandTimerRowLayout ExHudMediaIslandTimerRows(float BoxY, float BoxH, bool HasSecondaryLine)
 {
 	BoxH = std::max(0.0f, BoxH);
 	// 主时间固定使用同一行，避免 CP 提示显隐时位置和字号跳变。
@@ -714,7 +714,7 @@ struct SHudMediaIslandSwapRows
 	int m_LyricsLineIndex = -1;
 };
 
-inline SHudMediaIslandSwapRows QmHudMediaIslandSwapRows(int IncomingSwapCount, bool HasRaceTimer, bool ShowLyrics, int LyricsLineCount = 1)
+inline SHudMediaIslandSwapRows ExHudMediaIslandSwapRows(int IncomingSwapCount, bool HasRaceTimer, bool ShowLyrics, int LyricsLineCount = 1)
 {
 	SHudMediaIslandSwapRows Result;
 	IncomingSwapCount = std::max(0, IncomingSwapCount);
@@ -731,7 +731,7 @@ struct SHudMediaIslandInfoStackLayout
 	float m_BottomCenterY = 0.0f;
 };
 
-inline SHudMediaIslandInfoStackLayout QmHudMediaIslandMirroredInfoStack(float IslandY, float IslandHeight, float TextHeight, float TextGap)
+inline SHudMediaIslandInfoStackLayout ExHudMediaIslandMirroredInfoStack(float IslandY, float IslandHeight, float TextHeight, float TextGap)
 {
 	const float MidY = IslandY + std::max(0.0f, IslandHeight) * 0.5f;
 	const float CenterOffset = (std::max(0.0f, TextHeight) + std::max(0.0f, TextGap)) * 0.5f;
@@ -766,7 +766,7 @@ struct SHudMediaIslandWaveformClock
 	}
 };
 
-inline ColorRGBA QmHudMediaIslandWaveBarColor(const std::array<ColorRGBA, 3> &aStops, bool HasGradient, int BarIndex, int BarCount, float NormalizedHeight, float Alpha)
+inline ColorRGBA ExHudMediaIslandWaveBarColor(const std::array<ColorRGBA, 3> &aStops, bool HasGradient, int BarIndex, int BarCount, float NormalizedHeight, float Alpha)
 {
 	constexpr std::array<ColorRGBA, 3> aFallback = {{{0.84f, 0.92f, 1.0f}, {0.92f, 0.96f, 1.0f}, {0.88f, 0.95f, 1.0f}}};
 	const auto &aColors = HasGradient ? aStops : aFallback;
@@ -780,11 +780,11 @@ inline ColorRGBA QmHudMediaIslandWaveBarColor(const std::array<ColorRGBA, 3> &aS
 	return Color.WithAlpha(Alpha);
 }
 
-inline ColorRGBA QmHudMediaIslandWaveBarColor(const std::array<ColorRGBA, 3> &aStops, bool HasGradient,
+inline ColorRGBA ExHudMediaIslandWaveBarColor(const std::array<ColorRGBA, 3> &aStops, bool HasGradient,
 	const std::array<ColorRGBA, 7> &aBarColors, bool HasBarColors, int BarIndex, int BarCount, float NormalizedHeight, float Alpha)
 {
 	if(!HasBarColors)
-		return QmHudMediaIslandWaveBarColor(aStops, HasGradient, BarIndex, BarCount, NormalizedHeight, Alpha);
+		return ExHudMediaIslandWaveBarColor(aStops, HasGradient, BarIndex, BarCount, NormalizedHeight, Alpha);
 	const auto &Color = aBarColors[std::clamp(BarIndex, 0, 6)];
 	const float Luma = 0.2126f * Color.r + 0.7152f * Color.g + 0.0722f * Color.b;
 	const float Pulse = 0.035f * std::clamp(NormalizedHeight, 0.0f, 1.0f);
@@ -794,23 +794,23 @@ inline ColorRGBA QmHudMediaIslandWaveBarColor(const std::array<ColorRGBA, 3> &aS
 	return {mix(Color.r * Gain, 1.0f, Lift), mix(Color.g * Gain, 1.0f, Lift), mix(Color.b * Gain, 1.0f, Lift), Alpha};
 }
 
-inline float QmHudMediaIslandTargetHalfPanelExtra(float TargetPanelMinWidth, float PlannedUnifiedWidth)
+inline float ExHudMediaIslandTargetHalfPanelExtra(float TargetPanelMinWidth, float PlannedUnifiedWidth)
 {
 	return 0.5f * std::max(0.0f, TargetPanelMinWidth - PlannedUnifiedWidth);
 }
 
-inline float QmHudMediaIslandAnimatedStatusGap(float BaseGap, float StatusAlpha, bool HasAnchor)
+inline float ExHudMediaIslandAnimatedStatusGap(float BaseGap, float StatusAlpha, bool HasAnchor)
 {
 	return HasAnchor ? BaseGap * std::clamp(StatusAlpha, 0.0f, 1.0f) : 0.0f;
 }
 
-inline float QmHudMediaIslandLiquidSmoothStep(float Value)
+inline float ExHudMediaIslandLiquidSmoothStep(float Value)
 {
 	Value = std::clamp(Value, 0.0f, 1.0f);
 	return Value * Value * (3.0f - 2.0f * Value);
 }
 
-inline float QmHudMediaIslandWaveBarHeight(int BarIndex, float TimeSeconds, float Activity)
+inline float ExHudMediaIslandWaveBarHeight(int BarIndex, float TimeSeconds, float Activity)
 {
 	constexpr float RestHeight = 0.20f;
 	Activity = std::clamp(Activity, 0.0f, 1.0f);
@@ -827,11 +827,11 @@ inline float QmHudMediaIslandWaveBarHeight(int BarIndex, float TimeSeconds, floa
 	const float Accent = std::sin(TimeSeconds * (17.113f + Index * 0.947f) + Phase);
 	const float Pulse = 0.5f + 0.30f * Primary + 0.14f * Secondary + 0.06f * Accent;
 	const float Envelope = 0.83f + 0.17f * std::sin(TimeSeconds * (0.317f + Index * 0.097f) - Phase);
-	const float DynamicHeight = RestHeight + (1.0f - RestHeight) * QmHudMediaIslandLiquidSmoothStep(Pulse) * Envelope;
+	const float DynamicHeight = RestHeight + (1.0f - RestHeight) * ExHudMediaIslandLiquidSmoothStep(Pulse) * Envelope;
 	return RestHeight + (DynamicHeight - RestHeight) * Activity;
 }
 
-inline float QmHudMediaIslandWaveBarSettleProgress(int BarIndex, int BarCount, float ElapsedSeconds)
+inline float ExHudMediaIslandWaveBarSettleProgress(int BarIndex, int BarCount, float ElapsedSeconds)
 {
 	constexpr float LayerStaggerSeconds = 0.15f;
 	constexpr float LayerSettleSeconds = 0.45f;
@@ -872,20 +872,20 @@ struct SHudMediaIslandEntrancePose
 	float m_ContentAlpha = 0.0f;
 };
 
-inline float QmHudMediaIslandLiquidSegment(float Progress, float Start, float End)
+inline float ExHudMediaIslandLiquidSegment(float Progress, float Start, float End)
 {
 	if(End <= Start)
 		return Progress >= End ? 1.0f : 0.0f;
-	return QmHudMediaIslandLiquidSmoothStep((Progress - Start) / (End - Start));
+	return ExHudMediaIslandLiquidSmoothStep((Progress - Start) / (End - Start));
 }
 
-inline SHudMediaIslandEntrancePose QmHudMediaIslandEntrancePose(const CUIRect &TargetRect, float TargetRadius, const ColorRGBA &TargetColor, float Progress, float DropProgress = 1.0f, float ScreenTop = 0.0f)
+inline SHudMediaIslandEntrancePose ExHudMediaIslandEntrancePose(const CUIRect &TargetRect, float TargetRadius, const ColorRGBA &TargetColor, float Progress, float DropProgress = 1.0f, float ScreenTop = 0.0f)
 {
-	constexpr float InitialDiameter = QmHudMediaIslandScaled(16.0f);
+	constexpr float InitialDiameter = ExHudMediaIslandScaled(16.0f);
 	constexpr float InitialRadius = InitialDiameter * 0.5f;
-	constexpr float InitialHiddenGap = QmHudMediaIslandScaled(2.0f);
+	constexpr float InitialHiddenGap = ExHudMediaIslandScaled(2.0f);
 	Progress = std::clamp(Progress, 0.0f, 1.0f);
-	const float ShapeProgress = QmHudMediaIslandLiquidSmoothStep(Progress);
+	const float ShapeProgress = ExHudMediaIslandLiquidSmoothStep(Progress);
 	const auto Lerp = [](float From, float To, float Amount) {
 		return From + (To - From) * Amount;
 	};
@@ -910,7 +910,7 @@ inline SHudMediaIslandEntrancePose QmHudMediaIslandEntrancePose(const CUIRect &T
 		Lerp(0.0f, TargetColor.g, ShapeProgress),
 		Lerp(0.0f, TargetColor.b, ShapeProgress),
 		Lerp(1.0f, TargetColor.a, ShapeProgress));
-	Pose.m_ContentAlpha = QmHudMediaIslandLiquidSegment(Progress, 0.92f, 1.0f);
+	Pose.m_ContentAlpha = ExHudMediaIslandLiquidSegment(Progress, 0.92f, 1.0f);
 	return Pose;
 }
 
@@ -920,7 +920,7 @@ inline SHudMediaIslandEntrancePose QmHudMediaIslandEntrancePose(const CUIRect &T
 // motion level 由 RequestAnimation 的 ApplyMotionLevel 统一处理（level 0 瞬移到位）。
 
 // 掉落：临界阻尼，响应≈0.18s（落定不反弹）。
-inline SUiSpringConfig QmHudMediaIslandEntranceDropSpring()
+inline SUiSpringConfig ExHudMediaIslandEntranceDropSpring()
 {
 	SUiSpringConfig Spring;
 	Spring.m_Mass = 1.0f;
@@ -932,7 +932,7 @@ inline SUiSpringConfig QmHudMediaIslandEntranceDropSpring()
 }
 
 // 展开：轻微欠阻尼，响应≈0.66s（形态展开带一丝韧性）。
-inline SUiSpringConfig QmHudMediaIslandEntranceExpandSpring()
+inline SUiSpringConfig ExHudMediaIslandEntranceExpandSpring()
 {
 	SUiSpringConfig Spring;
 	Spring.m_Mass = 1.0f;
@@ -949,7 +949,7 @@ struct SHudMediaIslandEntranceSpringResult
 	float m_ExpandProgress = 0.0f;
 };
 
-inline SHudMediaIslandEntranceSpringResult QmHudMediaIslandResolveEntranceSprings(
+inline SHudMediaIslandEntranceSpringResult ExHudMediaIslandResolveEntranceSprings(
 	CUiV2AnimationRuntime &AnimRuntime,
 	uint64_t DropNode,
 	uint64_t ExpandNode,
@@ -962,23 +962,23 @@ inline SHudMediaIslandEntranceSpringResult QmHudMediaIslandResolveEntranceSpring
 	if(!AnimRuntime.HasValue(DropNode, EUiAnimProperty::ALPHA))
 		AnimRuntime.SetValue(DropNode, EUiAnimProperty::ALPHA, 0.0f);
 	const float DropTarget = Visible ? 1.0f : 0.0f;
-	Result.m_DropProgress = ResolveUiPresentationStateValue(AnimRuntime, DropNode, EUiAnimProperty::ALPHA, DropTarget, QmHudMediaIslandEntranceDropSpring(), 3, DropSettledEpsilon);
+	Result.m_DropProgress = ResolveUiPresentationStateValue(AnimRuntime, DropNode, EUiAnimProperty::ALPHA, DropTarget, ExHudMediaIslandEntranceDropSpring(), 3, DropSettledEpsilon);
 	const float ExpandTarget = Visible && Result.m_DropProgress >= 1.0f - DropSettledEpsilon ? 1.0f : 0.0f;
-	Result.m_ExpandProgress = ResolveUiPresentationStateValue(AnimRuntime, ExpandNode, EUiAnimProperty::ALPHA, ExpandTarget, QmHudMediaIslandEntranceExpandSpring(), 3, DropSettledEpsilon);
+	Result.m_ExpandProgress = ResolveUiPresentationStateValue(AnimRuntime, ExpandNode, EUiAnimProperty::ALPHA, ExpandTarget, ExHudMediaIslandEntranceExpandSpring(), 3, DropSettledEpsilon);
 	return Result;
 }
 
 // 胶囊挤压形态：morph 弹簧进度驱动挤压量（SqueezeAmount=1 完全挤压，0 无挤压），
 // 输出挤压后的目标矩形，供胶囊弹簧追赶。
-inline void QmHudMediaIslandApplyCapsuleSqueeze(
+inline void ExHudMediaIslandApplyCapsuleSqueeze(
 	float FromCenterX, float FromWidth, float FromHeight, float SqueezeAmount,
 	float BaseIslandHeight, float PaddingX, float ScreenPadding, float ScreenWidth,
 	float &EffectiveX, float &EffectiveWidth, float &EffectiveHeight)
 {
-	const float WidthSqueeze = std::clamp(FromWidth * 0.08f, QmHudMediaIslandScaled(2.0f), QmHudMediaIslandScaled(7.0f)) * SqueezeAmount;
-	const float HeightSqueeze = std::clamp(FromHeight * 0.10f, QmHudMediaIslandScaled(1.0f), QmHudMediaIslandScaled(2.4f)) * SqueezeAmount;
-	EffectiveWidth = std::max(PaddingX * 2.0f + QmHudMediaIslandScaled(4.0f), FromWidth - WidthSqueeze);
-	EffectiveHeight = std::max(BaseIslandHeight - QmHudMediaIslandScaled(2.0f), FromHeight - HeightSqueeze);
+	const float WidthSqueeze = std::clamp(FromWidth * 0.08f, ExHudMediaIslandScaled(2.0f), ExHudMediaIslandScaled(7.0f)) * SqueezeAmount;
+	const float HeightSqueeze = std::clamp(FromHeight * 0.10f, ExHudMediaIslandScaled(1.0f), ExHudMediaIslandScaled(2.4f)) * SqueezeAmount;
+	EffectiveWidth = std::max(PaddingX * 2.0f + ExHudMediaIslandScaled(4.0f), FromWidth - WidthSqueeze);
+	EffectiveHeight = std::max(BaseIslandHeight - ExHudMediaIslandScaled(2.0f), FromHeight - HeightSqueeze);
 	EffectiveX = std::clamp(FromCenterX - EffectiveWidth * 0.5f, ScreenPadding, std::max(ScreenPadding, ScreenWidth - ScreenPadding - EffectiveWidth));
 }
 
@@ -992,19 +992,19 @@ inline void QmHudMediaIslandApplyCapsuleSqueeze(
 // 0.44s 响应窗口对齐（旧曲线在 0.44s 走完约 82%），所以"冲过头"发生在原有节奏里，
 // 而不是把动画整体拖慢。按副岛约 12.4px 的分离行程换算，过冲约 1.2px，肉眼可见。
 // wn 与 zeta 保持独立可调（两者共同决定过冲量与时刻）。
-constexpr float QmHudMediaIslandBlobSpringDamping = 0.60f;
-constexpr float QmHudMediaIslandBlobSpringAngularFrequency = 9.0f;
+constexpr float ExHudMediaIslandBlobSpringDamping = 0.60f;
+constexpr float ExHudMediaIslandBlobSpringAngularFrequency = 9.0f;
 // 窗口取 12/wn ≈ 1.333s，使末端确实收敛（残差 |x-1| ≈ 8.3e-4、|v| ≈ 1.5e-3）。
 // 过冲峰值仍在 0.436s，即原有节奏之内。
-constexpr float QmHudMediaIslandBlobSpringWindowPeriods = 12.0f;
+constexpr float ExHudMediaIslandBlobSpringWindowPeriods = 12.0f;
 // 进入/退出共用同一对 (zeta, wn) 与同一窗口，只是方向相反。
 // 退出不再额外加速：窗口内弹簧自然收敛到 0，加速会带走"被拉回"的过程本身。
 // 速度归一化基准：wn=9.0、zeta=0.60 时速度峰值 4.49，取 4.6 使最大拉伸落在 1.065 附近。
-constexpr float QmHudMediaIslandBlobSpringPeakVelocity = 4.6f;
+constexpr float ExHudMediaIslandBlobSpringPeakVelocity = 4.6f;
 // 停车判据：窗口走完 + 速度归零 + 离目标亚像素。阈值 0.002 对应约 12.4px 行程上的
 // 0.025px，停车本身看不出来。
-constexpr float QmHudMediaIslandBlobRestOffset = 0.002f;
-constexpr float QmHudMediaIslandBlobRestVelocity = 0.002f;
+constexpr float ExHudMediaIslandBlobRestOffset = 0.002f;
+constexpr float ExHudMediaIslandBlobRestVelocity = 0.002f;
 
 struct SHudMediaIslandBlobSpring
 {
@@ -1022,21 +1022,21 @@ struct SHudMediaIslandBlobSpring
 };
 
 // 目标值：分离朝 1，收回朝 0。
-inline float QmHudMediaIslandBlobSpringTarget(bool TargetVisible)
+inline float ExHudMediaIslandBlobSpringTarget(bool TargetVisible)
 {
 	return TargetVisible ? 1.0f : 0.0f;
 }
 
-inline float QmHudMediaIslandBlobSpringWindowSeconds()
+inline float ExHudMediaIslandBlobSpringWindowSeconds()
 {
-	return QmHudMediaIslandBlobSpringAngularFrequency > 0.0f ? QmHudMediaIslandBlobSpringWindowPeriods / QmHudMediaIslandBlobSpringAngularFrequency : 0.0f;
+	return ExHudMediaIslandBlobSpringAngularFrequency > 0.0f ? ExHudMediaIslandBlobSpringWindowPeriods / ExHudMediaIslandBlobSpringAngularFrequency : 0.0f;
 }
 
 // 直接求欠阻尼弹簧在真实帧间隔后的位移和速度，避免固定子步产生重复姿态。
-inline void QmHudMediaIslandBlobSpringIntegrate(SHudMediaIslandBlobSpring &Spring, float Target, float StepSeconds)
+inline void ExHudMediaIslandBlobSpringIntegrate(SHudMediaIslandBlobSpring &Spring, float Target, float StepSeconds)
 {
-	const double AngularFrequency = QmHudMediaIslandBlobSpringAngularFrequency;
-	const double Damping = QmHudMediaIslandBlobSpringDamping;
+	const double AngularFrequency = ExHudMediaIslandBlobSpringAngularFrequency;
+	const double Damping = ExHudMediaIslandBlobSpringDamping;
 	const double DecayRate = Damping * AngularFrequency;
 	const double DampedFrequency = AngularFrequency * std::sqrt(1.0 - Damping * Damping);
 	const double Displacement = static_cast<double>(Spring.m_Value) - Target;
@@ -1050,7 +1050,7 @@ inline void QmHudMediaIslandBlobSpringIntegrate(SHudMediaIslandBlobSpring &Sprin
 }
 
 // 按完整经过时间推进，任意刷新率和分帧方式都沿同一条连续轨迹运动。
-inline void QmHudMediaIslandBlobSpringAdvance(SHudMediaIslandBlobSpring &Spring, float DeltaSeconds, float PeriodSeconds, bool TargetVisible)
+inline void ExHudMediaIslandBlobSpringAdvance(SHudMediaIslandBlobSpring &Spring, float DeltaSeconds, float PeriodSeconds, bool TargetVisible)
 {
 	if(!Spring.m_Initialized)
 	{
@@ -1062,7 +1062,7 @@ inline void QmHudMediaIslandBlobSpringAdvance(SHudMediaIslandBlobSpring &Spring,
 		Spring.m_StopSeconds = 0.0f;
 		Spring.m_Progress = Spring.m_Value;
 	}
-	const float Target = QmHudMediaIslandBlobSpringTarget(TargetVisible);
+	const float Target = ExHudMediaIslandBlobSpringTarget(TargetVisible);
 	// 目标翻转：状态原样继续，只是开始朝新目标收敛，并且窗口重新计时。
 	// 位置与速度因此在反转瞬间完全连续——旧实现（线性进度反向）正是在这里突变，
 	// 看起来像被"急刹车"。
@@ -1079,12 +1079,12 @@ inline void QmHudMediaIslandBlobSpringAdvance(SHudMediaIslandBlobSpring &Spring,
 		// 走过的子步序列都一样 —— 帧率不影响结果。
 		// 静止状态无需重复求解；长帧也只求解一次，不截断时间或积压追帧。
 		if(Spring.m_Value != Target || Spring.m_Velocity != 0.0f)
-			QmHudMediaIslandBlobSpringIntegrate(Spring, Target, DeltaSeconds);
+			ExHudMediaIslandBlobSpringIntegrate(Spring, Target, DeltaSeconds);
 		Spring.m_StopSeconds += DeltaSeconds;
 		// 窗口走完、速度归零、且已贴住目标（亚像素）时停车，
 		// 让静止位姿精确落在 1 / 0（指数尾巴在数学上永远到不了零）。
 		// 判据必须看"离目标的距离"：过冲峰值处速度也为零，只看速度会停在峰值上。
-		if(Spring.m_StopSeconds >= Period && std::abs(Spring.m_Velocity) <= QmHudMediaIslandBlobRestVelocity && std::abs(Spring.m_Value - Target) <= QmHudMediaIslandBlobRestOffset)
+		if(Spring.m_StopSeconds >= Period && std::abs(Spring.m_Velocity) <= ExHudMediaIslandBlobRestVelocity && std::abs(Spring.m_Value - Target) <= ExHudMediaIslandBlobRestOffset)
 		{
 			Spring.m_Value = Target;
 			Spring.m_Velocity = 0.0f;
@@ -1094,30 +1094,30 @@ inline void QmHudMediaIslandBlobSpringAdvance(SHudMediaIslandBlobSpring &Spring,
 }
 
 // 降级（motion level 0）时直接落到目标位姿，不做插值。
-inline void QmHudMediaIslandBlobSetBinary(SHudMediaIslandBlobSpring &Spring, bool TargetVisible)
+inline void ExHudMediaIslandBlobSetBinary(SHudMediaIslandBlobSpring &Spring, bool TargetVisible)
 {
 	Spring.m_Initialized = true;
 	Spring.m_TargetVisible = TargetVisible;
-	Spring.m_Value = QmHudMediaIslandBlobSpringTarget(TargetVisible);
+	Spring.m_Value = ExHudMediaIslandBlobSpringTarget(TargetVisible);
 	Spring.m_Velocity = 0.0f;
-	Spring.m_StopSeconds = QmHudMediaIslandBlobSpringWindowSeconds();
+	Spring.m_StopSeconds = ExHudMediaIslandBlobSpringWindowSeconds();
 	Spring.m_Progress = Spring.m_Value;
 }
 
 // 显示用分离进度：0 = 仍与主岛相连/未出现，1 = 已完全分离（过冲阶段按 1 处理）。
 // 进入方向下它就是位移本身。
-inline float QmHudMediaIslandBlobProgressOf(float Travel)
+inline float ExHudMediaIslandBlobProgressOf(float Travel)
 {
 	return std::clamp(Travel, 0.0f, 1.0f);
 }
 
-inline float QmHudMediaIslandBlobProgress(const SHudMediaIslandBlobSpring &Spring)
+inline float ExHudMediaIslandBlobProgress(const SHudMediaIslandBlobSpring &Spring)
 {
 	// 由 Sample 维护的显示进度（已 clamp 到 0..1），不重新求值以免方向语义歧义。
-	return QmHudMediaIslandBlobProgressOf(Spring.m_Progress);
+	return ExHudMediaIslandBlobProgressOf(Spring.m_Progress);
 }
 
-inline SHudMediaIslandBlobPose QmHudMediaIslandBlobPose(const SHudMediaIslandBlobSpring &Spring)
+inline SHudMediaIslandBlobPose ExHudMediaIslandBlobPose(const SHudMediaIslandBlobSpring &Spring)
 {
 	SHudMediaIslandBlobPose Pose = {};
 	Pose.m_Travel = Spring.m_Value;
@@ -1125,31 +1125,31 @@ inline SHudMediaIslandBlobPose QmHudMediaIslandBlobPose(const SHudMediaIslandBlo
 	// 分离方向的过冲要保留（这正是"冲过头再拉回"），但收回不允许越过生成点，
 	// 否则副岛会反向飞出去。
 	Pose.m_Travel = std::max(0.0f, Pose.m_Travel);
-	Pose.m_RadiusScale = QmHudMediaIslandLiquidSmoothStep(std::clamp(Pose.m_Travel * 1.55f, 0.0f, 1.0f));
-	const float Motion = std::clamp(std::abs(Pose.m_Velocity) / QmHudMediaIslandBlobSpringPeakVelocity, 0.0f, 1.0f);
+	Pose.m_RadiusScale = ExHudMediaIslandLiquidSmoothStep(std::clamp(Pose.m_Travel * 1.55f, 0.0f, 1.0f));
+	const float Motion = std::clamp(std::abs(Pose.m_Velocity) / ExHudMediaIslandBlobSpringPeakVelocity, 0.0f, 1.0f);
 	// 分离开始/结束时都保留一点横向拉伸，维持液滴被拉断的观感。
 	const float SeparationProgress = std::clamp(Pose.m_Travel / 0.95f, 0.0f, 1.0f);
 	const float SeparationStretch = std::sin(3.14159265f * SeparationProgress);
 	Pose.m_StretchX = 1.0f + Motion * 0.065f + SeparationStretch * 0.018f;
 	Pose.m_StretchY = 1.0f - Motion * 0.035f - SeparationStretch * 0.010f;
-	Pose.m_ContentAlpha = QmHudMediaIslandLiquidSmoothStep(std::clamp((Pose.m_RadiusScale - 0.25f) / 0.75f, 0.0f, 1.0f));
+	Pose.m_ContentAlpha = ExHudMediaIslandLiquidSmoothStep(std::clamp((Pose.m_RadiusScale - 0.25f) / 0.75f, 0.0f, 1.0f));
 	return Pose;
 }
 
-inline float QmHudMediaIslandBlobBlend(float Radius, float RadiusScale)
+inline float ExHudMediaIslandBlobBlend(float Radius, float RadiusScale)
 {
 	return std::max(0.0f, Radius) * 0.72f * std::clamp(RadiusScale, 0.0f, 1.0f);
 }
 
-inline float QmHudMediaIslandBlobConnectionStrength(float Travel)
+inline float ExHudMediaIslandBlobConnectionStrength(float Travel)
 {
 	constexpr float DetachStart = 0.86f;
 	constexpr float DetachEnd = 0.985f;
 	const float DetachProgress = std::clamp((Travel - DetachStart) / (DetachEnd - DetachStart), 0.0f, 1.0f);
-	return 1.0f - QmHudMediaIslandLiquidSmoothStep(DetachProgress);
+	return 1.0f - ExHudMediaIslandLiquidSmoothStep(DetachProgress);
 }
 
-inline SHudMediaIslandLiquidCapsule QmHudMediaIslandRightBlobCapsule(float MainRight, float CenterY, float Radius, float ContentWidth, float RestGap, const SHudMediaIslandBlobPose &Pose)
+inline SHudMediaIslandLiquidCapsule ExHudMediaIslandRightBlobCapsule(float MainRight, float CenterY, float Radius, float ContentWidth, float RestGap, const SHudMediaIslandBlobPose &Pose)
 {
 	Radius = std::max(0.0f, Radius);
 	const float Diameter = Radius * 2.0f;
@@ -1170,13 +1170,13 @@ inline SHudMediaIslandLiquidCapsule QmHudMediaIslandRightBlobCapsule(float MainR
 	SHudMediaIslandLiquidCapsule Capsule;
 	Capsule.m_Rect = {CenterX - Width * 0.5f, CenterY - Height * 0.5f, Width, Height};
 	Capsule.m_Radius = std::min(Width, Height) * 0.5f;
-	Capsule.m_SmoothUnion = QmHudMediaIslandBlobBlend(Radius, Pose.m_RadiusScale) * QmHudMediaIslandBlobConnectionStrength(Pose.m_Travel);
+	Capsule.m_SmoothUnion = ExHudMediaIslandBlobBlend(Radius, Pose.m_RadiusScale) * ExHudMediaIslandBlobConnectionStrength(Pose.m_Travel);
 	Capsule.m_ContentAlpha = Pose.m_ContentAlpha;
 	return Capsule;
 }
 
 // 每帧推进一步：同一 tick 内重复调用不会重复推进（卫星在同帧会被采样两次）。
-inline void QmHudAdvanceMediaIslandLiquidProgress(SHudMediaIslandBlobSpring &Spring, int64_t &LastTick, int64_t Now, bool TargetVisible, bool MotionEnabled)
+inline void ExHudAdvanceMediaIslandLiquidProgress(SHudMediaIslandBlobSpring &Spring, int64_t &LastTick, int64_t Now, bool TargetVisible, bool MotionEnabled)
 {
 	if(LastTick == Now)
 		return;
@@ -1184,15 +1184,15 @@ inline void QmHudAdvanceMediaIslandLiquidProgress(SHudMediaIslandBlobSpring &Spr
 	LastTick = Now;
 	if(!MotionEnabled)
 	{
-		QmHudMediaIslandBlobSetBinary(Spring, TargetVisible);
+		ExHudMediaIslandBlobSetBinary(Spring, TargetVisible);
 		return;
 	}
-	const float PeriodSeconds = QmHudMediaIslandBlobSpringWindowSeconds();
+	const float PeriodSeconds = ExHudMediaIslandBlobSpringWindowSeconds();
 	const float DeltaSeconds = static_cast<float>(RawDelta);
-	QmHudMediaIslandBlobSpringAdvance(Spring, DeltaSeconds, PeriodSeconds, TargetVisible);
+	ExHudMediaIslandBlobSpringAdvance(Spring, DeltaSeconds, PeriodSeconds, TargetVisible);
 }
 
-constexpr float SpectatorSatellitePaddingX = QmHudMediaIslandScaled(3.6f);
+constexpr float SpectatorSatellitePaddingX = ExHudMediaIslandScaled(3.6f);
 
 struct SHudMediaIslandSpectatorContentLayout
 {
@@ -1201,7 +1201,7 @@ struct SHudMediaIslandSpectatorContentLayout
 	float m_CountVisualX;
 };
 
-inline SHudMediaIslandSpectatorContentLayout QmHudMediaIslandSpectatorContentLayout(float CapsuleX, float CapsuleWidth, float BaseHeight, float PaddingX, float IconVisualWidth, float Gap, float CountVisualWidth, float CountAlpha)
+inline SHudMediaIslandSpectatorContentLayout ExHudMediaIslandSpectatorContentLayout(float CapsuleX, float CapsuleWidth, float BaseHeight, float PaddingX, float IconVisualWidth, float Gap, float CountVisualWidth, float CountAlpha)
 {
 	const float GroupWidth = IconVisualWidth + Gap + CountVisualWidth;
 	const float CenterX = CapsuleX + CapsuleWidth * 0.5f;
@@ -1218,7 +1218,7 @@ struct SHudMediaIslandRightMetaLayout
 	float m_TitleRight;
 };
 
-inline SHudMediaIslandRightMetaLayout QmHudMediaIslandRightMetaLayout(float IslandX, float IslandWidth, float PaddingX, float Gap, bool ShowWaveform, float WaveformSlotWidth, bool ShowTeam, float TeamWidth)
+inline SHudMediaIslandRightMetaLayout ExHudMediaIslandRightMetaLayout(float IslandX, float IslandWidth, float PaddingX, float Gap, bool ShowWaveform, float WaveformSlotWidth, bool ShowTeam, float TeamWidth)
 {
 	const float Right = IslandX + IslandWidth - PaddingX;
 	const float TeamX = Right - (ShowTeam ? TeamWidth : 0.0f);
@@ -1234,15 +1234,15 @@ struct SHudMediaIslandSpectatorIconPose
 	float m_OpenScaleY = 0.44f;
 	float m_ClosedScale = 1.0f;
 	float m_CountAlpha = 0.0f;
-	float m_CountOffsetX = -QmHudMediaIslandScaled(3.0f);
+	float m_CountOffsetX = -ExHudMediaIslandScaled(3.0f);
 };
 
 // 观战眼睛的睁眼动画**刻意**使用各向异性缩放（纵向压扁 0.44 → 1.0 展开），
 // 因此显式豁免「图标等比绘制」契约：这是全工程唯一一处允许非等比缩放的图标动画。
 // 静止态 X/Y 缩放均为 1.0，所以静止时仍按 1:1 绘制。
-inline constexpr bool QM_HUD_SPECTATOR_EYE_PRESERVE_ASPECT = false;
+inline constexpr bool EX_HUD_SPECTATOR_EYE_PRESERVE_ASPECT = false;
 
-inline float QmHudAdvanceMediaIslandSpectatorIconProgress(float Current, float DeltaSeconds, int MotionLevel)
+inline float ExHudAdvanceMediaIslandSpectatorIconProgress(float Current, float DeltaSeconds, int MotionLevel)
 {
 	Current = std::clamp(Current, 0.0f, 1.0f);
 	MotionLevel = std::clamp(MotionLevel, 0, 2);
@@ -1254,7 +1254,7 @@ inline float QmHudAdvanceMediaIslandSpectatorIconProgress(float Current, float D
 	return std::clamp(Current + DeltaSeconds / DurationSeconds, 0.0f, 1.0f);
 }
 
-inline float QmHudMediaIslandSpectatorIconProgressDuringExit(float IconProgressAtStart, float LiquidProgressAtStart, float LiquidProgress)
+inline float ExHudMediaIslandSpectatorIconProgressDuringExit(float IconProgressAtStart, float LiquidProgressAtStart, float LiquidProgress)
 {
 	IconProgressAtStart = std::clamp(IconProgressAtStart, 0.0f, 1.0f);
 	LiquidProgressAtStart = std::clamp(LiquidProgressAtStart, 0.0f, 1.0f);
@@ -1264,9 +1264,9 @@ inline float QmHudMediaIslandSpectatorIconProgressDuringExit(float IconProgressA
 	return IconProgressAtStart * std::clamp(LiquidProgress / LiquidProgressAtStart, 0.0f, 1.0f);
 }
 
-inline SHudMediaIslandSpectatorIconPose QmHudMediaIslandSpectatorIconPose(float Progress)
+inline SHudMediaIslandSpectatorIconPose ExHudMediaIslandSpectatorIconPose(float Progress)
 {
-	const float Eased = QmHudMediaIslandLiquidSmoothStep(Progress);
+	const float Eased = ExHudMediaIslandLiquidSmoothStep(Progress);
 	SHudMediaIslandSpectatorIconPose Pose;
 	Pose.m_OpenAlpha = Eased;
 	Pose.m_ClosedAlpha = 1.0f - Eased;
@@ -1274,16 +1274,16 @@ inline SHudMediaIslandSpectatorIconPose QmHudMediaIslandSpectatorIconPose(float 
 	Pose.m_OpenScaleY = 0.44f + 0.56f * Eased;
 	Pose.m_ClosedScale = 1.0f - 0.12f * Eased;
 	Pose.m_CountAlpha = Eased;
-	Pose.m_CountOffsetX = -QmHudMediaIslandScaled(3.0f) * (1.0f - Eased);
+	Pose.m_CountOffsetX = -ExHudMediaIslandScaled(3.0f) * (1.0f - Eased);
 	return Pose;
 }
 
-inline bool QmHudMediaIslandShouldAnimateSpectatorEyeOpen(bool HasSpectators, bool HadSpectators, float LiquidProgress)
+inline bool ExHudMediaIslandShouldAnimateSpectatorEyeOpen(bool HasSpectators, bool HadSpectators, float LiquidProgress)
 {
 	return HasSpectators && !HadSpectators && LiquidProgress > 0.0f;
 }
 
-inline float QmHudMediaIslandSpectatorCountAlpha(bool HasSpectators, const SHudMediaIslandSpectatorIconPose &Pose)
+inline float ExHudMediaIslandSpectatorCountAlpha(bool HasSpectators, const SHudMediaIslandSpectatorIconPose &Pose)
 {
 	return HasSpectators ? Pose.m_CountAlpha : 0.0f;
 }
@@ -1291,7 +1291,7 @@ inline float QmHudMediaIslandSpectatorCountAlpha(bool HasSpectators, const SHudM
 // Value-only inputs for the GPU media-island SDF command. The renderer owns
 // the fixed ABI packing; HUD animation state stays independent of backend
 // handles and command-buffer lifetime.
-constexpr int QmHudMediaIslandSdfMaxItems = IGraphics::MEDIA_ISLAND_SDF_MAX_ITEMS;
+constexpr int ExHudMediaIslandSdfMaxItems = IGraphics::MEDIA_ISLAND_SDF_MAX_ITEMS;
 
 struct SHudMediaIslandSdfItem
 {
@@ -1304,7 +1304,7 @@ struct SHudMediaIslandSdfItem
 	ColorRGBA m_RingColor{};
 };
 
-inline SHudMediaIslandSdfItem QmHudMediaIslandLeftBlobItem(float MainLeft, float CenterY, float Radius, float FinalCenterX, float FinalWidth, const SHudMediaIslandBlobPose &Pose, bool KeepOutsideMain)
+inline SHudMediaIslandSdfItem ExHudMediaIslandLeftBlobItem(float MainLeft, float CenterY, float Radius, float FinalCenterX, float FinalWidth, const SHudMediaIslandBlobPose &Pose, bool KeepOutsideMain)
 {
 	const float SpawnCenterX = MainLeft + Radius * 0.15f;
 	const float BlobWidth = mix(Radius * 2.0f, FinalWidth, Pose.m_ContentAlpha);
@@ -1317,7 +1317,7 @@ inline SHudMediaIslandSdfItem QmHudMediaIslandLeftBlobItem(float MainLeft, float
 	if(KeepOutsideMain)
 		CenterX = std::min(CenterX, MainLeft - Item.m_Radii.x);
 	Item.m_Center = vec2(CenterX, CenterY);
-	Item.m_SmoothUnion = QmHudMediaIslandBlobBlend(Radius, Pose.m_RadiusScale) * QmHudMediaIslandBlobConnectionStrength(Pose.m_Travel);
+	Item.m_SmoothUnion = ExHudMediaIslandBlobBlend(Radius, Pose.m_RadiusScale) * ExHudMediaIslandBlobConnectionStrength(Pose.m_Travel);
 	Item.m_ContentAlpha = Pose.m_ContentAlpha;
 	Item.m_ContentScale = std::clamp(Pose.m_RadiusScale, 0.0f, 1.0f);
 	return Item;
@@ -1332,12 +1332,12 @@ struct SHudMediaIslandSdfCapsule
 
 // 背景色不透明度低于 100% 时准备模糊底图，0% 时保留纯模糊。
 // 着色器独立合成模糊底图，Background.a 只控制背景染色。
-inline bool QmHudMediaIslandShouldPrepareBackdropBlur(int BackgroundOpacity, bool GaussianBlurEnabled)
+inline bool ExHudMediaIslandShouldPrepareBackdropBlur(int BackgroundOpacity, bool GaussianBlurEnabled)
 {
 	return GaussianBlurEnabled && BackgroundOpacity < 100;
 }
 
-inline vec4 QmHudMediaIslandBackdropUv(const CUIRect &OuterRect, const CUIRect &ScreenRect)
+inline vec4 ExHudMediaIslandBackdropUv(const CUIRect &OuterRect, const CUIRect &ScreenRect)
 {
 	if(OuterRect.w <= 0.0f || OuterRect.h <= 0.0f || ScreenRect.w <= 0.0f || ScreenRect.h <= 0.0f)
 		return vec4();
@@ -1357,7 +1357,7 @@ struct SHudMediaIslandSdfRenderState
 	float m_MainDisabledCornerRadius = 0.0f;
 	float m_ShellRippleAmplitude = 0.0f;
 	float m_ShellRipplePhase = 0.0f;
-	std::array<SHudMediaIslandSdfItem, QmHudMediaIslandSdfMaxItems> m_Items{};
+	std::array<SHudMediaIslandSdfItem, ExHudMediaIslandSdfMaxItems> m_Items{};
 	int m_ItemCount = 0;
 	bool m_HasRightCapsule = false;
 	SHudMediaIslandSdfCapsule m_RightCapsule{};
@@ -1376,10 +1376,10 @@ struct SHudMediaIslandSdfRenderState
 	vec4 m_BackdropUv{};
 };
 
-inline float QmHudMediaIslandSdfPadding(const SHudMediaIslandSdfRenderState &State)
+inline float ExHudMediaIslandSdfPadding(const SHudMediaIslandSdfRenderState &State)
 {
 	float MaxSmoothUnion = State.m_AttachedCard.m_SmoothUnion;
-	const int ItemCount = std::clamp(State.m_ItemCount, 0, QmHudMediaIslandSdfMaxItems);
+	const int ItemCount = std::clamp(State.m_ItemCount, 0, ExHudMediaIslandSdfMaxItems);
 	for(int i = 0; i < ItemCount; ++i)
 		MaxSmoothUnion = std::max(MaxSmoothUnion, State.m_Items[i].m_SmoothUnion);
 	if(ItemCount > 1)
@@ -1398,13 +1398,13 @@ inline float QmHudMediaIslandSdfPadding(const SHudMediaIslandSdfRenderState &Sta
 	return std::max(1.5f, std::max(std::max(ShapeOverflow, ShadowOverflow), OutlineOverflow)) + std::max(0.0f, State.m_ShellRippleAmplitude);
 }
 
-inline CUIRect QmHudMediaIslandSdfOuterRect(const SHudMediaIslandSdfRenderState &State)
+inline CUIRect ExHudMediaIslandSdfOuterRect(const SHudMediaIslandSdfRenderState &State)
 {
 	float Left = State.m_MainRect.x;
 	float Top = State.m_MainRect.y;
 	float Right = State.m_MainRect.x + State.m_MainRect.w;
 	float Bottom = State.m_MainRect.y + State.m_MainRect.h;
-	const int ItemCount = std::clamp(State.m_ItemCount, 0, QmHudMediaIslandSdfMaxItems);
+	const int ItemCount = std::clamp(State.m_ItemCount, 0, ExHudMediaIslandSdfMaxItems);
 	for(int i = 0; i < ItemCount; ++i)
 	{
 		const SHudMediaIslandSdfItem &Item = State.m_Items[i];
@@ -1426,16 +1426,16 @@ inline CUIRect QmHudMediaIslandSdfOuterRect(const SHudMediaIslandSdfRenderState 
 		Bottom = std::max(Bottom, Rect.y + Rect.h);
 	}
 
-	const float Padding = QmHudMediaIslandSdfPadding(State);
+	const float Padding = ExHudMediaIslandSdfPadding(State);
 	return {Left - Padding, Top - Padding, Right - Left + Padding * 2.0f, Bottom - Top + Padding * 2.0f};
 }
 
-inline vec4 QmHudMediaIslandSdfRectVec4(const CUIRect &Rect)
+inline vec4 ExHudMediaIslandSdfRectVec4(const CUIRect &Rect)
 {
 	return vec4(Rect.x, Rect.y, Rect.w, Rect.h);
 }
 
-inline SHudMediaIslandSdfRenderState QmHudRecordingDotSdfState(vec2 Center, float DotSize, float Alpha, float ScreenPixelSize)
+inline SHudMediaIslandSdfRenderState ExHudRecordingDotSdfState(vec2 Center, float DotSize, float Alpha, float ScreenPixelSize)
 {
 	const float Radius = DotSize * 0.5f;
 	SHudMediaIslandSdfRenderState State;
@@ -1444,21 +1444,21 @@ inline SHudMediaIslandSdfRenderState QmHudRecordingDotSdfState(vec2 Center, floa
 	State.m_MainCorners = IGraphics::CORNER_ALL;
 	State.m_BackgroundColor = ColorRGBA(1.0f, 0.15f, 0.15f, Alpha);
 	State.m_ScreenPixelSize = std::max(ScreenPixelSize, 0.0001f);
-	State.m_Rect = QmHudMediaIslandSdfOuterRect(State);
+	State.m_Rect = ExHudMediaIslandSdfOuterRect(State);
 	return State;
 }
 
-inline bool QmHudMediaIslandBuildGpuSdfParams(const SHudMediaIslandSdfRenderState &State, IGraphics::SMediaIslandSdfParams &Params)
+inline bool ExHudMediaIslandBuildGpuSdfParams(const SHudMediaIslandSdfRenderState &State, IGraphics::SMediaIslandSdfParams &Params)
 {
-	if(State.m_Rect.w <= 0.0f || State.m_Rect.h <= 0.0f || State.m_MainRect.w <= 0.0f || State.m_MainRect.h <= 0.0f || State.m_ItemCount < 0 || State.m_ItemCount > QmHudMediaIslandSdfMaxItems)
+	if(State.m_Rect.w <= 0.0f || State.m_Rect.h <= 0.0f || State.m_MainRect.w <= 0.0f || State.m_MainRect.h <= 0.0f || State.m_ItemCount < 0 || State.m_ItemCount > ExHudMediaIslandSdfMaxItems)
 		return false;
 
 	Params.Clear();
-	Params.m_aData[IGraphics::SMediaIslandSdfParams::DATA_CARD_RECT] = QmHudMediaIslandSdfRectVec4(State.m_AttachedCard.m_Rect);
+	Params.m_aData[IGraphics::SMediaIslandSdfParams::DATA_CARD_RECT] = ExHudMediaIslandSdfRectVec4(State.m_AttachedCard.m_Rect);
 	Params.m_aData[IGraphics::SMediaIslandSdfParams::DATA_CARD_PARAMS] = vec4(State.m_AttachedCard.m_Radius, State.m_AttachedCard.m_SmoothUnion, 0, 0);
-	Params.m_aData[IGraphics::SMediaIslandSdfParams::DATA_RECT] = QmHudMediaIslandSdfRectVec4(State.m_Rect);
-	Params.m_aData[IGraphics::SMediaIslandSdfParams::DATA_MAIN_RECT] = QmHudMediaIslandSdfRectVec4(State.m_MainRect);
-	Params.m_aData[IGraphics::SMediaIslandSdfParams::DATA_CAPSULE_RECT] = QmHudMediaIslandSdfRectVec4(State.m_RightCapsule.m_Rect);
+	Params.m_aData[IGraphics::SMediaIslandSdfParams::DATA_RECT] = ExHudMediaIslandSdfRectVec4(State.m_Rect);
+	Params.m_aData[IGraphics::SMediaIslandSdfParams::DATA_MAIN_RECT] = ExHudMediaIslandSdfRectVec4(State.m_MainRect);
+	Params.m_aData[IGraphics::SMediaIslandSdfParams::DATA_CAPSULE_RECT] = ExHudMediaIslandSdfRectVec4(State.m_RightCapsule.m_Rect);
 	Params.m_aData[IGraphics::SMediaIslandSdfParams::DATA_BACKGROUND] = vec4(State.m_BackgroundColor.r, State.m_BackgroundColor.g, State.m_BackgroundColor.b, State.m_BackgroundColor.a);
 	Params.m_aData[IGraphics::SMediaIslandSdfParams::DATA_MAIN_PARAMS] = vec4(State.m_MainRadius, State.m_MainDisabledCornerRadius, State.m_RingRadius, State.m_RingThickness);
 	Params.m_aData[IGraphics::SMediaIslandSdfParams::DATA_METADATA] = vec4((float)State.m_ItemCount, (float)State.m_MainCorners, State.m_HasRightCapsule ? 1.0f : 0.0f, std::max(State.m_ScreenPixelSize, 0.0001f));
@@ -1480,12 +1480,12 @@ inline bool QmHudMediaIslandBuildGpuSdfParams(const SHudMediaIslandSdfRenderStat
 	return true;
 }
 
-inline float QmHudMediaIslandSdfCircle(vec2 Point, vec2 Center, float Radius)
+inline float ExHudMediaIslandSdfCircle(vec2 Point, vec2 Center, float Radius)
 {
 	return distance(Point, Center) - std::max(0.0f, Radius);
 }
 
-inline float QmHudMediaIslandSdfRoundedRect(vec2 Point, const CUIRect &Rect, float Radius, int Corners, float DisabledCornerRadius = 0.0f)
+inline float ExHudMediaIslandSdfRoundedRect(vec2 Point, const CUIRect &Rect, float Radius, int Corners, float DisabledCornerRadius = 0.0f)
 {
 	if(Rect.w <= 0.0f || Rect.h <= 0.0f)
 		return 1000000.0f;
@@ -1508,7 +1508,7 @@ inline float QmHudMediaIslandSdfRoundedRect(vec2 Point, const CUIRect &Rect, flo
 	return length(Outside) + std::min(std::max(DistanceToInner.x, DistanceToInner.y), 0.0f) - CornerRadius;
 }
 
-inline float QmHudMediaIslandSdfSmoothUnion(float Left, float Right, float Blend)
+inline float ExHudMediaIslandSdfSmoothUnion(float Left, float Right, float Blend)
 {
 	if(Blend <= 0.0f)
 		return std::min(Left, Right);
@@ -1516,7 +1516,7 @@ inline float QmHudMediaIslandSdfSmoothUnion(float Left, float Right, float Blend
 	return std::min(Left, Right) - H * H * Blend * 0.25f;
 }
 
-inline void QmHudSortMediaIslandCountdowns(SHudMediaIslandCountdownInput *pInputs, size_t Count)
+inline void ExHudSortMediaIslandCountdowns(SHudMediaIslandCountdownInput *pInputs, size_t Count)
 {
 	if(pInputs == nullptr || Count < 2)
 		return;
@@ -1530,14 +1530,14 @@ inline void QmHudSortMediaIslandCountdowns(SHudMediaIslandCountdownInput *pInput
 	});
 }
 
-inline float QmHudMediaIslandCountdownProgress(const SHudMediaIslandCountdownInput &Input, int64_t Now)
+inline float ExHudMediaIslandCountdownProgress(const SHudMediaIslandCountdownInput &Input, int64_t Now)
 {
 	if(Input.m_DurationTicks <= 0)
 		return 0.0f;
 	return std::clamp((Input.m_EndTick - Now) / static_cast<float>(Input.m_DurationTicks), 0.0f, 1.0f);
 }
 
-inline float QmHudMediaIslandDesiredBottomWidth(
+inline float ExHudMediaIslandDesiredBottomWidth(
 	bool ShowLyrics,
 	bool ShowTopRow,
 	bool HasUtilityContent,
@@ -1559,19 +1559,19 @@ inline float QmHudMediaIslandDesiredBottomWidth(
 	return std::min(ClampedMaxWidth, ContentWidth + ClampedPadding * 2.0f);
 }
 
-inline float QmHudMediaIslandSatelliteWidth(int ItemCount, float Diameter, float ItemGap)
+inline float ExHudMediaIslandSatelliteWidth(int ItemCount, float Diameter, float ItemGap)
 {
 	if(ItemCount <= 0 || Diameter <= 0.0f)
 		return 0.0f;
 	return Diameter * ItemCount + std::max(0, ItemCount - 1) * std::max(0.0f, ItemGap);
 }
 
-inline int QmHudMediaIslandVisibleSuffixStart(int ItemCount, int VisibleLimit)
+inline int ExHudMediaIslandVisibleSuffixStart(int ItemCount, int VisibleLimit)
 {
 	return std::max(0, ItemCount - std::max(0, VisibleLimit));
 }
 
-inline int QmHudMediaIslandSwitchInstanceId(int Team, int Number)
+inline int ExHudMediaIslandSwitchInstanceId(int Team, int Number)
 {
 	return (Team << 8) | (Number & 0xff);
 }
@@ -1629,7 +1629,7 @@ namespace HudMediaIslandDetail
 	}
 }
 
-inline EHudMediaIslandMuteMessage QmHudParseSpamProtectionMute(const char *pText, const char *pMainName, const char *pDummyName, int &Seconds)
+inline EHudMediaIslandMuteMessage ExHudParseSpamProtectionMute(const char *pText, const char *pMainName, const char *pDummyName, int &Seconds)
 {
 	Seconds = 0;
 	if(pText == nullptr)
@@ -1664,7 +1664,7 @@ inline EHudMediaIslandMuteMessage QmHudParseSpamProtectionMute(const char *pText
 	return EHudMediaIslandMuteMessage::NONE;
 }
 
-inline float QmHudTopEffectY(float DefaultY, float EffectHeight, float EffectLeft, float EffectRight, const CUIRect &IslandRect, bool IslandRectValid, float Gap = 3.0f)
+inline float ExHudTopEffectY(float DefaultY, float EffectHeight, float EffectLeft, float EffectRight, const CUIRect &IslandRect, bool IslandRectValid, float Gap = 3.0f)
 {
 	if(!IslandRectValid)
 		return DefaultY;
@@ -1679,16 +1679,16 @@ inline float QmHudTopEffectY(float DefaultY, float EffectHeight, float EffectLef
 	return std::max(DefaultY, IslandBottom + Gap);
 }
 
-inline bool QmHudMediaIslandTrackInputHasMeaningfulIdentity(const SHudMediaIslandTrackInput &Input)
+inline bool ExHudMediaIslandTrackInputHasMeaningfulIdentity(const SHudMediaIslandTrackInput &Input)
 {
 	return (Input.m_pTitle != nullptr && Input.m_pTitle[0] != '\0') ||
 	       (Input.m_pArtist != nullptr && Input.m_pArtist[0] != '\0') ||
 	       (Input.m_pAlbum != nullptr && Input.m_pAlbum[0] != '\0');
 }
 
-inline bool QmHudMediaIslandTrackChanged(const SHudMediaIslandTrackSnapshot &Current, const SHudMediaIslandTrackInput &Next)
+inline bool ExHudMediaIslandTrackChanged(const SHudMediaIslandTrackSnapshot &Current, const SHudMediaIslandTrackInput &Next)
 {
-	if(!Current.HasMeaningfulIdentity() || !QmHudMediaIslandTrackInputHasMeaningfulIdentity(Next))
+	if(!Current.HasMeaningfulIdentity() || !ExHudMediaIslandTrackInputHasMeaningfulIdentity(Next))
 		return false;
 
 	return Current.m_SessionGeneration != Next.m_SessionGeneration ||
@@ -1697,7 +1697,7 @@ inline bool QmHudMediaIslandTrackChanged(const SHudMediaIslandTrackSnapshot &Cur
 	       str_comp(Current.m_aAlbum, Next.m_pAlbum ? Next.m_pAlbum : "") != 0;
 }
 
-inline EHudMediaIslandTrackUpdate QmHudMediaIslandUpdateTrackSnapshots(
+inline EHudMediaIslandTrackUpdate ExHudMediaIslandUpdateTrackSnapshots(
 	SHudMediaIslandTrackSnapshot &Current,
 	SHudMediaIslandTrackSnapshot &Outgoing,
 	bool &HasTrackIdentity,
@@ -1718,10 +1718,10 @@ inline EHudMediaIslandTrackUpdate QmHudMediaIslandUpdateTrackSnapshots(
 		return EHudMediaIslandTrackUpdate::FIRST_IDENTITY;
 	}
 
-	if(!QmHudMediaIslandTrackInputHasMeaningfulIdentity(Next))
+	if(!ExHudMediaIslandTrackInputHasMeaningfulIdentity(Next))
 		return EHudMediaIslandTrackUpdate::NONE;
 
-	if(!QmHudMediaIslandTrackChanged(Current, Next))
+	if(!ExHudMediaIslandTrackChanged(Current, Next))
 	{
 		const bool CoverChanged = Current.m_AlbumArtGeneration != Next.m_AlbumArtGeneration &&
 					  (Current.m_HasCover || Next.HasValidCover());
@@ -1765,7 +1765,7 @@ struct SHudMediaIslandLeftWingPlan
 	}
 };
 
-inline SHudMediaIslandLeftWingPlan QmHudMediaIslandPlanLeftWing(
+inline SHudMediaIslandLeftWingPlan ExHudMediaIslandPlanLeftWing(
 	bool HasMediaState,
 	bool ShowTeam,
 	bool ShowFrozenSummary,
@@ -1788,7 +1788,7 @@ inline SHudMediaIslandLeftWingPlan QmHudMediaIslandPlanLeftWing(
 }
 
 // 无媒体展开且左右翼宽度差在视觉容差内时，将较窄一翼轻度补齐至同宽，让居中计时器保持左右对称。
-inline void QmHudMediaIslandEqualizeWingWidths(
+inline void ExHudMediaIslandEqualizeWingWidths(
 	bool HasMediaState,
 	bool TrackDetailsExpanded,
 	bool HasTimer,
@@ -1798,7 +1798,7 @@ inline void QmHudMediaIslandEqualizeWingWidths(
 {
 	if(HasMediaState || TrackDetailsExpanded || !HasTimer || !HasLeftContent || RightWidth <= 0.0f)
 		return;
-	constexpr float SymmetryThreshold = QmHudMediaIslandScaled(28.0f);
+	constexpr float SymmetryThreshold = ExHudMediaIslandScaled(28.0f);
 	if(std::abs(LeftWidth - RightWidth) <= SymmetryThreshold)
 	{
 		const float EqualWidth = std::max(LeftWidth, RightWidth);
@@ -1808,22 +1808,22 @@ inline void QmHudMediaIslandEqualizeWingWidths(
 }
 
 // 胶囊纵向舒展（例如展开投票面板）时，将圆角从默认半高平滑放大至卡片圆角，避免高胶囊显生硬。
-inline float QmHudMediaIslandExpandedRadius(float BaseRadius, float ExpandedRadius, float BaseHeight, float CurrentHeight)
+inline float ExHudMediaIslandExpandedRadius(float BaseRadius, float ExpandedRadius, float BaseHeight, float CurrentHeight)
 {
-	const float ExpandSpan = QmHudMediaIslandScaled(22.0f);
-	const float Blend = QmHudMediaIslandLiquidSmoothStep((CurrentHeight - BaseHeight) / ExpandSpan);
+	const float ExpandSpan = ExHudMediaIslandScaled(22.0f);
+	const float Blend = ExHudMediaIslandLiquidSmoothStep((CurrentHeight - BaseHeight) / ExpandSpan);
 	return BaseRadius + (ExpandedRadius - BaseRadius) * Blend;
 }
 
 // 胶囊纵向舒展使外框圆角放大到 SurfaceRadius 时，顶行向内同步收进 SurfaceRadius - BaseRadius：
 // 左上角圆形封面的圆心始终落在 (IslandX + SurfaceRadius, IslandY + SurfaceRadius)，
 // 与外框大圆角保持严格同心（四周弧线间隙恒为 SurfaceRadius - CoverRadius），无需把外圆角缩扁。
-inline float QmHudMediaIslandHeaderCornerInset(float BaseRadius, float SurfaceRadius, bool HasHeaderRow)
+inline float ExHudMediaIslandHeaderCornerInset(float BaseRadius, float SurfaceRadius, bool HasHeaderRow)
 {
 	return HasHeaderRow ? std::max(0.0f, SurfaceRadius - BaseRadius) : 0.0f;
 }
 
-inline float QmHudMediaIslandTargetHeaderCornerInset(float BaseRadius, float ExpandedRadius, float BaseHeight, float BaseTargetHeight, bool HasHeaderRow)
+inline float ExHudMediaIslandTargetHeaderCornerInset(float BaseRadius, float ExpandedRadius, float BaseHeight, float BaseTargetHeight, bool HasHeaderRow)
 {
 	if(!HasHeaderRow || ExpandedRadius <= BaseRadius || BaseTargetHeight <= BaseHeight)
 		return 0.0f;
@@ -1831,12 +1831,12 @@ inline float QmHudMediaIslandTargetHeaderCornerInset(float BaseRadius, float Exp
 	// 使目标总高与稳态 SurfaceRadius 严格一致（映射斜率上限 < 0.2，4 次迭代已达亚像素精度）。
 	float Inset = 0.0f;
 	for(int i = 0; i < 4; ++i)
-		Inset = std::max(0.0f, QmHudMediaIslandExpandedRadius(BaseRadius, ExpandedRadius, BaseHeight, BaseTargetHeight + Inset) - BaseRadius);
+		Inset = std::max(0.0f, ExHudMediaIslandExpandedRadius(BaseRadius, ExpandedRadius, BaseHeight, BaseTargetHeight + Inset) - BaseRadius);
 	return Inset;
 }
 
 // 投票理由判定：空串、纯空白与默认占位（如队伍练习模式投票）均视为无理由，隐藏理由胶囊把空间让给标题。
-inline bool QmHudIslandVoteHasReason(const char *pReason, const char *pLocalizedDefault = nullptr)
+inline bool ExHudIslandVoteHasReason(const char *pReason, const char *pLocalizedDefault = nullptr)
 {
 	if(pReason == nullptr)
 		return false;
@@ -1861,7 +1861,7 @@ struct SHudIslandVoteRows
 	float m_TargetBottomHeight = 0.0f;
 };
 
-inline SHudIslandVoteRows QmHudIslandVoteRows(
+inline SHudIslandVoteRows ExHudIslandVoteRows(
 	bool ShowVotePanel,
 	bool ShowTopRow,
 	bool ShowMapProgressRow,
@@ -1877,10 +1877,10 @@ inline SHudIslandVoteRows QmHudIslandVoteRows(
 	const float ClampedCompact = std::clamp(CompactProgress, 0.0f, 1.0f);
 	Result.m_VoteBlockHeight = ShowVotePanel ? (VoteExpandedHeight + (VoteCompactHeight - VoteExpandedHeight) * ClampedCompact) : 0.0f;
 	Result.m_Standalone = ShowVotePanel && !ShowTopRow && !ShowMapProgressRow && !ShowLyricsRow && !SwapSliceActive;
-	Result.m_VoteTopY = Result.m_Standalone ? QmHudMediaIslandScaled(1.2f) : (BaseIslandHeight + NonVoteBottomHeight);
-	Result.m_TargetBottomHeight = NonVoteBottomHeight + (ShowVotePanel ? (Result.m_VoteBlockHeight + QmHudMediaIslandScaled(2.0f)) : 0.0f);
+	Result.m_VoteTopY = Result.m_Standalone ? ExHudMediaIslandScaled(1.2f) : (BaseIslandHeight + NonVoteBottomHeight);
+	Result.m_TargetBottomHeight = NonVoteBottomHeight + (ShowVotePanel ? (Result.m_VoteBlockHeight + ExHudMediaIslandScaled(2.0f)) : 0.0f);
 	Result.m_TargetIslandHeight = Result.m_Standalone ?
-					      std::max(BaseIslandHeight, Result.m_VoteBlockHeight + QmHudMediaIslandScaled(3.0f)) :
+					      std::max(BaseIslandHeight, Result.m_VoteBlockHeight + ExHudMediaIslandScaled(3.0f)) :
 					      (BaseIslandHeight + Result.m_TargetBottomHeight);
 	return Result;
 }

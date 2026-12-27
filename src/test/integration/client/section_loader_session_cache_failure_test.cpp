@@ -96,7 +96,7 @@ protected:
 		ASSERT_NE(m_pStorage, nullptr);
 		m_Saved.m_LastSettingsPage = 8;
 		m_Saved.m_LastTClientTab = 2;
-		m_Saved.m_LastQmTab = 3;
+		m_Saved.m_LastExTab = 3;
 		m_Saved.m_LastScrollY = -240;
 		m_Saved.m_RuntimeKey = {1920, 1080, 125, 111, 222, 333, 444, 555};
 		m_Saved.m_Valid = true;
@@ -106,7 +106,7 @@ protected:
 	{
 		EXPECT_EQ(Actual.m_LastSettingsPage, Expected.m_LastSettingsPage);
 		EXPECT_EQ(Actual.m_LastTClientTab, Expected.m_LastTClientTab);
-		EXPECT_EQ(Actual.m_LastQmTab, Expected.m_LastQmTab);
+		EXPECT_EQ(Actual.m_LastExTab, Expected.m_LastExTab);
 		EXPECT_FLOAT_EQ(Actual.m_LastScrollY, Expected.m_LastScrollY);
 		EXPECT_TRUE(Actual.m_RuntimeKey == Expected.m_RuntimeKey);
 		EXPECT_EQ(Actual.m_Valid, Expected.m_Valid);
@@ -242,7 +242,7 @@ TEST_F(SectionLoaderSessionCacheFailure, LegacySnapshotClearsOldRuntimeFieldsRat
 	ASSERT_TRUE(CSectionLoader::LoadSessionCache(Cache, PATH, m_pStorage.get()));
 	EXPECT_EQ(Cache.m_LastSettingsPage, 8);
 	EXPECT_EQ(Cache.m_LastTClientTab, 0);
-	EXPECT_EQ(Cache.m_LastQmTab, -1);
+	EXPECT_EQ(Cache.m_LastExTab, -1);
 	EXPECT_FLOAT_EQ(Cache.m_LastScrollY, -240);
 	EXPECT_TRUE(Cache.m_RuntimeKey == SSettingsSectionCacheRuntimeKey{});
 }
@@ -292,7 +292,7 @@ TEST_F(SectionLoaderSessionCacheFailure, InvalidSnapshotDoesNotReplaceTheStoredS
 TEST_F(SectionLoaderSessionCacheFailure, SnapshotWithoutAnyPageDoesNotReplaceTheStoredSnapshot)
 {
 	auto Cache = m_Saved;
-	Cache.m_LastSettingsPage = Cache.m_LastTClientTab = Cache.m_LastQmTab = -1;
+	Cache.m_LastSettingsPage = Cache.m_LastTClientTab = Cache.m_LastExTab = -1;
 	EXPECT_FALSE(CSectionLoader::SaveSessionCache(Cache, PATH, m_pStorage.get()));
 	ExpectStored(m_Saved);
 }

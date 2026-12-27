@@ -112,7 +112,7 @@ enum
 	PROPTYPE_AUTOMAPPER_REFERENCE,
 };
 
-class CQmEditorEntityBgExportJob;
+class CExEditorEntityBgExportJob;
 
 class CEditor : public IEditor
 {
@@ -257,7 +257,7 @@ public:
 	bool m_CollabJoinedTransport = false;
 	CEditorMap *m_pCollabMap = nullptr;
 	std::shared_ptr<CDataFileWriterFinishJob> m_pCollabSnapshotJob;
-	std::unique_ptr<CQmEditorEntityBgExportJob> m_pEntityBgExportJob;
+	std::unique_ptr<CExEditorEntityBgExportJob> m_pEntityBgExportJob;
 	// 未保存/已修改的地图先写临时快照，再交给渲染任务。
 	std::string m_EntityBgExportTempMap;
 	std::string m_EntityBgExportOutputPath;
@@ -488,7 +488,7 @@ public:
 	int DoButton_Ex(const void *pId, const char *pText, int Checked, const CUIRect *pRect, int Flags, const char *pToolTip, int Corners, float FontSize = EditorFontSizes::MENU, int Align = TEXTALIGN_MC);
 	int DoButton_FontIcon(const void *pId, const char *pText, int Checked, const CUIRect *pRect, int Flags, const char *pToolTip, int Corners, float FontSize = 10.0f);
 	// 图集优先、字形回退（pFallbackIcon 为 FontIcons::FONT_ICON_* 字形）。
-	int DoButton_QmIcon(const void *pId, EQmIcon Icon, const char *pFallbackIcon, int Checked, const CUIRect *pRect, int Flags, const char *pToolTip, int Corners, float FontSize = 10.0f);
+	int DoButton_ExIcon(const void *pId, EExIcon Icon, const char *pFallbackIcon, int Checked, const CUIRect *pRect, int Flags, const char *pToolTip, int Corners, float FontSize = 10.0f);
 	int DoButton_MenuItem(const void *pId, const char *pText, int Checked, const CUIRect *pRect, int Flags = BUTTONFLAG_LEFT, const char *pToolTip = nullptr, float FontSize = EditorFontSizes::MENU);
 	int DoButton_DraggableEx(const void *pId, const char *pText, int Checked, const CUIRect *pRect, bool *pClicked, bool *pAbrupted, int Flags, const char *pToolTip = nullptr, int Corners = IGraphics::CORNER_ALL, float FontSize = 10.0f);
 	bool DoEditBox(CLineInput *pLineInput, const CUIRect *pRect, float FontSize, int Corners = IGraphics::CORNER_ALL, const char *pToolTip = nullptr, const std::vector<STextColorSplit> &vColorSplits = {});

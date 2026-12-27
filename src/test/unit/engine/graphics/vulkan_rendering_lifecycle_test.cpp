@@ -25,7 +25,7 @@ namespace
 
 TEST(VulkanRenderingPipelines, SwapPassDependencyCoversLoadAfterAttachmentAndTransferReads)
 {
-	const auto Dependency = QmVulkanSwapPassDependency();
+	const auto Dependency = ExVulkanSwapPassDependency();
 	EXPECT_EQ(Dependency.srcSubpass, VK_SUBPASS_EXTERNAL);
 	EXPECT_EQ(Dependency.dstSubpass, 0u);
 	EXPECT_NE(Dependency.srcStageMask & VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, 0u);
@@ -41,7 +41,7 @@ TEST(VulkanRenderingPipelines, PartialCaptureMirrorsYWithoutMovingTheSampleGrid)
 	SBackdropRegions Regions;
 	ASSERT_TRUE(Regions.Add({0.0f, 0.0f, 0.25f, 0.25f}));
 	ASSERT_TRUE(Regions.Add({0.5f, 0.75f, 1.0f, 1.0f}));
-	const auto Copy = QmVulkanCaptureBlits({1920, 1080}, {960, 540}, Regions);
+	const auto Copy = ExVulkanCaptureBlits({1920, 1080}, {960, 540}, Regions);
 	ASSERT_EQ(Copy.m_Count, 2u);
 	const auto &First = Copy.m_aBlits[0];
 	EXPECT_EQ(First.srcOffsets[0].x, 0);
@@ -68,14 +68,14 @@ TEST(VulkanRenderingPipelines, PaddedOverlapAndFractionalScaleKeepSingleFullCapt
 	ASSERT_TRUE(Regions.Add({0.1f, 0.1f, 0.2f, 0.2f}));
 	ASSERT_TRUE(Regions.Add({0.2005f, 0.15f, 0.3f, 0.25f}));
 	ASSERT_EQ(Regions.m_Count, 2);
-	const auto Overlap = QmVulkanCaptureBlits({1920, 1080}, {960, 540}, Regions);
+	const auto Overlap = ExVulkanCaptureBlits({1920, 1080}, {960, 540}, Regions);
 	ASSERT_EQ(Overlap.m_Count, 1u);
 	EXPECT_EQ(Overlap.m_aBlits[0].srcOffsets[0].x, 0);
 	EXPECT_EQ(Overlap.m_aBlits[0].dstOffsets[0].y, 540);
 	EXPECT_EQ(Overlap.m_aBlits[0].dstOffsets[1].x, 960);
 	SBackdropRegions Panel;
 	ASSERT_TRUE(Panel.Add({0.2f, 0.3f, 0.4f, 0.5f}));
-	const auto Odd = QmVulkanCaptureBlits({1921, 1081}, {961, 541}, Panel);
+	const auto Odd = ExVulkanCaptureBlits({1921, 1081}, {961, 541}, Panel);
 	ASSERT_EQ(Odd.m_Count, 1u);
 	EXPECT_EQ(Odd.m_aBlits[0].srcOffsets[1].x, 1921);
 	EXPECT_EQ(Odd.m_aBlits[0].srcOffsets[1].y, 1081);
@@ -86,7 +86,7 @@ TEST(VulkanRenderingPipelines, PaddedOverlapAndFractionalScaleKeepSingleFullCapt
 TEST(VulkanRenderingPipelines, CaptureWaitsForResolvedColorWritesBeforeTransferRead)
 {
 	const VkImage Image = Handle<VkImage>(9);
-	const auto Barrier = QmVulkanResolvedSwapCaptureBarrier(Image);
+	const auto Barrier = ExVulkanResolvedSwapCaptureBarrier(Image);
 	EXPECT_EQ(Barrier.image, Image);
 	EXPECT_EQ(Barrier.oldLayout, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
 	EXPECT_EQ(Barrier.newLayout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
@@ -109,7 +109,7 @@ TEST(VulkanRenderingPipelines, TargetVariantUsesItsPassAndSingleSamplingWithoutC
 	VkPipeline Target = VK_NULL_HANDLE;
 	std::vector<VkRenderPass> vPasses;
 	std::vector<VkSampleCountFlagBits> vSamples;
-	EXPECT_EQ(CreateQmVulkanGraphicsPipelines(Info, Handle<VkRenderPass>(2), Pipeline, Target,
+	EXPECT_EQ(CreateExVulkanGraphicsPipelines(Info, Handle<VkRenderPass>(2), Pipeline, Target,
 			  [&](const VkGraphicsPipelineCreateInfo &Created, VkPipeline &Output) {
 				  vPasses.push_back(Created.renderPass);
 				  vSamples.push_back(Created.pMultisampleState->rasterizationSamples);
@@ -139,7 +139,7 @@ TEST(VulkanRenderingPipelines, FsaaChangesKeepBlurTargetSingleSampleAndSwapSampl
 		VkPipeline Swap = VK_NULL_HANDLE;
 		VkPipeline Target = VK_NULL_HANDLE;
 		int Calls = 0;
-		ASSERT_EQ(CreateQmVulkanGraphicsPipelines(Info, Handle<VkRenderPass>(2), Swap, Target,
+		ASSERT_EQ(CreateExVulkanGraphicsPipelines(Info, Handle<VkRenderPass>(2), Swap, Target,
 				  [&](const auto &Created, auto &Output) {
 					  EXPECT_EQ(Created.pMultisampleState->rasterizationSamples, Calls == 0 ? Samples : VK_SAMPLE_COUNT_1_BIT);
 					  Output = Handle<VkPipeline>(++Calls);
@@ -148,8 +148,8 @@ TEST(VulkanRenderingPipelines, FsaaChangesKeepBlurTargetSingleSampleAndSwapSampl
 			VK_SUCCESS);
 		EXPECT_EQ(Calls, 2);
 		EXPECT_EQ(Multisampling.rasterizationSamples, Samples);
-		EXPECT_EQ(&SelectQmVulkanPipeline(true, false, Swap, Target), &Target);
-		EXPECT_EQ(&SelectQmVulkanPipeline(false, false, Swap, Target), &Swap);
+		EXPECT_EQ(&SelectExVulkanPipeline(true, false, Swap, Target), &Target);
+		EXPECT_EQ(&SelectExVulkanPipeline(false, false, Swap, Target), &Swap);
 	}
 }
 
@@ -159,7 +159,7 @@ TEST(VulkanRenderingPipelines, DefaultFailureStopsBeforeCreatingTargetVariant)
 	VkPipeline Pipeline = VK_NULL_HANDLE;
 	VkPipeline Target = VK_NULL_HANDLE;
 	int Calls = 0;
-	EXPECT_EQ(CreateQmVulkanGraphicsPipelines(Info, Handle<VkRenderPass>(2), Pipeline, Target,
+	EXPECT_EQ(CreateExVulkanGraphicsPipelines(Info, Handle<VkRenderPass>(2), Pipeline, Target,
 			  [&](const auto &, auto &) { ++Calls; return VK_ERROR_OUT_OF_DEVICE_MEMORY; }),
 		VK_ERROR_OUT_OF_DEVICE_MEMORY);
 	EXPECT_EQ(Calls, 1);
@@ -173,7 +173,7 @@ TEST(VulkanRenderingPipelines, TargetFailureIsPropagated)
 	VkPipeline Pipeline = VK_NULL_HANDLE;
 	VkPipeline Target = VK_NULL_HANDLE;
 	int Calls = 0;
-	EXPECT_EQ(CreateQmVulkanGraphicsPipelines(Info, Handle<VkRenderPass>(2), Pipeline, Target,
+	EXPECT_EQ(CreateExVulkanGraphicsPipelines(Info, Handle<VkRenderPass>(2), Pipeline, Target,
 			  [&](const auto &, auto &) { return ++Calls == 1 ? VK_SUCCESS : VK_ERROR_DEVICE_LOST; }),
 		VK_ERROR_DEVICE_LOST);
 	EXPECT_EQ(Calls, 2);
@@ -185,7 +185,7 @@ TEST(VulkanRenderingPipelines, DedicatedTargetPipelineIsCreatedOnce)
 	VkPipeline Pipeline = VK_NULL_HANDLE;
 	VkPipeline Target = VK_NULL_HANDLE;
 	int Calls = 0;
-	EXPECT_EQ(CreateQmVulkanGraphicsPipelines(Info, VK_NULL_HANDLE, Pipeline, Target,
+	EXPECT_EQ(CreateExVulkanGraphicsPipelines(Info, VK_NULL_HANDLE, Pipeline, Target,
 			  [&](const auto &, auto &) { ++Calls; return VK_SUCCESS; }),
 		VK_SUCCESS);
 	EXPECT_EQ(Calls, 1);
@@ -195,66 +195,66 @@ TEST(VulkanRenderingPipelines, ActiveTargetSelectsTargetVariantAndEndRestoresSwa
 {
 	int Swap = 1;
 	int Target = 2;
-	EXPECT_EQ(&SelectQmVulkanPipeline(false, false, Swap, Target), &Swap);
-	EXPECT_EQ(&SelectQmVulkanPipeline(true, false, Swap, Target), &Target);
-	EXPECT_EQ(&SelectQmVulkanPipeline(false, false, Swap, Target), &Swap);
-	EXPECT_EQ(&SelectQmVulkanPipeline(true, true, Swap, Target), &Swap);
+	EXPECT_EQ(&SelectExVulkanPipeline(false, false, Swap, Target), &Swap);
+	EXPECT_EQ(&SelectExVulkanPipeline(true, false, Swap, Target), &Target);
+	EXPECT_EQ(&SelectExVulkanPipeline(false, false, Swap, Target), &Swap);
+	EXPECT_EQ(&SelectExVulkanPipeline(true, true, Swap, Target), &Swap);
 }
 
 TEST(VulkanRenderingPipelines, OptionalFailureCanFallbackButDeviceLossCannot)
 {
-	EXPECT_FALSE(QmVulkanPipelineFailureIsFatal(VK_ERROR_OUT_OF_HOST_MEMORY, false));
-	EXPECT_FALSE(QmVulkanPipelineFailureIsFatal(VK_ERROR_INITIALIZATION_FAILED, false));
-	EXPECT_TRUE(QmVulkanPipelineFailureIsFatal(VK_ERROR_OUT_OF_DEVICE_MEMORY, true));
-	EXPECT_TRUE(QmVulkanPipelineFailureIsFatal(VK_ERROR_DEVICE_LOST, false));
+	EXPECT_FALSE(ExVulkanPipelineFailureIsFatal(VK_ERROR_OUT_OF_HOST_MEMORY, false));
+	EXPECT_FALSE(ExVulkanPipelineFailureIsFatal(VK_ERROR_INITIALIZATION_FAILED, false));
+	EXPECT_TRUE(ExVulkanPipelineFailureIsFatal(VK_ERROR_OUT_OF_DEVICE_MEMORY, true));
+	EXPECT_TRUE(ExVulkanPipelineFailureIsFatal(VK_ERROR_DEVICE_LOST, false));
 }
 
 TEST(VulkanRenderingRecovery, AllocationRetriesOnlyAfterIdleAndReclamation)
 {
 	std::vector<int> vEvents;
-	EXPECT_EQ(RetryQmVulkanAllocation(VK_ERROR_OUT_OF_DEVICE_MEMORY, true, [&] { vEvents.push_back(1); return VK_SUCCESS; }, [&] { vEvents.push_back(2); }, [&] { vEvents.push_back(3); return VK_SUCCESS; }), VK_SUCCESS);
+	EXPECT_EQ(RetryExVulkanAllocation(VK_ERROR_OUT_OF_DEVICE_MEMORY, true, [&] { vEvents.push_back(1); return VK_SUCCESS; }, [&] { vEvents.push_back(2); }, [&] { vEvents.push_back(3); return VK_SUCCESS; }), VK_SUCCESS);
 	EXPECT_EQ(vEvents, (std::vector<int>{1, 2, 3}));
 }
 
 TEST(VulkanRenderingRecovery, WorkerFailureDoesNotWaitReclaimOrRetry)
 {
 	int Calls = 0;
-	EXPECT_EQ(RetryQmVulkanAllocation(VK_ERROR_OUT_OF_HOST_MEMORY, false, [&] { ++Calls; return VK_SUCCESS; }, [&] { ++Calls; }, [&] { ++Calls; return VK_SUCCESS; }), VK_ERROR_OUT_OF_HOST_MEMORY);
+	EXPECT_EQ(RetryExVulkanAllocation(VK_ERROR_OUT_OF_HOST_MEMORY, false, [&] { ++Calls; return VK_SUCCESS; }, [&] { ++Calls; }, [&] { ++Calls; return VK_SUCCESS; }), VK_ERROR_OUT_OF_HOST_MEMORY);
 	EXPECT_EQ(Calls, 0);
 }
 
 TEST(VulkanRenderingRecovery, DeviceLossWhileWaitingStopsBeforeReclamation)
 {
 	int Calls = 0;
-	EXPECT_EQ(RetryQmVulkanAllocation(VK_ERROR_OUT_OF_DEVICE_MEMORY, true, [] { return VK_ERROR_DEVICE_LOST; }, [&] { ++Calls; }, [&] { ++Calls; return VK_SUCCESS; }), VK_ERROR_DEVICE_LOST);
+	EXPECT_EQ(RetryExVulkanAllocation(VK_ERROR_OUT_OF_DEVICE_MEMORY, true, [] { return VK_ERROR_DEVICE_LOST; }, [&] { ++Calls; }, [&] { ++Calls; return VK_SUCCESS; }), VK_ERROR_DEVICE_LOST);
 	EXPECT_EQ(Calls, 0);
 }
 
 TEST(VulkanRenderingRecovery, RepeatedAllocationFailureDoesNotLoop)
 {
 	int Retries = 0;
-	EXPECT_EQ(RetryQmVulkanAllocation(VK_ERROR_OUT_OF_DEVICE_MEMORY, true, [] { return VK_SUCCESS; }, [] {}, [&] { ++Retries; return VK_ERROR_OUT_OF_DEVICE_MEMORY; }), VK_ERROR_OUT_OF_DEVICE_MEMORY);
+	EXPECT_EQ(RetryExVulkanAllocation(VK_ERROR_OUT_OF_DEVICE_MEMORY, true, [] { return VK_SUCCESS; }, [] {}, [&] { ++Retries; return VK_ERROR_OUT_OF_DEVICE_MEMORY; }), VK_ERROR_OUT_OF_DEVICE_MEMORY);
 	EXPECT_EQ(Retries, 1);
 }
 
 TEST(VulkanRenderingRecovery, NonMemoryFailureDoesNotAttemptRecovery)
 {
 	int Calls = 0;
-	EXPECT_EQ(RetryQmVulkanAllocation(VK_ERROR_DEVICE_LOST, true, [&] { ++Calls; return VK_SUCCESS; }, [&] { ++Calls; }, [&] { ++Calls; return VK_SUCCESS; }), VK_ERROR_DEVICE_LOST);
+	EXPECT_EQ(RetryExVulkanAllocation(VK_ERROR_DEVICE_LOST, true, [&] { ++Calls; return VK_SUCCESS; }, [&] { ++Calls; }, [&] { ++Calls; return VK_SUCCESS; }), VK_ERROR_DEVICE_LOST);
 	EXPECT_EQ(Calls, 0);
 }
 
 TEST(VulkanRenderingRecovery, ReclamationKeepsCurrentRecordingFrameResources)
 {
 	std::vector<size_t> vReleased;
-	ReclaimQmVulkanCompletedFrames(3, 1, [&](size_t ImageIndex) { vReleased.push_back(ImageIndex); });
+	ReclaimExVulkanCompletedFrames(3, 1, [&](size_t ImageIndex) { vReleased.push_back(ImageIndex); });
 	EXPECT_EQ(vReleased, (std::vector<size_t>{0, 2}));
 }
 
 TEST(VulkanRenderingRecovery, SingleRecordingFrameCannotBeReclaimed)
 {
 	int Calls = 0;
-	ReclaimQmVulkanCompletedFrames(1, 0, [&](size_t) { ++Calls; });
+	ReclaimExVulkanCompletedFrames(1, 0, [&](size_t) { ++Calls; });
 	EXPECT_EQ(Calls, 0);
 }
 
@@ -267,7 +267,7 @@ TEST(VulkanRenderingRecovery, CachedHeapIsRemovedBeforeBackingMemoryIsReleased)
 	const int *pRemovedHeap = vpHeaps[1].get();
 	int Releases = 0;
 
-	const auto Next = ReleaseQmVulkanCacheHeap(vpHeaps, vpHeaps.begin() + 1, [&](const int &Heap) {
+	const auto Next = ReleaseExVulkanCacheHeap(vpHeaps, vpHeaps.begin() + 1, [&](const int &Heap) {
 		++Releases;
 		EXPECT_EQ(&Heap, pRemovedHeap);
 		EXPECT_EQ(Heap, 2);
@@ -286,19 +286,19 @@ TEST(VulkanRenderingRecovery, PartialCommandBufferAllocationFreesOnlyCreatedHand
 	std::vector<VkCommandBuffer> vBuffers{Handle<VkCommandBuffer>(1), VK_NULL_HANDLE, Handle<VkCommandBuffer>(2)};
 	std::vector<VkCommandBuffer> vFreed;
 	const VkCommandPool Pool = Handle<VkCommandPool>(3);
-	FreeQmVulkanCommandBuffers(Pool, vBuffers, [&](VkCommandPool CreatedPool, uint32_t Count, const VkCommandBuffer *pBuffers) {
+	FreeExVulkanCommandBuffers(Pool, vBuffers, [&](VkCommandPool CreatedPool, uint32_t Count, const VkCommandBuffer *pBuffers) {
 		EXPECT_EQ(CreatedPool, Pool);
 		vFreed.assign(pBuffers, pBuffers + Count);
 	});
 	EXPECT_EQ(vFreed, (std::vector<VkCommandBuffer>{Handle<VkCommandBuffer>(1), Handle<VkCommandBuffer>(2)}));
 	EXPECT_TRUE(vBuffers.empty());
-	FreeQmVulkanCommandBuffers(Pool, vBuffers, [](VkCommandPool, uint32_t, const VkCommandBuffer *) { ADD_FAILURE(); });
+	FreeExVulkanCommandBuffers(Pool, vBuffers, [](VkCommandPool, uint32_t, const VkCommandBuffer *) { ADD_FAILURE(); });
 }
 
 TEST(VulkanRenderingRecovery, FailedAllocationBatchDoesNotCallFreeWithZeroHandles)
 {
 	std::vector<VkCommandBuffer> vBuffers(3, VK_NULL_HANDLE);
-	FreeQmVulkanCommandBuffers(Handle<VkCommandPool>(1), vBuffers,
+	FreeExVulkanCommandBuffers(Handle<VkCommandPool>(1), vBuffers,
 		[](VkCommandPool, uint32_t, const VkCommandBuffer *) { ADD_FAILURE(); });
 	EXPECT_TRUE(vBuffers.empty());
 }
@@ -306,21 +306,21 @@ TEST(VulkanRenderingRecovery, FailedAllocationBatchDoesNotCallFreeWithZeroHandle
 TEST(VulkanRenderingRecovery, SwapFailureDoesNotReinitializeFrameResources)
 {
 	int Calls = 0;
-	EXPECT_EQ(ReinitializeQmVulkanFrameResources(-2, true, [&] { ++Calls; }, [&] { ++Calls; return 0; }), -2);
+	EXPECT_EQ(ReinitializeExVulkanFrameResources(-2, true, [&] { ++Calls; }, [&] { ++Calls; return 0; }), -2);
 	EXPECT_EQ(Calls, 0);
 }
 
 TEST(VulkanRenderingRecovery, ImageCountChangePropagatesFrameInitializationFailure)
 {
 	std::vector<int> vEvents;
-	EXPECT_EQ(ReinitializeQmVulkanFrameResources(0, true, [&] { vEvents.push_back(1); }, [&] { vEvents.push_back(2); return -3; }), -3);
+	EXPECT_EQ(ReinitializeExVulkanFrameResources(0, true, [&] { vEvents.push_back(1); }, [&] { vEvents.push_back(2); return -3; }), -3);
 	EXPECT_EQ(vEvents, (std::vector<int>{1, 2}));
 }
 
 TEST(VulkanRenderingRecovery, UnchangedImageCountPreservesFrameResources)
 {
 	int Calls = 0;
-	EXPECT_EQ(ReinitializeQmVulkanFrameResources(0, false, [&] { ++Calls; }, [&] { ++Calls; return -1; }), 0);
+	EXPECT_EQ(ReinitializeExVulkanFrameResources(0, false, [&] { ++Calls; }, [&] { ++Calls; return -1; }), 0);
 	EXPECT_EQ(Calls, 0);
 }
 
@@ -328,7 +328,7 @@ TEST(VulkanRenderTargetLifetime, ATargetDestroyedWhilePausedWaitsForEarlierGpuWo
 {
 	bool Idle = false;
 	bool Destroyed = false;
-	EXPECT_TRUE(DestroyQmVulkanRenderTargetAfterUse(true, Handle<VkImage>(1), [&] { Idle = true; return true; }, [] { ADD_FAILURE() << "paused rendering cannot submit a frame"; return false; }, [&] {
+	EXPECT_TRUE(DestroyExVulkanRenderTargetAfterUse(true, Handle<VkImage>(1), [&] { Idle = true; return true; }, [] { ADD_FAILURE() << "paused rendering cannot submit a frame"; return false; }, [&] {
 			EXPECT_TRUE(Idle);
 			Destroyed = true; }));
 	EXPECT_TRUE(Destroyed);
@@ -337,7 +337,7 @@ TEST(VulkanRenderTargetLifetime, ATargetDestroyedWhilePausedWaitsForEarlierGpuWo
 TEST(VulkanRenderTargetLifetime, FailedIdleWaitKeepsThePausedTargetOwned)
 {
 	bool Waited = false;
-	EXPECT_FALSE(DestroyQmVulkanRenderTargetAfterUse(true, Handle<VkImage>(1), [&] { Waited = true; return false; }, [] { ADD_FAILURE() << "paused rendering cannot submit a frame"; return false; }, [] { ADD_FAILURE() << "the GPU may still reference the target"; }));
+	EXPECT_FALSE(DestroyExVulkanRenderTargetAfterUse(true, Handle<VkImage>(1), [&] { Waited = true; return false; }, [] { ADD_FAILURE() << "paused rendering cannot submit a frame"; return false; }, [] { ADD_FAILURE() << "the GPU may still reference the target"; }));
 	EXPECT_TRUE(Waited);
 }
 
@@ -345,7 +345,7 @@ TEST(VulkanRenderTargetLifetime, ActiveFrameSubmitsBeforeDestroyingATarget)
 {
 	bool Submitted = false;
 	bool Destroyed = false;
-	EXPECT_TRUE(DestroyQmVulkanRenderTargetAfterUse(false, Handle<VkImage>(1), [] { ADD_FAILURE() << "the current frame must be submitted before waiting"; return false; }, [&] { Submitted = true; return true; }, [&] {
+	EXPECT_TRUE(DestroyExVulkanRenderTargetAfterUse(false, Handle<VkImage>(1), [] { ADD_FAILURE() << "the current frame must be submitted before waiting"; return false; }, [&] { Submitted = true; return true; }, [&] {
 			EXPECT_TRUE(Submitted);
 			Destroyed = true; }));
 	EXPECT_TRUE(Destroyed);
@@ -354,7 +354,7 @@ TEST(VulkanRenderTargetLifetime, ActiveFrameSubmitsBeforeDestroyingATarget)
 TEST(VulkanRenderingReadback, OffscreenReadbackInvalidatesTheWholeAllocationFromZero)
 {
 	const VkDeviceMemory Memory = Handle<VkDeviceMemory>(1);
-	const VkMappedMemoryRange Range = QmVulkanReadbackMemoryRange(Memory);
+	const VkMappedMemoryRange Range = ExVulkanReadbackMemoryRange(Memory);
 	EXPECT_EQ(Range.sType, VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE);
 	EXPECT_EQ(Range.memory, Memory);
 	EXPECT_EQ(Range.offset, 0u);
@@ -366,7 +366,7 @@ TEST(VulkanRenderingReadback, OffscreenPixelAllocationFailureLeavesTheRequestEmp
 	const std::array<uint8_t, 4> aPixels{1, 2, 3, 4};
 	CImageInfo Image;
 	int AllocationAttempts = 0;
-	EXPECT_TRUE(CompleteQmVulkanRenderTargetReadback(Image, aPixels.data(), 1, 1, aPixels.size(), aPixels.size(), false,
+	EXPECT_TRUE(CompleteExVulkanRenderTargetReadback(Image, aPixels.data(), 1, 1, aPixels.size(), aPixels.size(), false,
 		[&](size_t Bytes) -> void * {
 			++AllocationAttempts;
 			EXPECT_EQ(Bytes, aPixels.size());
@@ -377,7 +377,7 @@ TEST(VulkanRenderingReadback, OffscreenPixelAllocationFailureLeavesTheRequestEmp
 	EXPECT_EQ(Image.m_Format, CImageInfo::FORMAT_UNDEFINED);
 	Image.Free();
 
-	EXPECT_TRUE(CompleteQmVulkanRenderTargetReadback(Image, aPixels.data(), 1, 1, aPixels.size(), aPixels.size(), false, std::malloc));
+	EXPECT_TRUE(CompleteExVulkanRenderTargetReadback(Image, aPixels.data(), 1, 1, aPixels.size(), aPixels.size(), false, std::malloc));
 	if(Image.m_pData != nullptr)
 		EXPECT_EQ(std::memcmp(Image.m_pData, aPixels.data(), aPixels.size()), 0);
 	EXPECT_NE(Image.m_pData, nullptr);
@@ -389,7 +389,7 @@ TEST(VulkanRenderingReadback, OffscreenBgraReadbackDropsRowPaddingAndPreservesAl
 	const std::array<uint8_t, 12> aMappedPixels{3, 2, 1, 41, 255, 255, 255, 255, 7, 6, 5, 42};
 	const std::array<uint8_t, 8> aExpected{1, 2, 3, 41, 5, 6, 7, 42};
 	CImageInfo Image;
-	EXPECT_TRUE(CompleteQmVulkanRenderTargetReadback(Image, aMappedPixels.data(), 1, 2, 8, aMappedPixels.size(), true, std::malloc));
+	EXPECT_TRUE(CompleteExVulkanRenderTargetReadback(Image, aMappedPixels.data(), 1, 2, 8, aMappedPixels.size(), true, std::malloc));
 	EXPECT_EQ(Image.m_Width, 1u);
 	EXPECT_EQ(Image.m_Height, 2u);
 	EXPECT_EQ(Image.m_Format, CImageInfo::FORMAT_RGBA);
@@ -409,7 +409,7 @@ TEST(VulkanRenderingReadback, SnapshotCopyPublishesOwnedImageAndRestoresSwapForP
 	const VkImage Snapshot = Handle<VkImage>(2);
 	std::vector<VkImageMemoryBarrier> vBarriers;
 	std::vector<int> vEvents;
-	RecordQmVulkanSnapshotCopy(Swap, Snapshot, {1280, 720}, false, [&](VkPipelineStageFlags SourceStage, VkPipelineStageFlags, const VkImageMemoryBarrier &Barrier) {
+	RecordExVulkanSnapshotCopy(Swap, Snapshot, {1280, 720}, false, [&](VkPipelineStageFlags SourceStage, VkPipelineStageFlags, const VkImageMemoryBarrier &Barrier) {
 			if(vBarriers.empty())
 				EXPECT_EQ(SourceStage, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT);
 			vEvents.push_back(1);
@@ -435,7 +435,7 @@ TEST(VulkanRenderingReadback, SnapshotCopyPublishesOwnedImageAndRestoresSwapForP
 TEST(VulkanRenderingReadback, RepeatedCaptureWaitsForPreviousSnapshotReads)
 {
 	std::vector<VkImageMemoryBarrier> vBarriers;
-	RecordQmVulkanSnapshotCopy(Handle<VkImage>(1), Handle<VkImage>(2), {32, 16}, true, [&](VkPipelineStageFlags, VkPipelineStageFlags, const VkImageMemoryBarrier &Barrier) { vBarriers.push_back(Barrier); }, [](VkImage, VkImage, const VkImageCopy &) {});
+	RecordExVulkanSnapshotCopy(Handle<VkImage>(1), Handle<VkImage>(2), {32, 16}, true, [&](VkPipelineStageFlags, VkPipelineStageFlags, const VkImageMemoryBarrier &Barrier) { vBarriers.push_back(Barrier); }, [](VkImage, VkImage, const VkImageCopy &) {});
 	ASSERT_EQ(vBarriers.size(), 4u);
 	EXPECT_EQ(vBarriers[1].oldLayout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
 	EXPECT_EQ(vBarriers[1].srcAccessMask, VK_ACCESS_TRANSFER_READ_BIT);
@@ -444,7 +444,7 @@ TEST(VulkanRenderingReadback, RepeatedCaptureWaitsForPreviousSnapshotReads)
 
 TEST(VulkanSwapPassPlan, UninterruptedFrameClearsAndDiscardsMultisampling)
 {
-	CQmVulkanSwapPassPlan Plan;
+	CExVulkanSwapPassPlan Plan;
 	Plan.Begin(false);
 	int Calls = 0;
 	EXPECT_TRUE(Plan.Flush(true, false, [&](bool Load, bool Store) {
@@ -459,7 +459,7 @@ TEST(VulkanSwapPassPlan, UninterruptedFrameClearsAndDiscardsMultisampling)
 
 TEST(VulkanSwapPassPlan, CapturePreservesSamplesAndFinalOverlayDiscardsThem)
 {
-	CQmVulkanSwapPassPlan Plan;
+	CExVulkanSwapPassPlan Plan;
 	std::vector<std::pair<bool, bool>> vPasses;
 	auto Record = [&](bool Load, bool Store) { vPasses.emplace_back(Load, Store); return true; };
 	Plan.Begin(false);
@@ -476,7 +476,7 @@ TEST(VulkanSwapPassPlan, CapturePreservesSamplesAndFinalOverlayDiscardsThem)
 
 TEST(VulkanSwapPassPlan, EmptyFirstFrameStillClearsButEmptyResumeDoesNotResolve)
 {
-	CQmVulkanSwapPassPlan Plan;
+	CExVulkanSwapPassPlan Plan;
 	int Calls = 0;
 	auto Record = [&](bool Load, bool Store) { ++Calls; EXPECT_FALSE(Load); EXPECT_FALSE(Store); return true; };
 	Plan.Begin(false);
@@ -488,7 +488,7 @@ TEST(VulkanSwapPassPlan, EmptyFirstFrameStillClearsButEmptyResumeDoesNotResolve)
 
 TEST(VulkanSwapPassPlan, FailedRecordingPropagatesWithoutConsumingPendingPass)
 {
-	CQmVulkanSwapPassPlan Plan;
+	CExVulkanSwapPassPlan Plan;
 	Plan.Begin(false);
 	EXPECT_FALSE(Plan.Flush(true, true, [](bool, bool) { return false; }));
 	int Calls = 0;
@@ -504,7 +504,7 @@ namespace
 	class CVulkanBackgroundQuad : public testing::Test
 	{
 	protected:
-		CQmVulkanSwapPassPlan m_Plan;
+		CExVulkanSwapPassPlan m_Plan;
 		CCommandBuffer::SCommand_Render m_Draw;
 		std::array<GL_SVertex, 4> m_aVertices{};
 		VkClearValue m_Clear{{{0.5f, 0.25f, 0.f, 0.f}}};
@@ -554,7 +554,7 @@ TEST_F(CVulkanBackgroundQuad, InlinePassFoldsOnlyBeforeDrawingAndOpensOnce)
 
 TEST(VulkanSwapPassPlan, InlineResumeLoadsOnlyWhenThereAreDraws)
 {
-	CQmVulkanSwapPassPlan Plan;
+	CExVulkanSwapPassPlan Plan;
 	int Clears = 0;
 	const auto Record = [&](bool Load, bool) {
 		EXPECT_FALSE(Load);
@@ -581,7 +581,7 @@ TEST(VulkanSwapPassPlan, InlineResumeLoadsOnlyWhenThereAreDraws)
 
 TEST(VulkanSwapPassPlan, DeferredRecordingDoesNotOpenAnInlinePass)
 {
-	CQmVulkanSwapPassPlan Plan;
+	CExVulkanSwapPassPlan Plan;
 	int Opened = 0;
 	Plan.Begin(false);
 	EXPECT_FALSE(Plan.TryBeginInline([&](bool) { ++Opened; }));

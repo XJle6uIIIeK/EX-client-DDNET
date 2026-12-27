@@ -7,7 +7,7 @@
 #include <game/client/ui.h>
 
 // 按事件顺序记录修饰键与请求，避免同一帧松开 Ctrl 后丢失补全。
-class CQmEditorSettingsCompletion
+class CExEditorSettingsCompletion
 {
 	unsigned m_Modifiers = 0;
 	bool m_ModifiersObserved = false;
@@ -108,7 +108,7 @@ public:
 };
 
 // 全部指令浏览与光标处的前缀补全分开；打开、关闭均不修改输入内容。
-class CQmEditorSettingsCommandBrowser
+class CExEditorSettingsCommandBrowser
 {
 	bool m_Open = false;
 

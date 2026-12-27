@@ -122,9 +122,9 @@ protected:
 	CCommandBuffer::SColorf m_ClearColor;
 	float m_MaxTextureAnisotropy = 1.0f;
 
-	void AllocateQmPrograms();
-	void LoadQmPrograms(const SCommand_Init *pCommand, class CGLSLCompiler &ShaderCompiler, int ShaderMajor, int ShaderMinor, int ShaderPatch);
-	void FreeQmPrograms();
+	void AllocateExPrograms();
+	void LoadExPrograms(const SCommand_Init *pCommand, class CGLSLCompiler &ShaderCompiler, int ShaderMajor, int ShaderMinor, int ShaderPatch);
+	void FreeExPrograms();
 
 	bool InitPrimExProgram(CGLSLPrimitiveExProgram *pProgram, class CGLSLCompiler *pCompiler, class IStorage *pStorage, bool Textured, bool Rotationless);
 

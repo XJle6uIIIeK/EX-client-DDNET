@@ -23,5 +23,5 @@
 
 ## 相关
 
-- [控制台](qm:console)
-- [按键绑定](qm:key_binds)
+- [控制台](ex:console)
+- [按键绑定](ex:key_binds)

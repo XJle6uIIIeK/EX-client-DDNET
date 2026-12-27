@@ -356,7 +356,7 @@ public:
 		bool m_AllowUnknownCommands;
 		SEditBoxDropdownContext m_DropdownContext;
 		int m_CurrentCompletionIndex;
-		CQmEditorSettingsCommandBrowser m_CommandBrowser;
+		CExEditorSettingsCommandBrowser m_CommandBrowser;
 
 	protected:
 		// Methods
@@ -496,7 +496,7 @@ private:
 
 	// 只在该输入框仍是全局活跃输入时路由补全事件。
 	CLineInput *m_pCompletionInput = nullptr;
-	CQmEditorSettingsCompletion m_SettingsCompletion;
+	CExEditorSettingsCompletion m_SettingsCompletion;
 
 	// Backend fields
 	std::vector<std::shared_ptr<IMapSetting>> m_vpMapSettings;

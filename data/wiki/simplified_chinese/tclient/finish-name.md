@@ -15,4 +15,4 @@
 
 ## 相关
 
-- [恰分](qm:qiafen)
+- [恰分](ex:qiafen)

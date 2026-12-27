@@ -7,8 +7,8 @@
 #include "graph.h"
 #include "link_probe.h"
 #include "map_download_file.h"
-#include "qm_hang_diagnostics.h"
-#include "qm_timeout_disconnect.h"
+#include "ex_hang_diagnostics.h"
+#include "ex_timeout_disconnect.h"
 #include "smooth_time.h"
 
 #include <base/hash.h>
@@ -29,14 +29,14 @@
 #include <engine/shared/demo.h>
 #include <engine/shared/fifo.h>
 #include <engine/shared/network.h>
-#include <engine/shared/qm_join_watchdog.h>
+#include <engine/shared/ex_join_watchdog.h>
 #include <engine/shared/snapshot.h>
 #include <engine/textrender.h>
 #include <engine/warning.h>
 
 #include <generated/protocol.h>
 
-#include <game/client/components/qmclient/perf_diagnostics.h>
+#include <game/client/components/exclient/perf_diagnostics.h>
 
 #include <atomic>
 #include <chrono>
@@ -52,7 +52,7 @@
 
 // 性能日志文件的运行时开关包装（定义见 client.cpp）：CFutureLogger 只能 Set
 // 一次，游戏内开/关通过切换内部 logger（文件 logger ↔ noop）实现。
-class CQmPerfFileSwitchLogger;
+class CExPerfFileSwitchLogger;
 
 class CDemoEdit;
 class IDemoRecorder;
@@ -242,25 +242,25 @@ class CClient : public IClient, public CDemoPlayer::IListener
 	int64_t m_LocalStartTime = 0;
 	int64_t m_GlobalStartTime = 0;
 
-	QmHangDiagnostics::CSnapshotStore m_HangInfo;
-	int64_t m_QmGraphicsLastPumpNetworkNs = 0;
+	ExHangDiagnostics::CSnapshotStore m_HangInfo;
+	int64_t m_ExGraphicsLastPumpNetworkNs = 0;
 	// 待应用的垂直同步状态：-1 表示没有等待中的切换。
-	int m_QmPendingVSync = -1;
+	int m_ExPendingVSync = -1;
 	// 已经真正下发到后端的垂直同步状态，用来跳过多余的交换链重建。
-	int m_QmAppliedVSync = -1;
+	int m_ExAppliedVSync = -1;
 	// 连续多少帧界面动画都处于静止：只有连续静止才算"动画真的播完"，
 	// 单帧恰好静止不能代表滑块液态回弹已经到位。
-	int m_QmVSyncIdleFrames = 0;
-	int64_t m_QmVSyncQueuedAt = 0;
-	QmHangDiagnostics::CWatchdog m_HangWatchdog{m_HangInfo};
+	int m_ExVSyncIdleFrames = 0;
+	int64_t m_ExVSyncQueuedAt = 0;
+	ExHangDiagnostics::CWatchdog m_HangWatchdog{m_HangInfo};
 	char m_aHangDumpDir[IO_MAX_PATH_LENGTH] = "";
 	int m_NetworkPumpFirstConn = 0;
 	std::chrono::nanoseconds m_LoadingNetworkWindow{};
 	std::chrono::nanoseconds m_LoadingNetworkSpent{};
-	CQmJoinWatchdog m_QmJoinWatchdog;
+	CExJoinWatchdog m_ExJoinWatchdog;
 
 	// 本进程内是否已经处理过图形致命错误：只处理一次，避免收口流程重入。
-	bool m_QmGraphicsFatalErrorHandled = false;
+	bool m_ExGraphicsFatalErrorHandled = false;
 
 	IGraphics::CTextureHandle m_DebugFont;
 
@@ -315,11 +315,11 @@ class CClient : public IClient, public CDemoPlayer::IListener
 	bool m_SuppressAutoReconnectOnNextOffline = false;
 	bool m_UseEphemeralTimeoutCodesNextConnect = false;
 	char m_aLastSilentDisconnectPassword[128] = "";
-	qm_timeout_disconnect::CDetachedTimeoutStore m_DetachedTimeoutStore;
+	ex_timeout_disconnect::CDetachedTimeoutStore m_DetachedTimeoutStore;
 	NETADDR m_aDetachedPeerAddresses[NUM_DUMMIES] = {};
 
 	int SendTimeoutChatCommand(int Conn, const char *pCommand);
-	void HandleTimeoutDisconnect(qm_timeout_disconnect::EAction Action);
+	void HandleTimeoutDisconnect(ex_timeout_disconnect::EAction Action);
 	bool ReopenSocketOnFreshPort(int Conn);
 	bool ReopenDetachedSockets(bool HadDummy);
 
@@ -408,9 +408,9 @@ class CClient : public IClient, public CDemoPlayer::IListener
 	int m_aReceivedSnapshots[NUM_DUMMIES] = {0, 0};
 	SClientSnapshotStats m_aSnapshotStats[NUM_DUMMIES];
 	int64_t m_aLastSnapshotTime[NUM_DUMMIES] = {0, 0};
-	CQmPerfSnapshotGap m_QmPerfSnapshotGap;
-	int m_QmPerfSnapshotGapConn = -1;
-	int64_t m_QmPerfFrameMaxPollGapNs = 0;
+	CExPerfSnapshotGap m_ExPerfSnapshotGap;
+	int m_ExPerfSnapshotGapConn = -1;
+	int64_t m_ExPerfFrameMaxPollGapNs = 0;
 	int m_aLastSnapshotTick[NUM_DUMMIES] = {-1, -1};
 	char m_aaSnapshotIncomingData[NUM_DUMMIES][CSnapshot::MAX_SIZE];
 	int m_aSnapshotIncomingDataSize[NUM_DUMMIES] = {0, 0};
@@ -488,10 +488,10 @@ private:
 	std::vector<SWarning> m_vWarnings;
 	std::vector<SWarning> m_vQuittingWarnings;
 
-	// QmClient: 启动时对存档目录做一次写探针，并记录进程完整性/受限令牌，
+	// ExClient: 启动时对存档目录做一次写探针，并记录进程完整性/受限令牌，
 	// 供保存失败提示直接说明"写到哪里、以什么令牌写、哪一步被拒"。
-	char m_aQmSaveDiagnostics[768] = "";
-	bool m_QmSaveDirectoryWritable = true;
+	char m_aExSaveDiagnostics[768] = "";
+	bool m_ExSaveDirectoryWritable = true;
 
 	CFifo m_Fifo;
 
@@ -521,36 +521,36 @@ private:
 	void StartHangWatchdog();
 	void StopHangWatchdog();
 	void UpdateHangHeartbeat();
-	void WriteHangReportAndDump(int64_t Now, const QmHangDiagnostics::SSnapshot &Snapshot);
+	void WriteHangReportAndDump(int64_t Now, const ExHangDiagnostics::SSnapshot &Snapshot);
 	// 运行期图形致命错误的恢复入口：写诊断报告，尝试一次干净重启（下次启动走安全图形设置），
 	// 避免落入断言模态框导致心跳停止、写出误导性 hang 报告。
 	// @return true 表示已触发恢复（调用方应立即停止当前帧的图形操作）
-	bool HandleQmGraphicsFatalError();
-	void FinishQmConfigMigration();
+	bool HandleExGraphicsFatalError();
+	void FinishExConfigMigration();
 
 	// 性能日志文件的运行时开关：CFutureLogger 只能 Set 一次，游戏内开/关
-	// 通过 CQmPerfFileSwitchLogger 包装切换内部 logger（文件 ↔ noop）实现。
-	std::shared_ptr<ILogger> m_pQmPerfFileSwitchLogger = nullptr; // 持有包装（基类引用，跨线程安全）
-	CQmPerfFileSwitchLogger *m_pQmPerfFileSwitch = nullptr; // 具体类型指针，仅 client.cpp 使用
-	bool m_QmPerfFileLoggerWanted = false; // 配置要求开启；打开失败时不置 active，等下次开关变化再试
-	bool m_QmPerfFileLoggerActive = false; // 当前是否已打开性能日志文件
-	// QmClient：生效配置快照（脱敏后写入性能日志），见 perf_diagnostics.h。
-	CQmPerfConfigSnapshot m_QmPerfConfigSnapshot;
-	CQmPerfFrameBatch m_QmPerfFrameBatch; // 逐帧阶段日志攒批：容量或耗时到阈值即落盘
-	int64_t m_QmPerfLastConfigCheck = 0; // 上次写入配置增量快照的时间
-	int64_t m_QmPerfLastFrameEnd = 0; // 上一渲染帧结束时间；0 表示会话刚开始
-	double m_QmPerfLastSnapshotPredictMs = 0.0;
+	// 通过 CExPerfFileSwitchLogger 包装切换内部 logger（文件 ↔ noop）实现。
+	std::shared_ptr<ILogger> m_pExPerfFileSwitchLogger = nullptr; // 持有包装（基类引用，跨线程安全）
+	CExPerfFileSwitchLogger *m_pExPerfFileSwitch = nullptr; // 具体类型指针，仅 client.cpp 使用
+	bool m_ExPerfFileLoggerWanted = false; // 配置要求开启；打开失败时不置 active，等下次开关变化再试
+	bool m_ExPerfFileLoggerActive = false; // 当前是否已打开性能日志文件
+	// ExClient：生效配置快照（脱敏后写入性能日志），见 perf_diagnostics.h。
+	CExPerfConfigSnapshot m_ExPerfConfigSnapshot;
+	CExPerfFrameBatch m_ExPerfFrameBatch; // 逐帧阶段日志攒批：容量或耗时到阈值即落盘
+	int64_t m_ExPerfLastConfigCheck = 0; // 上次写入配置增量快照的时间
+	int64_t m_ExPerfLastFrameEnd = 0; // 上一渲染帧结束时间；0 表示会话刚开始
+	double m_ExPerfLastSnapshotPredictMs = 0.0;
 	// 单次 Update 的子阶段耗时；update_ms 超阈值时由主循环一次性汇总成 update_spike_detail。
-	double m_QmPerfUpdatePumpMs = 0.0;
-	double m_QmPerfUpdatePollMapLoadMs = 0.0;
-	double m_QmPerfUpdateRedundancyMs = 0.0;
-	double m_QmPerfUpdateResourcePrepareMs = 0.0;
-	double m_QmPerfUpdateGameClientMs = 0.0;
-	double m_QmPerfUpdateEditorMs = 0.0;
-	double m_QmPerfUpdateServerBrowserMs = 0.0;
-	double m_QmPerfUpdateDiscordSteamMs = 0.0;
-	void FinishQmPerfSession(bool Shutdown);
-	int m_QmPerfLogReopenCounter = 0; // 本进程内第几次开启性能日志（文件名序号，避免覆盖旧日志）
+	double m_ExPerfUpdatePumpMs = 0.0;
+	double m_ExPerfUpdatePollMapLoadMs = 0.0;
+	double m_ExPerfUpdateRedundancyMs = 0.0;
+	double m_ExPerfUpdateResourcePrepareMs = 0.0;
+	double m_ExPerfUpdateGameClientMs = 0.0;
+	double m_ExPerfUpdateEditorMs = 0.0;
+	double m_ExPerfUpdateServerBrowserMs = 0.0;
+	double m_ExPerfUpdateDiscordSteamMs = 0.0;
+	void FinishExPerfSession(bool Shutdown);
+	int m_ExPerfLogReopenCounter = 0; // 本进程内第几次开启性能日志（文件名序号，避免覆盖旧日志）
 
 	std::shared_ptr<ILogger> m_pFileLogger = nullptr;
 	std::shared_ptr<ILogger> m_pStdoutLogger = nullptr;
@@ -560,7 +560,7 @@ private:
 	void UpdateGamePing();
 	void UpdateUpstreamRedundancy();
 
-	// Shared by RenderDebug and Qm monitoring.
+	// Shared by RenderDebug and Ex monitoring.
 	mutable NETSTATS m_NetstatsPrev = {};
 	mutable NETSTATS m_NetstatsCurrent = {};
 	mutable std::chrono::nanoseconds m_NetstatsLastUpdate = std::chrono::nanoseconds(0);
@@ -589,9 +589,9 @@ public:
 	~CClient() override;
 
 	// 性能日志文件运行时开/关（供 client.cpp 启动与主循环调用）。
-	void SetQmPerfFileSwitch(std::shared_ptr<CQmPerfFileSwitchLogger> pSwitch);
-	void UpdateQmPerfFileLogger();
-	void QmProbeSaveDirectory();
+	void SetExPerfFileSwitch(std::shared_ptr<CExPerfFileSwitchLogger> pSwitch);
+	void UpdateExPerfFileLogger();
+	void ExProbeSaveDirectory();
 
 	// ----- send functions -----
 	int SendMsg(int Conn, CMsgPacker *pMsg, int Flags) override;
@@ -739,7 +739,7 @@ public:
 	void OnDemoPlayerMessage(void *pData, int Size) override;
 
 	void Update();
-	void UpdateQmJoinWatchdog();
+	void UpdateExJoinWatchdog();
 
 	void RegisterInterfaces();
 	void RegisterEditor();
@@ -755,14 +755,14 @@ public:
 
 	static void Con_Connect(IConsole::IResult *pResult, void *pUserData);
 	static void Con_Disconnect(IConsole::IResult *pResult, void *pUserData);
-	static void Con_QmTimeoutDisconnect(IConsole::IResult *pResult, void *pUserData);
-	template<qm_timeout_disconnect::EAction Action>
-	static void Con_QmTimeoutAction(IConsole::IResult *, void *pUserData)
+	static void Con_ExTimeoutDisconnect(IConsole::IResult *pResult, void *pUserData);
+	template<ex_timeout_disconnect::EAction Action>
+	static void Con_ExTimeoutAction(IConsole::IResult *, void *pUserData)
 	{
 		static_cast<CClient *>(pUserData)->HandleTimeoutDisconnect(Action);
 	}
-	static void Con_QmTimeoutReclaim(IConsole::IResult *pResult, void *pUserData);
-	static void Con_QmNetQosStatus(IConsole::IResult *pResult, void *pUserData);
+	static void Con_ExTimeoutReclaim(IConsole::IResult *pResult, void *pUserData);
+	static void Con_ExNetQosStatus(IConsole::IResult *pResult, void *pUserData);
 
 	static void Con_DummyConnect(IConsole::IResult *pResult, void *pUserData);
 	static void Con_DummyDisconnect(IConsole::IResult *pResult, void *pUserData);

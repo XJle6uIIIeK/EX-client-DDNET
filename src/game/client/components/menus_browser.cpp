@@ -22,48 +22,48 @@
 #include <engine/storage.h>
 #include <engine/textrender.h>
 
-#include <game/client/QmUi/BrowserTableLabel.h>
-#include <game/client/QmUi/QmColorGradient.h>
-#include <game/client/QmUi/QmDropdown.h>
-#include <game/client/QmUi/QmIconSwap.h>
-#include <game/client/QmUi/QmListEntryAnimation.h>
-#include <game/client/QmUi/QmNeonRainbow.h>
-#include <game/client/QmUi/SecondaryPanel.h>
-#include <game/client/QmUi/UiButtons.h>
-#include <game/client/QmUi/UiDiscreteSlider.h>
-#include <game/client/QmUi/UiForms.h>
-#include <game/client/QmUi/UiMotion.h>
-#include <game/client/QmUi/UiNavigation.h>
-#include <game/client/QmUi/UiSurface.h>
-#include <game/client/QmUi/UiSurfaceText.h>
-#include <game/client/QmUi/UiTag.h>
-#include <game/client/QmUi/UiTokens.h>
+#include <game/client/ExUi/BrowserTableLabel.h>
+#include <game/client/ExUi/ExColorGradient.h>
+#include <game/client/ExUi/ExDropdown.h>
+#include <game/client/ExUi/ExIconSwap.h>
+#include <game/client/ExUi/ExListEntryAnimation.h>
+#include <game/client/ExUi/ExNeonRainbow.h>
+#include <game/client/ExUi/SecondaryPanel.h>
+#include <game/client/ExUi/UiButtons.h>
+#include <game/client/ExUi/UiDiscreteSlider.h>
+#include <game/client/ExUi/UiForms.h>
+#include <game/client/ExUi/UiMotion.h>
+#include <game/client/ExUi/UiNavigation.h>
+#include <game/client/ExUi/UiSurface.h>
+#include <game/client/ExUi/UiSurfaceText.h>
+#include <game/client/ExUi/UiTag.h>
+#include <game/client/ExUi/UiTokens.h>
 #include <game/client/animstate.h>
 #include <game/client/components/background.h>
 #include <game/client/components/chat.h>
 #include <game/client/components/countryflags.h>
-#include <game/client/components/qmclient/browser_column_layout.h>
-#include <game/client/components/qmclient/browser_friend_actions.h>
-#include <game/client/components/qmclient/browser_friend_ui_id.h>
-#include <game/client/components/qmclient/browser_map_preview.h>
-#include <game/client/components/qmclient/browser_map_preview_loader.h>
-#include <game/client/components/qmclient/browser_row_reflow.h>
-#include <game/client/components/qmclient/browser_score.h>
-#include <game/client/components/qmclient/browser_selection.h>
-#include <game/client/components/qmclient/browser_status_layout.h>
-#include <game/client/components/qmclient/browser_workspace_route.h>
-#include <game/client/components/qmclient/ddnet_player_search_data.h>
-#include <game/client/components/qmclient/dummy_mini_view_layout.h>
-#include <game/client/components/qmclient/favorite_map_note_input.h>
-#include <game/client/components/qmclient/favorite_map_vote.h>
-#include <game/client/components/qmclient/friends_category_drag.h>
-#include <game/client/components/qmclient/local_save_display.h>
-#include <game/client/components/qmclient/map_history_rows.h>
-#include <game/client/components/qmclient/map_history_ui.h>
-#include <game/client/components/qmclient/perf_logging.h>
+#include <game/client/components/exclient/browser_column_layout.h>
+#include <game/client/components/exclient/browser_friend_actions.h>
+#include <game/client/components/exclient/browser_friend_ui_id.h>
+#include <game/client/components/exclient/browser_map_preview.h>
+#include <game/client/components/exclient/browser_map_preview_loader.h>
+#include <game/client/components/exclient/browser_row_reflow.h>
+#include <game/client/components/exclient/browser_score.h>
+#include <game/client/components/exclient/browser_selection.h>
+#include <game/client/components/exclient/browser_status_layout.h>
+#include <game/client/components/exclient/browser_workspace_route.h>
+#include <game/client/components/exclient/ddnet_player_search_data.h>
+#include <game/client/components/exclient/dummy_mini_view_layout.h>
+#include <game/client/components/exclient/favorite_map_note_input.h>
+#include <game/client/components/exclient/favorite_map_vote.h>
+#include <game/client/components/exclient/friends_category_drag.h>
+#include <game/client/components/exclient/local_save_display.h>
+#include <game/client/components/exclient/map_history_rows.h>
+#include <game/client/components/exclient/map_history_ui.h>
+#include <game/client/components/exclient/perf_logging.h>
 #include <game/client/gameclient.h>
-#include <game/client/qm_icon.h>
-#include <game/client/qm_icon_label.h>
+#include <game/client/ex_icon.h>
+#include <game/client/ex_icon_label.h>
 #include <game/client/ui.h>
 #include <game/client/ui_listbox.h>
 #include <game/client/ui_scrollregion.h>
@@ -119,14 +119,14 @@ static inline float FilterGridExtent(int Rows, float RowHeight)
 	return Rows * (RowHeight + ui_token::list::ROW_SPACING) + 2.0f * ui_token::list::ContainerPadding(RowHeight);
 }
 
-static SQmDropdownVisualStyle FriendsPopupVisualStyle()
+static SExDropdownVisualStyle FriendsPopupVisualStyle()
 {
-	return QmSettingsDropdownVisualStyle(ResolveInputFallbackTheme(), color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmUiCardBorderColor, true)));
+	return ExSettingsDropdownVisualStyle(ResolveInputFallbackTheme(), color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ExUiCardBorderColor, true)));
 }
 
 static SPopupMenuProperties FriendsPopupProperties()
 {
-	const SQmDropdownVisualStyle Style = FriendsPopupVisualStyle();
+	const SExDropdownVisualStyle Style = FriendsPopupVisualStyle();
 	SPopupMenuProperties Props;
 	Props.m_BackgroundColor = Style.m_PopupBackgroundColor;
 	Props.m_BorderColor = Style.m_PopupBorderColor;
@@ -135,7 +135,7 @@ static SPopupMenuProperties FriendsPopupProperties()
 
 static void StyleFriendsSelectionPopup(CUi::SSelectionPopupContext &Context)
 {
-	const SQmDropdownVisualStyle Style = FriendsPopupVisualStyle();
+	const SExDropdownVisualStyle Style = FriendsPopupVisualStyle();
 	Context.m_Props.m_BackgroundColor = Style.m_PopupBackgroundColor;
 	Context.m_Props.m_BorderColor = Style.m_PopupBorderColor;
 	Context.m_ActiveEntryColor = Style.m_ActiveEntryColor;
@@ -155,36 +155,36 @@ static ColorRGBA BrowserOpacityColor(ColorRGBA Color, float AlphaScale = 1.0f)
 {
 	if(Color.r == Color.g && Color.g == Color.b)
 	{
-		const ColorRGBA Base = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmUiColor));
+		const ColorRGBA Base = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ExUiColor));
 		Color.r = std::clamp(Base.r * (0.35f + Color.r * 0.65f), 0.0f, 1.0f);
 		Color.g = std::clamp(Base.g * (0.35f + Color.g * 0.65f), 0.0f, 1.0f);
 		Color.b = std::clamp(Base.b * (0.35f + Color.b * 0.65f), 0.0f, 1.0f);
 	}
-	Color.a = std::clamp(Color.a * (g_Config.m_QmUiOpacity / 100.0f) * AlphaScale, 0.0f, 1.0f);
+	Color.a = std::clamp(Color.a * (g_Config.m_ExUiOpacity / 100.0f) * AlphaScale, 0.0f, 1.0f);
 	return Color;
 }
 
 // 集合内容签名（FNV-1a）：重放列表整列淡入前先确认「内容真的变了」，
 // 不为同一份列表每帧重复触发。
-static uint64_t QmListContentSignatureSeed()
+static uint64_t ExListContentSignatureSeed()
 {
 	return 1469598103934665603ULL;
 }
 
-static void QmListContentSignatureAdd(uint64_t &Hash, uint64_t Value)
+static void ExListContentSignatureAdd(uint64_t &Hash, uint64_t Value)
 {
 	Hash ^= Value;
 	Hash *= 1099511628211ULL;
 }
 
-static void QmListContentSignatureAddText(uint64_t &Hash, const char *pText)
+static void ExListContentSignatureAddText(uint64_t &Hash, const char *pText)
 {
 	if(pText == nullptr || pText[0] == '\0')
 	{
-		QmListContentSignatureAdd(Hash, 0);
+		ExListContentSignatureAdd(Hash, 0);
 		return;
 	}
-	QmListContentSignatureAdd(Hash, (uint64_t)str_quickhash(pText));
+	ExListContentSignatureAdd(Hash, (uint64_t)str_quickhash(pText));
 }
 
 class CUiBackgroundAlphaScaleScope
@@ -283,7 +283,7 @@ static const char *FavoriteMapCategoryDisplayName(const char *pType)
 }
 
 // Axiom 英文类别单独本地化，中文公告保留原文，避免「普通」被归并成「简单」。
-static const char *MapDifficultyCategoryText(const CServerInfo &Server, const CQmMapDifficultyCatalog::SEntry &Entry)
+static const char *MapDifficultyCategoryText(const CServerInfo &Server, const CExMapDifficultyCatalog::SEntry &Entry)
 {
 	if(str_comp_nocase(Server.m_aCommunityId, "axiom") == 0)
 	{
@@ -297,7 +297,7 @@ static const char *MapDifficultyCategoryText(const CServerInfo &Server, const CQ
 }
 
 // The compact caption and hover tooltip include the category. The list column uses stars only.
-static void FormatMapDifficultyText(const CServerInfo &Server, const CQmMapDifficultyCatalog::SEntry *pDifficulty, char *pOut, size_t OutSize)
+static void FormatMapDifficultyText(const CServerInfo &Server, const CExMapDifficultyCatalog::SEntry *pDifficulty, char *pOut, size_t OutSize)
 {
 	if(pOut == nullptr || OutSize == 0)
 		return;
@@ -368,7 +368,7 @@ static bool IsOfflineFriendsCategory(const char *pCategory)
 
 static bool IsProtectedFriendsCategory(const char *pCategory)
 {
-	return QmFriendsCategoryIsPreset(pCategory);
+	return ExFriendsCategoryIsPreset(pCategory);
 }
 
 static const char *LocalizeFriendsCategory(const char *pCategory)
@@ -391,15 +391,15 @@ static void FormatOfflineLastSeenLabel(char *pBuf, int BufSize, const char *pVal
 	str_format(pBuf, BufSize, "%s · %s", Localize("Offline"), aLastSeen);
 }
 
-static const char *BrowserFriendLastSeenValue(const SQmFriendLastSeenEntry *pProfile)
+static const char *BrowserFriendLastSeenValue(const SExFriendLastSeenEntry *pProfile)
 {
 	if(pProfile != nullptr)
 	{
 		if(!pProfile->m_Date.empty())
 			return pProfile->m_Date.c_str();
-		if(pProfile->m_Status == EQmFriendLastSeenStatus::LOADING)
+		if(pProfile->m_Status == EExFriendLastSeenStatus::LOADING)
 			return Localize("Querying...");
-		if(pProfile->m_Status == EQmFriendLastSeenStatus::ERROR)
+		if(pProfile->m_Status == EExFriendLastSeenStatus::ERROR)
 			return Localize("Unavailable");
 	}
 	return Localize("No record");
@@ -492,17 +492,17 @@ static SFriendRingSample FriendRingSample(const CUIRect &Rect, float Radius, flo
 
 static ColorRGBA FriendRainbowColor(float Hue, float Wave, float Alpha)
 {
-	// 与无限钩标记共用 QmNeonRainbowColor：同一界面里的两处彩虹必须是同一套公式，
+	// 与无限钩标记共用 ExNeonRainbowColor：同一界面里的两处彩虹必须是同一套公式，
 	// 否则色相、饱和度和高光会各自漂移成两种不同的"彩虹"。
-	return QmNeonRainbowColor(Hue, Wave, Alpha);
+	return ExNeonRainbowColor(Hue, Wave, Alpha);
 }
 
 // 把彩虹色环铺成七段 ANGULAR 渐变：数量固定为 7（SDF 上限）。
 // 末段与首段色相衔接，绕一圈闭合，避免接缝。
-static SQmColorGradient FriendRingGradient(float Flow)
+static SExColorGradient FriendRingGradient(float Flow)
 {
-	SQmColorGradient Gradient;
-	Gradient.m_Type = EQmGradientType::ANGULAR;
+	SExColorGradient Gradient;
+	Gradient.m_Type = EExGradientType::ANGULAR;
 	Gradient.m_Center = vec2(0.5f, 0.5f);
 	Gradient.m_Direction = vec2(1.0f, 0.0f);
 	Gradient.m_Range = 1.0f;
@@ -539,7 +539,7 @@ static void DrawFriendFollowRing(CUi *pUi, const CUIRect &Rect, float Alpha, boo
 	// 不再受几何分段影响。必须开 m_BorderOnly，否则渐变会把卡片内部整片染色。
 	if(pUi->Graphics()->HasRoundedRectSdf())
 	{
-		const SQmColorGradient Gradient = FriendRingGradient(Flow);
+		const SExColorGradient Gradient = FriendRingGradient(Flow);
 		// 单次绘制一条很宽的环带，靠带宽内的幂次衰减本身形成连续渐变。
 		// 叠多个窄环带会看到彼此的分界（"一层层"），只有一条连续衰减的带才是晕。
 		// 光晕用形状外扩（m_ShapeExpand）而不是「矩形放大 + 半径加宽」：连续曲率下
@@ -667,7 +667,7 @@ static ColorRGBA PlayerBackgroundColor(bool Friend, bool Clan, bool Afk, bool In
 	return (Afk ? COLORS_AFK[i] : COLORS[i]).WithAlpha(0.3f + (Inside ? 0.15f : 0.0f) + (InSelectedServer ? 0.12f : 0.0f));
 }
 
-// QmClient: 延迟列着色。估计延迟（无实测值）按地区匹配而非估计数值：
+// ExClient: 延迟列着色。估计延迟（无实测值）按地区匹配而非估计数值：
 // 服务器与本机同地区即视为低延迟显示绿色——按地区分、不看 VPN 实测
 // （估计延迟受代理/路由影响，同区也可能被高估成橙色）。
 static ColorRGBA GetServerListPingColor(const CServerInfo *pInfo, int OwnLocation)
@@ -688,7 +688,7 @@ void CMenus::OpenMapPreviewPopup(const CServerInfo *pItem)
 	else
 		str_format(aCaption, sizeof(aCaption), "%s · %d/%d", pItem->m_aGameType, pItem->m_NumFilteredPlayers, ServerBrowser()->Max(*pItem));
 
-	CQmMapPreviewPanel::STarget Target;
+	CExMapPreviewPanel::STarget Target;
 	str_copy(Target.m_aMapName, pItem->m_aMap, sizeof(Target.m_aMapName));
 	str_copy(Target.m_aCaption, aCaption, sizeof(Target.m_aCaption));
 	// Axiom 没有公开地图下载 API：未进服时只读本地缓存，进服后再由客户端缓存。
@@ -700,7 +700,7 @@ void CMenus::OpenMapPreviewPopup(const CServerInfo *pItem)
 void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemActivated)
 {
 	static CListBox s_ListBox;
-	static CQmBrowserHeaderGesture s_HeaderGesture;
+	static CExBrowserHeaderGesture s_HeaderGesture;
 	static int s_ReorderColIndex = -1;
 	static int s_ReorderInsertSlot = -1;
 	static float s_ReorderPressX = 0.0f;
@@ -710,7 +710,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 	static uint64_t s_LastFilterSignature = 0;
 	static bool s_WidthsChanged = false;
 	// 行换位：按 m_ServerIndex 记账，与排序后的可见位置解耦。
-	static CQmBrowserRowReflow s_RowReflow;
+	static CExBrowserRowReflow s_RowReflow;
 	static uint64_t s_RowReflowFrame = UINT64_MAX;
 	static float s_RowReflowLastSec = 0.0f;
 	static float s_RowReflowLastScrollY = -1.0f;
@@ -722,26 +722,26 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 	// （相邻页持续渲染），与设置页主题/语言列表同款。
 	// 筛选条件（文本/复选框）变化同样重放：可见行可能整批换掉；
 	// 排序变化不走这条（行换位弹簧负责，不重复闪一次整列）。
-	uint64_t FilterSignature = QmListContentSignatureSeed();
-	QmListContentSignatureAdd(FilterSignature, (uint64_t)g_Config.m_BrFilterFull);
-	QmListContentSignatureAdd(FilterSignature, (uint64_t)g_Config.m_BrFilterEmpty);
-	QmListContentSignatureAdd(FilterSignature, (uint64_t)g_Config.m_BrFilterSpectators);
-	QmListContentSignatureAdd(FilterSignature, (uint64_t)g_Config.m_BrFilterFriends);
-	QmListContentSignatureAdd(FilterSignature, (uint64_t)g_Config.m_BrFilterCountry);
-	QmListContentSignatureAdd(FilterSignature, (uint64_t)(int64_t)g_Config.m_BrFilterCountryIndex);
-	QmListContentSignatureAdd(FilterSignature, (uint64_t)g_Config.m_BrFilterPw);
-	QmListContentSignatureAdd(FilterSignature, (uint64_t)g_Config.m_BrFilterGametypeStrict);
-	QmListContentSignatureAdd(FilterSignature, (uint64_t)g_Config.m_BrFilterConnectingPlayers);
-	QmListContentSignatureAdd(FilterSignature, (uint64_t)g_Config.m_BrFilterLogin);
-	QmListContentSignatureAdd(FilterSignature, (uint64_t)g_Config.m_BrFilterUnfinishedMap);
-	QmListContentSignatureAdd(FilterSignature, (uint64_t)g_Config.m_QmMapBrowserEmptyOnly);
-	QmListContentSignatureAdd(FilterSignature, (uint64_t)g_Config.m_QmMapBrowserFavoriteOnly);
-	QmListContentSignatureAdd(FilterSignature, (uint64_t)g_Config.m_QmMapBrowserStarMask);
-	QmListContentSignatureAdd(FilterSignature, (uint64_t)g_Config.m_QmMapBrowserCategoryMask);
-	QmListContentSignatureAddText(FilterSignature, g_Config.m_BrFilterString);
-	QmListContentSignatureAddText(FilterSignature, g_Config.m_BrExcludeString);
-	QmListContentSignatureAddText(FilterSignature, g_Config.m_BrFilterGametype);
-	QmListContentSignatureAddText(FilterSignature, g_Config.m_BrFilterServerAddress);
+	uint64_t FilterSignature = ExListContentSignatureSeed();
+	ExListContentSignatureAdd(FilterSignature, (uint64_t)g_Config.m_BrFilterFull);
+	ExListContentSignatureAdd(FilterSignature, (uint64_t)g_Config.m_BrFilterEmpty);
+	ExListContentSignatureAdd(FilterSignature, (uint64_t)g_Config.m_BrFilterSpectators);
+	ExListContentSignatureAdd(FilterSignature, (uint64_t)g_Config.m_BrFilterFriends);
+	ExListContentSignatureAdd(FilterSignature, (uint64_t)g_Config.m_BrFilterCountry);
+	ExListContentSignatureAdd(FilterSignature, (uint64_t)(int64_t)g_Config.m_BrFilterCountryIndex);
+	ExListContentSignatureAdd(FilterSignature, (uint64_t)g_Config.m_BrFilterPw);
+	ExListContentSignatureAdd(FilterSignature, (uint64_t)g_Config.m_BrFilterGametypeStrict);
+	ExListContentSignatureAdd(FilterSignature, (uint64_t)g_Config.m_BrFilterConnectingPlayers);
+	ExListContentSignatureAdd(FilterSignature, (uint64_t)g_Config.m_BrFilterLogin);
+	ExListContentSignatureAdd(FilterSignature, (uint64_t)g_Config.m_BrFilterUnfinishedMap);
+	ExListContentSignatureAdd(FilterSignature, (uint64_t)g_Config.m_ExMapBrowserEmptyOnly);
+	ExListContentSignatureAdd(FilterSignature, (uint64_t)g_Config.m_ExMapBrowserFavoriteOnly);
+	ExListContentSignatureAdd(FilterSignature, (uint64_t)g_Config.m_ExMapBrowserStarMask);
+	ExListContentSignatureAdd(FilterSignature, (uint64_t)g_Config.m_ExMapBrowserCategoryMask);
+	ExListContentSignatureAddText(FilterSignature, g_Config.m_BrFilterString);
+	ExListContentSignatureAddText(FilterSignature, g_Config.m_BrExcludeString);
+	ExListContentSignatureAddText(FilterSignature, g_Config.m_BrFilterGametype);
+	ExListContentSignatureAddText(FilterSignature, g_Config.m_BrFilterServerAddress);
 	const bool FilterChanged = s_LastFilterSignature != FilterSignature;
 	s_LastFilterSignature = FilterSignature;
 	const bool ListEntryRestarted = s_LastListRestartSeq != m_BrowserPageChangeSeq || FilterChanged;
@@ -761,8 +761,8 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 		if(pServerBrowserImpl != nullptr)
 		{
 			pServerBrowserImpl->m_MapDifficultySortKeyFunction = [this](const CServerInfo *pInfo) {
-				const CQmMapDifficultyCatalog::SEntry *pEntry = pInfo != nullptr ? m_MapDifficultyCatalog.FindForServer(*pInfo, MapCategoryHintFromServer(pInfo)) : nullptr;
-				SQmMapDifficultySortKey Key;
+				const CExMapDifficultyCatalog::SEntry *pEntry = pInfo != nullptr ? m_MapDifficultyCatalog.FindForServer(*pInfo, MapCategoryHintFromServer(pInfo)) : nullptr;
+				SExMapDifficultySortKey Key;
 				if(pEntry != nullptr)
 				{
 					Key.m_Stars = pEntry->m_Stars;
@@ -796,7 +796,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 		// 表头已经在胶囊内容区里，按钮直接用满这一整格：旧实现的 4 + 1
 		// 双重内缩把 15 高表头压成 9×9，图标比旁边的收藏星还小。
 		static CButtonContainer s_ResetColsButton;
-		if(Ui()->DoButton_QmIcon(&s_ResetColsButton, EQmIcon::ARROW_ROTATE_RIGHT, FONT_ICON_ARROW_ROTATE_RIGHT, 0, &ResetBtn, BUTTONFLAG_LEFT))
+		if(Ui()->DoButton_ExIcon(&s_ResetColsButton, EExIcon::ARROW_ROTATE_RIGHT, FONT_ICON_ARROW_ROTATE_RIGHT, 0, &ResetBtn, BUTTONFLAG_LEFT))
 		{
 			ResetColumnWidths = true;
 			s_HeaderGesture.End();
@@ -828,17 +828,17 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 		CUIRect m_Rect;
 	};
 
-	constexpr int COL_FLAG_LOCK = qm_browser_column::FLAG_LOCK;
-	constexpr int COL_FLAG_FAV = qm_browser_column::FLAG_FAV;
-	constexpr int COL_COMMUNITY = qm_browser_column::COMMUNITY;
-	constexpr int COL_NAME = qm_browser_column::NAME;
-	constexpr int COL_DIFFICULTY = qm_browser_column::DIFFICULTY;
-	constexpr int COL_GAMETYPE = qm_browser_column::GAMETYPE;
-	constexpr int COL_MAP = qm_browser_column::MAP;
-	constexpr int COL_FRIENDS = qm_browser_column::FRIENDS;
-	constexpr int COL_PLAYERS = qm_browser_column::PLAYERS;
-	constexpr int COL_QM_CLIENTS = qm_browser_column::QM_CLIENTS;
-	constexpr int COL_PING = qm_browser_column::PING;
+	constexpr int COL_FLAG_LOCK = ex_browser_column::FLAG_LOCK;
+	constexpr int COL_FLAG_FAV = ex_browser_column::FLAG_FAV;
+	constexpr int COL_COMMUNITY = ex_browser_column::COMMUNITY;
+	constexpr int COL_NAME = ex_browser_column::NAME;
+	constexpr int COL_DIFFICULTY = ex_browser_column::DIFFICULTY;
+	constexpr int COL_GAMETYPE = ex_browser_column::GAMETYPE;
+	constexpr int COL_MAP = ex_browser_column::MAP;
+	constexpr int COL_FRIENDS = ex_browser_column::FRIENDS;
+	constexpr int COL_PLAYERS = ex_browser_column::PLAYERS;
+	constexpr int COL_EX_CLIENTS = ex_browser_column::EX_CLIENTS;
+	constexpr int COL_PING = ex_browser_column::PING;
 
 	enum
 	{
@@ -856,7 +856,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 		UI_ELEM_MAP_PREVIEW_ICON,
 		UI_ELEM_PLAYERS,
 		UI_ELEM_FRIEND_ICON,
-		UI_ELEM_QM_CLIENTS,
+		UI_ELEM_EX_CLIENTS,
 		UI_ELEM_PING,
 		UI_ELEM_KEY_ICON,
 		NUM_UI_ELEMS,
@@ -873,7 +873,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 		{COL_COMMUNITY, -1, "", TEXTALIGN_ML, 28.0f, {0}},
 		{COL_NAME, IServerBrowser::SORT_NAME, Localizable("Name"), TEXTALIGN_ML, 50.0f, {0}},
 		{COL_MAP, IServerBrowser::SORT_MAP, Localizable("Map"), TEXTALIGN_ML, 120.0f, {0}},
-		{COL_QM_CLIENTS, IServerBrowser::SORT_QM_CLIENTS, "", TEXTALIGN_MC, 48.0f, {0}},
+		{COL_EX_CLIENTS, IServerBrowser::SORT_EX_CLIENTS, "", TEXTALIGN_MC, 48.0f, {0}},
 		{COL_DIFFICULTY, IServerBrowser::SORT_DIFFICULTY, Localizable("Difficulty"), TEXTALIGN_ML, 80.0f, {0}},
 		{COL_GAMETYPE, IServerBrowser::SORT_GAMETYPE, Localizable("Type"), TEXTALIGN_ML, 68.0f, {0}},
 		{COL_FRIENDS, IServerBrowser::SORT_NUMFRIENDS, "", TEXTALIGN_ML, ClickableIconSpace, {0}},
@@ -964,7 +964,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 					++Best;
 			}
 		}
-		return std::array<int, 3>{pItem->m_QmClientCount, Best, Rush};
+		return std::array<int, 3>{pItem->m_ExClientCount, Best, Rush};
 	};
 	static int64_t s_NextRefresh = 0;
 	const auto RefreshBadgeSort = [&]() {
@@ -1017,7 +1017,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 	constexpr int NumPinnedCols = 2; // 锁 / 收藏
 	constexpr int NumContentCols = (int)std::size(s_aBaseCols) - NumPinnedCols;
 	// 键名与 s_aBaseCols 内容列一一对应（base[NumPinnedCols + k]）。
-	static constexpr const char *s_apContentColKeys[NumContentCols] = {"community", "name", "map", "qm", "difficulty", "gametype", "friends", "players", "ping"};
+	static constexpr const char *s_apContentColKeys[NumContentCols] = {"community", "name", "map", "ex", "difficulty", "gametype", "friends", "players", "ping"};
 	// 内容列顺序：存 base 内容位（0..NumContentCols-1），每帧从 br_col_order
 	// 解析（9 项开销可忽略）——重置按钮清空配置后自然回默认序，无需脏标记。
 	static int s_aContentOrder[NumContentCols];
@@ -1077,9 +1077,9 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 	}
 
 	constexpr int NumCols = std::size(s_aCols);
-	static std::array<SQmBrowserColumnSizing, NumCols> s_aResizeStart;
+	static std::array<SExBrowserColumnSizing, NumCols> s_aResizeStart;
 	std::array<float, NumCols> aContentWidths{};
-	static std::array<SQmBrowserColumnSizing, NumCols> s_aLayoutById;
+	static std::array<SExBrowserColumnSizing, NumCols> s_aLayoutById;
 	static std::array<int, NumCols> s_aLayoutConfigById{};
 	static float s_LayoutViewportWidth = -1.0f;
 	static float s_ResizePressX = 0.0f;
@@ -1095,17 +1095,17 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 		case COL_DIFFICULTY: return &g_Config.m_BrColWidthDifficulty;
 		case COL_FRIENDS: return &g_Config.m_BrColWidthFriends;
 		case COL_PLAYERS: return &g_Config.m_BrColWidthPlayers;
-		case COL_QM_CLIENTS: return &g_Config.m_BrColWidthExClients;
+		case COL_EX_CLIENTS: return &g_Config.m_BrColWidthExClients;
 		case COL_PING: return &g_Config.m_BrColWidthPing;
 		default: return nullptr;
 		}
 	};
 
 	auto GetColMinWidth = [](int ColId) {
-		return qm_browser_column::MinWidth((qm_browser_column::EId)ColId);
+		return ex_browser_column::MinWidth((ex_browser_column::EId)ColId);
 	};
 	auto GetColMaxWidth = [](int ColId) {
-		return qm_browser_column::MaxWidth((qm_browser_column::EId)ColId);
+		return ex_browser_column::MaxWidth((ex_browser_column::EId)ColId);
 	};
 
 	// 输入归属或页面失效后取消旧按压；只释放自己的控件，不清掉弹窗的 active item。
@@ -1115,14 +1115,14 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 	// 渲染会被空闲节流和异步提交跳过，循环帧号差不能代表两次菜单渲染的间隔。
 	// 只有真正长时间没有回到本页（例如菜单关闭或主线程卡死）才放弃旧按压。
 	const bool HeaderStale = s_LastHeaderTime != 0 && HeaderNow - s_LastHeaderTime > 2 * time_freq();
-	SQmBrowserHeaderGestureState HeaderState;
+	SExBrowserHeaderGestureState HeaderState;
 	HeaderState.m_Interactive = HeaderInteractive;
 	HeaderState.m_RestartChanged = s_LastHeaderRestartSeq != m_BrowserPageChangeSeq;
 	HeaderState.m_Stale = HeaderStale;
 	HeaderState.m_ResizeActive = ResizeColumn >= 0;
 	HeaderState.m_ActiveItemOwned = ResizeColumn >= 0 && Ui()->IsActiveItem(pResizeId);
 	HeaderState.m_ViewportChanged = ResizeColumn >= 0 && s_ResizeViewportWidth != Headers.w;
-	if(QmBrowserHeaderGestureShouldEnd(HeaderState))
+	if(ExBrowserHeaderGestureShouldEnd(HeaderState))
 	{
 		if(pResizeId != nullptr && Ui()->IsActiveItem(pResizeId))
 			Ui()->SetActiveItem(nullptr);
@@ -1137,7 +1137,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 	Headers.w = std::max(0.0f, Headers.w);
 	const float ColGap = std::min(2.0f, Headers.w / (NumCols - 1));
 	const float ColumnBudget = std::max(0.0f, Headers.w - ColGap * (NumCols - 1));
-	std::array<SQmBrowserColumnSizing, NumCols> aSizing;
+	std::array<SExBrowserColumnSizing, NumCols> aSizing;
 	bool ConfigChanged = false;
 	for(int i = 0; i < NumCols; ++i)
 	{
@@ -1157,7 +1157,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 		s_HeaderGesture.End();
 	}
 	if(ResetColumnWidths || ConfigChanged || s_LayoutViewportWidth != Headers.w)
-		aSizing = QmBrowserFitColumns(aSizing, ColumnBudget);
+		aSizing = ExBrowserFitColumns(aSizing, ColumnBudget);
 	else
 		for(int i = 0; i < NumCols; ++i)
 			aSizing[i] = s_aLayoutById[s_aCols[i].m_Id];
@@ -1165,7 +1165,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 	// 重开、按压已失效但 active item 尚未清理时，会把指针跳变写进列宽。
 	if(HeaderInteractive && s_HeaderGesture.ResizeColumn() >= 0 && Ui()->CheckActiveItem(pResizeId) && Ui()->MouseButton(0))
 	{
-		aSizing = QmBrowserResizeColumns(s_aResizeStart, s_HeaderGesture.ResizeColumn(), Ui()->MouseX() - s_ResizePressX);
+		aSizing = ExBrowserResizeColumns(s_aResizeStart, s_HeaderGesture.ResizeColumn(), Ui()->MouseX() - s_ResizePressX);
 		// 所有受影响的列一起保存；取整只影响存档，当前拖动继续使用按下时的浮点快照。
 		for(int i = 0; i < NumCols; ++i)
 		{
@@ -1250,7 +1250,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 			MeasureColumnContent = true;
 			for(const auto &Col : s_aCols)
 			{
-				const char *pCaption = Col.m_Id == COL_QM_CLIENTS ? Col.m_pCaption : Localize(Col.m_pCaption);
+				const char *pCaption = Col.m_Id == COL_EX_CLIENTS ? Col.m_pCaption : Localize(Col.m_pCaption);
 				aContentWidths[Col.m_Id] = Col.m_Id == COL_FRIENDS ? 14.0f : TextRender()->TextWidth(Headers.h * CUi::ms_FontmodHeight, pCaption) + 10.0f;
 			}
 			Ui()->SetActiveItem(&s_aCols[ResizeIndex].m_Width);
@@ -1259,7 +1259,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 
 	const int SortColumn = ServerBrowser()->GetSortColumn();
 	const int SortOrder = ServerBrowser()->GetSortOrder();
-	if(SortColumn == IServerBrowser::SORT_QM_CLIENTS && ClientBadgeSort::g_Selected != 0 && time_get() >= s_NextRefresh && RefreshBadgeSort())
+	if(SortColumn == IServerBrowser::SORT_EX_CLIENTS && ClientBadgeSort::g_Selected != 0 && time_get() >= s_NextRefresh && RefreshBadgeSort())
 		ServerBrowser()->SetSort(SortColumn, SortOrder);
 	const bool PlayersOrPing = (SortColumn == IServerBrowser::SORT_NUMPLAYERS || SortColumn == IServerBrowser::SORT_PING);
 
@@ -1328,7 +1328,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 		if(PlayersOrPing && SortOrder == 2 && (Col.m_Sort == IServerBrowser::SORT_NUMPLAYERS || Col.m_Sort == IServerBrowser::SORT_PING))
 			Checked = 2;
 
-		const char *pCaption = Col.m_Id == COL_QM_CLIENTS ? Col.m_pCaption : Localize(Col.m_pCaption);
+		const char *pCaption = Col.m_Id == COL_EX_CLIENTS ? Col.m_pCaption : Localize(Col.m_pCaption);
 		const bool BlockHeaderButton = s_HeaderGesture.ResizeColumn() >= 0 || (HoveredHandle >= 0 && s_HeaderGesture.ReorderColumn() < 0);
 		// 地图列头右侧留出收藏筛选按钮：表头点击排序的命中要避开它。
 		CUIRect HeaderButtonRect = Col.m_Rect;
@@ -1343,7 +1343,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 		if(BlockHeaderButton)
 			Ui()->BeginBackgroundRender(true);
 		bool HeaderClicked = false;
-		if(Col.m_Id == COL_QM_CLIENTS)
+		if(Col.m_Id == COL_EX_CLIENTS)
 		{
 			static CButtonContainer s_aClientHeaders[3];
 			const char *apTips[] = {Localize("Sort by number of EXclient players"), Localize("Sort by BestClient players"), Localize("Sort by RushieClient players")};
@@ -1371,7 +1371,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 			}
 		}
 		else
-			HeaderClicked = DoButton_GridHeader(&Col.m_Id, pCaption, Checked, &HeaderButtonRect, SortOrder != 0, Col.m_TextAlign, QmBrowserTableLabelProperties(HeaderButtonRect.w));
+			HeaderClicked = DoButton_GridHeader(&Col.m_Id, pCaption, Checked, &HeaderButtonRect, SortOrder != 0, Col.m_TextAlign, ExBrowserTableLabelProperties(HeaderButtonRect.w));
 		if(BlockHeaderButton)
 			Ui()->EndBackgroundRender(true);
 		if(HeaderClicked)
@@ -1390,7 +1390,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 			GameClient()->m_Tooltips.DoToolTip(&Col.m_Id, &Col.m_Rect, Localize("Sort by number of friends"));
 			TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
 			TextRender()->SetRenderFlags(ETextRenderFlags::TEXT_RENDER_FLAG_ONLY_ADVANCE_WIDTH | ETextRenderFlags::TEXT_RENDER_FLAG_NO_X_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_Y_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_PIXEL_ALIGNMENT | ETextRenderFlags::TEXT_RENDER_FLAG_NO_OVERSIZE);
-			Ui()->DoLabel_QmIcon(&Col.m_Rect, EQmIcon::HEART, FONT_ICON_HEART, 14.0f, TEXTALIGN_MC);
+			Ui()->DoLabel_ExIcon(&Col.m_Rect, EExIcon::HEART, FONT_ICON_HEART, 14.0f, TEXTALIGN_MC);
 			TextRender()->SetRenderFlags(0);
 			TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
 		}
@@ -1399,11 +1399,11 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 			GameClient()->m_Tooltips.DoToolTip(&Col.m_Id, &Col.m_Rect, Localize("Sort by favorites"));
 			TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
 			TextRender()->SetRenderFlags(ETextRenderFlags::TEXT_RENDER_FLAG_ONLY_ADVANCE_WIDTH | ETextRenderFlags::TEXT_RENDER_FLAG_NO_X_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_Y_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_PIXEL_ALIGNMENT | ETextRenderFlags::TEXT_RENDER_FLAG_NO_OVERSIZE);
-			Ui()->DoLabel_QmIcon(&Col.m_Rect, EQmIcon::STAR, FONT_ICON_STAR, 14.0f, TEXTALIGN_MC);
+			Ui()->DoLabel_ExIcon(&Col.m_Rect, EExIcon::STAR, FONT_ICON_STAR, 14.0f, TEXTALIGN_MC);
 			TextRender()->SetRenderFlags(0);
 			TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
 		}
-		else if(Col.m_Id == COL_QM_CLIENTS)
+		else if(Col.m_Id == COL_EX_CLIENTS)
 		{
 			DrawClientIcons(HeaderButtonRect, nullptr);
 		}
@@ -1411,27 +1411,27 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 		if(HasHeaderFavorite)
 		{
 			static CButtonContainer s_HeaderFavoriteButton;
-			bool FavoriteOnly = g_Config.m_QmMapBrowserFavoriteOnly != 0;
-			const bool FavoriteMorph = g_Config.m_QmUiFavoriteIconFilled != 0;
+			bool FavoriteOnly = g_Config.m_ExMapBrowserFavoriteOnly != 0;
+			const bool FavoriteMorph = g_Config.m_ExUiFavoriteIconFilled != 0;
 			const ColorRGBA PreviousFavoriteColor = TextRender()->GetTextColor();
 			if(!FavoriteOnly)
 				TextRender()->TextColor(PreviousFavoriteColor.WithMultipliedAlpha(0.62f));
-			const CQmIconSemanticColorScope FavoriteIconColorScope(!FavoriteOnly);
-			const CQmFavoriteStarFillScope FavoriteFillScope(FavoriteOnly);
+			const CExIconSemanticColorScope FavoriteIconColorScope(!FavoriteOnly);
+			const CExFavoriteStarFillScope FavoriteFillScope(FavoriteOnly);
 			ui_widget::SIconSwapBinding FavoriteBinding;
 			ui_widget::SIconButtonIconDraw FavoriteDraw;
 			if(FavoriteMorph)
 			{
 				IUiContext FavoriteCtx = ui_widget::ControlContext(Ui());
 				FavoriteBinding = ui_widget::ResolveIconSwapBinding(
-					FavoriteCtx, EQmIconSwapPair::STAR_FAVORITE,
-					EQmIcon::STAR, FontIcons::FONT_ICON_STAR,
-					EQmIcon::STAR, FontIcons::FONT_ICON_STAR,
+					FavoriteCtx, EExIconSwapPair::STAR_FAVORITE,
+					EExIcon::STAR, FontIcons::FONT_ICON_STAR,
+					EExIcon::STAR, FontIcons::FONT_ICON_STAR,
 					FavoriteOnly ? 1.0f : 0.0f, str_quickhash("browser-map-header-favorite-star"), &s_HeaderFavoriteButton, 0.26f, true);
 				FavoriteDraw = {&ui_widget::DrawIconSwapBinding, &FavoriteBinding};
 			}
-			const bool FavoriteClicked = Ui()->DoButton_QmIcon(&s_HeaderFavoriteButton,
-							     FavoriteMorph ? EQmIcon::COUNT : EQmIcon::STAR,
+			const bool FavoriteClicked = Ui()->DoButton_ExIcon(&s_HeaderFavoriteButton,
+							     FavoriteMorph ? EExIcon::COUNT : EExIcon::STAR,
 							     FavoriteMorph ? nullptr : FONT_ICON_STAR,
 							     FavoriteOnly ? 1 : 0, &HeaderFavoriteRect, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, true,
 							     std::nullopt, true, FavoriteMorph ? &FavoriteDraw : nullptr) != 0;
@@ -1439,7 +1439,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 			GameClient()->m_Tooltips.DoToolTip(&s_HeaderFavoriteButton, &HeaderFavoriteRect, Localize("Only show favorite maps"));
 			if(FavoriteClicked)
 			{
-				g_Config.m_QmMapBrowserFavoriteOnly = FavoriteOnly ? 0 : 1;
+				g_Config.m_ExMapBrowserFavoriteOnly = FavoriteOnly ? 0 : 1;
 				Client()->ServerBrowserUpdate();
 			}
 		}
@@ -1468,7 +1468,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 
 		Ui()->ClipDisable();
 		const SColumn &DragCol = s_aCols[s_ReorderColIndex];
-		const char *pDragCaption = DragCol.m_Id == COL_QM_CLIENTS ? DragCol.m_pCaption : Localize(DragCol.m_pCaption);
+		const char *pDragCaption = DragCol.m_Id == COL_EX_CLIENTS ? DragCol.m_pCaption : Localize(DragCol.m_pCaption);
 		const float GhostFontSize = Headers.h * CUi::ms_FontmodHeight;
 		const float GhostTextWidth = TextRender()->TextWidth(GhostFontSize, pDragCaption, -1, -1.0f);
 		const float ScreenW = Ui()->Screen()->w;
@@ -1533,12 +1533,12 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 	Ui()->ClipDisable();
 
 	const int64_t Now = time_get();
-	const bool NeedDifficultyForList = g_Config.m_QmMapBrowserStarMask || g_Config.m_QmMapBrowserCategoryMask || ServerBrowser()->GetSortColumn() == IServerBrowser::SORT_DIFFICULTY;
+	const bool NeedDifficultyForList = g_Config.m_ExMapBrowserStarMask || g_Config.m_ExMapBrowserCategoryMask || ServerBrowser()->GetSortColumn() == IServerBrowser::SORT_DIFFICULTY;
 	auto RequestDifficulty = [&](const CServerInfo &Server) {
 		if(!Ui()->RenderOnly())
 		{
 			m_MapDifficultyCatalog.RequestDdnetDifficulty(Server, *Http(), Now);
-			m_MapDifficultyCatalog.RequestAxiomDifficulty(Server, *Http(), GameClient()->m_QmAxiomScores.OpenApiBudget(), g_Config.m_QmAxiomApiKey, Now);
+			m_MapDifficultyCatalog.RequestAxiomDifficulty(Server, *Http(), GameClient()->m_ExAxiomScores.OpenApiBudget(), g_Config.m_ExAxiomApiKey, Now);
 		}
 	};
 	static std::vector<int> s_vVisibleServerIndices;
@@ -1554,7 +1554,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 
 	const uint64_t VisibleRevision = ServerBrowser()->FriendListRevision();
 	const uint64_t CatalogRevision = m_MapDifficultyCatalog.Revision();
-	const bool FavoriteOnly = g_Config.m_QmMapBrowserFavoriteOnly != 0;
+	const bool FavoriteOnly = g_Config.m_ExMapBrowserFavoriteOnly != 0;
 	const std::set<std::string> &FavoriteMaps = GameClient()->m_TClient.GetFavoriteMaps();
 	const int VisibleSortedCount = ServerBrowser()->NumSortedServers();
 	const bool StaleRevision = s_VisibleSortedRevision != VisibleRevision;
@@ -1562,10 +1562,10 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 	// 收藏只在“只看收藏”打开时参与可见性；关闭时不比较集合，避免每帧遍历收藏表。
 	const bool StaleFavorites = FavoriteOnly && s_VisibleFavoriteMaps != FavoriteMaps;
 	const bool StaleCount = s_VisibleSortedCount != VisibleSortedCount;
-	const bool StaleStarMask = s_VisibleStarMask != g_Config.m_QmMapBrowserStarMask;
-	const bool StaleCategoryMask = s_VisibleCategoryMask != g_Config.m_QmMapBrowserCategoryMask;
-	const bool StaleFavoriteOnly = s_VisibleFavoriteOnly != g_Config.m_QmMapBrowserFavoriteOnly;
-	const bool StaleEmptyOnly = s_VisibleEmptyOnly != g_Config.m_QmMapBrowserEmptyOnly;
+	const bool StaleStarMask = s_VisibleStarMask != g_Config.m_ExMapBrowserStarMask;
+	const bool StaleCategoryMask = s_VisibleCategoryMask != g_Config.m_ExMapBrowserCategoryMask;
+	const bool StaleFavoriteOnly = s_VisibleFavoriteOnly != g_Config.m_ExMapBrowserFavoriteOnly;
+	const bool StaleEmptyOnly = s_VisibleEmptyOnly != g_Config.m_ExMapBrowserEmptyOnly;
 	const bool RebuildVisible = StaleRevision || StaleCatalog || StaleFavorites || StaleCount || StaleStarMask ||
 				    StaleCategoryMask || StaleFavoriteOnly || StaleEmptyOnly;
 	// DDNet 和 Axiom 的失败请求需要再次触发补查；目录未变时仍按秒级
@@ -1583,19 +1583,19 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 			const CServerInfo *pServer = ServerBrowser()->SortedGet(SortedIndex);
 			if(pServer == nullptr)
 				continue;
-			const CQmMapDifficultyCatalog::SEntry *pDifficulty = m_MapDifficultyCatalog.FindForServer(*pServer, MapCategoryHintFromServer(pServer));
+			const CExMapDifficultyCatalog::SEntry *pDifficulty = m_MapDifficultyCatalog.FindForServer(*pServer, MapCategoryHintFromServer(pServer));
 			const int Stars = pDifficulty != nullptr ? pDifficulty->m_Stars : -1;
 			// 收藏只参与“只看收藏”分支；关闭时跳过集合查找，避免逐服务器构造字符串。
 			const bool IsFavorite = FavoriteOnly && GameClient()->m_TClient.IsFavoriteMap(pServer->m_aMap);
 			// 星级筛选会隐藏未知地图，需在过滤前补查，否则这些图永远无法进入可见行。
-			if(NeedDifficultyForList && !pDifficulty && (!g_Config.m_QmMapBrowserEmptyOnly || !pServer->m_NumFilteredPlayers) &&
+			if(NeedDifficultyForList && !pDifficulty && (!g_Config.m_ExMapBrowserEmptyOnly || !pServer->m_NumFilteredPlayers) &&
 				(!FavoriteOnly || IsFavorite))
 				RequestDifficulty(*pServer);
 			if(!RebuildVisible)
 				continue;
 			// 目录条目给出权威类别；没有目录收录时退回服务器名/社区类型里解析出的类别。
 			const char *pCategory = pDifficulty != nullptr ? pDifficulty->m_Category.c_str() : MapCategoryHintFromServer(pServer);
-			if(QmMapVotes::MatchesFilter(Stars, pCategory, pServer->m_NumFilteredPlayers, g_Config.m_QmMapBrowserEmptyOnly != 0, g_Config.m_QmMapBrowserStarMask, g_Config.m_QmMapBrowserCategoryMask, FavoriteOnly, IsFavorite))
+			if(ExMapVotes::MatchesFilter(Stars, pCategory, pServer->m_NumFilteredPlayers, g_Config.m_ExMapBrowserEmptyOnly != 0, g_Config.m_ExMapBrowserStarMask, g_Config.m_ExMapBrowserCategoryMask, FavoriteOnly, IsFavorite))
 				s_vVisibleServerIndices.push_back(SortedIndex);
 		}
 		if(RebuildVisible)
@@ -1605,10 +1605,10 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 			s_VisibleCatalogRevision = m_MapDifficultyCatalog.Revision();
 			s_VisibleFavoriteMaps = FavoriteMaps;
 			s_VisibleSortedCount = ServerBrowser()->NumSortedServers();
-			s_VisibleStarMask = g_Config.m_QmMapBrowserStarMask;
-			s_VisibleCategoryMask = g_Config.m_QmMapBrowserCategoryMask;
-			s_VisibleFavoriteOnly = g_Config.m_QmMapBrowserFavoriteOnly;
-			s_VisibleEmptyOnly = g_Config.m_QmMapBrowserEmptyOnly;
+			s_VisibleStarMask = g_Config.m_ExMapBrowserStarMask;
+			s_VisibleCategoryMask = g_Config.m_ExMapBrowserCategoryMask;
+			s_VisibleFavoriteOnly = g_Config.m_ExMapBrowserFavoriteOnly;
+			s_VisibleEmptyOnly = g_Config.m_ExMapBrowserEmptyOnly;
 		}
 		s_VisibleRequestScanTime = Now;
 	}
@@ -1685,7 +1685,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 	}
 
 	s_ListBox.SetActive(!Ui()->IsPopupOpen());
-	const bool PerfListFrameEnabled = QmPerfEnabled();
+	const bool PerfListFrameEnabled = ExPerfEnabled();
 	const auto ListFrameStartTime = PerfListFrameEnabled ? time_get_nanoseconds() : std::chrono::nanoseconds::zero();
 	int SelectedServerIndex = -1;
 	for(int VisibleIndex = 0; VisibleIndex < NumServers; ++VisibleIndex)
@@ -1706,7 +1706,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 	// 选中是同一份 m_Selected（与下拉弹层同源），不要再掺白色 token 另起一档。
 	// 上面那次整体淡化只服务滚动条轨道，反算已经下沉到 CListBox 内部（组件按
 	// 1/BackgroundAlphaScale 还原一次）；这里再预除一遍会变成二次补偿。
-	const ColorRGBA ThemeSelected = Ui()->QmControlTheme().m_Selected;
+	const ColorRGBA ThemeSelected = Ui()->ExControlTheme().m_Selected;
 	s_ListBox.SetItemColors(ThemeSelected, ThemeSelected, ThemeSelected);
 	s_ListBox.DoAutoSpacing(0.0f);
 	s_ListBox.SetItemSelectionInset(ui_token::list::ROW_SPACING * 0.5f);
@@ -1730,7 +1730,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 			const float ScrollY = s_ListBox.ScrollOffsetY();
 			const bool ScrollChanged = s_RowReflowLastScrollY >= 0.0f && std::abs(ScrollY - s_RowReflowLastScrollY) > 0.5f;
 			s_RowReflowLastScrollY = ScrollY;
-			s_RowReflow.BeginFrame(Frame, Dt, BrowserRowStep, g_Config.m_QmUiMotionLevel > 0,
+			s_RowReflow.BeginFrame(Frame, Dt, BrowserRowStep, g_Config.m_ExUiMotionLevel > 0,
 				ListEntryRestarted || ScrollChanged || RevealSelection);
 			s_RowReflowFrame = Frame;
 		}
@@ -1767,13 +1767,13 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 	const auto SetRowTextColor = [this](ColorRGBA Color) {
 		TextRender()->TextColor(Ui()->ScaleControlAlpha(Color));
 	};
-	const auto &&RenderBrowserIcons = [this, &SetRowTextColor](CUIElement::SUIElementRect &UIRect, CUIRect *pRect, const ColorRGBA &TextColor, const ColorRGBA &TextOutlineColor, EQmIcon Icon, const char *pText, int TextAlign, float FontSize = 14.0f) {
+	const auto &&RenderBrowserIcons = [this, &SetRowTextColor](CUIElement::SUIElementRect &UIRect, CUIRect *pRect, const ColorRGBA &TextColor, const ColorRGBA &TextOutlineColor, EExIcon Icon, const char *pText, int TextAlign, float FontSize = 14.0f) {
 		SetRowTextColor(TextColor);
 		TextRender()->TextOutlineColor(Ui()->ScaleControlAlpha(TextOutlineColor));
-		if(Icon != EQmIcon::COUNT)
+		if(Icon != EExIcon::COUNT)
 		{
 			// 图集优先；pText 为回退字形。
-			Ui()->DoLabel_QmIcon(pRect, Icon, pText, FontSize, TextAlign);
+			Ui()->DoLabel_ExIcon(pRect, Icon, pText, FontSize, TextAlign);
 		}
 		else
 		{
@@ -1826,7 +1826,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 			continue;
 		}
 
-		// QmClient: 可见行补测延迟。没有可用实测值的行在浏览时排队发一次 GETINFO，
+		// ExClient: 可见行补测延迟。没有可用实测值的行在浏览时排队发一次 GETINFO，
 		// 几秒内把地区估算换成真实数值；结果写入 ping 缓存，之后打开直接显示。
 		// 同一行重复调用由 RequestServerPing 的队列/失败/同 IP 窗口判断去重。
 		ServerBrowser()->RequestServerPing(pItem->m_aAddresses[0]);
@@ -1854,7 +1854,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 		char aDisplayServerName[sizeof(pItem->m_aName)];
 		char aParsedShortName[sizeof(pItem->m_aName)];
 		const char *pDisplayServerName = pItem->m_aName;
-		if(g_Config.m_QmShortServerNames)
+		if(g_Config.m_ExShortServerNames)
 		{
 			const char *pParsed = ServerBrowser()->IsChineseServer(*pItem) ?
 				CMenus::GetServerbrowserDisplayName(pItem, aParsedShortName, sizeof(aParsedShortName)) :
@@ -1886,11 +1886,11 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 			{
 				if(pItem->m_Flags & SERVER_FLAG_PASSWORD)
 				{
-					RenderBrowserIcons(*pUiElement->Rect(UI_ELEM_LOCK_ICON), &Button, ColorRGBA(0.75f, 0.75f, 0.75f, 1.0f), TextRender()->DefaultTextOutlineColor(), EQmIcon::LOCK, FONT_ICON_LOCK, TEXTALIGN_MC);
+					RenderBrowserIcons(*pUiElement->Rect(UI_ELEM_LOCK_ICON), &Button, ColorRGBA(0.75f, 0.75f, 0.75f, 1.0f), TextRender()->DefaultTextOutlineColor(), EExIcon::LOCK, FONT_ICON_LOCK, TEXTALIGN_MC);
 				}
 				else if(pItem->m_RequiresLogin)
 				{
-					RenderBrowserIcons(*pUiElement->Rect(UI_ELEM_KEY_ICON), &Button, ColorRGBA(0.75f, 0.75f, 0.75f, 1.0f), TextRender()->DefaultTextOutlineColor(), EQmIcon::KEY, FONT_ICON_KEY, TEXTALIGN_MC);
+					RenderBrowserIcons(*pUiElement->Rect(UI_ELEM_KEY_ICON), &Button, ColorRGBA(0.75f, 0.75f, 0.75f, 1.0f), TextRender()->DefaultTextOutlineColor(), EExIcon::KEY, FONT_ICON_KEY, TEXTALIGN_MC);
 				}
 			}
 			else if(Id == COL_FLAG_FAV)
@@ -1910,7 +1910,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 					if(StarIt == s_StarGrow.end())
 					{
 						// 没有进场请求（启动时就已收藏、或刚播完）：按完成态绘制。
-						RenderBrowserIcons(*pUiElement->Rect(UI_ELEM_FAVORITE_ICON), &Button, ColorRGBA(1.0f, 0.85f, 0.3f, 1.0f), TextRender()->DefaultTextOutlineColor(), EQmIcon::STAR, FONT_ICON_STAR, TEXTALIGN_MC);
+						RenderBrowserIcons(*pUiElement->Rect(UI_ELEM_FAVORITE_ICON), &Button, ColorRGBA(1.0f, 0.85f, 0.3f, 1.0f), TextRender()->DefaultTextOutlineColor(), EExIcon::STAR, FONT_ICON_STAR, TEXTALIGN_MC);
 					}
 					else
 					{
@@ -1926,13 +1926,13 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 								s_StarDt = s_StarDtTick == 0 ? 1.0f / 60.0f : std::clamp((float)(StarNowTick - s_StarDtTick) / (float)std::max<int64_t>(1, time_freq()), 1.0f / 1000.0f, 0.1f);
 								s_StarDtTick = StarNowTick;
 							}
-							StarIt->second = ui_widget::AdvanceIconPop(StarIt->second, s_StarDt, g_Config.m_QmUiMotionLevel > 0);
+							StarIt->second = ui_widget::AdvanceIconPop(StarIt->second, s_StarDt, g_Config.m_ExUiMotionLevel > 0);
 						}
 						const float StarGrow = std::clamp(StarIt->second, 0.0f, 1.0f);
 						if(StarGrow >= 1.0f)
 						{
 							// 落位后回到共享绘制路径，像素与静态状态完全一致，并清掉条目。
-							RenderBrowserIcons(*pUiElement->Rect(UI_ELEM_FAVORITE_ICON), &Button, ColorRGBA(1.0f, 0.85f, 0.3f, 1.0f), TextRender()->DefaultTextOutlineColor(), EQmIcon::STAR, FONT_ICON_STAR, TEXTALIGN_MC);
+							RenderBrowserIcons(*pUiElement->Rect(UI_ELEM_FAVORITE_ICON), &Button, ColorRGBA(1.0f, 0.85f, 0.3f, 1.0f), TextRender()->DefaultTextOutlineColor(), EExIcon::STAR, FONT_ICON_STAR, TEXTALIGN_MC);
 							s_StarGrow.erase(StarIt);
 						}
 						else
@@ -1940,12 +1940,12 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 							// 生长曲线铺满整段时长：三次缓出 + 中段轻微鼓起，落位回到 1.0。
 							const float StarScale = ui_widget::IconPopScale(StarGrow);
 							const float StarAlpha = ui_widget::IconPopAlpha(StarGrow);
-							// 字形等比缩放：QmIconLabelRect 的边长由 Size 决定，字体度量跟着盒子走。
+							// 字形等比缩放：ExIconLabelRect 的边长由 Size 决定，字体度量跟着盒子走。
 							const float IconSize = std::clamp(14.0f * StarScale, 2.0f, 22.0f);
 							// 只改这一帧的文本色，退出时恢复进入前颜色，避免污染后续列。
 							const ColorRGBA PreviousTextColor = TextRender()->GetTextColor();
 							SetRowTextColor(ColorRGBA(1.0f, 0.85f, 0.3f, StarAlpha));
-							Ui()->DoLabel_QmIcon(&Button, EQmIcon::STAR, FONT_ICON_STAR, IconSize, TEXTALIGN_MC);
+							Ui()->DoLabel_ExIcon(&Button, EExIcon::STAR, FONT_ICON_STAR, IconSize, TEXTALIGN_MC);
 							TextRender()->TextColor(PreviousTextColor);
 						}
 					}
@@ -1985,7 +1985,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 				Props.m_pTooltipText = pDisplayServerName;
 
 				bool Printed = false;
-				if(g_Config.m_BrFilterString[0] && (g_Config.m_QmShortServerNames || (pItem->m_QuickSearchHit & IServerBrowser::QUICK_SERVERNAME)))
+				if(g_Config.m_BrFilterString[0] && (g_Config.m_ExShortServerNames || (pItem->m_QuickSearchHit & IServerBrowser::QUICK_SERVERNAME)))
 					Printed = PrintHighlighted(pDisplayServerName, [&](const char *pFilteredStr, const int FilterLen) {
 						Ui()->DoLabelStreamed(*pUiElement->Rect(UI_ELEM_NAME_1), &Button, pDisplayServerName, FontSize, TEXTALIGN_ML, Props, (int)(pFilteredStr - pDisplayServerName));
 						SetRowTextColor(gs_HighlightedTextColor);
@@ -2075,7 +2075,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 						const bool IconHot = SamePreviewTarget || Ui()->HotItem() == &pItem->m_RequiresLogin;
 						RenderBrowserIcons(*pUiElement->Rect(UI_ELEM_MAP_PREVIEW_ICON), &PreviewIcon,
 							IconHot ? TextRender()->DefaultTextColor() : TextRender()->DefaultTextColor().WithAlpha(0.75f),
-							TextRender()->DefaultTextOutlineColor(), EQmIcon::SEARCH, FONT_ICON_MAGNIFYING_GLASS, TEXTALIGN_MC, 14.0f * 1.2f);
+							TextRender()->DefaultTextOutlineColor(), EExIcon::SEARCH, FONT_ICON_MAGNIFYING_GLASS, TEXTALIGN_MC, 14.0f * 1.2f);
 						GameClient()->m_Tooltips.DoToolTip(&pItem->m_RequiresLogin, &PreviewIcon, Localize("Toggle map preview"));
 					}
 					// 完赛旗槽位紧随预览图标之后（条件显示，无旗时留白一行宽）。
@@ -2083,7 +2083,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 					if(Icon.w > 4.0f && g_Config.m_BrIndicateFinished && Finished(pItem))
 					{
 						Icon.Margin(2.0f, &Icon);
-						RenderBrowserIcons(*pUiElement->Rect(UI_ELEM_FINISH_ICON), &Icon, TextRender()->DefaultTextColor(), TextRender()->DefaultTextOutlineColor(), EQmIcon::FLAG_CHECKERED, FONT_ICON_FLAG_CHECKERED, TEXTALIGN_MC);
+						RenderBrowserIcons(*pUiElement->Rect(UI_ELEM_FINISH_ICON), &Icon, TextRender()->DefaultTextColor(), TextRender()->DefaultTextOutlineColor(), EExIcon::FLAG_CHECKERED, FONT_ICON_FLAG_CHECKERED, TEXTALIGN_MC);
 					}
 				}
 
@@ -2128,14 +2128,14 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 			{
 				if(pItem->m_FriendState != IFriends::FRIEND_NO)
 				{
-					RenderBrowserIcons(*pUiElement->Rect(UI_ELEM_FRIEND_ICON), &Button, ColorRGBA(0.94f, 0.4f, 0.4f, 1.0f), TextRender()->DefaultTextOutlineColor(), EQmIcon::HEART, FONT_ICON_HEART, TEXTALIGN_MC);
+					RenderBrowserIcons(*pUiElement->Rect(UI_ELEM_FRIEND_ICON), &Button, ColorRGBA(0.94f, 0.4f, 0.4f, 1.0f), TextRender()->DefaultTextOutlineColor(), EExIcon::HEART, FONT_ICON_HEART, TEXTALIGN_MC);
 
 					if(pItem->m_FriendNum > 1)
 					{
 						str_format(aTemp, sizeof(aTemp), "%d", pItem->m_FriendNum);
 						SetRowTextColor(ColorRGBA(0.94f, 0.8f, 0.8f, 1.0f));
 						MeasureColumn(Id, aTemp, 9.0f);
-						Ui()->DoLabel(&Button, aTemp, 9.0f, TEXTALIGN_MC, QmBrowserTableLabelProperties(Button.w));
+						Ui()->DoLabel(&Button, aTemp, 9.0f, TEXTALIGN_MC, ExBrowserTableLabelProperties(Button.w));
 						SetRowTextColor(TextRender()->DefaultTextColor());
 					}
 				}
@@ -2150,10 +2150,10 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 					SetRowTextColor(gs_HighlightedTextColor);
 				}
 				MeasureColumn(Id, aTemp, FontSize, 4.0f);
-				Ui()->DoLabelStreamed(*pUiElement->Rect(UI_ELEM_PLAYERS), &Button, aTemp, FontSize, Col.m_TextAlign, QmBrowserTableLabelProperties(Button.w));
+				Ui()->DoLabelStreamed(*pUiElement->Rect(UI_ELEM_PLAYERS), &Button, aTemp, FontSize, Col.m_TextAlign, ExBrowserTableLabelProperties(Button.w));
 				SetRowTextColor(TextRender()->DefaultTextColor());
 			}
-			else if(Id == COL_QM_CLIENTS)
+			else if(Id == COL_EX_CLIENTS)
 			{
 				const auto Counts = ClientCounts(pItem);
 				DrawClientIcons(Button, Counts.data());
@@ -2168,7 +2168,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 					SetRowTextColor(GetServerListPingColor(pItem, ServerBrowser()->GetCurrentClientLocation()));
 				}
 				MeasureColumn(Id, aTemp, FontSize, 8.0f);
-				Ui()->DoLabelStreamed(*pUiElement->Rect(UI_ELEM_PING), &Button, aTemp, FontSize, Col.m_TextAlign, QmBrowserTableLabelProperties(Button.w));
+				Ui()->DoLabelStreamed(*pUiElement->Rect(UI_ELEM_PING), &Button, aTemp, FontSize, Col.m_TextAlign, ExBrowserTableLabelProperties(Button.w));
 				SetRowTextColor(TextRender()->DefaultTextColor());
 			}
 			Ui()->ClipDisable();
@@ -2183,11 +2183,11 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 		s_ListBox.SkipItems(NumServers - EndVisibleItem);
 
 	const int NewSelected = s_ListBox.DoEnd();
-	const bool ListScrollActive = QmMenuUiScrollPerfActive(s_ListBox.WheelConsumedThisFrame(), s_ListBox.ScrollbarActive(), s_ListBox.ScrollbarAnimating());
+	const bool ListScrollActive = ExMenuUiScrollPerfActive(s_ListBox.WheelConsumedThisFrame(), s_ListBox.ScrollbarActive(), s_ListBox.ScrollbarAnimating());
 	const double ListFrameDurationMs = PerfListFrameEnabled ? std::chrono::duration<double, std::milli>(time_get_nanoseconds() - ListFrameStartTime).count() : -1.0;
 	if(PerfListFrameEnabled)
 	{
-		if(QmPerfShouldLogDuration(ListFrameDurationMs, false))
+		if(ExPerfShouldLogDuration(ListFrameDurationMs, false))
 		{
 			char aPayload[256];
 			const int ItemsTotal = ServerBrowser()->NumSortedServers();
@@ -2195,13 +2195,13 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 			str_format(aPayload, sizeof(aPayload),
 				"event=list_frame page=server_browser items_total=%d rows_visible=%d rows_rendered=%d rows_iterated=%d rows_skipped=%d dur_ms=%.3f source=server_browser",
 				ItemsTotal, RowsVisible, RowsRendered, RowsIterated, RowsSkipped, ListFrameDurationMs);
-			QmPerfLogPayload("perf/interaction", aPayload, Client(), "server_browser");
+			ExPerfLogPayload("perf/interaction", aPayload, Client(), "server_browser");
 		}
 	}
 	if(ListScrollActive)
 	{
 		StartSettingsPerfScrollWindow("server_browser_scroll", SettingsPerfContextName(), "server_browser", "none");
-		SQmMenuUiFramePerf MenuUiPerf;
+		SExMenuUiFramePerf MenuUiPerf;
 		MenuUiPerf.m_pPage = "server_browser";
 		MenuUiPerf.m_pOperation = "server_browser_scroll";
 		MenuUiPerf.m_ItemsTotal = NumServers;
@@ -2209,7 +2209,7 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 		MenuUiPerf.m_ItemsProcessed = RowsIterated;
 		MenuUiPerf.m_ItemsSkipped = std::max(0, NumServers - RowsRendered);
 		MenuUiPerf.m_UiMs = (float)ListFrameDurationMs;
-		QmLogMenuUiFramePerf(MenuUiPerf, Client());
+		ExLogMenuUiFramePerf(MenuUiPerf, Client());
 	}
 	if(NumServers * BrowserRowStep > ListView.h)
 	{
@@ -2245,12 +2245,12 @@ void CMenus::RenderServerbrowserServerList(CUIRect View, bool &WasListboxItemAct
 		}
 	}
 
-	m_SelectedServerIndex = QmBrowserSelectedSortedIndex(vVisibleServerIndices, NewSelected);
+	m_SelectedServerIndex = ExBrowserSelectedSortedIndex(vVisibleServerIndices, NewSelected);
 	WasListboxItemActivated = s_ListBox.WasItemActivated();
 }
 
 // 状态栏不再有提示行：用户明确说「服务器列表刷新失败，正在显示上次列表」这一行没必要，
-// 所以这里连绘制带占位一起删掉。布局接口（QmBrowserStatusLayout / QmBrowserPanelLayout
+// 所以这里连绘制带占位一起删掉。布局接口（ExBrowserStatusLayout / ExBrowserPanelLayout
 // 的 ShowNotice）仍然保留，浏览器两处调用一律传 false：既不画字，也不为它预留高度，
 // 不会留下一行空白。IsServerlistError() 的其它用途（空列表态文案、后台加载判定）不受影响。
 
@@ -2305,11 +2305,11 @@ void CMenus::RenderServerbrowserStatusBox(CUIRect StatusBox, bool WasListboxItem
 	if(StatusBox.w <= 0.0f || StatusBox.h <= 0.0f)
 		return;
 	static CScrollRegion s_StatusScrollRegion;
-	SQmScrollRequest ScrollRequest;
-	ScrollRequest.m_Profile = EQmScrollProfile::SETTINGS_INNER;
+	SExScrollRequest ScrollRequest;
+	ScrollRequest.m_Profile = EExScrollProfile::SETTINGS_INNER;
 	ScrollRequest.m_RowExtent = 24.0f;
 	ScrollRequest.m_RowsPerStep = 2;
-	CScrollRegionParams ScrollParams = QmScrollRegionParamsFromPolicy(QmResolveScrollPolicy(ScrollRequest));
+	CScrollRegionParams ScrollParams = ExScrollRegionParamsFromPolicy(ExResolveScrollPolicy(ScrollRequest));
 	// 轨道口径与好友列表、筛选面板相同：非覆盖式，可见轨宽 8、内容与轨道之间留 4 的缝。
 	ApplyBrowserScrollbar(ScrollParams, ui_token::radius::CARD);
 	// 内容矩形只从 Begin() 回写的 clip 取（非覆盖式已把轨道占位切走），调用点不再减法。
@@ -2317,9 +2317,9 @@ void CMenus::RenderServerbrowserStatusBox(CUIRect StatusBox, bool WasListboxItem
 	CUIRect StatusContent = StatusBox;
 	StatusContent.w = std::max(0.0f, StatusContent.w - ScrollParams.m_ScrollbarThickness);
 	// 提示行已删除：布局按「无提示行」测高，下面也不再画那条文案（不留空行）。
-	s_StatusScrollRegion.SetContentHeightForNextFrame(QmBrowserStatusLayout(StatusContent, false).m_ContentHeight);
+	s_StatusScrollRegion.SetContentHeightForNextFrame(ExBrowserStatusLayout(StatusContent, false).m_ContentHeight);
 	s_StatusScrollRegion.Begin(&StatusBox, &ScrollParams);
-	const SQmBrowserStatusLayout Layout = QmBrowserStatusLayout(StatusBox, false);
+	const SExBrowserStatusLayout Layout = ExBrowserStatusLayout(StatusBox, false);
 	s_StatusScrollRegion.AddRect({StatusBox.x, StatusBox.y, StatusBox.w, Layout.m_ContentHeight});
 	CUIRect RefreshBar = Layout.m_RefreshBar;
 	const auto DoFieldLabel = [&](const CUIRect &Rect, const char *pText) {
@@ -2397,7 +2397,7 @@ void CMenus::RenderServerbrowserStatusBox(CUIRect StatusBox, bool WasListboxItem
 		ExcludeOptions.m_FontSize = 12.0f;
 		ExcludeOptions.m_pPlaceholder = Localize("Exclude");
 		ExcludeOptions.m_pLeadingIcon = FONT_ICON_BAN;
-		ExcludeOptions.m_LeadingQmIcon = static_cast<int>(EQmIcon::BAN);
+		ExcludeOptions.m_LeadingExIcon = static_cast<int>(EExIcon::BAN);
 		if(ui_widget::InputField(ServerBrowserExcludeCtx, &s_ExcludeInput, QuickExclude, ExcludeOptions).m_Changed)
 			Client()->ServerBrowserUpdate();
 	}
@@ -2528,10 +2528,10 @@ void CMenus::RenderServerbrowserFilters(CUIRect View)
 
 	// 长译文或较矮窗口通过整体滚动保留全部筛选项，重置按钮固定在底部。
 	static CScrollRegion s_FilterScrollRegion;
-	SQmScrollRequest ScrollRequest;
-	ScrollRequest.m_Profile = EQmScrollProfile::SETTINGS_GRID;
+	SExScrollRequest ScrollRequest;
+	ScrollRequest.m_Profile = EExScrollProfile::SETTINGS_GRID;
 	ScrollRequest.m_RowExtent = RowHeight;
-	CScrollRegionParams ScrollParams = QmScrollRegionParamsFromPolicy(QmResolveScrollPolicy(ScrollRequest));
+	CScrollRegionParams ScrollParams = ExScrollRegionParamsFromPolicy(ExResolveScrollPolicy(ScrollRequest));
 	// 工具箱三个页签共用同一档滚动条：非覆盖式，可见轨宽 8，
 	// 内容与轨道之间由 margin 天然留出 4 的缝，与服务器列表、好友列表同一口径。
 	ApplyBrowserScrollbar(ScrollParams, ui_token::radius::CARD);
@@ -2567,7 +2567,7 @@ void CMenus::RenderServerbrowserFilters(CUIRect View)
 		const ColorRGBA ColorInactive = BrowserOpacityColor(ColorRGBA(0.0f, 0.0f, 0.0f, 0.15f));
 		// 页签的**选中态**只表达「当前在哪一页」，用主题选中色（强调色派生），与列表行/格、
 		// 下拉弹层条目同一份；内容区背板仍用上面那档暗色（它表达的是容器，不是选中）。
-		const ColorRGBA TabSelectedColor = Ui()->QmControlTheme().m_Selected;
+		const ColorRGBA TabSelectedColor = Ui()->ExControlTheme().m_Selected;
 
 		CUIRect TabContents, CountriesTab, TypesTab;
 		View.HSplitTop(6.0f, nullptr, &View);
@@ -2662,10 +2662,10 @@ void CMenus::ResetServerbrowserFilters()
 	g_Config.m_BrFilterConnectingPlayers = 1;
 	g_Config.m_BrFilterServerAddress[0] = '\0';
 	g_Config.m_BrFilterLogin = false; // TClient
-	g_Config.m_QmMapBrowserEmptyOnly = 0;
-	g_Config.m_QmMapBrowserFavoriteOnly = 0;
-	g_Config.m_QmMapBrowserStarMask = 0;
-	g_Config.m_QmMapBrowserCategoryMask = 0;
+	g_Config.m_ExMapBrowserEmptyOnly = 0;
+	g_Config.m_ExMapBrowserFavoriteOnly = 0;
+	g_Config.m_ExMapBrowserStarMask = 0;
+	g_Config.m_ExMapBrowserCategoryMask = 0;
 
 	if(g_Config.m_UiPage != PAGE_LAN)
 	{
@@ -2719,12 +2719,12 @@ void CMenus::RenderServerbrowserDDNetFilter(CUIRect View,
 	Layout.y += Padding;
 	Layout.h = std::max(0.0f, Layout.h - 2.0f * Padding);
 
-	SQmScrollRequest ScrollRequest;
-	ScrollRequest.m_Profile = EQmScrollProfile::FILTER_GRID;
+	SExScrollRequest ScrollRequest;
+	ScrollRequest.m_Profile = EExScrollProfile::FILTER_GRID;
 	ScrollRequest.m_RowExtent = RowStep;
 	ScrollRequest.m_RowsPerStep = 2;
-	const SQmResolvedScrollPolicy ScrollPolicy = QmResolveScrollPolicy(ScrollRequest);
-	CScrollRegionParams ScrollParams = QmScrollRegionParamsFromPolicy(ScrollPolicy);
+	const SExResolvedScrollPolicy ScrollPolicy = ExResolveScrollPolicy(ScrollRequest);
+	CScrollRegionParams ScrollParams = ExScrollRegionParamsFromPolicy(ScrollPolicy);
 	// 这三张胶囊网格（社区 / 国家 / 模式）固定可见行数、内容本来就放得下：不画轨道
 	// （回到 FILTER_GRID policy 的 HIDDEN 默认），也不为轨道让位。上一轮为了修
 	// 「轨道隐形」把它们强制改成常显轨道，结果最右一列格子反被轨道压住。
@@ -2837,7 +2837,7 @@ void CMenus::RenderServerbrowserDDNetFilter(CUIRect View,
 			// 不掺白色 token、也不乘任何系数；更不能过 BrowserOpacityColor——那是背板
 			// 与描边的表面染色，会把 alpha 再乘一档 ex_ui_opacity（默认 12%），
 			// 悬浮因此几乎看不出来。
-			const ColorRGBA HoverFill = Ui()->QmControlTheme().m_Selected;
+			const ColorRGBA HoverFill = Ui()->ExControlTheme().m_Selected;
 			DrawRoundedSurface(Ui(), Cell, HoverFill.WithAlpha(HoverFill.a * Ui()->ControlAlphaScale()), ColorRGBA(), CellRadius);
 		}
 		RenderItem(ItemIndex, Content, pItemId, Active);
@@ -2929,7 +2929,7 @@ void CMenus::RenderServerbrowserCommunitiesFilter(CUIRect View, const float Expa
 		str_format(aNumPlayersLabel, sizeof(aNumPlayersLabel), "%d", Community.NumPlayers());
 		Ui()->DoLabel(&PlayerCountLabel, aNumPlayersLabel, 7.0f, TEXTALIGN_MR);
 		TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
-		Ui()->DoLabel_QmIcon(&PlayerCountIcon, EQmIcon::USER, FONT_ICON_USER, 7.0f, TEXTALIGN_MC);
+		Ui()->DoLabel_ExIcon(&PlayerCountIcon, EExIcon::USER, FONT_ICON_USER, 7.0f, TEXTALIGN_MC);
 		TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
 		TextRender()->TextColor(TextRender()->DefaultTextColor());
 
@@ -3012,7 +3012,7 @@ CUi::EPopupMenuFunctionResult CMenus::PopupCountrySelection(void *pContext, CUIR
 	static std::string s_LastFilter;
 	s_ListBox.SetActive(Active);
 	s_ListBox.SetWheelOwnerPriority(EUiWheelOwnerPriority::POPUP);
-	s_ListBox.SetScrollProfile(EQmScrollProfile::SETTINGS_GRID);
+	s_ListBox.SetScrollProfile(EExScrollProfile::SETTINGS_GRID);
 	// 选中填充（主题选中色）与悬停填充都由 CListBox 的胶囊格轨道统一绘制，
 	// 与下拉弹层条目同源；这里不再覆盖颜色，也不补描边。
 	// 多列网格也走胶囊格：行距、左右内退和单列胶囊行同一套；圆角由调用点显式
@@ -3254,7 +3254,7 @@ void CMenus::RenderServerbrowserInfo(CUIRect View)
 	// 有意义（IsPingAllowed 对非收藏地址返回 ALL，对「收藏但不暴露」返回 NONE）。
 	// 未收藏时改用持久化的 ex_browser_favorite_expose_ip 作为这次收藏的默认策略。
 	const bool WasFavorite = pSelectedServer->m_Favorite != TRISTATE::NONE;
-	const bool ObservedExposeIp = WasFavorite ? pSelectedServer->m_FavoriteAllowPing != TRISTATE::NONE : g_Config.m_QmBrowserFavoriteExposeIp != 0;
+	const bool ObservedExposeIp = WasFavorite ? pSelectedServer->m_FavoriteAllowPing != TRISTATE::NONE : g_Config.m_ExBrowserFavoriteExposeIp != 0;
 	static char s_aIntentServerAddress[NETADDR_MAXSTRSIZE] = "";
 	static bool s_FavoriteIntent = false;
 	static bool s_ExposeIpIntent = false;
@@ -3280,7 +3280,7 @@ void CMenus::RenderServerbrowserInfo(CUIRect View)
 		s_FavoriteIntent = WasFavorite;
 		// 外部新建的收藏项（列表星标 / 热键）同样是引擎默认的「不暴露」，按记住的
 		// 策略补一次，否则第四个问题（开关位置被引擎默认值悄悄改掉）只会换个入口复发。
-		if(NewlyFavorited && !ObservedExposeIp && g_Config.m_QmBrowserFavoriteExposeIp != 0)
+		if(NewlyFavorited && !ObservedExposeIp && g_Config.m_ExBrowserFavoriteExposeIp != 0)
 			Favorites()->AllowPing(pSelectedServer->m_aAddresses, pSelectedServer->m_NumAddresses, true);
 		s_LastObservedExposeIp = ObservedExposeIp;
 	}
@@ -3298,7 +3298,7 @@ void CMenus::RenderServerbrowserInfo(CUIRect View)
 	if(LocalEasedProgressShouldRetarget(!Ui()->RenderOnly(), s_ExposeRowAnim.m_To, ExposeTarget))
 		s_ExposeRowAnim.Retarget(ExposeTarget, ExposeNow, ExposeFreq);
 	// 动效关掉（或测量趟）时直接给目标值，状态机本身不因闸门被推着走。
-	const float ExposeRowAnim = g_Config.m_QmUiMotionLevel > 0 && !Ui()->MeasurementOnly() ? s_ExposeRowAnim.Current(ExposeNow, ExposeFreq) : ExposeTarget;
+	const float ExposeRowAnim = g_Config.m_ExUiMotionLevel > 0 && !Ui()->MeasurementOnly() ? s_ExposeRowAnim.Current(ExposeNow, ExposeFreq) : ExposeTarget;
 
 	const char *apLabels[] = {Localize("Version"), Localize("Game type"), Localize("Ping")};
 	float LabelWidth = 0.0f;
@@ -3396,7 +3396,7 @@ void CMenus::RenderServerbrowserInfo(CUIRect View)
 				// 记住这次选择：它就是新建收藏项的默认暴露策略，也是「取消收藏再收藏」
 				// 之后开关位置保持不变的那份持久化状态（引擎侧记录会随 Remove 丢掉）。
 				// 先写收藏项再落盘，一次 Save 同时带上条目与这条配置。
-				g_Config.m_QmBrowserFavoriteExposeIp = s_ExposeIpIntent ? 1 : 0;
+				g_Config.m_ExBrowserFavoriteExposeIp = s_ExposeIpIntent ? 1 : 0;
 				ConfigManager()->Save();
 				Client()->ServerBrowserUpdate();
 			}
@@ -3414,7 +3414,7 @@ void CMenus::RenderServerbrowserInfo(CUIRect View)
 	// 字号按 Ctx.m_UiScale 取同一档正文字号，胶囊半径也与卡片一致；尾部复制图标
 	// 与文字作为一组居中，不再靠调用点绝对定位。
 	const ui_widget::SButtonTrailingIcon CopyIcon{
-		EQmIcon::COPY,
+		EExIcon::COPY,
 		FONT_ICON_COPY,
 		ui_token::server_browser::INFO_COPY_ICON_SIZE,
 		ui_token::server_browser::INFO_COPY_ICON_GAP,
@@ -3491,7 +3491,7 @@ void CMenus::RenderServerbrowserInfoScoreboard(CUIRect View, const CServerInfo *
 
 		// score
 		char aTemp[16];
-		QmFormatBrowserScore(aTemp, CurrentClient, pSelectedServer->m_ClientScoreKind);
+		ExFormatBrowserScore(aTemp, CurrentClient, pSelectedServer->m_ClientScoreKind);
 		SLabelProperties ScoreProps;
 		if(!CurrentClient.m_Player)
 			ScoreProps.SetColor(ui_token::color::SPECTATOR);
@@ -3557,7 +3557,7 @@ void CMenus::RenderServerbrowserInfoScoreboard(CUIRect View, const CServerInfo *
 			TextRender()->TextEx(&ClanCursor, pClan, -1);
 
 		// flag
-		const int CountryCode = g_Config.m_QmStreamerScoreboardDefaultFlags ? -1 : CurrentClient.m_Country;
+		const int CountryCode = g_Config.m_ExStreamerScoreboardDefaultFlags ? -1 : CurrentClient.m_Country;
 		GameClient()->m_CountryFlags.Render(CountryCode, ColorRGBA(1.0f, 1.0f, 1.0f, 0.5f), Flag.x, Flag.y, Flag.w, Flag.h);
 
 		// 好友爱心：整行不再承担「点击加好友」，爱心是唯一入口；只在行悬浮时出现，
@@ -3591,7 +3591,7 @@ void CMenus::RenderServerbrowserInfoScoreboard(CUIRect View, const CServerInfo *
 void CMenus::FocusBrowserClanSearch()
 {
 	m_BrowserPlayerFollowInput.Deactivate();
-	GameClient()->m_QmDdnetPlayerSearch.Clear();
+	GameClient()->m_ExDdnetPlayerSearch.Clear();
 	m_BrowserClanSearchMode = true;
 	m_BrowserClanInputFocusPending = true;
 }
@@ -3730,8 +3730,8 @@ void CMenus::RenderBrowserQuickFollowClan(CUIRect Area, const char *pTag, CButto
 	char aLabel[256];
 	str_format(aLabel, sizeof(aLabel), Localize("Follow your current clan [%s]"), pTag);
 	RenderBrowserFriendLabel(Ui(), Area, aLabel, ui_token::font::TIP);
-	GameClient()->m_Tooltips.DoToolTipFromSide(&Button, &Plus, aLabel, EQmTooltipPlacement::LEFT, FRIENDS_TOOLTIP_WIDTH);
-	if(Ui()->DoButton_QmIcon(&Button, EQmIcon::PLUS, FONT_ICON_PLUS, 0, &Plus, BUTTONFLAG_LEFT | BUTTONFLAG_CURRENT_HIT))
+	GameClient()->m_Tooltips.DoToolTipFromSide(&Button, &Plus, aLabel, EExTooltipPlacement::LEFT, FRIENDS_TOOLTIP_WIDTH);
+	if(Ui()->DoButton_ExIcon(&Button, EExIcon::PLUS, FONT_ICON_PLUS, 0, &Plus, BUTTONFLAG_LEFT | BUTTONFLAG_CURRENT_HIT))
 		AddBrowserFollowedClan(pTag);
 }
 
@@ -3744,7 +3744,7 @@ float CMenus::RenderServerbrowserFriendsSearch(CUIRect View)
 	static CButtonContainer s_QuickClanButton;
 	static int s_SearchCommunityTooltip;
 	const IUiContext SearchContext = SettingsUiContext("server_browser_add_friend_text_inputs");
-	const SQmFriendsSearchLayout Controls = QmFriendsSearchLayout(View, 0.0f);
+	const SExFriendsSearchLayout Controls = ExFriendsSearchLayout(View, 0.0f);
 	const char *apModes[] = {Localize("Player"), Localize("Clan")};
 	if(Controls.m_ModeTabs.w > 0.0f && Controls.m_ModeTabs.h > 0.0f)
 	{
@@ -3762,7 +3762,7 @@ float CMenus::RenderServerbrowserFriendsSearch(CUIRect View)
 
 	const bool ClanMode = m_BrowserClanSearchMode;
 	CLineInput *pInput = ClanMode ? static_cast<CLineInput *>(&m_BrowserClanFollowInput) : &m_BrowserPlayerFollowInput;
-	CQmDdnetPlayerSearch &PlayerSearch = GameClient()->m_QmDdnetPlayerSearch;
+	CExDdnetPlayerSearch &PlayerSearch = GameClient()->m_ExDdnetPlayerSearch;
 	ui_widget::SInputFieldResult InputResult;
 	if(Controls.m_SearchBar.w > 0.0f && Controls.m_SearchBar.h > 0.0f)
 	{
@@ -3775,7 +3775,7 @@ float CMenus::RenderServerbrowserFriendsSearch(CUIRect View)
 		Options.m_pPlaceholder = ClanMode ? Localize("Enter clan tag") : Localize("Search player name");
 		Options.m_pTrailingActionId = ClanMode ? &s_ClanSubmitButton : &s_PlayerSearchButton;
 		Options.m_pTrailingActionIcon = ClanMode ? FONT_ICON_PLUS : FONT_ICON_MAGNIFYING_GLASS;
-		Options.m_TrailingActionQmIcon = static_cast<int>(ClanMode ? EQmIcon::PLUS : EQmIcon::SEARCH);
+		Options.m_TrailingActionExIcon = static_cast<int>(ClanMode ? EExIcon::PLUS : EExIcon::SEARCH);
 		Options.m_TrailingWidth = FRIENDS_ADD_ROW_HEIGHT;
 		InputResult = ui_widget::InputField(SearchContext, pInput, Controls.m_SearchBar, Options);
 		if(InputResult.m_Submitted)
@@ -3786,7 +3786,7 @@ float CMenus::RenderServerbrowserFriendsSearch(CUIRect View)
 	{
 		if(Submit)
 			PlayerSearch.Search(pInput->GetString());
-		else if(InputResult.m_Changed && QmDdnetPlayerFollowCandidate(PlayerSearch.Result(), pInput->GetString()).m_pName == nullptr)
+		else if(InputResult.m_Changed && ExDdnetPlayerFollowCandidate(PlayerSearch.Result(), pInput->GetString()).m_pName == nullptr)
 			PlayerSearch.Clear();
 	}
 
@@ -3798,7 +3798,7 @@ float CMenus::RenderServerbrowserFriendsSearch(CUIRect View)
 		if(Submit)
 			AddBrowserFollowedClan(aClanTag);
 	}
-	const SQmDdnetPlayerFollowCandidate Player = ClanMode ? SQmDdnetPlayerFollowCandidate{} : QmDdnetPlayerFollowCandidate(PlayerSearch.Result(), pInput->GetString());
+	const SExDdnetPlayerFollowCandidate Player = ClanMode ? SExDdnetPlayerFollowCandidate{} : ExDdnetPlayerFollowCandidate(PlayerSearch.Result(), pInput->GetString());
 	const char *pQuery = ClanMode ? aClanTag : Player.m_pName;
 	m_BrowserFollowSearch.Update(*ServerBrowser(), pQuery != nullptr ? pQuery : "", ClanMode);
 	const auto Online = m_BrowserFollowSearch.OnlinePlayer();
@@ -3811,7 +3811,7 @@ float CMenus::RenderServerbrowserFriendsSearch(CUIRect View)
 	const bool OfflinePlayer = ShowCard && !ClanMode && !OnlineNow;
 	const float ResultHeight = ShowCard ? (OfflinePlayer ? FRIENDS_SEARCH_OFFLINE_CARD_HEIGHT : FRIENDS_SEARCH_RESULT_CARD_HEIGHT) :
 					      (QuickClan ? FRIENDS_SEARCH_QUICK_HEIGHT : 0.0f);
-	const SQmFriendsSearchLayout Layout = QmFriendsSearchLayout(View, ResultHeight);
+	const SExFriendsSearchLayout Layout = ExFriendsSearchLayout(View, ResultHeight);
 	const CUIRect &Card = Layout.m_Results;
 	if(Card.h < ResultHeight || Card.h <= 0.0f || Card.w <= 0.0f)
 		return Layout.m_TotalHeight;
@@ -3883,13 +3883,13 @@ float CMenus::RenderServerbrowserFriendsSearch(CUIRect View)
 			if(Preview.m_Online > (int)Preview.m_aNames.size())
 				str_append(aDetails, " …");
 		}
-		Ui()->DoLabel_QmIcon(&Badge, EQmIcon::USERS, FONT_ICON_USERS, ui_token::font::BODY, TEXTALIGN_MC);
+		Ui()->DoLabel_ExIcon(&Badge, EExIcon::USERS, FONT_ICON_USERS, ui_token::font::BODY, TEXTALIGN_MC);
 		RenderBrowserFriendLabel(Ui(), Details, aDetails, ui_token::font::TIP);
 	}
 	else
 	{
 		str_copy(aName, pQuery);
-		const SQmFriendLastSeenEntry *pProfile = OfflinePlayer ? GameClient()->m_QmFriendLastSeen.GetProfile(pQuery) : nullptr;
+		const SExFriendLastSeenEntry *pProfile = OfflinePlayer ? GameClient()->m_ExFriendLastSeen.GetProfile(pQuery) : nullptr;
 		const char *pSkin = "default";
 		bool CustomColors = false;
 		int BodyColor = 0, FeetColor = 0;
@@ -3913,9 +3913,9 @@ float CMenus::RenderServerbrowserFriendsSearch(CUIRect View)
 		char aPoints[160];
 		if(Player.m_Points.has_value())
 			str_format(aPoints, sizeof(aPoints), Localize("%lld pts"), (long long)*Player.m_Points);
-		else if(Player.m_Status == EQmDdnetPlayerSearchStatus::FETCHING)
+		else if(Player.m_Status == EExDdnetPlayerSearchStatus::FETCHING)
 			str_copy(aPoints, Localize("Querying..."));
-		else if(Player.m_Status == EQmDdnetPlayerSearchStatus::NOT_FOUND)
+		else if(Player.m_Status == EExDdnetPlayerSearchStatus::NOT_FOUND)
 			str_copy(aPoints, OnlineNow ? Localize("0 pts (not listed)") : Localize("No DDNet points record"));
 		else
 			str_copy(aPoints, OnlineNow ? Localize("Points lookup failed") : Localize("Points lookup failed · You can still follow"));
@@ -3941,7 +3941,7 @@ float CMenus::RenderServerbrowserFriendsSearch(CUIRect View)
 
 	CButtonContainer &CardButton = ClanMode ? s_ClanResultButton : s_PlayerResultButton;
 	CButtonContainer &ActionButton = ClanMode ? s_ClanResultAction : s_PlayerResultAction;
-	const CUIRect Hit = SQmBrowserFriendActions::HitRect(Action);
+	const CUIRect Hit = SExBrowserFriendActions::HitRect(Action);
 	if(Followed && Ui()->DoButtonLogic(&CardButton, 0, &Card, Hit.Inside(Ui()->MousePos()) ? BUTTONFLAG_NONE : BUTTONFLAG_LEFT | BUTTONFLAG_CURRENT_HIT))
 	{
 		if(ClanMode)
@@ -3950,13 +3950,13 @@ float CMenus::RenderServerbrowserFriendsSearch(CUIRect View)
 			LocateBrowserFollowedPlayer(pSavedPlayer->m_aName, pSavedPlayer->m_aClan);
 	}
 	if(ClanMode || OfflinePlayer)
-		GameClient()->m_Tooltips.DoToolTipFromSide(&CardButton, &Card, aDetails, EQmTooltipPlacement::LEFT, FRIENDS_TOOLTIP_WIDTH);
+		GameClient()->m_Tooltips.DoToolTipFromSide(&CardButton, &Card, aDetails, EExTooltipPlacement::LEFT, FRIENDS_TOOLTIP_WIDTH);
 	if(Action.w > 0.0f && (Followed || CanFollow))
 	{
-		const bool Activated = ui_widget::DoIconButton(SearchContext, &ActionButton, Followed ? EQmIcon::TRASH : EQmIcon::PLUS,
-			Followed ? FONT_ICON_TRASH : FONT_ICON_PLUS, 0, Action, SQmBrowserFriendActions::ACTION_BUTTON_FLAGS, IGraphics::CORNER_ALL, true, std::nullopt, true, &Hit);
+		const bool Activated = ui_widget::DoIconButton(SearchContext, &ActionButton, Followed ? EExIcon::TRASH : EExIcon::PLUS,
+			Followed ? FONT_ICON_TRASH : FONT_ICON_PLUS, 0, Action, SExBrowserFriendActions::ACTION_BUTTON_FLAGS, IGraphics::CORNER_ALL, true, std::nullopt, true, &Hit);
 		const char *pAction = Followed ? (ClanMode ? Localize("Unfollow clan") : Localize("Unfollow player")) : (ClanMode ? Localize("Follow clan") : Localize("Follow player"));
-		GameClient()->m_Tooltips.DoToolTipFromSide(&ActionButton, &Action, pAction, EQmTooltipPlacement::LEFT, FRIENDS_TOOLTIP_WIDTH);
+		GameClient()->m_Tooltips.DoToolTipFromSide(&ActionButton, &Action, pAction, EExTooltipPlacement::LEFT, FRIENDS_TOOLTIP_WIDTH);
 		if(Activated)
 		{
 			if(Followed)
@@ -3973,7 +3973,7 @@ float CMenus::RenderServerbrowserFriendsSearch(CUIRect View)
 void CMenus::RenderServerbrowserFriends(CUIRect View)
 {
 	using namespace ui_token::server_browser;
-	const bool MenuUiPerfEnabled = QmPerfEnabled();
+	const bool MenuUiPerfEnabled = ExPerfEnabled();
 	const auto MenuUiStartTime = MenuUiPerfEnabled ? time_get_nanoseconds() : std::chrono::nanoseconds::zero();
 	const int64_t ExpandNow = time_get();
 	const int64_t ExpandFreq = std::max<int64_t>(1, time_freq());
@@ -4039,7 +4039,7 @@ void CMenus::RenderServerbrowserFriends(CUIRect View)
 
 	static CScrollRegion s_FriendsMoveCategoryPopupScrollRegion;
 	static CScrollRegion s_FriendsActionPopupScrollRegion;
-	const auto IsLocatedPlayer = [&](const CQmBrowserFriendList::CItem &Item) {
+	const auto IsLocatedPlayer = [&](const CExBrowserFriendList::CItem &Item) {
 		return m_aFriendLocateName[0] != '\0' && Item.FriendState() == IFriends::FRIEND_PLAYER &&
 		       str_comp(Item.Name(), m_aFriendLocateName) == 0 && (IgnoreClan || str_comp(Item.Clan(), m_aFriendLocateClan) == 0);
 	};
@@ -4056,12 +4056,12 @@ void CMenus::RenderServerbrowserFriends(CUIRect View)
 
 	// friends list
 	static CScrollRegion s_ScrollRegion;
-	SQmScrollRequest ScrollRequest;
-	ScrollRequest.m_Profile = EQmScrollProfile::MENU_LIST;
+	SExScrollRequest ScrollRequest;
+	ScrollRequest.m_Profile = EExScrollProfile::MENU_LIST;
 	ScrollRequest.m_RowExtent = 24.0f;
 	ScrollRequest.m_RowsPerStep = 3;
-	const SQmResolvedScrollPolicy ScrollPolicy = QmResolveScrollPolicy(ScrollRequest);
-	CScrollRegionParams ScrollParams = QmScrollRegionParamsFromPolicy(ScrollPolicy);
+	const SExResolvedScrollPolicy ScrollPolicy = ExResolveScrollPolicy(ScrollRequest);
+	CScrollRegionParams ScrollParams = ExScrollRegionParamsFromPolicy(ScrollPolicy);
 	// 好友列表与非覆盖式面板共用同一档轨道：**没有滚动条时内容占满全宽**，
 	// 轨道出现时占位宽度动画过渡（m_AnimateScrollbarReserve），卡片与分类表头
 	// 连续让位而不是整段横跳。展开/折叠动画期间内容高度逐帧变化，占位动画把
@@ -4185,25 +4185,25 @@ void CMenus::RenderServerbrowserFriends(CUIRect View)
 	char aBuf[256];
 	int FriendTooltipIndex = 0;
 	const float IndividualTagWidth = vFollowedClans.empty() ? 0.0f : ui_tag::MeasureWidth(TextRender(), Localize("Followed separately"));
-	const bool ExpandMotion = g_Config.m_QmUiMotionLevel > 0 && !Ui()->MeasurementOnly();
+	const bool ExpandMotion = g_Config.m_ExUiMotionLevel > 0 && !Ui()->MeasurementOnly();
 	const auto ExpandProgress = [&](SLocalEasedProgress &Progress, bool Expanded) {
 		const float Target = Expanded ? 1.0f : 0.0f;
 		if(LocalEasedProgressShouldRetarget(!Ui()->RenderOnly(), Progress.m_To, Target))
 			Progress.Retarget(Target, ExpandNow, ExpandFreq);
 		return ExpandMotion ? Progress.Current(ExpandNow, ExpandFreq) : Target;
 	};
-	const auto FriendRowHeight = [](const CQmBrowserFriendList::CItem &Item) {
-		const bool ShowLastSeen = g_Config.m_QmFriendLastSeen && Item.FriendState() == IFriends::FRIEND_PLAYER && Item.ServerInfo() == nullptr;
+	const auto FriendRowHeight = [](const CExBrowserFriendList::CItem &Item) {
+		const bool ShowLastSeen = g_Config.m_ExFriendLastSeen && Item.FriendState() == IFriends::FRIEND_PLAYER && Item.ServerInfo() == nullptr;
 		return FRIENDS_CARD_BASE_HEIGHT +
 		       (Item.ServerInfo() != nullptr || ShowLastSeen ? FRIENDS_CARD_DETAIL_HEIGHT : 0.0f);
 	};
-	const auto FriendRowsHeight = [&](const std::vector<CQmBrowserFriendList::CItem> &vRows) {
+	const auto FriendRowsHeight = [&](const std::vector<CExBrowserFriendList::CItem> &vRows) {
 		float Height = 0.0f;
 		for(const auto &Item : vRows)
 			Height += SpacingH + FriendRowHeight(Item);
 		return Height;
 	};
-	const auto RenderFriendRows = [&](CUIRect GroupArea, const CUIRect &GroupClip, const std::vector<CQmBrowserFriendList::CItem> &vRows, bool CanLocate) {
+	const auto RenderFriendRows = [&](CUIRect GroupArea, const CUIRect &GroupClip, const std::vector<CExBrowserFriendList::CItem> &vRows, bool CanLocate) {
 		for(const auto &Friend : vRows)
 		{
 			GroupArea.HSplitTop(SpacingH, nullptr, &GroupArea);
@@ -4212,12 +4212,12 @@ void CMenus::RenderServerbrowserFriends(CUIRect View)
 			const bool IsPlayerFriend = Friend.FriendState() == IFriends::FRIEND_PLAYER;
 			const char *pNote = Friend.IsIndividuallyFollowed() ? Friends.GetFriendNote(Friend.Name(), Friend.Clan()) : "";
 			const bool HasNote = pNote[0] != '\0';
-			const bool ShowLastSeen = g_Config.m_QmFriendLastSeen && IsPlayerFriend && Friend.ServerInfo() == nullptr;
-			const SQmFriendLastSeenEntry *pProfile = IsPlayerFriend && Friend.ServerInfo() == nullptr ? GameClient()->m_QmFriendLastSeen.GetProfile(Friend.Name()) : nullptr;
+			const bool ShowLastSeen = g_Config.m_ExFriendLastSeen && IsPlayerFriend && Friend.ServerInfo() == nullptr;
+			const SExFriendLastSeenEntry *pProfile = IsPlayerFriend && Friend.ServerInfo() == nullptr ? GameClient()->m_ExFriendLastSeen.GetProfile(Friend.Name()) : nullptr;
 			const unsigned NameHash = str_quickhash(Friend.Name());
 			const unsigned ClanHash = str_quickhash(Friend.Clan());
 			const unsigned AddrHash = Friend.ServerInfo() != nullptr ? str_quickhash(Friend.ServerInfo()->m_aAddress) : 0;
-			const uintptr_t FriendUiIdBase = QmBrowserFriendUiIdBase(NameHash, ClanHash, AddrHash, Friend.FriendState());
+			const uintptr_t FriendUiIdBase = ExBrowserFriendUiIdBase(NameHash, ClanHash, AddrHash, Friend.FriendState());
 			const void *pListItemId = reinterpret_cast<const void *>(FriendUiIdBase | 0x1);
 			const void *pRemoveButtonId = reinterpret_cast<const void *>(FriendUiIdBase | 0x3);
 			const void *pCopyButtonId = reinterpret_cast<const void *>(FriendUiIdBase | 0x9);
@@ -4236,7 +4236,7 @@ void CMenus::RenderServerbrowserFriends(CUIRect View)
 				continue;
 			++VisibleFriendItems;
 
-			const SQmFriendLastSeenEntry *pLastSeen = ShowLastSeen ? pProfile : nullptr;
+			const SExFriendLastSeenEntry *pLastSeen = ShowLastSeen ? pProfile : nullptr;
 			const CUIRect FriendRow = Rect;
 			const bool Inside = Ui()->MouseHovered(&FriendRow);
 
@@ -4275,7 +4275,7 @@ void CMenus::RenderServerbrowserFriends(CUIRect View)
 					TooltipText.append(Localize("DDStats shows UTC dates, updates daily and matches players by name only."));
 				}
 				// 好友卡片在右栏，提示贴卡片左侧向左弹出，避免盖住卡片本身与右侧动作区。
-				GameClient()->m_Tooltips.DoToolTipFromSide(pListItemId, &Rect, TooltipText.c_str(), EQmTooltipPlacement::LEFT, 320.0f);
+				GameClient()->m_Tooltips.DoToolTipFromSide(pListItemId, &Rect, TooltipText.c_str(), EExTooltipPlacement::LEFT, 320.0f);
 			}
 			++FriendTooltipIndex;
 			const bool IsOffline = Friend.ServerInfo() == nullptr;
@@ -4283,8 +4283,8 @@ void CMenus::RenderServerbrowserFriends(CUIRect View)
 			const bool FollowingThisFriend = GameClient()->m_CrossServerFollow.IsFollowing(Friend.Name(), Friend.Clan());
 			const bool InSelectedServer = pSelectedServer != nullptr && Friend.ServerInfo() && Friend.ServerInfo()->m_ServerIndex == pSelectedServer->m_ServerIndex;
 			const ColorRGBA Color = PlayerBackgroundColor(Friend.FriendState() == IFriends::FRIEND_PLAYER, Friend.FriendState() == IFriends::FRIEND_CLAN, IsOffline ? true : Friend.IsAfk(), InSelectedServer, Inside);
-			const bool FeedbackMotion = g_Config.m_QmUiMotionLevel > 0 && !Ui()->MeasurementOnly();
-			CUiV2AnimationRuntime *pAnimRuntime = Ui()->QmAnimationRuntime();
+			const bool FeedbackMotion = g_Config.m_ExUiMotionLevel > 0 && !Ui()->MeasurementOnly();
+			CUiV2AnimationRuntime *pAnimRuntime = Ui()->ExAnimationRuntime();
 			DrawRoundedSurface(Ui(), FriendRow, Color, ColorRGBA(), ui_token::server_browser::FRIENDS_CARD_RADIUS);
 			Rect.Margin(FRIENDS_CARD_PADDING, &Rect);
 			const uint64_t FollowTagKey = BuildUiAnimNodeKey(MakeUiScopeHash("browser_friend_follow_tag"), FriendUiIdBase);
@@ -4319,12 +4319,12 @@ void CMenus::RenderServerbrowserFriends(CUIRect View)
 				// 文字等槽位展开到接近满宽再画，避免中途把 "Follow" 压成 "F…"。
 				if(FollowTagCurrentWidth >= FollowTagSlotWidth * 0.9f)
 				{
-					const ColorRGBA FollowColor = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmUiAccentColor));
+					const ColorRGBA FollowColor = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ExUiAccentColor));
 					ui_tag::DrawInRect(Ui(), FollowTag, Localize("Follow"), ui_tag::EColorMode::DERIVED, FollowColor, nullptr, FollowTagAlpha);
 				}
 			}
 
-			const auto Actions = QmBrowserFriendActions(Rect, Inside, IsPlayerFriend, CanFollow, Friend.IsPinned(),
+			const auto Actions = ExBrowserFriendActions(Rect, Inside, IsPlayerFriend, CanFollow, Friend.IsPinned(),
 				Friend.IsIndividuallyFollowed() ? IndividualTagWidth : 0.0f, CanAddFriends);
 			const unsigned RowFlags = Actions.RowButtonFlags(Ui()->MousePos());
 			int ButtonResult = Ui()->DoButtonLogic(pListItemId, 0, &FriendRow, RowFlags);
@@ -4385,7 +4385,7 @@ void CMenus::RenderServerbrowserFriends(CUIRect View)
 			}
 
 			const IUiContext Context = ui_widget::ControlContext(Ui());
-			const auto DoAction = [&](const CUIRect &IconRect, const void *pId, EQmIcon Icon, const char *pGlyph, int Checked, const char *pTooltip, const ui_widget::SIconButtonIconDraw *pDraw = nullptr) {
+			const auto DoAction = [&](const CUIRect &IconRect, const void *pId, EExIcon Icon, const char *pGlyph, int Checked, const char *pTooltip, const ui_widget::SIconButtonIconDraw *pDraw = nullptr) {
 				const CUIRect Hit = decltype(Actions)::HitRect(IconRect);
 				const bool Pressed = ui_widget::DoIconButton(Context, pId, Icon, pGlyph, Checked, IconRect, decltype(Actions)::ACTION_BUTTON_FLAGS, IGraphics::CORNER_ALL, true, std::nullopt, true, &Hit, pDraw) != 0;
 				GameClient()->m_Tooltips.DoToolTip(pId, &IconRect, pTooltip);
@@ -4394,25 +4394,25 @@ void CMenus::RenderServerbrowserFriends(CUIRect View)
 				return Pressed;
 			};
 
-			if(Actions.m_Pin && DoAction(*Actions.m_Pin, pPinButtonId, EQmIcon::ARROW_LINE_UP, FONT_ICON_ARROW_LINE_UP, Friend.IsPinned(), Friend.IsPinned() ? Localize("Unpin player") : Localize("Pin player")))
+			if(Actions.m_Pin && DoAction(*Actions.m_Pin, pPinButtonId, EExIcon::ARROW_LINE_UP, FONT_ICON_ARROW_LINE_UP, Friend.IsPinned(), Friend.IsPinned() ? Localize("Unpin player") : Localize("Pin player")))
 				GameClient()->Friends()->SetFriendPinned(Friend.Name(), Friend.Clan(), !Friend.IsPinned());
 
 			if(Actions.m_Follow)
 			{
 				ui_widget::SIconSwapBinding FollowBinding = ui_widget::ResolveIconSwapBinding(
-					Context, EQmIconSwapPair::PLAY_STOP,
-					EQmIcon::PLAY, FONT_ICON_PLAY,
-					EQmIcon::STOP, FONT_ICON_STOP,
+					Context, EExIconSwapPair::PLAY_STOP,
+					EExIcon::PLAY, FONT_ICON_PLAY,
+					EExIcon::STOP, FONT_ICON_STOP,
 					FollowingThisFriend ? 1.0f : 0.0f, str_quickhash("friend-follow-icon"), pFollowButtonId, 0.24f, true);
 				ui_widget::SIconButtonIconDraw FollowDraw{&ui_widget::DrawIconSwapBinding, &FollowBinding};
-				if(DoAction(*Actions.m_Follow, pFollowButtonId, EQmIcon::COUNT, nullptr, FollowingThisFriend, FollowingThisFriend ? Localize("Stop following across servers") : Localize("Follow this player across servers"), &FollowDraw))
+				if(DoAction(*Actions.m_Follow, pFollowButtonId, EExIcon::COUNT, nullptr, FollowingThisFriend, FollowingThisFriend ? Localize("Stop following across servers") : Localize("Follow this player across servers"), &FollowDraw))
 					GameClient()->m_CrossServerFollow.Toggle(Friend.Name(), Friend.Clan(), Friend.ServerInfo());
 			}
-			if(Actions.m_Copy && DoAction(*Actions.m_Copy, pCopyButtonId, EQmIcon::COPY, FONT_ICON_COPY, 0, Localize("Copy player name")))
+			if(Actions.m_Copy && DoAction(*Actions.m_Copy, pCopyButtonId, EExIcon::COPY, FONT_ICON_COPY, 0, Localize("Copy player name")))
 				Input()->SetClipboardText(Friend.Name());
-			if(Actions.m_Remove && DoAction(*Actions.m_Remove, pRemoveButtonId, EQmIcon::TRASH, FONT_ICON_TRASH, 0, Localize("Unfollow player")))
+			if(Actions.m_Remove && DoAction(*Actions.m_Remove, pRemoveButtonId, EExIcon::TRASH, FONT_ICON_TRASH, 0, Localize("Unfollow player")))
 				ShowBrowserUnfollowConfirmation(Friend.Name(), Friend.Clan());
-			if(Actions.m_FollowPlayer && DoAction(*Actions.m_FollowPlayer, pFollowPlayerId, EQmIcon::PLUS, FONT_ICON_PLUS, 0, Localize("Follow this player separately")))
+			if(Actions.m_FollowPlayer && DoAction(*Actions.m_FollowPlayer, pFollowPlayerId, EExIcon::PLUS, FONT_ICON_PLUS, 0, Localize("Follow this player separately")))
 				OpenBrowserPlayerFollowCategories(Friend.Name(), Friend.Clan());
 			if(Actions.m_IndividuallyFollowed)
 			{
@@ -4497,7 +4497,7 @@ void CMenus::RenderServerbrowserFriends(CUIRect View)
 		vCategoryHeaders.push_back({CategoryIndex, Header});
 		const char *pCategoryName = Friends.GetCategory(CategoryIndex);
 		const bool ClanCategory = IsClanMembersCategory(pCategoryName);
-		const bool CanReorderCategory = QmFriendsCategoryCanReorder(pCategoryName);
+		const bool CanReorderCategory = ExFriendsCategoryCanReorder(pCategoryName);
 		// 表头矩形是「胶囊 / 切换热区 / 齿轮 / 图标 + 标签」四段派生的唯一来源：两处
 		// Split 都拿同一条未改写的 Header 当输入。此前先 Header.VSplitLeft(...) 改写
 		// 自身，再把改窄后的矩形拿去切齿轮——齿轮位置只是两处宽度差刚好抵消才对得上；
@@ -4559,11 +4559,11 @@ void CMenus::RenderServerbrowserFriends(CUIRect View)
 		};
 		if(ClanCategory)
 		{
-			if(Ui()->DoButton_QmIcon(&s_AddClanButton, EQmIcon::PLUS, FONT_ICON_PLUS, 0, &AddClanButton, BUTTONFLAG_LEFT | BUTTONFLAG_CURRENT_HIT) && !DraggingAnyHeader && !DraggingFriend)
+			if(Ui()->DoButton_ExIcon(&s_AddClanButton, EExIcon::PLUS, FONT_ICON_PLUS, 0, &AddClanButton, BUTTONFLAG_LEFT | BUTTONFLAG_CURRENT_HIT) && !DraggingAnyHeader && !DraggingFriend)
 				FocusBrowserClanSearch();
-			GameClient()->m_Tooltips.DoToolTipFromSide(&s_AddClanButton, &AddClanButton, Localize("Follow a new clan"), EQmTooltipPlacement::LEFT, FRIENDS_TOOLTIP_WIDTH);
+			GameClient()->m_Tooltips.DoToolTipFromSide(&s_AddClanButton, &AddClanButton, Localize("Follow a new clan"), EExTooltipPlacement::LEFT, FRIENDS_TOOLTIP_WIDTH);
 		}
-		if(Ui()->DoButton_QmIcon(&m_vFriendsCategoryManageButtons[CategoryIndex], EQmIcon::GEAR, FONT_ICON_GEAR, 0, &ManageButton, BUTTONFLAG_LEFT) && !DraggingAnyHeader && !DraggingFriend)
+		if(Ui()->DoButton_ExIcon(&m_vFriendsCategoryManageButtons[CategoryIndex], EExIcon::GEAR, FONT_ICON_GEAR, 0, &ManageButton, BUTTONFLAG_LEFT) && !DraggingAnyHeader && !DraggingFriend)
 		{
 			OpenCategoryManagePopup();
 		}
@@ -4676,12 +4676,12 @@ void CMenus::RenderServerbrowserFriends(CUIRect View)
 								State.m_Expanded = !State.m_Expanded;
 							if(Hovered)
 							{
-								if(Ui()->DoButton_QmIcon(&State.m_CopyButton, EQmIcon::COPY, FONT_ICON_COPY, 0, &Copy, BUTTONFLAG_LEFT | BUTTONFLAG_CURRENT_HIT))
+								if(Ui()->DoButton_ExIcon(&State.m_CopyButton, EExIcon::COPY, FONT_ICON_COPY, 0, &Copy, BUTTONFLAG_LEFT | BUTTONFLAG_CURRENT_HIT))
 									Input()->SetClipboardText(Clan.m_Tag.c_str());
-								if(Ui()->DoButton_QmIcon(&State.m_RemoveButton, EQmIcon::TRASH, FONT_ICON_TRASH, 0, &Remove, BUTTONFLAG_LEFT | BUTTONFLAG_CURRENT_HIT))
+								if(Ui()->DoButton_ExIcon(&State.m_RemoveButton, EExIcon::TRASH, FONT_ICON_TRASH, 0, &Remove, BUTTONFLAG_LEFT | BUTTONFLAG_CURRENT_HIT))
 									ShowBrowserUnfollowConfirmation("", Clan.m_Tag.c_str());
-								GameClient()->m_Tooltips.DoToolTipFromSide(&State.m_CopyButton, &Copy, Localize("Copy clan tag"), EQmTooltipPlacement::LEFT, FRIENDS_TOOLTIP_WIDTH);
-								GameClient()->m_Tooltips.DoToolTipFromSide(&State.m_RemoveButton, &Remove, Localize("Unfollow clan"), EQmTooltipPlacement::LEFT, FRIENDS_TOOLTIP_WIDTH);
+								GameClient()->m_Tooltips.DoToolTipFromSide(&State.m_CopyButton, &Copy, Localize("Copy clan tag"), EExTooltipPlacement::LEFT, FRIENDS_TOOLTIP_WIDTH);
+								GameClient()->m_Tooltips.DoToolTipFromSide(&State.m_RemoveButton, &Remove, Localize("Unfollow clan"), EExTooltipPlacement::LEFT, FRIENDS_TOOLTIP_WIDTH);
 							}
 						}
 						ClanBody.VSplitLeft(std::min(FRIENDS_CLAN_MEMBER_INDENT, ClanBody.w), nullptr, &ClanBody);
@@ -4696,7 +4696,7 @@ void CMenus::RenderServerbrowserFriends(CUIRect View)
 							ClanBody.h = FRIENDS_CLAN_EMPTY_ROW_HEIGHT;
 							const char *pHint = Localize("No members of this clan are online. Members will appear when they come online.");
 							RenderBrowserFriendLabel(Ui(), ClanBody, pHint, ui_token::font::TIP);
-							GameClient()->m_Tooltips.DoToolTipFromSide(&State.m_Progress, &ClanBody, pHint, EQmTooltipPlacement::LEFT, FRIENDS_TOOLTIP_WIDTH);
+							GameClient()->m_Tooltips.DoToolTipFromSide(&State.m_Progress, &ClanBody, pHint, EExTooltipPlacement::LEFT, FRIENDS_TOOLTIP_WIDTH);
 						}
 						Ui()->ClipDisable();
 					}
@@ -4717,7 +4717,7 @@ void CMenus::RenderServerbrowserFriends(CUIRect View)
 		s_CategoryDropPreview = SFriendsCategoryDropPreview();
 
 		if(s_CategoryDragState.m_DraggingIndex < 0 || NumCategories <= 1 ||
-			!QmFriendsCategoryCanReorder(GameClient()->Friends()->GetCategory(s_CategoryDragState.m_DraggingIndex)))
+			!ExFriendsCategoryCanReorder(GameClient()->Friends()->GetCategory(s_CategoryDragState.m_DraggingIndex)))
 			return;
 
 		if(!Ui()->MouseHovered(&ListViewport))
@@ -4727,7 +4727,7 @@ void CMenus::RenderServerbrowserFriends(CUIRect View)
 		{
 			if(HeaderInfo.m_CategoryIndex == s_CategoryDragState.m_DraggingIndex || !Ui()->MouseHovered(&HeaderInfo.m_Rect))
 				continue;
-			if(!QmFriendsCategoryCanReorder(GameClient()->Friends()->GetCategory(HeaderInfo.m_CategoryIndex)))
+			if(!ExFriendsCategoryCanReorder(GameClient()->Friends()->GetCategory(HeaderInfo.m_CategoryIndex)))
 				return;
 		}
 
@@ -4736,7 +4736,7 @@ void CMenus::RenderServerbrowserFriends(CUIRect View)
 		for(const auto &HeaderInfo : vCategoryHeaders)
 		{
 			if(HeaderInfo.m_CategoryIndex != s_CategoryDragState.m_DraggingIndex &&
-				QmFriendsCategoryCanReorder(GameClient()->Friends()->GetCategory(HeaderInfo.m_CategoryIndex)))
+				ExFriendsCategoryCanReorder(GameClient()->Friends()->GetCategory(HeaderInfo.m_CategoryIndex)))
 				vFilteredHeaders.push_back(&HeaderInfo);
 		}
 		if(vFilteredHeaders.empty())
@@ -4821,8 +4821,8 @@ void CMenus::RenderServerbrowserFriends(CUIRect View)
 		const int FromIndex = s_CategoryDropPreview.m_DraggedIndex;
 		const int ToIndex = s_CategoryDropPreview.m_TargetIndex;
 		if(FromIndex == ToIndex || ToIndex < 0 || ToIndex >= NumCategories ||
-			!QmFriendsCategoryCanReorder(GameClient()->Friends()->GetCategory(FromIndex)) ||
-			!QmFriendsCategoryCanReorder(GameClient()->Friends()->GetCategory(ToIndex)))
+			!ExFriendsCategoryCanReorder(GameClient()->Friends()->GetCategory(FromIndex)) ||
+			!ExFriendsCategoryCanReorder(GameClient()->Friends()->GetCategory(ToIndex)))
 			return false;
 
 		char aSelectedCategory[IFriends::MAX_FRIEND_CATEGORY_LENGTH] = {};
@@ -4891,11 +4891,11 @@ void CMenus::RenderServerbrowserFriends(CUIRect View)
 	}
 
 	s_ScrollRegion.End();
-	const bool FriendsScrollActive = QmMenuUiScrollPerfActive(s_ScrollRegion.WheelConsumedThisFrame(), s_ScrollRegion.Active(), s_ScrollRegion.Animating());
+	const bool FriendsScrollActive = ExMenuUiScrollPerfActive(s_ScrollRegion.WheelConsumedThisFrame(), s_ScrollRegion.Active(), s_ScrollRegion.Animating());
 	if(FriendsScrollActive)
 	{
 		StartSettingsPerfScrollWindow("friends_scroll", SettingsPerfContextName(), "friends", "none");
-		SQmMenuUiFramePerf MenuUiPerf;
+		SExMenuUiFramePerf MenuUiPerf;
 		MenuUiPerf.m_pPage = "friends";
 		MenuUiPerf.m_pOperation = "friends_scroll";
 		MenuUiPerf.m_ItemsTotal = TotalFriendItems;
@@ -4903,7 +4903,7 @@ void CMenus::RenderServerbrowserFriends(CUIRect View)
 		MenuUiPerf.m_ItemsProcessed = VisibleFriendItems;
 		MenuUiPerf.m_ItemsSkipped = std::max(0, TotalFriendItems - VisibleFriendItems);
 		MenuUiPerf.m_UiMs = MenuUiPerfEnabled ? (float)std::chrono::duration<double, std::milli>(time_get_nanoseconds() - MenuUiStartTime).count() : -1.0f;
-		QmLogMenuUiFramePerf(MenuUiPerf, Client());
+		ExLogMenuUiFramePerf(MenuUiPerf, Client());
 	}
 
 	if(Ui()->RenderOnly())
@@ -5093,7 +5093,7 @@ CUi::EPopupMenuFunctionResult CMenus::PopupFriendsCategory(void *pContext, CUIRe
 
 	if(pPopupContext->m_Mode == CFriendsCategoryPopupContext::MODE_ACTIONS)
 	{
-		const SQmDropdownVisualStyle Style = FriendsPopupVisualStyle();
+		const SExDropdownVisualStyle Style = FriendsPopupVisualStyle();
 		const auto ButtonColor = [&](const CButtonContainer *pButton, bool Enabled = true) {
 			const bool Highlighted = Enabled && (pMenus->Ui()->HotItem() == pButton || pMenus->Ui()->CheckActiveItem(pButton));
 			return Style.m_ActiveEntryColor.WithAlpha(Highlighted ? Style.m_ActiveEntryColor.a : 0.0f);
@@ -5427,17 +5427,17 @@ namespace
 	// 工作区子页签或从其它页面进入收藏地图时递增；三个列表比对序号重放整列淡入。
 	int s_FavoriteMapsWorkspaceEntrySeq = 0;
 	CButtonContainer s_aFavoriteMapsWorkspaceTabButtons[4];
-	CQmFavoriteMapNoteInput s_FavoriteMapNoteInput;
+	CExFavoriteMapNoteInput s_FavoriteMapNoteInput;
 	bool s_FavoriteMapNotesRendered = false;
 
-	void SaveFavoriteMapNote(CTClient &TClient, const std::optional<SQmFavoriteMapNoteChange> &Change)
+	void SaveFavoriteMapNote(CTClient &TClient, const std::optional<SExFavoriteMapNoteChange> &Change)
 	{
 		if(Change)
 			TClient.SetMapNote(Change->m_Map.c_str(), Change->m_Note.c_str());
 	}
 }
 
-void QmFinishFavoriteMapNoteFrame(CUi &Ui, CTClient &TClient)
+void ExFinishFavoriteMapNoteFrame(CUi &Ui, CTClient &TClient)
 {
 	if(std::exchange(s_FavoriteMapNotesRendered, false))
 		return;
@@ -5457,28 +5457,28 @@ int CMenus::DoMapWorkspaceTabs(const CUIRect &Segments, float Rounding, int Curr
 	m_LocalSaveDisplay.Refresh(aSavesPath, time_get(), time_freq() * 2,
 		[this](std::shared_ptr<IJob> pJob) { return Engine()->TryAddJob(std::move(pJob)); });
 
-	char aaTabLabels[QmBrowserWorkspace::TAB_COUNT][128];
-	str_format(aaTabLabels[QmBrowserWorkspace::TAB_FAVORITES], sizeof(aaTabLabels[0]), "%s (%d)", Localize("Favorite map"), (int)GameClient()->m_TClient.GetFavoriteMaps().size());
-	str_format(aaTabLabels[QmBrowserWorkspace::TAB_HISTORY], sizeof(aaTabLabels[0]), "%s (%d)", Localize("Map play history"), (int)GameClient()->m_TClient.GetMapHistory().Entries().size());
-	str_format(aaTabLabels[QmBrowserWorkspace::TAB_SAVES], sizeof(aaTabLabels[0]), "%s (%d)", Localize("Local saves"), (int)m_LocalSaveDisplay.Entries().size());
-	str_format(aaTabLabels[QmBrowserWorkspace::TAB_STATISTICS], sizeof(aaTabLabels[0]), "%s", Localize("Statistics"));
-	const char *apTabLabels[QmBrowserWorkspace::TAB_COUNT] = {aaTabLabels[0], aaTabLabels[1], aaTabLabels[2], aaTabLabels[3]};
+	char aaTabLabels[ExBrowserWorkspace::TAB_COUNT][128];
+	str_format(aaTabLabels[ExBrowserWorkspace::TAB_FAVORITES], sizeof(aaTabLabels[0]), "%s (%d)", Localize("Favorite map"), (int)GameClient()->m_TClient.GetFavoriteMaps().size());
+	str_format(aaTabLabels[ExBrowserWorkspace::TAB_HISTORY], sizeof(aaTabLabels[0]), "%s (%d)", Localize("Map play history"), (int)GameClient()->m_TClient.GetMapHistory().Entries().size());
+	str_format(aaTabLabels[ExBrowserWorkspace::TAB_SAVES], sizeof(aaTabLabels[0]), "%s (%d)", Localize("Local saves"), (int)m_LocalSaveDisplay.Entries().size());
+	str_format(aaTabLabels[ExBrowserWorkspace::TAB_STATISTICS], sizeof(aaTabLabels[0]), "%s", Localize("Statistics"));
+	const char *apTabLabels[ExBrowserWorkspace::TAB_COUNT] = {aaTabLabels[0], aaTabLabels[1], aaTabLabels[2], aaTabLabels[3]};
 	// 胶囊滑块配色按浏览器面板表面自适应，两个页面都用同一档面板色。
 	const ui_widget::SCapsuleTabBarStyle TabStyle = CapsuleTabBarStyleFor(BrowserPanelColor(0.68f));
 	// 退场期间滑块先落到目标页签（点下去立刻有回应），正文仍是旧页签。
-	const int DisplayTab = m_MapWorkspacePendingTab >= 0 && m_MapWorkspacePendingTab < QmBrowserWorkspace::TAB_COUNT ? m_MapWorkspacePendingTab : CurrentTab;
-	const int NewTab = DoNavigationTabs(s_aFavoriteMapsWorkspaceTabButtons, apTabLabels, QmBrowserWorkspace::TAB_COUNT, DisplayTab, Segments, Rounding, &TabStyle, FontSize);
+	const int DisplayTab = m_MapWorkspacePendingTab >= 0 && m_MapWorkspacePendingTab < ExBrowserWorkspace::TAB_COUNT ? m_MapWorkspacePendingTab : CurrentTab;
+	const int NewTab = DoNavigationTabs(s_aFavoriteMapsWorkspaceTabButtons, apTabLabels, ExBrowserWorkspace::TAB_COUNT, DisplayTab, Segments, Rounding, &TabStyle, FontSize);
 	const uint64_t ExitKey = UiAnimNodeKey("map_workspace_tab_exit");
 	if(!Ui()->RenderOnly())
 	{
 		const CUiV2AnimationRuntime &AnimRuntime = GameClient()->UiRuntimeV2()->AnimRuntime();
 		if(m_MapWorkspacePendingTab < 0)
 		{
-			if(NewTab != CurrentTab && NewTab >= 0 && NewTab < QmBrowserWorkspace::TAB_COUNT)
+			if(NewTab != CurrentTab && NewTab >= 0 && NewTab < ExBrowserWorkspace::TAB_COUNT)
 			{
 				// 页签条不动：旧正文先沿页签方向加速退场，结束后再切换并播入场横滑。
 				m_MapWorkspaceTabDirection = ResolveUiSwitchDirection(AnimRuntime, ExitKey, m_MapWorkspaceTabDirection, NewTab > CurrentTab ? 1.0f : -1.0f);
-				if(g_Config.m_QmUiMotionLevel <= 0)
+				if(g_Config.m_ExUiMotionLevel <= 0)
 					CommitMapWorkspaceTab(NewTab);
 				else
 				{
@@ -5487,7 +5487,7 @@ int CMenus::DoMapWorkspaceTabs(const CUIRect &Segments, float Rounding, int Curr
 				}
 			}
 		}
-		else if(NewTab != DisplayTab && NewTab >= 0 && NewTab < QmBrowserWorkspace::TAB_COUNT)
+		else if(NewTab != DisplayTab && NewTab >= 0 && NewTab < ExBrowserWorkspace::TAB_COUNT)
 		{
 			// 退场途中改选：方向仍以当前正文页签为基准，进度从当前值续接。
 			m_MapWorkspaceTabDirection = ResolveUiSwitchDirection(AnimRuntime, ExitKey, m_MapWorkspaceTabDirection, NewTab > CurrentTab ? 1.0f : -1.0f);
@@ -5502,7 +5502,7 @@ int CMenus::DoMapWorkspaceTabs(const CUIRect &Segments, float Rounding, int Curr
 	// 统计页属于另一菜单页：旧页签退场完成当帧就切页，调用方据 m_MenuPage 决定是否继续画正文。
 	if(m_MapWorkspacePendingTab >= 0)
 		return CurrentTab;
-	if(CurrentTab == QmBrowserWorkspace::TAB_STATISTICS)
+	if(CurrentTab == ExBrowserWorkspace::TAB_STATISTICS)
 		return CurrentTab;
 	return s_FavoriteMapsWorkspaceTab;
 }
@@ -5510,7 +5510,7 @@ int CMenus::DoMapWorkspaceTabs(const CUIRect &Segments, float Rounding, int Curr
 void CMenus::CommitMapWorkspaceTab(int TargetTab)
 {
 	m_MapWorkspacePendingTab = -1;
-	if(TargetTab == QmBrowserWorkspace::TAB_STATISTICS)
+	if(TargetTab == ExBrowserWorkspace::TAB_STATISTICS)
 		SetMenuPage(PAGE_STATS);
 	else
 	{
@@ -5532,13 +5532,13 @@ void CMenus::RenderServerbrowserFavoriteMaps(CUIRect View)
 {
 	// 工作区不再自算外缩：View 已对齐全局安全区，与服务器列表面板同一条基线，
 	// 页签条与下方正文面板因此贴着同一条左缘。
-	const QmMapHistoryUi::SWorkspaceMetrics Layout = QmMapHistoryUi::WorkspaceMetrics(View.h);
+	const ExMapHistoryUi::SWorkspaceMetrics Layout = ExMapHistoryUi::WorkspaceMetrics(View.h);
 
 	char aSavesPath[IO_MAX_PATH_LENGTH];
 	Storage()->GetCompletePath(IStorage::TYPE_SAVE, SAVES_FILE, aSavesPath, sizeof(aSavesPath));
 	CTClient &TClient = GameClient()->m_TClient;
 	const std::set<std::string> &FavoriteMaps = TClient.GetFavoriteMaps();
-	const std::vector<QmMapHistory::SMapHistoryRecord> &HistoryEntries = GameClient()->m_TClient.GetMapHistory().Entries();
+	const std::vector<ExMapHistory::SMapHistoryRecord> &HistoryEntries = GameClient()->m_TClient.GetMapHistory().Entries();
 	const ColorRGBA TabInactiveColor = BrowserPanelColor(0.68f);
 
 	// 页签字体与设置页胶囊页签同档：DoNavigationTabs 不传字号时按行高反推，
@@ -5620,7 +5620,7 @@ void CMenus::RenderServerbrowserFavoriteMaps(CUIRect View)
 		const float TitleIconSize = TitleFontSize;
 		const float TitleGap = ui_token::page_title::ICON_GAP * 0.5f;
 		CUIRect TitleIconRect{WorkspaceTitle.x, WorkspaceTitle.y + (WorkspaceTitle.h - TitleIconSize) * 0.5f, TitleIconSize, TitleIconSize};
-		Ui()->DoLabel_QmIcon(&TitleIconRect, EQmIcon::MAP, pWorkspaceIcon, TitleIconSize, TEXTALIGN_ML);
+		Ui()->DoLabel_ExIcon(&TitleIconRect, EExIcon::MAP, pWorkspaceIcon, TitleIconSize, TEXTALIGN_ML);
 		CUIRect TitleTextRect = WorkspaceTitle;
 		TitleTextRect.VSplitLeft(TitleIconSize + TitleGap, nullptr, &TitleTextRect);
 		SLabelProperties TitleProps;
@@ -5705,7 +5705,7 @@ void CMenus::RenderServerbrowserFavoriteMaps(CUIRect View)
 	};
 
 	auto GetFavoriteMapDifficulty = [&](const char *pMapName, char *pOut, int OutSize) {
-		const CQmMapDifficultyCatalog::SEntry *pDifficulty = m_MapDifficultyCatalog.Find(pMapName);
+		const CExMapDifficultyCatalog::SEntry *pDifficulty = m_MapDifficultyCatalog.Find(pMapName);
 		if(pDifficulty != nullptr)
 			str_format(pOut, OutSize, "%d/5 ★", pDifficulty->m_Stars);
 		else
@@ -5715,7 +5715,7 @@ void CMenus::RenderServerbrowserFavoriteMaps(CUIRect View)
 	auto HasLocalSaveForMap = [&](const char *pMapName) {
 		if(!SaveFileExists || !pMapName || pMapName[0] == '\0')
 			return false;
-		for(const qm_local_saves::SLocalSaveDisplayEntry &Entry : vSaveEntries)
+		for(const ex_local_saves::SLocalSaveDisplayEntry &Entry : vSaveEntries)
 		{
 			if(!Entry.m_Map.empty() && str_comp(Entry.m_Map.c_str(), pMapName) == 0)
 				return true;
@@ -5797,10 +5797,10 @@ void CMenus::RenderServerbrowserFavoriteMaps(CUIRect View)
 			static int s_LastFavoriteEntrySeq = -1;
 			static uint64_t s_LastFavoriteSignature = 0;
 			// 增删收藏后重放整列淡入：列表成员变了，用户需要看到「这一列刚刷新」。
-			uint64_t FavoriteSignature = QmListContentSignatureSeed();
-			QmListContentSignatureAdd(FavoriteSignature, (uint64_t)FavoriteMaps.size());
+			uint64_t FavoriteSignature = ExListContentSignatureSeed();
+			ExListContentSignatureAdd(FavoriteSignature, (uint64_t)FavoriteMaps.size());
 			for(const std::string &MapName : FavoriteMaps)
-				QmListContentSignatureAddText(FavoriteSignature, MapName.c_str());
+				ExListContentSignatureAddText(FavoriteSignature, MapName.c_str());
 			const bool FavoriteSetChanged = s_LastFavoriteSignature != FavoriteSignature;
 			s_LastFavoriteSignature = FavoriteSignature;
 			if(s_LastFavoriteEntrySeq != s_FavoriteMapsWorkspaceEntrySeq || FavoriteSetChanged)
@@ -5839,7 +5839,7 @@ void CMenus::RenderServerbrowserFavoriteMaps(CUIRect View)
 						s_CopiedAt = Client()->LocalTime();
 						const bool DoubleClicked = Ui()->DoDoubleClickLogic(&RowState.m_NameId) && s_LastClickedMap == MapName;
 						s_LastClickedMap = MapName;
-						const std::string Command = QmFavoriteMapVoteCommand(MapName, Client()->State() == IClient::STATE_ONLINE, DoubleClicked);
+						const std::string Command = ExFavoriteMapVoteCommand(MapName, Client()->State() == IClient::STATE_ONLINE, DoubleClicked);
 						if(!Command.empty())
 						{
 							GameClient()->m_Voting.ClearUnfinishedMapVoteChain();
@@ -5848,7 +5848,7 @@ void CMenus::RenderServerbrowserFavoriteMaps(CUIRect View)
 					}
 					const bool Copied = s_CopiedMap == MapName && Client()->LocalTime() - s_CopiedAt < 1.5f;
 					GameClient()->m_Tooltips.DoToolTip(&RowState.m_NameId, &MapColumn, Copied ? Localize("Copied") : Localize("Click to copy the map name"));
-					if(Ui()->DoButton_QmIcon(&RowState.m_RemoveButton, EQmIcon::CLOSE, FONT_ICON_XMARK, 0, &RemoveButton, BUTTONFLAG_LEFT))
+					if(Ui()->DoButton_ExIcon(&RowState.m_RemoveButton, EExIcon::CLOSE, FONT_ICON_XMARK, 0, &RemoveButton, BUTTONFLAG_LEFT))
 					{
 						RemoveMapName = MapName;
 						s_LastClickedMap.clear();
@@ -5920,7 +5920,7 @@ void CMenus::RenderServerbrowserFavoriteMaps(CUIRect View)
 			s_ClearHistoryConfirmMode = 0;
 
 		CUIRect FilterArea, ClearArea;
-		if(QmMapHistoryUi::StackControls(HistoryPanel.w, Layout.m_ControlHeight))
+		if(ExMapHistoryUi::StackControls(HistoryPanel.w, Layout.m_ControlHeight))
 		{
 			CUIRect ControlsArea;
 			HistoryPanel.HSplitTop(Layout.m_ControlHeight * 2.0f + Layout.m_SectionGap, &ControlsArea, &HistoryPanel);
@@ -5939,7 +5939,7 @@ void CMenus::RenderServerbrowserFavoriteMaps(CUIRect View)
 
 		int UnfinishedCount = 0;
 		int FinishedCount = 0;
-		for(const QmMapHistory::SMapHistoryRecord &Record : HistoryEntries)
+		for(const ExMapHistory::SMapHistoryRecord &Record : HistoryEntries)
 		{
 			if(Record.m_Finished)
 				++FinishedCount;
@@ -5993,15 +5993,15 @@ void CMenus::RenderServerbrowserFavoriteMaps(CUIRect View)
 
 		HistoryPanel.HSplitTop(Layout.m_SectionGap, nullptr, &HistoryPanel);
 
-		QmMapHistory::EMapHistoryFilter Filter = QmMapHistory::EMapHistoryFilter::UNFINISHED;
+		ExMapHistory::EMapHistoryFilter Filter = ExMapHistory::EMapHistoryFilter::UNFINISHED;
 		if(s_MapHistoryFilter == 1)
-			Filter = QmMapHistory::EMapHistoryFilter::FINISHED;
+			Filter = ExMapHistory::EMapHistoryFilter::FINISHED;
 		else if(s_MapHistoryFilter == 2)
-			Filter = QmMapHistory::EMapHistoryFilter::RECENT;
+			Filter = ExMapHistory::EMapHistoryFilter::RECENT;
 		static std::vector<size_t> s_vHistoryRecordIndices;
 		static std::vector<int> s_vMapHistoryItemIds;
 		static std::vector<CButtonContainer> s_vMapHistoryRemoveButtons;
-		const bool RowsReady = QmMapHistoryUi::PrepareRows(GameClient()->m_TClient.GetMapHistory(), Filter,
+		const bool RowsReady = ExMapHistoryUi::PrepareRows(GameClient()->m_TClient.GetMapHistory(), Filter,
 			s_vHistoryRecordIndices, s_vMapHistoryItemIds, s_vMapHistoryRemoveButtons);
 		if(!RowsReady)
 		{
@@ -6014,17 +6014,17 @@ void CMenus::RenderServerbrowserFavoriteMaps(CUIRect View)
 		else
 		{
 			static CListBox s_MapHistoryListBox;
-			const float CardRowHeight = QmMapHistoryUi::CardRowHeight(HistoryPanel.h);
-			const int HistoryGridColumns = QmMapHistoryUi::GridColumns(HistoryPanel.w - QmMapHistoryUi::LIST_SCROLLBAR_WIDTH, CardRowHeight);
+			const float CardRowHeight = ExMapHistoryUi::CardRowHeight(HistoryPanel.h);
+			const int HistoryGridColumns = ExMapHistoryUi::GridColumns(HistoryPanel.w - ExMapHistoryUi::LIST_SCROLLBAR_WIDTH, CardRowHeight);
 			s_MapHistoryListBox.SetScrollbarAlwaysReserved(true);
 			static int s_LastHistoryEntrySeq = -1;
 			static uint64_t s_LastHistorySignature = 0;
 			// 新增记录、删除或切换筛选后重放整列淡入（在入位前先算签名）。
-			uint64_t HistorySignature = QmListContentSignatureSeed();
-			QmListContentSignatureAdd(HistorySignature, (uint64_t)s_MapHistoryFilter);
-			QmListContentSignatureAdd(HistorySignature, (uint64_t)s_vHistoryRecordIndices.size());
+			uint64_t HistorySignature = ExListContentSignatureSeed();
+			ExListContentSignatureAdd(HistorySignature, (uint64_t)s_MapHistoryFilter);
+			ExListContentSignatureAdd(HistorySignature, (uint64_t)s_vHistoryRecordIndices.size());
 			for(const size_t RecordIndex : s_vHistoryRecordIndices)
-				QmListContentSignatureAddText(HistorySignature, HistoryEntries[RecordIndex].m_MapId.c_str());
+				ExListContentSignatureAddText(HistorySignature, HistoryEntries[RecordIndex].m_MapId.c_str());
 			const bool HistorySetChanged = s_LastHistorySignature != HistorySignature;
 			s_LastHistorySignature = HistorySignature;
 			if(s_LastHistoryEntrySeq != s_FavoriteMapsWorkspaceEntrySeq || HistorySetChanged)
@@ -6048,7 +6048,7 @@ void CMenus::RenderServerbrowserFavoriteMaps(CUIRect View)
 			s_vPreviewButtons.resize(s_vHistoryRecordIndices.size());
 			for(size_t HistoryIndex = 0; HistoryIndex < s_vHistoryRecordIndices.size(); ++HistoryIndex)
 			{
-				const QmMapHistory::SMapHistoryRecord &Record = HistoryEntries[s_vHistoryRecordIndices[HistoryIndex]];
+				const ExMapHistory::SMapHistoryRecord &Record = HistoryEntries[s_vHistoryRecordIndices[HistoryIndex]];
 				const CListboxItem Item = s_MapHistoryListBox.DoNextItem(&s_vMapHistoryItemIds[HistoryIndex], false, -1.0f, WorkspaceRowOffset);
 				if(!Item.m_Visible)
 					continue;
@@ -6072,7 +6072,7 @@ void CMenus::RenderServerbrowserFavoriteMaps(CUIRect View)
 
 				const ColorRGBA StatusColor = Record.m_Finished ? ColorRGBA(0.36f, 0.80f, 0.55f, 1.0f) : ColorRGBA(1.0f, 0.78f, 0.18f, 1.0f);
 				const ColorRGBA CardColor = Record.m_Finished ? ColorRGBA(1.0f, 1.0f, 1.0f, 0.055f) : ColorRGBA(1.0f, 0.78f, 0.18f, 0.09f);
-				const float CardGap = QmMapHistoryUi::CardGap(CardRowHeight);
+				const float CardGap = ExMapHistoryUi::CardGap(CardRowHeight);
 				CUIRect Card = Item.m_Rect;
 				Card.Margin(CardGap * 0.5f, &Card);
 				Card.Draw(BrowserOpacityColor(CardColor), IGraphics::CORNER_ALL, CardGap * 0.80f);
@@ -6081,7 +6081,7 @@ void CMenus::RenderServerbrowserFavoriteMaps(CUIRect View)
 				const float AccentWidth = std::clamp(CardRowHeight * 0.04f, 2.0f, 3.0f);
 				Card.VSplitLeft(AccentWidth, &Accent, &CardContent);
 				Accent.Draw(BrowserOpacityColor(StatusColor, 2.0f), IGraphics::CORNER_L, CardGap * 0.80f);
-				CardContent.Margin(QmMapHistoryUi::CardPadding(CardRowHeight), &CardContent);
+				CardContent.Margin(ExMapHistoryUi::CardPadding(CardRowHeight), &CardContent);
 				CUIRect CardHeader, MetricsRow;
 				CardContent.HSplitTop(CardContent.h * 0.43f, &CardHeader, &MetricsRow);
 				MetricsRow.HSplitTop(CardGap * 0.20f, nullptr, &MetricsRow);
@@ -6090,9 +6090,9 @@ void CMenus::RenderServerbrowserFavoriteMaps(CUIRect View)
 				CardHeader.VSplitRight(CardHeader.h, &CardHeader, &RemoveButton);
 				CUIRect Preview;
 				CardHeader.VSplitLeft(CardHeader.h, &Preview, &CardHeader);
-				if(Ui()->DoButton_QmIcon(&s_vPreviewButtons[HistoryIndex], EQmIcon::SEARCH, FONT_ICON_MAGNIFYING_GLASS, 0, &Preview, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL))
+				if(Ui()->DoButton_ExIcon(&s_vPreviewButtons[HistoryIndex], EExIcon::SEARCH, FONT_ICON_MAGNIFYING_GLASS, 0, &Preview, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL))
 				{
-					CQmMapPreviewPanel::STarget Target{};
+					CExMapPreviewPanel::STarget Target{};
 					str_copy(Target.m_aMapName, Record.m_MapName.c_str());
 					str_copy(Target.m_aCaption, Localize("Map play history"));
 					Target.m_AllowDownload = true;
@@ -6125,7 +6125,7 @@ void CMenus::RenderServerbrowserFavoriteMaps(CUIRect View)
 				RenderMetric(DeathMetric, Localize("Deaths"), aDeaths, TEXTALIGN_MC);
 				RenderMetric(LastEnteredMetric, Localize("Last entered"), aLastEntered, TEXTALIGN_MR);
 
-				if(Ui()->DoButton_QmIcon(&s_vMapHistoryRemoveButtons[HistoryIndex], EQmIcon::CLOSE, FONT_ICON_XMARK, 0, &RemoveButton, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL))
+				if(Ui()->DoButton_ExIcon(&s_vMapHistoryRemoveButtons[HistoryIndex], EExIcon::CLOSE, FONT_ICON_XMARK, 0, &RemoveButton, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL))
 					pRemoveMapId = &Record.m_MapId;
 				if(Ui()->HotItem() == &s_vMapHistoryRemoveButtons[HistoryIndex])
 					GameClient()->m_Tooltips.DoToolTip(&s_vMapHistoryRemoveButtons[HistoryIndex], &RemoveButton, Localize("Remove from history"));
@@ -6160,12 +6160,12 @@ void CMenus::RenderServerbrowserFavoriteMaps(CUIRect View)
 	static int s_LastSavesEntrySeq = -1;
 	static uint64_t s_LastSavesSignature = 0;
 	// 存档条目重载后重放整列淡入。
-	uint64_t SavesSignature = QmListContentSignatureSeed();
-	QmListContentSignatureAdd(SavesSignature, (uint64_t)vSaveEntries.size());
-	for(const qm_local_saves::SLocalSaveDisplayEntry &Entry : vSaveEntries)
+	uint64_t SavesSignature = ExListContentSignatureSeed();
+	ExListContentSignatureAdd(SavesSignature, (uint64_t)vSaveEntries.size());
+	for(const ex_local_saves::SLocalSaveDisplayEntry &Entry : vSaveEntries)
 	{
-		QmListContentSignatureAddText(SavesSignature, Entry.m_Map.c_str());
-		QmListContentSignatureAddText(SavesSignature, Entry.m_Time.c_str());
+		ExListContentSignatureAddText(SavesSignature, Entry.m_Map.c_str());
+		ExListContentSignatureAddText(SavesSignature, Entry.m_Time.c_str());
 	}
 	const bool SavesSetChanged = s_LastSavesSignature != SavesSignature;
 	s_LastSavesSignature = SavesSignature;
@@ -6178,7 +6178,7 @@ void CMenus::RenderServerbrowserFavoriteMaps(CUIRect View)
 
 	for(size_t SaveIndex = 0; SaveIndex < vSaveEntries.size(); ++SaveIndex)
 	{
-		const qm_local_saves::SLocalSaveDisplayEntry &Entry = vSaveEntries[SaveIndex];
+		const ex_local_saves::SLocalSaveDisplayEntry &Entry = vSaveEntries[SaveIndex];
 		const CListboxItem Item = s_SavesListBox.DoNextItem(&s_vSaveItemIds[SaveIndex], false, -1.0f, WorkspaceRowOffset);
 		if(!Item.m_Visible)
 			continue;
@@ -6305,7 +6305,7 @@ void CMenus::RenderServerbrowser(CUIRect MainView, bool DrawBackground)
 	const float CommunitiesExpandTarget = m_CommunitiesFilterCollapsed ? 0.0f : 1.0f;
 	if(LocalEasedProgressShouldRetarget(!Ui()->RenderOnly(), s_CommunitiesFilterExpand.m_To, CommunitiesExpandTarget))
 		s_CommunitiesFilterExpand.Retarget(CommunitiesExpandTarget, CommunitiesNow, CommunitiesFreq);
-	const bool CommunitiesExpandMotion = g_Config.m_QmUiMotionLevel > 0 && !Ui()->MeasurementOnly();
+	const bool CommunitiesExpandMotion = g_Config.m_ExUiMotionLevel > 0 && !Ui()->MeasurementOnly();
 	const float CommunitiesExpandT = CommunitiesExpandMotion ? s_CommunitiesFilterExpand.Current(CommunitiesNow, CommunitiesFreq) : CommunitiesExpandTarget;
 	// 切换服务器确认的结果：确认后按 Connect() 记下的地址连过去；
 	// 取消、或被页面切换收掉时只清状态，不动当前连接。
@@ -6401,7 +6401,7 @@ void CMenus::RenderServerbrowser(CUIRect MainView, bool DrawBackground)
 	const CUIRect View = MainView;
 	AddMenuHitRegion(View);
 	// 状态栏提示行已删除，列表/状态栏分割按「无提示行」算（见 RenderServerbrowserStatusBox 上方的说明）。
-	const SQmBrowserPanelLayout PanelLayout = QmBrowserPanelLayout(View, false);
+	const SExBrowserPanelLayout PanelLayout = ExBrowserPanelLayout(View, false);
 	PanelLayout.m_List.Draw(BrowserPanelColor(), IGraphics::CORNER_ALL, ui_token::radius::CARD);
 	PanelLayout.m_Status.Draw(BrowserPanelElevatedColor(), IGraphics::CORNER_ALL, ui_token::radius::CARD);
 	if(PanelLayout.m_Toolbox.w > 0.0f)

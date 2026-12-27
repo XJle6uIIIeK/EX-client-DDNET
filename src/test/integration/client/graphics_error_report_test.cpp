@@ -1,6 +1,6 @@
 #include <base/system.h>
 
-#include <engine/client/qm_graphics_diagnostics.h>
+#include <engine/client/ex_graphics_diagnostics.h>
 #include <engine/storage.h>
 
 #include <gtest/gtest.h>
@@ -42,13 +42,13 @@ namespace
 TEST_F(CGraphicsErrorReportTest, LongBackendDiagnosticsRetainAllDetailsAndGpuInfo)
 {
 	const std::string Error = "vkQueueSubmit (frame) failed.\ndevice lost (VkResult -4)\n" + std::string(4096, 'x');
-	ASSERT_TRUE(QmGraphicsDiagnostics::WriteReport(m_aPath, "Report type: graphics_fatal_error\n", Error.c_str(), "GPU: test device"));
+	ASSERT_TRUE(ExGraphicsDiagnostics::WriteReport(m_aPath, "Report type: graphics_fatal_error\n", Error.c_str(), "GPU: test device"));
 	EXPECT_EQ(ReadReport(), "Report type: graphics_fatal_error\n\nGraphics error:\n" + Error + "\n\nGPU: test device\n");
 }
 
 TEST_F(CGraphicsErrorReportTest, EmptyBackendDiagnosticIsExplicitlyReported)
 {
-	ASSERT_TRUE(QmGraphicsDiagnostics::WriteReport(m_aPath, "header\n", "", "GPU: test device"));
+	ASSERT_TRUE(ExGraphicsDiagnostics::WriteReport(m_aPath, "header\n", "", "GPU: test device"));
 	EXPECT_EQ(ReadReport(), "header\n\nGraphics error:\n(not reported by the backend)\n\nGPU: test device\n");
 }
 
@@ -56,6 +56,6 @@ TEST_F(CGraphicsErrorReportTest, MissingReportDirectoryReturnsWriteFailure)
 {
 	char aMissingPath[IO_MAX_PATH_LENGTH];
 	m_pStorage->GetCompletePath(IStorage::TYPE_SAVE, "missing/graphics_fatal_report.txt", aMissingPath, sizeof(aMissingPath));
-	EXPECT_FALSE(QmGraphicsDiagnostics::WriteReport(aMissingPath, "header\n", "error", "gpu"));
+	EXPECT_FALSE(ExGraphicsDiagnostics::WriteReport(aMissingPath, "header\n", "error", "gpu"));
 	EXPECT_FALSE(m_pStorage->FileExists("missing/graphics_fatal_report.txt", IStorage::TYPE_SAVE));
 }

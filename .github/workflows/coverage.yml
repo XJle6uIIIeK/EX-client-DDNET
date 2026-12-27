@@ -1,7 +1,7 @@
 name: C++ Coverage Report
 
 # 只产出报告、不拦截合并：先让 line/function/region 覆盖率可知（口径见
-# qmclient_scripts/coverage_report.py 文件头），下限阈值以后再议。
+# exclient_scripts/coverage_report.py 文件头），下限阈值以后再议。
 # 与构建矩阵分离：Debug + Clang 源级插桩全量编译成本高，故按变更分类仅
 # 在运行时代码变化、推送 main/master 或手动触发时运行。
 
@@ -32,7 +32,7 @@ jobs:
 
     - name: Classify changed paths
       id: changed
-      run: python3 qmclient_scripts/gate/tools/ci_changed_paths.py
+      run: python3 exclient_scripts/gate/tools/ci_changed_paths.py
 
   coverage:
     name: Build, test and report coverage
@@ -74,7 +74,7 @@ jobs:
           -DDOWNLOAD_GTEST=ON \
           -DDEV=ON \
           -DIPO=OFF \
-          -DQMCLIENT_ENABLE_COVERAGE=ON \
+          -DEXCLIENT_ENABLE_COVERAGE=ON \
           .. 2>&1 | tee ../coverage-configure.log
 
     - name: Build and run C++ tests under instrumentation
@@ -94,12 +94,12 @@ jobs:
       if: always()
       run: |
         set -o pipefail
-        python3 qmclient_scripts/coverage_report.py \
+        python3 exclient_scripts/coverage_report.py \
           --build-dir coverage-build \
           --profile-dir coverage-build/coverage \
           --output-dir coverage-report 2>&1 | tee coverage-report.log
         objects=()
-        for bin in coverage-build/qm-*-tests; do
+        for bin in coverage-build/ex-*-tests; do
           if [ -f "$bin" ]; then
             objects+=(-object "$bin")
           fi

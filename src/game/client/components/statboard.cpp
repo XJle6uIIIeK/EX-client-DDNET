@@ -9,7 +9,7 @@
 #include <generated/client_data.h>
 #include <generated/protocol.h>
 
-#include <game/client/QmUi/UiSurface.h>
+#include <game/client/ExUi/UiSurface.h>
 #include <game/client/animstate.h>
 #include <game/client/components/motd.h>
 #include <game/client/components/statboard.h>

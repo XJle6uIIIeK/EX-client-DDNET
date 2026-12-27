@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DDNet 20.3 上游 PR 吸收台账 · QmClient</title>
+<title>DDNet 20.3 上游 PR 吸收台账 · ExClient</title>
 <style>
 :root {
 	--bg: #f4f6f8;
@@ -470,10 +470,10 @@ tbody tr:last-child td { border-bottom: 0; }
 <body>
 <div class="page">
 	<header class="hero">
-		<div class="hero-kicker">QmClient · DDNet upstream sync ledger</div>
+		<div class="hero-kicker">ExClient · DDNet upstream sync ledger</div>
 		<h1>DDNet 20.3 上游 PR 吸收台账</h1>
 		<p>
-			本页把“版本号声明”和“逐 PR 对齐”分开记录。维护者已决定把 QmClient 的 DDNet 基线版本声明为
+			本页把“版本号声明”和“逐 PR 对齐”分开记录。维护者已决定把 ExClient 的 DDNet 基线版本声明为
 			<strong>20.3</strong>；但只有本表中被标为“吸收 / 不适用”的项才代表已完成核对，未处理项仍是实际缺口。
 		</p>
 		<div class="hero-grid">
@@ -656,7 +656,7 @@ tbody tr:last-child td { border-bottom: 0; }
 						<th>ID</th>
 						<th>优先级</th>
 						<th>主题 / 影响</th>
-						<th>QmClient 当前缺口</th>
+						<th>ExClient 当前缺口</th>
 						<th>建议</th>
 						<th>人工决定</th>
 						<th>备注</th>
@@ -677,7 +677,7 @@ tbody tr:last-child td { border-bottom: 0; }
 		</p>
 		<ul>
 			<li><strong>吸收：</strong>该上游改动与本库语义一致，准备直接摘取。</li>
-			<li><strong>改造后吸收：</strong>思路正确，但需按 QmClient 的 UI、配置、协议或目录结构适配。</li>
+			<li><strong>改造后吸收：</strong>思路正确，但需按 ExClient 的 UI、配置、协议或目录结构适配。</li>
 			<li><strong>延后：</strong>有价值，但冲突面或验证成本暂不适合当前批次。</li>
 			<li><strong>跳过：</strong>收益不足、已被其他提交替代，或不值得承担合并成本。</li>
 			<li><strong>不适用：</strong>平台、模块或实现路径在本库不存在。</li>
@@ -701,7 +701,7 @@ tbody tr:last-child td { border-bottom: 0; }
 	</section>
 
 	<footer class="footer">
-		<span>生成日期：2026-12-02 · QmClient 上游同步台账</span>
+		<span>生成日期：2026-12-02 · ExClient 上游同步台账</span>
 		<span>版本声明：DDNet 20.3 · 逐 PR 对齐状态以本页人工决定为准</span>
 	</footer>
 </div>
@@ -720,7 +720,7 @@ const ITEMS = [
 		batch: "第二批",
 		recommendation: "立即吸收",
 		defaultDecision: "吸收",
-		qmState: "render_layer.h:191 仅校验部分图层；render_layer.cpp:365 的 m_pTiles 未安全初始化。",
+		exState: "render_layer.h:191 仅校验部分图层；render_layer.cpp:365 的 m_pTiles 未安全初始化。",
 		impact: "损坏或恶意地图可在物理层数据缺失时越界读取并崩溃。",
 		action: "直接摘取 IsValid 与默认初始化改动，补畸形图层测试。"
 	},
@@ -734,7 +734,7 @@ const ITEMS = [
 		batch: "第二批",
 		recommendation: "立即吸收",
 		defaultDecision: "吸收",
-		qmState: "character.h:125 仍是 m_aHitObjects[MAX_CLIENTS]；character.cpp:384 只有 debug 断言。",
+		exState: "character.h:125 仍是 m_aHitObjects[MAX_CLIENTS]；character.cpp:384 只有 debug 断言。",
 		impact: "128 人服连续命中不同玩家时 release 可写越界；服务端与预测端都存在。",
 		action: "服务端与预测端同时替换为 std::bitset<MAX_CLIENTS>。"
 	},
@@ -748,9 +748,9 @@ const ITEMS = [
 		batch: "第二批",
 		recommendation: "立即吸收",
 		defaultDecision: "吸收",
-		qmState: "预测端 CreateExplosion 的三元表达式括号与 NoDamage 语义仍为旧逻辑。",
+		exState: "预测端 CreateExplosion 的三元表达式括号与 NoDamage 语义仍为旧逻辑。",
 		impact: "爆炸伤害、命中与预测结果可能不一致，影响竞技公平与手感。",
-		action: "对齐服务端与预测端判定顺序，保留 Qm 现有伤害扩展。"
+		action: "对齐服务端与预测端判定顺序，保留 Ex 现有伤害扩展。"
 	},
 	{
 		id: "670ec0ab5b",
@@ -762,7 +762,7 @@ const ITEMS = [
 		batch: "第二批",
 		recommendation: "立即吸收",
 		defaultDecision: "吸收",
-		qmState: "预测端最近的 First/Second 候选更新缺少 Second = First 的降级。",
+		exState: "预测端最近的 First/Second 候选更新缺少 Second = First 的降级。",
 		impact: "实体遍历顺序变化时可能把投射物归给错误玩家。",
 		action: "直接摘取一行修复，跑预测相关测试。"
 	},
@@ -776,7 +776,7 @@ const ITEMS = [
 		batch: "第一批",
 		recommendation: "立即吸收",
 		defaultDecision: "吸收",
-		qmState: "save.cpp:98 与 :205 仅处理非零值，角色构造也未初始化 m_TimeCpBroadcastEndTick。",
+		exState: "save.cpp:98 与 :205 仅处理非零值，角色构造也未初始化 m_TimeCpBroadcastEndTick。",
 		impact: "存档/读档后检查点广播时间可能沿用垃圾值或旧状态。",
 		action: "角色构造初始化为 0，Save/Load 两侧补 else 清零。"
 	},
@@ -790,7 +790,7 @@ const ITEMS = [
 		batch: "第一批",
 		recommendation: "立即吸收",
 		defaultDecision: "吸收",
-		qmState: "save.cpp:692 只在 m_EndTime 非零时写回，未清零旧 m_aEndTick。",
+		exState: "save.cpp:692 只在 m_EndTime 非零时写回，未清零旧 m_aEndTick。",
 		impact: "读档后无形开关可能继承上一局倒计时。",
 		action: "与 13113 同批修改，补开关存档回归测试。"
 	},
@@ -804,7 +804,7 @@ const ITEMS = [
 		batch: "第一批",
 		recommendation: "立即吸收",
 		defaultDecision: "吸收",
-		qmState: "gameclient.h:1549 仍是 int，gameclient.cpp:2366 赋值 0，和 float 缩放值比较会截断。",
+		exState: "gameclient.h:1549 仍是 int，gameclient.cpp:2366 赋值 0，和 float 缩放值比较会截断。",
 		impact: "多视图个人缩放变化判断不稳定，切换缩放时可能错误重置平滑。",
 		action: "将字段改为 float，初始化改为 0.0f；不要顺带整包 MultiView 重写。"
 	},
@@ -818,7 +818,7 @@ const ITEMS = [
 		batch: "第一批",
 		recommendation: "立即吸收",
 		defaultDecision: "吸收",
-		qmState: "gameclient.cpp:9722 仍有 PlayerPos.x == 0 || PlayerPos.y == 0 就 continue。",
+		exState: "gameclient.cpp:9722 仍有 PlayerPos.x == 0 || PlayerPos.y == 0 就 continue。",
 		impact: "地图边缘坐标 0 的合法玩家会从多视图集合中消失。",
 		action: "删除该三行判断。"
 	},
@@ -832,7 +832,7 @@ const ITEMS = [
 		batch: "第一批",
 		recommendation: "改造后吸收",
 		defaultDecision: "改造后吸收",
-		qmState: "gameclient.cpp:3391 只用 !m_MultiView.m_Solo 与 !Pvp 判断，未排除 solo server。",
+		exState: "gameclient.cpp:3391 只用 !m_MultiView.m_Solo 与 !Pvp 判断，未排除 solo server。",
 		impact: "Solo 服击杀会意外把目标移出多视图列表。",
 		action: "在旧实现上补 solo-server 条件；不引入 13000 的整包重写。"
 	},
@@ -846,7 +846,7 @@ const ITEMS = [
 		batch: "第一批",
 		recommendation: "立即吸收",
 		defaultDecision: "吸收",
-		qmState: "gamecontext.cpp:1071 仍按 kick / set_team 命令字符串判断；m_VoteVictim 未在 option/map vote 重置。",
+		exState: "gamecontext.cpp:1071 仍按 kick / set_team 命令字符串判断；m_VoteVictim 未在 option/map vote 重置。",
 		impact: "目标玩家断开后投票可能错误作用于复用了同一 client id 的新玩家。",
 		action: "改用 IsKickVote/IsSpecVote + m_VoteVictim，并在 option/map vote 清空。"
 	},
@@ -860,7 +860,7 @@ const ITEMS = [
 		batch: "第二批",
 		recommendation: "立即吸收",
 		defaultDecision: "吸收",
-		qmState: "datafile.cpp 已校验 item size，但未校验 offset 的 int 对齐。",
+		exState: "datafile.cpp 已校验 item size，但未校验 offset 的 int 对齐。",
 		impact: "恶意 datafile 可触发未对齐 int 读取和未定义行为。",
 		action: "补一行 Check(Offset % sizeof(int) == 0)。"
 	},
@@ -874,7 +874,7 @@ const ITEMS = [
 		batch: "第二批",
 		recommendation: "立即吸收",
 		defaultDecision: "吸收",
-		qmState: "score.cpp:35 的 ExecPlayerThread 未限制 Offset。",
+		exState: "score.cpp:35 的 ExecPlayerThread 未限制 Offset。",
 		impact: "异常偏移会进入 SQL 查询并触发未定义/异常结果。",
 		action: "补 ±1,000,000,000 边界并提示 Rank offset is out of bounds。"
 	},
@@ -888,7 +888,7 @@ const ITEMS = [
 		batch: "第三批",
 		recommendation: "立即吸收",
 		defaultDecision: "吸收",
-		qmState: "network_server.cpp:392 仍直接 NumClientsWithAddr + 1 > max。",
+		exState: "network_server.cpp:392 仍直接 NumClientsWithAddr + 1 > max。",
 		impact: "掉线保护期间同 IP 玩家无法补位，影响服务器承载与重连体验。",
 		action: "增加 HasTimedOutClientWithAddr 并按超时槽位放宽 1。"
 	},
@@ -902,7 +902,7 @@ const ITEMS = [
 		batch: "第一批",
 		recommendation: "立即吸收",
 		defaultDecision: "吸收",
-		qmState: "player.cpp:1023 直接设置 VOTE_TYPE_OPTION 与 m_LastMapVote。",
+		exState: "player.cpp:1023 直接设置 VOTE_TYPE_OPTION 与 m_LastMapVote。",
 		impact: "已开始的踢人/旁观投票会被改成普通选项投票，计票规则错误。",
 		action: "查询结果返回时若已有投票，提示等待并直接返回。"
 	},
@@ -916,7 +916,7 @@ const ITEMS = [
 		batch: "第一批",
 		recommendation: "立即吸收",
 		defaultDecision: "吸收",
-		qmState: "ddracechat.cpp:1190 的 ConTeam0Mode 仅检查 ETeamState::OPEN。",
+		exState: "ddracechat.cpp:1190 的 ConTeam0Mode 仅检查 ETeamState::OPEN。",
 		impact: "存/读档过程中切队伍模式可能产生状态竞争。",
 		action: "条件补 GetSaving(Team)。"
 	},
@@ -930,7 +930,7 @@ const ITEMS = [
 		batch: "第一批",
 		recommendation: "立即吸收",
 		defaultDecision: "吸收",
-		qmState: "ConUnPractice 末尾只 SetPractice(false)，没有 ResetSwitchers。",
+		exState: "ConUnPractice 末尾只 SetPractice(false)，没有 ResetSwitchers。",
 		impact: "退出练习后开关可能保留练习期间的临时状态。",
 		action: "在 SetPractice(false) 后补 Teams.ResetSwitchers(Team)。"
 	},
@@ -944,7 +944,7 @@ const ITEMS = [
 		batch: "第一批",
 		recommendation: "立即吸收",
 		defaultDecision: "吸收",
-		qmState: "ConUnPractice 未调整 m_DieTick / m_PreviousDieTick。",
+		exState: "ConUnPractice 未调整 m_DieTick / m_PreviousDieTick。",
 		impact: "退出练习后玩家仍要等待原死亡冷却才能复活。",
 		action: "与 13128 同批，按队伍成员清理 DieTick。"
 	},
@@ -958,7 +958,7 @@ const ITEMS = [
 		batch: "第一批",
 		recommendation: "立即吸收",
 		defaultDecision: "吸收",
-		qmState: "gamecontext.cpp:3700 仍把 aDirectory 直接拼进 add_map_votes / change_map 命令。",
+		exState: "gamecontext.cpp:3700 仍把 aDirectory 直接拼进 add_map_votes / change_map 命令。",
 		impact: "恶意地图目录名可注入额外控制台命令。",
 		action: "目录与选项分别 str_escape，再拼接命令。"
 	},
@@ -972,7 +972,7 @@ const ITEMS = [
 		batch: "第三批",
 		recommendation: "立即吸收",
 		defaultDecision: "吸收",
-		qmState: "server.cpp:5203 的 SetTimedOut 未复制 m_DnsblState / m_pDnsblLookup。",
+		exState: "server.cpp:5203 的 SetTimedOut 未复制 m_DnsblState / m_pDnsblLookup。",
 		impact: "超时接管后 DNSBL 状态可能丢失或读到旧 lookup，削弱反滥用判断。",
 		action: "复制状态与 lookup 指针，并在清理路径置空。"
 	},
@@ -986,7 +986,7 @@ const ITEMS = [
 		batch: "第三批",
 		recommendation: "立即吸收",
 		defaultDecision: "吸收",
-		qmState: "server.cpp:1237 的 ClientRejoinCallback 目前只 SendMap。",
+		exState: "server.cpp:1237 的 ClientRejoinCallback 目前只 SendMap。",
 		impact: "重连后客户端可能缺少能力位与 rcon 认证提示，行为与新连接不一致。",
 		action: "在 SendMap 前补 SendRconType 与 SendCapabilities。"
 	},
@@ -1000,7 +1000,7 @@ const ITEMS = [
 		batch: "第三批",
 		recommendation: "立即吸收",
 		defaultDecision: "吸收",
-		qmState: "config.cpp 的 reset 仍带 CFGFLAG_STORE，延迟到引擎初始化后执行。",
+		exState: "config.cpp 的 reset 仍带 CFGFLAG_STORE，延迟到引擎初始化后执行。",
 		impact: "配置文件中 reset 与 toggle 的执行顺序可能错乱，无法重置后变只读的变量。",
 		action: "移除 reset 的 STORE 标志。"
 	},
@@ -1014,7 +1014,7 @@ const ITEMS = [
 		batch: "第一批",
 		recommendation: "立即吸收",
 		defaultDecision: "吸收",
-		qmState: "str.cpp 已修；scoreworker.cpp:401 仍是 tolower(*p)。",
+		exState: "str.cpp 已修；scoreworker.cpp:401 仍是 tolower(*p)。",
 		impact: "非 ASCII 服务器名/字符可触发未定义行为。",
 		action: "只补 scoreworker.cpp 的 unsigned char 转换。"
 	},
@@ -1028,7 +1028,7 @@ const ITEMS = [
 		batch: "第三批",
 		recommendation: "立即吸收",
 		defaultDecision: "吸收",
-		qmState: "str.cpp:264 的 RESERVED_NAMES 仍缺这两个设备名。",
+		exState: "str.cpp:264 的 RESERVED_NAMES 仍缺这两个设备名。",
 		impact: "Windows 上保存同名 demo/skin/map 可能失败或行为异常。",
 		action: "加入保留名列表并补 Str.ValidFilename 测试。"
 	},
@@ -1042,9 +1042,9 @@ const ITEMS = [
 		batch: "第四批",
 		recommendation: "改造后吸收",
 		defaultDecision: "改造后吸收",
-		qmState: "QmCardCatalogNameplate.cpp:113 仍硬编码 -50/100；config.h 没有 ConfigLimits。",
-		impact: "配置范围与 UI 滑块可能漂移，后续 Qm 设置页需要重复维护。",
-		action: "先加 ConfigLimits，再逐步替换 Qm 设置卡片中的硬编码范围。"
+		exState: "ExCardCatalogNameplate.cpp:113 仍硬编码 -50/100；config.h 没有 ConfigLimits。",
+		impact: "配置范围与 UI 滑块可能漂移，后续 Ex 设置页需要重复维护。",
+		action: "先加 ConfigLimits，再逐步替换 Ex 设置卡片中的硬编码范围。"
 	},
 	{
 		id: "23bc023e21",
@@ -1056,7 +1056,7 @@ const ITEMS = [
 		batch: "第四批",
 		recommendation: "按需吸收",
 		defaultDecision: "延后",
-		qmState: "CMakeLists.txt:940 附近没有 cmake_diagnostic 包裹。",
+		exState: "CMakeLists.txt:940 附近没有 cmake_diagnostic 包裹。",
 		impact: "CMake 4.5 构建会出现新的警告/诊断噪音。",
 		action: "仅在确认使用 CMake 4.5+ 时补 8 行兼容块。"
 	},
@@ -1070,9 +1070,9 @@ const ITEMS = [
 		batch: "第四批",
 		recommendation: "按需吸收",
 		defaultDecision: "延后",
-		qmState: "menus.cpp:2436 仍在 DoLaserPreview 中调用 FreezingFlakes。",
+		exState: "menus.cpp:2436 仍在 DoLaserPreview 中调用 FreezingFlakes。",
 		impact: "该预览在菜单中不可见，属于无效绘制与误导性代码。",
-		action: "删除调用；与 Qm 外观卡片一起做视觉验收。"
+		action: "删除调用；与 Ex 外观卡片一起做视觉验收。"
 	},
 	{
 		id: "f191e738b9",
@@ -1084,7 +1084,7 @@ const ITEMS = [
 		batch: "第四批",
 		recommendation: "按需吸收",
 		defaultDecision: "延后",
-		qmState: "scripts/export_settings_commands_table.py 仍扫描 src/test。",
+		exState: "scripts/export_settings_commands_table.py 仍扫描 src/test。",
 		impact: "导出的命令表可能混入测试注册项。",
 		action: "仅在继续使用该上游脚本时补 exclude_pattern。"
 	},
@@ -1098,7 +1098,7 @@ const ITEMS = [
 		batch: "第四批",
 		recommendation: "按需吸收",
 		defaultDecision: "延后",
-		qmState: "demo.cpp:390 仍只在移动成功后统一记录旧文件名。",
+		exState: "demo.cpp:390 仍只在移动成功后统一记录旧文件名。",
 		impact: "仅日志可读性，无行为变化。",
 		action: "低优先，随 demo 日志批次处理。"
 	},
@@ -1112,7 +1112,7 @@ const ITEMS = [
 		batch: "第四批",
 		recommendation: "按需吸收",
 		defaultDecision: "延后",
-		qmState: "map_renderer.cpp:146 无效图层直接忽略，无日志。",
+		exState: "map_renderer.cpp:146 无效图层直接忽略，无日志。",
 		impact: "地图图层异常时难以定位。",
 		action: "与地图渲染诊断一起补日志。"
 	},
@@ -1126,8 +1126,8 @@ const ITEMS = [
 		batch: "暂缓",
 		recommendation: "已等价，不需要吸收",
 		defaultDecision: "不适用",
-		qmState: "Qm scoreboard.cpp:492 与 :1020 已直接使用字符串字面量，不存在常量被导出成 SCOREBOARD_CURSOR_BIND_NAME 的问题。",
-		impact: "上游只影响自动导出的设置/命令 HTML 表，Qm 当前无对应缺口。",
+		exState: "Ex scoreboard.cpp:492 与 :1020 已直接使用字符串字面量，不存在常量被导出成 SCOREBOARD_CURSOR_BIND_NAME 的问题。",
+		impact: "上游只影响自动导出的设置/命令 HTML 表，Ex 当前无对应缺口。",
 		action: "无需摘取；保留现有写法。"
 	},
 	{
@@ -1140,7 +1140,7 @@ const ITEMS = [
 		batch: "第四批",
 		recommendation: "延后",
 		defaultDecision: "延后",
-		qmState: "render_layer / render_map 仍使用非 const 的 CMapItem* 与 CTile* / CQuad*。",
+		exState: "render_layer / render_map 仍使用非 const 的 CMapItem* 与 CTile* / CQuad*。",
 		impact: "纯接口约束整理，无玩家可见行为；会触碰地图渲染头文件。",
 		action: "单独整理窗口再做；不要和 13153 崩溃修复混在一起。"
 	},
@@ -1154,7 +1154,7 @@ const ITEMS = [
 		batch: "暂缓",
 		recommendation: "延后",
 		defaultDecision: "延后",
-		qmState: "Qm 仍大量使用 FindFirst / TypeNext；没有 #13163 的 Iterator.AllowEntityRemoval 接口。",
+		exState: "Ex 仍大量使用 FindFirst / TypeNext；没有 #13163 的 Iterator.AllowEntityRemoval 接口。",
 		impact: "改动 13 个文件，服务端与预测同步迁移；13175/13177 的崩溃修复依赖该重构。",
 		action: "本轮延后，不进入第一批。未来若做实体遍历迁移，再连同 #13175/#13177 与实体删除场景测试作为独立架构批次处理。"
 	},
@@ -1168,7 +1168,7 @@ const ITEMS = [
 		batch: "第四批",
 		recommendation: "按需吸收",
 		defaultDecision: "延后",
-		qmState: "CMake 仍用编译器标志检测函数检查链接器标志。",
+		exState: "CMake 仍用编译器标志检测函数检查链接器标志。",
 		impact: "该 PR 还包含 COMMENT 参数引号、TOOL_INCLUDE_DIRS 重置、tidy 注释与 typo 修正；均无运行时收益。",
 		action: "随 CMake 兼容批次整体处理，不单独摘 474680。"
 	},
@@ -1182,7 +1182,7 @@ const ITEMS = [
 		batch: "第四批",
 		recommendation: "按需吸收",
 		defaultDecision: "延后",
-		qmState: "Qm 当前集成脚本与上游 CI 结构不同。",
+		exState: "Ex 当前集成脚本与上游 CI 结构不同。",
 		impact: "只影响 CI 对 SAN 日志的读取。",
 		action: "若启用 sanitizer 集成作业再迁移。"
 	},
@@ -1196,7 +1196,7 @@ const ITEMS = [
 		batch: "暂缓",
 		recommendation: "延后",
 		defaultDecision: "延后",
-		qmState: "Qm 控制台有 Qm 自有扩展，上游 384 行重构未吸收。",
+		exState: "Ex 控制台有 Ex 自有扩展，上游 384 行重构未吸收。",
 		impact: "整理收益为主，冲突面大，容易影响命令补全与绑定。",
 		action: "等控制台/绑定相关会话收敛后单独做。"
 	},
@@ -1210,7 +1210,7 @@ const ITEMS = [
 		batch: "暂缓",
 		recommendation: "延后",
 		defaultDecision: "延后",
-		qmState: "控制台颜色解析与 MAX_PARTS 写法仍是旧风格。",
+		exState: "控制台颜色解析与 MAX_PARTS 写法仍是旧风格。",
 		impact: "纯代码卫生，无行为收益。",
 		action: "与 13054 一起做，避免重复触碰 console.cpp。"
 	},
@@ -1224,9 +1224,9 @@ const ITEMS = [
 		batch: "暂缓",
 		recommendation: "不要吸收",
 		defaultDecision: "不适用",
-		qmState: "Qm 仍使用 SetPopupMenuClosedCallback：ui.h:1651、editor.cpp:5625、qm_popup_callback_lifetime_test.cpp。",
-		impact: "直接删除会破坏 Qm 的弹层生命周期与测试。",
-		action: "不摘；如未来重构，先迁移 Qm 调用方和生命周期测试。"
+		exState: "Ex 仍使用 SetPopupMenuClosedCallback：ui.h:1651、editor.cpp:5625、ex_popup_callback_lifetime_test.cpp。",
+		impact: "直接删除会破坏 Ex 的弹层生命周期与测试。",
+		action: "不摘；如未来重构，先迁移 Ex 调用方和生命周期测试。"
 	},
 	{
 		id: "8c01c5e411",
@@ -1238,7 +1238,7 @@ const ITEMS = [
 		batch: "暂缓",
 		recommendation: "暂缓，局部修",
 		defaultDecision: "延后",
-		qmState: "Qm 仍使用 gameclient.cpp 内的旧 MultiView 实现。",
+		exState: "Ex 仍使用 gameclient.cpp 内的旧 MultiView 实现。",
 		impact: "整包重写会牵动 camera/hud/spectator/nameplates，冲突面大。",
 		action: "只吸收 13143/13144/13145 三个行为修复；等独立窗口再做重写。"
 	},
@@ -1252,8 +1252,8 @@ const ITEMS = [
 		batch: "暂缓",
 		recommendation: "暂缓",
 		defaultDecision: "延后",
-		qmState: "Qm 编辑器已有多轮本地分叉。",
-		impact: "重构收益偏内部，和 Qm 编辑器改动冲突。",
+		exState: "Ex 编辑器已有多轮本地分叉。",
+		impact: "重构收益偏内部，和 Ex 编辑器改动冲突。",
 		action: "先不动；等地图编辑器集中窗口再评估。"
 	},
 	{
@@ -1266,7 +1266,7 @@ const ITEMS = [
 		batch: "暂缓",
 		recommendation: "跳过",
 		defaultDecision: "跳过",
-		qmState: "ddracechat.cpp 已有大量 Qm 本地化与逻辑改动。",
+		exState: "ddracechat.cpp 已有大量 Ex 本地化与逻辑改动。",
 		impact: "纯缩进/结构整理，无玩家收益。",
 		action: "不单独吸收，避免制造 400 行冲突。"
 	},
@@ -1280,9 +1280,9 @@ const ITEMS = [
 		batch: "暂缓",
 		recommendation: "跳过",
 		defaultDecision: "不适用",
-		qmState: "Qm 使用自有 i18n TOML 与翻译生成链。",
-		impact: "直接覆盖会破坏 Qm 术语与本地化。",
-		action: "不摘；如需新词条走 Qm i18n 流程。"
+		exState: "Ex 使用自有 i18n TOML 与翻译生成链。",
+		impact: "直接覆盖会破坏 Ex 术语与本地化。",
+		action: "不摘；如需新词条走 Ex i18n 流程。"
 	},
 	{
 		id: "9825156ffd",
@@ -1294,7 +1294,7 @@ const ITEMS = [
 		batch: "暂缓",
 		recommendation: "不适用",
 		defaultDecision: "不适用",
-		qmState: "当前主线是 Windows；macOS 打包链不同步。",
+		exState: "当前主线是 Windows；macOS 打包链不同步。",
 		impact: "仅 macOS 打包。",
 		action: "若恢复 macOS 发布再处理。"
 	},
@@ -1308,7 +1308,7 @@ const ITEMS = [
 		batch: "暂缓",
 		recommendation: "不适用",
 		defaultDecision: "不适用",
-		qmState: "当前 Windows 主线不编译 Emscripten 分支。",
+		exState: "当前 Windows 主线不编译 Emscripten 分支。",
 		impact: "仅 Web 客户端。",
 		action: "若恢复 Web 构建再核对。"
 	},
@@ -1322,7 +1322,7 @@ const ITEMS = [
 		batch: "暂缓",
 		recommendation: "不适用",
 		defaultDecision: "不适用",
-		qmState: "当前主线不编译 Haiku 分支。",
+		exState: "当前主线不编译 Haiku 分支。",
 		impact: "仅 Haiku 平台。",
 		action: "不摘。"
 	},
@@ -1336,7 +1336,7 @@ const ITEMS = [
 		batch: "暂缓",
 		recommendation: "不单独摘",
 		defaultDecision: "不适用",
-		qmState: "Qm 没有 #13163 的 CEntityIterator 遍历实现，存档仍用 FindFirst/TypeNext。",
+		exState: "Ex 没有 #13163 的 CEntityIterator 遍历实现，存档仍用 FindFirst/TypeNext。",
 		impact: "脱离前置重构单独摘会引入无意义改动。",
 		action: "若未来吸收 #13163，再连同该修复一起做。"
 	},
@@ -1350,7 +1350,7 @@ const ITEMS = [
 		batch: "暂缓",
 		recommendation: "不单独摘",
 		defaultDecision: "不适用",
-		qmState: "Qm 没有 #13163 的 Iterator.AllowEntityRemoval 接口。",
+		exState: "Ex 没有 #13163 的 Iterator.AllowEntityRemoval 接口。",
 		impact: "前置重构不存在，单独摘无落点。",
 		action: "与 #13163 绑定评估。"
 	},
@@ -1358,15 +1358,15 @@ const ITEMS = [
 		id: "11752",
 		sha: null,
 		pr: 11752,
-		title: "动态反 ping 玩家预测的 Qm 三档 UI",
+		title: "动态反 ping 玩家预测的 Ex 三档 UI",
 		area: "旧台账 / 预测 UI",
 		priority: "LEGACY",
 		batch: "第四批",
 		recommendation: "核心已吸收，UI 待定",
 		defaultDecision: "待定",
-		qmState: "核心预测已吸收；QmCardCatalogDDNet.cpp:361 仍缺三档入口。",
+		exState: "核心预测已吸收；ExCardCatalogDDNet.cpp:361 仍缺三档入口。",
 		impact: "影响玩家是否能显式选择反 ping 策略。",
-		action: "需要产品决定是否补 Qm 设置入口。"
+		action: "需要产品决定是否补 Ex 设置入口。"
 	},
 	{
 		id: "12313",
@@ -1378,7 +1378,7 @@ const ITEMS = [
 		batch: "第四批",
 		recommendation: "机械整理",
 		defaultDecision: "待定",
-		qmState: "多处已迁移，仍有手写分支。",
+		exState: "多处已迁移，仍有手写分支。",
 		impact: "行为等价，冲突面广。",
 		action: "按目录分批，不与当前 bug 批混做。"
 	},
@@ -1392,8 +1392,8 @@ const ITEMS = [
 		batch: "暂缓",
 		recommendation: "延后",
 		defaultDecision: "延后",
-		qmState: "Qm 设置页/卡片体系已大幅分叉。",
-		impact: "与 Qm 设置 UI 正面冲突。",
+		exState: "Ex 设置页/卡片体系已大幅分叉。",
+		impact: "与 Ex 设置 UI 正面冲突。",
 		action: "等设置页稳定后单独评估。"
 	},
 	{
@@ -1406,8 +1406,8 @@ const ITEMS = [
 		batch: "暂缓",
 		recommendation: "延后",
 		defaultDecision: "延后",
-		qmState: "Qm 仍是三参调用，且共享滚动有本地改造。",
-		impact: "会撞 Qm 滚动/弹簧/橡皮筋行为。",
+		exState: "Ex 仍是三参调用，且共享滚动有本地改造。",
+		impact: "会撞 Ex 滚动/弹簧/橡皮筋行为。",
 		action: "等滚动子系统安静后做。"
 	},
 	{
@@ -1420,7 +1420,7 @@ const ITEMS = [
 		batch: "暂缓",
 		recommendation: "延后",
 		defaultDecision: "延后",
-		qmState: "Qm blank 素材、默认图回退、热重载语义与上游不同。",
+		exState: "Ex blank 素材、默认图回退、热重载语义与上游不同。",
 		impact: "迁移风险高于当前收益。",
 		action: "等资源页/素材加载稳定后做。"
 	},
@@ -1434,7 +1434,7 @@ const ITEMS = [
 		batch: "暂缓",
 		recommendation: "延后",
 		defaultDecision: "延后",
-		qmState: "Windows/Vulkan 都走该路径，Qm 有图形分叉。",
+		exState: "Windows/Vulkan 都走该路径，Ex 有图形分叉。",
 		impact: "失败会黑屏，必须单独窗口。",
 		action: "先加编译烟测，再单独重构。"
 	},
@@ -1448,14 +1448,14 @@ const ITEMS = [
 		batch: "暂缓",
 		recommendation: "最后做",
 		defaultDecision: "延后",
-		qmState: "当前警告基线尚未清零。",
+		exState: "当前警告基线尚未清零。",
 		impact: "直接启用会让现有警告变成失败。",
 		action: "先统计并清零警告。"
 	}
 ];
 
-const STORAGE_KEY = "qmclient.ddnet203.upstream-ledger.v1";
-const META_KEY = "qmclient.ddnet203.upstream-ledger.meta.v1";
+const STORAGE_KEY = "exclient.ddnet203.upstream-ledger.v1";
+const META_KEY = "exclient.ddnet203.upstream-ledger.meta.v1";
 const DECISIONS = ["待定", "吸收", "改造后吸收", "延后", "跳过", "不适用"];
 const state = {
 	items: {},
@@ -1593,7 +1593,7 @@ function toast(message) {
 function itemMatches(item) {
 	const term = els.search.value.trim().toLowerCase();
 	if(term) {
-		const haystack = [item.id, item.pr ? "#" + item.pr : "", item.title, item.area, item.impact, item.qmState, item.action].join(" ").toLowerCase();
+		const haystack = [item.id, item.pr ? "#" + item.pr : "", item.title, item.area, item.impact, item.exState, item.action].join(" ").toLowerCase();
 		if(!haystack.includes(term)) return false;
 	}
 	if(els.priorityFilter.value && item.priority !== els.priorityFilter.value) return false;
@@ -1651,10 +1651,10 @@ function render() {
 		titleTd.appendChild(impact);
 		tr.appendChild(titleTd);
 
-		const qmTd = document.createElement("td");
-		qmTd.className = "muted small";
-		qmTd.textContent = item.qmState;
-		tr.appendChild(qmTd);
+		const exTd = document.createElement("td");
+		exTd.className = "muted small";
+		exTd.textContent = item.exState;
+		tr.appendChild(exTd);
 
 		const recTd = document.createElement("td");
 		const rec = document.createElement("span");
@@ -1758,9 +1758,9 @@ function download(filename, content, type) {
 
 function exportJson() {
 	const payload = {
-		schema: "qmclient-ddnet-upstream-ledger",
+		schema: "exclient-ddnet-upstream-ledger",
 		version: 1,
-		project: "QmClient",
+		project: "ExClient",
 		targetVersion: state.meta.targetVersion,
 		reviewer: els.reviewer.value,
 		reviewDate: els.reviewDate.value,
@@ -1779,7 +1779,7 @@ function exportJson() {
 			note: getItemState(item.id).note
 		}))
 	};
-	download("qmclient-ddnet-20.3-absorption.json", JSON.stringify(payload, null, "\t"), "application/json");
+	download("exclient-ddnet-20.3-absorption.json", JSON.stringify(payload, null, "\t"), "application/json");
 	toast("JSON 已导出");
 }
 
@@ -1808,7 +1808,7 @@ function exportCsv() {
 		]);
 	}
 	const csv = "\ufeff" + rows.map(row => row.map(csvEscape).join(",")).join("\r\n");
-	download("qmclient-ddnet-20.3-absorption.csv", csv, "text/csv;charset=utf-8");
+	download("exclient-ddnet-20.3-absorption.csv", csv, "text/csv;charset=utf-8");
 	toast("CSV 已导出");
 }
 

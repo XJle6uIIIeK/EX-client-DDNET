@@ -31,7 +31,7 @@ runs:
     - name: Verify system curl dev probe
       shell: bash
       run: |
-        cat > /tmp/qm_curl_probe.c <<'EOF'
+        cat > /tmp/ex_curl_probe.c <<'EOF'
         #include <curl/curl.h>
         int main(void)
         {
@@ -42,5 +42,5 @@ runs:
         	return 0;
         }
         EOF
-        cc /tmp/qm_curl_probe.c -lcurl -o /tmp/qm_curl_probe
-        /tmp/qm_curl_probe
+        cc /tmp/ex_curl_probe.c -lcurl -o /tmp/ex_curl_probe
+        /tmp/ex_curl_probe

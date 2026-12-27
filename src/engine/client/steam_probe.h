@@ -18,7 +18,7 @@ inline std::optional<std::string> SteamProbeDecodeRegistryString(const wchar_t *
 	return windows_registry_string_to_utf8(pValue, Capacity, Bytes);
 }
 
-// Steam 客户端探测链的内部实现（仅 Windows），供 steam.cpp 与 qm-benchmarks 使用。
+// Steam 客户端探测链的内部实现（仅 Windows），供 steam.cpp 与 ex-benchmarks 使用。
 // 所有函数只读注册表、文件系统与进程快照，不启动任何进程、不弹任何窗口，
 // 可安全地在启动路径与基准中重复调用。
 

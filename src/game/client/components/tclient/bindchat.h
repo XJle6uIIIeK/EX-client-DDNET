@@ -64,7 +64,7 @@ public:
 };
 
 // 先复制候选以支持调用者借用旧条目；固定数组复制/移动不抛出，替换保留原移到末尾的顺序。
-inline bool QmPublishChatBind(std::vector<CBindChat::CBind> &vBinds, const CBindChat::CBind &Bind)
+inline bool ExPublishChatBind(std::vector<CBindChat::CBind> &vBinds, const CBindChat::CBind &Bind)
 {
 	static_assert(std::is_nothrow_copy_constructible_v<CBindChat::CBind> && std::is_nothrow_move_assignable_v<CBindChat::CBind>);
 	const CBindChat::CBind Candidate = Bind;

@@ -2,7 +2,7 @@
 
 #include <generated/protocol.h>
 
-#include <game/client/components/qmclient/predicted_event_queue.h>
+#include <game/client/components/exclient/predicted_event_queue.h>
 
 #include <gtest/gtest.h>
 
@@ -35,7 +35,7 @@ TEST(PredictedEventInputs, SecureExplosionMaximumIsInvalidAndNeverReachesPlaybac
 	EXPECT_FALSE(Event->HasValidPosition());
 	std::vector<CEvent> Events{*Event};
 	int Played = 0;
-	QmProcessPredictedEvents(Events, 100, SERVER_TICK_SPEED, [&](const CEvent &) {
+	ExProcessPredictedEvents(Events, 100, SERVER_TICK_SPEED, [&](const CEvent &) {
 		++Played;
 		return true;
 	});
@@ -60,8 +60,8 @@ TEST(PredictedEventInputs, SecureSoundKeepsRepresentableBoundaryAndPlaysOnce)
 		EXPECT_EQ(Observed.m_ExtraInfo, 0);
 		return true;
 	};
-	QmProcessPredictedEvents(Events, 100, SERVER_TICK_SPEED, Play);
-	QmProcessPredictedEvents(Events, 100, SERVER_TICK_SPEED, Play);
+	ExProcessPredictedEvents(Events, 100, SERVER_TICK_SPEED, Play);
+	ExProcessPredictedEvents(Events, 100, SERVER_TICK_SPEED, Play);
 	EXPECT_EQ(Played, 1);
 	ASSERT_EQ(Events.size(), 1u);
 	EXPECT_TRUE(Events[0].m_Handled);
@@ -80,7 +80,7 @@ TEST(PredictedEventInputs, SecureDamageEventPreservesOffMapPositionAndAngleIdent
 	EXPECT_EQ(Event->m_ExtraInfo, Input.m_Angle);
 	std::vector<CEvent> Events{*Event};
 	bool Unplayed = false;
-	EXPECT_TRUE(QmCheckPredictedEventHandled(Events, *Event, &Unplayed));
+	EXPECT_TRUE(ExCheckPredictedEventHandled(Events, *Event, &Unplayed));
 	EXPECT_TRUE(Unplayed);
 }
 
@@ -93,10 +93,10 @@ TEST(PredictedEventInputs, SecureHammerUsesActualMatchingWithoutConsumingAncient
 	ASSERT_TRUE(Confirmation.has_value());
 	Confirmation->m_Id = 1;
 	std::vector<CEvent> Events{CEvent(NETEVENTTYPE_HAMMERHIT, vec2(30, 40), 1, std::numeric_limits<int>::min(), 2)};
-	EXPECT_FALSE(QmCheckPredictedHammerHitHandled(Events, *Confirmation));
+	EXPECT_FALSE(ExCheckPredictedHammerHitHandled(Events, *Confirmation));
 	EXPECT_FALSE(Events[0].m_Handled);
 	Events.push_back(CEvent(NETEVENTTYPE_HAMMERHIT, vec2(30, 40), 1, std::numeric_limits<int>::max() - 1, 2));
-	EXPECT_TRUE(QmCheckPredictedHammerHitHandled(Events, *Confirmation));
+	EXPECT_TRUE(ExCheckPredictedHammerHitHandled(Events, *Confirmation));
 	EXPECT_FALSE(Events[0].m_Handled);
 	EXPECT_TRUE(Events[1].m_Handled);
 }
@@ -114,10 +114,10 @@ TEST(PredictedEventInputs, ExplosionConfirmationKeepsShooterWhenProjectileIdIsAT
 	ASSERT_TRUE(Confirmation.has_value());
 	int Owner = -1;
 	bool Unplayed = false;
-	ASSERT_TRUE(QmCheckPredictedEventHandled(Events, *Confirmation, &Unplayed, &Owner));
+	ASSERT_TRUE(ExCheckPredictedEventHandled(Events, *Confirmation, &Unplayed, &Owner));
 	EXPECT_TRUE(Unplayed);
 	EXPECT_EQ(Owner, 5);
-	ASSERT_TRUE(QmCheckPredictedEventHandled(Events, *Confirmation, &Unplayed, &Owner));
+	ASSERT_TRUE(ExCheckPredictedEventHandled(Events, *Confirmation, &Unplayed, &Owner));
 	EXPECT_FALSE(Unplayed);
 }
 
@@ -144,5 +144,5 @@ TEST(PredictedEventInputs, SecureMapSoundMaximumDoesNotBecomeAValidConfirmation)
 	auto Event = SecureEvent(NETEVENTTYPE_MAPSOUNDWORLD, Input, 100, 0);
 	ASSERT_TRUE(Event.has_value());
 	EXPECT_FALSE(Event->HasValidPosition());
-	EXPECT_FALSE(QmPredictedEventMatchesForCreation(*Event, *Event));
+	EXPECT_FALSE(ExPredictedEventMatchesForCreation(*Event, *Event));
 }

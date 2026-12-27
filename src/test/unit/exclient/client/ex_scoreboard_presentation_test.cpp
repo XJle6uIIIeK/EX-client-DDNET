@@ -1,0 +1,286 @@
+#include <game/client/components/exclient/scoreboard_layout.h>
+#include <game/client/components/exclient/scoreboard_media_controls.h>
+
+#include <gtest/gtest.h>
+
+#include <algorithm>
+
+TEST(ExScoreboardPresentation, SoundInfoStaysHiddenWhenWindowIsTooNarrow)
+{
+	const CUIRect Screen{0.0f, 0.0f, 133.33334f, 400.0f};
+	const CUIRect Anchor{5.0f, 270.0f, 28.0f, 28.0f};
+	const CUIRect Info = ScoreboardSoundInfoRect(Screen, Anchor, 170.0f, 35.0f, 0.0f);
+	EXPECT_FLOAT_EQ(0.0f, Info.w);
+	EXPECT_FLOAT_EQ(0.0f, Info.h);
+}
+
+TEST(ExScoreboardPresentation, SoundInfoOpensLeftWhenRightSideHasNoRoom)
+{
+	const CUIRect Screen{0.0f, 0.0f, 400.0f, 300.0f};
+	const CUIRect Anchor{340.0f, 270.0f, 28.0f, 28.0f};
+	const CUIRect Info = ScoreboardSoundInfoRect(Screen, Anchor, 170.0f, 35.0f, 0.0f);
+	EXPECT_FLOAT_EQ(162.0f, Info.x);
+	EXPECT_FLOAT_EQ(260.0f, Info.y);
+	EXPECT_FLOAT_EQ(170.0f, Info.w);
+	EXPECT_FLOAT_EQ(35.0f, Info.h);
+}
+
+TEST(ExScoreboardPresentation, HeaderButtonsKeepEqualHeightsAndUnshrunkLabelSpace)
+{
+	for(float TextWidth : {20.0f, 40.3f, 60.7f, 130.0f})
+	{
+		SCOPED_TRACE(TextWidth);
+		const CUIRect Slot{0.0f, 20.0f, ExScoreboardHeaderButtonWidth(TextWidth), 40.0f};
+		const auto Button = ExScoreboardHeaderButtonRect(Slot);
+		const auto Label = ui_token::dropdown::EntryLabelRect(Button, 0.0f, ExScoreboardHeaderFontSize);
+		EXPECT_GE(Label.w, TextWidth);
+		EXPECT_FLOAT_EQ(Button.h, ExScoreboardHeaderButtonHeight);
+		EXPECT_FLOAT_EQ(Button.y + Button.h * 0.5f, Slot.y + Slot.h * 0.5f);
+	}
+}
+
+TEST(ExScoreboardPresentation, PlayerCountCentersTheIconAndMeasuredLabelAsOneGroup)
+{
+	for(const float Width : {31.25f, 66.7f, 136.0f})
+	{
+		const float NaturalWidth = ExScoreboardPlayerCountWidth(Width);
+		for(const float SlotWidth : {NaturalWidth, NaturalWidth + 25.0f, NaturalWidth - 15.0f, 16.0f})
+		{
+			const CUIRect Slot{37.0f, 19.0f, SlotWidth, 40.0f};
+			const CUIRect Panel = ExScoreboardHeaderButtonRect(Slot);
+			const auto Layout = ExScoreboardPlayerCountLayout(Panel, Width);
+			const auto &Icon = Layout.m_Icon;
+			const auto &Label = Layout.m_Text;
+			EXPECT_NEAR(Icon.x - Panel.x, Panel.x + Panel.w - (Label.x + Label.w), 0.001f);
+			EXPECT_FLOAT_EQ(Icon.w, Icon.h);
+			EXPECT_FLOAT_EQ(Icon.y + Icon.h * 0.5f, Label.y + Label.h * 0.5f);
+			EXPECT_LE(Icon.x + Icon.w, Label.x);
+			EXPECT_GE(Icon.x, Panel.x);
+			EXPECT_LE(Label.x + Label.w, Panel.x + Panel.w + 0.001f);
+			if(SlotWidth >= NaturalWidth)
+				EXPECT_FLOAT_EQ(Label.w, Width);
+		}
+	}
+}
+
+TEST(ExScoreboardPresentation, AdjacentTeamsOnlyRoundOuterEnds)
+{
+	const CUIRect Band{0.0f, 0.0f, 200.0f, 60.0f};
+	const auto First = ResolveRoundedSurfacePlan(Band, ExScoreboardTeamBandSurface(TEAM_FLOCK, 50, 16.0f), true);
+	const auto Middle = ResolveRoundedSurfacePlan(Band, ExScoreboardTeamBandSurface(1, 100, 16.0f), true);
+	const auto Last = ResolveRoundedSurfacePlan(Band, ExScoreboardTeamBandSurface(50, TEAM_FLOCK, 16.0f), true);
+	EXPECT_EQ(First.m_CornerRadii, vec4(8.0f, 8.0f, 0.0f, 0.0f));
+	EXPECT_EQ(Middle.m_CornerRadii, vec4(0.0f, 0.0f, 0.0f, 0.0f));
+	EXPECT_EQ(Last.m_CornerRadii, vec4(0.0f, 0.0f, 8.0f, 8.0f));
+}
+
+TEST(ExScoreboardPresentation, BottomPaddingIsReservedOnlyWhenColumnEndsWithATeam)
+{
+	const float Padding = ExScoreboardTeamBottomPadding(100);
+	EXPECT_GT(Padding, 0.0f);
+	EXPECT_FLOAT_EQ(ExScoreboardTeamBottomPadding(TEAM_FLOCK), 0.0f);
+	const auto Metrics = ExScoreboardRowMetrics(400.0f - Padding, 32, 3, 1, false);
+	const float Height = ScoreboardRowsHeight(32, 3, 1, Metrics.m_LineHeight, Metrics.m_Spacing,
+		Metrics.m_FontSize / 1.5f, std::min(SCOREBOARD_TEAM_MODE_ICON_SIZE, Metrics.m_FontSize));
+	EXPECT_LE(Height + Padding, 400.001f);
+}
+
+TEST(ExScoreboardPresentation, SelectedTeamRowKeepsTrailingPingClearOfTheCapsule)
+{
+	// 默认密度行高 30、右侧延迟内边距 10：胶囊不能按圆角半径整体内收，
+	// 否则延迟数字会落到胶囊右端半圆弧之外。
+	const CUIRect Row{10.0f, 20.0f, 240.0f, 30.0f};
+	const auto Highlight = ExScoreboardSelectedRowRect(Row, true);
+	const float RightInset = Row.x + Row.w - (Highlight.x + Highlight.w);
+	EXPECT_GT(RightInset, 0.0f);
+	EXPECT_LT(RightInset, ExScoreboardRowInsetX);
+	EXPECT_GE(ExScoreboardRowInsetX - RightInset, ui_token::dropdown::ENTRY_INSET_X_MIN);
+	EXPECT_FLOAT_EQ(Highlight.y, Row.y);
+	EXPECT_FLOAT_EQ(Highlight.h, Row.h);
+	EXPECT_FLOAT_EQ(ExScoreboardSelectedRowRect(Row, false).w, Row.w);
+	EXPECT_GE(ExScoreboardSelectedRowRect({Row.x, Row.y, 5.0f, Row.h}, true).w, 0.0f);
+}
+
+TEST(ExScoreboardPresentation, NameAndClanWidthsNeverDecreaseAsSpaceGrows)
+{
+	constexpr float MiddleGap = 5.0f;
+	for(const float ClanHeaderWidth : {22.0f, 120.0f})
+	{
+		SCOPED_TRACE(ClanHeaderWidth);
+		SExScoreboardMiddleColumns Previous{};
+		for(int QuarterPixels = 0; QuarterPixels <= 320 * 4; ++QuarterPixels)
+		{
+			const float AvailableMiddle = QuarterPixels * 0.25f;
+			SCOPED_TRACE(AvailableMiddle);
+			const auto Columns = ExScoreboardResolveMiddleColumns(AvailableMiddle, 12.0f, ClanHeaderWidth, true, MiddleGap);
+			EXPECT_GE(Columns.m_NameLength, Previous.m_NameLength);
+			EXPECT_GE(Columns.m_ClanLength, Previous.m_ClanLength);
+			EXPECT_LE(Columns.m_NameLength + Columns.m_ClanLength + std::min(MiddleGap, AvailableMiddle), AvailableMiddle + 0.0001f);
+			EXPECT_GE(Columns.m_ClanOffsetDelta, Columns.m_NameLength);
+			EXPECT_LE(Columns.m_ClanOffsetDelta + Columns.m_ClanLength, AvailableMiddle + 0.0001f);
+			Previous = Columns;
+		}
+	}
+}
+
+TEST(ExScoreboardPresentation, TwoColumnsWithStatisticsAndBadgeLeaveRoomForFourClanCharacters)
+{
+	constexpr float FontSize = 12.0f;
+	// 模拟双列扣除统计列、Ex 徽章和其他固定列后的剩余宽度。
+	for(const float AvailableMiddle : {128.0f, 145.0f, 160.0f})
+	{
+		SCOPED_TRACE(AvailableMiddle);
+		const auto Columns = ExScoreboardResolveMiddleColumns(AvailableMiddle, FontSize, 22.0f, true);
+		EXPECT_GE(Columns.m_ClanLength, 4.0f * FontSize);
+		EXPECT_GE(Columns.m_NameLength, 5.5f * FontSize);
+	}
+}
+
+TEST(ExScoreboardPresentation, HiddenClanLeavesAllAvailableSpaceForName)
+{
+	const auto Columns = ExScoreboardResolveMiddleColumns(128.0f, 12.0f, 120.0f, false);
+	EXPECT_FLOAT_EQ(Columns.m_NameLength, 128.0f);
+	EXPECT_FLOAT_EQ(Columns.m_ClanLength, 0.0f);
+}
+
+TEST(ExScoreboardPresentation, MiddleColumnsCanCollapseToZero)
+{
+	for(const float AvailableMiddle : {-1.0f, 0.0f, 2.0f, 5.0f})
+	{
+		SCOPED_TRACE(AvailableMiddle);
+		const auto Columns = ExScoreboardResolveMiddleColumns(AvailableMiddle, 12.0f, 120.0f, true);
+		EXPECT_FLOAT_EQ(Columns.m_NameLength, 0.0f);
+		EXPECT_FLOAT_EQ(Columns.m_ClanLength, 0.0f);
+		EXPECT_GE(Columns.m_ClanOffsetDelta, 0.0f);
+		EXPECT_LE(Columns.m_ClanOffsetDelta, std::max(0.0f, AvailableMiddle));
+	}
+}
+
+TEST(ExScoreboardPresentation, ClanWidthCapCanAccommodateAWiderHeader)
+{
+	const auto DefaultHeader = ExScoreboardResolveMiddleColumns(320.0f, 12.0f, 22.0f, true);
+	const auto WideHeader = ExScoreboardResolveMiddleColumns(320.0f, 12.0f, 120.0f, true);
+	EXPECT_FLOAT_EQ(DefaultHeader.m_ClanLength, 90.0f);
+	EXPECT_FLOAT_EQ(WideHeader.m_ClanLength, 120.0f);
+}
+
+TEST(ExScoreboardPresentation, TimeColumnUsesWholeHoursWidthWhenItIsWider)
+{
+	EXPECT_FLOAT_EQ(ExScoreboardTimeColumnWidth(64.0f, 40.0f, 15.0f, false), 64.0f);
+	EXPECT_FLOAT_EQ(ExScoreboardTimeColumnWidth(64.0f, 40.0f, 20.0f, true), 64.0f);
+}
+
+TEST(ExScoreboardPresentation, TimeColumnFitsShortTimesWithEitherFractionPrecision)
+{
+	// 小数点在 18px 的三字形或 24px 的四字形中都占 6px，RenderTime 将它向左靠拢 2.1px。
+	EXPECT_FLOAT_EQ(ExScoreboardTimeColumnWidth(60.0f, 46.0f, 18.0f, false), 61.9f);
+	EXPECT_FLOAT_EQ(ExScoreboardTimeColumnWidth(60.0f, 46.0f, 24.0f, true), 67.9f);
+}
+
+TEST(ExScoreboardPresentation, PlaytimeAndAxiomCanShowStatisticsWithDdnetPointsDisabled)
+{
+	EXPECT_EQ(ExScoreboardResolveStatsColumn(false, false, false), EExScoreboardStatsColumn::NONE);
+	EXPECT_EQ(ExScoreboardResolveStatsColumn(false, false, true), EExScoreboardStatsColumn::POINTS);
+	EXPECT_EQ(ExScoreboardResolveStatsColumn(false, true, false), EExScoreboardStatsColumn::AXIOM);
+	EXPECT_EQ(ExScoreboardResolveStatsColumn(false, true, true), EExScoreboardStatsColumn::AXIOM);
+	EXPECT_EQ(ExScoreboardResolveStatsColumn(true, true, false), EExScoreboardStatsColumn::PLAYTIME);
+}
+
+TEST(ExScoreboardPresentation, PanelReservesBadgeAndStatisticsWidthForEachColumn)
+{
+	constexpr float BrandWidth = 24.0f;
+	constexpr float StatsExtraWidth = 58.0f;
+	EXPECT_FLOAT_EQ(ExScoreboardPanelBaseWidth(1, BrandWidth, 0.0f), 474.0f);
+	EXPECT_FLOAT_EQ(ExScoreboardPanelBaseWidth(2, BrandWidth, 0.0f), 898.0f);
+	EXPECT_FLOAT_EQ(ExScoreboardPanelBaseWidth(1, BrandWidth, StatsExtraWidth), 532.0f);
+	EXPECT_FLOAT_EQ(ExScoreboardPanelBaseWidth(2, BrandWidth, StatsExtraWidth), 1014.0f);
+	EXPECT_FLOAT_EQ(ExScoreboardPanelBaseWidth(3, BrandWidth, StatsExtraWidth), 1096.0f);
+}
+
+TEST(ExScoreboardPresentation, ExpandedPanelCanBeClampedToLeaveRoomForMedia)
+{
+	const CUIRect Screen{0.0f, 0.0f, 1024.0f, 600.0f};
+	const float BaseWidth = ExScoreboardPanelBaseWidth(2, 24.0f, 58.0f);
+	const float Width = std::min(BaseWidth, ExScoreboardMediaMaxWidth(Screen.w, true));
+	ASSERT_LT(Width, BaseWidth);
+	const CUIRect Panel{(Screen.w - Width) * 0.5f, 75.0f, Width, 385.0f};
+	const CUIRect Rail = ExScoreboardMediaRail(Panel, Screen);
+	EXPECT_GE(Rail.x - (Panel.x + Panel.w), ExScoreboardMediaRailGap);
+	EXPECT_LE(Rail.x + Rail.w + ExScoreboardMediaRailScreenMargin, Screen.w);
+}
+
+TEST(ExScoreboardPresentation, SoundMuteBarAnchorsAndClipsAtPanelEdgeNotInsetContent)
+{
+	// 内容区左右各内缩一档面板圆角；静音列若挂在内容区左缘，按钮和裁剪线都会落进面板。
+	const CUIRect Screen{0.0f, 0.0f, 1066.67f, 600.0f};
+	const CUIRect Panel{267.0f, 75.0f, 532.0f, 415.0f};
+	const CUIRect Content{Panel.x + ui_token::radius::CARD, Panel.y, Panel.w - 2.0f * ui_token::radius::CARD, Panel.h};
+
+	const auto InsetLayout = ExScoreboardResolveSoundMuteBarLayout(Content, Screen, 9);
+	EXPECT_GT(InsetLayout.m_ColumnX + ExScoreboardSoundMuteButtonSize, Panel.x);
+	EXPECT_GT(InsetLayout.m_ClipRect.x + InsetLayout.m_ClipRect.w, Panel.x);
+
+	const auto PanelLayout = ExScoreboardResolveSoundMuteBarLayout(Panel, Screen, 9);
+	ASSERT_TRUE(PanelLayout.m_HasSpace);
+	EXPECT_FLOAT_EQ(PanelLayout.m_ClipRect.x, Screen.x);
+	EXPECT_FLOAT_EQ(PanelLayout.m_ClipRect.x + PanelLayout.m_ClipRect.w, Panel.x);
+	EXPECT_FLOAT_EQ(Panel.x - (PanelLayout.m_ColumnX + ExScoreboardSoundMuteButtonSize), ExScoreboardSoundMutePanelGap);
+	EXPECT_GE(PanelLayout.m_ColumnX, Screen.x + ExScoreboardSoundMuteScreenMargin);
+}
+
+TEST(ExScoreboardPresentation, SoundMuteBarFitsWithoutClippingAcrossDesktopViewports)
+{
+	const float BaseWideWidth = ExScoreboardPanelBaseWidth(2, 24.0f, 58.0f);
+	for(const float ScreenWidth : {400.0f, 800.0f, 960.0f, 1066.67f, 1422.22f})
+	{
+		for(const bool HasMedia : {false, true})
+		{
+			SCOPED_TRACE(ScreenWidth);
+			SCOPED_TRACE(HasMedia);
+			const CUIRect Screen{0.0f, 0.0f, ScreenWidth, 600.0f};
+			const float MaxWidth = ExScoreboardMaxPanelWidth(Screen.w, true, HasMedia);
+			const float Width = std::min(BaseWideWidth, MaxWidth);
+			const CUIRect Panel{(Screen.w - Width) * 0.5f, 75.0f, Width, 415.0f};
+			const auto Layout = ExScoreboardResolveSoundMuteBarLayout(Panel, Screen, 9);
+			ASSERT_TRUE(Layout.m_HasSpace);
+			EXPECT_GE(Layout.m_ColumnX, Screen.x + ExScoreboardSoundMuteScreenMargin - 0.001f);
+			EXPECT_FLOAT_EQ(Panel.x - (Layout.m_ColumnX + ExScoreboardSoundMuteButtonSize), ExScoreboardSoundMutePanelGap);
+			EXPECT_FLOAT_EQ(Layout.m_ClipRect.x + Layout.m_ClipRect.w, Panel.x);
+		}
+	}
+}
+
+TEST(ExScoreboardPresentation, SoundMuteBarDisablesSpaceWhenPanelReachesScreenLeft)
+{
+	const CUIRect Screen{20.0f, 0.0f, 400.0f, 600.0f};
+	for(const float PanelX : {20.0f, 10.0f})
+	{
+		SCOPED_TRACE(PanelX);
+		const CUIRect Panel{PanelX, 75.0f, 380.0f, 415.0f};
+		const auto Layout = ExScoreboardResolveSoundMuteBarLayout(Panel, Screen, 9);
+		EXPECT_FALSE(Layout.m_HasSpace);
+		EXPECT_FLOAT_EQ(Layout.m_ClipRect.w, 0.0f);
+		EXPECT_FLOAT_EQ(Layout.m_ColumnX, Screen.x);
+		EXPECT_FLOAT_EQ(Layout.m_ActivationLeft, Screen.x);
+	}
+}
+
+TEST(ExScoreboardPresentation, SoundMuteBarHonorsNonZeroScreenOrigin)
+{
+	const CUIRect Screen{20.0f, 10.0f, 600.0f, 500.0f};
+	const CUIRect TightPanel{40.0f, 75.0f, 560.0f, 380.0f};
+	const auto Tight = ExScoreboardResolveSoundMuteBarLayout(TightPanel, Screen, 9);
+	ASSERT_TRUE(Tight.m_HasSpace);
+	EXPECT_FLOAT_EQ(Tight.m_ClipRect.x, Screen.x);
+	EXPECT_FLOAT_EQ(Tight.m_ClipRect.w, 20.0f);
+	EXPECT_FLOAT_EQ(Tight.m_ColumnX, Screen.x);
+	EXPECT_FLOAT_EQ(Tight.m_ActivationLeft, Screen.x);
+
+	const CUIRect RoomyPanel{120.0f, 75.0f, 400.0f, 380.0f};
+	const auto Roomy = ExScoreboardResolveSoundMuteBarLayout(RoomyPanel, Screen, 9);
+	ASSERT_TRUE(Roomy.m_HasSpace);
+	EXPECT_FLOAT_EQ(Roomy.m_ClipRect.x, Screen.x);
+	EXPECT_FLOAT_EQ(Roomy.m_ClipRect.w, 100.0f);
+	EXPECT_FLOAT_EQ(Roomy.m_ColumnX, RoomyPanel.x - ExScoreboardSoundMuteButtonSize - ExScoreboardSoundMutePanelGap);
+	EXPECT_FLOAT_EQ(Roomy.m_ActivationLeft, RoomyPanel.x - ExScoreboardSoundMuteActivationWidth);
+}

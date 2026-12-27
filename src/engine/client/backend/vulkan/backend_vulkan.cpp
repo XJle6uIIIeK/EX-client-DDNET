@@ -90,7 +90,7 @@ namespace vulkan_memory
 #include <engine/client/backend/render_target_geometry.h>
 #include <engine/client/backend/screenshot_image.h>
 #include <engine/client/backend/vulkan/backend_vulkan.h>
-#include <engine/client/backend/vulkan/backend_vulkan_qm_ext.h>
+#include <engine/client/backend/vulkan/backend_vulkan_ex_ext.h>
 #include <engine/client/backend/vulkan/vulkan_diagnostics.h>
 #include <engine/client/backend/vulkan/vulkan_recording_batch.h>
 #include <engine/client/backend/vulkan/vulkan_render_workers.h>
@@ -98,8 +98,8 @@ namespace vulkan_memory
 #include <engine/client/backend/vulkan/vulkan_result.h>
 #include <engine/client/backend_sdl.h>
 #include <engine/client/graphics_threaded.h>
-#include <engine/client/qm_tracy.h>
-#include <engine/client/qm_tracy_gpu.h>
+#include <engine/client/ex_tracy.h>
+#include <engine/client/ex_tracy_gpu.h>
 #include <engine/client/quad_container_render.h>
 #include <engine/gfx/image_manipulation.h>
 #include <engine/graphics.h>
@@ -173,9 +173,9 @@ class CCommandProcessorFragment_Vulkan : public CCommandProcessorFragment_GLBase
 	[[nodiscard]] bool FrameProfilingEnabled()
 	{
 #if defined(CONF_PLATFORM_MACOS)
-		return IsVerbose() || g_Config.m_QmMacosGraphicsDiagnostics != 0 || g_Config.m_QmGraphicsTrace != 0;
+		return IsVerbose() || g_Config.m_ExMacosGraphicsDiagnostics != 0 || g_Config.m_ExGraphicsTrace != 0;
 #else
-		return IsVerbose() || g_Config.m_QmGraphicsTrace != 0;
+		return IsVerbose() || g_Config.m_ExGraphicsTrace != 0;
 #endif
 	}
 
@@ -492,7 +492,7 @@ class CCommandProcessorFragment_Vulkan : public CCommandProcessorFragment_GLBase
 		void Destroy(VkDevice &Device)
 		{
 			while(!m_vpMemoryHeaps.empty())
-				ReleaseQmVulkanCacheHeap(m_vpMemoryHeaps, m_vpMemoryHeaps.begin(), [Device](const SMemoryCacheHeap &Heap) { ReleaseBackingMemory(Device, Heap); });
+				ReleaseExVulkanCacheHeap(m_vpMemoryHeaps, m_vpMemoryHeaps.begin(), [Device](const SMemoryCacheHeap &Heap) { ReleaseBackingMemory(Device, Heap); });
 			m_vvFrameDelayedCachedBufferCleanup.clear();
 		}
 
@@ -531,7 +531,7 @@ class CCommandProcessorFragment_Vulkan : public CCommandProcessorFragment_GLBase
 				}
 
 				FreedMemory += (*Heap)->m_BufferMem.m_Size;
-				Heap = ReleaseQmVulkanCacheHeap(m_vpMemoryHeaps, Heap, [Device](const SMemoryCacheHeap &Entry) { ReleaseBackingMemory(Device, Entry); });
+				Heap = ReleaseExVulkanCacheHeap(m_vpMemoryHeaps, Heap, [Device](const SMemoryCacheHeap &Entry) { ReleaseBackingMemory(Device, Entry); });
 			}
 			return FreedMemory;
 		}
@@ -1255,9 +1255,9 @@ class CCommandProcessorFragment_Vulkan : public CCommandProcessorFragment_GLBase
 	std::chrono::nanoseconds m_FrameProfileStartTime = 0ns;
 	uint64_t m_LastFrameProfileLogFrame = 0;
 	VkQueryPool m_FrameTimestampQueryPool = VK_NULL_HANDLE;
-#if defined(QMCLIENT_TRACY_ENABLED)
+#if defined(EXCLIENT_TRACY_ENABLED)
 	// Tracy GPU 上下文（per-pass GPU 时间）：仅构建开启且启动时 ex_tracy 开启才创建，
-	// 创建失败保持空，下面的 QM_GPU_ZONE 全部空转。中途开关配置不中途创建/销毁（避免池生命周期竞态）。
+	// 创建失败保持空，下面的 EX_GPU_ZONE 全部空转。中途开关配置不中途创建/销毁（避免池生命周期竞态）。
 	tracy::VkCtx *m_pTracyVkCtx = nullptr;
 	tracy::VkCtxScope *m_pTracyGpuFrameScope = nullptr;
 	tracy::VkCtxScope *m_pTracyGpuRtScope = nullptr;
@@ -1288,7 +1288,7 @@ class CCommandProcessorFragment_Vulkan : public CCommandProcessorFragment_GLBase
 	size_t m_CurCommandInPipe = 0;
 	size_t m_CommandsInPipe = 0;
 	size_t m_RenderCallsInPipe = 0;
-	CQmVulkanRenderScheduler m_RenderScheduler;
+	CExVulkanRenderScheduler m_RenderScheduler;
 
 	CVulkanRenderWorkers m_RenderWorkers;
 
@@ -1301,7 +1301,7 @@ private:
 	std::vector<std::vector<VkCommandBuffer>> m_vvSwapDrawCommandBuffers;
 	std::vector<size_t> m_vSwapDrawCommandBufferCursor;
 	VkCommandBuffer m_SwapDrawCommandBuffer = VK_NULL_HANDLE;
-	CQmVulkanSwapPassPlan m_SwapPassPlan;
+	CExVulkanSwapPassPlan m_SwapPassPlan;
 	VkClearValue m_SwapPassClearColor{};
 
 	std::vector<std::vector<VkCommandBuffer>> m_vvThreadDrawCommandBuffers;
@@ -1372,7 +1372,7 @@ private:
 	SPipelineContainer m_QuadPipeline;
 	SPipelineContainer m_QuadGroupedPipeline;
 
-	// ==== QmVulkan 扩展（可关闭）：SDF / 解析环图 / GaussianBlur 自定义管线 ====
+	// ==== ExVulkan 扩展（可关闭）：SDF / 解析环图 / GaussianBlur 自定义管线 ====
 	// 关闭时不创建、不暴露能力；Core 原生管线保持独立可跑。
 	SPipelineContainer m_MediaIslandSdfPipeline;
 	SPipelineContainer m_RoundedRectSdfPipeline;
@@ -1424,19 +1424,19 @@ private:
 	int m_Active3DAtlasTexture = -1;
 	std::vector<SMesh3DVk> m_vMeshes3D;
 	CTexture m_Render3DFallbackTexture;
-	bool m_QmMediaIslandSdfPipelineValid = false;
-	bool m_QmRoundedRectSdfPipelineValid = false;
-	bool m_QmRoundedRectSdfTexturePipelineValid = false;
-	bool m_QmEnhancedSessionDisabled = false;
-	qm_vulkan_ext::EDisableReason m_QmEnhancedDisableReason = qm_vulkan_ext::EDisableReason::NONE;
-	qm_vulkan_ext::CDeferredDeviceLoss m_QmDeferredDeviceLoss;
+	bool m_ExMediaIslandSdfPipelineValid = false;
+	bool m_ExRoundedRectSdfPipelineValid = false;
+	bool m_ExRoundedRectSdfTexturePipelineValid = false;
+	bool m_ExEnhancedSessionDisabled = false;
+	ex_vulkan_ext::EDisableReason m_ExEnhancedDisableReason = ex_vulkan_ext::EDisableReason::NONE;
+	ex_vulkan_ext::CDeferredDeviceLoss m_ExDeferredDeviceLoss;
 
-	[[nodiscard]] qm_vulkan_ext::EEnhancedMode QmEnhancedMode() const;
+	[[nodiscard]] ex_vulkan_ext::EEnhancedMode ExEnhancedMode() const;
 
-	[[nodiscard]] bool QmEnhancedShouldLoad() const;
+	[[nodiscard]] bool ExEnhancedShouldLoad() const;
 
-	void QmEnhancedMarkDisabled(const qm_vulkan_ext::EDisableReason Reason) noexcept;
-	void ApplyDeferredQmDeviceLoss() noexcept;
+	void ExEnhancedMarkDisabled(const ex_vulkan_ext::EDisableReason Reason) noexcept;
+	void ApplyDeferredExDeviceLoss() noexcept;
 
 	void SyncProceduralRingCapability();
 	void SyncProceduralEntityBatchCapability();
@@ -1748,11 +1748,11 @@ protected:
 		return (size_t)CommandBufferCMD - CCommandBuffer::CMD_FIRST;
 	}
 
-	int InitQmPipelines();
-	void CleanupQmPipelines();
-	void CleanupQmRenderTargets();
-	void RegisterQmPipelineCommands();
-	void RegisterQmRenderTargetCommands();
+	int InitExPipelines();
+	void CleanupExPipelines();
+	void CleanupExRenderTargets();
+	void RegisterExPipelineCommands();
+	void RegisterExRenderTargetCommands();
 	[[nodiscard]] bool CreateRender3DGraphicsPipelines();
 	[[nodiscard]] bool EnsureRender3DFallbackTexture();
 	[[nodiscard]] bool Cmd_CreateMesh3D(const CCommandBuffer::SCommand_CreateMesh3D *pCommand);
@@ -1772,9 +1772,9 @@ protected:
 
 		m_aCommandCallbacks[CommandBufferCMDOff(CCommandBuffer::CMD_CLEAR)] = {true, [this](SRenderCommandExecuteBuffer &ExecBuffer, const CCommandBuffer::SCommand *pBaseCommand) { Cmd_Clear_FillExecuteBuffer(ExecBuffer, static_cast<const CCommandBuffer::SCommand_Clear *>(pBaseCommand)); }, [this](const CCommandBuffer::SCommand *pBaseCommand, SRenderCommandExecuteBuffer &ExecBuffer) { return Cmd_Clear(ExecBuffer, static_cast<const CCommandBuffer::SCommand_Clear *>(pBaseCommand)); }};
 		m_aCommandCallbacks[CommandBufferCMDOff(CCommandBuffer::CMD_RENDER)] = {true, [this](SRenderCommandExecuteBuffer &ExecBuffer, const CCommandBuffer::SCommand *pBaseCommand) { Cmd_Render_FillExecuteBuffer(ExecBuffer, static_cast<const CCommandBuffer::SCommand_Render *>(pBaseCommand)); }, [this](const CCommandBuffer::SCommand *pBaseCommand, SRenderCommandExecuteBuffer &ExecBuffer) { return Cmd_Render(static_cast<const CCommandBuffer::SCommand_Render *>(pBaseCommand), ExecBuffer); }};
-		RegisterQmPipelineCommands();
+		RegisterExPipelineCommands();
 		m_aCommandCallbacks[CommandBufferCMDOff(CCommandBuffer::CMD_RENDER_TEX3D)] = {true, [this](SRenderCommandExecuteBuffer &ExecBuffer, const CCommandBuffer::SCommand *pBaseCommand) { Cmd_RenderTex3D_FillExecuteBuffer(ExecBuffer, static_cast<const CCommandBuffer::SCommand_RenderTex3D *>(pBaseCommand)); }, [this](const CCommandBuffer::SCommand *pBaseCommand, SRenderCommandExecuteBuffer &ExecBuffer) { return Cmd_RenderTex3D(static_cast<const CCommandBuffer::SCommand_RenderTex3D *>(pBaseCommand), ExecBuffer); }};
-		RegisterQmRenderTargetCommands();
+		RegisterExRenderTargetCommands();
 
 		m_aCommandCallbacks[CommandBufferCMDOff(CCommandBuffer::CMD_CREATE_BUFFER_OBJECT)] = {false, [](SRenderCommandExecuteBuffer &ExecBuffer, const CCommandBuffer::SCommand *pBaseCommand) {}, [this](const CCommandBuffer::SCommand *pBaseCommand, SRenderCommandExecuteBuffer &ExecBuffer) { return Cmd_CreateBufferObject(static_cast<const CCommandBuffer::SCommand_CreateBufferObject *>(pBaseCommand)); }};
 		m_aCommandCallbacks[CommandBufferCMDOff(CCommandBuffer::CMD_RECREATE_BUFFER_OBJECT)] = {false, [](SRenderCommandExecuteBuffer &ExecBuffer, const CCommandBuffer::SCommand *pBaseCommand) {}, [this](const CCommandBuffer::SCommand *pBaseCommand, SRenderCommandExecuteBuffer &ExecBuffer) { return Cmd_RecreateBufferObject(static_cast<const CCommandBuffer::SCommand_RecreateBufferObject *>(pBaseCommand)); }};
@@ -1854,7 +1854,7 @@ protected:
 			m_PresentedSnapshotExtent = Extent;
 			m_PresentedSnapshotFormat = m_VKSurfFormat.format;
 		}
-		RecordQmVulkanSnapshotCopy(m_vSwapChainImages[m_CurImageIndex], m_PresentedSnapshotImage, Extent, m_PresentedSnapshotInitialized, [this, CommandBuffer](VkPipelineStageFlags SourceStage, VkPipelineStageFlags DestinationStage, const VkImageMemoryBarrier &Barrier) {
+		RecordExVulkanSnapshotCopy(m_vSwapChainImages[m_CurImageIndex], m_PresentedSnapshotImage, Extent, m_PresentedSnapshotInitialized, [this, CommandBuffer](VkPipelineStageFlags SourceStage, VkPipelineStageFlags DestinationStage, const VkImageMemoryBarrier &Barrier) {
 				RecordBarrier(0, 0, 1);
 				vkCmdPipelineBarrier(CommandBuffer, SourceStage, DestinationStage, 0, 0, nullptr, 0, nullptr, 1, &Barrier); }, [CommandBuffer](VkImage Source, VkImage Destination, const VkImageCopy &Region) { vkCmdCopyImage(CommandBuffer, Source, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, Destination, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &Region); });
 		m_PresentedSnapshotInitialized = true;
@@ -2193,17 +2193,17 @@ protected:
 			// 当前录制帧的延迟资源仍可能被未提交命令引用，恢复时不能推进帧或清理它。
 			// 多线程录制期间共享缓存仍在使用，只允许单线程主渲染路径尝试回收。
 			bool RecoveryWaitFailed = false;
-			Res = RetryQmVulkanAllocation(Res, !s_ThreadIsRenderWorker && m_ThreadCount == 1, [&] {
+			Res = RetryExVulkanAllocation(Res, !s_ThreadIsRenderWorker && m_ThreadCount == 1, [&] {
 					const VkResult Result = DeviceWaitIdle();
 					RecoveryWaitFailed = Result != VK_SUCCESS;
 					return Result; }, [this] {
-					ReclaimQmVulkanCompletedFrames(m_vvFrameDelayedBufferCleanup.size(), m_CurImageIndex,
+					ReclaimExVulkanCompletedFrames(m_vvFrameDelayedBufferCleanup.size(), m_CurImageIndex,
 						[this](size_t ImageIndex) { ClearFrameData(ImageIndex); });
 					ShrinkUnusedCaches(); }, [&] { return vkAllocateMemory(m_VKDevice, pAllocateInfo, nullptr, pMemory); });
 			if(Res != VK_SUCCESS)
 			{
 				if(Res == VK_ERROR_DEVICE_LOST)
-					m_QmDeferredDeviceLoss.Report();
+					m_ExDeferredDeviceLoss.Report();
 				(void)CheckVulkanResult(Res, GFX_ERROR_TYPE_OUT_OF_MEMORY_BUFFER, RecoveryWaitFailed ? "Waiting for device idle during memory recovery failed." : "vkAllocateMemory failed.");
 				char aAllocation[192];
 				str_format(aAllocation, sizeof(aAllocation), "vkAllocateMemory request: bytes=%" PRIu64 " memory_type=%u recording_worker=%d", (uint64_t)pAllocateInfo->allocationSize, pAllocateInfo->memoryTypeIndex, s_ThreadIsRenderWorker ? 1 : 0);
@@ -2799,7 +2799,7 @@ protected:
 				}
 			}
 		}
-		ApplyDeferredQmDeviceLoss();
+		ApplyDeferredExDeviceLoss();
 	}
 
 	[[nodiscard]] bool ExecuteMemoryCommandBuffer()
@@ -2808,8 +2808,8 @@ protected:
 		{
 			auto &MemoryCommandBuffer = m_vMemoryCommandBuffers[m_CurImageIndex];
 			EndMemoryTimestampQuery(MemoryCommandBuffer);
-#if defined(QMCLIENT_TRACY_ENABLED)
-			if(m_pTracyVkCtx != nullptr && qm_tracy::Enabled())
+#if defined(EXCLIENT_TRACY_ENABLED)
+			if(m_pTracyVkCtx != nullptr && ex_tracy::Enabled())
 				m_pTracyVkCtx->Collect(MemoryCommandBuffer);
 			delete m_pTracyGpuMemScope;
 			m_pTracyGpuMemScope = nullptr;
@@ -2925,7 +2925,7 @@ protected:
 		if(!FlushSwapRenderPass(false))
 			return false;
 		m_SwapRenderPassActive = false;
-#if defined(QMCLIENT_TRACY_ENABLED)
+#if defined(EXCLIENT_TRACY_ENABLED)
 		delete m_pTracyGpuFrameScope;
 		m_pTracyGpuFrameScope = nullptr;
 #endif
@@ -2945,9 +2945,9 @@ protected:
 		if(CaptureSnapshot && !RecordPresentedSnapshot(CommandBuffer))
 			return false;
 
-#if defined(QMCLIENT_TRACY_ENABLED)
+#if defined(EXCLIENT_TRACY_ENABLED)
 		// GPU 区结果回收：Collect 会把查询池重置录进缓冲，必须在 End 之前调用。
-		if(m_pTracyVkCtx != nullptr && qm_tracy::Enabled())
+		if(m_pTracyVkCtx != nullptr && ex_tracy::Enabled())
 			m_pTracyVkCtx->Collect(CommandBuffer);
 #endif
 		if(!CheckVulkanResult(vkEndCommandBuffer(CommandBuffer), GFX_ERROR_TYPE_RENDER_RECORDING, "vkEndCommandBuffer (frame) failed."))
@@ -3017,7 +3017,7 @@ protected:
 				m_FrameProfileStats.m_RenderCommands, m_FrameProfileStats.m_EstimatedRenderCallCount, m_FrameProfileStats.m_CommandCount);
 			const char *pCritErrorMsg = CheckVulkanCriticalError(QueueSubmitRes);
 			if(QueueSubmitRes == VK_ERROR_DEVICE_LOST)
-				m_QmDeferredDeviceLoss.Report();
+				m_ExDeferredDeviceLoss.Report();
 			if(pCritErrorMsg != nullptr)
 			{
 				SetError(EGfxErrorType::GFX_ERROR_TYPE_RENDER_SUBMIT_FAILED, "vkQueueSubmit (frame) failed.", pCritErrorMsg);
@@ -3046,14 +3046,14 @@ protected:
 		// 黑帧探测：呈现时没有任何绘制调用的帧在屏幕上只会显示清屏色，
 		// 玩家看到的就是“闪黑”。用 trace 开关暴露这类帧的命令构成，
 		// 用于定位加载界面背景闪烁的来源。
-		if(g_Config.m_QmGraphicsTrace >= 1 && m_FrameProfileStats.m_EstimatedRenderCallCount == 0)
+		if(g_Config.m_ExGraphicsTrace >= 1 && m_FrameProfileStats.m_EstimatedRenderCallCount == 0)
 		{
 			dbg_msg("vulkan", "black frame candidate: presented image=%u/%u render_commands=%" PRIu64 " command_count=%" PRIu64 " swap_pass_active=%d render_target_active=%d rendering_paused=%d",
 				m_CurImageIndex, m_SwapChainImageCount, m_FrameProfileStats.m_RenderCommands, m_FrameProfileStats.m_CommandCount,
 				m_SwapRenderPassActive ? 1 : 0, m_RenderTargetActive ? 1 : 0, m_RenderingPaused ? 1 : 0);
 		}
 
-		QM_TRACY_ZONE("VkPresent");
+		EX_TRACY_ZONE("VkPresent");
 		auto PresentStart = m_FrameProfilingActive ? time_get_nanoseconds() : std::chrono::nanoseconds::zero();
 		VkResult QueuePresentRes = m_pfnQueuePresentKHR(m_VKPresentQueue, &PresentInfo);
 		if(m_FrameProfilingActive)
@@ -3082,11 +3082,11 @@ protected:
 	[[nodiscard]] bool PrepareFrame()
 	{
 		m_ForceSingleThreadedRender = false;
-#if defined(QMCLIENT_TRACY_ENABLED)
+#if defined(EXCLIENT_TRACY_ENABLED)
 		// 诊断测量期间强制单线程录制：命令流标记区依赖录制顺序，线程池复用会跨线程错配区栈。
 		// 只影响录制调度（GPU 执行的工作量不变），且仅在 Tracy GPU 上下文存在时生效。
 		// ex_tracy_force_single_thread=0 时不强制，用于核验多线程拆分本身的开销。
-		if(m_pTracyVkCtx != nullptr && g_Config.m_QmTracyForceSingleThread != 0)
+		if(m_pTracyVkCtx != nullptr && g_Config.m_ExTracyForceSingleThread != 0)
 			m_ForceSingleThreadedRender = true;
 #endif
 		m_FrameProfilingActive = FrameProfilingEnabled();
@@ -3211,9 +3211,9 @@ protected:
 		if(!CheckVulkanResult(vkBeginCommandBuffer(CommandBuffer, &BeginInfo), GFX_ERROR_TYPE_RENDER_RECORDING, "vkBeginCommandBuffer (frame) failed."))
 			return false;
 		BeginFrameTimestampQuery(CommandBuffer);
-#if defined(QMCLIENT_TRACY_ENABLED)
+#if defined(EXCLIENT_TRACY_ENABLED)
 		// 整帧 GPU 区：与 BeginFrameTimestampQuery 同起点，Execute 侧配对结束。
-		if(m_pTracyVkCtx != nullptr && qm_tracy::Enabled() && m_pTracyGpuFrameScope == nullptr)
+		if(m_pTracyVkCtx != nullptr && ex_tracy::Enabled() && m_pTracyGpuFrameScope == nullptr)
 		{
 			static constexpr tracy::SourceLocationData s_GpuFrameLoc{"GpuFrame", "", __FILE__, __LINE__, 0};
 			m_pTracyGpuFrameScope = new tracy::VkCtxScope(m_pTracyVkCtx, &s_GpuFrameLoc, CommandBuffer, true);
@@ -4084,7 +4084,7 @@ protected:
 
 	VkPipeline &GetPipeline(SPipelineContainer &Container, bool IsTextured, size_t BlendModeIndex, size_t DynamicIndex)
 	{
-		return SelectQmVulkanPipeline(m_RenderTargetActive, Container.m_RenderTargetOnly,
+		return SelectExVulkanPipeline(m_RenderTargetActive, Container.m_RenderTargetOnly,
 			Container.m_aaaPipelines[BlendModeIndex][DynamicIndex][(size_t)IsTextured],
 			Container.m_aaaRenderTargetPipelines[BlendModeIndex][DynamicIndex][(size_t)IsTextured]);
 	}
@@ -4589,13 +4589,13 @@ public:
 			return false;
 		}
 
-		if(g_Config.m_QmVulkanApiVersion != 11 && g_Config.m_QmVulkanApiVersion != 13 && g_Config.m_QmVulkanApiVersion != 14)
+		if(g_Config.m_ExVulkanApiVersion != 11 && g_Config.m_ExVulkanApiVersion != 13 && g_Config.m_ExVulkanApiVersion != 14)
 		{
-			log_warn("gfx/vulkan", "Unsupported Vulkan API selection %d; falling back to automatic Vulkan version selection.", g_Config.m_QmVulkanApiVersion);
-			g_Config.m_QmVulkanApiVersion = 14;
+			log_warn("gfx/vulkan", "Unsupported Vulkan API selection %d; falling back to automatic Vulkan version selection.", g_Config.m_ExVulkanApiVersion);
+			g_Config.m_ExVulkanApiVersion = 14;
 		}
 
-		SVulkanVersion RequestedVersion = ResolveConfiguredVulkanApiVersion(g_Config.m_QmVulkanApiVersion);
+		SVulkanVersion RequestedVersion = ResolveConfiguredVulkanApiVersion(g_Config.m_ExVulkanApiVersion);
 		if(!IsVulkanVersionAtLeast(LoaderVersion, RequestedVersion))
 		{
 			const SVulkanVersion ResolvedVersion = ResolveVulkanVersionForLoader(RequestedVersion, LoaderVersion);
@@ -4991,7 +4991,7 @@ public:
 			str_copy(pVendorName, pVendorNameStr, gs_GpuInfoStringSize);
 			const char *pDriverVersion = GetDriverVersion(aBuff, DeviceProp.driverVersion, DeviceProp.vendorID);
 			str_format(pVersionName, gs_GpuInfoStringSize, "Vulkan %d.%d.%d (driver: %s)", DevApiMajor, DevApiMinor, DevApiPatch, pDriverVersion);
-			if(g_Config.m_QmGraphicsTrace != 0)
+			if(g_Config.m_ExGraphicsTrace != 0)
 				dbg_msg("perf/graphics/vulkan", "event=device vendor=%s vendor_id=%u device=%s driver=%s api=%d.%d.%d", pVendorNameStr, DeviceProp.vendorID, DeviceProp.deviceName, pDriverVersion, DevApiMajor, DevApiMinor, DevApiPatch);
 			log_info("gfx/vulkan", "effective Vulkan API %d.%d.%d (instance %u.%u.%u, device %d.%d.%d)", EffectiveVersion.m_Major, EffectiveVersion.m_Minor, EffectiveVersion.m_Patch, VK_API_VERSION_MAJOR(m_RequestedApiVersion), VK_API_VERSION_MINOR(m_RequestedApiVersion), VK_API_VERSION_PATCH(m_RequestedApiVersion), DevApiMajor, DevApiMinor, DevApiPatch);
 
@@ -5490,7 +5490,7 @@ public:
 		uint32_t SwapImgCount = GetNumberOfSwapImages(VKSurfCap);
 
 #if defined(CONF_PLATFORM_MACOS)
-		if(g_Config.m_QmMacosGraphicsDiagnostics != 0)
+		if(g_Config.m_ExMacosGraphicsDiagnostics != 0)
 		{
 			dbg_msg("perf/autodiag_vulkan", "swapchain present: vsync=%d mode=%d images=%u refresh=%d screen_refresh=%d", g_Config.m_GfxVsync, (int)PresentMode, SwapImgCount, g_Config.m_GfxRefreshRate, g_Config.m_GfxScreenRefreshRate);
 		}
@@ -5799,7 +5799,7 @@ public:
 		aAttachments[1] = ColorAttachment;
 
 		std::array<VkSubpassDependency, 2> aDependencies{};
-		aDependencies[0] = QmVulkanSwapPassDependency();
+		aDependencies[0] = ExVulkanSwapPassDependency();
 		aDependencies[1].srcSubpass = 0;
 		aDependencies[1].dstSubpass = VK_SUBPASS_EXTERNAL;
 		aDependencies[1].srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
@@ -5906,7 +5906,7 @@ public:
 		if(Result != VK_SUCCESS)
 		{
 			m_LastPipelineCreateResult = Result;
-			if(QmVulkanPipelineFailureIsFatal(Result, ReportError))
+			if(ExVulkanPipelineFailureIsFatal(Result, ReportError))
 				(void)CheckVulkanResult(Result, EGfxErrorType::GFX_ERROR_TYPE_INIT, "Shader module was not created.");
 			return false;
 		}
@@ -6151,7 +6151,7 @@ public:
 		if(LayoutResult != VK_SUCCESS)
 		{
 			m_LastPipelineCreateResult = LayoutResult;
-			if(QmVulkanPipelineFailureIsFatal(LayoutResult, ReportError))
+			if(ExVulkanPipelineFailureIsFatal(LayoutResult, ReportError))
 				(void)CheckVulkanResult(LayoutResult, EGfxErrorType::GFX_ERROR_TYPE_INIT, "Creating pipeline layout failed.");
 			return false;
 		}
@@ -6187,7 +6187,7 @@ public:
 			PipelineInfo.pDynamicState = &DynamicStateCreate;
 		}
 
-		const VkResult PipelineResult = CreateQmVulkanGraphicsPipelines(PipelineInfo,
+		const VkResult PipelineResult = CreateExVulkanGraphicsPipelines(PipelineInfo,
 			RenderPass == VK_NULL_HANDLE ? m_VKRenderTargetRenderPass : VK_NULL_HANDLE, Pipeline, TargetPipeline,
 			[this](const VkGraphicsPipelineCreateInfo &Info, VkPipeline &Output) {
 				return vkCreateGraphicsPipelines(m_VKDevice, VK_NULL_HANDLE, 1, &Info, nullptr, &Output);
@@ -6195,7 +6195,7 @@ public:
 		if(PipelineResult != VK_SUCCESS)
 		{
 			m_LastPipelineCreateResult = PipelineResult;
-			if(QmVulkanPipelineFailureIsFatal(PipelineResult, ReportError))
+			if(ExVulkanPipelineFailureIsFatal(PipelineResult, ReportError))
 				(void)CheckVulkanResult(PipelineResult, EGfxErrorType::GFX_ERROR_TYPE_INIT, "Creating the graphic pipeline failed.");
 			return false;
 		}
@@ -6698,7 +6698,7 @@ public:
 
 	void DestroyCommandPool()
 	{
-#if defined(QMCLIENT_TRACY_ENABLED)
+#if defined(EXCLIENT_TRACY_ENABLED)
 		if(m_pTracyVkCtx != nullptr)
 		{
 			tracy::DestroyVkContext(m_pTracyVkCtx);
@@ -6781,7 +6781,7 @@ public:
 		// 初始化可能只分配了部分批次；只释放实际成功创建的句柄。
 		auto FreeBuffers = [this](size_t PoolIndex, std::vector<VkCommandBuffer> &Buffers) {
 			const VkCommandPool Pool = PoolIndex < m_vCommandPools.size() ? m_vCommandPools[PoolIndex] : VK_NULL_HANDLE;
-			FreeQmVulkanCommandBuffers(Pool, Buffers, [this](VkCommandPool CommandPool, uint32_t Count, const VkCommandBuffer *pBuffers) {
+			FreeExVulkanCommandBuffers(Pool, Buffers, [this](VkCommandPool CommandPool, uint32_t Count, const VkCommandBuffer *pBuffers) {
 				vkFreeCommandBuffers(m_VKDevice, CommandPool, Count, pBuffers);
 			});
 		};
@@ -6936,7 +6936,7 @@ public:
 		m_SpriteMultiPushPipeline.Destroy(m_VKDevice);
 		m_QuadPipeline.Destroy(m_VKDevice);
 		m_QuadGroupedPipeline.Destroy(m_VKDevice);
-		CleanupQmPipelines();
+		CleanupExPipelines();
 
 		DestroyFramebuffers();
 
@@ -6981,7 +6981,7 @@ public:
 				}
 				DestroyTexture(Texture);
 			}
-			CleanupQmRenderTargets();
+			CleanupExRenderTargets();
 			DestroyTexture(m_Render3DFallbackTexture);
 			m_Render3DFallbackTexture = {};
 			for(auto &Mesh : m_vMeshes3D)
@@ -7113,15 +7113,15 @@ public:
 	{
 		if(m_Headless)
 			return 0;
-		const int64_t QmRecreateStart = time_get();
+		const int64_t ExRecreateStart = time_get();
 		m_PresentedSnapshotValid = false;
 		VkResult WaitIdleResult = DeviceWaitIdle();
 		if(WaitIdleResult != VK_SUCCESS)
 		{
 			// 与 QueueSubmit 路径一致：录制线程空闲后按 AUTO 策略禁用增强管线；
-			// 配置持久化与自动重启由客户端收口（CClient::HandleQmGraphicsFatalError）完成。
+			// 配置持久化与自动重启由客户端收口（CClient::HandleExGraphicsFatalError）完成。
 			if(WaitIdleResult == VK_ERROR_DEVICE_LOST)
-				m_QmDeferredDeviceLoss.Report();
+				m_ExDeferredDeviceLoss.Report();
 			const char *pCritErrorMsg = CheckVulkanCriticalError(WaitIdleResult);
 			if(pCritErrorMsg != nullptr)
 				SetError(EGfxErrorType::GFX_ERROR_TYPE_SWAP_FAILED, "Waiting for device idle before recreating swap chain failed.", pCritErrorMsg);
@@ -7166,7 +7166,7 @@ public:
 			dbg_msg("vulkan", "swap chain recreated on a fresh surface, rendering resumed.");
 		}
 
-		Ret = ReinitializeQmVulkanFrameResources(Ret, OldSwapChainImageCount != m_SwapChainImageCount, [this] { CleanupVulkan<false>(); }, [this] {
+		Ret = ReinitializeExVulkanFrameResources(Ret, OldSwapChainImageCount != m_SwapChainImageCount, [this] { CleanupVulkan<false>(); }, [this] {
 				// 下一次获取图像前，清理路径也可能需要访问新数组中的帧槽。
 				m_CurImageIndex = 0;
 				return InitVulkan<false>(); });
@@ -7182,7 +7182,7 @@ public:
 			dbg_msg("vulkan", "recreating swap chain failed.");
 		}
 
-		dbg_msg("gfx/qm", "swapchain_recreate elapsed=%.2fms", (time_get() - QmRecreateStart) * 1000.0 / time_freq());
+		dbg_msg("gfx/ex", "swapchain_recreate elapsed=%.2fms", (time_get() - ExRecreateStart) * 1000.0 / time_freq());
 		return Ret;
 	}
 
@@ -7229,7 +7229,7 @@ public:
 			if(VersionIndex != FirstVersion)
 			{
 				log_warn("gfx/vulkan", "Falling back to Vulkan %d.%d.", Version.m_Major, Version.m_Minor);
-				g_Config.m_QmVulkanApiVersion = Version.m_Minor == 3 ? 13 : 11;
+				g_Config.m_ExVulkanApiVersion = Version.m_Minor == 3 ? 13 : 11;
 				DestroyVulkanInstance();
 				m_RequestedApiVersion = VK_MAKE_API_VERSION(0, Version.m_Major, Version.m_Minor, Version.m_Patch);
 				m_EffectiveApiVersion = m_RequestedApiVersion;
@@ -7853,7 +7853,7 @@ public:
 		if(!CreateQuadGraphicsPipeline<false>("shader/vulkan/quad.vert.spv", "shader/vulkan/quad.frag.spv"))
 			return -1;
 
-		if(InitQmPipelines() != 0)
+		if(InitExPipelines() != 0)
 			return -1;
 
 		if(!CreateQuadGraphicsPipeline<true>("shader/vulkan/quad_textured.vert.spv", "shader/vulkan/quad_textured.frag.spv"))
@@ -7921,10 +7921,10 @@ public:
 		if(!CreateCommandBuffers())
 			return -1;
 
-#if defined(QMCLIENT_TRACY_ENABLED)
+#if defined(EXCLIENT_TRACY_ENABLED)
 		// Tracy GPU 上下文：借池 0 的一次性缓冲完成查询池重置提交（构造内自带 submit+wait）。
 		// 失败不阻断启动，仅 GPU 区整体空转（CPU 区不受影响）。
-		if(m_pTracyVkCtx == nullptr && qm_tracy::Enabled())
+		if(m_pTracyVkCtx == nullptr && ex_tracy::Enabled())
 		{
 			VkCommandBuffer Scratch = VK_NULL_HANDLE;
 			VkCommandBufferAllocateInfo ScratchInfo{};
@@ -8006,8 +8006,8 @@ public:
 			if(!CheckVulkanResult(vkBeginCommandBuffer(MemCommandBuffer, &BeginInfo), GFX_ERROR_TYPE_RENDER_RECORDING, "vkBeginCommandBuffer (memory) failed."))
 				return false;
 			BeginMemoryTimestampQuery(MemCommandBuffer);
-#if defined(QMCLIENT_TRACY_ENABLED)
-			if(m_pTracyVkCtx != nullptr && qm_tracy::Enabled() && m_pTracyGpuMemScope == nullptr)
+#if defined(EXCLIENT_TRACY_ENABLED)
+			if(m_pTracyVkCtx != nullptr && ex_tracy::Enabled() && m_pTracyGpuMemScope == nullptr)
 			{
 				static constexpr tracy::SourceLocationData s_GpuMemLoc{"GpuMemoryUpload", "", __FILE__, __LINE__, 0};
 				m_pTracyGpuMemScope = new tracy::VkCtxScope(m_pTracyVkCtx, &s_GpuMemLoc, MemCommandBuffer, true);
@@ -8342,14 +8342,14 @@ public:
 		const bool PeriodicSummary = m_CurFrame - m_LastFrameProfileLogFrame >= 120;
 		constexpr auto CLIENT_FRAME_BUDGET = std::chrono::microseconds(3125);
 		constexpr auto BACKEND_SLOW_FRAME_THRESHOLD = CLIENT_FRAME_BUDGET * 4 / 5;
-		const bool SlowFrame = g_Config.m_QmGraphicsTrace >= 2 && Stats.m_CPUFrameTime >= BACKEND_SLOW_FRAME_THRESHOLD;
-		const bool TraceAllFrames = g_Config.m_QmGraphicsTrace >= 3;
+		const bool SlowFrame = g_Config.m_ExGraphicsTrace >= 2 && Stats.m_CPUFrameTime >= BACKEND_SLOW_FRAME_THRESHOLD;
+		const bool TraceAllFrames = g_Config.m_ExGraphicsTrace >= 3;
 		if(!TraceAllFrames && !PeriodicSummary && !SlowFrame)
 			return;
 
 		if(PeriodicSummary)
 			m_LastFrameProfileLogFrame = m_CurFrame;
-		const char *pProfileLogSystem = g_Config.m_QmMacosGraphicsDiagnostics != 0 ? "perf/autodiag_vulkan" : "perf/graphics/vulkan";
+		const char *pProfileLogSystem = g_Config.m_ExMacosGraphicsDiagnostics != 0 ? "perf/autodiag_vulkan" : "perf/graphics/vulkan";
 		const char *pProfileKind = PeriodicSummary ? "summary" : (SlowFrame ? "slow_frame" : "frame");
 		dbg_msg(pProfileLogSystem,
 			"profile kind=%s trace=%d frame=%" PRIu64 " client_frame=%" PRIu64 " api=%u.%u.%u present_mode=%d swap_images=%u cmds=%" PRIu64 " render_cmds=%" PRIu64 " prepare=%" PRIu64 " main_record=%" PRIu64 " thread_record=%" PRIu64 " estimated_draws=%" PRIu64 " draws=%" PRIu64 " "
@@ -8359,7 +8359,7 @@ public:
 			"barriers=%" PRIu64 "/%" PRIu64 " submits=%" PRIu64 "/%" PRIu64 " waits=%" PRIu64 " queue_waits=%" PRIu64 " device_waits=%" PRIu64 " "
 			"text_prepare=%" PRIu64 " text_bad_container=%" PRIu64 " text_bad_buffer_object=%" PRIu64 " text_missing_buffer=%" PRIu64 " text_bad_texture=%" PRIu64 " text_missing_descriptor=%" PRIu64 " text_zero_draw=%" PRIu64 " "
 			"cpu=%" PRId64 "us gpu_last=%" PRId64 "us gpu_valid=%d prepare=%" PRId64 "us main_record=%" PRId64 "us thread_record=%" PRId64 "us acquire=%" PRId64 "us fence_wait=%" PRId64 "us submit=%" PRId64 "us present=%" PRId64 "us queue_wait=%" PRId64 "us device_wait=%" PRId64 "us invalidate=%" PRId64 "us",
-			pProfileKind, g_Config.m_QmGraphicsTrace, m_CurFrame, m_ProfileClientFrame,
+			pProfileKind, g_Config.m_ExGraphicsTrace, m_CurFrame, m_ProfileClientFrame,
 			VK_API_VERSION_MAJOR(m_EffectiveApiVersion), VK_API_VERSION_MINOR(m_EffectiveApiVersion), VK_API_VERSION_PATCH(m_EffectiveApiVersion), (int)m_PresentMode, m_SwapChainImageCount,
 			Stats.m_CommandCount, Stats.m_RenderCommands,
 			Stats.m_CommandPrepares, Stats.m_MainCommandRecords, Stats.m_ThreadCommandRecords,
@@ -8404,7 +8404,7 @@ public:
 
 	void BeginMemoryTimestampQuery(VkCommandBuffer CommandBuffer)
 	{
-		if(g_Config.m_QmGraphicsTrace < 3 || m_CurImageIndex >= m_vMemoryTimestampQueries.size())
+		if(g_Config.m_ExGraphicsTrace < 3 || m_CurImageIndex >= m_vMemoryTimestampQueries.size())
 			return;
 		auto &Query = m_vMemoryTimestampQueries[m_CurImageIndex];
 		if(Query.m_Pending)
@@ -8916,9 +8916,9 @@ public:
 		pCommand->m_pCapabilities->m_DetectedContextMajor = pCommand->m_pCapabilities->m_ContextMajor;
 		pCommand->m_pCapabilities->m_DetectedContextMinor = pCommand->m_pCapabilities->m_ContextMinor;
 		pCommand->m_pCapabilities->m_DetectedContextPatch = pCommand->m_pCapabilities->m_ContextPatch;
-		// QmVulkan 扩展能力仅在对应管线真实可用时暴露；关闭扩展时保持纯净化。
-		pCommand->m_pCapabilities->m_MediaIslandSdf.store(m_QmMediaIslandSdfPipelineValid, std::memory_order_release);
-		pCommand->m_pCapabilities->m_RoundedRectSdf.store(m_QmRoundedRectSdfPipelineValid, std::memory_order_release);
+		// ExVulkan 扩展能力仅在对应管线真实可用时暴露；关闭扩展时保持纯净化。
+		pCommand->m_pCapabilities->m_MediaIslandSdf.store(m_ExMediaIslandSdfPipelineValid, std::memory_order_release);
+		pCommand->m_pCapabilities->m_RoundedRectSdf.store(m_ExRoundedRectSdfPipelineValid, std::memory_order_release);
 		SyncProceduralRingCapability();
 		pCommand->m_pCapabilities->m_RenderTargets = SupportsRenderTargetReadback();
 		pCommand->m_pCapabilities->m_RenderTargetDepth = SupportsRenderTargetDepth();
@@ -10040,7 +10040,7 @@ public:
 	[[nodiscard]] bool Cmd_PostShutdown(const CCommandProcessorFragment_GLBase::SCommand_PostShutdown *pCommand)
 	{
 		m_RenderWorkers.Stop();
-		ApplyDeferredQmDeviceLoss();
+		ApplyDeferredExDeviceLoss();
 		m_vvThreadCommandLists.clear();
 		m_vThreadHelperHadCommands.clear();
 
@@ -10058,7 +10058,7 @@ public:
 			SetError(GFX_ERROR_TYPE_RENDER_CMD_FAILED, "Unexpected exception while executing Vulkan commands.");
 		m_HasError.store(true, std::memory_order_release);
 		m_RenderWorkers.Stop();
-		ApplyDeferredQmDeviceLoss();
+		ApplyDeferredExDeviceLoss();
 		m_vvThreadCommandLists.clear();
 		m_vThreadHelperHadCommands.clear();
 		m_ThreadCount = 1;
@@ -10157,8 +10157,8 @@ public:
 	}
 };
 
-#include "backend_vulkan_qm_pipelines_impl.h"
-#include "backend_vulkan_qm_render_targets_impl.h"
+#include "backend_vulkan_ex_pipelines_impl.h"
+#include "backend_vulkan_ex_render_targets_impl.h"
 
 CCommandProcessorFragment_GLBase *CreateVulkanCommandProcessorFragment()
 {

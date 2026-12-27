@@ -26,5 +26,5 @@ Enable colored frozen skins to set the darkening and keep skin-colored feet. The
 
 ## Related
 
-- [Skin transition animation](qm:skin_transition)
+- [Skin transition animation](ex:skin_transition)
 - [Rainbow Tee](tclient:rainbow)

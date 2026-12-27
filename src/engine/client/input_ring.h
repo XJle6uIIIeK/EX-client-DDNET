@@ -13,7 +13,7 @@
 // 取某个 tick 要用的输入必须找“不晚于该 tick 的最新记录”；
 // 按 tick 取模直接定位会几乎总是落空，把输入回退成上一次的旧值。
 template<typename Record, int Capacity>
-inline const Record *QmLatestInputRecord(const Record (&aRecords)[Capacity], const int Tick)
+inline const Record *ExLatestInputRecord(const Record (&aRecords)[Capacity], const int Tick)
 {
 	const Record *pBest = nullptr;
 	for(const Record &Entry : aRecords)
@@ -29,7 +29,7 @@ inline const Record *QmLatestInputRecord(const Record (&aRecords)[Capacity], con
 // 一轮预测只扫一次输入环。首格接收起点之前最后一次输入，其余格只填变化，
 // 再向后延续按住的状态。同 tick 的多条记录沿用单点查询的槽位优先级。
 template<typename Record, int Capacity>
-inline void QmInputRange(const Record (&aRecords)[Capacity], int FirstTick, std::span<const int *> Inputs)
+inline void ExInputRange(const Record (&aRecords)[Capacity], int FirstTick, std::span<const int *> Inputs)
 {
 	if(Inputs.empty())
 		return;

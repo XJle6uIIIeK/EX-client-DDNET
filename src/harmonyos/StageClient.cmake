@@ -1,4 +1,4 @@
-set(HARMONY_ENTRY_DIR "${CMAKE_CURRENT_LIST_DIR}/qmclient/entry")
+set(HARMONY_ENTRY_DIR "${CMAKE_CURRENT_LIST_DIR}/exclient/entry")
 set(HARMONY_LIB_DIR "${HARMONY_ENTRY_DIR}/libs/${OHOS_ARCH}")
 set(HARMONY_RAW_ENGINE_DIR "${HARMONY_ENTRY_DIR}/src/main/resources/rawfile/engine")
 set(HARMONY_SDL_LIB "${PROJECT_SOURCE_DIR}/ddnet-libs/sdl/harmonyos/libarm64/libSDL3.so")

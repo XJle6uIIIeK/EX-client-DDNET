@@ -14,5 +14,5 @@
 
 ## 相关
 
-- [镜头与视野](qm:camera_view)
+- [镜头与视野](ex:camera_view)
 - [Demo 播放器](deck:ddnet-demo)

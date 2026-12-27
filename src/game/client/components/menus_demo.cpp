@@ -3,12 +3,12 @@
 
 #include "maplayers.h"
 #include "menus.h"
-#include "qmclient/demo_display.h"
-#include "qmclient/demo_ui.h"
-#include "qmclient/perf_logging.h"
-#include "qmclient/playback_shortcuts.h"
-#include "qmclient/pose_capture.h"
-#include "qmclient/rank_demo_manifest.h"
+#include "exclient/demo_display.h"
+#include "exclient/demo_ui.h"
+#include "exclient/perf_logging.h"
+#include "exclient/playback_shortcuts.h"
+#include "exclient/pose_capture.h"
+#include "exclient/rank_demo_manifest.h"
 
 #include <base/hash.h>
 #include <base/math.h>
@@ -28,22 +28,22 @@
 
 #include <generated/client_data.h>
 
-#include <game/client/QmUi/QmAnimResolve.h>
-#include <game/client/QmUi/QmCardWikiPanel.h>
-#include <game/client/QmUi/QmIconSwap.h>
-#include <game/client/QmUi/QmToast.h>
-#include <game/client/QmUi/QmWikiDocs.h>
-#include <game/client/QmUi/SettingsPageLayout.h>
-#include <game/client/QmUi/UiButtons.h>
-#include <game/client/QmUi/UiDiscreteSlider.h>
-#include <game/client/QmUi/UiForms.h>
-#include <game/client/QmUi/UiNavigation.h>
-#include <game/client/QmUi/UiTokens.h>
+#include <game/client/ExUi/ExAnimResolve.h>
+#include <game/client/ExUi/ExCardWikiPanel.h>
+#include <game/client/ExUi/ExIconSwap.h>
+#include <game/client/ExUi/ExToast.h>
+#include <game/client/ExUi/ExWikiDocs.h>
+#include <game/client/ExUi/SettingsPageLayout.h>
+#include <game/client/ExUi/UiButtons.h>
+#include <game/client/ExUi/UiDiscreteSlider.h>
+#include <game/client/ExUi/UiForms.h>
+#include <game/client/ExUi/UiNavigation.h>
+#include <game/client/ExUi/UiTokens.h>
 #include <game/client/components/console.h>
-#include <game/client/components/qmclient/browser_status_layout.h>
-#include <game/client/components/qmclient/media_paths.h>
+#include <game/client/components/exclient/browser_status_layout.h>
+#include <game/client/components/exclient/media_paths.h>
 #include <game/client/gameclient.h>
-#include <game/client/qm_icon.h>
+#include <game/client/ex_icon.h>
 #include <game/client/ui.h>
 #include <game/client/ui_listbox.h>
 #include <game/localization.h>
@@ -113,12 +113,12 @@ namespace
 
 	// 取该图最新一条 Rank 1 记录：后续的缓存判定与落盘命名都要用完整条目身份，
 	// 只拿 demo 名和 ts 无法构造出与 Rank 1 页一致的缓存路径。
-	bool FindRankOneDemo(const unsigned char *pData, size_t DataSize, const char *pMapName, qmclient::rank_demo::SEntry &Entry)
+	bool FindRankOneDemo(const unsigned char *pData, size_t DataSize, const char *pMapName, exclient::rank_demo::SEntry &Entry)
 	{
-		std::vector<qmclient::rank_demo::SEntry> Entries;
-		if(!qmclient::rank_demo::ParseManifest(pData, DataSize, Entries))
+		std::vector<exclient::rank_demo::SEntry> Entries;
+		if(!exclient::rank_demo::ParseManifest(pData, DataSize, Entries))
 			return false;
-		const qmclient::rank_demo::SEntry *pEntry = qmclient::rank_demo::FindLatest(Entries, pMapName, 1);
+		const exclient::rank_demo::SEntry *pEntry = exclient::rank_demo::FindLatest(Entries, pMapName, 1);
 		if(pEntry == nullptr)
 			return false;
 		Entry = *pEntry;
@@ -157,8 +157,8 @@ namespace
 		char aTempPath[IO_MAX_PATH_LENGTH];
 		if(str_format(aTempPath, sizeof(aTempPath), "%s.tmp", pDestinationPath) >= (int)sizeof(aTempPath))
 			return false;
-		pStorage->RemoveFile(aTempPath, qmclient::media_paths::StorageType(aTempPath));
-		const auto RemoveTemp = [&]() { pStorage->RemoveFile(aTempPath, qmclient::media_paths::StorageType(aTempPath)); };
+		pStorage->RemoveFile(aTempPath, exclient::media_paths::StorageType(aTempPath));
+		const auto RemoveTemp = [&]() { pStorage->RemoveFile(aTempPath, exclient::media_paths::StorageType(aTempPath)); };
 
 		void *pData = nullptr;
 		unsigned DataSize = 0;
@@ -182,7 +182,7 @@ namespace
 				const bool Written = io_write(File, pData, DataSize) == DataSize;
 				io_close(File);
 				free(pData);
-				if(!Written || !pStorage->RenameFile(aTempPath, pDestinationPath, qmclient::media_paths::StorageType(aTempPath)))
+				if(!Written || !pStorage->RenameFile(aTempPath, pDestinationPath, exclient::media_paths::StorageType(aTempPath)))
 				{
 					RemoveTemp();
 					return false;
@@ -234,7 +234,7 @@ namespace
 			return false;
 		const bool Written = io_write(File, Output.data(), OutputLength) == OutputLength;
 		io_close(File);
-		if(!Written || !pStorage->RenameFile(aTempPath, pDestinationPath, qmclient::media_paths::StorageType(aTempPath)))
+		if(!Written || !pStorage->RenameFile(aTempPath, pDestinationPath, exclient::media_paths::StorageType(aTempPath)))
 		{
 			RemoveTemp();
 			return false;
@@ -269,16 +269,16 @@ namespace
 void CMenus::RenderDemoCard(const CUIRect &Rect)
 {
 	// 只模糊回放背景，控件与文字保持清晰。
-	Ui()->RenderGaussianBlur(Rect, 1.0f, IGraphics::CORNER_ALL, qm_demo_ui::CARD_RADIUS);
+	Ui()->RenderGaussianBlur(Rect, 1.0f, IGraphics::CORNER_ALL, ex_demo_ui::CARD_RADIUS);
 	CUiScopedGaussianBlurSuppression BlurSuppression(Ui());
 	CUIRect Shadow = Rect;
-	Shadow.y += qm_demo_ui::CARD_SHADOW_OFFSET_Y;
-	Shadow.Draw(ui_token::replay::CARD_SHADOW, IGraphics::CORNER_ALL, qm_demo_ui::CARD_RADIUS);
-	Rect.Draw(ui_token::replay::CARD_BORDER, IGraphics::CORNER_ALL, qm_demo_ui::CARD_RADIUS);
+	Shadow.y += ex_demo_ui::CARD_SHADOW_OFFSET_Y;
+	Shadow.Draw(ui_token::replay::CARD_SHADOW, IGraphics::CORNER_ALL, ex_demo_ui::CARD_RADIUS);
+	Rect.Draw(ui_token::replay::CARD_BORDER, IGraphics::CORNER_ALL, ex_demo_ui::CARD_RADIUS);
 	CUIRect Inner;
-	Rect.Margin(qm_demo_ui::CARD_BORDER_WIDTH, &Inner);
-	const bool BlurSupported = g_Config.m_QmGaussianBlur && Graphics()->IsBackbufferCaptureSupported() && Graphics()->IsRenderTargetGaussianBlurSupported();
-	Inner.Draw(BlurSupported ? ui_token::replay::CARD_FILL_BLURRED : ui_token::replay::CARD_FILL_OPAQUE, IGraphics::CORNER_ALL, qm_demo_ui::CARD_INNER_RADIUS);
+	Rect.Margin(ex_demo_ui::CARD_BORDER_WIDTH, &Inner);
+	const bool BlurSupported = g_Config.m_ExGaussianBlur && Graphics()->IsBackbufferCaptureSupported() && Graphics()->IsRenderTargetGaussianBlurSupported();
+	Inner.Draw(BlurSupported ? ui_token::replay::CARD_FILL_BLURRED : ui_token::replay::CARD_FILL_OPAQUE, IGraphics::CORNER_ALL, ex_demo_ui::CARD_INNER_RADIUS);
 }
 
 void CMenus::RenderDemoDisplaySettings(CUIRect View, bool Enabled, bool WithToggles, CConfig *pExportOptions)
@@ -286,21 +286,21 @@ void CMenus::RenderDemoDisplaySettings(CUIRect View, bool Enabled, bool WithTogg
 	CConfig &Config = pExportOptions ? *pExportOptions : g_Config;
 	CUiScopedGaussianBlurSuppression BlurSuppression(Ui());
 	View.Draw(ui_token::color::SURFACE_HIGHLIGHT, IGraphics::CORNER_ALL, ui_token::radius::BASE);
-	View.Margin(qm_demo_ui::RENDER_SECTION_PADDING, &View);
+	View.Margin(ex_demo_ui::RENDER_SECTION_PADDING, &View);
 	const auto Metrics = ResolveSettingsContentMetrics(View.w);
 	const float LabelFontSize = pExportOptions ? Metrics.m_BodySize : ui_token::font::BODY;
 	const float SegmentFontSize = pExportOptions ? Metrics.m_SmallSize : ui_token::font::SMALL;
 	CUIRect Row;
-	View.HSplitTop(qm_demo_ui::RENDER_SECTION_TITLE_HEIGHT, &Row, &View);
+	View.HSplitTop(ex_demo_ui::RENDER_SECTION_TITLE_HEIGHT, &Row, &View);
 	Ui()->DoLabel(&Row, Localize("Demo display"), pExportOptions ? Metrics.m_HeadlineSize : ui_token::font::HEADLINE, TEXTALIGN_ML);
-	View.HSplitTop(qm_demo_ui::RENDER_SECTION_TITLE_GAP, nullptr, &View);
+	View.HSplitTop(ex_demo_ui::RENDER_SECTION_TITLE_GAP, nullptr, &View);
 
 	// 三组段选使用胶囊滑块：整排是一条深色轨道，选中项由滑动胶囊指示。
 	// 槽位仍按等宽均分，长标签由绘制层裁切，不在窄视口退化成下拉框。
 	const auto Segments = [&](const char *pLabel, int *pValue, const char *const *ppLabels, int Count, CButtonContainer *pButtons, bool Available = true) {
 		CUIRect Label, Options;
-		View.HSplitTop(qm_demo_ui::RENDER_ROW_HEIGHT, &Row, &View);
-		View.HSplitTop(qm_demo_ui::RENDER_ROW_GAP, nullptr, &View);
+		View.HSplitTop(ex_demo_ui::RENDER_ROW_HEIGHT, &Row, &View);
+		View.HSplitTop(ex_demo_ui::RENDER_ROW_GAP, nullptr, &View);
 		Row.VSplitLeft(std::min(116.0f, Row.w * 0.27f), &Label, &Options);
 		Ui()->DoLabel(&Label, pLabel, LabelFontSize, TEXTALIGN_ML, {.m_MaxWidth = Label.w - 4.0f});
 
@@ -336,11 +336,11 @@ void CMenus::RenderDemoDisplaySettings(CUIRect View, bool Enabled, bool WithTogg
 	};
 	static CButtonContainer s_aDirectionButtons[4], s_aStrongWeakButtons[3], s_aScopeButtons[5];
 	const char *apDirection[] = {Localize("None", "Show players' key presses"), Localize("Others", "Show players' key presses"), Localize("All", "Show players' key presses"), Localize("Own", "Show players' key presses")};
-	Segments(Localize("Show key presses"), &Config.m_QmDemoShowDirection, apDirection, std::size(apDirection), s_aDirectionButtons);
+	Segments(Localize("Show key presses"), &Config.m_ExDemoShowDirection, apDirection, std::size(apDirection), s_aDirectionButtons);
 	const char *apStrength[] = {Localize("Off"), Localize("Icons"), Localize("Icon and number")};
-	Segments(Localize("Strong Weak Hook"), &Config.m_QmDemoShowStrongWeak, apStrength, std::size(apStrength), s_aStrongWeakButtons);
+	Segments(Localize("Strong Weak Hook"), &Config.m_ExDemoShowStrongWeak, apStrength, std::size(apStrength), s_aStrongWeakButtons);
 	const char *apScope[] = {Localize("Self"), Localize("Others"), Localize("Strong hook"), Localize("Weak hook"), Localize("All")};
-	Segments(Localize("Hook strength scope"), &Config.m_QmDemoStrongWeakScope, apScope, std::size(apScope), s_aScopeButtons);
+	Segments(Localize("Hook strength scope"), &Config.m_ExDemoStrongWeakScope, apScope, std::size(apScope), s_aScopeButtons);
 
 	// 渲染回放弹窗的 HUD 与聊天开关由主区提供，显示分组内不重复绘制。
 	if(!WithToggles)
@@ -352,7 +352,7 @@ void CMenus::RenderDemoDisplaySettings(CUIRect View, bool Enabled, bool WithTogg
 	Context.m_pAnim = &GameClient()->UiRuntimeV2()->AnimRuntime();
 	Context.m_ScopeHash = MakeUiScopeHash("demo_display");
 	Context.m_FrameDt = GameClient()->UiRuntimeV2()->FrameDt();
-	View.HSplitTop(qm_demo_ui::RENDER_ROW_HEIGHT, &Row, &View);
+	View.HSplitTop(ex_demo_ui::RENDER_ROW_HEIGHT, &Row, &View);
 	CUIRect Hud, Chat;
 	Row.VSplitMid(&Hud, &Chat, std::min(ui_token::spacing::LG, Row.w * 0.1f));
 	const auto Toggle = [&](CUIRect Rect, const char *pLabel, int *pValue) {
@@ -362,7 +362,7 @@ void CMenus::RenderDemoDisplaySettings(CUIRect View, bool Enabled, bool WithTogg
 		if(ui_widget::Toggle(Context, pValue, &Value, Layout.m_ControlRect, Enabled))
 			*pValue = Value;
 	};
-	const auto Bindings = qm_demo_display::ConfigBindings(Config, GameClient()->ReplaySessionStatus().ViewMode());
+	const auto Bindings = ex_demo_display::ConfigBindings(Config, GameClient()->ReplaySessionStatus().ViewMode());
 	Toggle(Hud, Localize("Show ingame HUD"), Bindings.m_pHud);
 	Toggle(Chat, Localize("Show chat"), Bindings.m_pChat);
 }
@@ -504,9 +504,9 @@ void CMenus::SetDemoBrowserSource(EDemoBrowserSource Source)
 
 void CMenus::ResetDemoBrowserFolder()
 {
-	const auto Kind = DemoBrowserBrowsingScreenshots() ? qmclient::media_paths::EKind::SCREENSHOTS : qmclient::media_paths::EKind::DEMOS;
-	str_copy(m_aDemoBrowserDirectorySetting, qmclient::media_paths::DirectorySetting(g_Config, Kind));
-	const std::string Directory = qmclient::media_paths::Directory(Storage(), g_Config, Kind);
+	const auto Kind = DemoBrowserBrowsingScreenshots() ? exclient::media_paths::EKind::SCREENSHOTS : exclient::media_paths::EKind::DEMOS;
+	str_copy(m_aDemoBrowserDirectorySetting, exclient::media_paths::DirectorySetting(g_Config, Kind));
+	const std::string Directory = exclient::media_paths::Directory(Storage(), g_Config, Kind);
 	str_copy(m_aDemoBrowserBaseFolder, Directory.c_str());
 	str_copy(m_aCurrentDemoFolder, DemoBrowserBaseFolder());
 	m_DemolistStorageType = m_aDemoBrowserDirectorySetting[0] == '\0' ? IStorage::TYPE_ALL : IStorage::TYPE_ABSOLUTE;
@@ -515,8 +515,8 @@ void CMenus::ResetDemoBrowserFolder()
 void CMenus::SyncDemoBrowserDirectory()
 {
 	DemolistPoll();
-	const auto Kind = DemoBrowserBrowsingScreenshots() ? qmclient::media_paths::EKind::SCREENSHOTS : qmclient::media_paths::EKind::DEMOS;
-	if(str_comp(m_aDemoBrowserDirectorySetting, qmclient::media_paths::DirectorySetting(g_Config, Kind)) == 0)
+	const auto Kind = DemoBrowserBrowsingScreenshots() ? exclient::media_paths::EKind::SCREENSHOTS : exclient::media_paths::EKind::DEMOS;
+	if(str_comp(m_aDemoBrowserDirectorySetting, exclient::media_paths::DirectorySetting(g_Config, Kind)) == 0)
 		return;
 	ResetDemoBrowserFolder();
 	ResetDemoScreenshotPreview();
@@ -544,7 +544,7 @@ void CMenus::RenderDemoPlayer(CUIRect MainView)
 	}
 	const IDemoPlayer::CInfo *pInfo = PlaybackPlayer()->BaseInfo();
 	// 回放控制卡的强调色跟随 ex_ui_accent_color；不能再用写死的蓝色。
-	const ColorRGBA ReplayAccent = Ui()->QmControlTheme().m_Accent;
+	const ColorRGBA ReplayAccent = Ui()->ExControlTheme().m_Accent;
 	SyncDemoClips();
 	const bool ShowCutControls = !m_DemoWorkbench.m_Source.empty();
 	const int CurrentTick = pInfo->m_CurrentTick - pInfo->m_FirstTick;
@@ -647,7 +647,7 @@ void CMenus::RenderDemoPlayer(CUIRect MainView)
 	const auto ShortcutPressed = [&](int Key) {
 		// 键表是唯一登记处：表外的键不参与回放快捷键，绑定层也用同一张表让路，
 		// 两处口径不会漂移。
-		if(Ui()->RenderOnly() || CBinds::IsReservedShortcutChord(CBinds::GetModifierMask(Input())) || !QmPlaybackShortcutKey(Key, ShowCutControls))
+		if(Ui()->RenderOnly() || CBinds::IsReservedShortcutChord(CBinds::GetModifierMask(Input())) || !ExPlaybackShortcutKey(Key, ShowCutControls))
 			return false;
 		return Input()->KeyPress(Key) && (!OnlineReplay || !m_OnlineReplayShortcutClaims.Claimed(Client()->PerfFrame(), Key));
 	};
@@ -793,7 +793,7 @@ void CMenus::RenderDemoPlayer(CUIRect MainView)
 
 	const bool DisplayExpanded = m_DemoDisplayExpanded;
 	float DisplayExpandProgress = DisplayExpanded ? 1.0f : 0.0f;
-	if(g_Config.m_QmUiMotionLevel > 0)
+	if(g_Config.m_ExUiMotionLevel > 0)
 	{
 		CUiV2AnimationRuntime *pAnimRuntime = &GameClient()->UiRuntimeV2()->AnimRuntime();
 		const uint64_t AnimKey = str_quickhash("demo-display-expand");
@@ -805,12 +805,12 @@ void CMenus::RenderDemoPlayer(CUIRect MainView)
 	}
 	const bool CameraExpanded = !OnlineReplay && GameClient()->m_DemoCamera.PanelOpen();
 	const bool ShowSkipDuration = NumDurationLabels >= 2;
-	const CUIRect PlayerRect = qm_demo_ui::PlayerRect(MainView, (qm_demo_ui::DISPLAY_HEIGHT + 6.0f) * DisplayExpandProgress, CameraExpanded, ShowCutControls);
-	const float SeekBarHeight = qm_demo_ui::SEEK_BAR_HEIGHT;
-	const float ButtonbarHeight = qm_demo_ui::TransportButtonSize(PlayerRect.w, ShowSkipDuration);
-	const float NameBarHeight = qm_demo_ui::NAME_BAR_HEIGHT;
-	const float CutBarHeight = qm_demo_ui::CUT_BAR_HEIGHT;
-	const float Margins = qm_demo_ui::CONTROL_MARGIN;
+	const CUIRect PlayerRect = ex_demo_ui::PlayerRect(MainView, (ex_demo_ui::DISPLAY_HEIGHT + 6.0f) * DisplayExpandProgress, CameraExpanded, ShowCutControls);
+	const float SeekBarHeight = ex_demo_ui::SEEK_BAR_HEIGHT;
+	const float ButtonbarHeight = ex_demo_ui::TransportButtonSize(PlayerRect.w, ShowSkipDuration);
+	const float NameBarHeight = ex_demo_ui::NAME_BAR_HEIGHT;
+	const float CutBarHeight = ex_demo_ui::CUT_BAR_HEIGHT;
+	const float Margins = ex_demo_ui::CONTROL_MARGIN;
 
 	const bool ShowPauseIndicator = g_Config.m_ClDemoShowPause && (InitialVideoPause || (!VideoRendering && Client()->GlobalTime() - m_LastPauseChange < 0.5f));
 	const bool ShowSpeedIndicator = g_Config.m_ClDemoShowSpeed && Client()->GlobalTime() - m_LastSpeedChange < 1.0f;
@@ -921,7 +921,7 @@ void CMenus::RenderDemoPlayer(CUIRect MainView)
 	}
 
 	const CUIRect DemoControlsOriginal = PlayerRect;
-	CUIRect DemoControls = qm_demo_ui::DraggedPlayerRect(MainView, DemoControlsOriginal, m_DemoControlsPositionOffset.x, m_DemoControlsPositionOffset.y);
+	CUIRect DemoControls = ex_demo_ui::DraggedPlayerRect(MainView, DemoControlsOriginal, m_DemoControlsPositionOffset.x, m_DemoControlsPositionOffset.y);
 	RenderDemoCard(DemoControls);
 	std::optional<CUiScopedGaussianBlurSuppression> DemoControlsBlurSuppression(std::in_place, Ui());
 	const CUIRect DemoControlsPanel = DemoControls;
@@ -930,30 +930,30 @@ void CMenus::RenderDemoPlayer(CUIRect MainView)
 	AddMenuHitRegion(DemoControlsPanel);
 
 	CUIRect SeekBar, TimeBar, ButtonBar, NameBar, SpeedBar, CutBar, DisplayBar, CameraBar;
-	DemoControls.Margin(qm_demo_ui::PLAYER_MARGIN, &DemoControls);
+	DemoControls.Margin(ex_demo_ui::PLAYER_MARGIN, &DemoControls);
 	DemoControls.HSplitTop(NameBarHeight, &NameBar, &DemoControls);
-	const CUIRect DemoControlsDragRect = qm_demo_ui::PanelDragRect(DemoControlsPanel, NameBar, Ui()->DirectTouchInput());
-	DemoControls.HSplitTop(qm_demo_ui::RENDER_ROW_GAP, nullptr, &DemoControls);
+	const CUIRect DemoControlsDragRect = ex_demo_ui::PanelDragRect(DemoControlsPanel, NameBar, Ui()->DirectTouchInput());
+	DemoControls.HSplitTop(ex_demo_ui::RENDER_ROW_GAP, nullptr, &DemoControls);
 	DemoControls.HSplitTop(SeekBarHeight, &SeekBar, &DemoControls);
-	DemoControls.HSplitTop(qm_demo_ui::TIME_BAR_HEIGHT, &TimeBar, &DemoControls);
-	DemoControls.HSplitTop(qm_demo_ui::BUTTON_BAR_HEIGHT, &ButtonBar, &DemoControls);
+	DemoControls.HSplitTop(ex_demo_ui::TIME_BAR_HEIGHT, &TimeBar, &DemoControls);
+	DemoControls.HSplitTop(ex_demo_ui::BUTTON_BAR_HEIGHT, &ButtonBar, &DemoControls);
 	if(ShowCutControls)
 	{
-		DemoControls.HSplitTop(qm_demo_ui::CUT_BAR_GAP, nullptr, &DemoControls);
+		DemoControls.HSplitTop(ex_demo_ui::CUT_BAR_GAP, nullptr, &DemoControls);
 		DemoControls.HSplitTop(CutBarHeight, &CutBar, &DemoControls);
 	}
 	if(DisplayExpandProgress > 0.001f)
 	{
 		DemoControls.HSplitTop(6.0f * DisplayExpandProgress, nullptr, &DemoControls);
-		DemoControls.HSplitTop(qm_demo_ui::DISPLAY_HEIGHT * DisplayExpandProgress, &DisplayBar, &DemoControls);
+		DemoControls.HSplitTop(ex_demo_ui::DISPLAY_HEIGHT * DisplayExpandProgress, &DisplayBar, &DemoControls);
 	}
 	if(CameraExpanded)
 	{
 		DemoControls.HSplitTop(6.0f, nullptr, &DemoControls);
-		DemoControls.HSplitTop(qm_demo_ui::CAMERA_HEIGHT, &CameraBar, &DemoControls);
+		DemoControls.HSplitTop(ex_demo_ui::CAMERA_HEIGHT, &CameraBar, &DemoControls);
 	}
-	ButtonBar.Draw(ui_token::replay::TRANSPORT_BAR, IGraphics::CORNER_ALL, qm_demo_ui::CONTROL_RADIUS);
-	ButtonBar.VMargin(std::max(0.0f, (ButtonBar.w - qm_demo_ui::TransportWidth(ButtonbarHeight, ShowSkipDuration)) * 0.5f), &ButtonBar);
+	ButtonBar.Draw(ui_token::replay::TRANSPORT_BAR, IGraphics::CORNER_ALL, ex_demo_ui::CONTROL_RADIUS);
+	ButtonBar.VMargin(std::max(0.0f, (ButtonBar.w - ex_demo_ui::TransportWidth(ButtonbarHeight, ShowSkipDuration)) * 0.5f), &ButtonBar);
 	ButtonBar.HMargin((ButtonBar.h - ButtonbarHeight) * 0.5f, &ButtonBar);
 
 	// handle draggable demo controls
@@ -989,7 +989,7 @@ void CMenus::RenderDemoPlayer(CUIRect MainView)
 			if(m_DemoControlsDragOperation == OP_DRAGGING)
 			{
 				m_DemoControlsPositionOffset = Ui()->MousePos() - m_DemoControlsDragInitialMouse;
-				const CUIRect Dragged = qm_demo_ui::DraggedPlayerRect(MainView, DemoControlsOriginal, m_DemoControlsPositionOffset.x, m_DemoControlsPositionOffset.y);
+				const CUIRect Dragged = ex_demo_ui::DraggedPlayerRect(MainView, DemoControlsOriginal, m_DemoControlsPositionOffset.x, m_DemoControlsPositionOffset.y);
 				m_DemoControlsPositionOffset = vec2(Dragged.x - DemoControlsOriginal.x, Dragged.y - DemoControlsOriginal.y);
 			}
 		}
@@ -1007,7 +1007,7 @@ void CMenus::RenderDemoPlayer(CUIRect MainView)
 		TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
 		TextRender()->SetRenderFlags(ETextRenderFlags::TEXT_RENDER_FLAG_ONLY_ADVANCE_WIDTH | ETextRenderFlags::TEXT_RENDER_FLAG_NO_X_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_Y_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_PIXEL_ALIGNMENT | ETextRenderFlags::TEXT_RENDER_FLAG_NO_OVERSIZE);
 		TextRender()->TextColor(pInfo->m_LivePlayback ? ui_token::replay::LIVE_ON : ui_token::replay::LIVE_OFF);
-		Ui()->DoLabel_QmIcon(&LiveButton, EQmIcon::CIRCLE, FONT_ICON_CIRCLE, qm_demo_ui::LIVE_ICON_SIZE, TEXTALIGN_MC);
+		Ui()->DoLabel_ExIcon(&LiveButton, EExIcon::CIRCLE, FONT_ICON_CIRCLE, ex_demo_ui::LIVE_ICON_SIZE, TEXTALIGN_MC);
 		TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
 		TextRender()->SetRenderFlags(0);
 		TextRender()->TextColor(TextRender()->DefaultTextColor());
@@ -1024,7 +1024,7 @@ void CMenus::RenderDemoPlayer(CUIRect MainView)
 	// do seekbar
 	{
 		// draw seek bar
-		const float Rounding = qm_demo_ui::SEEK_ROUNDING;
+		const float Rounding = ex_demo_ui::SEEK_ROUNDING;
 		SeekBar.Draw(ui_token::replay::SEEK_TRACK, IGraphics::CORNER_ALL, Rounding);
 
 		// draw filled bar
@@ -1057,14 +1057,14 @@ void CMenus::RenderDemoPlayer(CUIRect MainView)
 
 		// draw time
 		char aCurrentTime[32];
-		str_time(qm_demo_clips::ToCentiseconds(CurrentTick, Client()->GameTickSpeed()), TIME_HOURS_CENTISECS, aCurrentTime, sizeof(aCurrentTime));
+		str_time(ex_demo_clips::ToCentiseconds(CurrentTick, Client()->GameTickSpeed()), TIME_HOURS_CENTISECS, aCurrentTime, sizeof(aCurrentTime));
 		char aTotalTime[32];
-		str_time(qm_demo_clips::ToCentiseconds(TotalTicks, Client()->GameTickSpeed()), TIME_HOURS_CENTISECS, aTotalTime, sizeof(aTotalTime));
+		str_time(ex_demo_clips::ToCentiseconds(TotalTicks, Client()->GameTickSpeed()), TIME_HOURS_CENTISECS, aTotalTime, sizeof(aTotalTime));
 		char aSeekBarLabel[128];
 		str_format(aSeekBarLabel, sizeof(aSeekBarLabel), "%s / %s", aCurrentTime, aTotalTime);
-		Ui()->DoLabel(&TimeBar, aSeekBarLabel, qm_demo_ui::TIME_LABEL_FONT_SIZE, TEXTALIGN_MC);
+		Ui()->DoLabel(&TimeBar, aSeekBarLabel, ex_demo_ui::TIME_LABEL_FONT_SIZE, TEXTALIGN_MC);
 		CUIRect Playhead{SeekBar.x + Rounding + (SeekBar.w - 2.0f * Rounding) * Amount - 2.0f, SeekBar.y - 2.0f, 4.0f, SeekBar.h + 4.0f};
-		Playhead.Draw(ui_token::replay::PLAYHEAD, IGraphics::CORNER_ALL, qm_demo_ui::PLAYHEAD_RADIUS);
+		Playhead.Draw(ui_token::replay::PLAYHEAD, IGraphics::CORNER_ALL, ex_demo_ui::PLAYHEAD_RADIUS);
 
 		// do the logic
 		const auto &&SnapToTimelineMarker = [&](float AmountSeek) {
@@ -1143,7 +1143,7 @@ void CMenus::RenderDemoPlayer(CUIRect MainView)
 			const float HoveredAmount = SnapToTimelineMarker(std::clamp((Ui()->MouseX() - SeekBar.x - Rounding) / (SeekBar.w - 2 * Rounding), 0.0f, 1.0f));
 			const int HoveredTick = (int)(HoveredAmount * TotalTicks);
 			static char s_aHoveredTime[32];
-			str_time(qm_demo_clips::ToCentiseconds(HoveredTick, Client()->GameTickSpeed()), TIME_HOURS_CENTISECS, s_aHoveredTime, sizeof(s_aHoveredTime));
+			str_time(ex_demo_clips::ToCentiseconds(HoveredTick, Client()->GameTickSpeed()), TIME_HOURS_CENTISECS, s_aHoveredTime, sizeof(s_aHoveredTime));
 			GameClient()->m_Tooltips.DoToolTip(&m_DemoSeekBarId, &SeekBar, s_aHoveredTime);
 		}
 	}
@@ -1162,7 +1162,7 @@ void CMenus::RenderDemoPlayer(CUIRect MainView)
 	const ui_widget::SIconSwapBinding PlayPauseIcon = ui_widget::ResolvePlayPauseIconSwapBinding(
 		PlayPauseCtx, !pInfo->m_Paused, str_quickhash("demo-playpause"), &s_PlayPauseButton);
 	ui_widget::SIconButtonIconDraw PlayPauseDraw{&ui_widget::DrawIconSwapBinding, &PlayPauseIcon};
-	if(Ui()->DoButton_QmIcon(&s_PlayPauseButton, EQmIcon::COUNT, nullptr, false, &Button, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, true, ReplayAccent, false, &PlayPauseDraw))
+	if(Ui()->DoButton_ExIcon(&s_PlayPauseButton, EExIcon::COUNT, nullptr, false, &Button, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, true, ReplayAccent, false, &PlayPauseDraw))
 	{
 		if(pInfo->m_Paused)
 		{
@@ -1180,7 +1180,7 @@ void CMenus::RenderDemoPlayer(CUIRect MainView)
 	ButtonBar.VSplitLeft(Margins, nullptr, &ButtonBar);
 	ButtonBar.VSplitLeft(ButtonbarHeight, &Button, &ButtonBar);
 	static CButtonContainer s_ResetButton;
-	if(Ui()->DoButton_QmIcon(&s_ResetButton, EQmIcon::STOP, FONT_ICON_STOP, false, &Button, BUTTONFLAG_LEFT))
+	if(Ui()->DoButton_ExIcon(&s_ResetButton, EExIcon::STOP, FONT_ICON_STOP, false, &Button, BUTTONFLAG_LEFT))
 	{
 		PlaybackPlayer()->Pause();
 		PositionToSeek = 0.0f;
@@ -1191,7 +1191,7 @@ void CMenus::RenderDemoPlayer(CUIRect MainView)
 	ButtonBar.VSplitLeft(Margins + 3.0f, nullptr, &ButtonBar);
 	ButtonBar.VSplitLeft(ButtonbarHeight, &Button, &ButtonBar);
 	static CButtonContainer s_TimeBackButton;
-	if(Ui()->DoButton_QmIcon(&s_TimeBackButton, EQmIcon::BACKWARD, FONT_ICON_BACKWARD, 0, &Button, BUTTONFLAG_LEFT))
+	if(Ui()->DoButton_ExIcon(&s_TimeBackButton, EExIcon::BACKWARD, FONT_ICON_BACKWARD, 0, &Button, BUTTONFLAG_LEFT))
 	{
 		TimeToSeek = -SKIP_DURATIONS_SECONDS[m_SkipDurationIndex];
 	}
@@ -1201,7 +1201,7 @@ void CMenus::RenderDemoPlayer(CUIRect MainView)
 	if(ShowSkipDuration)
 	{
 		ButtonBar.VSplitLeft(Margins, nullptr, &ButtonBar);
-		ButtonBar.VSplitLeft(qm_demo_ui::SKIP_DURATION_WIDTH, &Button, &ButtonBar);
+		ButtonBar.VSplitLeft(ex_demo_ui::SKIP_DURATION_WIDTH, &Button, &ButtonBar);
 
 		static std::vector<std::string> s_vDurationNames;
 		static std::vector<const char *> s_vpDurationNames;
@@ -1232,7 +1232,7 @@ void CMenus::RenderDemoPlayer(CUIRect MainView)
 	ButtonBar.VSplitLeft(Margins, nullptr, &ButtonBar);
 	ButtonBar.VSplitLeft(ButtonbarHeight, &Button, &ButtonBar);
 	static CButtonContainer s_TimeForwardButton;
-	if(Ui()->DoButton_QmIcon(&s_TimeForwardButton, EQmIcon::FORWARD, FONT_ICON_FORWARD, 0, &Button, BUTTONFLAG_LEFT))
+	if(Ui()->DoButton_ExIcon(&s_TimeForwardButton, EExIcon::FORWARD, FONT_ICON_FORWARD, 0, &Button, BUTTONFLAG_LEFT))
 	{
 		TimeToSeek = SKIP_DURATIONS_SECONDS[m_SkipDurationIndex];
 	}
@@ -1242,7 +1242,7 @@ void CMenus::RenderDemoPlayer(CUIRect MainView)
 	ButtonBar.VSplitLeft(Margins + 3.0f, nullptr, &ButtonBar);
 	ButtonBar.VSplitLeft(ButtonbarHeight, &Button, &ButtonBar);
 	static CButtonContainer s_OneTickBackButton;
-	if(Ui()->DoButton_QmIcon(&s_OneTickBackButton, EQmIcon::BACKWARD_STEP, FONT_ICON_BACKWARD_STEP, 0, &Button, BUTTONFLAG_LEFT))
+	if(Ui()->DoButton_ExIcon(&s_OneTickBackButton, EExIcon::BACKWARD_STEP, FONT_ICON_BACKWARD_STEP, 0, &Button, BUTTONFLAG_LEFT))
 	{
 		DemoSeekTick(IDemoPlayer::TICK_PREVIOUS);
 	}
@@ -1252,7 +1252,7 @@ void CMenus::RenderDemoPlayer(CUIRect MainView)
 	ButtonBar.VSplitLeft(Margins, nullptr, &ButtonBar);
 	ButtonBar.VSplitLeft(ButtonbarHeight, &Button, &ButtonBar);
 	static CButtonContainer s_OneTickForwardButton;
-	if(Ui()->DoButton_QmIcon(&s_OneTickForwardButton, EQmIcon::FORWARD_STEP, FONT_ICON_FORWARD_STEP, 0, &Button, BUTTONFLAG_LEFT))
+	if(Ui()->DoButton_ExIcon(&s_OneTickForwardButton, EExIcon::FORWARD_STEP, FONT_ICON_FORWARD_STEP, 0, &Button, BUTTONFLAG_LEFT))
 	{
 		DemoSeekTick(IDemoPlayer::TICK_NEXT);
 	}
@@ -1262,7 +1262,7 @@ void CMenus::RenderDemoPlayer(CUIRect MainView)
 	ButtonBar.VSplitLeft(Margins + 3.0f, nullptr, &ButtonBar);
 	ButtonBar.VSplitLeft(ButtonbarHeight, &Button, &ButtonBar);
 	static CButtonContainer s_OneMarkerBackButton;
-	if(Ui()->DoButton_QmIcon(&s_OneMarkerBackButton, EQmIcon::BACKWARD_FAST, FONT_ICON_BACKWARD_FAST, 0, &Button, BUTTONFLAG_LEFT))
+	if(Ui()->DoButton_ExIcon(&s_OneMarkerBackButton, EExIcon::BACKWARD_FAST, FONT_ICON_BACKWARD_FAST, 0, &Button, BUTTONFLAG_LEFT))
 	{
 		PositionToSeek = FindPreviousMarkerPosition();
 	}
@@ -1272,7 +1272,7 @@ void CMenus::RenderDemoPlayer(CUIRect MainView)
 	ButtonBar.VSplitLeft(Margins, nullptr, &ButtonBar);
 	ButtonBar.VSplitLeft(ButtonbarHeight, &Button, &ButtonBar);
 	static CButtonContainer s_OneMarkerForwardButton;
-	if(Ui()->DoButton_QmIcon(&s_OneMarkerForwardButton, EQmIcon::FORWARD_FAST, FONT_ICON_FORWARD_FAST, 0, &Button, BUTTONFLAG_LEFT))
+	if(Ui()->DoButton_ExIcon(&s_OneMarkerForwardButton, EExIcon::FORWARD_FAST, FONT_ICON_FORWARD_FAST, 0, &Button, BUTTONFLAG_LEFT))
 	{
 		PositionToSeek = FindNextMarkerPosition();
 	}
@@ -1282,7 +1282,7 @@ void CMenus::RenderDemoPlayer(CUIRect MainView)
 	ButtonBar.VSplitLeft(Margins + 3.0f, nullptr, &ButtonBar);
 	ButtonBar.VSplitLeft(ButtonbarHeight, &Button, &ButtonBar);
 	static CButtonContainer s_SlowDownButton;
-	if(Ui()->DoButton_QmIcon(&s_SlowDownButton, EQmIcon::CHEVRON_DOWN, FONT_ICON_CHEVRON_DOWN, 0, &Button, BUTTONFLAG_LEFT))
+	if(Ui()->DoButton_ExIcon(&s_SlowDownButton, EExIcon::CHEVRON_DOWN, FONT_ICON_CHEVRON_DOWN, 0, &Button, BUTTONFLAG_LEFT))
 		DecreaseDemoSpeed = true;
 	GameClient()->m_Tooltips.DoToolTip(&s_SlowDownButton, &Button, Localize("Slow down the demo"));
 
@@ -1290,17 +1290,17 @@ void CMenus::RenderDemoPlayer(CUIRect MainView)
 	ButtonBar.VSplitLeft(Margins, nullptr, &ButtonBar);
 	ButtonBar.VSplitLeft(ButtonbarHeight, &Button, &ButtonBar);
 	static CButtonContainer s_SpeedUpButton;
-	if(Ui()->DoButton_QmIcon(&s_SpeedUpButton, EQmIcon::CHEVRON_UP, FONT_ICON_CHEVRON_UP, 0, &Button, BUTTONFLAG_LEFT))
+	if(Ui()->DoButton_ExIcon(&s_SpeedUpButton, EExIcon::CHEVRON_UP, FONT_ICON_CHEVRON_UP, 0, &Button, BUTTONFLAG_LEFT))
 		IncreaseDemoSpeed = true;
 	GameClient()->m_Tooltips.DoToolTip(&s_SpeedUpButton, &Button, Localize("Speed up the demo"));
 
 	// speed meter
-	ButtonBar.VSplitLeft(qm_demo_ui::SPEED_METER_WIDTH, &SpeedBar, &ButtonBar);
+	ButtonBar.VSplitLeft(ex_demo_ui::SPEED_METER_WIDTH, &SpeedBar, &ButtonBar);
 	char aBuffer[64];
 	str_format(aBuffer, sizeof(aBuffer), "×%g", pInfo->m_Speed);
 	SLabelProperties SpeedLabelProps;
 	SpeedLabelProps.m_EnableWidthCheck = false;
-	Ui()->DoLabel(&SpeedBar, aBuffer, Button.h * qm_demo_ui::SPEED_METER_FONT_RATIO, TEXTALIGN_MC, SpeedLabelProps);
+	Ui()->DoLabel(&SpeedBar, aBuffer, Button.h * ex_demo_ui::SPEED_METER_FONT_RATIO, TEXTALIGN_MC, SpeedLabelProps);
 
 	const bool CutControlsEnabled = !VideoRendering && m_Popup == POPUP_NONE && !Ui()->IsPopupOpen();
 	if(ShowCutControls)
@@ -1309,7 +1309,7 @@ void CMenus::RenderDemoPlayer(CUIRect MainView)
 	// close button
 	NameBar.VSplitRight(NameBarHeight, &NameBar, &Button);
 	static CButtonContainer s_ExitButton;
-	if(Ui()->DoButton_QmIcon(&s_ExitButton, EQmIcon::CLOSE, FONT_ICON_XMARK, 0, &Button, BUTTONFLAG_LEFT) || (ShortcutPressed(KEY_C) && ShortcutsActive && CBinds::GetModifierMask(Input()) == KeyModifier::NONE))
+	if(Ui()->DoButton_ExIcon(&s_ExitButton, EExIcon::CLOSE, FONT_ICON_XMARK, 0, &Button, BUTTONFLAG_LEFT) || (ShortcutPressed(KEY_C) && ShortcutsActive && CBinds::GetModifierMask(Input()) == KeyModifier::NONE))
 	{
 		if(OnlineReplay)
 		{
@@ -1329,7 +1329,7 @@ void CMenus::RenderDemoPlayer(CUIRect MainView)
 		NameBar.VSplitRight(Margins, &NameBar, nullptr);
 		NameBar.VSplitRight(NameBarHeight, &NameBar, &Button);
 		static CButtonContainer s_HideHudButton;
-		if(Ui()->DoButton_QmIcon(&s_HideHudButton, EQmIcon::EYE_OFF, FONT_ICON_EYE_SLASH, 0, &Button, BUTTONFLAG_LEFT))
+		if(Ui()->DoButton_ExIcon(&s_HideHudButton, EExIcon::EYE_OFF, FONT_ICON_EYE_SLASH, 0, &Button, BUTTONFLAG_LEFT))
 			GameClient()->m_Spectator.CloseReplayPanel();
 		char aHideHint[128];
 		str_format(aHideHint, sizeof(aHideHint), "%s (R)", Localize("Hide HUD"));
@@ -1343,7 +1343,7 @@ void CMenus::RenderDemoPlayer(CUIRect MainView)
 	const bool KeyboardShortcutsEnabled = g_Config.m_ClDemoKeyboardShortcuts != 0;
 	{
 		CUiScopedControlAlphaScale ShortcutStateAlpha(Ui(), KeyboardShortcutsEnabled ? 1.0f : ui_token::color::TEXT_DISABLED.a);
-		if(Ui()->DoButton_QmIcon(&s_KeyboardShortcutsButton, EQmIcon::KEYBOARD, FONT_ICON_KEYBOARD, 0, &Button, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, true, std::nullopt, true))
+		if(Ui()->DoButton_ExIcon(&s_KeyboardShortcutsButton, EExIcon::KEYBOARD, FONT_ICON_KEYBOARD, 0, &Button, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, true, std::nullopt, true))
 		{
 			g_Config.m_ClDemoKeyboardShortcuts ^= 1;
 		}
@@ -1371,7 +1371,7 @@ void CMenus::RenderDemoPlayer(CUIRect MainView)
 		NameBar.VSplitRight(Margins, &NameBar, nullptr);
 		NameBar.VSplitRight(NameBarHeight, &NameBar, &Button);
 		static CButtonContainer s_AutoCameraButton;
-		if(Ui()->DoButton_QmIcon(&s_AutoCameraButton, EQmIcon::CAMERA, FONT_ICON_CAMERA, 0, &Button, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, true, std::nullopt, !GameClient()->m_Camera.m_AutoSpecCamera))
+		if(Ui()->DoButton_ExIcon(&s_AutoCameraButton, EExIcon::CAMERA, FONT_ICON_CAMERA, 0, &Button, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, true, std::nullopt, !GameClient()->m_Camera.m_AutoSpecCamera))
 		{
 			GameClient()->m_Camera.m_AutoSpecCamera = !GameClient()->m_Camera.m_AutoSpecCamera;
 		}
@@ -1379,8 +1379,8 @@ void CMenus::RenderDemoPlayer(CUIRect MainView)
 	}
 
 	NameBar.VSplitRight(Margins, &NameBar, nullptr);
-	NameBar.VSplitRight(qm_demo_ui::DEMO_DISPLAY_BUTTON_WIDTH, &NameBar, &Button);
-	if(DoButton_Menu(&m_DemoDisplayButton, Localize("Demo display"), CutControlsEnabled ? static_cast<int>(DisplayExpanded) : -1, &Button, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, qm_demo_ui::CONTROL_RADIUS, 0.0f, DisplayExpanded ? ReplayAccent : ui_token::color::SURFACE_HIGHLIGHT, nullptr, qm_demo_ui::CONTROL_FONT_SIZE) && CutControlsEnabled)
+	NameBar.VSplitRight(ex_demo_ui::DEMO_DISPLAY_BUTTON_WIDTH, &NameBar, &Button);
+	if(DoButton_Menu(&m_DemoDisplayButton, Localize("Demo display"), CutControlsEnabled ? static_cast<int>(DisplayExpanded) : -1, &Button, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, ex_demo_ui::CONTROL_RADIUS, 0.0f, DisplayExpanded ? ReplayAccent : ui_token::color::SURFACE_HIGHLIGHT, nullptr, ex_demo_ui::CONTROL_FONT_SIZE) && CutControlsEnabled)
 	{
 		m_DemoDisplayExpanded = !DisplayExpanded;
 		if(m_DemoDisplayExpanded && !OnlineReplay)
@@ -1399,9 +1399,9 @@ void CMenus::RenderDemoPlayer(CUIRect MainView)
 			// 高度动画和面板内容不会互相挤压，收起时也能反向滑出。
 			CUIRect FullDisplay{
 				DisplayBar.x,
-				DisplayBar.y - qm_demo_ui::DISPLAY_HEIGHT * (1.0f - DisplayExpandProgress),
+				DisplayBar.y - ex_demo_ui::DISPLAY_HEIGHT * (1.0f - DisplayExpandProgress),
 				DisplayBar.w,
-				qm_demo_ui::DISPLAY_HEIGHT};
+				ex_demo_ui::DISPLAY_HEIGHT};
 			Ui()->ClipEnable(&DisplayBar);
 			RenderDemoDisplaySettings(FullDisplay, false);
 			Ui()->ClipDisable();
@@ -1410,8 +1410,8 @@ void CMenus::RenderDemoPlayer(CUIRect MainView)
 
 	if(!OnlineReplay)
 	{
-		NameBar.VSplitRight(qm_demo_ui::CAMERA_BUTTON_WIDTH, &NameBar, &Button);
-		if(DoButton_Menu(&m_DemoCameraButton, Localize("Camera path"), CutControlsEnabled ? static_cast<int>(CameraExpanded) : -1, &Button, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, qm_demo_ui::CONTROL_RADIUS, 0.0f, CameraExpanded ? ReplayAccent : ui_token::color::SURFACE_HIGHLIGHT, nullptr, qm_demo_ui::CONTROL_FONT_SIZE) && CutControlsEnabled)
+		NameBar.VSplitRight(ex_demo_ui::CAMERA_BUTTON_WIDTH, &NameBar, &Button);
+		if(DoButton_Menu(&m_DemoCameraButton, Localize("Camera path"), CutControlsEnabled ? static_cast<int>(CameraExpanded) : -1, &Button, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, ex_demo_ui::CONTROL_RADIUS, 0.0f, CameraExpanded ? ReplayAccent : ui_token::color::SURFACE_HIGHLIGHT, nullptr, ex_demo_ui::CONTROL_FONT_SIZE) && CutControlsEnabled)
 		{
 			GameClient()->m_DemoCamera.SetPanelOpen(!CameraExpanded);
 			if(!CameraExpanded)
@@ -1431,7 +1431,7 @@ void CMenus::RenderDemoPlayer(CUIRect MainView)
 	Props.m_MaxWidth = NameBar.w;
 	Props.m_EllipsisAtEnd = true;
 	Props.m_EnableWidthCheck = false;
-	Ui()->DoLabel(&NameBar, aBuf, qm_demo_ui::NAME_LABEL_FONT_SIZE, TEXTALIGN_ML, Props);
+	Ui()->DoLabel(&NameBar, aBuf, ex_demo_ui::NAME_LABEL_FONT_SIZE, TEXTALIGN_ML, Props);
 
 	if(IncreaseDemoSpeed)
 	{
@@ -1493,9 +1493,9 @@ void CMenus::EnsureAllDemoDates()
 	str_copy(Input.m_aPage, "demo_browser");
 	str_copy(Input.m_aTab, "metadata");
 	str_copy(Input.m_aContext, SettingsPerfContextName());
-	Input.m_FrameMsAverage = QmUiCpuMsAverage();
-	Input.m_FrameMsP95 = QmUiCpuMsP95();
-	Input.m_TargetFrameMs = QmUiTargetFrameMs();
+	Input.m_FrameMsAverage = ExUiCpuMsAverage();
+	Input.m_FrameMsP95 = ExUiCpuMsP95();
+	Input.m_TargetFrameMs = ExUiTargetFrameMs();
 	Input.m_BackgroundBacklog = (int)m_vDemos.size();
 	Input.m_WindowActive = true;
 	const SSettingsAdaptiveBudgetOutput AdaptiveBudget = BeginSettingsUiFrameScheduler(EFrameSchedulerConsumer::DemoBrowser, "demo_browser", Input);
@@ -1581,12 +1581,12 @@ void CMenus::AdvanceDemoBrowserMetadata(int HeaderBudget, int DateBudget, const 
 			std::stable_sort(m_vDemos.begin(), m_vDemos.end());
 			DemolistOnUpdate(false);
 		}
-		if(QmPerfEnabled())
+		if(ExPerfEnabled())
 		{
 			char aPayload[384];
 			str_format(aPayload, sizeof(aPayload), "event=demo_browser_header_fetch items_total=%d items_scanned=%d items_done=%d visible_first=%d visible_end=%d visible_scanned=%d visible_done=%d background_scanned=%d background_done=%d remaining=%d budget=%d dur_ms=%.3f trigger=%s source=%s sort=%d fetch_info=%d",
 				(int)m_vDemos.size(), Scanned, Done, VisibleFirst, VisibleEnd, VisibleScanned, VisibleDone, BackgroundScanned, BackgroundDone, std::max(0, (int)m_vDemos.size() - (int)m_DemoHeaderFetchCursor), HeaderBudget, Timer.ElapsedMs(), pTrigger, pSource, g_Config.m_BrDemoSort, g_Config.m_BrDemoFetchInfo);
-			QmPerfLogPayload("perf/interaction", aPayload, Client(), "demo_browser");
+			ExPerfLogPayload("perf/interaction", aPayload, Client(), "demo_browser");
 		}
 	}
 
@@ -1646,12 +1646,12 @@ void CMenus::AdvanceDemoBrowserMetadata(int HeaderBudget, int DateBudget, const 
 			std::stable_sort(m_vDemos.begin(), m_vDemos.end());
 			DemolistOnUpdate(false);
 		}
-		if(QmPerfEnabled())
+		if(ExPerfEnabled())
 		{
 			char aPayload[384];
 			str_format(aPayload, sizeof(aPayload), "event=demo_browser_date_fetch items_total=%d items_scanned=%d items_done=%d visible_first=%d visible_end=%d visible_scanned=%d visible_done=%d background_scanned=%d background_done=%d remaining=%d budget=%d dur_ms=%.3f trigger=%s source=%s sort=%d fetch_info=%d",
 				(int)m_vDemos.size(), Scanned, Done, VisibleFirst, VisibleEnd, VisibleScanned, VisibleDone, BackgroundScanned, BackgroundDone, std::max(0, (int)m_vDemos.size() - (int)m_DemoDateFetchCursor), DateBudget, Timer.ElapsedMs(), pTrigger, pSource, g_Config.m_BrDemoSort, g_Config.m_BrDemoFetchInfo);
-			QmPerfLogPayload("perf/interaction", aPayload, Client(), "demo_browser");
+			ExPerfLogPayload("perf/interaction", aPayload, Client(), "demo_browser");
 		}
 	}
 }
@@ -1711,7 +1711,7 @@ void CMenus::DemolistPopulate(bool UpdateSelection)
 
 	try
 	{
-		m_pDemoListJob = std::make_shared<qm_demo_list::CListJob>(Storage(), m_DemolistStorageType, m_aCurrentDemoFolder);
+		m_pDemoListJob = std::make_shared<ex_demo_list::CListJob>(Storage(), m_DemolistStorageType, m_aCurrentDemoFolder);
 	}
 	catch(...)
 	{
@@ -1732,7 +1732,7 @@ void CMenus::DemolistPoll()
 		const IJob::EJobState MetadataState = m_pDemoMetadataJob->State();
 		if(MetadataState == IJob::STATE_DONE || MetadataState == IJob::STATE_FAILED || MetadataState == IJob::STATE_ABORTED)
 		{
-			std::shared_ptr<qm_demo_list::CMetadataJob> pFinishedMetadataJob = std::move(m_pDemoMetadataJob);
+			std::shared_ptr<ex_demo_list::CMetadataJob> pFinishedMetadataJob = std::move(m_pDemoMetadataJob);
 			m_pDemoMetadataJob.reset();
 			if(MetadataState == IJob::STATE_DONE && pFinishedMetadataJob->Succeeded())
 				ApplyDemoMetadataResults(pFinishedMetadataJob->TakeResults());
@@ -1747,7 +1747,7 @@ void CMenus::DemolistPoll()
 	if(State != IJob::STATE_DONE && State != IJob::STATE_FAILED && State != IJob::STATE_ABORTED)
 		return;
 
-	std::shared_ptr<qm_demo_list::CListJob> pFinishedJob = std::move(m_pDemoListJob);
+	std::shared_ptr<ex_demo_list::CListJob> pFinishedJob = std::move(m_pDemoListJob);
 	m_pDemoListJob.reset();
 	if(State == IJob::STATE_DONE && pFinishedJob->Succeeded())
 	{
@@ -1764,13 +1764,13 @@ void CMenus::DemolistPoll()
 	DemolistPopulateSync();
 }
 
-void CMenus::DemolistApplyEntries(std::vector<qm_demo_list::SEntry> &&vEntries, bool UpdateSelection)
+void CMenus::DemolistApplyEntries(std::vector<ex_demo_list::SEntry> &&vEntries, bool UpdateSelection)
 {
 	m_vDemos.clear();
 	m_vDemos.reserve(vEntries.size() + 2);
 
 	const char *pBaseFolder = DemoBrowserBaseFolder();
-	for(qm_demo_list::SEntry &Entry : vEntries)
+	for(ex_demo_list::SEntry &Entry : vEntries)
 	{
 		const char *pName = Entry.m_Name.c_str();
 		if(str_comp(pName, ".") == 0 ||
@@ -1779,14 +1779,14 @@ void CMenus::DemolistApplyEntries(std::vector<qm_demo_list::SEntry> &&vEntries, 
 		{
 			continue;
 		}
-		if(m_aCurrentDemoFolder[0] != '\0' && str_comp(pName, "..") != 0 && qmclient::media_paths::Join(m_aCurrentDemoFolder, pName).empty())
+		if(m_aCurrentDemoFolder[0] != '\0' && str_comp(pName, "..") != 0 && exclient::media_paths::Join(m_aCurrentDemoFolder, pName).empty())
 			continue;
 
 		CDemoItem Item;
 		str_copy(Item.m_aFilename, pName);
 		if(Entry.m_IsDir)
 		{
-			// QmClient：上级目录显示可读文案，代替技术风格的 "../"
+			// ExClient：上级目录显示可读文案，代替技术风格的 "../"
 			if(str_comp(pName, "..") == 0)
 				str_copy(Item.m_aName, Localize("Parent Folder"));
 			else
@@ -1815,7 +1815,7 @@ void CMenus::DemolistApplyEntries(std::vector<qm_demo_list::SEntry> &&vEntries, 
 		m_vDemos.push_back(Item);
 	}
 
-	// QmClient: 顶层追加 Rank 1 回放缓存入口（文件存放在 exclient/content/rank1/demos，不在 demos/ 下建目录）
+	// ExClient: 顶层追加 Rank 1 回放缓存入口（文件存放在 exclient/content/rank1/demos，不在 demos/ 下建目录）
 	if(str_comp(m_aCurrentDemoFolder, pBaseFolder) == 0 && Storage()->FolderExists(CRankGhost::DEMO_CACHE_DIR, IStorage::TYPE_SAVE))
 	{
 		CDemoItem Item;
@@ -1876,14 +1876,14 @@ void CMenus::DemolistFinish(bool UpdateSelection)
 	m_DemoListLoadedScreenshots = DemoBrowserBrowsingScreenshots();
 	StartDemoMetadataJob();
 
-	if(QmPerfEnabled())
+	if(ExPerfEnabled())
 	{
 		char aPayload[256];
 		const int MetadataRemaining = (m_DemoHeaderFetchComplete ? 0 : (int)m_vDemos.size()) + (m_DemoDateFetchComplete ? 0 : (int)m_vDemos.size());
 		const double DurationMs = m_DemoPopulateStartTime == std::chrono::nanoseconds::zero() ? 0.0 : std::chrono::duration<double, std::milli>(time_get_nanoseconds() - m_DemoPopulateStartTime).count();
 		str_format(aPayload, sizeof(aPayload), "event=demo_browser_startup items_total=%d items_scanned=%d items_done=%d remaining=%d metadata_remaining=%d budget=%d dur_ms=%.3f trigger=populate source=%s sort=%d fetch_info=%d",
 			(int)m_vDemos.size(), (int)m_vDemos.size(), (int)m_vDemos.size(), 0, MetadataRemaining, 0, DurationMs, DemoBrowserBrowsingScreenshots() ? "screenshots" : "demos", g_Config.m_BrDemoSort, g_Config.m_BrDemoFetchInfo);
-		QmPerfLogPayload("perf/interaction", aPayload, Client(), "demo_browser");
+		ExPerfLogPayload("perf/interaction", aPayload, Client(), "demo_browser");
 	}
 }
 
@@ -1947,8 +1947,8 @@ void CMenus::DemolistPopulateSync()
 		return;
 	}
 
-	std::vector<qm_demo_list::SEntry> vEntries;
-	const bool Success = qm_demo_list::Collect(Storage(), m_DemolistStorageType, m_aCurrentDemoFolder, vEntries) == qm_demo_list::ECollectResult::SUCCESS;
+	std::vector<ex_demo_list::SEntry> vEntries;
+	const bool Success = ex_demo_list::Collect(Storage(), m_DemolistStorageType, m_aCurrentDemoFolder, vEntries) == ex_demo_list::ECollectResult::SUCCESS;
 	const bool UpdateSelection = m_DemoListPendingReset;
 	m_DemoListPendingReset = false;
 	if(!Success)
@@ -2265,12 +2265,12 @@ bool CMenus::LoadDemoScreenshotPreviewTexture(const CDemoItem &Item)
 	if(!Loaded)
 	{
 		m_DemoScreenshotPreviewLoadFailed = true;
-		if(QmPerfEnabled())
+		if(ExPerfEnabled())
 		{
 			char aPayload[256];
 			str_format(aPayload, sizeof(aPayload), "event=demo_browser_preview_load items_total=1 items_scanned=1 items_done=0 remaining=0 budget=1 dur_ms=%.3f trigger=preview source=%s sort=%d fetch_info=%d",
 				Timer.ElapsedMs(), DemoBrowserBrowsingScreenshots() ? "screenshots" : "demos", g_Config.m_BrDemoSort, g_Config.m_BrDemoFetchInfo);
-			QmPerfLogPayload("perf/interaction", aPayload, Client(), "demo_browser");
+			ExPerfLogPayload("perf/interaction", aPayload, Client(), "demo_browser");
 		}
 		return false;
 	}
@@ -2283,21 +2283,21 @@ bool CMenus::LoadDemoScreenshotPreviewTexture(const CDemoItem &Item)
 		m_DemoScreenshotPreviewLoadFailed = true;
 		m_DemoScreenshotPreviewWidth = 0;
 		m_DemoScreenshotPreviewHeight = 0;
-		if(QmPerfEnabled())
+		if(ExPerfEnabled())
 		{
 			char aPayload[256];
 			str_format(aPayload, sizeof(aPayload), "event=demo_browser_preview_load items_total=1 items_scanned=1 items_done=0 remaining=0 budget=1 dur_ms=%.3f trigger=preview source=%s sort=%d fetch_info=%d",
 				Timer.ElapsedMs(), DemoBrowserBrowsingScreenshots() ? "screenshots" : "demos", g_Config.m_BrDemoSort, g_Config.m_BrDemoFetchInfo);
-			QmPerfLogPayload("perf/interaction", aPayload, Client(), "demo_browser");
+			ExPerfLogPayload("perf/interaction", aPayload, Client(), "demo_browser");
 		}
 		return false;
 	}
-	if(QmPerfEnabled())
+	if(ExPerfEnabled())
 	{
 		char aPayload[256];
 		str_format(aPayload, sizeof(aPayload), "event=demo_browser_preview_load items_total=1 items_scanned=1 items_done=1 remaining=0 budget=1 dur_ms=%.3f trigger=preview source=%s sort=%d fetch_info=%d",
 			Timer.ElapsedMs(), DemoBrowserBrowsingScreenshots() ? "screenshots" : "demos", g_Config.m_BrDemoSort, g_Config.m_BrDemoFetchInfo);
-		QmPerfLogPayload("perf/interaction", aPayload, Client(), "demo_browser");
+		ExPerfLogPayload("perf/interaction", aPayload, Client(), "demo_browser");
 	}
 	return true;
 }
@@ -2396,7 +2396,7 @@ void CMenus::StartDemoMetadataJob()
 		return;
 	}
 
-	std::vector<qm_demo_list::SMetadataSource> vSources;
+	std::vector<ex_demo_list::SMetadataSource> vSources;
 	try
 	{
 		vSources.reserve(m_vDemos.size());
@@ -2421,7 +2421,7 @@ void CMenus::StartDemoMetadataJob()
 
 	try
 	{
-		m_pDemoMetadataJob = std::make_shared<qm_demo_list::CMetadataJob>(DemoPlayer(), Storage(), m_aCurrentDemoFolder, std::move(vSources));
+		m_pDemoMetadataJob = std::make_shared<ex_demo_list::CMetadataJob>(DemoPlayer(), Storage(), m_aCurrentDemoFolder, std::move(vSources));
 	}
 	catch(...)
 	{
@@ -2438,7 +2438,7 @@ void CMenus::StartDemoMetadataJob()
 	m_DemoHeaderFetchComplete = false;
 }
 
-void CMenus::ApplyDemoMetadataResults(std::vector<qm_demo_list::SMetadataResult> &&vResults)
+void CMenus::ApplyDemoMetadataResults(std::vector<ex_demo_list::SMetadataResult> &&vResults)
 {
 	std::map<std::pair<int, std::string>, CDemoItem *> Items;
 	for(CDemoItem &Item : m_vDemos)
@@ -2446,7 +2446,7 @@ void CMenus::ApplyDemoMetadataResults(std::vector<qm_demo_list::SMetadataResult>
 		if(Item.IsDemoFile())
 			Items.emplace(std::make_pair(Item.m_StorageType, std::string(Item.m_aFilename)), &Item);
 	}
-	for(const qm_demo_list::SMetadataResult &Result : vResults)
+	for(const ex_demo_list::SMetadataResult &Result : vResults)
 	{
 		const auto It = Items.find(std::make_pair(Result.m_StorageType, Result.m_Name));
 		if(It == Items.end())
@@ -2472,9 +2472,9 @@ void CMenus::ApplyDemoMetadataResults(std::vector<qm_demo_list::SMetadataResult>
 void CMenus::FinishRankDemoDownload(bool Success, const char *pMessage)
 {
 	if(m_aRankDemoManifestPath[0] != '\0')
-		Storage()->RemoveFile(m_aRankDemoManifestPath, qmclient::media_paths::StorageType(m_aRankDemoManifestPath));
+		Storage()->RemoveFile(m_aRankDemoManifestPath, exclient::media_paths::StorageType(m_aRankDemoManifestPath));
 	if(m_aRankDemoTempPath[0] != '\0')
-		Storage()->RemoveFile(m_aRankDemoTempPath, qmclient::media_paths::StorageType(m_aRankDemoTempPath));
+		Storage()->RemoveFile(m_aRankDemoTempPath, exclient::media_paths::StorageType(m_aRankDemoTempPath));
 	m_pRankDemoManifestRequest = nullptr;
 	m_pRankDemoRequest = nullptr;
 	m_RankDemoDownloadStage = ERankDemoDownloadStage::IDLE;
@@ -2483,7 +2483,7 @@ void CMenus::FinishRankDemoDownload(bool Success, const char *pMessage)
 	{
 		DemolistPopulate(false);
 		// 下载成功不需要打断操作：轻提示即可；失败才用模态说明原因。
-		qm_ui::Toast(EQmToastKind::SUCCESS, pMessage);
+		ex_ui::Toast(EExToastKind::SUCCESS, pMessage);
 	}
 	else
 	{
@@ -2497,15 +2497,15 @@ void CMenus::StartRankDemoDownload(const char *pMapName)
 		return;
 	if(Http() == nullptr)
 	{
-		qm_ui::Toast(EQmToastKind::FAILED, Localize("HTTP is not available"));
+		ex_ui::Toast(EExToastKind::FAILED, Localize("HTTP is not available"));
 		return;
 	}
 
 	// 这里不再按“地图 + 名次”猜测 Rank 1 页是否已经缓存：必须先拿到 manifest
 	// 里的完整条目，才能判断缓存的是不是同一场次（同一地图有多条历史 Rank 1）。
-	const std::string ManifestPath = qmclient::media_paths::Resolve(Storage(), g_Config, "demos/.qm_rank_watchable.jsonl");
-	const std::string TempPath = qmclient::media_paths::Resolve(Storage(), g_Config, "demos/.qm_rank1_download.demo.gz");
-	if(!qmclient::media_paths::PrepareWrite(Storage(), ManifestPath) || TempPath.empty())
+	const std::string ManifestPath = exclient::media_paths::Resolve(Storage(), g_Config, "demos/.ex_rank_watchable.jsonl");
+	const std::string TempPath = exclient::media_paths::Resolve(Storage(), g_Config, "demos/.ex_rank1_download.demo.gz");
+	if(!exclient::media_paths::PrepareWrite(Storage(), ManifestPath) || TempPath.empty())
 	{
 		FinishRankDemoDownload(false, Localize("Failed to save demo"));
 		return;
@@ -2515,7 +2515,7 @@ void CMenus::StartRankDemoDownload(const char *pMapName)
 	str_copy(m_aRankDemoTempPath, TempPath.c_str());
 	m_aRankDemoDestinationPath[0] = '\0';
 
-	m_pRankDemoManifestRequest = HttpGetFile(RANK_DEMO_MANIFEST_URL, Storage(), m_aRankDemoManifestPath, qmclient::media_paths::StorageType(m_aRankDemoManifestPath));
+	m_pRankDemoManifestRequest = HttpGetFile(RANK_DEMO_MANIFEST_URL, Storage(), m_aRankDemoManifestPath, exclient::media_paths::StorageType(m_aRankDemoManifestPath));
 	m_pRankDemoManifestRequest->MaxResponseSize(RANK_DEMO_MAX_MANIFEST_BYTES);
 	m_pRankDemoManifestRequest->Timeout(CTimeout{5000, 120000, 200, 10});
 	m_pRankDemoManifestRequest->LogProgress(HTTPLOG::FAILURE);
@@ -2552,10 +2552,10 @@ void CMenus::UpdateRankDemoDownload()
 			return;
 		}
 
-		qmclient::rank_demo::SEntry Entry;
+		exclient::rank_demo::SEntry Entry;
 		const bool Found = FindRankOneDemo(static_cast<const unsigned char *>(pData), DataSize, m_RankDemoMap.c_str(), Entry);
 		free(pData);
-		Storage()->RemoveFile(m_aRankDemoManifestPath, qmclient::media_paths::StorageType(m_aRankDemoManifestPath));
+		Storage()->RemoveFile(m_aRankDemoManifestPath, exclient::media_paths::StorageType(m_aRankDemoManifestPath));
 		if(!Found)
 		{
 			FinishRankDemoDownload(false, Localize("No rank 1 replay was found for this map"));
@@ -2576,7 +2576,7 @@ void CMenus::UpdateRankDemoDownload()
 		// 与 Rank 1 页面复用同一套完整场次命名，避免两处各自拼接后漂移。
 		// 地图名取 manifest 里的条目值：浏览器写盘与后续复用查找必须算出同一个名字。
 		const int64_t DemoTs = Entry.m_Ts == std::numeric_limits<int64_t>::min() ? 0 : Entry.m_Ts;
-		const std::string BrowserName = qmclient::rank_demo::BrowserDemoFileName(
+		const std::string BrowserName = exclient::rank_demo::BrowserDemoFileName(
 			Entry.m_Map.c_str(), Entry.m_Demo.c_str(), DemoTs, 1);
 		if(BrowserName.empty() || BrowserName.size() >= IO_MAX_PATH_LENGTH)
 		{
@@ -2588,26 +2588,26 @@ void CMenus::UpdateRankDemoDownload()
 		fs_parent_dir(aDirectory);
 		char aName[IO_MAX_PATH_LENGTH];
 		str_copy(aName, BrowserName.c_str(), sizeof(aName));
-		const std::string Destination = qmclient::media_paths::Join(aDirectory, aName);
+		const std::string Destination = exclient::media_paths::Join(aDirectory, aName);
 		if(Destination.empty())
 		{
 			FinishRankDemoDownload(false, Localize("Failed to save demo"));
 			return;
 		}
 		str_copy(m_aRankDemoDestinationPath, Destination.c_str());
-		if(Storage()->FileExists(m_aRankDemoDestinationPath, qmclient::media_paths::StorageType(m_aRankDemoDestinationPath)))
+		if(Storage()->FileExists(m_aRankDemoDestinationPath, exclient::media_paths::StorageType(m_aRankDemoDestinationPath)))
 		{
 			if(IsStoredDemoValid(Storage(), m_aRankDemoDestinationPath))
 			{
 				FinishRankDemoDownload(true, Localize("The rank 1 demo is already downloaded"));
 				return;
 			}
-			Storage()->RemoveFile(m_aRankDemoDestinationPath, qmclient::media_paths::StorageType(m_aRankDemoDestinationPath));
+			Storage()->RemoveFile(m_aRankDemoDestinationPath, exclient::media_paths::StorageType(m_aRankDemoDestinationPath));
 		}
 
 		char aUrl[1024];
 		str_format(aUrl, sizeof(aUrl), "%s/%s", RANK_DEMO_URL_PREFIX, Entry.m_Demo.c_str());
-		m_pRankDemoRequest = HttpGetFile(aUrl, Storage(), m_aRankDemoTempPath, qmclient::media_paths::StorageType(m_aRankDemoTempPath));
+		m_pRankDemoRequest = HttpGetFile(aUrl, Storage(), m_aRankDemoTempPath, exclient::media_paths::StorageType(m_aRankDemoTempPath));
 		m_pRankDemoRequest->MaxResponseSize(RANK_DEMO_MAX_DOWNLOAD_BYTES);
 		m_pRankDemoRequest->Timeout(CTimeout{5000, 120000, 200, 10});
 		m_pRankDemoRequest->LogProgress(HTTPLOG::FAILURE);
@@ -2628,7 +2628,7 @@ void CMenus::UpdateRankDemoDownload()
 	}
 	if(!UnpackRankDemo(Storage(), m_aRankDemoTempPath, m_aRankDemoDestinationPath) || !IsStoredDemoValid(Storage(), m_aRankDemoDestinationPath))
 	{
-		Storage()->RemoveFile(m_aRankDemoDestinationPath, qmclient::media_paths::StorageType(m_aRankDemoDestinationPath));
+		Storage()->RemoveFile(m_aRankDemoDestinationPath, exclient::media_paths::StorageType(m_aRankDemoDestinationPath));
 		FinishRankDemoDownload(false, Localize("The downloaded file is not a valid demo"));
 		return;
 	}
@@ -2656,7 +2656,7 @@ void CMenus::RenderDemoBrowser(CUIRect MainView)
 	// 已经内缩的全局安全区**：menus.cpp 会先 Screen.Margin(MARGIN)，页面再切一次就成了 16。
 	// 安全区不生效的回放/幽灵视角则由这里补足，最终「面板底 → 窗口底」恒为 8。
 	CUIRect ListView, DetailsView, ButtonsView;
-	const float BottomInset = QmResolveBrowserBottomInset(*Ui()->Screen(), MainView);
+	const float BottomInset = ExResolveBrowserBottomInset(*Ui()->Screen(), MainView);
 	MainView.HSplitBottom(BottomInset, &MainView, nullptr);
 	MainView.HSplitBottom(44.0f, &ListView, &ButtonsView);
 	ListView.HSplitBottom(ui_token::panel::GAP, &ListView, nullptr);
@@ -2857,7 +2857,7 @@ void CMenus::RenderDemoBrowserList(CUIRect ListView, bool &WasListboxItemActivat
 	int VisibleRows = 0;
 	int FirstVisibleIndex = -1;
 	int EndVisibleIndex = -1;
-	const bool MenuUiPerfEnabled = QmPerfEnabled();
+	const bool MenuUiPerfEnabled = ExPerfEnabled();
 	const auto ListFrameStartTime = MenuUiPerfEnabled ? time_get_nanoseconds() : std::chrono::nanoseconds::zero();
 	for(auto &pItem : m_vpFilteredDemos)
 	{
@@ -2891,32 +2891,32 @@ void CMenus::RenderDemoBrowserList(CUIRect ListView, bool &WasListboxItemActivat
 				{
 					Button.Margin(1.0f, &Button);
 
-					EQmIcon IconType;
+					EExIcon IconType;
 					const char *pIconType;
 					if(pItem->m_IsLink || str_comp(pItem->m_aFilename, "..") == 0)
 					{
-						IconType = EQmIcon::FOLDER_TREE;
+						IconType = EExIcon::FOLDER_TREE;
 						pIconType = FONT_ICON_FOLDER_TREE;
 					}
 					else if(pItem->m_IsDir)
 					{
-						IconType = EQmIcon::FOLDER;
+						IconType = EExIcon::FOLDER;
 						pIconType = FONT_ICON_FOLDER;
 					}
 					else if(BrowsingScreenshots)
 					{
-						IconType = EQmIcon::IMAGE;
+						IconType = EExIcon::IMAGE;
 						pIconType = FONT_ICON_IMAGE;
 					}
 					else if(pItem->IsPoseFile())
 					{
 						// .poses 是合影数据，使用人物图标区别于可播放的录像胶片。
-						IconType = EQmIcon::USER;
+						IconType = EExIcon::USER;
 						pIconType = FONT_ICON_USER;
 					}
 					else
 					{
-						IconType = EQmIcon::FILM;
+						IconType = EExIcon::FILM;
 						pIconType = FONT_ICON_FILM;
 					}
 
@@ -2927,7 +2927,7 @@ void CMenus::RenderDemoBrowserList(CUIRect ListView, bool &WasListboxItemActivat
 						IconColor = ui_token::color::TEXT_PRIMARY;
 
 					TextRender()->TextColor(IconColor);
-					Ui()->DoLabel_QmIcon(&Button, IconType, pIconType, 12.0f, TEXTALIGN_ML);
+					Ui()->DoLabel_ExIcon(&Button, IconType, pIconType, 12.0f, TEXTALIGN_ML);
 					TextRender()->TextColor(TextRender()->DefaultTextColor());
 				}
 				else if(Col.m_Id == COL_DEMONAME)
@@ -2967,7 +2967,7 @@ void CMenus::RenderDemoBrowserList(CUIRect ListView, bool &WasListboxItemActivat
 		}
 	}
 
-	// QmClient：Rank 1 缓存目录里没有任何回放时给出引导，避免空列表只有上级目录项让人困惑
+	// ExClient：Rank 1 缓存目录里没有任何回放时给出引导，避免空列表只有上级目录项让人困惑
 	{
 		const size_t RankCacheDirLen = str_length(CRankGhost::DEMO_CACHE_DIR);
 		const bool InRankCacheFolder = str_startswith(m_aCurrentDemoFolder, CRankGhost::DEMO_CACHE_DIR) &&
@@ -2988,7 +2988,7 @@ void CMenus::RenderDemoBrowserList(CUIRect ListView, bool &WasListboxItemActivat
 	const int OldSelected = m_DemolistSelectedIndex;
 	const bool WasItemSelected = s_ListBox.WasItemSelected();
 	const int NewSelected = s_ListBox.DoEnd();
-	const bool ListScrollActive = QmMenuUiScrollPerfActive(s_ListBox.WheelConsumedThisFrame(), s_ListBox.ScrollbarActive(), s_ListBox.ScrollbarAnimating());
+	const bool ListScrollActive = ExMenuUiScrollPerfActive(s_ListBox.WheelConsumedThisFrame(), s_ListBox.ScrollbarActive(), s_ListBox.ScrollbarAnimating());
 	if(WasItemSelected && NewSelected >= 0)
 	{
 		if(Input()->ShiftIsPressed())
@@ -3028,9 +3028,9 @@ void CMenus::RenderDemoBrowserList(CUIRect ListView, bool &WasListboxItemActivat
 	str_copy(AdaptiveBudgetInput.m_aPage, "demo_browser");
 	str_copy(AdaptiveBudgetInput.m_aTab, "list");
 	str_copy(AdaptiveBudgetInput.m_aContext, SettingsPerfContextName());
-	AdaptiveBudgetInput.m_FrameMsAverage = QmUiCpuMsAverage();
-	AdaptiveBudgetInput.m_FrameMsP95 = QmUiCpuMsP95();
-	AdaptiveBudgetInput.m_TargetFrameMs = QmUiTargetFrameMs();
+	AdaptiveBudgetInput.m_FrameMsAverage = ExUiCpuMsAverage();
+	AdaptiveBudgetInput.m_FrameMsP95 = ExUiCpuMsP95();
+	AdaptiveBudgetInput.m_TargetFrameMs = ExUiTargetFrameMs();
 	AdaptiveBudgetInput.m_ScrollActive = DemoListScrollActive;
 	AdaptiveBudgetInput.m_JumpScrollActive = DemoListJumpScrollActive;
 	AdaptiveBudgetInput.m_VisibleWaiting = std::max(0, VisibleRows);
@@ -3057,17 +3057,17 @@ void CMenus::RenderDemoBrowserList(CUIRect ListView, bool &WasListboxItemActivat
 	s_DemoLastFirstVisibleIndex = FirstVisibleIndex;
 	s_DemoLastEndVisibleIndex = EndVisibleIndex;
 	const double ListFrameDurationMs = MenuUiPerfEnabled ? std::chrono::duration<double, std::milli>(time_get_nanoseconds() - ListFrameStartTime).count() : -1.0;
-	if(QmPerfEnabled() && ListFrameDurationMs >= QmPerfThresholdMs())
+	if(ExPerfEnabled() && ListFrameDurationMs >= ExPerfThresholdMs())
 	{
 		char aPayload[160];
 		str_format(aPayload, sizeof(aPayload), "event=list_frame page=demo_browser items_total=%d rows_visible=%d rows_processed=%d rows_skipped=%d dur_ms=%.3f",
 			(int)m_vpFilteredDemos.size(), VisibleRows, VisibleRows, (int)m_vpFilteredDemos.size() - VisibleRows, ListFrameDurationMs);
-		QmPerfLogPayload("perf/interaction", aPayload, Client(), "demo_browser");
+		ExPerfLogPayload("perf/interaction", aPayload, Client(), "demo_browser");
 	}
 	if(ListScrollActive)
 	{
 		StartSettingsPerfScrollWindow("demo_browser_scroll", SettingsPerfContextName(), "demo_browser", "none");
-		SQmMenuUiFramePerf MenuUiPerf;
+		SExMenuUiFramePerf MenuUiPerf;
 		MenuUiPerf.m_pPage = "demo_browser";
 		MenuUiPerf.m_pOperation = "demo_browser_scroll";
 		MenuUiPerf.m_ItemsTotal = (int)m_vpFilteredDemos.size();
@@ -3075,7 +3075,7 @@ void CMenus::RenderDemoBrowserList(CUIRect ListView, bool &WasListboxItemActivat
 		MenuUiPerf.m_ItemsProcessed = VisibleRows;
 		MenuUiPerf.m_ItemsSkipped = std::max(0, (int)m_vpFilteredDemos.size() - VisibleRows);
 		MenuUiPerf.m_UiMs = (float)ListFrameDurationMs;
-		QmLogMenuUiFramePerf(MenuUiPerf, Client());
+		ExLogMenuUiFramePerf(MenuUiPerf, Client());
 	}
 }
 
@@ -3283,7 +3283,7 @@ void CMenus::RenderDemoBrowserButtons(CUIRect ButtonsView, bool WasListboxItemAc
 		const bool ParentFolder = str_comp(Item.m_aFilename, "..") == 0;
 		if(ParentFolder) // 上级目录
 		{
-			// QmClient: Rank 1 缓存目录（含其子目录）是挂在顶层的链接入口，
+			// ExClient: Rank 1 缓存目录（含其子目录）是挂在顶层的链接入口，
 			// .. 直接回到 demos 根目录，不逐级穿过 exclient/ 等内部目录
 			const size_t RankCacheDirLen = str_length(CRankGhost::DEMO_CACHE_DIR);
 			const bool InRankCacheFolder = str_startswith(m_aCurrentDemoFolder, CRankGhost::DEMO_CACHE_DIR) &&
@@ -3315,7 +3315,7 @@ void CMenus::RenderDemoBrowserButtons(CUIRect ButtonsView, bool WasListboxItemAc
 		}
 		else // 子目录
 		{
-			// QmClient: 链接项携带完整存储路径（如 Rank 1 回放缓存目录），直接跳转
+			// ExClient: 链接项携带完整存储路径（如 Rank 1 回放缓存目录），直接跳转
 			if(str_find(Item.m_aFilename, "/") != nullptr)
 			{
 				str_copy(m_aCurrentDemoFolder, Item.m_aFilename);
@@ -3456,7 +3456,7 @@ void CMenus::RenderDemoBrowserButtons(CUIRect ButtonsView, bool WasListboxItemAc
 			LeftGroup.VSplitLeft(TightSpacing, nullptr, &LeftGroup);
 		SetIconMode(true);
 		static CButtonContainer s_RefreshButton;
-		if(DoButton_Menu_QmIcon(&s_RefreshButton, EQmIcon::ARROW_ROTATE_RIGHT, FONT_ICON_ARROW_ROTATE_RIGHT, 0, &RefreshButton) || Input()->KeyPress(KEY_F5) || (Input()->KeyPress(KEY_R) && Input()->ModifierIsPressed()))
+		if(DoButton_Menu_ExIcon(&s_RefreshButton, EExIcon::ARROW_ROTATE_RIGHT, FONT_ICON_ARROW_ROTATE_RIGHT, 0, &RefreshButton) || Input()->KeyPress(KEY_F5) || (Input()->KeyPress(KEY_R) && Input()->ModifierIsPressed()))
 		{
 			SetIconMode(false);
 			DemolistPopulate(false);
@@ -3468,7 +3468,7 @@ void CMenus::RenderDemoBrowserButtons(CUIRect ButtonsView, bool WasListboxItemAc
 	// 「回放信息」开关已移除：它只是「刷新时批量预读 demo 头部」的开关，列表的
 	// 时长/标记/地图三列却依赖它，关着的时候整列显示 0，读起来像坏了。
 	// 读取本身是后台分帧预算的（DemoHeaderBudget），不必让用户为它做决定；
-	// 批量预读改为常开（qm 默认值 1），个别用户仍可在控制台关掉。
+	// 批量预读改为常开（ex 默认值 1），个别用户仍可在控制台关掉。
 	// 空出来的宽度留给搜索框，底栏不再有一个说不清作用的控件。
 
 	// demos directory button
@@ -3480,8 +3480,8 @@ void CMenus::RenderDemoBrowserButtons(CUIRect ButtonsView, bool WasListboxItemAc
 		static CButtonContainer s_DemosDirectoryButton;
 		if(DoButton_Menu(&s_DemosDirectoryButton, BrowsingScreenshots ? Localize("Screenshots directory") : Localize("Demos directory"), 0, &DemosDirectoryButton))
 		{
-			if(qm_mobile_spectator::PlatformSupported() && !BrowsingScreenshots)
-				GameClient()->m_QmMobileSpectator.ShowMediaFiles(false);
+			if(ex_mobile_spectator::PlatformSupported() && !BrowsingScreenshots)
+				GameClient()->m_ExMobileSpectator.ShowMediaFiles(false);
 			else
 			{
 				char aBuf[IO_MAX_PATH_LENGTH];
@@ -3501,11 +3501,11 @@ void CMenus::RenderDemoBrowserButtons(CUIRect ButtonsView, bool WasListboxItemAc
 			RightGroup.VSplitRight(TightSpacing, &RightGroup, nullptr);
 		SetIconMode(true);
 		static CButtonContainer s_PlayButton;
-		const EQmIcon OpenIcon = pSelectedItem->m_IsDir ? EQmIcon::FOLDER_OPEN : (BrowsingScreenshots ? EQmIcon::IMAGE : (pSelectedItem->IsPoseFile() ? EQmIcon::USER : EQmIcon::PLAY));
+		const EExIcon OpenIcon = pSelectedItem->m_IsDir ? EExIcon::FOLDER_OPEN : (BrowsingScreenshots ? EExIcon::IMAGE : (pSelectedItem->IsPoseFile() ? EExIcon::USER : EExIcon::PLAY));
 		const char *pOpenIcon = pSelectedItem->m_IsDir ? FONT_ICON_FOLDER_OPEN : (BrowsingScreenshots ? FONT_ICON_IMAGE : (pSelectedItem->IsPoseFile() ? FONT_ICON_USER : FONT_ICON_PLAY));
 		// 提示文本在点击处理前取好：点击文件夹会在本帧重建列表，之后 pSelectedItem 可能已失效
 		const char *pPlayTooltip = pSelectedItem->m_IsDir ? Localize("Open the selected folder") : (BrowsingScreenshots ? Localize("Open the selected screenshot") : (pSelectedItem->IsPoseFile() ? Localize("View the selected pose file") : Localize("Play the selected demo")));
-		if(DoButton_Menu_QmIcon(&s_PlayButton, OpenIcon, pOpenIcon, 0, &PlayButton) || WasListboxItemActivated || Ui()->ConsumeHotkey(CUi::HOTKEY_ENTER) || (!BrowsingScreenshots && Input()->KeyPress(KEY_P) && !GameClient()->m_GameConsole.IsActive() && !m_DemoSearchInput.IsActive()))
+		if(DoButton_Menu_ExIcon(&s_PlayButton, OpenIcon, pOpenIcon, 0, &PlayButton) || WasListboxItemActivated || Ui()->ConsumeHotkey(CUi::HOTKEY_ENTER) || (!BrowsingScreenshots && Input()->KeyPress(KEY_P) && !GameClient()->m_GameConsole.IsActive() && !m_DemoSearchInput.IsActive()))
 		{
 			SetIconMode(false);
 			if(pSelectedItem->m_IsDir) // folder
@@ -3525,7 +3525,7 @@ void CMenus::RenderDemoBrowserButtons(CUIRect ButtonsView, bool WasListboxItemAc
 					// .poses 没有地图字段：已加载地图就直接打开，没有就先让玩家选一张。
 					char aPosesPath[IO_MAX_PATH_LENGTH];
 					str_format(aPosesPath, sizeof(aPosesPath), "%s/%s", m_aCurrentDemoFolder, pSelectedItem->m_aFilename);
-					QmStartPoseAction(aPosesPath, qm_pose_map::EAction::OPEN, nullptr);
+					ExStartPoseAction(aPosesPath, ex_pose_map::EAction::OPEN, nullptr);
 					return;
 				}
 				else if(Client()->State() == IClient::STATE_ONLINE)
@@ -3557,7 +3557,7 @@ void CMenus::RenderDemoBrowserButtons(CUIRect ButtonsView, bool WasListboxItemAc
 		if(DoDemoScreenshotWatermarkButton(WatermarkButton))
 		{
 			if(!ApplyDemoScreenshotWatermark(*pSelectedItem))
-				qm_ui::Toast(EQmToastKind::FAILED, Localize("Unable to save the watermarked screenshot"));
+				ex_ui::Toast(EExToastKind::FAILED, Localize("Unable to save the watermarked screenshot"));
 		}
 	}
 
@@ -3581,7 +3581,7 @@ void CMenus::RenderDemoBrowserButtons(CUIRect ButtonsView, bool WasListboxItemAc
 		static CButtonContainer s_ViewButton;
 		auto &Viewer = GameClient()->m_RankGhost;
 		SetIconMode(true);
-		const bool Clicked = DoButton_Menu_QmIcon(&s_ViewButton, EQmIcon::EYE, FONT_ICON_EYE, Viewer.IsBusy() ? -1 : 0, &ViewButton);
+		const bool Clicked = DoButton_Menu_ExIcon(&s_ViewButton, EExIcon::EYE, FONT_ICON_EYE, Viewer.IsBusy() ? -1 : 0, &ViewButton);
 		SetIconMode(false);
 		GameClient()->m_Tooltips.DoToolTip(&s_ViewButton, &ViewButton, Viewer.IsBusy() ? Localize("Loading Demo") : Localize("View replay"));
 		if(Clicked && !Viewer.IsBusy())
@@ -3601,7 +3601,7 @@ void CMenus::RenderDemoBrowserButtons(CUIRect ButtonsView, bool WasListboxItemAc
 		SetIconMode(true);
 		static CButtonContainer s_RankDemoDownloadButton;
 		const bool DownloadActive = m_RankDemoDownloadStage != ERankDemoDownloadStage::IDLE;
-		if(DoButton_Menu_QmIcon(&s_RankDemoDownloadButton, EQmIcon::FILE, FONT_ICON_FILE, DownloadActive ? -1 : 0, &DownloadButton))
+		if(DoButton_Menu_ExIcon(&s_RankDemoDownloadButton, EExIcon::FILE, FONT_ICON_FILE, DownloadActive ? -1 : 0, &DownloadButton))
 			StartRankDemoDownload(pSelectedItem->m_Info.m_aMapName);
 		GameClient()->m_Tooltips.DoToolTip(&s_RankDemoDownloadButton, &DownloadButton, DownloadActive ? Localize("Downloading rank 1 demo") : Localize("Download the rank 1 demo for this map"));
 		SetIconMode(false);
@@ -3618,7 +3618,7 @@ void CMenus::RenderDemoBrowserButtons(CUIRect ButtonsView, bool WasListboxItemAc
 				RightGroup.VSplitRight(TightSpacing, &RightGroup, nullptr);
 			SetIconMode(true);
 			static CButtonContainer s_RenameButton;
-			if(DoButton_Menu_QmIcon(&s_RenameButton, EQmIcon::PENCIL, FONT_ICON_PENCIL, 0, &RenameButton))
+			if(DoButton_Menu_ExIcon(&s_RenameButton, EExIcon::PENCIL, FONT_ICON_PENCIL, 0, &RenameButton))
 			{
 				SetIconMode(false);
 				m_Popup = POPUP_RENAME_DEMO;
@@ -3651,7 +3651,7 @@ void CMenus::RenderDemoBrowserButtons(CUIRect ButtonsView, bool WasListboxItemAc
 			const bool DeleteHotkey = !GameClient()->m_GameConsole.IsActive() && !m_DemoSearchInput.IsActive() &&
 						  (Ui()->ConsumeHotkey(CUi::HOTKEY_DELETE) ||
 							  (Input()->ModifierIsPressed() && !Input()->ShiftIsPressed() && !Input()->AltIsPressed() && Input()->KeyPress(KEY_D)));
-			if(DoButton_Menu_QmIcon(&s_DeleteButton, EQmIcon::TRASH, FONT_ICON_TRASH, 0, &DeleteButton) || DeleteHotkey)
+			if(DoButton_Menu_ExIcon(&s_DeleteButton, EExIcon::TRASH, FONT_ICON_TRASH, 0, &DeleteButton) || DeleteHotkey)
 			{
 				SetIconMode(false);
 				PrepareDemoDeleteTargetsFromSelection();
@@ -3680,7 +3680,7 @@ void CMenus::RenderDemoBrowserButtons(CUIRect ButtonsView, bool WasListboxItemAc
 #if !defined(CONF_VIDEORECORDER)
 		// 手机端没有视频渲染（Android 的 VIDEORECORDER 关闭），但必须有导出入口：
 		// 打开系统文件对话框，把选中的 demo 另存到手机可见的位置。
-		if(qm_mobile_spectator::PlatformSupported() && pSelectedItem != nullptr && !pSelectedItem->m_IsDir)
+		if(ex_mobile_spectator::PlatformSupported() && pSelectedItem != nullptr && !pSelectedItem->m_IsDir)
 		{
 			CUIRect ExportButton;
 			RightGroup.VSplitRight(ButtonWidth, &RightGroup, &ExportButton);
@@ -3688,7 +3688,7 @@ void CMenus::RenderDemoBrowserButtons(CUIRect ButtonsView, bool WasListboxItemAc
 				RightGroup.VSplitRight(TightSpacing, &RightGroup, nullptr);
 			SetIconMode(true);
 			static CButtonContainer s_ExportDemoButton;
-			if(DoButton_Menu_QmIcon(&s_ExportDemoButton, EQmIcon::DOWNLOAD_SIMPLE, FONT_ICON_DOWNLOAD_SIMPLE, 0, &ExportButton))
+			if(DoButton_Menu_ExIcon(&s_ExportDemoButton, EExIcon::DOWNLOAD_SIMPLE, FONT_ICON_DOWNLOAD_SIMPLE, 0, &ExportButton))
 			{
 				SetIconMode(false);
 				// 只导出当前选中的这个文件，直接落进系统下载目录，不弹目录浏览。
@@ -3696,7 +3696,7 @@ void CMenus::RenderDemoBrowserButtons(CUIRect ButtonsView, bool WasListboxItemAc
 				Storage()->GetCompletePath(pSelectedItem->m_StorageType, m_aCurrentDemoFolder[0] == '\0' ? pBaseFolder : m_aCurrentDemoFolder, aDir, sizeof(aDir));
 				char aPath[IO_MAX_PATH_LENGTH];
 				str_format(aPath, sizeof(aPath), "%s/%s", aDir, pSelectedItem->m_aFilename);
-				GameClient()->m_QmMobileSpectator.ExportFile(aPath);
+				GameClient()->m_ExMobileSpectator.ExportFile(aPath);
 				return;
 			}
 			GameClient()->m_Tooltips.DoToolTip(&s_ExportDemoButton, &ExportButton, Localize("Export to downloads"));
@@ -3715,7 +3715,7 @@ void CMenus::RenderDemoBrowserButtons(CUIRect ButtonsView, bool WasListboxItemAc
 			const bool Clicked = NumExportable > 1 ?
 						     DoButton_Menu(&s_RenderButton, aBatchLabel, 0, &RenderButton, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL,
 							     ui_token::radius::BASE, 0.0f, ui_token::replay::CONTROL_FILL, nullptr, ui_token::font::SMALL) != 0 :
-						     DoButton_Menu_QmIcon(&s_RenderButton, EQmIcon::VIDEO, FONT_ICON_VIDEO, 0, &RenderButton) != 0;
+						     DoButton_Menu_ExIcon(&s_RenderButton, EExIcon::VIDEO, FONT_ICON_VIDEO, 0, &RenderButton) != 0;
 			if(Clicked)
 			{
 #if defined(CONF_VIDEORECORDER)
@@ -3725,7 +3725,7 @@ void CMenus::RenderDemoBrowserButtons(CUIRect ButtonsView, bool WasListboxItemAc
 					fs_split_file_extension(pSelectedItem->m_aFilename, aBaseName, sizeof(aBaseName));
 					char aPosesPath[IO_MAX_PATH_LENGTH];
 					str_format(aPosesPath, sizeof(aPosesPath), "%s/%s", m_aCurrentDemoFolder, pSelectedItem->m_aFilename);
-					QmStartPoseAction(aPosesPath, qm_pose_map::EAction::RENDER, aBaseName);
+					ExStartPoseAction(aPosesPath, ex_pose_map::EAction::RENDER, aBaseName);
 					return;
 				}
 #endif
@@ -3744,7 +3744,7 @@ void CMenus::PopupConfirmPlayDemo()
 	CDemoItem *pSelectedDemo = GetSelectedDemo();
 	if(pSelectedDemo == nullptr)
 	{
-		qm_ui::Toast(EQmToastKind::FAILED, Localize("No demo selected"));
+		ex_ui::Toast(EExToastKind::FAILED, Localize("No demo selected"));
 		return;
 	}
 	char aBuf[IO_MAX_PATH_LENGTH];
@@ -3771,11 +3771,11 @@ void CMenus::PopupConfirmPlayDemo()
 	}
 }
 
-void CMenus::QmRequestPoseMap(const char *pPosesPath, qm_pose_map::EAction Action, const char *pOutputName)
+void CMenus::ExRequestPoseMap(const char *pPosesPath, ex_pose_map::EAction Action, const char *pOutputName)
 {
 	// 界面按钮和引擎（Windows 双击 .poses）共用这一条入口：
 	// 先把这次请求记下来，再把玩家带回回放列表，弹窗只负责选择地图。
-	auto &State = m_QmPoseMap;
+	auto &State = m_ExPoseMap;
 	State.m_Selection.Begin(Action, pPosesPath, pOutputName);
 	State.m_IndexStarted = false;
 	State.m_Attempted = false;
@@ -3789,17 +3789,17 @@ void CMenus::QmRequestPoseMap(const char *pPosesPath, qm_pose_map::EAction Actio
 	// 弹窗同时提供「预览」和「渲染」，输出选项常显：同一个框里两个动作，不再按入口切换形态。
 	State.m_RenderMode = true;
 	// 选项从配置回填：这三项是玩家的长期偏好，不该每次重选。
-	State.m_RenderOutput = g_Config.m_QmPoseOutput;
-	State.m_RenderScale = qm_pose::NormalizeCaptureScale(g_Config.m_QmPoseCaptureScale);
-	State.m_RenderEntityLayer = g_Config.m_QmPoseEntityLayer != 0;
-	State.m_RenderSharpen = g_Config.m_QmPoseSharpen;
+	State.m_RenderOutput = g_Config.m_ExPoseOutput;
+	State.m_RenderScale = ex_pose::NormalizeCaptureScale(g_Config.m_ExPoseCaptureScale);
+	State.m_RenderEntityLayer = g_Config.m_ExPoseEntityLayer != 0;
+	State.m_RenderSharpen = g_Config.m_ExPoseSharpen;
 	if(State.m_RenderMode)
 	{
-		State.m_Selection.SetOutput(State.m_RenderOutput == 1 ? qm_pose_map::EOutput::WEBP : qm_pose_map::EOutput::PNG);
+		State.m_Selection.SetOutput(State.m_RenderOutput == 1 ? ex_pose_map::EOutput::WEBP : ex_pose_map::EOutput::PNG);
 		State.m_Selection.SetCaptureScale(State.m_RenderScale);
 		State.m_Selection.SetEntityLayer(State.m_RenderEntityLayer);
 	}
-	m_Popup = POPUP_QM_POSE_MAP;
+	m_Popup = POPUP_EX_POSE_MAP;
 
 	SetShowStart(false);
 	SetMenuPage(PAGE_DEMOS);
@@ -3808,14 +3808,14 @@ void CMenus::QmRequestPoseMap(const char *pPosesPath, qm_pose_map::EAction Actio
 	Ui()->SetActiveItem(nullptr);
 }
 
-void CMenus::QmStartPoseAction(const char *pPosesPath, qm_pose_map::EAction Action, const char *pOutputName)
+void CMenus::ExStartPoseAction(const char *pPosesPath, ex_pose_map::EAction Action, const char *pOutputName)
 {
-	const qm_pose_map::SPlan Plan = qm_pose_map::PlanStart(Action, pPosesPath, pOutputName, Client()->GetCurrentMapPath());
+	const ex_pose_map::SPlan Plan = ex_pose_map::PlanStart(Action, pPosesPath, pOutputName, Client()->GetCurrentMapPath());
 	// 没有地图就不要硬开：换弹窗让玩家选择，绝不退回 dm1。
 	// 渲染即使已经有地图也要问一句时长（输出是一段视频，不是一帧截图）。
-	if(Plan.m_NeedsSelection || Action == qm_pose_map::EAction::RENDER)
+	if(Plan.m_NeedsSelection || Action == ex_pose_map::EAction::RENDER)
 	{
-		QmRequestPoseMap(pPosesPath, Action, pOutputName);
+		ExRequestPoseMap(pPosesPath, Action, pOutputName);
 		return;
 	}
 	Console()->ExecuteLine(Plan.m_Command.c_str(), IConsole::CLIENT_ID_UNSPECIFIED, false);
@@ -3824,14 +3824,14 @@ void CMenus::QmStartPoseAction(const char *pPosesPath, qm_pose_map::EAction Acti
 	{
 		SetActive(false);
 		// 预览没有时间轴：进来就把控制条叫出来，玩家才知道 Esc 能换取景、拍一张。
-		if(Action == qm_pose_map::EAction::OPEN)
-			m_QmPoseHud.m_Open = true;
+		if(Action == ex_pose_map::EAction::OPEN)
+			m_ExPoseHud.m_Open = true;
 	}
 }
 
-void CMenus::QmConfirmPoseMap(qm_pose_map::EAction Action)
+void CMenus::ExConfirmPoseMap(ex_pose_map::EAction Action)
 {
-	auto &State = m_QmPoseMap;
+	auto &State = m_ExPoseMap;
 	State.m_Attempted = true;
 	State.m_Selection.SetAction(Action);
 	std::string Command;
@@ -3843,7 +3843,7 @@ void CMenus::QmConfirmPoseMap(qm_pose_map::EAction Action)
 		pInput = State.m_aSelectedPath;
 	if(State.m_RenderMode)
 	{
-		State.m_Selection.SetOutput(State.m_RenderOutput == 1 ? qm_pose_map::EOutput::WEBP : qm_pose_map::EOutput::PNG);
+		State.m_Selection.SetOutput(State.m_RenderOutput == 1 ? ex_pose_map::EOutput::WEBP : ex_pose_map::EOutput::PNG);
 		State.m_Selection.SetCaptureScale(State.m_RenderScale);
 		State.m_Selection.SetEntityLayer(State.m_RenderEntityLayer);
 	}
@@ -3866,17 +3866,17 @@ void CMenus::QmConfirmPoseMap(qm_pose_map::EAction Action)
 	if(Client()->PoseSessionActive())
 	{
 		SetActive(false);
-		if(Action == qm_pose_map::EAction::OPEN)
+		if(Action == ex_pose_map::EAction::OPEN)
 		{
 			g_Config.m_ClOverlayEntities = State.m_RenderEntityLayer ? 100 : 0;
-			m_QmPoseHud.m_Open = true;
+			m_ExPoseHud.m_Open = true;
 		}
 	}
 }
 
-void CMenus::QmCancelPoseMap()
+void CMenus::ExCancelPoseMap()
 {
-	auto &State = m_QmPoseMap;
+	auto &State = m_ExPoseMap;
 	// 取消必须彻底清空：下一次打开不能沿用这一次的选择。
 	State.m_Selection.Cancel();
 	State.m_Input.Clear();
@@ -3891,29 +3891,29 @@ void CMenus::QmCancelPoseMap()
 	Ui()->SetActiveItem(nullptr);
 }
 
-bool CMenus::QmPoseHudActive()
+bool CMenus::ExPoseHudActive()
 {
 	// 会话还在、HUD 打开、菜单页没铺上来，三者同时成立才算 HUD 在吃输入。
 	// 弹窗（例如回头改渲染设置）盖在上面时，鼠标和键位让给弹窗；
 	// 抓帧的那几帧也要让位，否则软件光标会被一起拍进照片。
-	return m_QmPoseHud.m_Open && !IsActive() && !QmPoseMapPopupOpen() &&
+	return m_ExPoseHud.m_Open && !IsActive() && !ExPoseMapPopupOpen() &&
 	       Client()->PoseSessionActive() && !Client()->PoseCaptureActive();
 }
 
-void CMenus::RenderQmPoseHud(CUIRect MainView)
+void CMenus::RenderExPoseHud(CUIRect MainView)
 {
-	if(!QmPoseHudActive())
+	if(!ExPoseHudActive())
 		return;
 
-	auto &State = m_QmPoseHud;
-	auto &PoseMap = m_QmPoseMap;
+	auto &State = m_ExPoseHud;
+	auto &PoseMap = m_ExPoseMap;
 
 	// 版式照回放 HUD 的卡片：贴底居中、整张可拖、拖动范围夹在屏幕内。
 	// 高度固定：预览没有时间轴、倍速和切片条，只留名称、信息、取景、动作四行。
 	constexpr float CARD_HEIGHT = 8.0f + 18.0f + 4.0f + 14.0f + 6.0f + 24.0f + 6.0f + 24.0f + 8.0f;
 	const float Width = std::min(560.0f, std::max(0.0f, MainView.w - 24.0f));
 	const CUIRect Base = {MainView.x + (MainView.w - Width) * 0.5f, MainView.y + MainView.h - CARD_HEIGHT - 12.0f, Width, CARD_HEIGHT};
-	CUIRect Card = qm_demo_ui::DraggedPlayerRect(MainView, Base, State.m_PositionOffset.x, State.m_PositionOffset.y);
+	CUIRect Card = ex_demo_ui::DraggedPlayerRect(MainView, Base, State.m_PositionOffset.x, State.m_PositionOffset.y);
 	RenderDemoCard(Card);
 	CUiScopedGaussianBlurSuppression BlurSuppression(Ui());
 	State.m_CardRect = Card;
@@ -3922,7 +3922,7 @@ void CMenus::RenderQmPoseHud(CUIRect MainView)
 	Content.Margin(8.0f, &Content);
 	CUIRect NameBar, InfoBar, ControlsBar, ActionBar;
 	Content.HSplitTop(18.0f, &NameBar, &Content);
-	const CUIRect DragRect = qm_demo_ui::PanelDragRect(Card, NameBar, Ui()->DirectTouchInput());
+	const CUIRect DragRect = ex_demo_ui::PanelDragRect(Card, NameBar, Ui()->DirectTouchInput());
 	Content.HSplitTop(4.0f, nullptr, &Content);
 	Content.HSplitTop(14.0f, &InfoBar, &Content);
 	Content.HSplitTop(6.0f, nullptr, &Content);
@@ -3938,7 +3938,7 @@ void CMenus::RenderQmPoseHud(CUIRect MainView)
 			OP_DRAGGING,
 			OP_CLICKED
 		};
-		if(!QmPoseHudActive())
+		if(!ExPoseHudActive())
 			State.m_DragOperation = OP_NONE;
 
 		bool Clicked;
@@ -3960,7 +3960,7 @@ void CMenus::RenderQmPoseHud(CUIRect MainView)
 			if(State.m_DragOperation == OP_DRAGGING)
 			{
 				State.m_PositionOffset = Ui()->MousePos() - State.m_DragInitialMouse;
-				const CUIRect Dragged = qm_demo_ui::DraggedPlayerRect(MainView, Base, State.m_PositionOffset.x, State.m_PositionOffset.y);
+				const CUIRect Dragged = ex_demo_ui::DraggedPlayerRect(MainView, Base, State.m_PositionOffset.x, State.m_PositionOffset.y);
 				State.m_PositionOffset = vec2(Dragged.x - Base.x, Dragged.y - Base.y);
 			}
 		}
@@ -3981,7 +3981,7 @@ void CMenus::RenderQmPoseHud(CUIRect MainView)
 	TitleBar.VSplitRight(18.0f, &TitleBar, &CloseButton);
 	{
 		static CButtonContainer s_PoseHudCloseButton;
-		if(Ui()->DoButton_QmIcon(&s_PoseHudCloseButton, EQmIcon::CLOSE, FONT_ICON_XMARK, 0, &CloseButton, BUTTONFLAG_LEFT))
+		if(Ui()->DoButton_ExIcon(&s_PoseHudCloseButton, EExIcon::CLOSE, FONT_ICON_XMARK, 0, &CloseButton, BUTTONFLAG_LEFT))
 		{
 			State.m_Open = false;
 			State.m_DragOperation = 0;
@@ -4009,20 +4009,20 @@ void CMenus::RenderQmPoseHud(CUIRect MainView)
 			if(*p == '/' || *p == '\\')
 				pMapName = p + 1;
 		}
-		const qm_pose_map::EOutput Output = PoseMap.m_RenderOutput == 1 ? qm_pose_map::EOutput::WEBP : qm_pose_map::EOutput::PNG;
-		const std::string MapLabel = pMapName[0] != '\0' ? qm_pose_map::DisplayName(pMapName) : std::string(Localize("No map"));
+		const ex_pose_map::EOutput Output = PoseMap.m_RenderOutput == 1 ? ex_pose_map::EOutput::WEBP : ex_pose_map::EOutput::PNG;
+		const std::string MapLabel = pMapName[0] != '\0' ? ex_pose_map::DisplayName(pMapName) : std::string(Localize("No map"));
 		// 目标尺寸和拍摄走同一份计算：超过像素预算时这里先显示降级后的真实倍数，
 		// 玩家不会以为选了 4x 就真出了 4 倍图。预算与抓帧共用 ConfiguredPixelBudget，
 		// 否则这里按旧的 8K 常量算、实际抓帧按配置算，显示和出图会对不上。
-		const qm_pose::SCaptureSize Captured = qm_pose::ComputeCaptureSize(
+		const ex_pose::SCaptureSize Captured = ex_pose::ComputeCaptureSize(
 			Graphics()->ScreenWidth(), Graphics()->ScreenHeight(), PoseMap.m_RenderScale,
-			qm_pose::MAX_CAPTURE_DIMENSION, qm_pose::ConfiguredPixelBudget(g_Config.m_QmPoseCaptureMaxMegapixels));
+			ex_pose::MAX_CAPTURE_DIMENSION, ex_pose::ConfiguredPixelBudget(g_Config.m_ExPoseCaptureMaxMegapixels));
 		const int EffectiveScale = Captured.m_Width > 0 ? Captured.m_Scale : PoseMap.m_RenderScale;
 		const int OutputWidth = Captured.m_Width > 0 ? Captured.m_Width : Graphics()->ScreenWidth();
 		const int OutputHeight = Captured.m_Height > 0 ? Captured.m_Height : Graphics()->ScreenHeight();
 		char aInfo[IO_MAX_PATH_LENGTH + 128];
 		str_format(aInfo, sizeof(aInfo), "%s · %dx · %s · %dx%d", MapLabel.c_str(), EffectiveScale,
-			Output == qm_pose_map::EOutput::WEBP ? "WebP" : "PNG", OutputWidth, OutputHeight);
+			Output == ex_pose_map::EOutput::WEBP ? "WebP" : "PNG", OutputWidth, OutputHeight);
 
 		CUIRect InfoLeft = InfoBar;
 		CUIRect InfoRight;
@@ -4045,7 +4045,7 @@ void CMenus::RenderQmPoseHud(CUIRect MainView)
 	ToggleCtx.m_pUi = Ui();
 	ToggleCtx.m_pAnim = &GameClient()->UiRuntimeV2()->AnimRuntime();
 	ToggleCtx.m_pTree = &GameClient()->UiRuntimeV2()->Tree();
-	ToggleCtx.m_ScopeHash = MakeUiScopeHash("qm_pose_hud");
+	ToggleCtx.m_ScopeHash = MakeUiScopeHash("ex_pose_hud");
 	ToggleCtx.m_FrameDt = GameClient()->UiRuntimeV2()->FrameDt();
 
 	// 取景行：− / 适配 / + 控制镜头，右侧是「是否显示实体层」的开关（所见即所拍）。
@@ -4118,9 +4118,9 @@ void CMenus::RenderQmPoseHud(CUIRect MainView)
 			*pDot = '\0';
 		if(aBase[0] == '\0')
 			str_copy(aBase, "scene");
-		const qm_pose_map::EOutput Output = PoseMap.m_RenderOutput == 1 ? qm_pose_map::EOutput::WEBP : qm_pose_map::EOutput::PNG;
+		const ex_pose_map::EOutput Output = PoseMap.m_RenderOutput == 1 ? ex_pose_map::EOutput::WEBP : ex_pose_map::EOutput::PNG;
 		char aOutputName[IO_MAX_PATH_LENGTH];
-		str_format(aOutputName, sizeof(aOutputName), "poses_%s.%s", aBase, qm_pose_map::OutputExtension(Output));
+		str_format(aOutputName, sizeof(aOutputName), "poses_%s.%s", aBase, ex_pose_map::OutputExtension(Output));
 
 		static CButtonContainer s_PoseHudShotButton;
 		static CButtonContainer s_PoseHudRenderButton;
@@ -4145,14 +4145,14 @@ void CMenus::RenderQmPoseHud(CUIRect MainView)
 	}
 }
 
-int CMenus::QmPoseMapScan(const CFsFileInfo *pInfo, int IsDir, int StorageType, void *pUser)
+int CMenus::ExPoseMapScan(const CFsFileInfo *pInfo, int IsDir, int StorageType, void *pUser)
 {
-	auto *pState = static_cast<SQmPoseMapState *>(pUser);
+	auto *pState = static_cast<SExPoseMapState *>(pUser);
 	if(str_comp(pInfo->m_pName, ".") == 0 || str_comp(pInfo->m_pName, "..") == 0)
 		return 0;
-	if(!IsDir && !QmFileSearch::IsMapFilename(pInfo->m_pName))
+	if(!IsDir && !ExFileSearch::IsMapFilename(pInfo->m_pName))
 		return 0;
-	QmFileSearch::SMapFile File;
+	ExFileSearch::SMapFile File;
 	if(str_length(pState->m_aFolder) + str_length(pInfo->m_pName) + 2 > (int)sizeof(File.m_aPath))
 		return 0;
 	str_copy(File.m_aFilename, pInfo->m_pName);
@@ -4163,9 +4163,9 @@ int CMenus::QmPoseMapScan(const CFsFileInfo *pInfo, int IsDir, int StorageType, 
 	return 0;
 }
 
-void CMenus::PopulateQmPoseMapBrowser()
+void CMenus::PopulateExPoseMapBrowser()
 {
-	auto &State = m_QmPoseMap;
+	auto &State = m_ExPoseMap;
 	State.m_vEntries.clear();
 	State.m_ListBox.ResetScroll();
 	if(State.m_aFolder[0] == '\0')
@@ -4173,7 +4173,7 @@ void CMenus::PopulateQmPoseMapBrowser()
 		// 根列表：只放两个真实存在的目录入口，玩家一眼知道去哪找地图。
 		for(const char *pRoot : {"maps", "downloadedmaps"})
 		{
-			QmFileSearch::SMapFile Folder;
+			ExFileSearch::SMapFile Folder;
 			str_copy(Folder.m_aFilename, pRoot);
 			str_copy(Folder.m_aPath, pRoot);
 			Folder.m_IsDirectory = true;
@@ -4182,14 +4182,14 @@ void CMenus::PopulateQmPoseMapBrowser()
 		}
 		return;
 	}
-	QmFileSearch::SMapFile Parent;
+	ExFileSearch::SMapFile Parent;
 	str_copy(Parent.m_aFilename, "..");
 	str_copy(Parent.m_aPath, State.m_aFolder);
 	Parent.m_IsDirectory = true;
 	Parent.m_StorageType = State.m_StorageType;
 	State.m_vEntries.push_back(Parent);
-	Storage()->ListDirectoryInfo(State.m_StorageType, State.m_aFolder, QmPoseMapScan, &State);
-	std::stable_sort(State.m_vEntries.begin() + 1, State.m_vEntries.end(), [](const QmFileSearch::SMapFile &Left, const QmFileSearch::SMapFile &Right) {
+	Storage()->ListDirectoryInfo(State.m_StorageType, State.m_aFolder, ExPoseMapScan, &State);
+	std::stable_sort(State.m_vEntries.begin() + 1, State.m_vEntries.end(), [](const ExFileSearch::SMapFile &Left, const ExFileSearch::SMapFile &Right) {
 		if(Left.m_IsDirectory != Right.m_IsDirectory)
 			return Left.m_IsDirectory;
 		const int NameOrder = str_comp_filenames(Left.m_aFilename, Right.m_aFilename);
@@ -4197,15 +4197,15 @@ void CMenus::PopulateQmPoseMapBrowser()
 	});
 }
 
-int CMenus::QmPoseMapRowCount()
+int CMenus::ExPoseMapRowCount()
 {
-	const bool Searching = m_QmPoseMap.m_SearchMode && !m_QmPoseMap.m_Input.IsEmpty();
-	return Searching ? (int)m_QmPoseMap.m_vMatches.size() : (int)m_QmPoseMap.m_vEntries.size();
+	const bool Searching = m_ExPoseMap.m_SearchMode && !m_ExPoseMap.m_Input.IsEmpty();
+	return Searching ? (int)m_ExPoseMap.m_vMatches.size() : (int)m_ExPoseMap.m_vEntries.size();
 }
 
-void CMenus::RenderQmPoseMapPopup(CUIRect View)
+void CMenus::RenderExPoseMapPopup(CUIRect View)
 {
-	auto &State = m_QmPoseMap;
+	auto &State = m_ExPoseMap;
 	if(!State.m_Selection.Active())
 	{
 		// 请求已被外部结束（例如重复请求后取消）：收起空弹窗，避免留下一个没有内容的框。
@@ -4225,7 +4225,7 @@ void CMenus::RenderQmPoseMapPopup(CUIRect View)
 		State.m_SearchMode = false;
 		State.m_ListBox.ResetScroll();
 		// 默认停在目录浏览：先看到 maps/ 与 downloadedmaps/，而不是一片空列表。
-		PopulateQmPoseMapBrowser();
+		PopulateExPoseMapBrowser();
 		// 当前已加载的地图先填进输入框：直接回车就等于沿用当前地图。
 		const char *pCurrentMap = Client()->GetCurrentMapPath();
 		State.m_Input.Set(pCurrentMap != nullptr ? pCurrentMap : "");
@@ -4243,7 +4243,7 @@ void CMenus::RenderQmPoseMapPopup(CUIRect View)
 		str_copy(State.m_aCachedQuery, State.m_Input.GetString());
 		State.m_vMatches = State.m_Index.Find(State.m_Input.GetString());
 		State.m_vKnownPaths.clear();
-		for(const QmFileSearch::SMapFile &Known : State.m_Index.Find(""))
+		for(const ExFileSearch::SMapFile &Known : State.m_Index.Find(""))
 			State.m_vKnownPaths.emplace_back(Known.m_aPath);
 	}
 
@@ -4255,14 +4255,14 @@ void CMenus::RenderQmPoseMapPopup(CUIRect View)
 	constexpr float BUTTONS_HEIGHT = 26.0f;
 	constexpr float BUTTONS_GAP = 8.0f;
 	// 渲染模式多两行「输出格式 / 分辨率倍数」：盒子和列表一起下移，按钮仍然贴底。
-	const float RenderRowHeight = qm_demo_ui::PoseMapRenderRowsHeight(State.m_RenderMode ? qm_demo_ui::POSE_MAP_RENDER_ROWS : 0);
-	const float FixedAbove = qm_demo_ui::POSE_MAP_HINT_HEIGHT + qm_demo_ui::POSE_MAP_GAP + qm_demo_ui::POSE_MAP_ROW_HEIGHT + RenderRowHeight + qm_demo_ui::POSE_MAP_LIST_GAP;
-	const float FixedBelow = qm_demo_ui::POSE_MAP_ERROR_HEIGHT + qm_demo_ui::POSE_MAP_GAP + BUTTONS_GAP + BUTTONS_HEIGHT;
-	const float ListHeight = std::max(View.h - FixedAbove - FixedBelow, qm_demo_ui::POSE_MAP_ROW_HEIGHT);
-	const float RowTop = View.y + qm_demo_ui::POSE_MAP_HINT_HEIGHT + qm_demo_ui::POSE_MAP_GAP;
-	const float ListTop = RowTop + qm_demo_ui::POSE_MAP_ROW_HEIGHT + RenderRowHeight + qm_demo_ui::POSE_MAP_LIST_GAP;
+	const float RenderRowHeight = ex_demo_ui::PoseMapRenderRowsHeight(State.m_RenderMode ? ex_demo_ui::POSE_MAP_RENDER_ROWS : 0);
+	const float FixedAbove = ex_demo_ui::POSE_MAP_HINT_HEIGHT + ex_demo_ui::POSE_MAP_GAP + ex_demo_ui::POSE_MAP_ROW_HEIGHT + RenderRowHeight + ex_demo_ui::POSE_MAP_LIST_GAP;
+	const float FixedBelow = ex_demo_ui::POSE_MAP_ERROR_HEIGHT + ex_demo_ui::POSE_MAP_GAP + BUTTONS_GAP + BUTTONS_HEIGHT;
+	const float ListHeight = std::max(View.h - FixedAbove - FixedBelow, ex_demo_ui::POSE_MAP_ROW_HEIGHT);
+	const float RowTop = View.y + ex_demo_ui::POSE_MAP_HINT_HEIGHT + ex_demo_ui::POSE_MAP_GAP;
+	const float ListTop = RowTop + ex_demo_ui::POSE_MAP_ROW_HEIGHT + RenderRowHeight + ex_demo_ui::POSE_MAP_LIST_GAP;
 	const float ButtonsTop = View.y + View.h - BUTTONS_HEIGHT;
-	const float ErrorTop = ButtonsTop - BUTTONS_GAP - qm_demo_ui::POSE_MAP_ERROR_HEIGHT;
+	const float ErrorTop = ButtonsTop - BUTTONS_GAP - ex_demo_ui::POSE_MAP_ERROR_HEIGHT;
 
 	// 三个按钮并排：取消 / 预览 / 渲染。预览和渲染是两个动作，不再让同一个按钮按上下文改名。
 	CUIRect Buttons, Abort, Preview, Ok, Rest;
@@ -4278,24 +4278,24 @@ void CMenus::RenderQmPoseMapPopup(CUIRect View)
 	static CButtonContainer s_CancelPoseMapButton;
 	if(DoButton_Menu(&s_CancelPoseMapButton, Localize("Abort"), 0, &Abort) || Ui()->ConsumeHotkey(CUi::HOTKEY_ESCAPE))
 	{
-		QmCancelPoseMap();
+		ExCancelPoseMap();
 		return;
 	}
 	static CButtonContainer s_PreviewPoseMapButton;
 	if(DoButton_Menu(&s_PreviewPoseMapButton, Localize("Preview"), 0, &Preview))
 	{
-		QmConfirmPoseMap(qm_pose_map::EAction::OPEN);
+		ExConfirmPoseMap(ex_pose_map::EAction::OPEN);
 		return;
 	}
 	static CButtonContainer s_ConfirmPoseMapButton;
 	if(DoButton_Menu(&s_ConfirmPoseMapButton, Localize("Render"), 0, &Ok) || Ui()->ConsumeHotkey(CUi::HOTKEY_ENTER))
 	{
-		QmConfirmPoseMap(qm_pose_map::EAction::RENDER);
+		ExConfirmPoseMap(ex_pose_map::EAction::RENDER);
 		return;
 	}
 
 	// 说明行保持单行：这里只交代「为什么会出现这个框」，不铺第二段文字。
-	CUIRect Hint = {View.x, View.y, View.w, qm_demo_ui::POSE_MAP_HINT_HEIGHT};
+	CUIRect Hint = {View.x, View.y, View.w, ex_demo_ui::POSE_MAP_HINT_HEIGHT};
 	SLabelProperties HintProps;
 	HintProps.SetColor(TextRender()->DefaultTextColor().WithMultipliedAlpha(0.7f));
 	HintProps.m_MaxWidth = (int)Hint.w;
@@ -4317,19 +4317,19 @@ void CMenus::RenderQmPoseMapPopup(CUIRect View)
 	}
 
 	// 输入行：左侧固定标签列，右侧输入框与列表行同高，控件节奏跟渲染弹窗一致。
-	CUIRect LabelCol = {View.x, RowTop, 110.0f, qm_demo_ui::POSE_MAP_ROW_HEIGHT};
-	CUIRect InputRect = {View.x + 110.0f, RowTop, View.w - 110.0f, qm_demo_ui::POSE_MAP_ROW_HEIGHT};
+	CUIRect LabelCol = {View.x, RowTop, 110.0f, ex_demo_ui::POSE_MAP_ROW_HEIGHT};
+	CUIRect InputRect = {View.x + 110.0f, RowTop, View.w - 110.0f, ex_demo_ui::POSE_MAP_ROW_HEIGHT};
 	Ui()->DoLabel(&LabelCol, Localize("Map name or path:"), 12.0f, TEXTALIGN_ML);
 
 	// 错误行常驻高度：报错时列表和按钮不跳动。
 	CUIRect ListArea = {View.x, ListTop, View.w, ListHeight};
-	CUIRect ErrorRow = {View.x, ErrorTop, View.w, qm_demo_ui::POSE_MAP_ERROR_HEIGHT};
+	CUIRect ErrorRow = {View.x, ErrorTop, View.w, ex_demo_ui::POSE_MAP_ERROR_HEIGHT};
 
 	IUiContext InputCtx;
 	InputCtx.m_pUi = Ui();
 	InputCtx.m_pAnim = &GameClient()->UiRuntimeV2()->AnimRuntime();
 	InputCtx.m_pTree = &GameClient()->UiRuntimeV2()->Tree();
-	InputCtx.m_ScopeHash = MakeUiScopeHash("qm_pose_map_input");
+	InputCtx.m_ScopeHash = MakeUiScopeHash("ex_pose_map_input");
 	InputCtx.m_FrameDt = GameClient()->UiRuntimeV2()->FrameDt();
 	ui_widget::SInputFieldOptions InputOptions;
 	InputOptions.m_pPlaceholder = Localize("Type a map name or pick one below");
@@ -4345,12 +4345,12 @@ void CMenus::RenderQmPoseMapPopup(CUIRect View)
 	// 输出格式：合影就是一张照片，只做静帧，编码在 PNG / WebP 之间选。
 	if(State.m_RenderMode)
 	{
-		const float FormatTop = RowTop + qm_demo_ui::POSE_MAP_ROW_HEIGHT + qm_demo_ui::POSE_MAP_GAP;
-		CUIRect FormatLabel = {View.x, FormatTop, 110.0f, qm_demo_ui::POSE_MAP_ROW_HEIGHT};
+		const float FormatTop = RowTop + ex_demo_ui::POSE_MAP_ROW_HEIGHT + ex_demo_ui::POSE_MAP_GAP;
+		CUIRect FormatLabel = {View.x, FormatTop, 110.0f, ex_demo_ui::POSE_MAP_ROW_HEIGHT};
 		Ui()->DoLabel(&FormatLabel, Localize("Output:"), 12.0f, TEXTALIGN_ML);
-		const float Gap = qm_demo_ui::POSE_MAP_GAP;
+		const float Gap = ex_demo_ui::POSE_MAP_GAP;
 		const float ButtonWidth = (View.w - 110.0f - Gap * 2.0f) / 3.0f;
-		CUIRect FormatRow = {View.x + 110.0f, FormatTop, View.w - 110.0f, qm_demo_ui::POSE_MAP_ROW_HEIGHT};
+		CUIRect FormatRow = {View.x + 110.0f, FormatTop, View.w - 110.0f, ex_demo_ui::POSE_MAP_ROW_HEIGHT};
 		CUIRect PngButton, WebpButton, EntityButton;
 		FormatRow.VSplitLeft(ButtonWidth, &PngButton, &FormatRow);
 		FormatRow.VSplitLeft(Gap, nullptr, &FormatRow);
@@ -4363,26 +4363,26 @@ void CMenus::RenderQmPoseMapPopup(CUIRect View)
 		if(DoButton_Menu(&s_PosePngButton, "PNG", State.m_RenderOutput == 0 ? 1 : 0, &PngButton))
 		{
 			State.m_RenderOutput = 0;
-			g_Config.m_QmPoseOutput = 0;
+			g_Config.m_ExPoseOutput = 0;
 		}
 		if(DoButton_Menu(&s_PoseWebpButton, "WebP", State.m_RenderOutput == 1 ? 1 : 0, &WebpButton))
 		{
 			State.m_RenderOutput = 1;
-			g_Config.m_QmPoseOutput = 1;
+			g_Config.m_ExPoseOutput = 1;
 		}
 		// 实体层：打开时用实体铺满背景（地图方块就不会出现在合照里）。
 		if(DoButton_Menu(&s_PoseEntityButton, Localize("Entities"), State.m_RenderEntityLayer ? 1 : 0, &EntityButton))
 		{
 			State.m_RenderEntityLayer = !State.m_RenderEntityLayer;
-			g_Config.m_QmPoseEntityLayer = State.m_RenderEntityLayer ? 1 : 0;
+			g_Config.m_ExPoseEntityLayer = State.m_RenderEntityLayer ? 1 : 0;
 		}
 
 		// 分辨率倍数：输出尺寸 = 窗口渲染尺寸 × 倍数，整幅画面按目标尺寸重新光栅化
 		// （不是把窗口截图放大），因此 Tee 与名字文字的像素量随倍数线性提升。
-		const float ScaleTop = FormatTop + qm_demo_ui::POSE_MAP_ROW_HEIGHT + qm_demo_ui::POSE_MAP_GAP;
-		CUIRect ScaleLabel = {View.x, ScaleTop, 110.0f, qm_demo_ui::POSE_MAP_ROW_HEIGHT};
+		const float ScaleTop = FormatTop + ex_demo_ui::POSE_MAP_ROW_HEIGHT + ex_demo_ui::POSE_MAP_GAP;
+		CUIRect ScaleLabel = {View.x, ScaleTop, 110.0f, ex_demo_ui::POSE_MAP_ROW_HEIGHT};
 		Ui()->DoLabel(&ScaleLabel, Localize("Resolution:"), 12.0f, TEXTALIGN_ML);
-		CUIRect ScaleRow = {View.x + 110.0f, ScaleTop, View.w - 110.0f, qm_demo_ui::POSE_MAP_ROW_HEIGHT};
+		CUIRect ScaleRow = {View.x + 110.0f, ScaleTop, View.w - 110.0f, ex_demo_ui::POSE_MAP_ROW_HEIGHT};
 		const float ScaleButtonWidth = (ScaleRow.w - Gap * 2.0f) / 3.0f;
 		static CButtonContainer s_PoseScale1Button;
 		static CButtonContainer s_PoseScale2Button;
@@ -4398,44 +4398,44 @@ void CMenus::RenderQmPoseMapPopup(CUIRect View)
 			if(DoButton_Menu(apScaleButtons[ScaleIndex], s_apPoseScaleLabels[ScaleIndex], State.m_RenderScale == s_aPoseScales[ScaleIndex] ? 1 : 0, &ScaleButton))
 			{
 				State.m_RenderScale = s_aPoseScales[ScaleIndex];
-				g_Config.m_QmPoseCaptureScale = State.m_RenderScale;
+				g_Config.m_ExPoseCaptureScale = State.m_RenderScale;
 			}
 		}
 
 		// 锐化只影响出图，和输出格式/倍数同一类，所以放在这里而不是预览 HUD。
-		const float SharpenTop = ScaleTop + qm_demo_ui::POSE_MAP_ROW_HEIGHT + qm_demo_ui::POSE_MAP_GAP;
-		CUIRect SharpenLabel = {View.x, SharpenTop, 110.0f, qm_demo_ui::POSE_MAP_ROW_HEIGHT};
+		const float SharpenTop = ScaleTop + ex_demo_ui::POSE_MAP_ROW_HEIGHT + ex_demo_ui::POSE_MAP_GAP;
+		CUIRect SharpenLabel = {View.x, SharpenTop, 110.0f, ex_demo_ui::POSE_MAP_ROW_HEIGHT};
 		char aSharpenLabel[64];
 		str_format(aSharpenLabel, sizeof(aSharpenLabel), "%s: %d%%", Localize("Sharpen"), State.m_RenderSharpen);
 		Ui()->DoLabel(&SharpenLabel, aSharpenLabel, 12.0f, TEXTALIGN_ML);
-		CUIRect SharpenRow = {View.x + 110.0f, SharpenTop, View.w - 110.0f, qm_demo_ui::POSE_MAP_ROW_HEIGHT};
+		CUIRect SharpenRow = {View.x + 110.0f, SharpenTop, View.w - 110.0f, ex_demo_ui::POSE_MAP_ROW_HEIGHT};
 		SharpenRow.HMargin(4.0f, &SharpenRow);
 		static ui_widget::SDiscreteSliderState s_PoseSharpenSliderState;
 		static const int s_PoseSharpenSliderId = 0;
 		const IUiContext SharpenCtx = ui_widget::ControlContext(Ui());
 		if(ui_widget::DiscreteSlider(SharpenCtx, &s_PoseSharpenSliderId, s_PoseSharpenSliderState, &State.m_RenderSharpen, 0, 60, SharpenRow))
-			g_Config.m_QmPoseSharpen = State.m_RenderSharpen;
+			g_Config.m_ExPoseSharpen = State.m_RenderSharpen;
 
 		// 像素预算：超采样撞到显存/编码上限时的降级阈值，只影响这一次出图。
 		// 和输出格式、倍数、锐化同属「出图」参数，所以跟着它们走，
 		// 不放在回放卡片的常驻行上（那个位置会让人以为它管普通截图）。
-		const float BudgetTop = SharpenTop + qm_demo_ui::POSE_MAP_ROW_HEIGHT + qm_demo_ui::POSE_MAP_GAP;
-		CUIRect BudgetLabel = {View.x, BudgetTop, 110.0f, qm_demo_ui::POSE_MAP_ROW_HEIGHT};
+		const float BudgetTop = SharpenTop + ex_demo_ui::POSE_MAP_ROW_HEIGHT + ex_demo_ui::POSE_MAP_GAP;
+		CUIRect BudgetLabel = {View.x, BudgetTop, 110.0f, ex_demo_ui::POSE_MAP_ROW_HEIGHT};
 		char aBudgetLabel[96];
-		if(g_Config.m_QmPoseCaptureMaxMegapixels > 0)
-			str_format(aBudgetLabel, sizeof(aBudgetLabel), "%s: %d MP", Localize("Pixel budget"), g_Config.m_QmPoseCaptureMaxMegapixels);
+		if(g_Config.m_ExPoseCaptureMaxMegapixels > 0)
+			str_format(aBudgetLabel, sizeof(aBudgetLabel), "%s: %d MP", Localize("Pixel budget"), g_Config.m_ExPoseCaptureMaxMegapixels);
 		else
 			str_format(aBudgetLabel, sizeof(aBudgetLabel), "%s: %s", Localize("Pixel budget"), Localize("Unlimited"));
 		Ui()->DoLabel(&BudgetLabel, aBudgetLabel, 12.0f, TEXTALIGN_ML);
-		CUIRect BudgetRow = {View.x + 110.0f, BudgetTop, View.w - 110.0f, qm_demo_ui::POSE_MAP_ROW_HEIGHT};
+		CUIRect BudgetRow = {View.x + 110.0f, BudgetTop, View.w - 110.0f, ex_demo_ui::POSE_MAP_ROW_HEIGHT};
 		BudgetRow.HMargin(4.0f, &BudgetRow);
 		static ui_widget::SDiscreteSliderState s_PoseBudgetSliderState;
 		static const int s_PoseBudgetSliderId = 0;
 		const IUiContext BudgetCtx = ui_widget::ControlContext(Ui());
-		ui_widget::DiscreteSlider(BudgetCtx, &s_PoseBudgetSliderId, s_PoseBudgetSliderState, &g_Config.m_QmPoseCaptureMaxMegapixels, 0, 300, BudgetRow);
+		ui_widget::DiscreteSlider(BudgetCtx, &s_PoseBudgetSliderId, s_PoseBudgetSliderState, &g_Config.m_ExPoseCaptureMaxMegapixels, 0, 300, BudgetRow);
 	}
 
-	const std::vector<QmFileSearch::SMapFile> &vRows = Searching ? State.m_vMatches : State.m_vEntries;
+	const std::vector<ExFileSearch::SMapFile> &vRows = Searching ? State.m_vMatches : State.m_vEntries;
 	// 翻目录会重建列表，遍历结束后 vRows 可能失效：先把「有没有内容」记下来。
 	const bool NoRows = vRows.empty();
 	int SelectedIndex = -1;
@@ -4447,12 +4447,12 @@ void CMenus::RenderQmPoseMapPopup(CUIRect View)
 
 	State.m_ListBox.SetActive(true);
 	State.m_ListBox.SetWheelOwnerPriority(EUiWheelOwnerPriority::POPUP);
-	State.m_ListBox.SetScrollProfile(EQmScrollProfile::POPUP_LIST);
-	const int VisibleRows = std::max((int)(ListHeight / qm_demo_ui::POSE_MAP_ROW_HEIGHT), 1);
-	State.m_ListBox.DoStart(qm_demo_ui::POSE_MAP_ROW_HEIGHT, (int)vRows.size(), 1, VisibleRows, SelectedIndex, &ListArea, true);
+	State.m_ListBox.SetScrollProfile(EExScrollProfile::POPUP_LIST);
+	const int VisibleRows = std::max((int)(ListHeight / ex_demo_ui::POSE_MAP_ROW_HEIGHT), 1);
+	State.m_ListBox.DoStart(ex_demo_ui::POSE_MAP_ROW_HEIGHT, (int)vRows.size(), 1, VisibleRows, SelectedIndex, &ListArea, true);
 	for(size_t Index = 0; Index < vRows.size(); ++Index)
 	{
-		const QmFileSearch::SMapFile &File = vRows[Index];
+		const ExFileSearch::SMapFile &File = vRows[Index];
 		const CListboxItem Item = State.m_ListBox.DoNextItem(&File, (int)Index == SelectedIndex);
 		if(!Item.m_Visible)
 			continue;
@@ -4463,18 +4463,18 @@ void CMenus::RenderQmPoseMapPopup(CUIRect View)
 		Row.VSplitLeft(16.0f, &IconRect, &Row);
 		Row.VSplitLeft(4.0f, nullptr, &Row);
 		if(str_comp(File.m_aFilename, "..") == 0)
-			Ui()->DoLabel_QmIcon(&IconRect, EQmIcon::FOLDER_TREE, FONT_ICON_FOLDER_TREE, 12.0f, TEXTALIGN_ML);
+			Ui()->DoLabel_ExIcon(&IconRect, EExIcon::FOLDER_TREE, FONT_ICON_FOLDER_TREE, 12.0f, TEXTALIGN_ML);
 		else if(File.m_IsDirectory)
-			Ui()->DoLabel_QmIcon(&IconRect, EQmIcon::FOLDER, FONT_ICON_FOLDER, 12.0f, TEXTALIGN_ML);
+			Ui()->DoLabel_ExIcon(&IconRect, EExIcon::FOLDER, FONT_ICON_FOLDER, 12.0f, TEXTALIGN_ML);
 		else
-			Ui()->DoLabel_QmIcon(&IconRect, EQmIcon::MAP, FONT_ICON_MAP, 12.0f, TEXTALIGN_ML);
+			Ui()->DoLabel_ExIcon(&IconRect, EExIcon::MAP, FONT_ICON_MAP, 12.0f, TEXTALIGN_ML);
 		SLabelProperties RowProps;
 		RowProps.m_MaxWidth = (int)Row.w;
 		RowProps.m_DisallowNewline = true;
 		RowProps.m_EllipsisAtEnd = true;
 		RowProps.m_EnableWidthCheck = false;
 		// 只显示人能认出来的名字：downloadedmaps 的「名字_指纹.map」在这里退化成名字。
-		const std::string DisplayName = File.m_IsDirectory ? std::string(File.m_aFilename) : qm_pose_map::DisplayName(File.m_aFilename);
+		const std::string DisplayName = File.m_IsDirectory ? std::string(File.m_aFilename) : ex_pose_map::DisplayName(File.m_aFilename);
 		Ui()->DoLabel(&Row, DisplayName.c_str(), 12.0f, TEXTALIGN_ML, RowProps);
 	}
 	// 必须收尾：DoStart 打开了列表的裁剪区，不 End 的话后面画的东西（错误行、按钮、
@@ -4485,14 +4485,14 @@ void CMenus::RenderQmPoseMapPopup(CUIRect View)
 	if(ClickedRow >= 0 && ClickedRow < (int)vRows.size() && ClickedRow != SelectedIndex)
 	{
 		// 翻目录会重建列表，先按值拷一份，之后不能再碰 vRows。
-		const QmFileSearch::SMapFile Entry = vRows[ClickedRow];
+		const ExFileSearch::SMapFile Entry = vRows[ClickedRow];
 		if(Entry.m_IsDirectory)
 		{
 			if(str_comp(Entry.m_aFilename, "..") == 0)
-				str_copy(State.m_aFolder, qm_pose_map::BrowseParent(State.m_aFolder).c_str());
+				str_copy(State.m_aFolder, ex_pose_map::BrowseParent(State.m_aFolder).c_str());
 			else
 			{
-				str_copy(State.m_aFolder, qm_pose_map::BrowseChild(State.m_aFolder, Entry.m_aFilename).c_str());
+				str_copy(State.m_aFolder, ex_pose_map::BrowseChild(State.m_aFolder, Entry.m_aFilename).c_str());
 				State.m_StorageType = Entry.m_StorageType;
 			}
 			State.m_SearchMode = false;
@@ -4501,13 +4501,13 @@ void CMenus::RenderQmPoseMapPopup(CUIRect View)
 			State.m_Input.Clear();
 			State.m_aProgrammaticInput[0] = '\0';
 			State.m_FocusInput = false;
-			PopulateQmPoseMapBrowser();
+			PopulateExPoseMapBrowser();
 		}
 		else
 		{
 			// 点选地图：记下完整相对路径（同名地图可能有两份），输入框回填人能认出的名字。
 			str_copy(State.m_aSelectedPath, Entry.m_aPath);
-			State.m_Input.Set(qm_pose_map::DisplayName(Entry.m_aFilename).c_str());
+			State.m_Input.Set(ex_pose_map::DisplayName(Entry.m_aFilename).c_str());
 			str_copy(State.m_aProgrammaticInput, State.m_Input.GetString());
 			State.m_Attempted = false;
 			State.m_FocusInput = false;
@@ -4525,16 +4525,16 @@ void CMenus::RenderQmPoseMapPopup(CUIRect View)
 	{
 		switch(State.m_Selection.Status())
 		{
-		case qm_pose_map::EStatus::EMPTY:
+		case ex_pose_map::EStatus::EMPTY:
 			str_copy(aError, Localize("Type a map name or choose one from the list."));
 			break;
-		case qm_pose_map::EStatus::NOT_FOUND:
+		case ex_pose_map::EStatus::NOT_FOUND:
 			str_format(aError, sizeof(aError), Localize("No map named '%s' was found in maps/ or downloadedmaps/"), State.m_Input.GetString());
 			break;
-		case qm_pose_map::EStatus::INVALID:
+		case ex_pose_map::EStatus::INVALID:
 			str_copy(aError, Localize("This map path cannot be used."));
 			break;
-		case qm_pose_map::EStatus::OK:
+		case ex_pose_map::EStatus::OK:
 			break;
 		}
 	}

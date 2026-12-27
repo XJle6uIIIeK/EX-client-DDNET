@@ -17,4 +17,4 @@ While a tee is frozen, holding fire with the hammer or holding hook changes the 
 ## Related
 
 - [Tile outlines](tclient:tile-outlines)
-- [HJ assist](qm:hj_assist)
+- [HJ assist](ex:hj_assist)

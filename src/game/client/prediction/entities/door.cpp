@@ -3,7 +3,7 @@
 
 #include "character.h"
 
-#include <game/client/components/qmclient/collision_position.h>
+#include <game/client/components/exclient/collision_position.h>
 #include <game/client/laser_data.h>
 #include <game/collision.h>
 #include <game/mapitems.h>
@@ -79,7 +79,7 @@ int CDoor::MapLength(int Side)
 
 std::optional<CDoor::SCollisionGeometry> CDoor::CalcCollisionGeometry(vec2 Pos, vec2 To, int Side, int ConfiguredLength, ivec2 MapSize)
 {
-	if(MapSize.x <= 0 || MapSize.y <= 0 || !QmCollision::CanRoundPosition(Pos) || !QmCollision::CanRoundPosition(To))
+	if(MapSize.x <= 0 || MapSize.y <= 0 || !ExCollision::CanRoundPosition(Pos) || !ExCollision::CanRoundPosition(To))
 		return std::nullopt;
 	const vec2 Dir = To - Pos;
 	const float DirLength = length(Dir);
@@ -96,13 +96,13 @@ std::optional<CDoor::SCollisionGeometry> CDoor::CalcCollisionGeometry(vec2 Pos, 
 	else
 	{
 		const float MaxLength = (static_cast<int64_t>(MapSize.x) + MapSize.y) * 32.0f;
-		if(DirLength > MaxLength || !QmCollision::CanRoundPosition(vec2(DirLength, 0.0f)))
+		if(DirLength > MaxLength || !ExCollision::CanRoundPosition(vec2(DirLength, 0.0f)))
 			return std::nullopt;
 		Geometry.m_Length = round_to_int(DirLength);
 	}
 	// 写入和清理都只采样 i < length - 1；检查同一浮点表达式的最后实际采样点。
 	const vec2 Last = Pos + Geometry.m_Direction * std::max(0, Geometry.m_Length - 2);
-	if(!QmCollision::CanRoundPosition(Last))
+	if(!ExCollision::CanRoundPosition(Last))
 		return std::nullopt;
 	return Geometry;
 }
@@ -110,7 +110,7 @@ std::optional<CDoor::SCollisionGeometry> CDoor::CalcCollisionGeometry(vec2 Pos, 
 void CDoor::PrepareRenderGeometry()
 {
 	m_Active = false;
-	if(!QmCollision::CanRoundPosition(m_Pos) || !QmCollision::CanRoundPosition(m_To))
+	if(!ExCollision::CanRoundPosition(m_Pos) || !ExCollision::CanRoundPosition(m_To))
 		return;
 	if(Collision()->GetTile(m_Pos.x, m_Pos.y) || Collision()->GetFrontTile(m_Pos.x, m_Pos.y))
 		return;
@@ -180,10 +180,10 @@ CLaserData CDoor::RenderData(int Team)
 	const bool IsSwitchLayer = m_Layer == LAYER_SWITCH;
 	const bool SwitchStatus = IsSwitchLayer && m_Number > 0 && m_Number < (int)vSwitchers.size() &&
 				  Team >= 0 && Team < NUM_DDRACE_TEAMS && vSwitchers[m_Number].m_aStatus[Team];
-	const bool Active = QmPracticeSwitchActive(IsSwitchLayer, m_Number, Team, (int)vSwitchers.size(), SwitchStatus);
+	const bool Active = ExPracticeSwitchActive(IsSwitchLayer, m_Number, Team, (int)vSwitchers.size(), SwitchStatus);
 
 	CLaserData Data = {};
-	Data.m_From = QmPracticeDoorRenderEnd(m_Pos, m_To, m_Direction, m_Length, Active);
+	Data.m_From = ExPracticeDoorRenderEnd(m_Pos, m_To, m_Direction, m_Length, Active);
 	Data.m_To = m_Pos;
 	Data.m_StartTick = GameWorld()->GameTick();
 	Data.m_ExtraInfo = true;

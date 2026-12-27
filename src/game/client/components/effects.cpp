@@ -11,7 +11,7 @@
 #include <game/client/components/damageind.h>
 #include <game/client/components/flow.h>
 #include <game/client/components/particles.h>
-#include <game/client/components/qmclient/modes.h>
+#include <game/client/components/exclient/modes.h>
 #include <game/client/components/sounds.h>
 #include <game/client/gameclient.h>
 
@@ -25,7 +25,7 @@ CEffects::CEffects()
 
 void CEffects::AirJump(vec2 Pos, float Alpha, float Volume)
 {
-	const SQmFocusModeDecisions Focus = GetQmFocusModeDecisions();
+	const SExFocusModeDecisions Focus = GetExFocusModeDecisions();
 	const bool PlaySound = Focus.m_AirJump.m_PlaySound;
 	if(!Focus.m_AirJump.m_SpawnParticles)
 	{
@@ -93,7 +93,7 @@ void CEffects::FreezingFlakes(vec2 Pos, vec2 Size, float Alpha, float Scale, boo
 		return;
 
 	// 预览不受对局专注模式影响，否则设置页永远看不到冻结雪花。
-	if(!Preview && GetQmFocusModeDecisions().m_HideFreezeEffects)
+	if(!Preview && GetExFocusModeDecisions().m_HideFreezeEffects)
 		return;
 
 	CParticle p;
@@ -209,7 +209,7 @@ bool CEffects::BulletTrail(vec2 Pos, float Alpha, float TimePassed)
 
 int CEffects::PlayerSpawn(vec2 Pos, float Alpha, float Volume)
 {
-	const SQmFocusModeDecisions Focus = GetQmFocusModeDecisions();
+	const SExFocusModeDecisions Focus = GetExFocusModeDecisions();
 	const bool PlaySound = Focus.m_PlayDeathOrSpawnSound;
 	if(Focus.m_HideKillEffects)
 	{
@@ -248,7 +248,7 @@ int CEffects::PlayerSpawn(vec2 Pos, float Alpha, float Volume)
 
 void CEffects::PlayerDeath(vec2 Pos, int ClientId, float Alpha)
 {
-	if(GetQmFocusModeDecisions().m_HideKillEffects)
+	if(GetExFocusModeDecisions().m_HideKillEffects)
 		return;
 
 	ColorRGBA BloodColor(1.0f, 1.0f, 1.0f);
@@ -361,7 +361,7 @@ void CEffects::Confetti(vec2 Pos, float Alpha)
 
 void CEffects::Explosion(vec2 Pos, float Alpha)
 {
-	if(GetQmFocusModeDecisions().m_HideExplosionEffects)
+	if(GetExFocusModeDecisions().m_HideExplosionEffects)
 		return;
 	if(!CParticle::CanCollideAt(Pos))
 		return;
@@ -432,7 +432,7 @@ void CEffects::Explosion(vec2 Pos, float Alpha)
 
 void CEffects::HammerHit(vec2 Pos, float Alpha, float Volume)
 {
-	const SQmFocusModeDecisions Focus = GetQmFocusModeDecisions();
+	const SExFocusModeDecisions Focus = GetExFocusModeDecisions();
 	const bool HideEffect = Focus.m_HideHammerEffects;
 	const bool MuteSound = Focus.m_MuteHammerSounds;
 

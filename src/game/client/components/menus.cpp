@@ -25,7 +25,7 @@
 #include <engine/keys.h>
 #include <engine/serverbrowser.h>
 #include <engine/shared/config.h>
-#include <engine/shared/qm_storage_layout.h>
+#include <engine/shared/ex_storage_layout.h>
 #include <engine/shared/video.h>
 #include <engine/storage.h>
 #include <engine/textrender.h>
@@ -33,66 +33,66 @@
 #include <generated/client_data.h>
 #include <generated/protocol.h>
 
-#include <game/client/QmUi/QmAnimCurves.h>
-#include <game/client/QmUi/QmAnimResolve.h>
-#include <game/client/QmUi/QmCardLabelHints.h>
-#include <game/client/QmUi/QmCardOrderModel.h>
-#include <game/client/QmUi/QmCardRegistry.h>
-#include <game/client/QmUi/QmDropdown.h>
-#include <game/client/QmUi/QmModuleLayoutAdapter.h>
-#include <game/client/QmUi/QmToast.h>
-#include <game/client/QmUi/QmTree.h>
-#include <game/client/QmUi/QmUiPerf.h>
-#include <game/client/QmUi/QmUndo.h>
-#include <game/client/QmUi/SettingsBindCache.h>
-#include <game/client/QmUi/SettingsCard.h>
-#include <game/client/QmUi/SettingsCardCollapseState.h>
-#include <game/client/QmUi/SettingsGlyphPrewarm.h>
-#include <game/client/QmUi/SettingsLabelMetadata.h>
-#include <game/client/QmUi/SettingsMenuPrewarmScope.h>
-#include <game/client/QmUi/SettingsSearchHighlight.h>
-#include <game/client/QmUi/SettingsSearchReveal.h>
-#include <game/client/QmUi/SettingsTextPlanCommit.h>
-#include <game/client/QmUi/ThemeSelectionLayout.h>
-#include <game/client/QmUi/UiButtons.h>
-#include <game/client/QmUi/UiCacheQuantization.h>
-#include <game/client/QmUi/UiContainers.h>
-#include <game/client/QmUi/UiContext.h>
-#include <game/client/QmUi/UiForms.h>
-#include <game/client/QmUi/UiMotion.h>
-#include <game/client/QmUi/UiNavigation.h>
-#include <game/client/QmUi/UiProgressRing.h>
-#include <game/client/QmUi/UiScaledLabel.h>
-#include <game/client/QmUi/UiSurface.h>
-#include <game/client/QmUi/UiSurfaceText.h>
-#include <game/client/QmUi/UiTheme.h>
-#include <game/client/QmUi/UiTokens.h>
+#include <game/client/ExUi/ExAnimCurves.h>
+#include <game/client/ExUi/ExAnimResolve.h>
+#include <game/client/ExUi/ExCardLabelHints.h>
+#include <game/client/ExUi/ExCardOrderModel.h>
+#include <game/client/ExUi/ExCardRegistry.h>
+#include <game/client/ExUi/ExDropdown.h>
+#include <game/client/ExUi/ExModuleLayoutAdapter.h>
+#include <game/client/ExUi/ExToast.h>
+#include <game/client/ExUi/ExTree.h>
+#include <game/client/ExUi/ExUiPerf.h>
+#include <game/client/ExUi/ExUndo.h>
+#include <game/client/ExUi/SettingsBindCache.h>
+#include <game/client/ExUi/SettingsCard.h>
+#include <game/client/ExUi/SettingsCardCollapseState.h>
+#include <game/client/ExUi/SettingsGlyphPrewarm.h>
+#include <game/client/ExUi/SettingsLabelMetadata.h>
+#include <game/client/ExUi/SettingsMenuPrewarmScope.h>
+#include <game/client/ExUi/SettingsSearchHighlight.h>
+#include <game/client/ExUi/SettingsSearchReveal.h>
+#include <game/client/ExUi/SettingsTextPlanCommit.h>
+#include <game/client/ExUi/ThemeSelectionLayout.h>
+#include <game/client/ExUi/UiButtons.h>
+#include <game/client/ExUi/UiCacheQuantization.h>
+#include <game/client/ExUi/UiContainers.h>
+#include <game/client/ExUi/UiContext.h>
+#include <game/client/ExUi/UiForms.h>
+#include <game/client/ExUi/UiMotion.h>
+#include <game/client/ExUi/UiNavigation.h>
+#include <game/client/ExUi/UiProgressRing.h>
+#include <game/client/ExUi/UiScaledLabel.h>
+#include <game/client/ExUi/UiSurface.h>
+#include <game/client/ExUi/UiSurfaceText.h>
+#include <game/client/ExUi/UiTheme.h>
+#include <game/client/ExUi/UiTokens.h>
 #include <game/client/animstate.h>
 #include <game/client/components/binds.h>
 #include <game/client/components/console.h>
 #include <game/client/components/key_binder.h>
 #include <game/client/components/menu_background.h>
-#include <game/client/components/qmclient/bind_index.h>
-#include <game/client/components/qmclient/browser_workspace_route.h>
-#include <game/client/components/qmclient/cfg_editor_ui.h>
-#include <game/client/components/qmclient/demo_display.h>
-#include <game/client/components/qmclient/demo_ui.h>
-#include <game/client/components/qmclient/favorite_map_note_input.h>
-#include <game/client/components/qmclient/map_history_ui.h>
-#include <game/client/components/qmclient/media_paths.h>
+#include <game/client/components/exclient/bind_index.h>
+#include <game/client/components/exclient/browser_workspace_route.h>
+#include <game/client/components/exclient/cfg_editor_ui.h>
+#include <game/client/components/exclient/demo_display.h>
+#include <game/client/components/exclient/demo_ui.h>
+#include <game/client/components/exclient/favorite_map_note_input.h>
+#include <game/client/components/exclient/map_history_ui.h>
+#include <game/client/components/exclient/media_paths.h>
 #include <game/client/components/tclient/menus_tclient_internal.h>
 #if defined(CONF_VIDEORECORDER)
 #include <engine/client/video_encoder.h>
 #endif
-#include <game/client/components/qmclient/modes.h>
-#include <game/client/components/qmclient/perf_logging.h>
-#include <game/client/components/qmclient/settings_text_gap_sampler.h>
-#include <game/client/components/qmclient/statistics_ring_geometry.h>
+#include <game/client/components/exclient/modes.h>
+#include <game/client/components/exclient/perf_logging.h>
+#include <game/client/components/exclient/settings_text_gap_sampler.h>
+#include <game/client/components/exclient/statistics_ring_geometry.h>
 #include <game/client/components/sounds.h>
 #include <game/client/components/theme_scan.h>
 #include <game/client/gameclient.h>
-#include <game/client/qm_icon.h>
-#include <game/client/qm_icon_label.h>
+#include <game/client/ex_icon.h>
+#include <game/client/ex_icon_label.h>
 #include <game/client/ui_listbox.h>
 #include <game/localization.h>
 #include <game/version.h>
@@ -125,9 +125,9 @@ namespace
 	// 手机端菜单页的左右安全区：取整屏宽度的 4%（2640 宽下约 106px），
 	// 设置页壳层也落在同一个矩形里，因此导航栏和所有页面共用这条竖线。
 	// 只缩页面布局矩形，不动 CUi::Screen()，触摸输入仍按整屏坐标换算。
-	void QmApplyMenuPageSideInset(CUIRect *pRect, float FullWidth)
+	void ExApplyMenuPageSideInset(CUIRect *pRect, float FullWidth)
 	{
-		if(!QmUiMobilePlatform())
+		if(!ExUiMobilePlatform())
 			return;
 		const float Left = std::clamp(FullWidth * 0.04f, 0.0f, FullWidth * 0.5f);
 		const float Right = std::max(Left, FullWidth - Left);
@@ -174,18 +174,18 @@ namespace
 		return str_find_nocase(Mode.c_str(), "gores") != nullptr;
 	}
 
-	const char *AxiomStatsStatusText(EQmAxiomScoreStatus Status)
+	const char *AxiomStatsStatusText(EExAxiomScoreStatus Status)
 	{
 		switch(Status)
 		{
-		case EQmAxiomScoreStatus::NOT_REQUESTED: return Localize("Not requested");
-		case EQmAxiomScoreStatus::FETCHING: return Localize("Loading Axiom scores...");
-		case EQmAxiomScoreStatus::READY: return "";
-		case EQmAxiomScoreStatus::NOT_FOUND: return Localize("Player not found on Axiom");
-		case EQmAxiomScoreStatus::AMBIGUOUS: return Localize("Multiple exact Axiom players found");
-		case EQmAxiomScoreStatus::HTTP_ERROR: return Localize("Axiom score request failed");
-		case EQmAxiomScoreStatus::API_ERROR: return Localize("Axiom API returned an error");
-		case EQmAxiomScoreStatus::INVALID_RESPONSE: return Localize("Invalid Axiom API response");
+		case EExAxiomScoreStatus::NOT_REQUESTED: return Localize("Not requested");
+		case EExAxiomScoreStatus::FETCHING: return Localize("Loading Axiom scores...");
+		case EExAxiomScoreStatus::READY: return "";
+		case EExAxiomScoreStatus::NOT_FOUND: return Localize("Player not found on Axiom");
+		case EExAxiomScoreStatus::AMBIGUOUS: return Localize("Multiple exact Axiom players found");
+		case EExAxiomScoreStatus::HTTP_ERROR: return Localize("Axiom score request failed");
+		case EExAxiomScoreStatus::API_ERROR: return Localize("Axiom API returned an error");
+		case EExAxiomScoreStatus::INVALID_RESPONSE: return Localize("Invalid Axiom API response");
 		}
 		return Localize("Axiom score request failed");
 	}
@@ -249,7 +249,7 @@ namespace
 		// 因此三档一律取高阻尼，弹性档只保留「落位时轻轻一顿」的量级。
 		float Response = 0.26f;
 		float DampingRatio = 0.88f;
-		switch(std::clamp(g_Config.m_QmMenuSlideFeel, 0, 2))
+		switch(std::clamp(g_Config.m_ExMenuSlideFeel, 0, 2))
 		{
 		case 0: // 柔和：临界阻尼，零过冲
 			Response = 0.30f;
@@ -280,7 +280,7 @@ namespace
 	// 滑动节点键：固定一条，不按控件 id 派生（壳层每帧同一个节点）。
 	uint64_t MenuSlideNodeKey()
 	{
-		static const uint64_t s_NodeKey = BuildUiAnimNodeKey(static_cast<uint64_t>(str_quickhash("qm_menu_slide")), 0);
+		static const uint64_t s_NodeKey = BuildUiAnimNodeKey(static_cast<uint64_t>(str_quickhash("ex_menu_slide")), 0);
 		return s_NodeKey;
 	}
 
@@ -301,7 +301,7 @@ namespace
 	// 否则面板会先瞬移到屏幕外再弹回来（狂按 ESC 时最刺眼的那种跳）。
 	void StartMenuSlide(CGameClient *pGameClient, CUi *pUi, float Target, bool SnapToStart)
 	{
-		if(pGameClient == nullptr || !pGameClient->UiRuntimeV2()->Enabled() || g_Config.m_QmUiMotionLevel <= 0)
+		if(pGameClient == nullptr || !pGameClient->UiRuntimeV2()->Enabled() || g_Config.m_ExUiMotionLevel <= 0)
 			return;
 
 		CUiV2AnimationRuntime &AnimRuntime = pGameClient->UiRuntimeV2()->AnimRuntime();
@@ -371,7 +371,7 @@ namespace
 		const auto Layout = ui_token::control::ResolveIconTextRow(Text, TextWidth, IconSide, Gap);
 		// 图标盒与文字标签共用文本行；盒比行矮时按中间对齐，不能把盒顶贴到行顶，
 		// 否则站点纹理与字体图标都会整体偏上。x 已由整组居中算好，这里只收敛 y。
-		*pIconRect = QmIconLabelRect(Layout.m_Icon, Layout.m_Icon.w, TEXTALIGN_ML);
+		*pIconRect = ExIconLabelRect(Layout.m_Icon, Layout.m_Icon.w, TEXTALIGN_ML);
 		*pTextRect = Layout.m_Text;
 	}
 
@@ -387,15 +387,15 @@ namespace
 
 	bool PerfDebugEnabled()
 	{
-		return QmPerfEnabled();
+		return ExPerfEnabled();
 	}
 
 	ColorRGBA MenuUiColorSurface(float AlphaScale, float ColorScale)
 	{
-		const ColorHSLA UiHsla(g_Config.m_QmUiColor);
+		const ColorHSLA UiHsla(g_Config.m_ExUiColor);
 		const ColorRGBA UiColor = color_cast<ColorRGBA>(UiHsla);
 		const float BaseAlpha = std::max(UiColor.a, 0.70f);
-		const float UiAlpha = g_Config.m_QmUiOpacity / 100.0f;
+		const float UiAlpha = g_Config.m_ExUiOpacity / 100.0f;
 		return ColorRGBA(
 			std::clamp(UiColor.r * ColorScale, 0.0f, 1.0f),
 			std::clamp(UiColor.g * ColorScale, 0.0f, 1.0f),
@@ -405,8 +405,8 @@ namespace
 
 	ColorRGBA MenuTabDefaultColor()
 	{
-		const ColorRGBA Base = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmUiColor));
-		return Base.WithAlpha(std::clamp(g_Config.m_QmUiOpacity / 100.0f, 0.0f, 1.0f));
+		const ColorRGBA Base = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ExUiColor));
+		return Base.WithAlpha(std::clamp(g_Config.m_ExUiOpacity / 100.0f, 0.0f, 1.0f));
 	}
 
 	ColorRGBA MenuIconButtonDefaultColor()
@@ -416,14 +416,14 @@ namespace
 
 	ColorRGBA MenuTabActiveColor()
 	{
-		const ColorRGBA Base = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmUiColor));
-		return Base.WithAlpha(std::clamp(g_Config.m_QmUiOpacity / 100.0f, 0.0f, 1.0f));
+		const ColorRGBA Base = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ExUiColor));
+		return Base.WithAlpha(std::clamp(g_Config.m_ExUiOpacity / 100.0f, 0.0f, 1.0f));
 	}
 
 	ColorRGBA MenuTabHoverColor()
 	{
-		const ColorRGBA Base = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmUiColor));
-		return Base.WithAlpha(std::clamp(g_Config.m_QmUiOpacity / 100.0f, 0.0f, 1.0f));
+		const ColorRGBA Base = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ExUiColor));
+		return Base.WithAlpha(std::clamp(g_Config.m_ExUiOpacity / 100.0f, 0.0f, 1.0f));
 	}
 
 	ColorRGBA MenuMenubarHoverColor()
@@ -450,8 +450,8 @@ namespace
 	// 浅色界面自动反向，避免白底白滑块看不见。自适应规则本体在 ui_widget::CapsuleTabBar*。
 	ColorRGBA MenuCapsuleSurfaceColor()
 	{
-		const ColorRGBA Base = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmUiColor));
-		return Base.WithAlpha(std::clamp(g_Config.m_QmUiOpacity / 100.0f, 0.0f, 1.0f));
+		const ColorRGBA Base = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ExUiColor));
+		return Base.WithAlpha(std::clamp(g_Config.m_ExUiOpacity / 100.0f, 0.0f, 1.0f));
 	}
 
 	ColorRGBA MenuCapsuleTabIndicatorColor()
@@ -477,7 +477,7 @@ namespace
 	// MenuCapsuleTabBarStyle 已提升为 CMenus 成员（游戏内浏览页服务器导航栏共用），见 CMenus::MenuCapsuleTabBarStyle。
 	void LogPerfStage(IClient *pClient, const char *pStage, const double DurationMs, const bool Force = false, const char *pExtra = nullptr)
 	{
-		QmPerfLogStage("perf/menu", pStage, DurationMs, Force, pClient, nullptr, nullptr, pExtra);
+		ExPerfLogStage("perf/menu", pStage, DurationMs, Force, pClient, nullptr, nullptr, pExtra);
 	}
 
 	void LogSettingsInvalidatePerf(ESettingsInvalidationReason Reason, bool ClearsText, bool ClearsSection, bool ClearsPage, bool ClearsResource)
@@ -487,7 +487,7 @@ namespace
 		char aPayload[128];
 		str_format(aPayload, sizeof(aPayload), "reason=%s text=%d section=%d page=%d resource=%d",
 			SettingsInvalidationReasonName(Reason), ClearsText ? 1 : 0, ClearsSection ? 1 : 0, ClearsPage ? 1 : 0, ClearsResource ? 1 : 0);
-		QmPerfLogPayload("perf/settings-invalidate", aPayload);
+		ExPerfLogPayload("perf/settings-invalidate", aPayload);
 	}
 
 	const char *MenuTextScopeName(CMenus::EMenuTextScope Scope)
@@ -532,7 +532,7 @@ namespace
 		return aKey;
 	}
 
-	float QmPerfEwma(float Previous, float Sample, float Alpha)
+	float ExPerfEwma(float Previous, float Sample, float Alpha)
 	{
 		if(Sample <= 0.0f)
 			return Previous * (1.0f - Alpha);
@@ -666,7 +666,7 @@ CMenus::SMenuTextStyleKey CMenus::BuildMenuTextStyleKey(const CUIRect *pRect, fl
 	StyleKey.m_Align = Align;
 	const float MaxWidth = LabelProps.m_MaxWidth >= 0.0f ? LabelProps.m_MaxWidth : (pRect != nullptr ? pRect->w : -1.0f);
 	StyleKey.m_MaxWidthBucket = UiTextWidthBucket(MaxWidth);
-	StyleKey.m_UiScaleBucket = std::clamp(g_Config.m_QmUiScale, 50, 200);
+	StyleKey.m_UiScaleBucket = std::clamp(g_Config.m_ExUiScale, 50, 200);
 	const float HiDpiScale = Graphics() != nullptr ? Graphics()->ScreenHiDPIScale() : 1.0f;
 	StyleKey.m_HiDpiScaleBucket = UiTextHiDpiBucket(HiDpiScale);
 	StyleKey.m_CompactMode = 1;
@@ -696,7 +696,7 @@ namespace
 	{
 		CUIRect TabBar, MainView;
 		OuterScreen.HSplitTop(MENU_MENUBAR_HEIGHT_NEW, &TabBar, &MainView);
-		QmApplyMenuPageSideInset(&MainView, OuterScreen.w + 16.0f);
+		ExApplyMenuPageSideInset(&MainView, OuterScreen.w + 16.0f);
 		return MainView;
 	}
 
@@ -713,12 +713,12 @@ namespace
 		int RefreshRate = pGraphics != nullptr ? pGraphics->ScreenRefreshRate() : 0;
 		if(RefreshRate <= 0)
 			RefreshRate = g_Config.m_GfxScreenRefreshRate;
-		return QmMenuTargetFrameMs(RefreshRate);
+		return ExMenuTargetFrameMs(RefreshRate);
 	}
 
 	// 后台文本预热只能用主线程 CPU 忙时算余量。墙钟帧间隔包含 vsync 休眠，
 	// 高刷下会显示 7ms 就把 6.25ms 周期判成“没有余量”，预热永远跑不起来。
-	float MenuTextCpuMsAverage(const IClient *pClient, const SQmPerformanceMetrics &Performance)
+	float MenuTextCpuMsAverage(const IClient *pClient, const SExPerformanceMetrics &Performance)
 	{
 		const float MainThreadMs = pClient != nullptr ? pClient->MainThreadFrameTime() * 1000.0f : 0.0f;
 		if(MainThreadMs > 0.0f)
@@ -728,28 +728,28 @@ namespace
 		return Performance.m_FrameTimeMs;
 	}
 
-	float MenuTextCpuMsP95(const IClient *pClient, const SQmPerformanceMetrics &Performance)
+	float MenuTextCpuMsP95(const IClient *pClient, const SExPerformanceMetrics &Performance)
 	{
 		if(Performance.m_MainThreadTimeP95Ms > 0.0f)
 			return Performance.m_MainThreadTimeP95Ms;
 		return MenuTextCpuMsAverage(pClient, Performance);
 	}
 
-	struct SQmSettingsTextPlanCollectionTrace
+	struct SExSettingsTextPlanCollectionTrace
 	{
 		int64_t m_WorkNs = 0;
 		int m_Units = 0;
 		uint64_t m_MissingDescriptors = 0;
 	};
-	SQmSettingsTextPlanCollectionTrace s_QmSettingsTextPlanCollectionTrace;
-	int s_QmStableMissingDescriptorsThisFrame = 0;
+	SExSettingsTextPlanCollectionTrace s_ExSettingsTextPlanCollectionTrace;
+	int s_ExStableMissingDescriptorsThisFrame = 0;
 
 	// 计划收集只关心“卡片完整时会生成哪些 descriptor”。用户折叠过的卡片
 	// 会让 Deck 跳过内容渲染，导致 expansion 后的首屏出现 missing_descriptor。
 	// 每个收集单元短暂使用空折叠状态，结束后恢复原配置；不写盘、不改变可见页。
 	class CScopedExpandedSettingsCards
 	{
-		char m_aCollapsed[sizeof(g_Config.m_QmSettingsCardCollapsed)] = {};
+		char m_aCollapsed[sizeof(g_Config.m_ExSettingsCardCollapsed)] = {};
 		int m_Migrated = 0;
 		bool m_Active = false;
 
@@ -759,19 +759,19 @@ namespace
 		{
 			if(!m_Active)
 				return;
-			str_copy(m_aCollapsed, g_Config.m_QmSettingsCardCollapsed, sizeof(m_aCollapsed));
-			m_Migrated = g_Config.m_QmSettingsCardCollapseMigrated;
-			g_Config.m_QmSettingsCardCollapsed[0] = '\0';
-			g_Config.m_QmSettingsCardCollapseMigrated = 1;
-			qm_card_collapse::SyncFromConfig();
+			str_copy(m_aCollapsed, g_Config.m_ExSettingsCardCollapsed, sizeof(m_aCollapsed));
+			m_Migrated = g_Config.m_ExSettingsCardCollapseMigrated;
+			g_Config.m_ExSettingsCardCollapsed[0] = '\0';
+			g_Config.m_ExSettingsCardCollapseMigrated = 1;
+			ex_card_collapse::SyncFromConfig();
 		}
 		~CScopedExpandedSettingsCards()
 		{
 			if(!m_Active)
 				return;
-			str_copy(g_Config.m_QmSettingsCardCollapsed, m_aCollapsed, sizeof(g_Config.m_QmSettingsCardCollapsed));
-			g_Config.m_QmSettingsCardCollapseMigrated = m_Migrated;
-			qm_card_collapse::SyncFromConfig();
+			str_copy(g_Config.m_ExSettingsCardCollapsed, m_aCollapsed, sizeof(g_Config.m_ExSettingsCardCollapsed));
+			g_Config.m_ExSettingsCardCollapseMigrated = m_Migrated;
+			ex_card_collapse::SyncFromConfig();
 		}
 		CScopedExpandedSettingsCards(const CScopedExpandedSettingsCards &) = delete;
 		CScopedExpandedSettingsCards &operator=(const CScopedExpandedSettingsCards &) = delete;
@@ -799,10 +799,10 @@ namespace
 	{
 		if(!PerfDebugEnabled())
 			return;
-		static CQmSettingsTextGapSampler s_Sampler;
+		static CExSettingsTextGapSampler s_Sampler;
 		const char *pSafeReason = pReason != nullptr ? pReason : "unknown";
 		const char *pSafePlanStatus = pPlanStatus != nullptr ? pPlanStatus : "unknown";
-		if(!s_Sampler.Allow(QmPerfSessionId(), Frame, Scope, Page, Tab, Subtab, pSafeReason, pSafePlanStatus))
+		if(!s_Sampler.Allow(ExPerfSessionId(), Frame, Scope, Page, Tab, Subtab, pSafeReason, pSafePlanStatus))
 			return;
 		char aPayload[768];
 		char aPage[32];
@@ -813,7 +813,7 @@ namespace
 		str_format(aPayload, sizeof(aPayload), "event=%s scope=%s page=%s tab=%d subtab=%d key=%s reason=%s plan_status=%s operation=%s coverage_frame=%" PRIu64 " log_sample=1 log_sample_limit=1",
 			pEvent != nullptr ? pEvent : "settings_text_miss", pScopeName != nullptr ? pScopeName : MenuTextScopeName(Scope), aPage, Tab, Subtab,
 			pKey != nullptr ? pKey : "", pSafeReason, pSafePlanStatus, pOperation != nullptr ? pOperation : "unknown", Frame);
-		QmPerfLogPayload("perf/settings-text", aPayload, pClient, aPage);
+		ExPerfLogPayload("perf/settings-text", aPayload, pClient, aPage);
 	}
 
 	void LogSettingsTextPoolUsage(IClient *pClient, CMenus::EMenuTextScope Scope, const char *pScopeName, int Page, int Tab, int Subtab, const char *pOperation, uint64_t Frame, int Candidates, int Hits, int Reused, int Misses, int Stales, int TextNew, int TextNewKey, int TextRebuild, int TextReused, int Planned, int Unplanned, int PoolHits, int RenderReadyHits, int BuildQueued, int FallbackImmediate)
@@ -829,8 +829,8 @@ namespace
 		str_format(aPayload, sizeof(aPayload), "event=settings_text_usage scope=%s page=%s tab=%d subtab=%d operation=%s coverage_frame=%" PRIu64 " text_class=static_stable scheduler_coverage=%s candidates=%d hits=%d reused=%d miss=%d stale=%d text_new=%d text_new_key=%d text_rebuild=%d text_reused=%d planned=%d unplanned=%d missing_descriptors=%d pool_hit=%d render_ready_hit=%d build_queued=%d fallback_immediate=%d",
 			pScopeName != nullptr ? pScopeName : MenuTextScopeName(Scope), aPage, Tab, Subtab, pOperation != nullptr ? pOperation : "unknown", Frame,
 			FallbackImmediate > 0 ? "uncovered" : "budgeted",
-			Candidates, Hits, Reused, Misses, Stales, TextNew, TextNewKey, TextRebuild, TextReused, Planned, Unplanned, s_QmStableMissingDescriptorsThisFrame, PoolHits, RenderReadyHits, BuildQueued, FallbackImmediate);
-		QmPerfLogPayload("perf/settings-text", aPayload, pClient, aPage);
+			Candidates, Hits, Reused, Misses, Stales, TextNew, TextNewKey, TextRebuild, TextReused, Planned, Unplanned, s_ExStableMissingDescriptorsThisFrame, PoolHits, RenderReadyHits, BuildQueued, FallbackImmediate);
+		ExPerfLogPayload("perf/settings-text", aPayload, pClient, aPage);
 	}
 
 	[[maybe_unused]] const char *StableTextMiss()
@@ -898,20 +898,20 @@ namespace
 	}
 }
 
-float CMenus::QmUiTargetFrameMs()
+float CMenus::ExUiTargetFrameMs()
 {
 	return MenuTextTargetFrameMs(Graphics());
 }
 
-float CMenus::QmUiCpuMsAverage() const
+float CMenus::ExUiCpuMsAverage() const
 {
-	const SQmPerformanceMetrics &Performance = GameClient()->m_QmMonitoring.Snapshot().m_Performance;
+	const SExPerformanceMetrics &Performance = GameClient()->m_ExMonitoring.Snapshot().m_Performance;
 	return MenuTextCpuMsAverage(Client(), Performance);
 }
 
-float CMenus::QmUiCpuMsP95() const
+float CMenus::ExUiCpuMsP95() const
 {
-	const SQmPerformanceMetrics &Performance = GameClient()->m_QmMonitoring.Snapshot().m_Performance;
+	const SExPerformanceMetrics &Performance = GameClient()->m_ExMonitoring.Snapshot().m_Performance;
 	return MenuTextCpuMsP95(Client(), Performance);
 }
 
@@ -993,7 +993,7 @@ CMenus::CMenus()
 
 IUiContext CMenus::SettingsUiContext(const char *pScope, const float UiScale)
 {
-	m_SettingsUiTheme = ResolveUiTheme(ColorHSLA(g_Config.m_QmUiColor), g_Config.m_QmUiOpacity / 100.0f, ColorHSLA(g_Config.m_QmUiAccentColor).WithAlpha(g_Config.m_QmUiAccentOpacity / 100.0f));
+	m_SettingsUiTheme = ResolveUiTheme(ColorHSLA(g_Config.m_ExUiColor), g_Config.m_ExUiOpacity / 100.0f, ColorHSLA(g_Config.m_ExUiAccentColor).WithAlpha(g_Config.m_ExUiAccentOpacity / 100.0f));
 	IUiContext Context;
 	Context.m_pUi = Ui();
 	Context.m_pAnim = &GameClient()->UiRuntimeV2()->AnimRuntime();
@@ -1030,7 +1030,7 @@ int CMenus::DoSettingsDropDown(CUIRect *pRect, const int CurSelection, const cha
 	}
 	// 所有设置页下拉框统一使用当前设置主题，调用点不得回退到旧的默认配色；
 	// 弹层边框与设置卡片边框同源，避免强调色高亮蓝框。
-	Properties.m_VisualStyle = QmSettingsDropdownVisualStyle(m_SettingsUiTheme, SettingsCardDeckVisualOptions().m_BorderColor);
+	Properties.m_VisualStyle = ExSettingsDropdownVisualStyle(m_SettingsUiTheme, SettingsCardDeckVisualOptions().m_BorderColor);
 	// 卡片内部裁剪区会在弹层打开后失效，锚点判断必须使用设置页最外层 viewport。
 	if(Properties.m_pAnchorViewport == nullptr)
 		Properties.m_pAnchorViewport = Ui()->IsClipped() ? Ui()->OutermostClipArea() : Ui()->Screen();
@@ -1045,46 +1045,46 @@ SCardMotionSpec CMenus::SettingsCardMotionSpec() const
 {
 	// 四类卡片动画不再单独配置：动效强度是唯一开关，四档全部跟随它。
 	// 拆成多个开关后，同一个界面会出现「卡片高度动画开着、入场动画关着」的半套效果。
-	const bool AnimateCards = g_Config.m_QmUiMotionLevel > 0;
-	return ResolveCardMotionSpec(g_Config.m_QmUiMotionLevel, AnimateCards, AnimateCards, AnimateCards, AnimateCards);
+	const bool AnimateCards = g_Config.m_ExUiMotionLevel > 0;
+	return ResolveCardMotionSpec(g_Config.m_ExUiMotionLevel, AnimateCards, AnimateCards, AnimateCards, AnimateCards);
 }
 
 SSettingsCardDeckVisualOptions CMenus::SettingsCardDeckVisualOptions() const
 {
 	SSettingsCardDeckVisualOptions Options;
-	Options.m_RainbowTitles = g_Config.m_QmUiCardRainbowTitles != 0;
-	Options.m_AlwaysShowBorders = g_Config.m_QmUiCardBorders != 0;
-	Options.m_BorderColor = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmUiCardBorderColor, true));
-	const ColorRGBA CardColor = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmUiCardColor));
-	Options.m_SurfaceColor = CardColor.WithAlpha(std::clamp(g_Config.m_QmUiCardOpacity / 100.0f, 0.0f, 1.0f));
+	Options.m_RainbowTitles = g_Config.m_ExUiCardRainbowTitles != 0;
+	Options.m_AlwaysShowBorders = g_Config.m_ExUiCardBorders != 0;
+	Options.m_BorderColor = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ExUiCardBorderColor, true));
+	const ColorRGBA CardColor = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ExUiCardColor));
+	Options.m_SurfaceColor = CardColor.WithAlpha(std::clamp(g_Config.m_ExUiCardOpacity / 100.0f, 0.0f, 1.0f));
 	Options.m_UseSurfaceColor = true;
 	return Options;
 }
 
-qm_card_order::CModel &CMenus::SettingsCardOrderModel()
+ex_card_order::CModel &CMenus::SettingsCardOrderModel()
 {
 	if(!m_SettingsCardOrderLoaded)
 		LoadSettingsCardOrderModel();
 	return m_SettingsCardOrderModel;
 }
 
-qm_card_order::CModel &CMenus::SettingsCardOrderModelForRenderPass()
+ex_card_order::CModel &CMenus::SettingsCardOrderModelForRenderPass()
 {
 	if(!Ui()->MeasurementOnly())
 		return SettingsCardOrderModel();
-	if(!m_SettingsCardRenderOnlyOrderInitialized || m_SettingsCardRenderOnlyOrderSource != g_Config.m_QmGlobalCardOrder)
+	if(!m_SettingsCardRenderOnlyOrderInitialized || m_SettingsCardRenderOnlyOrderSource != g_Config.m_ExGlobalCardOrder)
 	{
-		m_SettingsCardRenderOnlyOrderModel.LoadMerged(g_Config.m_QmGlobalCardOrder, qm_card_registry::BuildDefaultEntries());
-		qm_card_registry::RepairRemovedModernTabs(m_SettingsCardRenderOnlyOrderModel);
-		qm_card_registry::RepairLegacyBindTab(m_SettingsCardRenderOnlyOrderModel);
-		qm_card_registry::RepairLegacyKeyBindsTab(m_SettingsCardRenderOnlyOrderModel);
-		qm_card_registry::RepairLegacyCreditsTabs(m_SettingsCardRenderOnlyOrderModel);
-		qm_card_registry::RepairLegacyTeeLayout(m_SettingsCardRenderOnlyOrderModel);
-		qm_card_registry::RepairLegacyChatBubbleTab(m_SettingsCardRenderOnlyOrderModel);
-		qm_card_registry::RepairLegacyPredictionCardTabs(m_SettingsCardRenderOnlyOrderModel);
-		qm_card_registry::RepairLegacyEntityOverlayTab(m_SettingsCardRenderOnlyOrderModel);
-		qm_card_registry::RepairMisplacedCardTabs(m_SettingsCardRenderOnlyOrderModel);
-		m_SettingsCardRenderOnlyOrderSource = g_Config.m_QmGlobalCardOrder;
+		m_SettingsCardRenderOnlyOrderModel.LoadMerged(g_Config.m_ExGlobalCardOrder, ex_card_registry::BuildDefaultEntries());
+		ex_card_registry::RepairRemovedModernTabs(m_SettingsCardRenderOnlyOrderModel);
+		ex_card_registry::RepairLegacyBindTab(m_SettingsCardRenderOnlyOrderModel);
+		ex_card_registry::RepairLegacyKeyBindsTab(m_SettingsCardRenderOnlyOrderModel);
+		ex_card_registry::RepairLegacyCreditsTabs(m_SettingsCardRenderOnlyOrderModel);
+		ex_card_registry::RepairLegacyTeeLayout(m_SettingsCardRenderOnlyOrderModel);
+		ex_card_registry::RepairLegacyChatBubbleTab(m_SettingsCardRenderOnlyOrderModel);
+		ex_card_registry::RepairLegacyPredictionCardTabs(m_SettingsCardRenderOnlyOrderModel);
+		ex_card_registry::RepairLegacyEntityOverlayTab(m_SettingsCardRenderOnlyOrderModel);
+		ex_card_registry::RepairMisplacedCardTabs(m_SettingsCardRenderOnlyOrderModel);
+		m_SettingsCardRenderOnlyOrderSource = g_Config.m_ExGlobalCardOrder;
 		m_SettingsCardRenderOnlyOrderInitialized = true;
 	}
 	return m_SettingsCardRenderOnlyOrderModel;
@@ -1100,102 +1100,102 @@ void CMenus::LoadSettingsCardOrderModel()
 	if(m_SettingsCardOrderLoaded)
 		return;
 
-	const std::vector<qm_card_order::SEntry> Defaults = qm_card_registry::BuildDefaultEntries();
-	m_SettingsCardOrderModel.LoadMerged(g_Config.m_QmGlobalCardOrder, Defaults);
-	const auto CopyModelEntries = [](const qm_card_order::CModel &Source) {
-		std::vector<qm_card_order::SEntry> vEntries;
+	const std::vector<ex_card_order::SEntry> Defaults = ex_card_registry::BuildDefaultEntries();
+	m_SettingsCardOrderModel.LoadMerged(g_Config.m_ExGlobalCardOrder, Defaults);
+	const auto CopyModelEntries = [](const ex_card_order::CModel &Source) {
+		std::vector<ex_card_order::SEntry> vEntries;
 		vEntries.reserve(Source.Count());
 		for(int EntryIndex = 0; EntryIndex < Source.Count(); ++EntryIndex)
 			vEntries.push_back(Source.Entry(EntryIndex));
 		return vEntries;
 	};
-	const auto MakeCandidate = [&](qm_card_order::CModel &Candidate) {
+	const auto MakeCandidate = [&](ex_card_order::CModel &Candidate) {
 		Candidate.SetEntries(CopyModelEntries(m_SettingsCardOrderModel));
 		if(!m_SettingsCardOrderModel.IsDirty())
 			Candidate.ClearDirty();
 	};
-	const auto PersistCandidate = [&](const qm_card_order::CModel &Candidate, const bool CandidateChanged, const bool ForcePersist = false) {
+	const auto PersistCandidate = [&](const ex_card_order::CModel &Candidate, const bool CandidateChanged, const bool ForcePersist = false) {
 		if(!ForcePersist && !CandidateChanged && !m_SettingsCardOrderModel.IsDirty())
 			return true;
-		char aSerialized[sizeof(g_Config.m_QmGlobalCardOrder)];
+		char aSerialized[sizeof(g_Config.m_ExGlobalCardOrder)];
 		if(!Candidate.Serialize(aSerialized, sizeof(aSerialized)))
 			return false;
-		str_copy(g_Config.m_QmGlobalCardOrder, aSerialized, sizeof(g_Config.m_QmGlobalCardOrder));
+		str_copy(g_Config.m_ExGlobalCardOrder, aSerialized, sizeof(g_Config.m_ExGlobalCardOrder));
 		if(CandidateChanged)
 			m_SettingsCardOrderModel.SetEntries(CopyModelEntries(Candidate));
 		m_SettingsCardOrderModel.ClearDirty();
 		return true;
 	};
 	const auto PersistCurrentLayout = [&]() {
-		char aSerialized[sizeof(g_Config.m_QmGlobalCardOrder)];
+		char aSerialized[sizeof(g_Config.m_ExGlobalCardOrder)];
 		if(!m_SettingsCardOrderModel.Serialize(aSerialized, sizeof(aSerialized)))
 			return false;
-		str_copy(g_Config.m_QmGlobalCardOrder, aSerialized, sizeof(g_Config.m_QmGlobalCardOrder));
+		str_copy(g_Config.m_ExGlobalCardOrder, aSerialized, sizeof(g_Config.m_ExGlobalCardOrder));
 		m_SettingsCardOrderModel.ClearDirty();
 		return true;
 	};
 	const auto PersistAndAdvanceLayoutVersion = [&](const int Version, const bool ForcePersist = false) {
 		if((ForcePersist || m_SettingsCardOrderModel.IsDirty()) && !PersistCurrentLayout())
 			return false;
-		g_Config.m_QmCardLayoutVersion = Version;
+		g_Config.m_ExCardLayoutVersion = Version;
 		return true;
 	};
 	// 归属修复不依赖布局版本，也不能被较早的可选布局迁移阻断。
 	// 写回失败时仍保留可显示的内存布局，下次加载会再次尝试修复。
-	const bool ModernTabsChanged = qm_card_registry::RepairRemovedModernTabs(m_SettingsCardOrderModel);
-	const bool LegacyBindTabChanged = qm_card_registry::RepairLegacyBindTab(m_SettingsCardOrderModel);
-	const bool KeyBindsTabChanged = qm_card_registry::RepairLegacyKeyBindsTab(m_SettingsCardOrderModel);
-	const bool CreditsLayoutChanged = qm_card_registry::RepairLegacyCreditsTabs(m_SettingsCardOrderModel);
-	const bool TeeLayoutChanged = qm_card_registry::RepairLegacyTeeLayout(m_SettingsCardOrderModel);
-	const bool ChatBubbleTabChanged = qm_card_registry::RepairLegacyChatBubbleTab(m_SettingsCardOrderModel);
-	const bool PredictionCardTabsChanged = qm_card_registry::RepairLegacyPredictionCardTabs(m_SettingsCardOrderModel);
-	const bool EntityOverlayTabChanged = qm_card_registry::RepairLegacyEntityOverlayTab(m_SettingsCardOrderModel);
-	const bool MisplacedCardTabsChanged = qm_card_registry::RepairMisplacedCardTabs(m_SettingsCardOrderModel);
+	const bool ModernTabsChanged = ex_card_registry::RepairRemovedModernTabs(m_SettingsCardOrderModel);
+	const bool LegacyBindTabChanged = ex_card_registry::RepairLegacyBindTab(m_SettingsCardOrderModel);
+	const bool KeyBindsTabChanged = ex_card_registry::RepairLegacyKeyBindsTab(m_SettingsCardOrderModel);
+	const bool CreditsLayoutChanged = ex_card_registry::RepairLegacyCreditsTabs(m_SettingsCardOrderModel);
+	const bool TeeLayoutChanged = ex_card_registry::RepairLegacyTeeLayout(m_SettingsCardOrderModel);
+	const bool ChatBubbleTabChanged = ex_card_registry::RepairLegacyChatBubbleTab(m_SettingsCardOrderModel);
+	const bool PredictionCardTabsChanged = ex_card_registry::RepairLegacyPredictionCardTabs(m_SettingsCardOrderModel);
+	const bool EntityOverlayTabChanged = ex_card_registry::RepairLegacyEntityOverlayTab(m_SettingsCardOrderModel);
+	const bool MisplacedCardTabsChanged = ex_card_registry::RepairMisplacedCardTabs(m_SettingsCardOrderModel);
 	if((ModernTabsChanged || LegacyBindTabChanged || KeyBindsTabChanged || CreditsLayoutChanged || TeeLayoutChanged || ChatBubbleTabChanged || PredictionCardTabsChanged || EntityOverlayTabChanged || MisplacedCardTabsChanged) && !PersistCurrentLayout())
 	{
 		m_SettingsCardOrderLoaded = true;
 		return;
 	}
-	if(g_Config.m_QmGlobalCardOrder[0] == '\0' && g_Config.m_QmCardOrderMigrated == 0)
+	if(g_Config.m_ExGlobalCardOrder[0] == '\0' && g_Config.m_ExCardOrderMigrated == 0)
 	{
-		qm_card_order::CModel Candidate;
+		ex_card_order::CModel Candidate;
 		MakeCandidate(Candidate);
-		const bool QmLayoutChanged = qm_module::LoadLegacyQmLayoutIntoModel(Candidate, g_Config.m_QmSidebarCardOrder);
-		const bool TClientLayoutChanged = qm_module::LoadLegacyTClientLayoutIntoModel(Candidate, g_Config.m_QmSettingsCardOrder);
-		const bool LegacyKeyBindsMoved = qm_card_registry::RepairLegacyKeyBindsTab(Candidate);
-		const bool CardTabsRepaired = qm_card_registry::RepairMisplacedCardTabs(Candidate);
-		const bool CandidateChanged = QmLayoutChanged || TClientLayoutChanged || LegacyKeyBindsMoved || CardTabsRepaired;
+		const bool ExLayoutChanged = ex_module::LoadLegacyExLayoutIntoModel(Candidate, g_Config.m_ExSidebarCardOrder);
+		const bool TClientLayoutChanged = ex_module::LoadLegacyTClientLayoutIntoModel(Candidate, g_Config.m_ExSettingsCardOrder);
+		const bool LegacyKeyBindsMoved = ex_card_registry::RepairLegacyKeyBindsTab(Candidate);
+		const bool CardTabsRepaired = ex_card_registry::RepairMisplacedCardTabs(Candidate);
+		const bool CandidateChanged = ExLayoutChanged || TClientLayoutChanged || LegacyKeyBindsMoved || CardTabsRepaired;
 		if(!PersistCandidate(Candidate, CandidateChanged, true))
 		{
 			m_SettingsCardOrderLoaded = true;
 			return;
 		}
-		g_Config.m_QmCardOrderMigrated = 1;
+		g_Config.m_ExCardOrderMigrated = 1;
 	}
-	if(g_Config.m_QmCardLayoutVersion < 1)
+	if(g_Config.m_ExCardLayoutVersion < 1)
 	{
-		qm_card_order::CModel Candidate;
+		ex_card_order::CModel Candidate;
 		MakeCandidate(Candidate);
 		const auto IsAtOldDefault = [&](const char *pStableId, const char *pTab, int OldColumn, int OldOrder) {
 			const int Index = Candidate.FindByStableId(pStableId);
 			if(Index < 0)
 				return false;
-			const qm_card_order::SEntry &Entry = Candidate.Entry(Index);
+			const ex_card_order::SEntry &Entry = Candidate.Entry(Index);
 			return str_comp(Entry.m_pDefaultTab, pTab) == 0 && Entry.m_Column == OldColumn && Entry.m_OrderInColumn == OldOrder;
 		};
 		bool CandidateChanged = false;
 		const std::vector<const char *> vContributorIds = {
-			"deck:qmclient-contributors-community",
-			"deck:qmclient-contributors-sponsors",
+			"deck:exclient-contributors-community",
+			"deck:exclient-contributors-sponsors",
 		};
 		const bool ContributorsStillOldDefault =
-			IsAtOldDefault("deck:qmclient-contributors-community", "qmclient-contributors", 0, 0) &&
-			IsAtOldDefault("deck:qmclient-contributors-sponsors", "qmclient-contributors", 0, 1) &&
-			qm_card_order::TabContainsOnlyStableIds(Candidate, "qmclient-contributors", vContributorIds);
+			IsAtOldDefault("deck:exclient-contributors-community", "exclient-contributors", 0, 0) &&
+			IsAtOldDefault("deck:exclient-contributors-sponsors", "exclient-contributors", 0, 1) &&
+			ex_card_order::TabContainsOnlyStableIds(Candidate, "exclient-contributors", vContributorIds);
 		if(ContributorsStillOldDefault)
 		{
-			Candidate.MoveToTab("deck:qmclient-contributors-sponsors", "qmclient-contributors", 2, 0);
-			Candidate.MoveToTab("deck:qmclient-contributors-community", "qmclient-contributors", 1, 0);
+			Candidate.MoveToTab("deck:exclient-contributors-sponsors", "exclient-contributors", 2, 0);
+			Candidate.MoveToTab("deck:exclient-contributors-community", "exclient-contributors", 1, 0);
 			CandidateChanged = true;
 		}
 		const std::vector<const char *> vBindWheelIds = {
@@ -1205,7 +1205,7 @@ void CMenus::LoadSettingsCardOrderModel()
 		const bool BindWheelStillOldDefault =
 			IsAtOldDefault("deck:tclient-bind-wheel-editor", "tclient-bind-wheel", 1, 0) &&
 			IsAtOldDefault("deck:tclient-bind-wheel-preview", "tclient-bind-wheel", 1, 1) &&
-			qm_card_order::TabContainsOnlyStableIds(Candidate, "tclient-bind-wheel", vBindWheelIds);
+			ex_card_order::TabContainsOnlyStableIds(Candidate, "tclient-bind-wheel", vBindWheelIds);
 		if(BindWheelStillOldDefault)
 		{
 			Candidate.MoveToTab("deck:tclient-bind-wheel-preview", "tclient-bind-wheel", 2, 0);
@@ -1216,13 +1216,13 @@ void CMenus::LoadSettingsCardOrderModel()
 			m_SettingsCardOrderLoaded = true;
 			return;
 		}
-		g_Config.m_QmCardLayoutVersion = 1;
+		g_Config.m_ExCardLayoutVersion = 1;
 	}
-	if(g_Config.m_QmCardLayoutVersion < 4)
+	if(g_Config.m_ExCardLayoutVersion < 4)
 	{
-		qm_card_order::CModel Candidate;
+		ex_card_order::CModel Candidate;
 		MakeCandidate(Candidate);
-		const std::vector<qm_card_order::SEntry> vLegacyTeeDefaults = {
+		const std::vector<ex_card_order::SEntry> vLegacyTeeDefaults = {
 			{"deck:tee-identity", "tee", 0, 0},
 			{"deck:tee-skin-options", "tee", 1, 0},
 			{"deck:tee-skin-list", "tee", 2, 0},
@@ -1232,19 +1232,19 @@ void CMenus::LoadSettingsCardOrderModel()
 			"deck:tee-skin-options",
 			"deck:tee-skin-list",
 		};
-		const std::vector<qm_card_order::SEntry> vTargetTeeLayout = {
+		const std::vector<ex_card_order::SEntry> vTargetTeeLayout = {
 			{"deck:tee-identity", "tee", 1, 0},
 			{"deck:tee-skin-options", "tee", 2, 0},
 			{"deck:tee-skin-list", "tee", 0, 0},
 		};
-		const qm_card_order::EExplicitLayoutStatus ExplicitStatus = qm_card_order::ClassifyExplicitLayout(g_Config.m_QmGlobalCardOrder, vLegacyTeeDefaults, vTeeIds);
-		if(ExplicitStatus == qm_card_order::EExplicitLayoutStatus::INVALID)
+		const ex_card_order::EExplicitLayoutStatus ExplicitStatus = ex_card_order::ClassifyExplicitLayout(g_Config.m_ExGlobalCardOrder, vLegacyTeeDefaults, vTeeIds);
+		if(ExplicitStatus == ex_card_order::EExplicitLayoutStatus::INVALID)
 		{
 			m_SettingsCardOrderLoaded = true;
 			return;
 		}
-		const bool ShouldMigrate = ExplicitStatus == qm_card_order::EExplicitLayoutStatus::MATCH;
-		const bool CandidateChanged = ShouldMigrate && qm_card_order::MigrateExactLayout(Candidate, "tee", vLegacyTeeDefaults, vTargetTeeLayout, vTeeIds);
+		const bool ShouldMigrate = ExplicitStatus == ex_card_order::EExplicitLayoutStatus::MATCH;
+		const bool CandidateChanged = ShouldMigrate && ex_card_order::MigrateExactLayout(Candidate, "tee", vLegacyTeeDefaults, vTargetTeeLayout, vTeeIds);
 		if(ShouldMigrate && !CandidateChanged)
 		{
 			m_SettingsCardOrderLoaded = true;
@@ -1255,9 +1255,9 @@ void CMenus::LoadSettingsCardOrderModel()
 			m_SettingsCardOrderLoaded = true;
 			return;
 		}
-		g_Config.m_QmCardLayoutVersion = 4;
+		g_Config.m_ExCardLayoutVersion = 4;
 	}
-	if(g_Config.m_QmCardLayoutVersion < 5)
+	if(g_Config.m_ExCardLayoutVersion < 5)
 	{
 		// 敌对列表从五张独立卡收敛为一个完整编辑器；LoadMerged 已按新 registry
 		// 清理旧 stable ID，这里把规范化后的结果写回，避免每次启动重复迁移。
@@ -1267,12 +1267,12 @@ void CMenus::LoadSettingsCardOrderModel()
 			return;
 		}
 	}
-	if(g_Config.m_QmCardLayoutVersion < 6 && !qmclient::settings_card_order::TryMigrateTClientMainCardsLayout(m_SettingsCardOrderModel, g_Config.m_QmGlobalCardOrder, g_Config.m_QmCardLayoutVersion))
+	if(g_Config.m_ExCardLayoutVersion < 6 && !exclient::settings_card_order::TryMigrateTClientMainCardsLayout(m_SettingsCardOrderModel, g_Config.m_ExGlobalCardOrder, g_Config.m_ExCardLayoutVersion))
 	{
 		m_SettingsCardOrderLoaded = true;
 		return;
 	}
-	if(g_Config.m_QmCardLayoutVersion < 7)
+	if(g_Config.m_ExCardLayoutVersion < 7)
 	{
 		// 状态栏代码已并入预览卡。LoadMerged 会按当前 registry 移除旧 stable ID，
 		// 强制写回使旧布局不会在后续启动时反复参与合并。
@@ -1282,63 +1282,63 @@ void CMenus::LoadSettingsCardOrderModel()
 			return;
 		}
 	}
-	if(g_Config.m_QmCardLayoutVersion < 9)
+	if(g_Config.m_ExCardLayoutVersion < 9)
 	{
 		// 只迁移仍使用旧默认排列的 Tee 页，保留手动排序。
-		qm_card_order::CModel Candidate;
+		ex_card_order::CModel Candidate;
 		MakeCandidate(Candidate);
-		const bool Changed = qm_card_registry::RepairLegacyTeeLayout(Candidate);
+		const bool Changed = ex_card_registry::RepairLegacyTeeLayout(Candidate);
 		if(!PersistCandidate(Candidate, Changed))
 		{
 			m_SettingsCardOrderLoaded = true;
 			return;
 		}
-		g_Config.m_QmCardLayoutVersion = 9;
+		g_Config.m_ExCardLayoutVersion = 9;
 	}
-	if(g_Config.m_QmCardLayoutVersion < 10)
+	if(g_Config.m_ExCardLayoutVersion < 10)
 	{
-		// TClient 信息 tab 与栖梦贡献者 tab 的卡片统一并入顶层「贡献者」页（deck=qmclient-contributors），
-		// 「隐藏设置选项卡」卡随之删除。旧 deck（tclient-info / qmclient-contributors-ddnet）不复存在，
+		// TClient 信息 tab 与栖梦贡献者 tab 的卡片统一并入顶层「贡献者」页（deck=exclient-contributors），
+		// 「隐藏设置选项卡」卡随之删除。旧 deck（tclient-info / exclient-contributors-ddnet）不复存在，
 		// 旧 deck 里的卡无条件搬走，否则会因 tab 失配而从页面上消失。
 		// 栖梦侧三张卡的 deck 未变，仅默认列位让位给新卡：先记录是否仍在旧默认位，
 		// 再统一搬移，避免移动过程中列位变化污染判断，同时保留用户自定义布局。
-		qm_card_order::CModel Candidate;
+		ex_card_order::CModel Candidate;
 		MakeCandidate(Candidate);
 		const auto IsAtOldDefault = [&Candidate](const char *pStableId, int OldColumn, int OldOrder) {
 			const int Index = Candidate.FindByStableId(pStableId);
 			if(Index < 0)
 				return false;
-			const qm_card_order::SEntry &Entry = Candidate.Entry(Index);
-			return str_comp(Entry.m_pDefaultTab, "qmclient-contributors") == 0 && Entry.m_Column == OldColumn && Entry.m_OrderInColumn == OldOrder;
+			const ex_card_order::SEntry &Entry = Candidate.Entry(Index);
+			return str_comp(Entry.m_pDefaultTab, "exclient-contributors") == 0 && Entry.m_Column == OldColumn && Entry.m_OrderInColumn == OldOrder;
 		};
-		const bool CommunityAtOldDefault = IsAtOldDefault("deck:qmclient-contributors-community", 1, 0);
-		const bool TitleAtOldDefault = IsAtOldDefault("deck:qmclient-contributors-title", 1, 1);
-		Candidate.MoveToTab("deck:qmclient-contributors-ddnet", "qmclient-contributors", 1, 0);
-		Candidate.MoveToTab("deck:tclient-info-links", "qmclient-contributors", 1, 1);
-		Candidate.MoveToTab("deck:tclient-info-files", "qmclient-contributors", 1, 2);
-		Candidate.MoveToTab("deck:tclient-info-developers", "qmclient-contributors", 2, 0);
+		const bool CommunityAtOldDefault = IsAtOldDefault("deck:exclient-contributors-community", 1, 0);
+		const bool TitleAtOldDefault = IsAtOldDefault("deck:exclient-contributors-title", 1, 1);
+		Candidate.MoveToTab("deck:exclient-contributors-ddnet", "exclient-contributors", 1, 0);
+		Candidate.MoveToTab("deck:tclient-info-links", "exclient-contributors", 1, 1);
+		Candidate.MoveToTab("deck:tclient-info-files", "exclient-contributors", 1, 2);
+		Candidate.MoveToTab("deck:tclient-info-developers", "exclient-contributors", 2, 0);
 		if(CommunityAtOldDefault)
-			Candidate.MoveToTab("deck:qmclient-contributors-community", "qmclient-contributors", 2, 2);
+			Candidate.MoveToTab("deck:exclient-contributors-community", "exclient-contributors", 2, 2);
 		if(TitleAtOldDefault)
-			Candidate.MoveToTab("deck:qmclient-contributors-title", "qmclient-contributors", 1, 3);
+			Candidate.MoveToTab("deck:exclient-contributors-title", "exclient-contributors", 1, 3);
 		if(!PersistCandidate(Candidate, true))
 		{
 			m_SettingsCardOrderLoaded = true;
 			return;
 		}
-		g_Config.m_QmCardLayoutVersion = 10;
+		g_Config.m_ExCardLayoutVersion = 10;
 	}
-	if(g_Config.m_QmCardLayoutVersion < 11)
+	if(g_Config.m_ExCardLayoutVersion < 11)
 	{
-		// 贡献者页拆出三个子页签 deck（credits-qmclient / credits-links / credits-other），
+		// 贡献者页拆出三个子页签 deck（credits-exclient / credits-links / credits-other），
 		// 配置文件卡并入常规页；「TClient 链接」卡并入开发人员卡后从注册表移除，
 		// LoadMerged 会丢弃该 stable id，强制写回避免每次启动重复参与合并。
-		qm_card_order::CModel Candidate;
+		ex_card_order::CModel Candidate;
 		MakeCandidate(Candidate);
-		Candidate.MoveToTab("deck:qmclient-contributors-community", "credits-qmclient", 1, 0);
-		Candidate.MoveToTab("deck:qmclient-contributors-title", "credits-qmclient", 1, 1);
-		Candidate.MoveToTab("deck:qmclient-contributors-sponsors", "credits-qmclient", 2, 0);
-		Candidate.MoveToTab("deck:qmclient-contributors-ddnet", "credits-other", 1, 0);
+		Candidate.MoveToTab("deck:exclient-contributors-community", "credits-exclient", 1, 0);
+		Candidate.MoveToTab("deck:exclient-contributors-title", "credits-exclient", 1, 1);
+		Candidate.MoveToTab("deck:exclient-contributors-sponsors", "credits-exclient", 2, 0);
+		Candidate.MoveToTab("deck:exclient-contributors-ddnet", "credits-other", 1, 0);
 		Candidate.MoveToTab("deck:tclient-info-developers", "credits-other", 2, 0);
 		Candidate.MoveToTab("deck:tclient-info-files", "general", 2, 2);
 		if(!PersistCandidate(Candidate, true))
@@ -1346,38 +1346,38 @@ void CMenus::LoadSettingsCardOrderModel()
 			m_SettingsCardOrderLoaded = true;
 			return;
 		}
-		g_Config.m_QmCardLayoutVersion = 11;
+		g_Config.m_ExCardLayoutVersion = 11;
 	}
-	if(g_Config.m_QmCardLayoutVersion < 12)
+	if(g_Config.m_ExCardLayoutVersion < 12)
 	{
 		// 贡献者页砍掉「其他」子页签：DDNet/TClient 署名卡并入友链，友链卡改半宽
-		// （列编码 0=Full 1=Left 2=Right，与 QmModuleColumnToInt 一致）。
-		qm_card_order::CModel Candidate;
+		// （列编码 0=Full 1=Left 2=Right，与 ExModuleColumnToInt 一致）。
+		ex_card_order::CModel Candidate;
 		MakeCandidate(Candidate);
 		Candidate.MoveToTab("deck:credits-friend-links", "credits-links", 1, 0);
-		Candidate.MoveToTab("deck:qmclient-contributors-ddnet", "credits-links", 2, 0);
+		Candidate.MoveToTab("deck:exclient-contributors-ddnet", "credits-links", 2, 0);
 		Candidate.MoveToTab("deck:tclient-info-developers", "credits-links", 1, 1);
 		if(!PersistCandidate(Candidate, true))
 		{
 			m_SettingsCardOrderLoaded = true;
 			return;
 		}
-		g_Config.m_QmCardLayoutVersion = 12;
+		g_Config.m_ExCardLayoutVersion = 12;
 	}
-	if(g_Config.m_QmCardLayoutVersion < 14)
+	if(g_Config.m_ExCardLayoutVersion < 14)
 	{
 		// 图像页分组调整：图标与界面动效两张卡从「显示选项」搬到「视觉效果」。
 		// 已保存的卡片顺序里这两张仍记着旧 tab，顺序模型按 tab 投影，不搬过去
 		// 它们会从两页同时消失（新页的 id 列表里没有它们旧的 tab）。
-		qm_card_order::CModel Candidate;
+		ex_card_order::CModel Candidate;
 		MakeCandidate(Candidate);
-		const bool CandidateChanged = qm_card_registry::RepairLegacyGraphicsVisualCards(Candidate);
+		const bool CandidateChanged = ex_card_registry::RepairLegacyGraphicsVisualCards(Candidate);
 		if(!PersistCandidate(Candidate, CandidateChanged, true))
 		{
 			m_SettingsCardOrderLoaded = true;
 			return;
 		}
-		g_Config.m_QmCardLayoutVersion = 14;
+		g_Config.m_ExCardLayoutVersion = 14;
 	}
 	m_SettingsCardOrderLoaded = true;
 }
@@ -1386,10 +1386,10 @@ bool CMenus::SaveSettingsCardOrderModel()
 {
 	if(!m_SettingsCardOrderLoaded || !m_SettingsCardOrderModel.IsDirty())
 		return false;
-	char aSerialized[sizeof(g_Config.m_QmGlobalCardOrder)];
+	char aSerialized[sizeof(g_Config.m_ExGlobalCardOrder)];
 	if(!m_SettingsCardOrderModel.Serialize(aSerialized, sizeof(aSerialized)))
 		return false;
-	str_copy(g_Config.m_QmGlobalCardOrder, aSerialized, sizeof(g_Config.m_QmGlobalCardOrder));
+	str_copy(g_Config.m_ExGlobalCardOrder, aSerialized, sizeof(g_Config.m_ExGlobalCardOrder));
 	m_SettingsCardOrderModel.ClearDirty();
 	return true;
 }
@@ -1487,14 +1487,14 @@ float CMenus::ResolveMenuTabAnimationValue(const void *pButtonId, const bool Act
 
 ColorRGBA CMenus::MenuPanelColor(float AlphaScale) const
 {
-	const ColorRGBA Base = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmUiColor));
-	return Base.WithAlpha(std::clamp((g_Config.m_QmUiOpacity / 100.0f) * AlphaScale, 0.0f, 1.0f));
+	const ColorRGBA Base = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ExUiColor));
+	return Base.WithAlpha(std::clamp((g_Config.m_ExUiOpacity / 100.0f) * AlphaScale, 0.0f, 1.0f));
 }
 
 ColorRGBA CMenus::MenuPanelElevatedColor(float AlphaScale) const
 {
-	const ColorRGBA Base = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmUiColor));
-	return Base.WithAlpha(std::clamp((g_Config.m_QmUiOpacity / 100.0f) * AlphaScale, 0.0f, 1.0f));
+	const ColorRGBA Base = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ExUiColor));
+	return Base.WithAlpha(std::clamp((g_Config.m_ExUiOpacity / 100.0f) * AlphaScale, 0.0f, 1.0f));
 }
 
 int CMenus::MenuShellCorners() const
@@ -1504,26 +1504,26 @@ int CMenus::MenuShellCorners() const
 
 // 服务器列表面板底色：跟随设置页「界面表面」（ex_ui_color / ex_ui_opacity），
 // 与主导航胶囊容器（MenuCapsuleSurfaceColor）同源。
-ColorRGBA CMenus::QmMenuTabDefaultColor() const { return MenuTabDefaultColor(); }
-ColorRGBA CMenus::QmMenuTabActiveColor() const { return MenuTabActiveColor(); }
-ColorRGBA CMenus::QmMenuMenubarHoverColor() const { return MenuMenubarHoverColor(); }
+ColorRGBA CMenus::ExMenuTabDefaultColor() const { return MenuTabDefaultColor(); }
+ColorRGBA CMenus::ExMenuTabActiveColor() const { return MenuTabActiveColor(); }
+ColorRGBA CMenus::ExMenuMenubarHoverColor() const { return MenuMenubarHoverColor(); }
 
 ColorRGBA CMenus::BrowserPanelColor(float AlphaScale) const
 {
-	const ColorRGBA Base = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmUiColor));
-	return Base.WithAlpha(std::clamp((g_Config.m_QmUiOpacity / 100.0f) * AlphaScale, 0.0f, 1.0f));
+	const ColorRGBA Base = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ExUiColor));
+	return Base.WithAlpha(std::clamp((g_Config.m_ExUiOpacity / 100.0f) * AlphaScale, 0.0f, 1.0f));
 }
 
 ColorRGBA CMenus::BrowserPanelElevatedColor(float AlphaScale) const
 {
-	const ColorRGBA Base = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmUiColor));
-	return Base.WithAlpha(std::clamp((g_Config.m_QmUiOpacity / 100.0f) * AlphaScale, 0.0f, 1.0f));
+	const ColorRGBA Base = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ExUiColor));
+	return Base.WithAlpha(std::clamp((g_Config.m_ExUiOpacity / 100.0f) * AlphaScale, 0.0f, 1.0f));
 }
 
 ColorRGBA CMenus::SettingsTabbarColor(float AlphaScale) const
 {
-	const ColorRGBA Base = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmUiColor));
-	return Base.WithAlpha(std::clamp((g_Config.m_QmUiOpacity / 100.0f) * AlphaScale, 0.0f, 1.0f));
+	const ColorRGBA Base = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ExUiColor));
+	return Base.WithAlpha(std::clamp((g_Config.m_ExUiOpacity / 100.0f) * AlphaScale, 0.0f, 1.0f));
 }
 
 int CMenus::DoButton_Toggle(const void *pId, int Checked, const CUIRect *pRect, bool Active, const unsigned Flags) const
@@ -1536,25 +1536,25 @@ int CMenus::DoButton_Toggle(const void *pId, int Checked, const CUIRect *pRect, 
 
 int CMenus::DoButton_Menu(CButtonContainer *pButtonContainer, const char *pText, int Checked, const CUIRect *pRect, const unsigned Flags, const char *pImageName, int Corners, float Rounding, float FontFactor, ColorRGBA Color, CUIElement *pTextUiElement, float TextFontSize, const CUIRect *pUnscaledRect, const ColorRGBA *pSurfaceColor)
 {
-	return DoButton_MenuInternal(pButtonContainer, pText, EQmIcon::COUNT, nullptr, Checked, pRect, Flags, pImageName, Corners, Rounding, FontFactor, Color, pTextUiElement, TextFontSize, nullptr, pUnscaledRect, pSurfaceColor);
+	return DoButton_MenuInternal(pButtonContainer, pText, EExIcon::COUNT, nullptr, Checked, pRect, Flags, pImageName, Corners, Rounding, FontFactor, Color, pTextUiElement, TextFontSize, nullptr, pUnscaledRect, pSurfaceColor);
 }
 
-int CMenus::DoButton_Menu_QmIcon(CButtonContainer *pButtonContainer, EQmIcon Icon, const char *pFallbackIcon, int Checked, const CUIRect *pRect, const unsigned Flags, const char *pImageName, int Corners, float Rounding, float FontFactor, ColorRGBA Color, CUIElement *pTextUiElement, float TextFontSize, std::optional<bool> HoveredOverride)
+int CMenus::DoButton_Menu_ExIcon(CButtonContainer *pButtonContainer, EExIcon Icon, const char *pFallbackIcon, int Checked, const CUIRect *pRect, const unsigned Flags, const char *pImageName, int Corners, float Rounding, float FontFactor, ColorRGBA Color, CUIElement *pTextUiElement, float TextFontSize, std::optional<bool> HoveredOverride)
 {
-	const CUIRect ButtonRect = QmUiSquareIconButtonRect(*pRect);
+	const CUIRect ButtonRect = ExUiSquareIconButtonRect(*pRect);
 	return DoButton_MenuInternal(pButtonContainer, nullptr, Icon, pFallbackIcon, Checked, &ButtonRect, Flags, pImageName, Corners, Rounding, FontFactor, Color, pTextUiElement, TextFontSize, nullptr, nullptr, nullptr, HoveredOverride);
 }
 
-int CMenus::DoButton_MenuInternal(CButtonContainer *pButtonContainer, const char *pText, EQmIcon Icon, const char *pFallbackIcon, int Checked, const CUIRect *pRect, const unsigned Flags, const char *pImageName, int Corners, float Rounding, float FontFactor, ColorRGBA Color, CUIElement *pTextUiElement, float TextFontSize, const IGraphics::CTextureHandle *pIconTexture, const CUIRect *pUnscaledRect, const ColorRGBA *pSurfaceColor, std::optional<bool> HoveredOverride)
+int CMenus::DoButton_MenuInternal(CButtonContainer *pButtonContainer, const char *pText, EExIcon Icon, const char *pFallbackIcon, int Checked, const CUIRect *pRect, const unsigned Flags, const char *pImageName, int Corners, float Rounding, float FontFactor, ColorRGBA Color, CUIElement *pTextUiElement, float TextFontSize, const IGraphics::CTextureHandle *pIconTexture, const CUIRect *pUnscaledRect, const ColorRGBA *pSurfaceColor, std::optional<bool> HoveredOverride)
 {
 	// 主菜单长帧定位：单个按钮耗时超过阈值时记录标签，区分字体/图集首次构建与常规绘制。
-	CPerfTimer ButtonTimer(QmPerfEnabled());
-	if(Icon != EQmIcon::COUNT && (pText == nullptr || pText[0] == '\0') && pImageName == nullptr && pIconTexture == nullptr)
+	CPerfTimer ButtonTimer(ExPerfEnabled());
+	if(Icon != EExIcon::COUNT && (pText == nullptr || pText[0] == '\0') && pImageName == nullptr && pIconTexture == nullptr)
 		return ui_widget::DoIconButton(ui_widget::ControlContext(Ui()), pButtonContainer, Icon, pFallbackIcon, Checked, *pRect, Flags, Corners, true, std::nullopt, false, nullptr, nullptr, -1.0f, HoveredOverride);
 	CUiScopedGaussianBlurSuppression GaussianBlurSuppression(Ui());
 	CUIRect Text = *pRect;
 	ui_widget::SButtonSurfaceOptions Options;
-	Options.m_Role = Icon != EQmIcon::COUNT && pText == nullptr ? EUiButtonRole::ICON : EUiButtonRole::SECONDARY;
+	Options.m_Role = Icon != EExIcon::COUNT && pText == nullptr ? EUiButtonRole::ICON : EUiButtonRole::SECONDARY;
 	Options.m_Enabled = Checked >= 0;
 	Options.m_Selected = Checked > 0;
 	Options.m_Corners = Corners;
@@ -1603,7 +1603,7 @@ int CMenus::DoButton_MenuInternal(CButtonContainer *pButtonContainer, const char
 	}
 
 	Text = MenuButtonTextRect(&Text, FontFactor, 0.0f);
-	if(Icon != EQmIcon::COUNT || (pIconTexture != nullptr && pIconTexture->IsValid()))
+	if(Icon != EExIcon::COUNT || (pIconTexture != nullptr && pIconTexture->IsValid()))
 	{
 		const float ResolvedTextFontSize = TextFontSize > 0.0f ? std::min(TextFontSize, Text.h * CUi::ms_FontmodHeight) : Text.h * CUi::ms_FontmodHeight;
 		if(pText != nullptr && pText[0] != '\0')
@@ -1626,7 +1626,7 @@ int CMenus::DoButton_MenuInternal(CButtonContainer *pButtonContainer, const char
 			}
 			else
 			{
-				Ui()->DoLabel_QmIcon(&IconRect, Icon, pFallbackIcon, ResolvedTextFontSize, TEXTALIGN_MC);
+				Ui()->DoLabel_ExIcon(&IconRect, Icon, pFallbackIcon, ResolvedTextFontSize, TEXTALIGN_MC);
 			}
 			if(pTextUiElement != nullptr)
 			{
@@ -1637,7 +1637,7 @@ int CMenus::DoButton_MenuInternal(CButtonContainer *pButtonContainer, const char
 		}
 		else
 		{
-			Ui()->DoLabel_QmIcon(&Text, Icon, pFallbackIcon, ResolvedTextFontSize, TEXTALIGN_MC);
+			Ui()->DoLabel_ExIcon(&Text, Icon, pFallbackIcon, ResolvedTextFontSize, TEXTALIGN_MC);
 		}
 	}
 	else if(pText != nullptr && pText[0] != '\0')
@@ -1667,22 +1667,22 @@ int CMenus::DoButton_MenuInternal(CButtonContainer *pButtonContainer, const char
 		char aPayload[320];
 		str_format(aPayload, sizeof(aPayload), "event=slow_menu_button duration_ms=%.3f label=%s image=%s",
 			ButtonMs, pText != nullptr ? pText : "", pImageName != nullptr ? pImageName : "");
-		QmPerfLogPayload("perf/menu", aPayload, Client());
+		ExPerfLogPayload("perf/menu", aPayload, Client());
 	}
 	return Result;
 }
 
 int CMenus::DoButton_MenuTab(CButtonContainer *pButtonContainer, const char *pText, int Checked, const CUIRect *pRect, int Corners, SUIAnimator *pAnimator, const ColorRGBA *pDefaultColor, const ColorRGBA *pActiveColor, const ColorRGBA *pHoverColor, float EdgeRounding, const CCommunityIcon *pCommunityIcon, CUIElement *pTextUiElement, float FontSize, bool CapsuleTab)
 {
-	return DoButton_MenuTabInternal(pButtonContainer, pText, EQmIcon::COUNT, nullptr, Checked, pRect, Corners, pAnimator, pDefaultColor, pActiveColor, pHoverColor, EdgeRounding, pCommunityIcon, pTextUiElement, FontSize, CapsuleTab);
+	return DoButton_MenuTabInternal(pButtonContainer, pText, EExIcon::COUNT, nullptr, Checked, pRect, Corners, pAnimator, pDefaultColor, pActiveColor, pHoverColor, EdgeRounding, pCommunityIcon, pTextUiElement, FontSize, CapsuleTab);
 }
 
-int CMenus::DoButton_MenuTab_QmIcon(CButtonContainer *pButtonContainer, EQmIcon Icon, const char *pFallbackIcon, int Checked, const CUIRect *pRect, int Corners, SUIAnimator *pAnimator, const ColorRGBA *pDefaultColor, const ColorRGBA *pActiveColor, const ColorRGBA *pHoverColor, float EdgeRounding, const CCommunityIcon *pCommunityIcon, CUIElement *pTextUiElement, float FontSize, bool CapsuleTab)
+int CMenus::DoButton_MenuTab_ExIcon(CButtonContainer *pButtonContainer, EExIcon Icon, const char *pFallbackIcon, int Checked, const CUIRect *pRect, int Corners, SUIAnimator *pAnimator, const ColorRGBA *pDefaultColor, const ColorRGBA *pActiveColor, const ColorRGBA *pHoverColor, float EdgeRounding, const CCommunityIcon *pCommunityIcon, CUIElement *pTextUiElement, float FontSize, bool CapsuleTab)
 {
 	return DoButton_MenuTabInternal(pButtonContainer, nullptr, Icon, pFallbackIcon, Checked, pRect, Corners, pAnimator, pDefaultColor, pActiveColor, pHoverColor, EdgeRounding, pCommunityIcon, pTextUiElement, FontSize, CapsuleTab);
 }
 
-int CMenus::DoButton_MenuTabInternal(CButtonContainer *pButtonContainer, const char *pText, EQmIcon Icon, const char *pFallbackIcon, int Checked, const CUIRect *pRect, int Corners, SUIAnimator *pAnimator, const ColorRGBA *pDefaultColor, const ColorRGBA *pActiveColor, const ColorRGBA *pHoverColor, float EdgeRounding, const CCommunityIcon *pCommunityIcon, CUIElement *pTextUiElement, float FontSize, bool CapsuleTab)
+int CMenus::DoButton_MenuTabInternal(CButtonContainer *pButtonContainer, const char *pText, EExIcon Icon, const char *pFallbackIcon, int Checked, const CUIRect *pRect, int Corners, SUIAnimator *pAnimator, const ColorRGBA *pDefaultColor, const ColorRGBA *pActiveColor, const ColorRGBA *pHoverColor, float EdgeRounding, const CCommunityIcon *pCommunityIcon, CUIElement *pTextUiElement, float FontSize, bool CapsuleTab)
 {
 	CUiScopedGaussianBlurSuppression GaussianBlurSuppression(Ui());
 	const bool MouseInside = Ui()->HotItem() == pButtonContainer;
@@ -1820,8 +1820,8 @@ int CMenus::DoButton_MenuTabInternal(CButtonContainer *pButtonContainer, const c
 			Props.m_MinimumFontSize = FontSize;
 			Props.m_EllipsisAtEnd = true;
 		}
-		if(Icon != EQmIcon::COUNT)
-			Ui()->DoLabel_QmIcon(&Label, Icon, pFallbackIcon, FontSize, TEXTALIGN_MC, Props);
+		if(Icon != EExIcon::COUNT)
+			Ui()->DoLabel_ExIcon(&Label, Icon, pFallbackIcon, FontSize, TEXTALIGN_MC, Props);
 		else if(pText != nullptr && pTextUiElement != nullptr && pTextUiElement->AreRectsInit())
 			Ui()->DoLabelStreamed(*pTextUiElement->Rect(0), &Label, pText, FontSize, TEXTALIGN_MC, Props);
 		else if(pText != nullptr)
@@ -1935,7 +1935,7 @@ void CMenus::PrepareSettingsTabLabelCache(float MainViewWidth, float TabBarWidth
 int CMenus::DoButton_GridHeader(const void *pId, const char *pText, int Checked, const CUIRect *pRect, bool Descending, int Align, const SLabelProperties &Props) const
 {
 	CUiScopedGaussianBlurSuppression GaussianBlurSuppression(Ui());
-	const float SortedAlpha = std::clamp(0.34f + g_Config.m_QmUiOpacity / 100.0f * 0.6f, 0.0f, 0.55f);
+	const float SortedAlpha = std::clamp(0.34f + g_Config.m_ExUiOpacity / 100.0f * 0.6f, 0.0f, 0.55f);
 	const float Radius = ui_token::radius::SMALL_MENU;
 	if(Checked == 2)
 		DrawRoundedSurface(Ui(), *pRect, ColorRGBA(1, 0.98f, 0.5f, SortedAlpha), ColorRGBA(), Radius, 0.0f, IGraphics::CORNER_T);
@@ -1953,7 +1953,7 @@ int CMenus::DoButton_GridHeader(const void *pId, const char *pText, int Checked,
 		Temp.VSplitRight(Temp.h, &Temp, &Arrow);
 		// 箭头方向跟随真实排序方向。Checked 只表示该列正在排序（2 是组合排序的
 		// 黄色高亮），不能再把 Checked == 2 当成降序。
-		Ui()->DoLabel_QmIcon(&Arrow, Descending ? EQmIcon::CHEVRON_DOWN : EQmIcon::CHEVRON_UP,
+		Ui()->DoLabel_ExIcon(&Arrow, Descending ? EExIcon::CHEVRON_DOWN : EExIcon::CHEVRON_UP,
 			Descending ? FONT_ICON_CHEVRON_DOWN : FONT_ICON_CHEVRON_UP, Temp.h * 0.62f, TEXTALIGN_MC, HeaderProps);
 		// 文字区被箭头切掉后重新收敛最大宽度，避免标签画到箭头上。
 		if(HeaderProps.m_MaxWidth >= 0.0f)
@@ -1991,12 +1991,12 @@ int CMenus::DoButton_Favorite(const void *pButtonId, const void *pParentId, bool
 		Props.m_MaxWidth = pRect->w;
 		// 收藏开关靠字形本身区分状态：未收藏空心中性星标，已收藏实心收藏色星标。
 		// 全局「实心收藏图标」只决定收藏徽标外观，沿用到开关上会让悬停预览与已收藏同形。
-		const CQmIconSemanticColorScope FavoriteIconColorScope(!Checked);
-		const CQmFavoriteStarFillScope FavoriteStarFillScope(Checked);
+		const CExIconSemanticColorScope FavoriteIconColorScope(!Checked);
+		const CExFavoriteStarFillScope FavoriteStarFillScope(Checked);
 		// IconFontSize 是 em 字号（与并排动作图标同一口径），盒边长按 ICON_INK_RATIO 反推；
 		// 不传时沿用历史盒径 12，服务器列表等既有调用点的观感不变。
 		const float StarBox = IconFontSize > 0.0f ? ui_token::control::IconBox(IconFontSize) : 12.0f;
-		Ui()->DoLabel_QmIcon(pRect, EQmIcon::STAR, FONT_ICON_STAR, StarBox + HoverStrength, TEXTALIGN_MC, Props);
+		Ui()->DoLabel_ExIcon(pRect, EExIcon::STAR, FONT_ICON_STAR, StarBox + HoverStrength, TEXTALIGN_MC, Props);
 		TextRender()->TextColor(TextRender()->DefaultTextColor());
 		TextRender()->SetRenderFlags(0);
 		TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
@@ -2024,12 +2024,12 @@ int CMenus::DoButton_FriendHeart(const void *pButtonId, const bool ParentHovered
 		const uint64_t HoverNodeKey = BuildUiAnimNodeKey(s_HoverScopeHash, reinterpret_cast<uint64_t>(pButtonId));
 		const float HoverStrength = std::clamp(ResolveUiAnimValue(AnimRuntime, HoverNodeKey, EUiAnimProperty::SCALE, Ui()->HotItem() == pButtonId ? 1.0f : 0.0f, 0.10f, EEasing::EASE_OUT), 0.0f, 1.0f);
 		const float BaseAlpha = std::clamp((Checked ? 0.9f : 0.62f) + 0.2f * HoverStrength, 0.0f, 1.0f);
-		const ColorRGBA FriendColor = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmUiFriendIconColor));
+		const ColorRGBA FriendColor = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ExUiFriendIconColor));
 		const ColorRGBA Color = Checked ? FriendColor.WithAlpha(BaseAlpha * ShowAlpha) : ColorRGBA(0.55f, 0.55f, 0.55f, BaseAlpha * ShowAlpha);
 		TextRender()->TextColor(Color);
 		// 好友实心、非好友空心；该开关的状态由当前关系决定，不沿用全局徽标实心偏好。
-		const CQmFriendHeartFillScope FavoriteFillScope(Checked);
-		Ui()->DoLabel_QmIcon(pDrawRect, EQmIcon::HEART, FONT_ICON_HEART, IconBoxSize + HoverStrength, TEXTALIGN_MC);
+		const CExFriendHeartFillScope FavoriteFillScope(Checked);
+		Ui()->DoLabel_ExIcon(pDrawRect, EExIcon::HEART, FONT_ICON_HEART, IconBoxSize + HoverStrength, TEXTALIGN_MC);
 		TextRender()->TextColor(TextRender()->DefaultTextColor());
 	}
 	return Ui()->DoButtonLogic(pButtonId, 0, pHitRect != nullptr ? pHitRect : pDrawRect, BUTTONFLAG_LEFT);
@@ -2136,7 +2136,7 @@ int CMenus::DoSettingsButton_CheckBox(int Page, int Tab, int Subtab, const void 
 	const float BodySize = RequestedFontSize > 0.0f ? RequestedFontSize : CurrentSettingsContentMetrics().m_BodySize;
 	if(pTextId == nullptr)
 	{
-		const qm_settings_highlight::CScopedLabelColor LabelColor(TextRender(), !m_MenuTextPlanCollecting && qm_settings_reveal::OnRow(nullptr, pText, *pRect));
+		const ex_settings_highlight::CScopedLabelColor LabelColor(TextRender(), !m_MenuTextPlanCollecting && ex_settings_reveal::OnRow(nullptr, pText, *pRect));
 		return DoButton_CheckBox_Common_WithLabelElement(pId, pText, Checked ? "X" : "", pRect, BUTTONFLAG_LEFT, nullptr, ProcessInput, BodySize, false, pConfigValue);
 	}
 	const auto Layout = ui_widget::ResolveBooleanControlLayout(*pRect, pText != nullptr && pText[0] != '\0', BodySize);
@@ -2214,8 +2214,8 @@ void CMenus::DoSettingsLabel(int Page, int Tab, const char *pTextId, const CUIRe
 		GameClient()->m_Tooltips.DoSmallToolTip(Presentation.m_pTipId, pRect, Presentation.m_pTip, CurrentSettingsContentMetrics().m_SmallSize);
 	pText = Ui()->PrepareCardLabel(pRect, pText, Render && !m_MenuTextPlanCollecting);
 	SLabelProperties EffectiveProps = LabelProps;
-	const qm_settings_highlight::CScopedLabelColor LabelColor(TextRender(), DrawSearchBackground && Render && !m_MenuTextPlanCollecting && qm_settings_reveal::OnRow(pTextId, pText, *pRect));
-	FitSettingsRowLabel(Page == SETTINGS_QMCLIENT, *pRect, Size, EffectiveProps);
+	const ex_settings_highlight::CScopedLabelColor LabelColor(TextRender(), DrawSearchBackground && Render && !m_MenuTextPlanCollecting && ex_settings_reveal::OnRow(pTextId, pText, *pRect));
+	FitSettingsRowLabel(Page == SETTINGS_EXCLIENT, *pRect, Size, EffectiveProps);
 	if(Page == SETTINGS_TCLIENT && Size > 0.0f)
 	{
 		EffectiveProps.m_MaxWidth = EffectiveProps.m_MaxWidth >= 0.0f ? EffectiveProps.m_MaxWidth : pRect->w;
@@ -2247,9 +2247,9 @@ const char *CMenus::DoSettingsMenuLabel(int Page, int Tab, int Subtab, const cha
 		GameClient()->m_Tooltips.DoSmallToolTip(Presentation.m_pTipId, pRect, Presentation.m_pTip, CurrentSettingsContentMetrics().m_SmallSize);
 	pText = Ui()->PrepareCardLabel(pRect, pText, !m_MenuTextPlanCollecting, AllowHintSplit);
 	SLabelProperties EffectiveProps = Props;
-	const bool Highlight = DrawSearchBackground && !m_MenuTextPlanCollecting && (qm_settings_reveal::OnRow(pTextId, pText, *pRect) || (pFullText != pText && qm_settings_reveal::OnRow(nullptr, pFullText, *pRect)));
-	const qm_settings_highlight::CScopedLabelColor LabelColor(TextRender(), Highlight);
-	FitSettingsRowLabel(Page == SETTINGS_QMCLIENT, *pRect, Size, EffectiveProps);
+	const bool Highlight = DrawSearchBackground && !m_MenuTextPlanCollecting && (ex_settings_reveal::OnRow(pTextId, pText, *pRect) || (pFullText != pText && ex_settings_reveal::OnRow(nullptr, pFullText, *pRect)));
+	const ex_settings_highlight::CScopedLabelColor LabelColor(TextRender(), Highlight);
+	FitSettingsRowLabel(Page == SETTINGS_EXCLIENT, *pRect, Size, EffectiveProps);
 	if(Page == SETTINGS_TCLIENT && Size > 0.0f)
 	{
 		EffectiveProps.m_MaxWidth = EffectiveProps.m_MaxWidth >= 0.0f ? EffectiveProps.m_MaxWidth : (MaxWidth >= 0 ? (float)MaxWidth : pRect->w);
@@ -2275,7 +2275,7 @@ const char *CMenus::DoSettingsMenuLabel(int Page, int Tab, int Subtab, const cha
 	return pText;
 }
 
-int CMenus::DoSettingsButton_Menu(int Page, int Tab, int Subtab, CButtonContainer *pBC, const char *pTextId, const char *pText, int Checked, const CUIRect *pRect, int Flags, int Corners, float Rounding, const ColorRGBA &Color, float FontFactor, float BodySize, EQmIcon Icon, const char *pFallbackIcon, const IGraphics::CTextureHandle *pIconTexture)
+int CMenus::DoSettingsButton_Menu(int Page, int Tab, int Subtab, CButtonContainer *pBC, const char *pTextId, const char *pText, int Checked, const CUIRect *pRect, int Flags, int Corners, float Rounding, const ColorRGBA &Color, float FontFactor, float BodySize, EExIcon Icon, const char *pFallbackIcon, const IGraphics::CTextureHandle *pIconTexture)
 {
 	dbg_assert(pBC != nullptr, "settings menu button requires a stable button container");
 	const float ResolvedBodySize = BodySize > 0.0f ? BodySize : CurrentSettingsContentMetrics().m_BodySize;
@@ -2283,7 +2283,7 @@ int CMenus::DoSettingsButton_Menu(int Page, int Tab, int Subtab, CButtonContaine
 	{
 		return DoButton_Menu(pBC, pText, Checked, pRect, Flags, nullptr, Corners, Rounding, FontFactor, Color, nullptr, ResolvedBodySize);
 	}
-	const bool HasIcon = Icon != EQmIcon::COUNT || (pIconTexture != nullptr && pIconTexture->IsValid());
+	const bool HasIcon = Icon != EExIcon::COUNT || (pIconTexture != nullptr && pIconTexture->IsValid());
 	CUIRect Text = MenuButtonTextRect(pRect, 0.0f, 0.0f);
 	SLabelProperties Props;
 	Props.m_MaxWidth = ui_token::control::ResolveTextMaxWidth(Text.w);
@@ -2306,7 +2306,7 @@ int CMenus::DoSettingsButton_Menu(int Page, int Tab, int Subtab, CButtonContaine
 	return DoButton_MenuInternal(pBC, pText, Icon, pFallbackIcon ? pFallbackIcon : "", Checked, pRect, Flags, nullptr, Corners, Rounding, FontFactor, Color, &TextElement, ResolvedBodySize, pIconTexture);
 }
 
-int CMenus::DoSettingsButton_Menu(int Page, int Tab, int Subtab, CButtonContainer *pBC, const char *pTextId, const char *pText, int Checked, const CUIRect *pRect, const SSettingsContentMetrics &Metrics, int Flags, int Corners, float Rounding, const ColorRGBA &Color, float FontFactor, EQmIcon Icon, const char *pFallbackIcon, const IGraphics::CTextureHandle *pIconTexture)
+int CMenus::DoSettingsButton_Menu(int Page, int Tab, int Subtab, CButtonContainer *pBC, const char *pTextId, const char *pText, int Checked, const CUIRect *pRect, const SSettingsContentMetrics &Metrics, int Flags, int Corners, float Rounding, const ColorRGBA &Color, float FontFactor, EExIcon Icon, const char *pFallbackIcon, const IGraphics::CTextureHandle *pIconTexture)
 {
 	return DoSettingsButton_Menu(Page, Tab, Subtab, pBC, pTextId, pText, Checked, pRect, Flags, Corners, Rounding, Color, FontFactor, Metrics.m_BodySize, Icon, pFallbackIcon, pIconTexture);
 }
@@ -2413,7 +2413,7 @@ void CMenus::DoLaserPreview(const CUIRect *pRect, const ColorHSLA LaserOutlineCo
 	if(LaserType == LASERTYPE_RIFLE || LaserType == LASERTYPE_SHOTGUN)
 	{
 		// 先画激光，再画武器，让枪身遮住重叠的光束。
-		GameClient()->m_Items.RenderLaser(From, Pos, OuterColor, InnerColor, 4.0f, TicksHead, LaserType, g_Config.m_QmLaserGlowIntensity);
+		GameClient()->m_Items.RenderLaser(From, Pos, OuterColor, InnerColor, 4.0f, TicksHead, LaserType, g_Config.m_ExLaserGlowIntensity);
 		switch(LaserType)
 		{
 		case LASERTYPE_RIFLE:
@@ -2437,7 +2437,7 @@ void CMenus::DoLaserPreview(const CUIRect *pRect, const ColorHSLA LaserOutlineCo
 	else
 	{
 		const vec2 EntityLaserEnd = LaserType == LASERTYPE_DOOR ? Pos - vec2(34.0f, 0.0f) : Pos - vec2(42.0f, 0.0f);
-		GameClient()->m_Items.RenderLaser(From, EntityLaserEnd, OuterColor, InnerColor, 4.0f, TicksHead, LaserType, g_Config.m_QmLaserGlowIntensity);
+		GameClient()->m_Items.RenderLaser(From, EntityLaserEnd, OuterColor, InnerColor, 4.0f, TicksHead, LaserType, g_Config.m_ExLaserGlowIntensity);
 		switch(LaserType)
 		{
 		case LASERTYPE_DRAGGER:
@@ -2598,7 +2598,7 @@ ColorHSLA CMenus::DoLine_ColorPicker(CButtonContainer *pResetId, const SSettings
 
 	// 重置只放回转箭头图标，说明走悬浮提示：颜色行里塞「重置」两个字太占地方，
 	// 而且和旁边那几个图标按钮不是一套语言。
-	if(Ui()->DoButton_QmIcon(pResetId, EQmIcon::ARROW_ROTATE_RIGHT, FONT_ICON_ARROW_ROTATE_RIGHT, 0, &Layout.m_ResetButtonRect, IGraphics::CORNER_ALL))
+	if(Ui()->DoButton_ExIcon(pResetId, EExIcon::ARROW_ROTATE_RIGHT, FONT_ICON_ARROW_ROTATE_RIGHT, 0, &Layout.m_ResetButtonRect, IGraphics::CORNER_ALL))
 	{
 		*pColorValue = color_cast<ColorHSLA>(DefaultColor).Pack(Alpha);
 	}
@@ -2697,15 +2697,15 @@ int CMenus::DoButton_CheckBox_Number(const void *pId, const char *pText, int Che
 
 int CMenus::DoMenuTabV2(CButtonContainer *pButtonContainer, const char *pText, bool Active, const CUIRect *pRect, int Corners, const ColorRGBA *pCustomDefault, const ColorRGBA *pCustomActive, const ColorRGBA *pCustomHover, const CCommunityIcon *pCommunityIcon, CUIElement *pTextUiElement, float ContentScale, bool CapsuleTab)
 {
-	return DoMenuTabV2Internal(pButtonContainer, pText, EQmIcon::COUNT, nullptr, Active, pRect, Corners, pCustomDefault, pCustomActive, pCustomHover, pCommunityIcon, pTextUiElement, ContentScale, CapsuleTab);
+	return DoMenuTabV2Internal(pButtonContainer, pText, EExIcon::COUNT, nullptr, Active, pRect, Corners, pCustomDefault, pCustomActive, pCustomHover, pCommunityIcon, pTextUiElement, ContentScale, CapsuleTab);
 }
 
-int CMenus::DoMenuTabV2_QmIcon(CButtonContainer *pButtonContainer, EQmIcon Icon, const char *pFallbackIcon, bool Active, const CUIRect *pRect, int Corners, const ColorRGBA *pCustomDefault, const ColorRGBA *pCustomActive, const ColorRGBA *pCustomHover, const CCommunityIcon *pCommunityIcon, CUIElement *pTextUiElement, float ContentScale, bool CapsuleTab)
+int CMenus::DoMenuTabV2_ExIcon(CButtonContainer *pButtonContainer, EExIcon Icon, const char *pFallbackIcon, bool Active, const CUIRect *pRect, int Corners, const ColorRGBA *pCustomDefault, const ColorRGBA *pCustomActive, const ColorRGBA *pCustomHover, const CCommunityIcon *pCommunityIcon, CUIElement *pTextUiElement, float ContentScale, bool CapsuleTab)
 {
 	return DoMenuTabV2Internal(pButtonContainer, nullptr, Icon, pFallbackIcon, Active, pRect, Corners, pCustomDefault, pCustomActive, pCustomHover, pCommunityIcon, pTextUiElement, ContentScale, CapsuleTab);
 }
 
-int CMenus::DoMenuTabV2Internal(CButtonContainer *pButtonContainer, const char *pText, EQmIcon Icon, const char *pFallbackIcon, bool Active, const CUIRect *pRect, int Corners, const ColorRGBA *pCustomDefault, const ColorRGBA *pCustomActive, const ColorRGBA *pCustomHover, const CCommunityIcon *pCommunityIcon, CUIElement *pTextUiElement, float ContentScale, bool CapsuleTab)
+int CMenus::DoMenuTabV2Internal(CButtonContainer *pButtonContainer, const char *pText, EExIcon Icon, const char *pFallbackIcon, bool Active, const CUIRect *pRect, int Corners, const ColorRGBA *pCustomDefault, const ColorRGBA *pCustomActive, const ColorRGBA *pCustomHover, const CCommunityIcon *pCommunityIcon, CUIElement *pTextUiElement, float ContentScale, bool CapsuleTab)
 {
 	CUiScopedGaussianBlurSuppression GaussianBlurSuppression(Ui());
 	// Compose target background color from active / hover / idle states. Custom
@@ -2773,9 +2773,9 @@ int CMenus::DoMenuTabV2Internal(CButtonContainer *pButtonContainer, const char *
 		// 高度仍由调用点的行高 token 决定。以前这里乘了内容缩放（1.10）得 16.5，
 		// 和下方 TAB_FONT_SIZE(15) 并排就能看出大小差；缩放只留给外边距与自查圆角。
 		const float LabelFontSize = ui_token::settings::MENU_NAV_FONT_SIZE;
-		if(Icon != EQmIcon::COUNT)
+		if(Icon != EExIcon::COUNT)
 		{
-			Ui()->DoLabel_QmIcon(&Label, Icon, pFallbackIcon, LabelFontSize, TEXTALIGN_MC);
+			Ui()->DoLabel_ExIcon(&Label, Icon, pFallbackIcon, LabelFontSize, TEXTALIGN_MC);
 		}
 		else if(pText != nullptr)
 		{
@@ -2823,7 +2823,7 @@ bool CMenus::RenderMenubar(CUIRect Box, IClient::EClientState ClientState)
 	TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
 	TextRender()->SetRenderFlags(ETextRenderFlags::TEXT_RENDER_FLAG_ONLY_ADVANCE_WIDTH | ETextRenderFlags::TEXT_RENDER_FLAG_NO_X_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_Y_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_PIXEL_ALIGNMENT | ETextRenderFlags::TEXT_RENDER_FLAG_NO_OVERSIZE);
 
-	const bool MobileSpectator = qm_mobile_spectator::Enabled();
+	const bool MobileSpectator = ex_mobile_spectator::Enabled();
 	bool ShowStart = false;
 	// 统一边距基准：全局安全区（8px）已提供到窗口上/左/右的距离，
 	// 导航胶囊行直接对齐安全区边缘、不再额外内缩；导航栏高度余下的
@@ -2903,7 +2903,7 @@ bool CMenus::RenderMenubar(CUIRect Box, IClient::EClientState ClientState)
 		struct SStartTab
 		{
 			int m_Page;
-			EQmIcon m_Icon;
+			EExIcon m_Icon;
 			const char *m_pIcon;
 			const CCommunityIcon *m_pCommunityIcon;
 			const char *m_pTooltip;
@@ -2916,7 +2916,7 @@ bool CMenus::RenderMenubar(CUIRect Box, IClient::EClientState ClientState)
 		// 统计数据是收藏地图工作区里的第 4 个页签，顶部滑块和图标高亮仍停在「收藏地图」那一格，
 		// 否则进统计页时顶部会变成没有任何选中项、滑块凭空消失。
 		const int NavigationPage = ActivePage == PAGE_STATS ? PAGE_FAVORITE_MAPS : ActivePage;
-		auto AddStartTab = [&](const int Page, const EQmIcon Icon, const char *pIcon, const CCommunityIcon *pCommunityIcon, const char *pTooltip, const float AppearStrength, const CUIRect &Slot) {
+		auto AddStartTab = [&](const int Page, const EExIcon Icon, const char *pIcon, const CCommunityIcon *pCommunityIcon, const char *pTooltip, const float AppearStrength, const CUIRect &Slot) {
 			aStartTabs[NumStartTabs] = {Page, Icon, pIcon, pCommunityIcon, pTooltip, AppearStrength};
 			aStartTabSlots[NumStartTabs] = Slot;
 			if(NavigationPage == Page)
@@ -2925,14 +2925,14 @@ bool CMenus::RenderMenubar(CUIRect Box, IClient::EClientState ClientState)
 		};
 		{
 			const int aFixedPages[] = {PAGE_INTERNET, PAGE_LAN, PAGE_FAVORITES, PAGE_FAVORITE_MAPS};
-			const EQmIcon aFixedIcons[] = {EQmIcon::EARTH_AMERICAS, EQmIcon::NETWORK_WIRED, EQmIcon::STAR, EQmIcon::BOOKMARK};
+			const EExIcon aFixedIcons[] = {EExIcon::EARTH_AMERICAS, EExIcon::NETWORK_WIRED, EExIcon::STAR, EExIcon::BOOKMARK};
 			const char *const apFixedIcons[] = {FONT_ICON_EARTH_AMERICAS, FONT_ICON_NETWORK_WIRED, FONT_ICON_STAR, FONT_ICON_BOOKMARK};
 			const char *const apFixedTooltips[] = {Localize("Internet"), Localize("LAN"), Localize("Favorites"), Localize("Favorite map")};
 			CUIRect TabsRemainder = Box;
 			// 主菜单入口并入左侧滑块导航：作为第一个槽位，点击回到主菜单。
 			CUIRect HomeTabSlot;
 			TabsRemainder.VSplitLeft(BrowserButtonWidth, &HomeTabSlot, &TabsRemainder);
-			AddStartTab(-1, EQmIcon::HOUSE, FONT_ICON_HOUSE, nullptr, Localize("Main menu"), 1.0f, HomeTabSlot);
+			AddStartTab(-1, EExIcon::HOUSE, FONT_ICON_HOUSE, nullptr, Localize("Main menu"), 1.0f, HomeTabSlot);
 			for(size_t Fixed = 0; Fixed < std::size(aFixedPages); ++Fixed)
 			{
 				if(NumStartTabs > 0)
@@ -2972,7 +2972,7 @@ bool CMenus::RenderMenubar(CUIRect Box, IClient::EClientState ClientState)
 				Slot.w = RevealWidth;
 
 				const int Page = PAGE_FAVORITE_COMMUNITY_1 + (NumStartTabs - 5);
-				AddStartTab(Page, EQmIcon::ELLIPSIS, FONT_ICON_ELLIPSIS, m_CommunityIcons.Find(pCommunity->Id()), pCommunity->Name(), AppearStrength, Slot);
+				AddStartTab(Page, EExIcon::ELLIPSIS, FONT_ICON_ELLIPSIS, m_CommunityIcons.Find(pCommunity->Id()), pCommunity->Name(), AppearStrength, Slot);
 			}
 			// 右侧图标簇紧接着页签右边排，中间不留额外空白。
 			Box = TabsRemainder;
@@ -3045,10 +3045,10 @@ bool CMenus::RenderMenubar(CUIRect Box, IClient::EClientState ClientState)
 				// MenuMenubarHoverColor 是 RGB 压暗的表面色，叠在胶囊容器上只会变暗。
 				ColorRGBA HomeHover = MenuCapsuleTabIndicatorColor().WithAlpha(0.18f);
 				HomeHover.a *= Tab.m_AppearStrength;
-				DoMenuTabV2_QmIcon(&s_aStartTabButtons[TabIndex], Tab.m_Icon, Tab.m_pIcon, false, &aStartTabSlots[TabIndex], IGraphics::CORNER_ALL, &InactiveColor, &ActiveColor, &HomeHover, Tab.m_pCommunityIcon, nullptr, MENU_MENUBAR_CONTENT_SCALE_NEW, true);
+				DoMenuTabV2_ExIcon(&s_aStartTabButtons[TabIndex], Tab.m_Icon, Tab.m_pIcon, false, &aStartTabSlots[TabIndex], IGraphics::CORNER_ALL, &InactiveColor, &ActiveColor, &HomeHover, Tab.m_pCommunityIcon, nullptr, MENU_MENUBAR_CONTENT_SCALE_NEW, true);
 			}
 			else
-				DoMenuTabV2_QmIcon(&s_aStartTabButtons[TabIndex], Tab.m_Icon, Tab.m_pIcon, TabActive, &aStartTabSlots[TabIndex], IGraphics::CORNER_ALL, &InactiveColor, &ActiveColor, &HoverColor, Tab.m_pCommunityIcon, nullptr, MENU_MENUBAR_CONTENT_SCALE_NEW, true);
+				DoMenuTabV2_ExIcon(&s_aStartTabButtons[TabIndex], Tab.m_Icon, Tab.m_pIcon, TabActive, &aStartTabSlots[TabIndex], IGraphics::CORNER_ALL, &InactiveColor, &ActiveColor, &HoverColor, Tab.m_pCommunityIcon, nullptr, MENU_MENUBAR_CONTENT_SCALE_NEW, true);
 			GameClient()->m_Tooltips.DoToolTip(&s_aStartTabButtons[TabIndex], &aStartTabSlots[TabIndex], Tab.m_pTooltip);
 		}
 
@@ -3060,7 +3060,7 @@ bool CMenus::RenderMenubar(CUIRect Box, IClient::EClientState ClientState)
 		TextRender()->SetRenderFlags(0);
 		TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
 
-		const bool CompactOnlineMenuTabs = (g_Config.m_QmAspectScope != 2 && Graphics()->ScreenAspect() <= 1.45f) || Box.w < 690.0f;
+		const bool CompactOnlineMenuTabs = (g_Config.m_ExAspectScope != 2 && Graphics()->ScreenAspect() <= 1.45f) || Box.w < 690.0f;
 		const float GameButtonWidth = (CompactOnlineMenuTabs ? 56.0f : 64.0f) * MENU_MENUBAR_CONTENT_SCALE_NEW;
 		const float PlayersButtonWidth = (CompactOnlineMenuTabs ? 56.0f : 64.0f) * MENU_MENUBAR_CONTENT_SCALE_NEW;
 		const float ServerInfoButtonWidth = (CompactOnlineMenuTabs ? 94.0f : 104.0f) * MENU_MENUBAR_CONTENT_SCALE_NEW;
@@ -3153,21 +3153,21 @@ bool CMenus::RenderMenubar(CUIRect Box, IClient::EClientState ClientState)
 	TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
 	TextRender()->SetRenderFlags(ETextRenderFlags::TEXT_RENDER_FLAG_ONLY_ADVANCE_WIDTH | ETextRenderFlags::TEXT_RENDER_FLAG_NO_X_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_Y_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_PIXEL_ALIGNMENT | ETextRenderFlags::TEXT_RENDER_FLAG_NO_OVERSIZE);
 	static CButtonContainer s_ScreenshotButton;
-	DoMenuTabV2_QmIcon(&s_ScreenshotButton, EQmIcon::IMAGE, FONT_ICON_IMAGE, DemoBrowserScreenshotsActive, &aRightNavSlots[0], IGraphics::CORNER_ALL, nullptr, nullptr, nullptr, nullptr, nullptr, MENU_MENUBAR_CONTENT_SCALE_NEW, true);
+	DoMenuTabV2_ExIcon(&s_ScreenshotButton, EExIcon::IMAGE, FONT_ICON_IMAGE, DemoBrowserScreenshotsActive, &aRightNavSlots[0], IGraphics::CORNER_ALL, nullptr, nullptr, nullptr, nullptr, nullptr, MENU_MENUBAR_CONTENT_SCALE_NEW, true);
 	GameClient()->m_Tooltips.DoToolTip(&s_ScreenshotButton, &aRightNavSlots[0], Localize("Screenshots"));
 	static CButtonContainer s_DemoButton;
-	DoMenuTabV2_QmIcon(&s_DemoButton, EQmIcon::CLAPPERBOARD, FONT_ICON_CLAPPERBOARD, DemoBrowserReplaysActive, &aRightNavSlots[1], IGraphics::CORNER_ALL, nullptr, nullptr, nullptr, nullptr, nullptr, MENU_MENUBAR_CONTENT_SCALE_NEW, true);
+	DoMenuTabV2_ExIcon(&s_DemoButton, EExIcon::CLAPPERBOARD, FONT_ICON_CLAPPERBOARD, DemoBrowserReplaysActive, &aRightNavSlots[1], IGraphics::CORNER_ALL, nullptr, nullptr, nullptr, nullptr, nullptr, MENU_MENUBAR_CONTENT_SCALE_NEW, true);
 	GameClient()->m_Tooltips.DoToolTip(&s_DemoButton, &aRightNavSlots[1], Localize("Demos"));
 	if(SlotBindEditor >= 0)
 	{
-		DoMenuTabV2_QmIcon(&s_BindEditorButton, EQmIcon::KEYBOARD, FONT_ICON_KEYBOARD, m_BindEditorWorkspaceActive, &aRightNavSlots[SlotBindEditor], IGraphics::CORNER_ALL, nullptr, nullptr, nullptr, nullptr, nullptr, MENU_MENUBAR_CONTENT_SCALE_NEW, true);
+		DoMenuTabV2_ExIcon(&s_BindEditorButton, EExIcon::KEYBOARD, FONT_ICON_KEYBOARD, m_BindEditorWorkspaceActive, &aRightNavSlots[SlotBindEditor], IGraphics::CORNER_ALL, nullptr, nullptr, nullptr, nullptr, nullptr, MENU_MENUBAR_CONTENT_SCALE_NEW, true);
 		GameClient()->m_Tooltips.DoToolTip(&s_BindEditorButton, &aRightNavSlots[SlotBindEditor], Localize("Bind editor"));
 	}
-	DoMenuTabV2_QmIcon(&s_EditorButton, MobileSpectator ? EQmIcon::VIDEO : EQmIcon::PEN_TO_SQUARE, MobileSpectator ? FONT_ICON_VIDEO : FONT_ICON_PEN_TO_SQUARE, false, &aRightNavSlots[SlotEditor], IGraphics::CORNER_ALL, nullptr, nullptr, nullptr, nullptr, nullptr, MENU_MENUBAR_CONTENT_SCALE_NEW, true);
+	DoMenuTabV2_ExIcon(&s_EditorButton, MobileSpectator ? EExIcon::VIDEO : EExIcon::PEN_TO_SQUARE, MobileSpectator ? FONT_ICON_VIDEO : FONT_ICON_PEN_TO_SQUARE, false, &aRightNavSlots[SlotEditor], IGraphics::CORNER_ALL, nullptr, nullptr, nullptr, nullptr, nullptr, MENU_MENUBAR_CONTENT_SCALE_NEW, true);
 	GameClient()->m_Tooltips.DoToolTip(&s_EditorButton, &aRightNavSlots[SlotEditor], MobileSpectator ? Localize("Videos directory") : Localize("Editor"));
-	DoMenuTabV2_QmIcon(&s_SettingsButton, EQmIcon::GEAR, FONT_ICON_GEAR, FeedbackPage == PAGE_SETTINGS, &aRightNavSlots[SlotSettings], IGraphics::CORNER_ALL, nullptr, nullptr, nullptr, nullptr, nullptr, MENU_MENUBAR_CONTENT_SCALE_NEW, true);
+	DoMenuTabV2_ExIcon(&s_SettingsButton, EExIcon::GEAR, FONT_ICON_GEAR, FeedbackPage == PAGE_SETTINGS, &aRightNavSlots[SlotSettings], IGraphics::CORNER_ALL, nullptr, nullptr, nullptr, nullptr, nullptr, MENU_MENUBAR_CONTENT_SCALE_NEW, true);
 	GameClient()->m_Tooltips.DoToolTip(&s_SettingsButton, &aRightNavSlots[SlotSettings], Localize("Settings"));
-	DoMenuTabV2_QmIcon(&s_QuitButton, EQmIcon::POWER_OFF, FONT_ICON_POWER_OFF, false, &aRightNavSlots[SlotQuit], IGraphics::CORNER_ALL, &QuitButtonDefault, nullptr, &QuitButtonHover, nullptr, nullptr, MENU_MENUBAR_CONTENT_SCALE_NEW, true);
+	DoMenuTabV2_ExIcon(&s_QuitButton, EExIcon::POWER_OFF, FONT_ICON_POWER_OFF, false, &aRightNavSlots[SlotQuit], IGraphics::CORNER_ALL, &QuitButtonDefault, nullptr, &QuitButtonHover, nullptr, nullptr, MENU_MENUBAR_CONTENT_SCALE_NEW, true);
 	GameClient()->m_Tooltips.DoToolTip(&s_QuitButton, &aRightNavSlots[SlotQuit], Localize("Quit"));
 	TextRender()->SetRenderFlags(0);
 	TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
@@ -3187,7 +3187,7 @@ bool CMenus::RenderMenubar(CUIRect Box, IClient::EClientState ClientState)
 	else if(PressedRight == SlotEditor)
 	{
 		if(MobileSpectator)
-			GameClient()->m_QmMobileSpectator.ShowMediaFiles(true);
+			GameClient()->m_ExMobileSpectator.ShowMediaFiles(true);
 		else
 			g_Config.m_ClEditor = 1;
 	}
@@ -3229,7 +3229,7 @@ void CMenus::RenderLoadingDirect(const char *pCaption, const char *pContent, std
 		{
 			const int64_t End = time_get_nanoseconds().count();
 			const double DurationMs = (double)(End - m_Start) / 1000000.0;
-			if(!QmPerfEnabled() || DurationMs < 4.0)
+			if(!ExPerfEnabled() || DurationMs < 4.0)
 				return;
 			const auto SpanMs = [](int64_t From, int64_t To) {
 				return From > 0 && To > From ? (double)(To - From) / 1000000.0 : 0.0;
@@ -3239,7 +3239,7 @@ void CMenus::RenderLoadingDirect(const char *pCaption, const char *pContent, std
 				"event=loading_render duration_ms=%.3f background_ms=%.3f ui_ms=%.3f present_ms=%.3f tail_ms=%.3f partial=%d",
 				DurationMs, SpanMs(m_Start, m_BackgroundDone), SpanMs(m_BackgroundDone, m_UiDone),
 				SpanMs(m_UiDone, m_PresentDone), SpanMs(m_PresentDone, End), m_BackgroundDone == 0 ? 1 : 0);
-			QmPerfLogPayload("perf/menu", aPayload);
+			ExPerfLogPayload("perf/menu", aPayload);
 		}
 	};
 	SScopedLoadingRenderTimer LoadingRenderTimer;
@@ -3274,7 +3274,7 @@ void CMenus::RenderLoadingDirect(const char *pCaption, const char *pContent, std
 		// 才跳过本帧，避免把程序化棋盘格当成主题画出来。
 		if(!GameClient()->m_MenuBackground.CanRenderPrevious())
 		{
-			if(g_Config.m_QmGraphicsTrace >= 3)
+			if(g_Config.m_ExGraphicsTrace >= 3)
 				dbg_msg("ui/loading", "frame skip: menu background still loading");
 			return;
 		}
@@ -3283,7 +3283,7 @@ void CMenus::RenderLoadingDirect(const char *pCaption, const char *pContent, std
 	const CUIRect Screen = *Ui()->Screen();
 	if(!GameClient()->m_MenuBackground.Render())
 	{
-		if(g_Config.m_QmGraphicsTrace >= 3)
+		if(g_Config.m_ExGraphicsTrace >= 3)
 			dbg_msg("ui/loading", "frame fallback: menu background unavailable, drawing procedural background");
 		RenderBackground();
 	}
@@ -3293,7 +3293,7 @@ void CMenus::RenderLoadingDirect(const char *pCaption, const char *pContent, std
 	m_LoadingState.m_LastRender = Now;
 
 	CUIRect Box;
-	Screen.Margin(QmUiCenteredMargin(Screen, 160.0f, 320.0f, 180.0f), &Box);
+	Screen.Margin(ExUiCenteredMargin(Screen, 160.0f, 320.0f, 180.0f), &Box);
 
 	Graphics()->TextureClear();
 	Box.Draw(ColorRGBA(0.0f, 0.0f, 0.0f, 0.5f), IGraphics::CORNER_ALL, ui_token::radius::CARD);
@@ -3320,7 +3320,7 @@ void CMenus::RenderLoadingDirect(const char *pCaption, const char *pContent, std
 	Graphics()->SetColor(1.0, 1.0, 1.0, 1.0);
 	LoadingRenderTimer.m_UiDone = time_get_nanoseconds().count();
 
-	if(g_Config.m_QmGraphicsTrace >= 3)
+	if(g_Config.m_ExGraphicsTrace >= 3)
 		dbg_msg("ui/loading", "loading frame presented: progress=%.2f", Progress.has_value() ? Progress.value() : -1.0f);
 
 	GameClient()->UpdateAndSwapClient();
@@ -3381,7 +3381,7 @@ void CMenus::RenderStatistics(CUIRect MainView)
 	// 外间距和页签条直接取收藏地图页那套工作区度量：页签宽度、离顶部导航的距离、
 	// 与下方内容的间距都和其它页签页一致，卡片也铺到同一条内容线上。
 	// 外缩并入 MainView 的全局安全区（与服务器列表面板同一条基线），不再各页自缩一圈。
-	const QmMapHistoryUi::SWorkspaceMetrics StatisticsWorkspace = QmMapHistoryUi::WorkspaceMetrics(MainView.h);
+	const ExMapHistoryUi::SWorkspaceMetrics StatisticsWorkspace = ExMapHistoryUi::WorkspaceMetrics(MainView.h);
 	CUIRect Window = MainView;
 
 	// 与收藏地图页共用的工作区页签：贴在内容顶端、离顶部导航和其它页面同一条基线，
@@ -3389,7 +3389,7 @@ void CMenus::RenderStatistics(CUIRect MainView)
 	{
 		CUIRect WorkspaceTabs = Window;
 		WorkspaceTabs.h = StatisticsWorkspace.m_TabHeight;
-		DoMapWorkspaceTabs(WorkspaceTabs, StatisticsWorkspace.m_TabHeight * 0.20f, QmBrowserWorkspace::TAB_STATISTICS, ui_token::settings::TAB_FONT_SIZE);
+		DoMapWorkspaceTabs(WorkspaceTabs, StatisticsWorkspace.m_TabHeight * 0.20f, ExBrowserWorkspace::TAB_STATISTICS, ui_token::settings::TAB_FONT_SIZE);
 		// 统计内容退场完成当帧已切回收藏地图：本函数不再继续画任何正文。
 		if(m_MenuPage != PAGE_STATS)
 			return;
@@ -3400,7 +3400,7 @@ void CMenus::RenderStatistics(CUIRect MainView)
 	// 滚动条留在原位，滚动区域自己在 Begin 里裁剪内容，这里不再叠第二层 clip。
 	const CUIRect StatisticsViewport = Window;
 	static CScrollRegion s_StatisticsScrollRegion;
-	CScrollRegionParams StatisticsScrollParams = QmScrollRegionParamsForSize(EQmScrollSize::MEDIUM);
+	CScrollRegionParams StatisticsScrollParams = ExScrollRegionParamsForSize(EExScrollSize::MEDIUM);
 	StatisticsScrollParams.m_HideScrollbar = true;
 	s_StatisticsScrollRegion.Begin(&Window, &StatisticsScrollParams);
 
@@ -3418,13 +3418,13 @@ void CMenus::RenderStatistics(CUIRect MainView)
 	std::optional<CUiScopedControlAlphaScale> StatisticsExitAlpha;
 	if(StatisticsExitActive && StatisticsExitRemain < 0.999f)
 		StatisticsExitAlpha.emplace(Ui(), StatisticsExitRemain);
-	const auto &vLocalModeStats = GameClient()->m_QmClient.QmClientLocalModeStats();
-	std::vector<SQmClientLocalModeStats> vModeStats;
+	const auto &vLocalModeStats = GameClient()->m_ExClient.ExClientLocalModeStats();
+	std::vector<SExClientLocalModeStats> vModeStats;
 	std::vector<int64_t> vDominantPlaytimes;
 	std::vector<int> vDominantMaps;
-	for(const SQmClientLocalModeStats &Stats : vLocalModeStats)
+	for(const SExClientLocalModeStats &Stats : vLocalModeStats)
 	{
-		auto It = std::find_if(vModeStats.begin(), vModeStats.end(), [&Stats](const SQmClientLocalModeStats &Existing) {
+		auto It = std::find_if(vModeStats.begin(), vModeStats.end(), [&Stats](const SExClientLocalModeStats &Existing) {
 			return str_comp_nocase(Existing.m_GameMode.c_str(), Stats.m_GameMode.c_str()) == 0 &&
 			       Existing.m_CommunityId == Stats.m_CommunityId && Existing.m_IsAxiom == Stats.m_IsAxiom;
 		});
@@ -3450,23 +3450,23 @@ void CMenus::RenderStatistics(CUIRect MainView)
 		}
 	}
 
-	const int FinishedMaps = GameClient()->m_QmClient.QmDdnetTotalFinishes();
-	const char *pPlayerName = GameClient()->m_QmClient.QmDdnetPlayerName();
+	const int FinishedMaps = GameClient()->m_ExClient.ExDdnetTotalFinishes();
+	const char *pPlayerName = GameClient()->m_ExClient.ExDdnetPlayerName();
 	if(!pPlayerName || pPlayerName[0] == '\0')
 		pPlayerName = g_Config.m_PlayerName;
-	const SQmAxiomPlayerResult *pAxiomResult = nullptr;
+	const SExAxiomPlayerResult *pAxiomResult = nullptr;
 	const bool ShowAxiomGores = false;
-	const std::vector<SQmDdStatsGameType> *pDdStatsGameTypes = pPlayerName && pPlayerName[0] != '\0' ? GameClient()->m_QmAxiomScores.GetDdStatsGameTypes(pPlayerName) : nullptr;
+	const std::vector<SExDdStatsGameType> *pDdStatsGameTypes = pPlayerName && pPlayerName[0] != '\0' ? GameClient()->m_ExAxiomScores.GetDdStatsGameTypes(pPlayerName) : nullptr;
 	if(pDdStatsGameTypes)
 	{
-		for(const SQmDdStatsGameType &GameType : *pDdStatsGameTypes)
+		for(const SExDdStatsGameType &GameType : *pDdStatsGameTypes)
 		{
-			auto It = std::find_if(vModeStats.begin(), vModeStats.end(), [&GameType](const SQmClientLocalModeStats &Stats) {
+			auto It = std::find_if(vModeStats.begin(), vModeStats.end(), [&GameType](const SExClientLocalModeStats &Stats) {
 				return str_comp_nocase(Stats.m_GameMode.c_str(), GameType.m_Name.c_str()) == 0 && Stats.m_CommunityId == "ddstats";
 			});
 			if(It == vModeStats.end())
 			{
-				SQmClientLocalModeStats Stats;
+				SExClientLocalModeStats Stats;
 				Stats.m_GameMode = GameType.m_Name;
 				Stats.m_CommunityId = "ddstats";
 				Stats.m_PlaytimeSeconds = GameType.m_PlayTimeSeconds;
@@ -3482,18 +3482,18 @@ void CMenus::RenderStatistics(CUIRect MainView)
 			}
 		}
 	}
-	const SQmAxiomModeResult *pAxiomGoresResult = pAxiomResult ? &pAxiomResult->Mode(EQmAxiomMode::GORES) : nullptr;
+	const SExAxiomModeResult *pAxiomGoresResult = pAxiomResult ? &pAxiomResult->Mode(EExAxiomMode::GORES) : nullptr;
 	// READY 只是状态，不能单独证明聚合分数已经写入。只用完整数据替换本地 Gores 统计，
 	// 避免缓存/失败路径留下 READY 时把地图数、时长和表现分误显示成 0。
-	const bool HasAxiomGoresStats = pAxiomGoresResult && pAxiomGoresResult->m_HasData && pAxiomGoresResult->m_Status == EQmAxiomScoreStatus::READY;
+	const bool HasAxiomGoresStats = pAxiomGoresResult && pAxiomGoresResult->m_HasData && pAxiomGoresResult->m_Status == EExAxiomScoreStatus::READY;
 	if(ShowAxiomGores)
 	{
-		auto It = std::find_if(vModeStats.begin(), vModeStats.end(), [](const SQmClientLocalModeStats &Stats) {
+		auto It = std::find_if(vModeStats.begin(), vModeStats.end(), [](const SExClientLocalModeStats &Stats) {
 			return IsStatsGoresMode(Stats.m_GameMode) && Stats.m_IsAxiom;
 		});
 		if(It == vModeStats.end())
 		{
-			SQmClientLocalModeStats Stats;
+			SExClientLocalModeStats Stats;
 			Stats.m_GameMode = "Gores";
 			Stats.m_CommunityId = "axiom";
 			Stats.m_IsAxiom = true;
@@ -3505,15 +3505,15 @@ void CMenus::RenderStatistics(CUIRect MainView)
 			It->m_IsAxiom = true;
 		}
 	}
-	const int64_t RemoteDdnetPlaytimeHours = GameClient()->m_QmClient.QmDdnetPlaytimeHours();
+	const int64_t RemoteDdnetPlaytimeHours = GameClient()->m_ExClient.ExDdnetPlaytimeHours();
 	if(FinishedMaps >= 0 || RemoteDdnetPlaytimeHours >= 0)
 	{
-		auto It = std::find_if(vModeStats.begin(), vModeStats.end(), [](const SQmClientLocalModeStats &Stats) {
+		auto It = std::find_if(vModeStats.begin(), vModeStats.end(), [](const SExClientLocalModeStats &Stats) {
 			return IsStatsDDraceMode(Stats.m_GameMode);
 		});
 		if(It == vModeStats.end())
 		{
-			SQmClientLocalModeStats Stats;
+			SExClientLocalModeStats Stats;
 			Stats.m_GameMode = "DDraceNetwork";
 			Stats.m_CommunityId = "ddnet";
 			vModeStats.push_back(std::move(Stats));
@@ -3524,24 +3524,24 @@ void CMenus::RenderStatistics(CUIRect MainView)
 	// 折叠成单条，避免图例、饼图和顶部总时长出现多条相同的「DDraceNetwork · DDNet」。
 	// 折叠必须区分权威来源：DDStats 追加的条目是远程模式时长，本地分社区累计
 	// 只是本机记录，两者混在一起累加会让权威值虚高（实测叠加本地 3 万秒）。
-	QmCollapseModeEntriesWithAuthority(vModeStats, [](const SQmClientLocalModeStats &Stats) { return IsStatsDDraceMode(Stats.m_GameMode); }, [](const SQmClientLocalModeStats &Stats) { return Stats.m_CommunityId == "ddstats"; });
+	ExCollapseModeEntriesWithAuthority(vModeStats, [](const SExClientLocalModeStats &Stats) { return IsStatsDDraceMode(Stats.m_GameMode); }, [](const SExClientLocalModeStats &Stats) { return Stats.m_CommunityId == "ddstats"; });
 	// Gores 同理：本地按社区分条、DDStats 追加与 Axiom 占位可以并存，
 	// 超量截断时甚至可能选入两条 Gores。折叠成单条；任一来源带 Axiom
 	// 身份时保留该身份，保证官方 Axiom 数据仍能覆盖这一行。
 	bool HasAxiomGoresEntry = false;
-	for(const SQmClientLocalModeStats &Stats : vModeStats)
+	for(const SExClientLocalModeStats &Stats : vModeStats)
 	{
 		if(IsStatsGoresMode(Stats.m_GameMode) && Stats.m_IsAxiom)
 			HasAxiomGoresEntry = true;
 	}
-	if(QmCollapseModeEntriesWithAuthority(vModeStats, [](const SQmClientLocalModeStats &Stats) { return IsStatsGoresMode(Stats.m_GameMode); }, [](const SQmClientLocalModeStats &Stats) {
+	if(ExCollapseModeEntriesWithAuthority(vModeStats, [](const SExClientLocalModeStats &Stats) { return IsStatsGoresMode(Stats.m_GameMode); }, [](const SExClientLocalModeStats &Stats) {
 		   // 只认 DDStats：上面的 ShowAxiomGores 块会把本地 Gores 条目的
 		   // community_id 改写成 "axiom"，与远程权威同标识，不能用来判定权威。
-		   // Gores 的最终数值由后面的 ResolveQmStatisticsModeDisplay 用
+		   // Gores 的最终数值由后面的 ResolveExStatisticsModeDisplay 用
 		   // Axiom 完整数据覆盖，这里只需保证 DDStats 值不被本地累加污染。
 		   return Stats.m_CommunityId == "ddstats"; }) && HasAxiomGoresEntry)
 	{
-		auto It = std::find_if(vModeStats.begin(), vModeStats.end(), [](const SQmClientLocalModeStats &Stats) {
+		auto It = std::find_if(vModeStats.begin(), vModeStats.end(), [](const SExClientLocalModeStats &Stats) {
 			return IsStatsGoresMode(Stats.m_GameMode);
 		});
 		if(It != vModeStats.end())
@@ -3550,11 +3550,11 @@ void CMenus::RenderStatistics(CUIRect MainView)
 			It->m_IsAxiom = true;
 		}
 	}
-	for(SQmClientLocalModeStats &Stats : vModeStats)
+	for(SExClientLocalModeStats &Stats : vModeStats)
 	{
 		const bool IsGores = IsStatsGoresMode(Stats.m_GameMode);
 		const bool IsDdnet = IsStatsDDraceMode(Stats.m_GameMode);
-		const SQmStatisticsModeDisplay Display = ResolveQmStatisticsModeDisplay(
+		const SExStatisticsModeDisplay Display = ResolveExStatisticsModeDisplay(
 			Stats.m_Maps,
 			Stats.m_PlaytimeSeconds,
 			IsGores && Stats.m_IsAxiom && ShowAxiomGores,
@@ -3563,7 +3563,7 @@ void CMenus::RenderStatistics(CUIRect MainView)
 			HasAxiomGoresStats ? pAxiomGoresResult->m_Score.m_TotalPlayTime : 0,
 			IsDdnet,
 			FinishedMaps,
-			IsDdnet ? GameClient()->m_QmClient.QmDdnetPlaytimeHours() : -1);
+			IsDdnet ? GameClient()->m_ExClient.ExDdnetPlaytimeHours() : -1);
 		Stats.m_Maps = Display.m_Maps;
 		Stats.m_PlaytimeSeconds = Display.m_PlaytimeSeconds;
 	}
@@ -3571,7 +3571,7 @@ void CMenus::RenderStatistics(CUIRect MainView)
 	// 截断到最多 5 项的 vDisplayModeStats。
 	int64_t RemotePlaytimeSeconds = 0;
 	bool HasRemotePlaytime = false;
-	for(const SQmClientLocalModeStats &Stats : vModeStats)
+	for(const SExClientLocalModeStats &Stats : vModeStats)
 	{
 		const bool IsRemoteDDrace = IsStatsDDraceMode(Stats.m_GameMode) && RemoteDdnetPlaytimeHours >= 0;
 		const bool IsRemoteGores = IsStatsGoresMode(Stats.m_GameMode) && Stats.m_IsAxiom && HasAxiomGoresStats;
@@ -3582,13 +3582,13 @@ void CMenus::RenderStatistics(CUIRect MainView)
 			HasRemotePlaytime = true;
 		}
 	}
-	std::vector<SQmClientLocalModeStats> vSortedModeStats = std::move(vModeStats);
-	std::stable_sort(vSortedModeStats.begin(), vSortedModeStats.end(), [](const SQmClientLocalModeStats &Left, const SQmClientLocalModeStats &Right) {
+	std::vector<SExClientLocalModeStats> vSortedModeStats = std::move(vModeStats);
+	std::stable_sort(vSortedModeStats.begin(), vSortedModeStats.end(), [](const SExClientLocalModeStats &Left, const SExClientLocalModeStats &Right) {
 		if(Left.m_Maps != Right.m_Maps)
 			return Left.m_Maps > Right.m_Maps;
 		return Left.m_PlaytimeSeconds > Right.m_PlaytimeSeconds;
 	});
-	std::vector<SQmClientLocalModeStats> vDisplayModeStats;
+	std::vector<SExClientLocalModeStats> vDisplayModeStats;
 	if(vSortedModeStats.size() <= 5)
 		vDisplayModeStats = std::move(vSortedModeStats);
 	else
@@ -3607,7 +3607,7 @@ void CMenus::RenderStatistics(CUIRect MainView)
 		for(size_t Index = 0; Index < vSortedModeStats.size(); ++Index)
 			if(Selected[Index])
 				vDisplayModeStats.push_back(vSortedModeStats[Index]);
-		SQmClientLocalModeStats Other;
+		SExClientLocalModeStats Other;
 		Other.m_GameMode = "__other__";
 		for(size_t Index = 0; Index < vSortedModeStats.size(); ++Index)
 		{
@@ -3621,12 +3621,12 @@ void CMenus::RenderStatistics(CUIRect MainView)
 
 	// 首次查询时缓存条目可能刚建立，不能再用 pAxiomResult 非空来判定「同步中」，
 	// 否则搜索请求在飞时按钮仍显示「同步远程统计」，用户以为没在同步。
-	const bool AxiomStatsFetching = ShowAxiomGores && pPlayerName && pPlayerName[0] != '\0' && GameClient()->m_QmAxiomScores.IsFetchingPlayer(pPlayerName);
-	const bool AxiomStatsFailed = ShowAxiomGores && pPlayerName && pPlayerName[0] != '\0' && GameClient()->m_QmAxiomScores.IsPlayerFailed(pPlayerName);
+	const bool AxiomStatsFetching = ShowAxiomGores && pPlayerName && pPlayerName[0] != '\0' && GameClient()->m_ExAxiomScores.IsFetchingPlayer(pPlayerName);
+	const bool AxiomStatsFailed = ShowAxiomGores && pPlayerName && pPlayerName[0] != '\0' && GameClient()->m_ExAxiomScores.IsPlayerFailed(pPlayerName);
 	const bool AxiomGoresMode = ShowAxiomGores;
 
 	// 客户端打开时长只代表本次客户端进程的实际运行时间，不使用远程
-	// QmClient open_seconds 或服务器时间校正。
+	// ExClient open_seconds 或服务器时间校正。
 	const int64_t ClientOpenSeconds = static_cast<int64_t>(std::max(0.0f, Client()->LocalTime()));
 
 	// 顶部「游玩时间」只汇总主要 ID 的远程统计；本地其它模式时长
@@ -3637,10 +3637,10 @@ void CMenus::RenderStatistics(CUIRect MainView)
 	char aServerPlaytime[64];
 	FormatStatsPlaytime(ClientOpenSeconds, false, aClientOpenTime, sizeof(aClientOpenTime));
 
-	const bool DdnetStatsFetching = GameClient()->m_QmClient.QmDdnetStatsIsFetching();
-	const bool DdnetStatsFailed = GameClient()->m_QmClient.QmDdnetStatsLastRequestFailed();
-	const bool StatisticsFetching = GameClient()->m_QmClient.QmStatisticsIsFetching() || AxiomStatsFetching;
-	const bool StatisticsFailed = GameClient()->m_QmClient.QmStatisticsLastRequestFailed() || AxiomStatsFailed;
+	const bool DdnetStatsFetching = GameClient()->m_ExClient.ExDdnetStatsIsFetching();
+	const bool DdnetStatsFailed = GameClient()->m_ExClient.ExDdnetStatsLastRequestFailed();
+	const bool StatisticsFetching = GameClient()->m_ExClient.ExStatisticsIsFetching() || AxiomStatsFetching;
+	const bool StatisticsFailed = GameClient()->m_ExClient.ExStatisticsLastRequestFailed() || AxiomStatsFailed;
 	// 远程统计失败时数值位只留一个破折号：占位词放在数值位上比空着更碍眼，
 	// 失败原因统一到右下角「统计说明」里交代，那里有「不可用（失败）」和上次成功时间。
 	const char *pDdnetStatsUnavailableText = DdnetStatsFailed ? "—" : Localize("Loading");
@@ -3657,7 +3657,7 @@ void CMenus::RenderStatistics(CUIRect MainView)
 	else
 		str_copy(aFinishedMapsText, pDdnetStatsUnavailableText, sizeof(aFinishedMapsText));
 
-	const char *pFavoritePartner = GameClient()->m_QmClient.QmDdnetFavoritePartner();
+	const char *pFavoritePartner = GameClient()->m_ExClient.ExDdnetFavoritePartner();
 	char aFavoriteFriendText[160];
 	if(pFavoritePartner && pFavoritePartner[0] != '\0')
 		str_copy(aFavoriteFriendText, pFavoritePartner, sizeof(aFavoriteFriendText));
@@ -3687,8 +3687,8 @@ void CMenus::RenderStatistics(CUIRect MainView)
 	const int OnlineFriends = static_cast<int>(aOnlineFriendCounts.size());
 
 	char aPointsText[32];
-	if(GameClient()->m_QmClient.QmDdnetPoints() >= 0)
-		str_format(aPointsText, sizeof(aPointsText), "%" PRId64, GameClient()->m_QmClient.QmDdnetPoints());
+	if(GameClient()->m_ExClient.ExDdnetPoints() >= 0)
+		str_format(aPointsText, sizeof(aPointsText), "%" PRId64, GameClient()->m_ExClient.ExDdnetPoints());
 	else
 		str_copy(aPointsText, pDdnetStatsUnavailableText, sizeof(aPointsText));
 
@@ -3827,7 +3827,7 @@ void CMenus::RenderStatistics(CUIRect MainView)
 	// DDStats 的原图按各模式累计游玩时间分配比例；只有没有任何时长时才退回地图数。
 	const bool ChartUsesMaps = TotalModePlaytime <= 0 && TotalMaps > 0;
 	const int64_t TotalChartWeight = ChartUsesMaps ? TotalMaps : TotalModePlaytime;
-	auto ModeSourceText = [&](const SQmClientLocalModeStats &Stats) {
+	auto ModeSourceText = [&](const SExClientLocalModeStats &Stats) {
 		if(IsStatsGoresMode(Stats.m_GameMode) && AxiomGoresMode)
 			return "Axiom";
 		if(IsStatsDDraceMode(Stats.m_GameMode))
@@ -3836,7 +3836,7 @@ void CMenus::RenderStatistics(CUIRect MainView)
 			return "DDStats";
 		return "";
 	};
-	auto FormatModeScore = [&](const SQmClientLocalModeStats &Stats, char *pBuf, size_t BufSize, bool Compact = false) {
+	auto FormatModeScore = [&](const SExClientLocalModeStats &Stats, char *pBuf, size_t BufSize, bool Compact = false) {
 		if(IsStatsGoresMode(Stats.m_GameMode))
 		{
 			if(!AxiomGoresMode)
@@ -3844,7 +3844,7 @@ void CMenus::RenderStatistics(CUIRect MainView)
 				pBuf[0] = '\0';
 				return;
 			}
-			if(pAxiomGoresResult && pAxiomGoresResult->m_HasData && pAxiomGoresResult->m_Status == EQmAxiomScoreStatus::READY)
+			if(pAxiomGoresResult && pAxiomGoresResult->m_HasData && pAxiomGoresResult->m_Status == EExAxiomScoreStatus::READY)
 			{
 				// Axiom 的 points 是总积分；performance_points 是单独的表现分。
 				// 表格列只放两个数字，完整标签留给悬浮提示，避免长文本挤占列宽。
@@ -3855,8 +3855,8 @@ void CMenus::RenderStatistics(CUIRect MainView)
 			}
 			else
 			{
-				EQmAxiomScoreStatus Status = EQmAxiomScoreStatus::NOT_REQUESTED;
-				if(pAxiomResult && pAxiomResult->m_SearchStatus != EQmAxiomScoreStatus::READY)
+				EExAxiomScoreStatus Status = EExAxiomScoreStatus::NOT_REQUESTED;
+				if(pAxiomResult && pAxiomResult->m_SearchStatus != EExAxiomScoreStatus::READY)
 					Status = pAxiomResult->m_SearchStatus;
 				else if(pAxiomGoresResult)
 					Status = pAxiomGoresResult->m_Status;
@@ -3875,18 +3875,18 @@ void CMenus::RenderStatistics(CUIRect MainView)
 		}
 		if(IsStatsDDraceMode(Stats.m_GameMode))
 		{
-			const int64_t Points = GameClient()->m_QmClient.QmDdnetPoints();
-			const int64_t PointsTotal = GameClient()->m_QmClient.QmDdnetPointsTotal();
+			const int64_t Points = GameClient()->m_ExClient.ExDdnetPoints();
+			const int64_t PointsTotal = GameClient()->m_ExClient.ExDdnetPointsTotal();
 			if(Points >= 0 && PointsTotal >= 0)
 				str_format(pBuf, BufSize, "%" PRId64 "/%" PRId64, Points, PointsTotal);
 			// 行内区分「查询中 / 查询失败 / 已成功但查无此人」，
 			// 不能在名字不存在时永远显示加载中；查询在飞时优先显示加载中，
 			// 避免此前查过别的名字成功就误标成暂无数据。
-			else if(GameClient()->m_QmClient.QmDdnetStatsIsFetching())
+			else if(GameClient()->m_ExClient.ExDdnetStatsIsFetching())
 				str_copy(pBuf, Localize("Loading"), BufSize);
-			else if(GameClient()->m_QmClient.QmDdnetStatsLastRequestFailed())
+			else if(GameClient()->m_ExClient.ExDdnetStatsLastRequestFailed())
 				str_copy(pBuf, Localize("Failed"), BufSize);
-			else if(GameClient()->m_QmClient.QmDdnetStatsSucceededOnce())
+			else if(GameClient()->m_ExClient.ExDdnetStatsSucceededOnce())
 				str_copy(pBuf, Localize("Unavailable"), BufSize);
 			else
 				str_copy(pBuf, Localize("Loading"), BufSize);
@@ -3894,7 +3894,7 @@ void CMenus::RenderStatistics(CUIRect MainView)
 		}
 		pBuf[0] = '\0';
 	};
-	auto FormatModeTooltip = [&](const SQmClientLocalModeStats &Stats, const char *pModeName, const char *pModeSource, const char *pDuration, char *pBuf, size_t BufSize) {
+	auto FormatModeTooltip = [&](const SExClientLocalModeStats &Stats, const char *pModeName, const char *pModeSource, const char *pDuration, char *pBuf, size_t BufSize) {
 		char aScoreText[128];
 		FormatModeScore(Stats, aScoreText, sizeof(aScoreText));
 		if(aScoreText[0] && pModeSource[0])
@@ -3953,7 +3953,7 @@ void CMenus::RenderStatistics(CUIRect MainView)
 		for(size_t Index = 0; Index < vDisplayModeStats.size() && ArcCount < (int)std::size(aArcs); ++Index)
 		{
 			const auto &Stats = vDisplayModeStats[Index];
-			const int64_t ChartWeight = QmStatisticsChartWeight(Stats.m_Maps, Stats.m_PlaytimeSeconds, ChartUsesMaps);
+			const int64_t ChartWeight = ExStatisticsChartWeight(Stats.m_Maps, Stats.m_PlaytimeSeconds, ChartUsesMaps);
 			const float Sweep = 2.0f * pi * ChartWeight / (float)TotalChartWeight;
 			if(Sweep <= 0.0f)
 				continue;
@@ -4000,7 +4000,7 @@ void CMenus::RenderStatistics(CUIRect MainView)
 				IGraphics::CFreeformItem aSectors[48];
 				const int Segments = (int)std::size(aSectors);
 				for(int Segment = 0; Segment < Segments; ++Segment)
-					aSectors[Segment] = QmStatisticsRingSegment(Center, Radius, 0.0f, 2.0f * pi * Segment / Segments, 2.0f * pi * (Segment + 1) / Segments);
+					aSectors[Segment] = ExStatisticsRingSegment(Center, Radius, 0.0f, 2.0f * pi * Segment / Segments, 2.0f * pi * (Segment + 1) / Segments);
 				Graphics()->QuadsDrawFreeform(aSectors, Segments);
 				Graphics()->QuadsEnd();
 			}
@@ -4032,7 +4032,7 @@ void CMenus::RenderStatistics(CUIRect MainView)
 				{
 					const float A0 = StartAngleValue + ArcSweep * Segment / Segments - (Segment > 0 ? Overlap : 0.0f);
 					const float A1 = StartAngleValue + ArcSweep * (Segment + 1) / Segments + (Segment + 1 < Segments ? Overlap : 0.0f);
-					aSectors[Segment] = QmStatisticsRingSegment(ChartCenter, OuterRadius, std::max(0.0f, InnerRadius), A0, A1);
+					aSectors[Segment] = ExStatisticsRingSegment(ChartCenter, OuterRadius, std::max(0.0f, InnerRadius), A0, A1);
 				}
 				Graphics()->QuadsDrawFreeform(aSectors, Segments);
 				Graphics()->QuadsEnd();
@@ -4073,7 +4073,7 @@ void CMenus::RenderStatistics(CUIRect MainView)
 				{
 					const float A0 = aArcs[ArcIndex].m_Start + ArcSweep * Segment / Segments - (Segment > 0 ? Overlap : 0.0f);
 					const float A1 = aArcs[ArcIndex].m_Start + ArcSweep * (Segment + 1) / Segments + (Segment + 1 < Segments ? Overlap : 0.0f);
-					aSectors[Segment] = QmStatisticsRingSegment(ChartCenter, ChartRadius, ChartInnerRadius, A0, A1);
+					aSectors[Segment] = ExStatisticsRingSegment(ChartCenter, ChartRadius, ChartInnerRadius, A0, A1);
 				}
 				Graphics()->QuadsDrawFreeform(aSectors, Segments);
 			}
@@ -4174,11 +4174,11 @@ void CMenus::RenderStatistics(CUIRect MainView)
 	float ScoreTextWidth = TextRender()->TextWidth(ui_token::font::SMALL, Localize("Points"));
 	for(size_t Index = 0; Index < vDisplayModeStats.size() && Index < std::size(aMapsTexts); ++Index)
 	{
-		const SQmClientLocalModeStats &Stats = vDisplayModeStats[Index];
+		const SExClientLocalModeStats &Stats = vDisplayModeStats[Index];
 		str_format(aMapsTexts[Index], sizeof(aMapsTexts[Index]), "%d", Stats.m_Maps);
 		char aDuration[64];
 		FormatStatsPlaytime(Stats.m_PlaytimeSeconds, s_ShowTotalHours, aDuration, sizeof(aDuration));
-		const int64_t ChartWeight = QmStatisticsChartWeight(Stats.m_Maps, Stats.m_PlaytimeSeconds, ChartUsesMaps);
+		const int64_t ChartWeight = ExStatisticsChartWeight(Stats.m_Maps, Stats.m_PlaytimeSeconds, ChartUsesMaps);
 		const double ChartPercent = TotalChartWeight > 0 ? 100.0 * ChartWeight / TotalChartWeight : 0.0;
 		str_format(aDurationTexts[Index], sizeof(aDurationTexts[Index]), "%.1f%% · %s", ChartPercent, aDuration);
 		MapsTextWidth = std::max(MapsTextWidth, TextRender()->TextWidth(ui_token::font::BODY, aMapsTexts[Index]));
@@ -4260,7 +4260,7 @@ void CMenus::RenderStatistics(CUIRect MainView)
 			// 上下各让出一档行距：胶囊高度小于行高，文字到胶囊边才有余量。
 			Highlight.y += ui_token::list::ROW_HIGHLIGHT_INSET_Y;
 			Highlight.h = std::max(0.0f, Highlight.h - ui_token::list::ROW_HIGHLIGHT_INSET_Y * 2.0f);
-			Highlight.Draw(Ui()->QmControlTheme().m_Selected, IGraphics::CORNER_ALL, ui_token::radius::PILL);
+			Highlight.Draw(Ui()->ExControlTheme().m_Selected, IGraphics::CORNER_ALL, ui_token::radius::PILL);
 		}
 		const ColorRGBA Color = aModeColors[Index % std::size(aModeColors)];
 		CUIRect Dot, Name, Maps, Duration, Score = CUIRect();
@@ -4369,8 +4369,8 @@ void CMenus::RenderStatistics(CUIRect MainView)
 	char aDdnetSourceText[256];
 	{
 		// 官方同时提供生涯累计（activity[] 求和）与最近一年两个口径，两者都展示。
-		const int64_t Hours = GameClient()->m_QmClient.QmDdnetPlaytimeHours();
-		const int64_t HoursPastYear = GameClient()->m_QmClient.QmDdnetPlaytimeHoursPastYear();
+		const int64_t Hours = GameClient()->m_ExClient.ExDdnetPlaytimeHours();
+		const int64_t HoursPastYear = GameClient()->m_ExClient.ExDdnetPlaytimeHoursPastYear();
 		char aPlaytime[128];
 		if(Hours >= 0 || HoursPastYear >= 0)
 		{
@@ -4400,7 +4400,7 @@ void CMenus::RenderStatistics(CUIRect MainView)
 		str_format(aDdnetSourceText, sizeof(aDdnetSourceText), "%s (%s)", aPlaytime, aStatus);
 	}
 	char aLastSyncText[128];
-	const int64_t LastSuccessfulSyncTimestamp = GameClient()->m_QmClient.QmStatisticsLastSuccessfulSyncTimestamp();
+	const int64_t LastSuccessfulSyncTimestamp = GameClient()->m_ExClient.ExStatisticsLastSuccessfulSyncTimestamp();
 	if(LastSuccessfulSyncTimestamp > 0)
 	{
 		char aLastSyncTime[64];
@@ -4415,7 +4415,7 @@ void CMenus::RenderStatistics(CUIRect MainView)
 		aLastSyncText, Localize("Data source"), aDdnetSourceText);
 	// 统计文件损坏时保存被永久拒绝，必须在页面上告知，
 	// 否则用户只会观察到「统计永远不变」而没有任何解释。
-	if(GameClient()->m_QmClient.QmStatisticsFileInvalid())
+	if(GameClient()->m_ExClient.ExStatisticsFileInvalid())
 	{
 		char aInfoTextWithWarning[sizeof(aInfoText)];
 		str_format(aInfoTextWithWarning, sizeof(aInfoTextWithWarning), "%s\n%s", aInfoText, Localize("Local statistics file is invalid, saving paused"));
@@ -4465,9 +4465,9 @@ void CMenus::RenderStatistics(CUIRect MainView)
 
 	// 刷新可能替换成绩缓存条目，本帧绘制用完借用的数据后再提交。
 	if(UseCurrentName)
-		GameClient()->m_QmClient.UseCurrentQmDdnetPlayerName();
+		GameClient()->m_ExClient.UseCurrentExDdnetPlayerName();
 	else if(RefreshStats)
-		GameClient()->m_QmClient.RefreshQmClientStatistics();
+		GameClient()->m_ExClient.RefreshExClientStatistics();
 }
 
 void CMenus::OnInterfacesInit(CGameClient *pClient)
@@ -4556,9 +4556,9 @@ void CMenus::OnInit()
 	m_IsInit = true;
 	LoadSettingsRuntimeCacheMetadata();
 
-	// QmClient: 载入上次会话记录的字形缺失集合；进服后在菜单关闭的空闲帧逐步预热，
+	// ExClient: 载入上次会话记录的字形缺失集合；进服后在菜单关闭的空闲帧逐步预热，
 	// 这样打开菜单时容器仍是同步构建、首帧即完整显示，但不会触发大量字形光栅化。
-	TextRender()->QmLoadRecentGlyphs(Storage(), qm_storage::GLYPH_PREWARM_FILE);
+	TextRender()->ExLoadRecentGlyphs(Storage(), ex_storage::GLYPH_PREWARM_FILE);
 
 	// load menu images
 	m_vMenuImages.clear();
@@ -4582,12 +4582,12 @@ void CMenus::EnsureSettingsBindCache() const
 {
 	// 绑定索引自带版本校验：设置页提前建好索引，之后每次查询只在 Revision
 	// 变化时重建，cfg 载入与控制台 bind 都能被下一次绘制看到。
-	QmRefreshCommandBindIndex(GameClient()->m_Binds);
+	ExRefreshCommandBindIndex(GameClient()->m_Binds);
 }
 
 void CMenus::PrewarmSettingsPages()
 {
-	if(g_Config.m_QmSettingsPrewarm == 0)
+	if(g_Config.m_ExSettingsPrewarm == 0)
 		return;
 
 	EnsureSettingsBindCache();
@@ -4595,7 +4595,7 @@ void CMenus::PrewarmSettingsPages()
 
 void CMenus::PrewarmSettingsTextPlanBeforeFirstFrame()
 {
-	if(g_Config.m_QmSettingsPrewarm == 0 || Ui()->Screen() == nullptr)
+	if(g_Config.m_ExSettingsPrewarm == 0 || Ui()->Screen() == nullptr)
 		return;
 
 	const int64_t StartNs = time_get_nanoseconds().count();
@@ -4630,17 +4630,17 @@ void CMenus::PrewarmSettingsTextPlanBeforeFirstFrame()
 			m_pTextRender(pTextRender)
 		{
 			if(m_pTextRender != nullptr)
-				m_pTextRender->QmSetGlyphPrewarmBurst(true);
+				m_pTextRender->ExSetGlyphPrewarmBurst(true);
 		}
 		~SStartupGlyphBurstScope()
 		{
 			if(m_pTextRender != nullptr)
-				m_pTextRender->QmSetGlyphPrewarmBurst(false);
+				m_pTextRender->ExSetGlyphPrewarmBurst(false);
 		}
 		SStartupGlyphBurstScope(const SStartupGlyphBurstScope &) = delete;
 		SStartupGlyphBurstScope &operator=(const SStartupGlyphBurstScope &) = delete;
 	};
-	const bool GlyphWorker = TextRender()->QmGlyphWorkerEnabled();
+	const bool GlyphWorker = TextRender()->ExGlyphWorkerEnabled();
 	const SStartupGlyphBurstScope StartupGlyphBurst(GlyphWorker ? TextRender() : nullptr);
 	while(time_get_nanoseconds().count() < PrebuildDeadlineNs && !SettingsMenuTextPrebuildReady("settings_startup"))
 	{
@@ -4655,8 +4655,8 @@ void CMenus::PrewarmSettingsTextPlanBeforeFirstFrame()
 					    str_comp(m_SettingsMenuTextLastPrebuildStats.m_pSkipReason, "glyph_wait") == 0;
 		if(WaitedForGlyph)
 		{
-			TextRender()->QmTextFrameEnd();
-			const int InFlight = TextRender()->QmGlyphWorkerPendingCount() + TextRender()->QmGlyphWorkerActiveCount();
+			TextRender()->ExTextFrameEnd();
+			const int InFlight = TextRender()->ExGlyphWorkerPendingCount() + TextRender()->ExGlyphWorkerActiveCount();
 			if(InFlight > 0)
 			{
 				// 还有字形在 worker 里：让出时间片，不把它算成预建失败。
@@ -4685,7 +4685,7 @@ void CMenus::PrewarmSettingsTextPlanBeforeFirstFrame()
 			GlyphStats.m_NewlyQueued, GlyphStats.m_Batches, GlyphStats.m_RemainingBatches, GlyphStats.m_Complete ? 1 : 0,
 			PrebuildMs, PrebuildBuilt, CountMissingVisibleSettingsMenuTextPoolItems(),
 			TextRender()->GlyphAtlasRevision(), Graphics()->GraphicsResourcesResetVersion());
-		QmPerfLogPayload("perf/settings-text", aPayload, Client(), "settings");
+		ExPerfLogPayload("perf/settings-text", aPayload, Client(), "settings");
 	}
 }
 
@@ -4849,27 +4849,27 @@ void CMenus::Render()
 	{
 		// 全局安全区 = 统一边距基准：菜单内所有页面到窗口四边的基础距离，
 		// 内部元素（导航胶囊/内容面板）直接对齐安全区边缘，不再叠加额外内缩。
-		// 页面自己算底部外距时必须扣掉这一层（见 QmResolveBrowserBottomInset），
+		// 页面自己算底部外距时必须扣掉这一层（见 ExResolveBrowserBottomInset），
 		// 否则回放/截图浏览器底部会变成 8+8。
-		// 手机端的额外左右留白由各页面布局矩形处理（见 QmApplyMenuPageSideInset），
+		// 手机端的额外左右留白由各页面布局矩形处理（见 ExApplyMenuPageSideInset），
 		// 不要改 Screen()/这里：触摸映射按整屏换算，内缩 Screen 会让点击错位。
 		Screen.Margin(ui_token::panel::MARGIN, &Screen);
 	}
 
 
 	// 业务只请求面板，输入、父子关闭、动画与焦点由公共弹层栈管理。
-	static SPopupMenuId s_QmNewsPanel, s_QmUpdatePanel;
+	static SPopupMenuId s_ExNewsPanel, s_ExUpdatePanel;
 	const bool PanelState = ClientState == IClient::STATE_OFFLINE || ClientState == IClient::STATE_ONLINE || ClientState == IClient::STATE_DEMOPLAYBACK;
 	if(!Ui()->RenderOnly())
 	{
-		if(Ui()->IsPopupOpen(&s_QmNewsPanel) && (m_Popup != POPUP_QM_NEW_FEATURES || !PanelState))
-			Ui()->ClosePopupMenu(&s_QmNewsPanel, true, false);
-		if(Ui()->IsPopupOpen(&s_QmUpdatePanel) && (m_Popup != POPUP_QM_UPDATE || !PanelState))
-			Ui()->ClosePopupMenu(&s_QmUpdatePanel, true, false);
-		if(PanelState && (m_Popup == POPUP_QM_NEW_FEATURES || m_Popup == POPUP_QM_UPDATE))
+		if(Ui()->IsPopupOpen(&s_ExNewsPanel) && (m_Popup != POPUP_EX_NEW_FEATURES || !PanelState))
+			Ui()->ClosePopupMenu(&s_ExNewsPanel, true, false);
+		if(Ui()->IsPopupOpen(&s_ExUpdatePanel) && (m_Popup != POPUP_EX_UPDATE || !PanelState))
+			Ui()->ClosePopupMenu(&s_ExUpdatePanel, true, false);
+		if(PanelState && (m_Popup == POPUP_EX_NEW_FEATURES || m_Popup == POPUP_EX_UPDATE))
 		{
 			const int RequestedPopup = m_Popup;
-			const SPopupMenuId *pId = RequestedPopup == POPUP_QM_NEW_FEATURES ? &s_QmNewsPanel : &s_QmUpdatePanel;
+			const SPopupMenuId *pId = RequestedPopup == POPUP_EX_NEW_FEATURES ? &s_ExNewsPanel : &s_ExUpdatePanel;
 			if(!Ui()->IsPopupVisible(pId))
 			{
 				// 新业务面板是独立根层，结束旧页面的弹层，避免来源失效时连带新层。
@@ -4883,30 +4883,30 @@ void CMenus::Render()
 				Props.m_OnClosed = [this, RequestedPopup]() {
 					if(m_Popup == RequestedPopup)
 						m_Popup = POPUP_NONE;
-					if(RequestedPopup == POPUP_QM_UPDATE)
+					if(RequestedPopup == POPUP_EX_UPDATE)
 						GameClient()->m_TClient.m_UpdatePopupRequested = false;
 				};
-				const float Scale = std::clamp(QmUiScaleFactor(g_Config.m_QmUiScale), 0.5f, 2.0f);
-				const auto Kind = RequestedPopup == POPUP_QM_NEW_FEATURES ? ESettingsSecondaryPanelKind::NEWS : ESettingsSecondaryPanelKind::UPDATE;
+				const float Scale = std::clamp(ExUiScaleFactor(g_Config.m_ExUiScale), 0.5f, 2.0f);
+				const auto Kind = RequestedPopup == POPUP_EX_NEW_FEATURES ? ESettingsSecondaryPanelKind::NEWS : ESettingsSecondaryPanelKind::UPDATE;
 				const CUIRect Panel = ResolveSettingsSecondaryPanelRect(Screen, Kind, Scale);
-				Ui()->DoPopupMenu(pId, Panel.x, Panel.y, Panel.w, Panel.h, this, RequestedPopup == POPUP_QM_NEW_FEATURES ? +[](void *pContext, CUIRect View, bool Active) {
+				Ui()->DoPopupMenu(pId, Panel.x, Panel.y, Panel.w, Panel.h, this, RequestedPopup == POPUP_EX_NEW_FEATURES ? +[](void *pContext, CUIRect View, bool Active) {
 							auto *pMenus = static_cast<CMenus *>(pContext);
 							std::optional<CUiScopedBackgroundRender> Background;
 							if(!Active)
 								Background.emplace(pMenus->Ui());
-							pMenus->RenderQmNewFeaturesPopup(View);
-							return pMenus->m_Popup == POPUP_QM_NEW_FEATURES ? CUi::POPUP_KEEP_OPEN : CUi::POPUP_CLOSE_CURRENT; } : +[](void *pContext, CUIRect View, bool Active) {
+							pMenus->RenderExNewFeaturesPopup(View);
+							return pMenus->m_Popup == POPUP_EX_NEW_FEATURES ? CUi::POPUP_KEEP_OPEN : CUi::POPUP_CLOSE_CURRENT; } : +[](void *pContext, CUIRect View, bool Active) {
 							auto *pMenus = static_cast<CMenus *>(pContext);
 							std::optional<CUiScopedBackgroundRender> Background;
 							if(!Active)
 								Background.emplace(pMenus->Ui());
-							pMenus->RenderQmUpdatePopup(View);
-							return pMenus->m_Popup == POPUP_QM_UPDATE ? CUi::POPUP_KEEP_OPEN : CUi::POPUP_CLOSE_CURRENT; }, Props);
+							pMenus->RenderExUpdatePopup(View);
+							return pMenus->m_Popup == POPUP_EX_UPDATE ? CUi::POPUP_KEEP_OPEN : CUi::POPUP_CLOSE_CURRENT; }, Props);
 			}
 			Ui()->RefreshPopupMenuSource(pId, true, Ui()->PopupSourceFrame());
 		}
 	}
-	const bool SecondaryOverlay = (m_Popup == POPUP_QM_NEW_FEATURES || m_Popup == POPUP_QM_UPDATE) &&
+	const bool SecondaryOverlay = (m_Popup == POPUP_EX_NEW_FEATURES || m_Popup == POPUP_EX_UPDATE) &&
 				      (ClientState == IClient::STATE_OFFLINE || ClientState == IClient::STATE_ONLINE || ClientState == IClient::STATE_DEMOPLAYBACK);
 	std::optional<CUiScopedBackgroundRender> BackgroundRender;
 	if(SecondaryOverlay)
@@ -4975,13 +4975,13 @@ void CMenus::Render()
 			else
 			{
 				CPerfTimer ShellTimer;
-				const int64_t QmShellStart = time_get();
+				const int64_t ExShellStart = time_get();
 				CUIRect TabBar, MainView;
 				Screen.HSplitTop(MENU_MENUBAR_HEIGHT_NEW, &TabBar, &MainView);
 				// 手机端所有菜单页统一对齐设置页壳层：导航栏与内容区一起内缩，
 				// 只动布局矩形，触摸映射仍按整屏换算。
-				QmApplyMenuPageSideInset(&TabBar, Screen.w + 16.0f);
-				QmApplyMenuPageSideInset(&MainView, Screen.w + 16.0f);
+				ExApplyMenuPageSideInset(&TabBar, Screen.w + 16.0f);
+				ExApplyMenuPageSideInset(&MainView, Screen.w + 16.0f);
 				bool NavigationHandedOff;
 				{
 					CPerfTimer StageTimer;
@@ -5015,7 +5015,7 @@ void CMenus::Render()
 				{
 					char aPayload[160];
 					str_format(aPayload, sizeof(aPayload), "event=menu_switch_strength value=%.5f node=menu_page_switch", TransitionStrength);
-					QmPerfLogPayload("perf/menu-switch", aPayload, Client(), "menu");
+					ExPerfLogPayload("perf/menu-switch", aPayload, Client(), "menu");
 				}
 				const bool TransitionActive = TransitionStrength > 0.0f && m_MenuPageTransitionDirection != 0.0f;
 				const bool ContentTransitionActive = TransitionActive && m_MenuPage != PAGE_SETTINGS;
@@ -5052,18 +5052,18 @@ void CMenus::Render()
 					Input()->KeyPress(KEY_MOUSE_WHEEL_LEFT) ||
 					Input()->KeyPress(KEY_MOUSE_WHEEL_RIGHT);
 				const bool CanPrewarmSettings = SettingsRuntimeWarmupShouldRun(
-					g_Config.m_QmSettingsPrewarm != 0,
+					g_Config.m_ExSettingsPrewarm != 0,
 					m_MenuPage == PAGE_SETTINGS,
 					Ui()->ActiveItem() != nullptr,
 					ScrollInputActive,
 					m_SettingsPageSwitchActive || TransitionActive,
 					m_SettingsScrollActive);
-				double QmPrewarmMs = 0.0;
+				double ExPrewarmMs = 0.0;
 				if(CanPrewarmSettings && MenuOpenFrame > 0)
 				{
-					const int64_t QmPrewarmStart = time_get();
+					const int64_t ExPrewarmStart = time_get();
 					PrewarmVisibleSettingsResources(MainView);
-					QmPrewarmMs = (time_get() - QmPrewarmStart) * 1000.0 / time_freq();
+					ExPrewarmMs = (time_get() - ExPrewarmStart) * 1000.0 / time_freq();
 				}
 				if(m_MenuPage == PAGE_NEWS)
 				{
@@ -5093,9 +5093,9 @@ void CMenus::Render()
 				str_format(aContentExtra, sizeof(aContentExtra), "page=%s transition=%d", pPageName, TransitionActive ? 1 : 0);
 				LogPerfStage(Client(), "offline_page_content", ContentTimer.ElapsedMs(), TransitionActive, aContentExtra);
 				{
-					const double QmTotalMs = (time_get() - QmShellStart) * 1000.0 / time_freq();
-					if(QmTotalMs > 20.0)
-						dbg_msg("perf/gap", "shell_total=%.1fms prewarm=%.1fms content=%.1fms page=%s", QmTotalMs, QmPrewarmMs, ContentTimer.ElapsedMs(), pPageName);
+					const double ExTotalMs = (time_get() - ExShellStart) * 1000.0 / time_freq();
+					if(ExTotalMs > 20.0)
+						dbg_msg("perf/gap", "shell_total=%.1fms prewarm=%.1fms content=%.1fms page=%s", ExTotalMs, ExPrewarmMs, ContentTimer.ElapsedMs(), pPageName);
 				}
 				if(Client()->State() != ClientState)
 				{
@@ -5133,8 +5133,8 @@ void CMenus::Render()
 				Screen.HSplitTop(MENU_MENUBAR_HEIGHT_NEW, &TabBar, &MainView);
 				// 手机端所有菜单页统一对齐设置页壳层：导航栏与内容区一起内缩，
 				// 只动布局矩形，触摸映射仍按整屏换算。
-				QmApplyMenuPageSideInset(&TabBar, Screen.w + 16.0f);
-				QmApplyMenuPageSideInset(&MainView, Screen.w + 16.0f);
+				ExApplyMenuPageSideInset(&TabBar, Screen.w + 16.0f);
+				ExApplyMenuPageSideInset(&MainView, Screen.w + 16.0f);
 				// ESC 菜单滑入/滑出：导航栏与内容区共用一个纵向偏移，读作「一整块面板」
 				// 从屏幕上方落下；只动布局矩形，绘制与命中检测同步偏移（所见即所点）。
 				TabBar.y += MenuSlideY;
@@ -5198,7 +5198,7 @@ void CMenus::Render()
 					Input()->KeyPress(KEY_MOUSE_WHEEL_LEFT) ||
 					Input()->KeyPress(KEY_MOUSE_WHEEL_RIGHT);
 				const bool CanPrewarmSettings = SettingsRuntimeWarmupShouldRun(
-					g_Config.m_QmSettingsPrewarm != 0,
+					g_Config.m_ExSettingsPrewarm != 0,
 					m_GamePage == PAGE_SETTINGS,
 					Ui()->ActiveItem() != nullptr,
 					ScrollInputActive,
@@ -5207,7 +5207,7 @@ void CMenus::Render()
 				if(CanPrewarmSettings && MenuOpenFrame > 0)
 					PrewarmVisibleSettingsResources(MainView);
 				if(m_GamePage != PAGE_CALLVOTE)
-					m_QmVoteMenu.m_Loader.Suspend();
+					m_ExVoteMenu.m_Loader.Suspend();
 				if(m_GamePage == PAGE_GAME)
 				{
 					CPerfTimer StageTimer;
@@ -5308,7 +5308,7 @@ void CMenus::Render()
 				CPerfTimer StageTimer;
 				RenderDemoPlayer(Screen);
 				// 合影预览自带的 HUD：只在会话里出现，菜单页不铺，因此和回放 HUD 同层。
-				RenderQmPoseHud(Screen);
+				RenderExPoseHud(Screen);
 				LogPerfStage(Client(), "demo_player", StageTimer.ElapsedMs());
 			}
 			break;
@@ -5328,7 +5328,7 @@ void CMenus::Render()
 	}
 
 	// 轻提示位于所有弹层之上，只是画面，不参与命中测试，也不抢焦点。
-	qm_ui::RenderToasts(Ui());
+	ex_ui::RenderToasts(Ui());
 
 	// Prevent UI elements from being hovered while a key reader is active
 	if(GameClient()->m_KeyBinder.IsActive())
@@ -5367,14 +5367,14 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 		RenderDemoExportPopup(Screen);
 		return;
 	}
-	const bool PoseMapPopup = m_Popup == POPUP_QM_POSE_MAP;
+	const bool PoseMapPopup = m_Popup == POPUP_EX_POSE_MAP;
 	const bool CompactPopup = PoseMapPopup;
-	if(m_Popup == POPUP_QM_UPDATE)
+	if(m_Popup == POPUP_EX_UPDATE)
 	{
 		return;
 	}
 	// 公告内容使用公共二级面板外壳，业务滚动区由公告模块维护。
-	if(m_Popup == POPUP_QM_NEW_FEATURES)
+	if(m_Popup == POPUP_EX_NEW_FEATURES)
 	{
 		return;
 	}
@@ -5441,7 +5441,7 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 	{
 		pTitle = Localize("Joining Tutorial server");
 	}
-	else if(m_Popup == POPUP_QM_POSE_MAP)
+	else if(m_Popup == POPUP_EX_POSE_MAP)
 	{
 		pTitle = Localize("Select map for the pose file");
 	}
@@ -5477,13 +5477,13 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 	Box = Screen;
 	if(m_Popup != POPUP_FIRST_LAUNCH)
 	{
-		Box.Margin(QmUiCenteredMargin(Box, 150.0f, 300.0f, 300.0f), &Box);
+		Box.Margin(ExUiCenteredMargin(Box, 150.0f, 300.0f, 300.0f), &Box);
 	}
 	// 合影地图选择：高度跟着可见行数走，不预留空白；渲染时多两行（输出格式 + 分辨率倍数）。
 	if(PoseMapPopup)
 	{
-		const int RenderRows = m_QmPoseMap.m_RenderMode ? qm_demo_ui::POSE_MAP_RENDER_ROWS : 0;
-		Box = qm_demo_ui::PopupRect(Screen, qm_demo_ui::PoseMapContentHeight(QmPoseMapRowCount(), RenderRows) + qm_demo_ui::POPUP_CHROME_HEIGHT);
+		const int RenderRows = m_ExPoseMap.m_RenderMode ? ex_demo_ui::POSE_MAP_RENDER_ROWS : 0;
+		Box = ex_demo_ui::PopupRect(Screen, ex_demo_ui::PoseMapContentHeight(ExPoseMapRowCount(), RenderRows) + ex_demo_ui::POPUP_CHROME_HEIGHT);
 	}
 
 	// Background
@@ -5601,7 +5601,7 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 				m_QuitInstallsUpdate = false;
 				m_Popup = POPUP_NONE;
 				if(InstallUpdate)
-					GameClient()->m_TClient.RequestQmClientUpdateInstallOnExit();
+					GameClient()->m_TClient.RequestExClientUpdateInstallOnExit();
 				Client()->Quit();
 			}
 		}
@@ -5681,14 +5681,14 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 		if(Confirmation == CUi::SConfirmPopupContext::CONFIRMED)
 			Client()->Connect(aAddr, g_Config.m_Password);
 	}
-	else if(m_Popup == POPUP_QM_POSE_MAP)
+	else if(m_Popup == POPUP_EX_POSE_MAP)
 	{
-		RenderQmPoseMapPopup(Box);
+		RenderExPoseMapPopup(Box);
 	}
 	else if(m_Popup == POPUP_LANGUAGE)
 	{
 		CUIRect Button;
-		Screen.Margin(QmUiCenteredMargin(Screen, 150.0f, 300.0f, 300.0f), &Box);
+		Screen.Margin(ExUiCenteredMargin(Screen, 150.0f, 300.0f, 300.0f), &Box);
 		Box.HSplitTop(20.0f, nullptr, &Box);
 		Box.HSplitBottom(20.0f, &Box, nullptr);
 		Box.HSplitBottom(24.0f, &Box, &Button);
@@ -5735,7 +5735,7 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 			str_format(aBufOld, sizeof(aBufOld), "%s/%s", m_aCurrentDemoFolder, pSelectedDemoItem->m_aFilename);
 			// 目录按输入名改；文件由 RenameTargetName 保证带扩展名（旧实现会漏掉 ".demo"，
 			// 文件随后被浏览器的扩展名过滤挡掉，看起来就像重命名后消失了）。
-			const std::string TargetName = pSelectedDemoItem->m_IsDir ? std::string(m_DemoRenameInput.GetString()) : qmclient::media_paths::RenameTargetName(m_DemoRenameInput.GetString(), pSelectedDemoItem->m_aFilename, BrowsingScreenshots);
+			const std::string TargetName = pSelectedDemoItem->m_IsDir ? std::string(m_DemoRenameInput.GetString()) : exclient::media_paths::RenameTargetName(m_DemoRenameInput.GetString(), pSelectedDemoItem->m_aFilename, BrowsingScreenshots);
 			char aBufNew[IO_MAX_PATH_LENGTH];
 			str_format(aBufNew, sizeof(aBufNew), "%s/%s", m_aCurrentDemoFolder, TargetName.c_str());
 
@@ -5745,16 +5745,16 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 			}
 			else if(!str_valid_filename(m_DemoRenameInput.GetString()))
 			{
-				qm_ui::Toast(EQmToastKind::FAILED, Localize("This name cannot be used for files and folders"));
+				ex_ui::Toast(EExToastKind::FAILED, Localize("This name cannot be used for files and folders"));
 			}
 			else if(str_utf8_comp_nocase(aBufOld, aBufNew) != 0 && // Allow renaming if it only changes capitalization to support case-insensitive filesystems
 				Storage()->FileExists(aBufNew, pSelectedDemoItem->m_StorageType))
 			{
-				qm_ui::Toast(EQmToastKind::FAILED, BrowsingScreenshots ? Localize("A screenshot with this name already exists") : Localize("A demo with this name already exists"));
+				ex_ui::Toast(EExToastKind::FAILED, BrowsingScreenshots ? Localize("A screenshot with this name already exists") : Localize("A demo with this name already exists"));
 			}
 			else if(Storage()->FolderExists(aBufNew, pSelectedDemoItem->m_StorageType))
 			{
-				qm_ui::Toast(EQmToastKind::FAILED, Localize("A folder with this name already exists"));
+				ex_ui::Toast(EExToastKind::FAILED, Localize("A folder with this name already exists"));
 			}
 			else if(Storage()->RenameFile(aBufOld, aBufNew, pSelectedDemoItem->m_StorageType))
 			{
@@ -5768,7 +5768,7 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 			}
 			else
 			{
-				qm_ui::Toast(EQmToastKind::FAILED, pSelectedDemoItem->m_IsDir ? Localize("Unable to rename the folder") : (BrowsingScreenshots ? Localize("Unable to rename the screenshot") : Localize("Unable to rename the demo")));
+				ex_ui::Toast(EExToastKind::FAILED, pSelectedDemoItem->m_IsDir ? Localize("Unable to rename the folder") : (BrowsingScreenshots ? Localize("Unable to rename the screenshot") : Localize("Unable to rename the demo")));
 			}
 		}
 
@@ -5957,7 +5957,7 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 
 		const auto &&ShowFinalErrorMessage = [&]() {
 			// 找不到教程服务器：短句 + 下一步建议，非阻断提示即可，不需要模态。
-			qm_ui::Toast(EQmToastKind::FAILED, Localize("Could not find a Tutorial server. Check your internet connection."));
+			ex_ui::Toast(EExToastKind::FAILED, Localize("Could not find a Tutorial server. Check your internet connection."));
 		};
 		const auto &&RunServer = [&]() {
 			char aMotd[256];
@@ -6071,7 +6071,7 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 			}
 			if(Client()->InfoState() == IClient::EInfoState::ERROR)
 			{
-				qm_ui::Toast(EQmToastKind::FAILED, Localize("Could not check for existing player with your name. Check your internet connection."));
+				ex_ui::Toast(EExToastKind::FAILED, Localize("Could not check for existing player with your name. Check your internet connection."));
 			}
 		}
 	}
@@ -6110,15 +6110,15 @@ void CMenus::RenderPopupFullscreen(CUIRect Screen)
 		{
 			if(!str_valid_filename(m_SkinNameInput.GetString()))
 			{
-				qm_ui::Toast(EQmToastKind::FAILED, Localize("This name cannot be used for files and folders"));
+				ex_ui::Toast(EExToastKind::FAILED, Localize("This name cannot be used for files and folders"));
 			}
 			else if(CSkins7::IsSpecialSkin(m_SkinNameInput.GetString()))
 			{
-				qm_ui::Toast(EQmToastKind::FAILED, Localize("Unable to save the skin with a reserved name"));
+				ex_ui::Toast(EExToastKind::FAILED, Localize("Unable to save the skin with a reserved name"));
 			}
 			else if(!GameClient()->m_Skins7.SaveSkinfile(m_SkinNameInput.GetString(), m_Dummy))
 			{
-				qm_ui::Toast(EQmToastKind::FAILED, Localize("Unable to save the skin"));
+				ex_ui::Toast(EExToastKind::FAILED, Localize("Unable to save the skin"));
 			}
 			else
 			{
@@ -6210,7 +6210,7 @@ void CMenus::RenderPopupConnecting(CUIRect Screen)
 	const float FontSize = 20.0f;
 
 	CUIRect Box, Label;
-	Screen.Margin(QmUiCenteredMargin(Screen, 150.0f, 300.0f, 300.0f), &Box);
+	Screen.Margin(ExUiCenteredMargin(Screen, 150.0f, 300.0f, 300.0f), &Box);
 	Box.Draw(ColorRGBA(0.0f, 0.0f, 0.0f, 0.5f), IGraphics::CORNER_ALL, ui_token::radius::CARD);
 	Box.Margin(20.0f, &Box);
 
@@ -6343,7 +6343,7 @@ void CMenus::RenderPopupLoading(CUIRect Screen)
 	const float FontSize = 20.0f;
 
 	CUIRect Box, Label;
-	Screen.Margin(QmUiCenteredMargin(Screen, 150.0f, 300.0f, 300.0f), &Box);
+	Screen.Margin(ExUiCenteredMargin(Screen, 150.0f, 300.0f, 300.0f), &Box);
 	Box.Draw(ColorRGBA(0.0f, 0.0f, 0.0f, 0.5f), IGraphics::CORNER_ALL, ui_token::radius::CARD);
 	Box.Margin(20.0f, &Box);
 
@@ -6427,13 +6427,13 @@ void CMenus::RenderThemeSelection(CUIRect MainView, const SSettingsContentMetric
 	}
 	auto &MenuBackground = GameClient()->m_MenuBackground;
 	const SSettingsContentMetrics Metrics = pMetrics != nullptr ? *pMetrics : ResolveSettingsContentMetrics(MainView.w);
-	s_ListBox.SetScrollProfile(EQmScrollProfile::SETTINGS_INNER);
+	s_ListBox.SetScrollProfile(EExScrollProfile::SETTINGS_INNER);
 	s_ListBox.SetWheelOwnerPriority(EUiWheelOwnerPriority::COMPOSITE_CONTROL);
-	// 选中态与悬浮态统一取主题强调色（QmSettingsDropdownVisualStyle().m_ActiveEntryColor
+	// 选中态与悬浮态统一取主题强调色（ExSettingsDropdownVisualStyle().m_ActiveEntryColor
 	// 就是 Theme.m_Selected）：强调色低透明度填充、无描边，两种反馈同一份颜色。
 	// 白色 token（LIST_ITEM_HOVER/LIST_ITEM_SELECTED）不再参与行反馈——实机反馈「悬浮
 	// 颜色要跟强调色走，不是白的一档」。
-	const ColorRGBA SelectedItemColor = Ui()->QmControlTheme().m_Selected;
+	const ColorRGBA SelectedItemColor = Ui()->ExControlTheme().m_Selected;
 	s_ListBox.SetItemColors(SelectedItemColor, SelectedItemColor, SelectedItemColor);
 	// 统一行外观：胶囊整行 + token 行距 + 按字号派生的行内内边距，与图形页列表同一套。
 	// 可见行数取整数行（最少 3 行沿用原 RowsPerScroll 的设计意图，最多 8 行），
@@ -6472,7 +6472,7 @@ void CMenus::RenderThemeSelection(CUIRect MainView, const SSettingsContentMetric
 	RefreshButton.y += (HeaderRow.h - RefreshButton.h) * 0.5f;
 	ThemesDirectoryButton.h = std::min(RefreshSide, ThemesDirectoryButton.w);
 	ThemesDirectoryButton.y += (HeaderRow.h - ThemesDirectoryButton.h) * 0.5f;
-	if(Ui()->DoButton_QmIcon(&s_ThemesDirectoryButton, EQmIcon::FOLDER_OPEN, FontIcons::FONT_ICON_FOLDER_OPEN, 0, &ThemesDirectoryButton, IGraphics::CORNER_ALL))
+	if(Ui()->DoButton_ExIcon(&s_ThemesDirectoryButton, EExIcon::FOLDER_OPEN, FontIcons::FONT_ICON_FOLDER_OPEN, 0, &ThemesDirectoryButton, IGraphics::CORNER_ALL))
 	{
 		Storage()->CreateFolder("themes", IStorage::TYPE_SAVE);
 		char aPath[IO_MAX_PATH_LENGTH];
@@ -6480,7 +6480,7 @@ void CMenus::RenderThemeSelection(CUIRect MainView, const SSettingsContentMetric
 		Client()->ViewFile(aPath);
 	}
 	GameClient()->m_Tooltips.DoToolTip(&s_ThemesDirectoryButton, &ThemesDirectoryButton, Localize("Open the directory to add custom themes"));
-	if(Ui()->DoButton_QmIcon(&s_RefreshButton, EQmIcon::ARROW_ROTATE_RIGHT, FONT_ICON_ARROW_ROTATE_RIGHT, 0, &RefreshButton, IGraphics::CORNER_ALL))
+	if(Ui()->DoButton_ExIcon(&s_RefreshButton, EExIcon::ARROW_ROTATE_RIGHT, FONT_ICON_ARROW_ROTATE_RIGHT, 0, &RefreshButton, IGraphics::CORNER_ALL))
 	{
 		MenuBackground.RefreshThemes();
 		s_ListBox.ResetScroll();
@@ -6563,13 +6563,13 @@ void CMenus::SetActive(bool Active)
 {
 	if(!Active)
 	{
-		m_QmVoteMenu.m_Loader.Suspend();
-		qm_ui_undo::Clear();
+		m_ExVoteMenu.m_Loader.Suspend();
+		ex_ui_undo::Clear();
 	}
 	if(Active != m_MenuActive)
 	{
 		if(!Active)
-			QmFinishFavoriteMapNoteFrame(*Ui(), GameClient()->m_TClient);
+			ExFinishFavoriteMapNoteFrame(*Ui(), GameClient()->m_TClient);
 		Ui()->CancelTouchInput();
 		if(Active)
 		{
@@ -6607,7 +6607,7 @@ void CMenus::SetActive(bool Active)
 		CommitSettingsTeeSkinEdits();
 		if(g_Config.m_UiSettingsPage == SETTINGS_TEE)
 			FinalizeTeeListDrainPerfSession();
-		ReleaseQmClientSettingsSearchInput();
+		ReleaseExClientSettingsSearchInput();
 
 		if(m_NeedSendinfo)
 		{
@@ -6638,7 +6638,7 @@ void CMenus::BeginMenuClose()
 	// demo 回放没有菜单壳层，滑出偏移根本不参与 HUD 绘制；若仍等轨道收敛，
 	// HUD 会原地停留到下一条看不见的动画结束才消失，手感就是按了 ESC 却延迟关闭。
 	const bool Immediate = Client()->State() == IClient::STATE_DEMOPLAYBACK;
-	const bool Animated = !Immediate && g_Config.m_QmUiMotionLevel > 0 && GameClient()->UiRuntimeV2()->Enabled();
+	const bool Animated = !Immediate && g_Config.m_ExUiMotionLevel > 0 && GameClient()->UiRuntimeV2()->Enabled();
 	m_MenuClosing = true;
 	// 收起期间输入已经交回游戏；旧绑定必须现在就释放，
 	// 不能等滑出结束再清，否则会连带清掉期间新按住的计分板。
@@ -6681,7 +6681,7 @@ bool CMenus::IsSettingsPageActive() const
 	return m_MenuPage == PAGE_SETTINGS;
 }
 
-const char *CMenus::CurrentQmUiPerfPage() const
+const char *CMenus::CurrentExUiPerfPage() const
 {
 	if(!IsSettingsPageActive())
 		return nullptr;
@@ -6697,14 +6697,14 @@ const char *CMenus::CurrentQmUiPerfPage() const
 	case SETTINGS_DDNET: return "settings:ddnet";
 	case SETTINGS_ASSETS: return "settings:assets";
 	case SETTINGS_TCLIENT: return "settings:tclient";
-	case SETTINGS_QMCLIENT: return "settings:qmclient";
+	case SETTINGS_EXCLIENT: return "settings:exclient";
 	case SETTINGS_SEARCH: return "settings:search";
 	case SETTINGS_CONTRIBUTORS: return "settings:contributors";
 	default: return "settings:unknown";
 	}
 }
 
-const char *CMenus::CurrentQmUiPerfOperation() const
+const char *CMenus::CurrentExUiPerfOperation() const
 {
 	if(!IsSettingsPageActive())
 		return nullptr;
@@ -6720,7 +6720,7 @@ const char *CMenus::CurrentQmUiPerfOperation() const
 	case SETTINGS_DDNET: return "settings_ddnet";
 	case SETTINGS_ASSETS: return "settings_assets";
 	case SETTINGS_TCLIENT: return "settings_tclient";
-	case SETTINGS_QMCLIENT: return "settings_qmclient";
+	case SETTINGS_EXCLIENT: return "settings_exclient";
 	case SETTINGS_SEARCH: return "settings_search";
 	case SETTINGS_CONTRIBUTORS: return "settings_contributors";
 	default: return "settings_unknown";
@@ -6739,7 +6739,7 @@ int CMenus::IdleRenderFrameRate() const
 	if(Ui()->ActiveItem() != nullptr || CLineInput::GetActiveInput() != nullptr || GameClient()->m_KeyBinder.IsActive() || Ui()->IsPopupOpen())
 		return 0;
 	// 性能采样期间解除空闲节流，普通设置页空闲时仍限制功耗。
-	if(IsSettingsPageActive() && (g_Config.m_QmPerfEnabled || m_SettingsPerfWindowTracker.HasActiveWindow()))
+	if(IsSettingsPageActive() && (g_Config.m_ExPerfEnabled || m_SettingsPerfWindowTracker.HasActiveWindow()))
 		return 0;
 
 	if(GameClient()->m_MenuBackground.IsLoading())
@@ -6784,12 +6784,12 @@ void CMenus::FinishSettingsScrollRegion(CScrollRegion &ScrollRegion, SSettingsSc
 	}
 }
 
-CMenus::SQmSettingsCardStyle CMenus::QmSettingsCardStyle(float UiScale) const
+CMenus::SExSettingsCardStyle CMenus::ExSettingsCardStyle(float UiScale) const
 {
-	SQmSettingsCardStyle Style;
-	const SUiTheme Theme = ResolveUiTheme(ColorHSLA(g_Config.m_QmUiColor), g_Config.m_QmUiOpacity / 100.0f, ColorHSLA(g_Config.m_QmUiAccentColor).WithAlpha(g_Config.m_QmUiAccentOpacity / 100.0f));
-	const ui_widget::SCardProps CardProps = ui_widget::QmClientCardProps(UiScale, &Theme);
-	const SQmScrollContainerStyle ScrollStyle = QmScrollContainerStyleForSize(EQmScrollSize::MEDIUM, 1.0f);
+	SExSettingsCardStyle Style;
+	const SUiTheme Theme = ResolveUiTheme(ColorHSLA(g_Config.m_ExUiColor), g_Config.m_ExUiOpacity / 100.0f, ColorHSLA(g_Config.m_ExUiAccentColor).WithAlpha(g_Config.m_ExUiAccentOpacity / 100.0f));
+	const ui_widget::SCardProps CardProps = ui_widget::ExClientCardProps(UiScale, &Theme);
+	const SExScrollContainerStyle ScrollStyle = ExScrollContainerStyleForSize(EExScrollSize::MEDIUM, 1.0f);
 	Style.m_Padding = CardProps.m_Padding;
 	Style.m_Spacing = std::clamp(16.0f * UiScale, 10.0f, 16.0f);
 	Style.m_CornerRadius = CardProps.m_Radius;
@@ -6801,11 +6801,11 @@ CMenus::SQmSettingsCardStyle CMenus::QmSettingsCardStyle(float UiScale) const
 	return Style;
 }
 
-CScrollRegionParams CMenus::QmSettingsScrollRegionParams(float UiScale) const
+CScrollRegionParams CMenus::ExSettingsScrollRegionParams(float UiScale) const
 {
-	SQmScrollRequest Request;
-	Request.m_Profile = EQmScrollProfile::SETTINGS_OUTER;
-	return QmScrollRegionParamsFromPolicy(QmResolveScrollPolicy(Request, UiScale, 0.0f));
+	SExScrollRequest Request;
+	Request.m_Profile = EExScrollProfile::SETTINGS_OUTER;
+	return ExScrollRegionParamsFromPolicy(ExResolveScrollPolicy(Request, UiScale, 0.0f));
 }
 
 float CMenus::SettingsPageUiScale(float ContentWidth) const
@@ -6840,7 +6840,7 @@ SSettingsPageLayoutFrame CMenus::SettingsPageLayout(const CUIRect &ContentView, 
 
 uint64_t CMenus::CurrentSettingsCardDisplayViewKey() const
 {
-	return ResolveSettingsCardDisplayViewKey(g_Config.m_UiSettingsPage, m_Dummy ? 1 : 0, m_AppearanceSettingsTab, m_TClientSettingsTab, m_QmClientSettingsTab, m_CreditsSettingsTab, g_Config.m_QmDdnetTab,
+	return ResolveSettingsCardDisplayViewKey(g_Config.m_UiSettingsPage, m_Dummy ? 1 : 0, m_AppearanceSettingsTab, m_TClientSettingsTab, m_ExClientSettingsTab, m_CreditsSettingsTab, g_Config.m_ExDdnetTab,
 		static_cast<int>(m_MenusSettingsControls.m_Tab));
 }
 
@@ -6861,29 +6861,29 @@ bool CMenus::SetSettingsPageFromCardTab(const char *pTab)
 		g_Config.m_UiSettingsPage = SETTINGS_TEE;
 		m_TeeSettingsSubTab = TEE_TAB_EFFECTS;
 	}
-	else if(const auto *pQmTab = std::find_if(std::begin(ms_apQmClientSettingsTabKeys), std::end(ms_apQmClientSettingsTabKeys),
+	else if(const auto *pExTab = std::find_if(std::begin(ms_apExClientSettingsTabKeys), std::end(ms_apExClientSettingsTabKeys),
 			[pTab](const char *pKey) { return str_comp(pTab, pKey) == 0; });
-		pQmTab != std::end(ms_apQmClientSettingsTabKeys))
+		pExTab != std::end(ms_apExClientSettingsTabKeys))
 	{
-		g_Config.m_UiSettingsPage = SETTINGS_QMCLIENT;
-		m_QmClientSettingsTab = static_cast<int>(pQmTab - std::begin(ms_apQmClientSettingsTabKeys));
+		g_Config.m_UiSettingsPage = SETTINGS_EXCLIENT;
+		m_ExClientSettingsTab = static_cast<int>(pExTab - std::begin(ms_apExClientSettingsTabKeys));
 	}
-	else if(str_comp(pTab, "function") == 0 || str_comp(pTab, "qmclient-overview") == 0)
+	else if(str_comp(pTab, "function") == 0 || str_comp(pTab, "exclient-overview") == 0)
 	{
-		g_Config.m_UiSettingsPage = SETTINGS_QMCLIENT;
-		m_QmClientSettingsTab = str_comp(pTab, "function") == 0 ? QMCLIENT_SETTINGS_TAB_GAMEPLAY : QMCLIENT_SETTINGS_TAB_VISUAL;
+		g_Config.m_UiSettingsPage = SETTINGS_EXCLIENT;
+		m_ExClientSettingsTab = str_comp(pTab, "function") == 0 ? EXCLIENT_SETTINGS_TAB_GAMEPLAY : EXCLIENT_SETTINGS_TAB_VISUAL;
 	}
-	else if(str_comp(pTab, "qmclient-contributors") == 0 || str_comp(pTab, "credits-qmclient") == 0)
+	else if(str_comp(pTab, "exclient-contributors") == 0 || str_comp(pTab, "credits-exclient") == 0)
 	{
 		g_Config.m_UiSettingsPage = SETTINGS_CONTRIBUTORS;
-		m_CreditsSettingsTab = CREDITS_SETTINGS_TAB_QMCLIENT;
+		m_CreditsSettingsTab = CREDITS_SETTINGS_TAB_EXCLIENT;
 	}
 	else if(str_comp(pTab, "credits-links") == 0)
 	{
 		g_Config.m_UiSettingsPage = SETTINGS_CONTRIBUTORS;
 		m_CreditsSettingsTab = CREDITS_SETTINGS_TAB_LINKS;
 	}
-	else if(str_comp(pTab, "qmclient-contributors-ddnet") == 0 || str_comp(pTab, "tclient-info") == 0 || str_comp(pTab, "credits-other") == 0)
+	else if(str_comp(pTab, "exclient-contributors-ddnet") == 0 || str_comp(pTab, "tclient-info") == 0 || str_comp(pTab, "credits-other") == 0)
 	{
 		// 「其他」子页签已并入友链；DDNet/TClient 署名卡与旧深链接（含已删除的信息 tab）都落到友链。
 		g_Config.m_UiSettingsPage = SETTINGS_CONTRIBUTORS;
@@ -6892,9 +6892,9 @@ bool CMenus::SetSettingsPageFromCardTab(const char *pTab)
 	else if(str_comp(pTab, "tclient") == 0)
 	{
 		g_Config.m_UiSettingsPage = SETTINGS_TCLIENT;
-		m_TClientSettingsTab = qm_tclient_cards::TCLIENT_TAB_BINDWHEEL;
+		m_TClientSettingsTab = ex_tclient_cards::TCLIENT_TAB_BINDWHEEL;
 	}
-	else if(str_comp(pTab, "bind") == 0 || str_comp(pTab, "qmclient-bind") == 0 || str_comp(pTab, "bind-official") == 0)
+	else if(str_comp(pTab, "bind") == 0 || str_comp(pTab, "exclient-bind") == 0 || str_comp(pTab, "bind-official") == 0)
 	{
 		// 旧深链接直接打开独立的按键绑定编辑器。
 		OpenBindEditorWorkspace();
@@ -6912,17 +6912,17 @@ bool CMenus::SetSettingsPageFromCardTab(const char *pTab)
 	else if(str_comp(pTab, "tclient-bind-wheel") == 0 || str_comp(pTab, "tclient-chat-binds") == 0)
 	{
 		g_Config.m_UiSettingsPage = SETTINGS_TCLIENT;
-		m_TClientSettingsTab = qm_tclient_cards::TCLIENT_TAB_BINDWHEEL;
+		m_TClientSettingsTab = ex_tclient_cards::TCLIENT_TAB_BINDWHEEL;
 	}
 	else if(str_comp(pTab, "tclient-statusbar") == 0)
 	{
 		g_Config.m_UiSettingsPage = SETTINGS_TCLIENT;
-		m_TClientSettingsTab = qm_tclient_cards::TCLIENT_TAB_STATUSBAR;
+		m_TClientSettingsTab = ex_tclient_cards::TCLIENT_TAB_STATUSBAR;
 	}
 	else if(str_comp(pTab, "tclient-warlist") == 0)
 	{
 		g_Config.m_UiSettingsPage = SETTINGS_TCLIENT;
-		m_TClientSettingsTab = qm_tclient_cards::TCLIENT_TAB_WARLIST;
+		m_TClientSettingsTab = ex_tclient_cards::TCLIENT_TAB_WARLIST;
 	}
 	else if(str_comp(pTab, "tclient-info") == 0)
 	{
@@ -6942,26 +6942,26 @@ bool CMenus::SetSettingsPageFromCardTab(const char *pTab)
 	else if(str_comp(pTab, "graphics") == 0)
 	{
 		g_Config.m_UiSettingsPage = SETTINGS_GRAPHICS;
-		g_Config.m_QmGraphicsTab = GRAPHICS_TAB_DISPLAY;
+		g_Config.m_ExGraphicsTab = GRAPHICS_TAB_DISPLAY;
 	}
 	else if(str_comp(pTab, "graphics-visual") == 0)
 	{
 		// 图像页「视觉效果」子页签：拆出来的两张卡在全局搜索里仍要能直达。
 		g_Config.m_UiSettingsPage = SETTINGS_GRAPHICS;
-		g_Config.m_QmGraphicsTab = GRAPHICS_TAB_VISUAL;
+		g_Config.m_ExGraphicsTab = GRAPHICS_TAB_VISUAL;
 	}
 	else if(str_comp(pTab, "sound") == 0)
 		g_Config.m_UiSettingsPage = SETTINGS_SOUND;
 	else if(str_comp(pTab, "ddnet") == 0)
 	{
 		g_Config.m_UiSettingsPage = SETTINGS_DDNET;
-		g_Config.m_QmDdnetTab = DDNET_TAB_GENERAL;
+		g_Config.m_ExDdnetTab = DDNET_TAB_GENERAL;
 	}
 	else if(str_comp(pTab, "ddnet-prediction") == 0)
 	{
 		// DDNet 页内「网络补偿」子页签：迁过来的预测卡在全局搜索里仍要能直达。
 		g_Config.m_UiSettingsPage = SETTINGS_DDNET;
-		g_Config.m_QmDdnetTab = DDNET_TAB_PREDICTION;
+		g_Config.m_ExDdnetTab = DDNET_TAB_PREDICTION;
 	}
 	else if(str_comp(pTab, "controls") == 0)
 	{
@@ -7011,16 +7011,16 @@ bool CMenus::SetSettingsPageFromCardTab(const char *pTab)
 	return true;
 }
 
-bool CMenus::NavigateToSettingsCard(const qm_card_registry::SCardNavigationTarget &Target, const char *pHighlightStableId, const std::vector<std::string> &vHighlightKeys)
+bool CMenus::NavigateToSettingsCard(const ex_card_registry::SCardNavigationTarget &Target, const char *pHighlightStableId, const std::vector<std::string> &vHighlightKeys)
 {
 	if(Target.m_pStableId == nullptr || Target.m_pStableId[0] == '\0')
 		return false;
 	try
 	{
 		// 定位与高亮先完整准备；切页只改标量和页签，之后无分配提交。
-		const auto *pDefault = qm_card_registry::FindByStableId(Target.m_pStableId);
+		const auto *pDefault = ex_card_registry::FindByStableId(Target.m_pStableId);
 		const auto Destination = pDefault != nullptr && pDefault->m_pNavigationStableId != nullptr ?
-						 qm_card_registry::ResolveCardNavigationTarget(*pDefault, SettingsCardOrderModel(), Client()->IsSixup()) :
+						 ex_card_registry::ResolveCardNavigationTarget(*pDefault, SettingsCardOrderModel(), Client()->IsSixup()) :
 						 Target;
 		std::string RevealStableId(Destination.m_pStableId);
 		std::string HighlightStableId(Destination.m_pStableId);
@@ -7036,9 +7036,9 @@ bool CMenus::NavigateToSettingsCard(const qm_card_registry::SCardNavigationTarge
 		if(RevealStableId == "deck:tee-identity" || RevealStableId == "deck:tee7-editor")
 		{
 			const auto MatchesConfig = [&](const char *pName, const char *pClan, const char *pCountry) {
-				return qm_settings_reveal::KeyMatches(vHighlightKeys, pName, nullptr) ||
-				       qm_settings_reveal::KeyMatches(vHighlightKeys, pClan, nullptr) ||
-				       qm_settings_reveal::KeyMatches(vHighlightKeys, pCountry, nullptr);
+				return ex_settings_reveal::KeyMatches(vHighlightKeys, pName, nullptr) ||
+				       ex_settings_reveal::KeyMatches(vHighlightKeys, pClan, nullptr) ||
+				       ex_settings_reveal::KeyMatches(vHighlightKeys, pCountry, nullptr);
 			};
 			if(MatchesConfig("dummy_name", "dummy_clan", "dummy_country"))
 				m_Dummy = true;
@@ -7046,7 +7046,7 @@ bool CMenus::NavigateToSettingsCard(const qm_card_registry::SCardNavigationTarge
 				m_Dummy = false;
 		}
 		m_SettingsCardDeck.RequestReveal(std::move(RevealStableId));
-		qm_settings_reveal::PublishRequest(std::move(HighlightStableId), std::move(vHighlightKeysCandidate));
+		ex_settings_reveal::PublishRequest(std::move(HighlightStableId), std::move(vHighlightKeysCandidate));
 		return true;
 	}
 	catch(const std::bad_alloc &)
@@ -7070,7 +7070,7 @@ void CMenus::StartSettingsPerfFixedWindow(const char *pOperation, const char *pC
 {
 	if(!PerfDebugEnabled())
 		return;
-	const SQmSettingsPerfWindowFrameResult Interrupted = m_SettingsPerfWindowTracker.StartFixedFrameWindow(
+	const SExSettingsPerfWindowFrameResult Interrupted = m_SettingsPerfWindowTracker.StartFixedFrameWindow(
 		pOperation,
 		pContext,
 		pPage,
@@ -7087,7 +7087,7 @@ void CMenus::StartSettingsPerfScrollWindow(const char *pOperation, const char *p
 	if(!PerfDebugEnabled())
 		return;
 	m_MenuUiPerfScrollActive = true;
-	const SQmSettingsPerfWindowFrameResult Interrupted = m_SettingsPerfWindowTracker.EnsureScrollWindow(
+	const SExSettingsPerfWindowFrameResult Interrupted = m_SettingsPerfWindowTracker.EnsureScrollWindow(
 		pOperation,
 		pContext,
 		pPage,
@@ -7105,12 +7105,12 @@ void CMenus::RecordSettingsPerfWindowFrame(double MenuDurationMs)
 		return;
 	if(Ui()->ConsumeMenuUiFirstWheelPerf())
 		StartSettingsPerfScrollWindow("dropdown_first_wheel", SettingsPerfContextName(), "dropdown", "none");
-	const SQmSettingsPerfWindowFrameResult Result = m_SettingsPerfWindowTracker.RecordFrame(Client()->RenderFrameTime(), MenuDurationMs, m_MenuUiPerfScrollActive, Client()->PerfFrame());
+	const SExSettingsPerfWindowFrameResult Result = m_SettingsPerfWindowTracker.RecordFrame(Client()->RenderFrameTime(), MenuDurationMs, m_MenuUiPerfScrollActive, Client()->PerfFrame());
 	if(Result.m_ShouldFlush)
 		LogSettingsPerfWindowSummary(Result.m_Summary);
 }
 
-void CMenus::LogSettingsPerfWindowSummary(const SQmSettingsPerfWindowSummary &Summary) const
+void CMenus::LogSettingsPerfWindowSummary(const SExSettingsPerfWindowSummary &Summary) const
 {
 	if(!PerfDebugEnabled() || Summary.m_SampleFrames <= 0)
 		return;
@@ -7136,7 +7136,7 @@ void CMenus::LogSettingsPerfWindowSummary(const SQmSettingsPerfWindowSummary &Su
 		Summary.m_WindowStartFrame,
 		Summary.m_WindowEndFrame,
 		Summary.m_CapLimited ? 1 : 0);
-	QmPerfLogPayload("perf/fps", aPayload, Client());
+	ExPerfLogPayload("perf/fps", aPayload, Client());
 }
 
 const char *CMenus::SettingsPerfContextName() const
@@ -7211,7 +7211,7 @@ void CMenus::LogSettingsTextVisibleLatency()
 		m_SettingsTextVisibleLatencyActive = false;
 		return;
 	}
-	const bool TextComplete = QmSettingsTextVisibleFrameReady(m_MenuTextStableCandidatesThisFrame, m_MenuTextStablePoolHitsThisFrame, m_MenuTextStableMissesThisFrame, m_MenuTextStableStalesThisFrame);
+	const bool TextComplete = ExSettingsTextVisibleFrameReady(m_MenuTextStableCandidatesThisFrame, m_MenuTextStablePoolHitsThisFrame, m_MenuTextStableMissesThisFrame, m_MenuTextStableStalesThisFrame);
 	// 文字“出现”= 本帧所有候选都已从池中拿到完整文字（允许随后仍有一次样式重建）；
 	// 之后还要等零重建才算“就绪”。两个时刻分开记录，才能区分“玩家看到字”
 	// 与“文本成本已消掉”。
@@ -7250,7 +7250,7 @@ void CMenus::LogSettingsTextVisibleLatency()
 		Graphics()->GraphicsResourcesResetVersion(),
 		m_SettingsTextVisibleLatencyStartFrame,
 		Client()->PerfFrame());
-	QmPerfLogPayload("perf/settings-text", aPayload, Client(), "settings");
+	ExPerfLogPayload("perf/settings-text", aPayload, Client(), "settings");
 	m_SettingsTextVisibleLatencyActive = false;
 }
 
@@ -7262,7 +7262,7 @@ void CMenus::OnReset()
 	m_ScreenshotEditor.Close(this);
 	m_TranslateProbe.Cancel();
 	ResetDemoScreenshotPreview();
-	ReleaseQmClientSettingsSearchInput();
+	ReleaseExClientSettingsSearchInput();
 	InvalidateSettingsRuntimeCaches(ESettingsInvalidationReason::CONFIG_HASH_CHANGED);
 }
 
@@ -7276,7 +7276,7 @@ void CMenus::OnShutdown()
 		log_warn("map_difficulty", "could not save DDNet map difficulty cache");
 	if(m_MapDifficultyCatalog.AxiomCacheDirty() && !m_MapDifficultyCatalog.SaveAxiomCache(Storage()))
 		log_warn("map_difficulty", "could not save Axiom map difficulty cache");
-	m_QmVoteMenu.m_Loader.Suspend();
+	m_ExVoteMenu.m_Loader.Suspend();
 	m_ScreenshotEditor.Close(this);
 	m_TranslateProbe.Cancel();
 	m_LocalSaveDisplay.Reset();
@@ -7285,20 +7285,20 @@ void CMenus::OnShutdown()
 	if(m_pRankDemoRequest)
 		m_pRankDemoRequest->Abort();
 	if(m_aRankDemoManifestPath[0] != '\0')
-		Storage()->RemoveFile(m_aRankDemoManifestPath, qmclient::media_paths::StorageType(m_aRankDemoManifestPath));
+		Storage()->RemoveFile(m_aRankDemoManifestPath, exclient::media_paths::StorageType(m_aRankDemoManifestPath));
 	if(m_aRankDemoTempPath[0] != '\0')
-		Storage()->RemoveFile(m_aRankDemoTempPath, qmclient::media_paths::StorageType(m_aRankDemoTempPath));
+		Storage()->RemoveFile(m_aRankDemoTempPath, exclient::media_paths::StorageType(m_aRankDemoTempPath));
 	m_pRankDemoManifestRequest = nullptr;
 	m_pRankDemoRequest = nullptr;
 	m_RankDemoDownloadStage = ERankDemoDownloadStage::IDLE;
 	if(m_SettingsPerfWindowTracker.HasActiveWindow())
 	{
-		const SQmSettingsPerfWindowSummary Summary = m_SettingsPerfWindowTracker.FinishActiveWindow();
+		const SExSettingsPerfWindowSummary Summary = m_SettingsPerfWindowTracker.FinishActiveWindow();
 		LogSettingsPerfWindowSummary(Summary);
 	}
 	SaveSettingsRuntimeCacheMetadata();
-	m_QmAuthorName.Reset(Graphics());
-	ClearQmTitlePreviewContainers();
+	m_ExAuthorName.Reset(Graphics());
+	ClearExTitlePreviewContainers();
 	InvalidateSettingsTextPool();
 	ClearSettingsAssetsCardMetadataCache();
 	ClearSettingsAssetPreviewResources();
@@ -7315,9 +7315,9 @@ void CMenus::OnShutdown()
 		pServerBrowserImpl->m_MapDifficultySortKeyFunction = nullptr;
 	m_MapPreviewPanel.Shutdown();
 
-	// QmClient: 保存“最近缺失字形”集合，供下次启动后立即预热（详见 text.cpp）。
+	// ExClient: 保存“最近缺失字形”集合，供下次启动后立即预热（详见 text.cpp）。
 	Storage()->CreateFolder("exclient", IStorage::TYPE_SAVE);
-	TextRender()->QmSaveRecentGlyphs(Storage(), qm_storage::GLYPH_PREWARM_FILE);
+	TextRender()->ExSaveRecentGlyphs(Storage(), ex_storage::GLYPH_PREWARM_FILE);
 }
 
 CUIElement &CMenus::SettingsTextElement(int Page, int Tab, const char *pTextId)
@@ -7334,7 +7334,7 @@ CUIElement &CMenus::SettingsTextElement(int Page, int Tab, const char *pTextId, 
 void CMenus::ResolveSettingsCardTextContext(EMenuTextScope Scope, int &Page, int &Tab, int &Subtab) const
 {
 	// TClient 和栖梦卡片沿用原控件样式，文本计划的索引跟随本次渲染的宿主页签。
-	if(Scope != MENU_TEXT_SCOPE_SETTINGS || (Page != SETTINGS_TCLIENT && Page != SETTINGS_QMCLIENT) || m_SettingsTextContextPage < 0)
+	if(Scope != MENU_TEXT_SCOPE_SETTINGS || (Page != SETTINGS_TCLIENT && Page != SETTINGS_EXCLIENT) || m_SettingsTextContextPage < 0)
 		return;
 	Page = m_SettingsTextContextPage;
 	Tab = m_SettingsTextContextTab;
@@ -7462,7 +7462,7 @@ int CMenus::DoIngameMenuButton(int Page, const char *pTextId, CButtonContainer *
 	}
 	CUIElement &TextElement = MenuTextElement(MENU_TEXT_SCOPE_INGAME, Page, -1, -1, pTextId, StyleKey);
 	Text = MenuButtonTextRect(pRect, 0.0f, 0.0f);
-	// QmClient: 禁用态——背景压暗且不响应点击，位置/文案保持稳定（避免按钮忽隐忽现）。
+	// ExClient: 禁用态——背景压暗且不响应点击，位置/文案保持稳定（避免按钮忽隐忽现）。
 	// 禁用时去掉点击/悬停旗标但仍绘制按钮背景，否则按钮只剩文字没有底色
 	const ColorRGBA ButtonColor = Disabled ? ColorRGBA(0.45f, 0.45f, 0.5f, 0.35f) : ColorRGBA(1.0f, 1.0f, 1.0f, 0.5f);
 	const int Result = DoButton_Menu(pButtonContainer, "", Checked, pRect, Disabled ? 0 : Flags, nullptr, Corners, Rounding, 0.0f, ButtonColor);
@@ -7565,11 +7565,11 @@ void CMenus::SyncMenuTextPoolIdentity(uint64_t CurrentFrame)
 	{
 		m_MenuTextCachedLanguageHash = str_quickhash(g_Config.m_ClLanguagefile);
 		// 分类字体（中文/图标符号）与各分类可变字重改变文本外观，一并计入菜单文本池字体键。
-		m_MenuTextCachedFontHash = str_quickhash(g_Config.m_QmCustomFont) * 31 +
-					   str_quickhash(g_Config.m_QmCustomFontCjk) * 131 +
-					   str_quickhash(g_Config.m_QmCustomFontIcons) * 1013 +
-					   (uint64_t)g_Config.m_QmCustomFontWeight * 10007 +
-					   (uint64_t)g_Config.m_QmCustomFontWeightCjk * 100003;
+		m_MenuTextCachedFontHash = str_quickhash(g_Config.m_ExCustomFont) * 31 +
+					   str_quickhash(g_Config.m_ExCustomFontCjk) * 131 +
+					   str_quickhash(g_Config.m_ExCustomFontIcons) * 1013 +
+					   (uint64_t)g_Config.m_ExCustomFontWeight * 10007 +
+					   (uint64_t)g_Config.m_ExCustomFontWeightCjk * 100003;
 		m_MenuTextHashFrame = CurrentFrame;
 	}
 	const uint64_t LanguageHash = m_MenuTextCachedLanguageHash;
@@ -7651,7 +7651,7 @@ CUIElement &CMenus::MenuTextElement(EMenuTextScope Scope, int Page, int Tab, int
 			{
 				char aPayload[256];
 				str_format(aPayload, sizeof(aPayload), "event=settings_text_key_mismatch key=%.200s", aKey);
-				QmPerfLogPayload("perf/settings-text", aPayload, Client(), "settings");
+				ExPerfLogPayload("perf/settings-text", aPayload, Client(), "settings");
 				++s_MismatchLogs;
 			}
 		}
@@ -7671,8 +7671,8 @@ CUIElement &CMenus::MenuTextElement(EMenuTextScope Scope, int Page, int Tab, int
 		else
 		{
 			++m_MenuTextStableUnplannedThisFrame;
-			++s_QmStableMissingDescriptorsThisFrame;
-			++s_QmSettingsTextPlanCollectionTrace.m_MissingDescriptors;
+			++s_ExStableMissingDescriptorsThisFrame;
+			++s_ExSettingsTextPlanCollectionTrace.m_MissingDescriptors;
 		}
 		if(It != m_MenuTextPool.end() && It->second.m_Generation == m_MenuTextPoolGeneration)
 		{
@@ -7711,7 +7711,7 @@ CUIElement &CMenus::MenuTextElement(EMenuTextScope Scope, int Page, int Tab, int
 					str_comp(aPlanKey, aKey) == 0 ? 1 : 0, aPlanKey, PlanItem.m_Rect.x, PlanItem.m_Rect.y, PlanItem.m_Rect.w, PlanItem.m_Rect.h);
 				++Appended;
 			}
-			QmPerfLogPayload("perf/settings-text", aPayload, Client(), "settings");
+			ExPerfLogPayload("perf/settings-text", aPayload, Client(), "settings");
 		}
 	}
 	if(It == m_MenuTextPool.end())
@@ -7747,12 +7747,12 @@ CUIElement &CMenus::MenuTextElement(EMenuTextScope Scope, int Page, int Tab, int
 int CMenus::TrimMenuTextPoolForInsert(int64_t Now)
 {
 	int Evictions = 0;
-	if(QmMenuTextCacheTrimDue(Now, m_MenuTextLastTrimTime))
+	if(ExMenuTextCacheTrimDue(Now, m_MenuTextLastTrimTime))
 	{
 		m_MenuTextLastTrimTime = Now;
 		for(auto It = m_MenuTextPool.begin(); It != m_MenuTextPool.end();)
 		{
-			const bool Expired = QmMenuTextCacheEntryExpired(Now, It->second.m_LastUsedTime);
+			const bool Expired = ExMenuTextCacheEntryExpired(Now, It->second.m_LastUsedTime);
 			if(!Expired)
 			{
 				++It;
@@ -7765,7 +7765,7 @@ int CMenus::TrimMenuTextPoolForInsert(int64_t Now)
 			++Evictions;
 		}
 	}
-	while(m_MenuTextPool.size() >= QM_MENU_TEXT_CACHE_CAPACITY)
+	while(m_MenuTextPool.size() >= EX_MENU_TEXT_CACHE_CAPACITY)
 	{
 		const auto Oldest = std::min_element(m_MenuTextPool.begin(), m_MenuTextPool.end(), [](const auto &A, const auto &B) {
 			return A.second.m_LastUsedTime < B.second.m_LastUsedTime;
@@ -7972,7 +7972,7 @@ void CMenus::DoMenuLabelStreamed(EMenuTextScope Scope, CUIElement &Element, cons
 					pElementRect->m_LabelFlags, Flags,
 					pElementRect->m_ReadCursorGlyphCount, pReadCursor == nullptr ? -1 : pReadCursor->m_GlyphCount,
 					pText);
-				QmPerfLogPayload("perf/settings-text", aPayload, Client(), "settings");
+				ExPerfLogPayload("perf/settings-text", aPayload, Client(), "settings");
 			}
 		}
 		bool TextContainerRecreated = false;
@@ -7982,7 +7982,7 @@ void CMenus::DoMenuLabelStreamed(EMenuTextScope Scope, CUIElement &Element, cons
 			char aPayload[256];
 			str_format(aPayload, sizeof(aPayload), "event=settings_text_first_rebuild had_valid=%d old_w=%.1f old_h=%.1f new_w=%.1f new_h=%.1f text=%.48s",
 				HadValidContainer ? 1 : 0, OldWidth, OldHeight, pRect != nullptr ? pRect->w : -1.0f, pRect != nullptr ? pRect->h : -1.0f, pText);
-			QmPerfLogPayload("perf/settings-text", aPayload, Client(), "settings");
+			ExPerfLogPayload("perf/settings-text", aPayload, Client(), "settings");
 		}
 		if(pElementRect->m_UITextContainer.Valid())
 		{
@@ -8115,7 +8115,7 @@ CMenus::CScopedMenuTextVisibleGuard::CScopedMenuTextVisibleGuard(CMenus *pMenus)
 		m_pMenus->m_MenuTextStableStalesThisFrame = 0;
 		m_pMenus->m_MenuTextStablePlannedThisFrame = 0;
 		m_pMenus->m_MenuTextStableUnplannedThisFrame = 0;
-		s_QmStableMissingDescriptorsThisFrame = 0;
+		s_ExStableMissingDescriptorsThisFrame = 0;
 
 		// 首帧由这里兜底（设置页可能是进程启动后的第一个菜单页）；之后的重开
 		// 由 SetMenuPage/SetGamePage 显式开始，避免把中间没有渲染设置页的帧
@@ -8217,7 +8217,7 @@ bool CMenus::PrebuildSettingsTextPlanItem(const SMenuTextPlanItem &Item, int &Re
 					"event=settings_text_prebuild_fail id=%s text_len=%d prepared_len=%d raw_w=%.1f raw_h=%.1f rect_w=%.1f rect_h=%.1f font=%.1f",
 					Item.m_TextId.c_str(), str_length(Item.m_Text.c_str()), str_length(pBuildText),
 					Item.m_Rect.w, Item.m_Rect.h, pRect->m_Width, pRect->m_Height, Item.m_FontSize);
-				QmPerfLogPayload("perf/settings-text", aPayload, Client(), "settings");
+				ExPerfLogPayload("perf/settings-text", aPayload, Client(), "settings");
 				++s_FailLogs;
 			}
 		}
@@ -8229,7 +8229,7 @@ bool CMenus::PrebuildSettingsTextPlanItem(const SMenuTextPlanItem &Item, int &Re
 CMenus::SSettingsTextGlyphPrewarmStats CMenus::PrewarmSettingsTextGlyphs(int MaxBatches, int MaxNewGlyphs)
 {
 	SSettingsTextGlyphPrewarmStats Stats;
-	if(g_Config.m_QmSettingsPrewarm == 0 || !TextRender()->QmGlyphWorkerEnabled())
+	if(g_Config.m_ExSettingsPrewarm == 0 || !TextRender()->ExGlyphWorkerEnabled())
 	{
 		Stats.m_Complete = true;
 		return Stats;
@@ -8258,7 +8258,7 @@ CMenus::SSettingsTextGlyphPrewarmStats CMenus::PrewarmSettingsTextGlyphs(int Max
 		const SSettingsGlyphPrewarmBatch &Batch = Batches[m_SettingsMenuTextGlyphBatchCursor];
 		int NewlyQueued = 0;
 		bool AllScheduled = false;
-		TextRender()->QmQueueTextGlyphsForPrewarm(Batch.m_Text.c_str(), Batch.m_PixelSize, (int)Batch.m_GlyphCount, &NewlyQueued, &AllScheduled);
+		TextRender()->ExQueueTextGlyphsForPrewarm(Batch.m_Text.c_str(), Batch.m_PixelSize, (int)Batch.m_GlyphCount, &NewlyQueued, &AllScheduled);
 		Stats.m_NewlyQueued += NewlyQueued;
 		if(!AllScheduled)
 			break;
@@ -8287,8 +8287,8 @@ void CMenus::BuildIngameMenuTextPlan(std::vector<SMenuTextPlanItem> &vItems, CUI
 
 	CUIRect TabBar, ContentView;
 	MainView.HSplitTop(MENU_MENUBAR_HEIGHT_NEW, &TabBar, &ContentView);
-	QmApplyMenuPageSideInset(&TabBar, MainView.w + 16.0f);
-	QmApplyMenuPageSideInset(&ContentView, MainView.w + 16.0f);
+	ExApplyMenuPageSideInset(&TabBar, MainView.w + 16.0f);
+	ExApplyMenuPageSideInset(&ContentView, MainView.w + 16.0f);
 
 	RunSettingsTextPlanMeasurement(Ui(), [&] {
 		m_GamePage = PAGE_SERVER_INFO;
@@ -8329,11 +8329,11 @@ std::array<int, 3> CMenus::SettingsTextPlanVisibleContext(bool Ingame)
 	switch(Page)
 	{
 	case SETTINGS_TCLIENT: Tab = m_TClientSettingsTab; break;
-	case SETTINGS_QMCLIENT: Tab = m_QmClientSettingsTab; break;
+	case SETTINGS_EXCLIENT: Tab = m_ExClientSettingsTab; break;
 	case SETTINGS_CONTRIBUTORS: Tab = m_CreditsSettingsTab; break;
-	case SETTINGS_GRAPHICS: Tab = g_Config.m_QmGraphicsTab; break;
+	case SETTINGS_GRAPHICS: Tab = g_Config.m_ExGraphicsTab; break;
 	case SETTINGS_APPEARANCE: Tab = m_AppearanceSettingsTab; break;
-	case SETTINGS_DDNET: Tab = g_Config.m_QmDdnetTab; break;
+	case SETTINGS_DDNET: Tab = g_Config.m_ExDdnetTab; break;
 	case SETTINGS_CONTROLS:
 		Tab = static_cast<int>(g_Config.m_UiSettingsPage == SETTINGS_CONFIGS ? CMenusSettingsControls::ETab::CONFIGS : m_MenusSettingsControls.m_Tab);
 		break;
@@ -8438,9 +8438,9 @@ bool CMenus::PrepareSettingsMenuTextPlanCollectionUnits(const char *pOperationOv
 			return true;
 		}
 
-		const bool PreferQmClient = SettingsCanonicalPage(m_SettingsRuntimeMetadata.m_LastPage) == SETTINGS_QMCLIENT;
-		const int LastTClientTab = qm_tclient_menu::ResolveTClientSettingsTab(m_SettingsRuntimeMetadata.m_LastTClientTab);
-		const int LastQmClientTab = std::clamp(m_SettingsRuntimeMetadata.m_LastQmTab, 0, NUMBER_OF_QMCLIENT_SETTINGS_TABS - 1);
+		const bool PreferExClient = SettingsCanonicalPage(m_SettingsRuntimeMetadata.m_LastPage) == SETTINGS_EXCLIENT;
+		const int LastTClientTab = ex_tclient_menu::ResolveTClientSettingsTab(m_SettingsRuntimeMetadata.m_LastTClientTab);
+		const int LastExClientTab = std::clamp(m_SettingsRuntimeMetadata.m_LastExTab, 0, NUMBER_OF_EXCLIENT_SETTINGS_TABS - 1);
 		static constexpr int s_aBaseSettingsPages[] = {
 			SETTINGS_GENERAL,
 			SETTINGS_TEE,
@@ -8459,9 +8459,9 @@ bool CMenus::PrepareSettingsMenuTextPlanCollectionUnits(const char *pOperationOv
 			{SETTINGS_DDNET, NUMBER_OF_DDNET_TABS},
 			{SETTINGS_CONTROLS, static_cast<int>(CMenusSettingsControls::ETab::NUM)},
 		}};
-		auto vUnits = QmSettingsTextPlanUnits(false, CurrentPage, CurrentTab,
-			PreferQmClient, SETTINGS_TCLIENT, SETTINGS_QMCLIENT, LastTClientTab, LastQmClientTab,
-			qm_tclient_cards::NUMBER_OF_TCLIENT_TABS, NUMBER_OF_QMCLIENT_SETTINGS_TABS, -1,
+		auto vUnits = ExSettingsTextPlanUnits(false, CurrentPage, CurrentTab,
+			PreferExClient, SETTINGS_TCLIENT, SETTINGS_EXCLIENT, LastTClientTab, LastExClientTab,
+			ex_tclient_cards::NUMBER_OF_TCLIENT_TABS, NUMBER_OF_EXCLIENT_SETTINGS_TABS, -1,
 			SETTINGS_CONTRIBUTORS, CREDITS_SETTINGS_TAB_NUM, s_aBaseSettingsPages, aSubtabGroups,
 			SETTINGS_TEE, NUMBER_OF_TEE_TABS, 2);
 
@@ -8477,8 +8477,8 @@ bool CMenus::PrepareSettingsMenuTextPlanCollectionUnits(const char *pOperationOv
 		m_SettingsMenuTextPoolMissingSample = -1;
 		m_SettingsMenuTextPoolMissingSampleTime = 0;
 		SettingsTextPlanProgress().RestartCollection(false);
-		s_QmSettingsTextPlanCollectionTrace = {};
-		s_QmStableMissingDescriptorsThisFrame = 0;
+		s_ExSettingsTextPlanCollectionTrace = {};
+		s_ExStableMissingDescriptorsThisFrame = 0;
 		m_SettingsMenuTextVisiblePlanItemCount = 0;
 		m_SettingsMenuTextGlyphDemand.Clear();
 		m_SettingsMenuTextGlyphDemandPrepared = false;
@@ -8507,8 +8507,8 @@ void CMenus::CollectSettingsMenuTextPlanUnit(const SSettingsMenuTextPlanCollecti
 	case MENU_TEXT_PLAN_UNIT_TCLIENT_TAB:
 		BuildTClientSettingsMenuTextPlan(vItems, SettingsMainView, Unit.m_Tab);
 		break;
-	case MENU_TEXT_PLAN_UNIT_QMCLIENT_TAB:
-		BuildQmClientSettingsMenuTextPlan(vItems, SettingsMainView, Unit.m_Tab);
+	case MENU_TEXT_PLAN_UNIT_EXCLIENT_TAB:
+		BuildExClientSettingsMenuTextPlan(vItems, SettingsMainView, Unit.m_Tab);
 		break;
 	case MENU_TEXT_PLAN_UNIT_CONTRIBUTORS_TAB:
 		BuildContributorsSettingsMenuTextPlan(vItems, SettingsMainView, Unit.m_Tab);
@@ -8524,18 +8524,18 @@ void CMenus::CollectSettingsMenuTextPlanUnit(const SSettingsMenuTextPlanCollecti
 	case MENU_TEXT_PLAN_UNIT_BASE_PAGE_TAB:
 	{
 		const CSettingsTextPlanValueRestore SettingsPageRestore(g_Config.m_UiSettingsPage);
-		const CSettingsTextPlanValueRestore GraphicsTabRestore(g_Config.m_QmGraphicsTab);
-		const CSettingsTextPlanValueRestore DdnetTabRestore(g_Config.m_QmDdnetTab);
+		const CSettingsTextPlanValueRestore GraphicsTabRestore(g_Config.m_ExGraphicsTab);
+		const CSettingsTextPlanValueRestore DdnetTabRestore(g_Config.m_ExDdnetTab);
 		const CSettingsTextPlanValueRestore AppearanceTabRestore(m_AppearanceSettingsTab);
 		const CSettingsTextPlanValueRestore ControlsTabRestore(m_MenusSettingsControls.m_Tab);
 		const CSettingsTextPlanCollectionScope CollectionScope(m_MenuTextPlanCollecting, m_pMenuTextPlanCollection, m_MenuTextPlanPendingActive, m_MenuTextPlanPendingItem, vItems);
 		g_Config.m_UiSettingsPage = Unit.m_Page;
 		if(Unit.m_Page == SETTINGS_GRAPHICS)
-			g_Config.m_QmGraphicsTab = Unit.m_Tab;
+			g_Config.m_ExGraphicsTab = Unit.m_Tab;
 		else if(Unit.m_Page == SETTINGS_APPEARANCE)
 			m_AppearanceSettingsTab = Unit.m_Tab;
 		else if(Unit.m_Page == SETTINGS_DDNET)
-			g_Config.m_QmDdnetTab = Unit.m_Tab;
+			g_Config.m_ExDdnetTab = Unit.m_Tab;
 		else if(Unit.m_Page == SETTINGS_CONTROLS)
 			m_MenusSettingsControls.m_Tab = static_cast<CMenusSettingsControls::ETab>(Unit.m_Tab);
 		RunSettingsTextPlanMeasurement(Ui(), [&] { RenderSettings(SettingsMainView); });
@@ -8609,10 +8609,10 @@ bool CMenus::AdvanceSettingsMenuTextPlanCollection(int Budget, const char *pOper
 				return std::make_pair(MenuTextDescriptorKey(Item.m_Scope, Item.m_Page, Item.m_Tab, Item.m_Subtab, Item.m_TextId.c_str()), MenuTextCacheKey(Item.m_Scope, Item.m_Page, Item.m_Tab, Item.m_Subtab, Item.m_TextId.c_str(), StyleKey)); });
 		const int64_t UnitEnd = time_get_nanoseconds().count();
 		const double UnitMs = (double)(UnitEnd - UnitStart) / 1000000.0;
-		s_QmSettingsTextPlanCollectionTrace.m_WorkNs += std::max<int64_t>(0, UnitEnd - UnitStart);
-		++s_QmSettingsTextPlanCollectionTrace.m_Units;
-		const double UnitsPerSecond = s_QmSettingsTextPlanCollectionTrace.m_WorkNs > 0 ?
-						      (double)s_QmSettingsTextPlanCollectionTrace.m_Units * 1000000000.0 / (double)s_QmSettingsTextPlanCollectionTrace.m_WorkNs :
+		s_ExSettingsTextPlanCollectionTrace.m_WorkNs += std::max<int64_t>(0, UnitEnd - UnitStart);
+		++s_ExSettingsTextPlanCollectionTrace.m_Units;
+		const double UnitsPerSecond = s_ExSettingsTextPlanCollectionTrace.m_WorkNs > 0 ?
+						      (double)s_ExSettingsTextPlanCollectionTrace.m_Units * 1000000000.0 / (double)s_ExSettingsTextPlanCollectionTrace.m_WorkNs :
 						      0.0;
 		if(PerfDebugEnabled())
 		{
@@ -8623,7 +8623,7 @@ bool CMenus::AdvanceSettingsMenuTextPlanCollection(int Budget, const char *pOper
 				"event=settings_text_plan_unit kind=%d page=%d tab=%d subtab=%d duration_ms=%.3f collect_ms=%.3f commit_ms=%.3f committed=%d budget=%d units_per_sec=%.3f screen=%.0fx%.0f graphics=%dx%d",
 				(int)Unit.m_Kind, Unit.m_Page, Unit.m_Tab, Unit.m_Subtab, UnitMs, CollectMs, std::max(0.0, UnitMs - CollectMs), Committed ? 1 : 0, Budget, UnitsPerSecond,
 				UnitX1 - UnitX0, UnitY1 - UnitY0, Graphics()->ScreenWidth(), Graphics()->ScreenHeight());
-			QmPerfLogPayload("perf/settings-text", aPayload, Client(), "settings");
+			ExPerfLogPayload("perf/settings-text", aPayload, Client(), "settings");
 		}
 		if(!Committed)
 		{
@@ -8634,7 +8634,7 @@ bool CMenus::AdvanceSettingsMenuTextPlanCollection(int Budget, const char *pOper
 		const ESettingsMenuTextPlanCollectionUnitKind FirstKind = m_vSettingsMenuTextPlanCollectionUnits.empty() ?
 										  MENU_TEXT_PLAN_UNIT_VISIBLE_SETTINGS :
 										  m_vSettingsMenuTextPlanCollectionUnits.front().m_Kind;
-		if(QmSettingsTextPlanUnitProvidesVisibleContext(Kind, FirstKind))
+		if(ExSettingsTextPlanUnitProvidesVisibleContext(Kind, FirstKind))
 		{
 			m_SettingsMenuTextVisiblePlanContext = SettingsTextPlanVisibleContext(Kind == MENU_TEXT_PLAN_UNIT_INGAME_ESC);
 			m_SettingsMenuTextVisiblePlanReady = true;
@@ -8675,7 +8675,7 @@ void CMenus::BuildSettingsMenuTextGlyphDemand()
 	std::vector<SSettingsTextPlanGlyphDemandInput> vInputs;
 	try
 	{
-		vInputs.reserve(m_vSettingsMenuTextPrebuildPlan.size() + qm_search_header::NUM_SPLASHES + qm_search_header::NUM_SEARCH_PLACEHOLDERS);
+		vInputs.reserve(m_vSettingsMenuTextPrebuildPlan.size() + ex_search_header::NUM_SPLASHES + ex_search_header::NUM_SEARCH_PLACEHOLDERS);
 		for(size_t Index = 0; Index < m_vSettingsMenuTextPrebuildPlan.size(); ++Index)
 		{
 			const SMenuTextPlanItem &Item = m_vSettingsMenuTextPrebuildPlan[Index];
@@ -8709,7 +8709,7 @@ void CMenus::BuildSettingsMenuTextGlyphDemand()
 			const uint8_t Priority = 0;
 			const auto SplashPixelSize = SettingsGlyphPixelSize(14.0f * Metrics.m_UiScale, MenuHeight, (float)GraphicsHeight);
 			const auto PlaceholderPixelSize = SettingsGlyphPixelSize(Metrics.m_BodySize * 1.2f, MenuHeight, (float)GraphicsHeight);
-			qm_search_header::ForEachGlyphPrewarmText(
+			ex_search_header::ForEachGlyphPrewarmText(
 				[&vInputs](const char *pText, int PixelSize, uint8_t TextPriority) {
 					vInputs.push_back({pText, PixelSize, TextPriority});
 				},
@@ -8723,7 +8723,7 @@ void CMenus::BuildSettingsMenuTextGlyphDemand()
 	}
 
 	const std::span<const SSettingsTextPlanGlyphDemandInput> Inputs(vInputs.data(), vInputs.size());
-	if(!m_SettingsMenuTextGlyphDemand.Build(Inputs, QM_SETTINGS_GLYPH_DEMAND_BATCH_GLYPHS))
+	if(!m_SettingsMenuTextGlyphDemand.Build(Inputs, EX_SETTINGS_GLYPH_DEMAND_BATCH_GLYPHS))
 	{
 		m_SettingsMenuTextGlyphDemandPrepared = false;
 		return;
@@ -8753,7 +8753,7 @@ void CMenus::BuildSettingsMenuTextGlyphDemand()
 			vInputs.size(), m_SettingsMenuTextGlyphDemand.TotalGlyphDemands(), m_SettingsMenuTextGlyphDemand.DistinctGlyphs(),
 			m_SettingsMenuTextGlyphDemand.PrewarmBatches().size(), VisiblePlanItems,
 			m_SettingsMenuTextVisiblePlanContext[1], m_SettingsMenuTextVisiblePlanContext[2], aSizes);
-		QmPerfLogPayload("perf/settings-text", aPayload, Client(), "settings");
+		ExPerfLogPayload("perf/settings-text", aPayload, Client(), "settings");
 	}
 }
 
@@ -8765,9 +8765,9 @@ void CMenus::BuildVisibleSettingsMenuTextPlan(std::vector<SMenuTextPlanItem> &vI
 		BuildTClientSettingsMenuTextPlan(vItems, MainView, m_TClientSettingsTab);
 		return;
 	}
-	if(Page == SETTINGS_QMCLIENT)
+	if(Page == SETTINGS_EXCLIENT)
 	{
-		BuildQmClientSettingsMenuTextPlan(vItems, MainView, m_QmClientSettingsTab);
+		BuildExClientSettingsMenuTextPlan(vItems, MainView, m_ExClientSettingsTab);
 		return;
 	}
 
@@ -8882,7 +8882,7 @@ void CMenus::LogSettingsStartupVisibleGaps()
 			"event=settings_text_startup_gap page=%d tab=%d subtab=%d text_id=%s text=%s key=%s rect=%.1f:%.1f:%.1f:%.1f pool=%d",
 			Item.m_Page, Item.m_Tab, Item.m_Subtab, Item.m_TextId.c_str(), Item.m_Text.c_str(), aKey,
 			Item.m_Rect.x, Item.m_Rect.y, Item.m_Rect.w, Item.m_Rect.h, It != m_MenuTextPool.end() ? 1 : 0);
-		QmPerfLogPayload("perf/settings-text", aPayload, Client(), "settings");
+		ExPerfLogPayload("perf/settings-text", aPayload, Client(), "settings");
 		++Logged;
 	}
 }
@@ -8905,10 +8905,10 @@ uint64_t CMenus::SettingsMenuTextPlanLayoutSignature() const
 	if(Ui()->Screen() == nullptr)
 		return 0;
 	const float HiDpiScale = Graphics() != nullptr ? Graphics()->ScreenHiDPIScale() : 1.0f;
-	return QmSettingsTextPlanLayoutSignature(
+	return ExSettingsTextPlanLayoutSignature(
 		round_to_int(Ui()->Screen()->w),
 		round_to_int(Ui()->Screen()->h),
-		g_Config.m_QmUiScale,
+		g_Config.m_ExUiScale,
 		round_to_int(HiDpiScale * 1000.0f),
 		UiTextHiDpiBucket(HiDpiScale));
 }
@@ -8958,11 +8958,11 @@ void CMenus::PrebuildSettingsMenuTextPool(int Budget, const char *pScopeOverride
 	const char *pScope = pScopeOverride != nullptr ? pScopeOverride : (pActiveOperation[0] != '\0' && str_comp(pActiveOperation, "none") != 0 ? pTargetScope : "settings");
 	// 预建在 loading/空闲帧可能每帧调用；明细日志每秒最多一条，持续成本看
 	// text_prewarm_window 的 1 秒汇总。
-	static int64_t s_QmLastSettingsTextLog = 0;
+	static int64_t s_ExLastSettingsTextLog = 0;
 	const int64_t Now = time_get();
-	if(PerfDebugEnabled() && (s_QmLastSettingsTextLog == 0 || Now - s_QmLastSettingsTextLog >= time_freq()))
+	if(PerfDebugEnabled() && (s_ExLastSettingsTextLog == 0 || Now - s_ExLastSettingsTextLog >= time_freq()))
 	{
-		s_QmLastSettingsTextLog = Now;
+		s_ExLastSettingsTextLog = Now;
 		float ScreenX0 = 0, ScreenY0 = 0, ScreenX1 = 0, ScreenY1 = 0;
 		Graphics()->GetScreen(&ScreenX0, &ScreenY0, &ScreenX1, &ScreenY1);
 		int LanguagePlanItems = 0;
@@ -8977,17 +8977,17 @@ void CMenus::PrebuildSettingsMenuTextPool(int Budget, const char *pScopeOverride
 			m_SettingsMenuTextGlyphDemand.PrewarmBatches().size(), m_SettingsMenuTextGlyphBatchCursor, pPhase, pScope, pOperation,
 			ScreenX1 - ScreenX0, ScreenY1 - ScreenY0, Graphics()->ScreenWidth(), Graphics()->ScreenHeight(),
 			LanguagePlanItems, g_Localization.Languages().size());
-		QmPerfLogPayload("perf/settings-text", aPayload, Client(), CurrentQmUiPerfPage() != nullptr ? CurrentQmUiPerfPage() : "settings");
-		const double UnitsPerSecond = s_QmSettingsTextPlanCollectionTrace.m_WorkNs > 0 ?
-						      (double)s_QmSettingsTextPlanCollectionTrace.m_Units * 1000000000.0 / (double)s_QmSettingsTextPlanCollectionTrace.m_WorkNs :
+		ExPerfLogPayload("perf/settings-text", aPayload, Client(), CurrentExUiPerfPage() != nullptr ? CurrentExUiPerfPage() : "settings");
+		const double UnitsPerSecond = s_ExSettingsTextPlanCollectionTrace.m_WorkNs > 0 ?
+						      (double)s_ExSettingsTextPlanCollectionTrace.m_Units * 1000000000.0 / (double)s_ExSettingsTextPlanCollectionTrace.m_WorkNs :
 						      0.0;
 		str_format(aPayload, sizeof(aPayload), "event=settings_text_plan_collection units_done=%d units_total=%d remaining=%d budget=%d complete=%d dirty=%d units_per_sec=%.3f work_ms=%.3f collected_items=%zu descriptors=%zu missing_descriptors_total=%" PRIu64 " phase=%s scope=%s operation=%s",
 			m_SettingsMenuTextLastCollectionStats.m_UnitsDone, m_SettingsMenuTextLastCollectionStats.m_UnitsTotal, m_SettingsMenuTextLastCollectionStats.m_Remaining, m_SettingsMenuTextLastCollectionStats.m_Budget,
 			m_SettingsMenuTextLastCollectionStats.m_Complete ? 1 : 0, m_SettingsMenuTextLastCollectionStats.m_Dirty ? 1 : 0,
-			UnitsPerSecond, (double)s_QmSettingsTextPlanCollectionTrace.m_WorkNs / 1000000.0,
+			UnitsPerSecond, (double)s_ExSettingsTextPlanCollectionTrace.m_WorkNs / 1000000.0,
 			m_vSettingsMenuTextPrebuildPlan.size(), m_SettingsMenuTextPlannedDescriptors.size(),
-			s_QmSettingsTextPlanCollectionTrace.m_MissingDescriptors, pPhase, pScope, pOperation);
-		QmPerfLogPayload("perf/settings-text", aPayload, Client(), CurrentQmUiPerfPage() != nullptr ? CurrentQmUiPerfPage() : "settings");
+			s_ExSettingsTextPlanCollectionTrace.m_MissingDescriptors, pPhase, pScope, pOperation);
+		ExPerfLogPayload("perf/settings-text", aPayload, Client(), CurrentExUiPerfPage() != nullptr ? CurrentExUiPerfPage() : "settings");
 	}
 }
 
@@ -9120,7 +9120,7 @@ void CMenus::PrebuildVisibleSettingsMenuTextPool(int Budget)
 		char aPayload[768];
 		str_format(aPayload, sizeof(aPayload), "event=settings_text_visible_prebuild missing_before=%d built=%d failed=%d budget=%d remaining=%d same_page=%d other_page=%d offscreen=%d page=%d tab=%d built_ids=%.220s failed_ids=%.200s",
 			MissingBefore, Built, Failed, Budget, Remaining, SamePageItems, OtherPageItems, OffscreenItems, VisiblePage, VisibleTab, FirstBuiltKeys.c_str(), FirstFailedKeys.c_str());
-		QmPerfLogPayload("perf/settings-text", aPayload, Client(), "settings");
+		ExPerfLogPayload("perf/settings-text", aPayload, Client(), "settings");
 	}
 }
 
@@ -9134,7 +9134,7 @@ void CMenus::PrebuildIngameEscTextPoolBeforeOpen(int Budget)
 	str_copy(Input.m_aPage, "settings", sizeof(Input.m_aPage));
 	str_copy(Input.m_aTab, "ingame_esc", sizeof(Input.m_aTab));
 	str_copy(Input.m_aContext, SettingsPerfContextName(), sizeof(Input.m_aContext));
-	const SQmPerformanceMetrics &Performance = GameClient()->m_QmMonitoring.Snapshot().m_Performance;
+	const SExPerformanceMetrics &Performance = GameClient()->m_ExMonitoring.Snapshot().m_Performance;
 	Input.m_FrameMsAverage = MenuTextCpuMsAverage(Client(), Performance);
 	Input.m_FrameMsP95 = MenuTextCpuMsP95(Client(), Performance);
 	Input.m_TargetFrameMs = MenuTextTargetFrameMs(Graphics());
@@ -9193,7 +9193,7 @@ int CMenus::PrebuildSettingsTextPoolForLoading(int Budget, const char *pOperatio
 	str_copy(Input.m_aPage, "settings", sizeof(Input.m_aPage));
 	str_copy(Input.m_aTab, "stable_text", sizeof(Input.m_aTab));
 	str_copy(Input.m_aContext, GameClient()->ClientStateOnline() ? "online" : "offline", sizeof(Input.m_aContext));
-	const SQmPerformanceMetrics &Performance = GameClient()->m_QmMonitoring.Snapshot().m_Performance;
+	const SExPerformanceMetrics &Performance = GameClient()->m_ExMonitoring.Snapshot().m_Performance;
 	Input.m_FrameMsAverage = MenuTextCpuMsAverage(Client(), Performance);
 	Input.m_FrameMsP95 = MenuTextCpuMsP95(Client(), Performance);
 	Input.m_TargetFrameMs = MenuTextTargetFrameMs(Graphics());
@@ -9208,11 +9208,11 @@ int CMenus::PrebuildSettingsTextPoolForLoading(int Budget, const char *pOperatio
 	int64_t PrewarmDeadline;
 	if(m_MenuTextStartupPrewarm)
 	{
-		PrewarmDeadline = NowNs + (int64_t)(QM_MENU_TEXT_STARTUP_PREWARM_STEP_MS * 1000.0f * 1000.0f);
+		PrewarmDeadline = NowNs + (int64_t)(EX_MENU_TEXT_STARTUP_PREWARM_STEP_MS * 1000.0f * 1000.0f);
 	}
 	else if(m_MenuTextBlockingPrewarm)
 	{
-		const float BudgetMs = QmMenuTextWarmupBudgetMs(true, Input.m_TargetFrameMs, Input.m_FrameMsAverage, Input.m_FrameMsP95);
+		const float BudgetMs = ExMenuTextWarmupBudgetMs(true, Input.m_TargetFrameMs, Input.m_FrameMsAverage, Input.m_FrameMsP95);
 		PrewarmDeadline = NowNs + (int64_t)(BudgetMs * 1000.0f * 1000.0f);
 	}
 	else
@@ -9220,7 +9220,7 @@ int CMenus::PrebuildSettingsTextPoolForLoading(int Budget, const char *pOperatio
 		if(m_MenuTextBackgroundBudgetFrame != CurrentFrameId)
 		{
 			m_MenuTextBackgroundBudgetFrame = CurrentFrameId;
-			const float BudgetMs = QmMenuTextWarmupBudgetMs(false, Input.m_TargetFrameMs, Input.m_FrameMsAverage, Input.m_FrameMsP95);
+			const float BudgetMs = ExMenuTextWarmupBudgetMs(false, Input.m_TargetFrameMs, Input.m_FrameMsAverage, Input.m_FrameMsP95);
 			m_MenuTextBackgroundBudgetDeadline = BudgetMs > 0.0f ? NowNs + (int64_t)(BudgetMs * 1000.0f * 1000.0f) : 0;
 		}
 		PrewarmDeadline = m_MenuTextBackgroundBudgetDeadline;
@@ -9245,7 +9245,7 @@ int CMenus::PrebuildSettingsTextPoolForLoading(int Budget, const char *pOperatio
 	const int TextTokenLimit = m_MenuTextStartupPrewarm ? std::max(0, Budget) :
 							      std::max(0, SettingsTextPrewarmTokenBudget(m_MenuTextBlockingPrewarm, Budget, AdaptiveBudget.m_TextPrebuildTokens));
 	m_SettingsMenuTextLastPrebuildStats.m_GrantedTokens = TextTokenLimit;
-	const int PlanCollectionBudget = QmMenuTextPlanCollectionUnitsForStep(std::min(Budget, TextTokenLimit));
+	const int PlanCollectionBudget = ExMenuTextPlanCollectionUnitsForStep(std::min(Budget, TextTokenLimit));
 	if(m_MenuTextBlockingPrewarm)
 	{
 		AdvanceSettingsMenuTextPlanCollection(PlanCollectionBudget, pOperationOverride, PrewarmBudget.m_Deadline);
@@ -9254,7 +9254,7 @@ int CMenus::PrebuildSettingsTextPoolForLoading(int Budget, const char *pOperatio
 			m_SettingsMenuTextLastPrebuildStats.m_CursorRemaining = std::max(1, m_SettingsMenuTextLastCollectionStats.m_Remaining);
 			m_SettingsMenuTextLastPrebuildStats.m_CollectionRemaining = m_SettingsMenuTextLastCollectionStats.m_Remaining;
 			m_SettingsMenuTextLastPrebuildStats.m_pSkipReason = "collection_dirty";
-			RecordQmTextPrewarmSample(PrewarmWorkStart, WarmupBudgetMs, m_SettingsMenuTextLastPrebuildStats.m_Built);
+			RecordExTextPrewarmSample(PrewarmWorkStart, WarmupBudgetMs, m_SettingsMenuTextLastPrebuildStats.m_Built);
 			return Budget;
 		}
 	}
@@ -9298,7 +9298,7 @@ int CMenus::PrebuildSettingsTextPoolForLoading(int Budget, const char *pOperatio
 			if(!SettingsMenuTextPlanItemBuildable(Item) || !PixelSize)
 				continue;
 			const int Request = std::min(64, QueueBudget);
-			(void)TextRender()->QmQueueTextGlyphsForPrewarm(Item.m_Text.c_str(), *PixelSize, Request);
+			(void)TextRender()->ExQueueTextGlyphsForPrewarm(Item.m_Text.c_str(), *PixelSize, Request);
 			QueueBudget -= Request;
 			if(!PrewarmBudget.HasTime(time_get_nanoseconds().count()))
 				break;
@@ -9330,11 +9330,11 @@ int CMenus::PrebuildSettingsTextPoolForLoading(int Budget, const char *pOperatio
 		// 每条待构建文本都先预热，后续条目不能绕过共享的字形预算。
 		// 只要字形 worker 可用就走后台排空：启动/阻塞预建也不再把光栅化
 		// 拉回主线程，字形未齐时先跳过，由调用方泵 worker 后重试。
-		if(TextRender()->QmGlyphWorkerEnabled())
+		if(TextRender()->ExGlyphWorkerEnabled())
 		{
 			// 后台预建不为当前页面等字形：字形未齐时保留旧容器并下一帧重试。
 			// 可见页仍走同步路径，绝不把空白或延迟字形显示给玩家。
-			if(!TextRender()->QmQueueTextGlyphsForPrewarm(Item.m_Text.c_str(), *PixelSize, SETTINGS_TEXT_GLYPH_QUEUE_BUDGET))
+			if(!TextRender()->ExQueueTextGlyphsForPrewarm(Item.m_Text.c_str(), *PixelSize, SETTINGS_TEXT_GLYPH_QUEUE_BUDGET))
 			{
 				QueueLookaheadGlyphs();
 				WaitedForGlyph = true;
@@ -9345,7 +9345,7 @@ int CMenus::PrebuildSettingsTextPoolForLoading(int Budget, const char *pOperatio
 		{
 			if(!m_MenuTextGlyphPrewarm.Prepare(Item.m_Text, *PixelSize))
 				break;
-			if(!m_MenuTextGlyphPrewarm.Advance(PrewarmBudget, [] { return time_get_nanoseconds().count(); }, [&](int Chr, int FontSize) { TextRender()->QmPrewarmGlyph(Chr, FontSize); }))
+			if(!m_MenuTextGlyphPrewarm.Advance(PrewarmBudget, [] { return time_get_nanoseconds().count(); }, [&](int Chr, int FontSize) { TextRender()->ExPrewarmGlyph(Chr, FontSize); }))
 				break;
 		}
 
@@ -9366,30 +9366,30 @@ int CMenus::PrebuildSettingsTextPoolForLoading(int Budget, const char *pOperatio
 	if(!StaticGlyphPrewarmComplete && m_SettingsMenuTextGlyphDemandPrepared && PrewarmBudget.HasTime(time_get_nanoseconds().count()))
 	{
 		const SSettingsGlyphPrewarmBatch &Batch = StaticBatches[m_SettingsMenuTextGlyphBatchCursor];
-		if(TextRender()->QmGlyphWorkerEnabled())
+		if(TextRender()->ExGlyphWorkerEnabled())
 		{
 			// 静态批次先按可见页/频次排队；worker 队列未清空前不推进批次游标。
 			bool AllScheduled = false;
-			TextRender()->QmQueueTextGlyphsForPrewarm(Batch.m_Text.c_str(), Batch.m_PixelSize, (int)Batch.m_GlyphCount, nullptr, &AllScheduled);
+			TextRender()->ExQueueTextGlyphsForPrewarm(Batch.m_Text.c_str(), Batch.m_PixelSize, (int)Batch.m_GlyphCount, nullptr, &AllScheduled);
 			if(AllScheduled)
 				++m_SettingsMenuTextGlyphBatchCursor;
 		}
 		else if(m_SettingsMenuTextGlyphStaticPrewarm.Prepare(Batch.m_Text, Batch.m_PixelSize))
 		{
 			// 阻塞/无 worker 路径按共享时间预算同步预热；单批可跨调用继续。
-			if(m_SettingsMenuTextGlyphStaticPrewarm.Advance(PrewarmBudget, [] { return time_get_nanoseconds().count(); }, [&](int Chr, int FontSize) { TextRender()->QmPrewarmGlyph(Chr, FontSize); }))
+			if(m_SettingsMenuTextGlyphStaticPrewarm.Advance(PrewarmBudget, [] { return time_get_nanoseconds().count(); }, [&](int Chr, int FontSize) { TextRender()->ExPrewarmGlyph(Chr, FontSize); }))
 				++m_SettingsMenuTextGlyphBatchCursor;
 		}
 		StaticGlyphPrewarmComplete = m_SettingsMenuTextGlyphBatchCursor >= StaticBatches.size();
 	}
-	if(StaticGlyphPrewarmComplete && !m_MenuTextBlockingPrewarm && PrewarmBudget.HasTime(time_get_nanoseconds().count()) && !TextRender()->QmRecentGlyphPrewarmComplete())
+	if(StaticGlyphPrewarmComplete && !m_MenuTextBlockingPrewarm && PrewarmBudget.HasTime(time_get_nanoseconds().count()) && !TextRender()->ExRecentGlyphPrewarmComplete())
 	{
 		// 最近 miss 缓存只作为静态需求表之后的次级来源，并限制每步数量；
 		// 不使用个人使用热力直接覆盖全局静态排序。
-		const int DynamicBudget = std::min(QM_MENU_TEXT_DYNAMIC_GLYPH_PREWARM_PER_STEP, PrewarmBudget.m_RemainingGlyphs);
+		const int DynamicBudget = std::min(EX_MENU_TEXT_DYNAMIC_GLYPH_PREWARM_PER_STEP, PrewarmBudget.m_RemainingGlyphs);
 		if(DynamicBudget > 0)
 		{
-			const int Done = TextRender()->QmPrewarmRecentGlyphs(DynamicBudget);
+			const int Done = TextRender()->ExPrewarmRecentGlyphs(DynamicBudget);
 			PrewarmBudget.m_RemainingGlyphs = std::max(0, PrewarmBudget.m_RemainingGlyphs - Done);
 		}
 	}
@@ -9403,7 +9403,7 @@ int CMenus::PrebuildSettingsTextPoolForLoading(int Budget, const char *pOperatio
 		m_SettingsMenuTextLastPrebuildStats.m_pSkipReason = "glyph_wait";
 	else if(m_SettingsMenuTextPlanCursor < m_vSettingsMenuTextPrebuildPlan.size())
 		m_SettingsMenuTextLastPrebuildStats.m_pSkipReason = "token_budget";
-	RecordQmTextPrewarmSample(PrewarmWorkStart, WarmupBudgetMs, m_SettingsMenuTextLastPrebuildStats.m_Built);
+	RecordExTextPrewarmSample(PrewarmWorkStart, WarmupBudgetMs, m_SettingsMenuTextLastPrebuildStats.m_Built);
 	return RemainingBudget;
 }
 
@@ -9452,27 +9452,27 @@ void CMenus::LogSettingsAdaptiveBudget(const char *pSource, const SSettingsAdapt
 		Input.m_GlyphUploadMsEwma,
 		Input.m_TextScrollHardCap,
 		Input.m_TextIdleHardCap);
-	QmPerfLogPayload("perf/settings-resource", aPayload, Client(), CurrentQmUiPerfPage() != nullptr ? CurrentQmUiPerfPage() : "settings");
+	ExPerfLogPayload("perf/settings-resource", aPayload, Client(), CurrentExUiPerfPage() != nullptr ? CurrentExUiPerfPage() : "settings");
 }
 
-void CMenus::RecordQmTextPrewarmSample(int64_t StartNs, double BudgetMs, int Built)
+void CMenus::RecordExTextPrewarmSample(int64_t StartNs, double BudgetMs, int Built)
 {
 	if(!PerfDebugEnabled())
 		return;
 	const int64_t NowNs = time_get_nanoseconds().count();
-	if(m_QmTextPrewarmWindowStartNs == 0)
-		m_QmTextPrewarmWindowStartNs = NowNs;
-	++m_QmTextPrewarmWindowFrames;
-	m_QmTextPrewarmWindowBudgetMs += std::max(0.0, BudgetMs);
-	m_QmTextPrewarmWindowUsedMs += (double)(NowNs - StartNs) / 1000000.0;
-	m_QmTextPrewarmWindowBuilt += std::max(0, Built);
-	const int64_t WindowNs = NowNs - m_QmTextPrewarmWindowStartNs;
+	if(m_ExTextPrewarmWindowStartNs == 0)
+		m_ExTextPrewarmWindowStartNs = NowNs;
+	++m_ExTextPrewarmWindowFrames;
+	m_ExTextPrewarmWindowBudgetMs += std::max(0.0, BudgetMs);
+	m_ExTextPrewarmWindowUsedMs += (double)(NowNs - StartNs) / 1000000.0;
+	m_ExTextPrewarmWindowBuilt += std::max(0, Built);
+	const int64_t WindowNs = NowNs - m_ExTextPrewarmWindowStartNs;
 	if(WindowNs < 1000 * 1000 * 1000LL)
 		return;
 	const double WindowMs = (double)WindowNs / 1000000.0;
-	const double Frames = std::max(1, m_QmTextPrewarmWindowFrames);
-	const double BudgetPerFrame = m_QmTextPrewarmWindowBudgetMs / Frames;
-	const double UsedPerFrame = m_QmTextPrewarmWindowUsedMs / Frames;
+	const double Frames = std::max(1, m_ExTextPrewarmWindowFrames);
+	const double BudgetPerFrame = m_ExTextPrewarmWindowBudgetMs / Frames;
+	const double UsedPerFrame = m_ExTextPrewarmWindowUsedMs / Frames;
 	const double UsedPercent = BudgetPerFrame > 0.0 ? UsedPerFrame * 100.0 / BudgetPerFrame : 0.0;
 	const int PoolMissing = SampleMissingSettingsMenuTextPoolItems(true);
 	const int CursorRemaining = CountMissingSettingsMenuTextPlanItems();
@@ -9480,25 +9480,25 @@ void CMenus::RecordQmTextPrewarmSample(int64_t StartNs, double BudgetMs, int Bui
 	char aPayload[896];
 	str_format(aPayload, sizeof(aPayload),
 		"event=text_prewarm_window window_ms=%.1f attempts=%d skipped_not_idle=%d skipped_no_headroom=%d frames=%d budget_ms_per_frame=%.3f used_ms_per_frame=%.3f used_percent=%.1f built=%d remaining=%d pool_missing=%d plan_cursor_remaining=%d collection_remaining=%d glyph_batches_remaining=%d worker_enabled=%d worker_pending=%d worker_active=%d atlas_dim=%zu atlas_growths=%d",
-		WindowMs, m_QmTextPrewarmWindowAttempts, m_QmTextPrewarmWindowSkippedNotIdle, m_QmTextPrewarmWindowSkippedNoHeadroom,
-		m_QmTextPrewarmWindowFrames, BudgetPerFrame, UsedPerFrame, UsedPercent,
-		m_QmTextPrewarmWindowBuilt, ReportedMissing, PoolMissing,
+		WindowMs, m_ExTextPrewarmWindowAttempts, m_ExTextPrewarmWindowSkippedNotIdle, m_ExTextPrewarmWindowSkippedNoHeadroom,
+		m_ExTextPrewarmWindowFrames, BudgetPerFrame, UsedPerFrame, UsedPercent,
+		m_ExTextPrewarmWindowBuilt, ReportedMissing, PoolMissing,
 		CursorRemaining, m_SettingsMenuTextLastCollectionStats.m_Remaining,
 		std::max(0, (int)m_SettingsMenuTextGlyphDemand.PrewarmBatches().size() - (int)m_SettingsMenuTextGlyphBatchCursor),
-		TextRender()->QmGlyphWorkerEnabled() ? 1 : 0,
-		TextRender()->QmGlyphWorkerPendingCount(), TextRender()->QmGlyphWorkerActiveCount(),
-		TextRender()->QmGlyphAtlasDimension(), TextRender()->QmGlyphAtlasGrowthCount());
+		TextRender()->ExGlyphWorkerEnabled() ? 1 : 0,
+		TextRender()->ExGlyphWorkerPendingCount(), TextRender()->ExGlyphWorkerActiveCount(),
+		TextRender()->ExGlyphAtlasDimension(), TextRender()->ExGlyphAtlasGrowthCount());
 	// 1 秒聚合是判断后台预热是否吃满预算、是否压到显示器帧率的主证据，
 	// 不能被同秒的其他明细日志限流掉。
-	QmPerfLogPayloadForce("perf/settings-text", aPayload, Client(), CurrentQmUiPerfPage() != nullptr ? CurrentQmUiPerfPage() : "settings");
-	m_QmTextPrewarmWindowStartNs = NowNs;
-	m_QmTextPrewarmWindowFrames = 0;
-	m_QmTextPrewarmWindowAttempts = 0;
-	m_QmTextPrewarmWindowSkippedNotIdle = 0;
-	m_QmTextPrewarmWindowSkippedNoHeadroom = 0;
-	m_QmTextPrewarmWindowBudgetMs = 0.0;
-	m_QmTextPrewarmWindowUsedMs = 0.0;
-	m_QmTextPrewarmWindowBuilt = 0;
+	ExPerfLogPayloadForce("perf/settings-text", aPayload, Client(), CurrentExUiPerfPage() != nullptr ? CurrentExUiPerfPage() : "settings");
+	m_ExTextPrewarmWindowStartNs = NowNs;
+	m_ExTextPrewarmWindowFrames = 0;
+	m_ExTextPrewarmWindowAttempts = 0;
+	m_ExTextPrewarmWindowSkippedNotIdle = 0;
+	m_ExTextPrewarmWindowSkippedNoHeadroom = 0;
+	m_ExTextPrewarmWindowBudgetMs = 0.0;
+	m_ExTextPrewarmWindowUsedMs = 0.0;
+	m_ExTextPrewarmWindowBuilt = 0;
 }
 
 void CMenus::PrepareSettingsAdaptiveBudgetInput(SSettingsAdaptiveBudgetInput &Input)
@@ -9508,14 +9508,14 @@ void CMenus::PrepareSettingsAdaptiveBudgetInput(SSettingsAdaptiveBudgetInput &In
 	if(Input.m_aOperation[0] == '\0')
 		str_copy(Input.m_aOperation, SettingsPerfActiveOperation(), sizeof(Input.m_aOperation));
 	if(Input.m_aPage[0] == '\0')
-		str_copy(Input.m_aPage, CurrentQmUiPerfPage() != nullptr ? CurrentQmUiPerfPage() : "settings", sizeof(Input.m_aPage));
+		str_copy(Input.m_aPage, CurrentExUiPerfPage() != nullptr ? CurrentExUiPerfPage() : "settings", sizeof(Input.m_aPage));
 	if(Input.m_aContext[0] == '\0')
 		str_copy(Input.m_aContext, SettingsPerfContextName(), sizeof(Input.m_aContext));
-	const SQmTextRuntimeBudgetSnapshot TextSnapshot = TextRender()->QmTextRuntimeBudgetSnapshot();
-	m_TextContainerCreateMsEwma = QmPerfEwma(m_TextContainerCreateMsEwma, (float)TextSnapshot.m_TextContainerCreateMs, 0.20f);
-	m_TextContainerUploadMsEwma = QmPerfEwma(m_TextContainerUploadMsEwma, (float)TextSnapshot.m_TextContainerUploadMs, 0.20f);
-	m_GlyphRasterizeMsEwma = QmPerfEwma(m_GlyphRasterizeMsEwma, (float)TextSnapshot.m_GlyphRasterizeMs, 0.20f);
-	m_GlyphUploadMsEwma = QmPerfEwma(m_GlyphUploadMsEwma, (float)TextSnapshot.m_GlyphUploadMs, 0.20f);
+	const SExTextRuntimeBudgetSnapshot TextSnapshot = TextRender()->ExTextRuntimeBudgetSnapshot();
+	m_TextContainerCreateMsEwma = ExPerfEwma(m_TextContainerCreateMsEwma, (float)TextSnapshot.m_TextContainerCreateMs, 0.20f);
+	m_TextContainerUploadMsEwma = ExPerfEwma(m_TextContainerUploadMsEwma, (float)TextSnapshot.m_TextContainerUploadMs, 0.20f);
+	m_GlyphRasterizeMsEwma = ExPerfEwma(m_GlyphRasterizeMsEwma, (float)TextSnapshot.m_GlyphRasterizeMs, 0.20f);
+	m_GlyphUploadMsEwma = ExPerfEwma(m_GlyphUploadMsEwma, (float)TextSnapshot.m_GlyphUploadMs, 0.20f);
 	Input.m_TextContainerCreateMsEwma = m_TextContainerCreateMsEwma;
 	Input.m_TextContainerUploadMsEwma = m_TextContainerUploadMsEwma;
 	Input.m_GlyphRasterizeMsEwma = m_GlyphRasterizeMsEwma;
@@ -9558,7 +9558,7 @@ void CMenus::LogSettingsUiBudget(const char *pPage, const SSettingsUiBudgetFrame
 		Frame.m_Indices,
 		Frame.m_HeapAllocs,
 		Frame.m_VisibleWidgets);
-	QmPerfLogPayload("perf/ui_budget", aPayload, Client(), pPage != nullptr ? pPage : "settings");
+	ExPerfLogPayload("perf/ui_budget", aPayload, Client(), pPage != nullptr ? pPage : "settings");
 }
 
 void CMenus::InvalidateSettingsTextPool()
@@ -9576,8 +9576,8 @@ void CMenus::InvalidateMenuTextPool(const char *pReason)
 	m_SettingsMenuTextGlyphDemandVisibleContext.fill(-1);
 	m_SettingsMenuTextGlyphBatchCursor = 0;
 	m_SettingsMenuTextVisiblePlanItemCount = 0;
-	s_QmSettingsTextPlanCollectionTrace = {};
-	s_QmStableMissingDescriptorsThisFrame = 0;
+	s_ExSettingsTextPlanCollectionTrace = {};
+	s_ExStableMissingDescriptorsThisFrame = 0;
 	m_MenuTextPoolLastStaleReason = pReason != nullptr ? pReason : "style";
 	for(auto &[Key, Entry] : m_MenuTextPool)
 	{
@@ -9621,7 +9621,7 @@ void CMenus::InvalidateMenuTextPool(const char *pReason)
 	{
 		char aPayload[160];
 		str_format(aPayload, sizeof(aPayload), "event=settings_text_stale reason=%s", pReason != nullptr ? pReason : "style");
-		QmPerfLogPayload("perf/settings-text", aPayload, Client(), "settings");
+		ExPerfLogPayload("perf/settings-text", aPayload, Client(), "settings");
 	}
 }
 
@@ -9720,8 +9720,8 @@ void CMenus::PrewarmVisibleSettingsResources(CUIRect MainView)
 	int Tab = -1;
 	if(Page == SETTINGS_TCLIENT)
 		Tab = m_TClientSettingsTab;
-	else if(Page == SETTINGS_QMCLIENT)
-		Tab = m_QmClientSettingsTab;
+	else if(Page == SETTINGS_EXCLIENT)
+		Tab = m_ExClientSettingsTab;
 	else if(Page == SETTINGS_ASSETS)
 		Tab = CurrentSettingsAssetsTab();
 
@@ -9735,7 +9735,7 @@ bool CMenus::OnCursorMove(float x, float y, IInput::ECursorType CursorType)
 {
 	// 合影地图选择弹窗可能开在回放播放态（菜单本身不活跃）：此时仍必须跟踪鼠标，
 	// 否则列表点不到、光标也不会跟着动。预览 HUD 同理。
-	if(!m_MenuActive && !GameClient()->m_Spectator.PlaybackControlsActive() && !QmPoseMapPopupOpen() && !QmPoseHudActive() && !Client()->PoseSessionActive())
+	if(!m_MenuActive && !GameClient()->m_Spectator.PlaybackControlsActive() && !ExPoseMapPopupOpen() && !ExPoseHudActive() && !Client()->PoseSessionActive())
 		return false;
 	// 滑出收尾期间鼠标交回游戏：玩家关掉菜单就能立刻转身瞄准。
 	if(m_MenuClosing)
@@ -9745,11 +9745,11 @@ bool CMenus::OnCursorMove(float x, float y, IInput::ECursorType CursorType)
 	Ui()->ConvertMouseMove(&x, &y, CursorType);
 	Ui()->OnCursorMove(x, y);
 
-	if(Client()->PoseSessionActive() && !QmPoseMapPopupOpen())
+	if(Client()->PoseSessionActive() && !ExPoseMapPopupOpen())
 	{
 		// 预览 HUD 打开时，光标归面板（按钮、拖拽、滚轮），镜头必须钉住不动——
 		// 一边点按钮一边晃画面没法用。这里返回 true 吃掉增量。
-		if(QmPoseHudActive())
+		if(ExPoseHudActive())
 			return true;
 		// HUD 关掉才是取景状态：增量交给 CControls，和游戏内/demo 自由旁观同一套累加。
 		// 返回 true 会让输入栈停在这一层，CControls 永远收不到增量。
@@ -9761,7 +9761,7 @@ bool CMenus::OnCursorMove(float x, float y, IInput::ECursorType CursorType)
 
 bool CMenus::OnInput(const IInput::CEvent &Event)
 {
-	qm_ui_undo::SetPageKey(qm_ui_undo::HashPageContext(TooltipContext()));
+	ex_ui_undo::SetPageKey(ex_ui_undo::HashPageContext(TooltipContext()));
 	if((Event.m_Flags & IInput::FLAG_PRESS) && Event.m_Key == KEY_ESCAPE)
 	{
 		if(m_DemoExport.m_Running && !m_DemoExport.m_CancelPrompt)
@@ -9793,13 +9793,13 @@ bool CMenus::OnInput(const IInput::CEvent &Event)
 
 	// 合影预览：Esc 开/关预览 HUD，沿用回放 HUD 的心智——先叫出控制条，再决定
 	// 看哪里、拍哪一张。这里不再「Esc 即回菜单」，也不会顺手把会话收掉。
-	if(Client()->PoseSessionActive() && !IsActive() && !QmPoseMapPopupOpen() && Event.m_Key == KEY_ESCAPE)
+	if(Client()->PoseSessionActive() && !IsActive() && !ExPoseMapPopupOpen() && Event.m_Key == KEY_ESCAPE)
 	{
 		if(Event.m_Flags & IInput::FLAG_PRESS)
 		{
-			m_QmPoseHud.m_Open = !m_QmPoseHud.m_Open;
-			m_QmPoseHud.m_DragOperation = 0;
-			if(m_QmPoseHud.m_Open)
+			m_ExPoseHud.m_Open = !m_ExPoseHud.m_Open;
+			m_ExPoseHud.m_DragOperation = 0;
+			if(m_ExPoseHud.m_Open)
 			{
 				MarkMenuInteraction();
 				Ui()->SetActiveItem(nullptr);
@@ -9827,7 +9827,7 @@ bool CMenus::OnInput(const IInput::CEvent &Event)
 		m_MenuOutsideClickHadPopup = m_Popup != POPUP_NONE || Ui()->IsPopupOpen();
 	}
 
-	if(IsActive() && qm_cfg_editor_ui::HandleInput(*GameClient(), Event))
+	if(IsActive() && ex_cfg_editor_ui::HandleInput(*GameClient(), Event))
 	{
 		MarkMenuInteraction();
 		return true;
@@ -9840,7 +9840,7 @@ bool CMenus::OnInput(const IInput::CEvent &Event)
 	}
 
 	// Escape key is always handled to activate/deactivate menu
-	if((Event.m_Flags & IInput::FLAG_PRESS && Event.m_Key == KEY_ESCAPE) || IsActive() || QmPoseMapPopupOpen() || QmPoseHudActive())
+	if((Event.m_Flags & IInput::FLAG_PRESS && Event.m_Key == KEY_ESCAPE) || IsActive() || ExPoseMapPopupOpen() || ExPoseHudActive())
 	{
 		MarkMenuInteraction();
 		const bool UiConsumed = Ui()->OnInput(Event);
@@ -9850,12 +9850,12 @@ bool CMenus::OnInput(const IInput::CEvent &Event)
 		{
 			const bool RedoRequested = Event.m_Key == KEY_Y || Input()->ShiftIsPressed();
 			std::string Label;
-			const bool Done = RedoRequested ? qm_ui_undo::Redo(&Label) : qm_ui_undo::Undo(&Label);
+			const bool Done = RedoRequested ? ex_ui_undo::Redo(&Label) : ex_ui_undo::Undo(&Label);
 			if(Done)
 			{
 				char aStatus[192];
 				str_format(aStatus, sizeof(aStatus), "%s: %s", Localize(RedoRequested ? "Redo" : "Undo"), Label.c_str());
-				qm_ui::Toast(EQmToastKind::INFO, aStatus);
+				ex_ui::Toast(EExToastKind::INFO, aStatus);
 			}
 			return true;
 		}
@@ -9873,15 +9873,15 @@ void CMenus::OnStateChange(int NewState, int OldState)
 	if(m_Popup == POPUP_DEMO_EXPORT && !m_DemoExport.m_Running)
 		CloseDemoExport(false);
 	m_DemoTouchSeeking = false;
-	m_QmVoteMenu.m_Loader.Suspend();
-	m_QmVoteMenu.m_SelectedName.clear();
-	m_QmVoteMenu.m_Dirty = true;
-	m_QmVoteMenu.m_ServerList.Select(-1);
-	m_QmVoteMenu.m_ServerSearch.Clear();
+	m_ExVoteMenu.m_Loader.Suspend();
+	m_ExVoteMenu.m_SelectedName.clear();
+	m_ExVoteMenu.m_Dirty = true;
+	m_ExVoteMenu.m_ServerList.Select(-1);
+	m_ExVoteMenu.m_ServerSearch.Clear();
 	if(NewState < IClient::STATE_LOADING || NewState == IClient::STATE_DEMOPLAYBACK)
 	{
-		m_QmVoteMenu.m_Mode.Reset();
-		m_QmVoteMenu.m_Page = EQmVoteMenuPage::OPTIONS;
+		m_ExVoteMenu.m_Mode.Reset();
+		m_ExVoteMenu.m_Page = EExVoteMenuPage::OPTIONS;
 	}
 	if(NewState == IClient::STATE_DEMOPLAYBACK)
 	{
@@ -9945,7 +9945,7 @@ void CMenus::OnStateChange(int NewState, int OldState)
 
 void CMenus::OnWindowResize()
 {
-	ClearQmTitlePreviewContainers();
+	ClearExTitlePreviewContainers();
 	TextRender()->DeleteTextContainer(m_MotdTextContainerIndex);
 	TextRender()->DeleteTextContainer(m_IngameMotdParagraphCache.m_BuildTextContainerIndex);
 	m_IngameMotdParagraphCache.m_Valid = false;
@@ -9981,13 +9981,13 @@ float CMenus::IngameGameButtonMeasureFontSize() const
 
 void CMenus::PrewarmIngameMenuGlyphs()
 {
-	if(!g_Config.m_QmSettingsPrewarm || !TextRender()->QmGlyphWorkerEnabled())
+	if(!g_Config.m_ExSettingsPrewarm || !TextRender()->ExGlyphWorkerEnabled())
 		return;
 
 	const uint64_t Revision = TextRender()->GlyphAtlasRevision();
 	const unsigned Language = str_quickhash(g_Config.m_ClLanguagefile);
 	const int ScreenHeight = Graphics()->ScreenHeight();
-	const int UiScale = g_Config.m_QmUiScale;
+	const int UiScale = g_Config.m_ExUiScale;
 	if(m_IngameGlyphPrewarmRevision != Revision || m_IngameGlyphPrewarmLanguage != Language ||
 		m_IngameGlyphPrewarmScreenHeight != ScreenHeight || m_IngameGlyphPrewarmUiScale != UiScale)
 	{
@@ -10032,7 +10032,7 @@ void CMenus::PrewarmIngameMenuGlyphs()
 		if(!PixelSize)
 			continue;
 		bool AllScheduled = false;
-		TextRender()->QmQueueTextGlyphsForPrewarm(pLabel, *PixelSize, 16, nullptr, &AllScheduled);
+		TextRender()->ExQueueTextGlyphsForPrewarm(pLabel, *PixelSize, 16, nullptr, &AllScheduled);
 		if(AllScheduled)
 			m_IngameGlyphPrewarmScheduled |= Bit;
 	}
@@ -10044,7 +10044,7 @@ void CMenus::OnUpdate()
 	const int64_t Now = time_get();
 	if(!m_DemoWorkbench.m_Online && m_DemoWorkbench.m_SavedRevision != m_DemoWorkbench.m_Clips.Revision() && Now >= m_DemoWorkbench.m_SaveRetry)
 		SaveDemoClips();
-	const int UiScale = std::clamp(g_Config.m_QmUiScale, 50, 200);
+	const int UiScale = std::clamp(g_Config.m_ExUiScale, 50, 200);
 	const int HiDpiMilli = Graphics() != nullptr ? round_to_int(Graphics()->ScreenHiDPIScale() * 1000.0f) : 1000;
 	if(m_LastSettingsUiScale >= 0 && m_LastSettingsUiScale != UiScale)
 		InvalidateSettingsRuntimeCaches(ESettingsInvalidationReason::UI_SCALE_CHANGED);
@@ -10056,7 +10056,7 @@ void CMenus::OnUpdate()
 	if(ClientState == IClient::STATE_LOADING || ClientState == IClient::STATE_ONLINE)
 		PrewarmIngameMenuGlyphs();
 	bool DifficultyChanged = m_MapDifficultyCatalog.PollDdnetRequests(Now);
-	DifficultyChanged |= m_MapDifficultyCatalog.PollAxiomRequests(GameClient()->m_QmAxiomScores.OpenApiBudget(), Now);
+	DifficultyChanged |= m_MapDifficultyCatalog.PollAxiomRequests(GameClient()->m_ExAxiomScores.OpenApiBudget(), Now);
 	if(DifficultyChanged && ServerBrowser()->GetSortColumn() == IServerBrowser::SORT_DIFFICULTY)
 	{
 		if(auto *pBrowser = dynamic_cast<CServerBrowser *>(ServerBrowser()))
@@ -10072,10 +10072,10 @@ void CMenus::OnUpdate()
 			log_warn("map_difficulty", "could not save Axiom map difficulty cache");
 	}
 
-	// QmClient: 游戏中菜单关闭时的空闲帧，提前完成 ESC 文本 plan 收集与预建
+	// ExClient: 游戏中菜单关闭时的空闲帧，提前完成 ESC 文本 plan 收集与预建
 	// （operation 固定为 ingame_esc_open 以命中打开时的缓存），避免打开时同步
 	// 收集造成 20ms 尖峰。放在 OnUpdate 而非 OnRender，遵守“预建与可见渲染分离”
-	// 契约（qmclient_monitoring_text_runtime_contract_test）。
+	// 契约（exclient_monitoring_text_runtime_contract_test）。
 	if(!IsActive() && Client()->State() != IClient::STATE_DEMOPLAYBACK)
 		PrebuildSettingsMenuTextPool(2, "target_settings", "ingame_esc_open");
 
@@ -10092,24 +10092,24 @@ void CMenus::OnUpdate()
 		Input()->KeyPress(KEY_MOUSE_WHEEL_DOWN) ||
 		Input()->KeyPress(KEY_MOUSE_WHEEL_LEFT) ||
 		Input()->KeyPress(KEY_MOUSE_WHEEL_RIGHT);
-	const SQmPerformanceMetrics &Performance = GameClient()->m_QmMonitoring.Snapshot().m_Performance;
-	const float TextPrewarmBudgetMs = QmMenuTextBackgroundBudgetMs(MenuTextTargetFrameMs(Graphics()), MenuTextCpuMsAverage(Client(), Performance), MenuTextCpuMsP95(Client(), Performance));
+	const SExPerformanceMetrics &Performance = GameClient()->m_ExMonitoring.Snapshot().m_Performance;
+	const float TextPrewarmBudgetMs = ExMenuTextBackgroundBudgetMs(MenuTextTargetFrameMs(Graphics()), MenuTextCpuMsAverage(Client(), Performance), MenuTextCpuMsP95(Client(), Performance));
 	const bool IdlePrewarmAllowed = (ClientState == IClient::STATE_OFFLINE || ClientState == IClient::STATE_ONLINE) &&
-					QmMenuTextIdlePrewarmAllowed(IsActive(), m_Popup != POPUP_NONE, Ui()->ActiveItem() != nullptr,
+					ExMenuTextIdlePrewarmAllowed(IsActive(), m_Popup != POPUP_NONE, Ui()->ActiveItem() != nullptr,
 						CLineInput::GetActiveInput() != nullptr, GameClient()->m_KeyBinder.IsActive(), Ui()->IsPopupOpen(), ScrollInputActive);
 	if(PerfDebugEnabled() && (ClientState == IClient::STATE_OFFLINE || ClientState == IClient::STATE_ONLINE))
 	{
-		++m_QmTextPrewarmWindowAttempts;
+		++m_ExTextPrewarmWindowAttempts;
 		if(!IdlePrewarmAllowed)
-			++m_QmTextPrewarmWindowSkippedNotIdle;
+			++m_ExTextPrewarmWindowSkippedNotIdle;
 		else if(TextPrewarmBudgetMs <= 0.0f)
-			++m_QmTextPrewarmWindowSkippedNoHeadroom;
+			++m_ExTextPrewarmWindowSkippedNoHeadroom;
 	}
 	if(IdlePrewarmAllowed)
 	{
 		// 字形光栅化走 worker；即使当前没有主线程余量，也可以只做一次很小的
 		// 队列推进，让后续容器预建有东西可消费，而不是等空闲预算重新变正。
-		if(TextRender()->QmGlyphWorkerPendingCount() == 0)
+		if(TextRender()->ExGlyphWorkerPendingCount() == 0)
 			PrewarmSettingsTextGlyphs(1, 64);
 		if(TextPrewarmBudgetMs > 0.0f)
 			PrebuildSettingsMenuTextPool(8, "target_settings", "settings_open");
@@ -10119,7 +10119,7 @@ void CMenus::OnUpdate()
 void CMenus::OnRender()
 {
 	const CScopedNativeUiViewport NativeViewport;
-	qm_ui_undo::SetPageKey(qm_ui_undo::HashPageContext(TooltipContext()));
+	ex_ui_undo::SetPageKey(ex_ui_undo::HashPageContext(TooltipContext()));
 #if defined(CONF_VIDEORECORDER)
 	if(m_DemoExport.m_Running && IVideo::Current() && IVideo::Current()->IsRecording())
 		return;
@@ -10138,22 +10138,22 @@ void CMenus::OnRender()
 			str_copy(aPosesPath, pPendingPoseMap, sizeof(aPosesPath));
 			Client()->ClearPendingPoseMapPath();
 			// 已经在选地图时不要重开，否则会把玩家刚输入的内容清掉。
-			if(!m_QmPoseMap.m_Selection.Active())
-				QmRequestPoseMap(aPosesPath, qm_pose_map::EAction::OPEN);
+			if(!m_ExPoseMap.m_Selection.Active())
+				ExRequestPoseMap(aPosesPath, ex_pose_map::EAction::OPEN);
 		}
 	}
 	m_TranslateProbe.AdvanceFrame();
 	if(GameClient()->m_TClient.m_UpdatePopupRequested && m_MenuActive && m_Popup == POPUP_NONE)
 	{
 		GameClient()->m_TClient.m_UpdatePopupRequested = false;
-		ShowQmUpdatePopup();
+		ShowExUpdatePopup();
 	}
 	CPerfTimer FrameTimer;
 	// 文本运行汇总必须每帧结算；菜单关闭时 OnRender 会在下方的空闲预热分支
 	// 提前返回，放在函数末尾会让在线游戏期间完全失去 text_runtime_summary。
 	{
 		CPerfTimer StageTimer;
-		TextRender()->FlushQmTextRuntimeBudgetLog();
+		TextRender()->FlushExTextRuntimeBudgetLog();
 		LogPerfStage(Client(), "telemetry_flush", StageTimer.ElapsedMs());
 	}
 
@@ -10165,7 +10165,7 @@ void CMenus::OnRender()
 		Client()->Disconnect();
 		SetActive(true);
 		// 被动断开要说明原因，但不该再挡一层模态：用警告提示。
-		qm_ui::Toast(EQmToastKind::WARNING, Localize("The server is running a non-standard tuning on a pure game type."));
+		ex_ui::Toast(EExToastKind::WARNING, Localize("The server is running a non-standard tuning on a pure game type."));
 	}
 
 	// 滑出收尾：轨道自然收敛后才真正关闭。动画期间 IsActive() 仍为 true，
@@ -10190,7 +10190,7 @@ void CMenus::OnRender()
 		{
 			if(!GameClient()->m_GameConsole.IsActive())
 				Ui()->ClearHotkeys();
-			// QmClient: 菜单关闭时的空闲帧预热“最近缺失字形”（每帧少量，约 2ms），
+			// ExClient: 菜单关闭时的空闲帧预热“最近缺失字形”（每帧少量，约 2ms），
 			// 把下次打开菜单时的字形光栅化成本提前摊掉，不影响渲染完整性。
 			constexpr int GLYPH_IDLE_PREWARM_PER_FRAME = 8;
 			const auto &StaticBatches = m_SettingsMenuTextGlyphDemand.PrewarmBatches();
@@ -10199,7 +10199,7 @@ void CMenus::OnRender()
 			// 静态 UI 需求表未完成时，最近 miss 缓存不得抢在全局字形需求之前
 			// 占用光栅化预算；这能避免个人聊天/皮肤偏好污染设置页首屏覆盖。
 			if(StaticGlyphPrewarmReady)
-				TextRender()->QmPrewarmRecentGlyphs(GLYPH_IDLE_PREWARM_PER_FRAME);
+				TextRender()->ExPrewarmRecentGlyphs(GLYPH_IDLE_PREWARM_PER_FRAME);
 			return;
 		}
 	}
@@ -10240,7 +10240,7 @@ void CMenus::OnRender()
 	{
 		CPerfTimer StageTimer;
 		Render();
-		QmFinishFavoriteMapNoteFrame(*Ui(), GameClient()->m_TClient);
+		ExFinishFavoriteMapNoteFrame(*Ui(), GameClient()->m_TClient);
 		LogPerfStage(Client(), "render_body", StageTimer.ElapsedMs());
 	}
 
@@ -10258,7 +10258,7 @@ void CMenus::OnRender()
 				DrainIngameUiTextRuntime(true);
 			else if(m_IngameServerInfoBackgroundPrepareRequested && Client()->PerfFrame() > m_IngameEscOpenFrame)
 			{
-				// QmClient: 细分计时，定位 ESC 打开时 drain 20ms+ 尖峰的来源（非字形光栅化）
+				// ExClient: 细分计时，定位 ESC 打开时 drain 20ms+ 尖峰的来源（非字形光栅化）
 				{
 					CPerfTimer PrepareTimer;
 					PrepareIngameServerInfoTextRuntime();
@@ -10322,7 +10322,7 @@ void CMenus::OnRender()
 			const vec2 ClickPos = Ui()->MousePos();
 			const bool HadPopup = m_MenuOutsideClickHadPopup;
 			m_MenuOutsideClickHadPopup = false;
-			if(m_MenuActive && !m_MenuClosing && QmMenuOutsideClickShouldClose(ClickPos, Ui()->HotItem() != nullptr, m_MenuHitRegions, HadPopup))
+			if(m_MenuActive && !m_MenuClosing && ExMenuOutsideClickShouldClose(ClickPos, Ui()->HotItem() != nullptr, m_MenuHitRegions, HadPopup))
 				BeginMenuClose();
 		}
 		Ui()->FinishCheck();
@@ -10330,8 +10330,8 @@ void CMenus::OnRender()
 	}
 
 	// 在 ESC 和外部点击处理后决定本帧光标，收起和中途折返都与输入归属同步。
-	const bool OtherPanelActive = GameClient()->m_Spectator.PlaybackControlsActive() || QmPoseMapPopupOpen() || QmPoseHudActive();
-	if(!QmUiMobilePlatform() && !GameClient()->m_GameConsole.IsActive() && QmMenuCursorVisible(IsActive(), IsClosing(), OtherPanelActive))
+	const bool OtherPanelActive = GameClient()->m_Spectator.PlaybackControlsActive() || ExPoseMapPopupOpen() || ExPoseHudActive();
+	if(!ExUiMobilePlatform() && !GameClient()->m_GameConsole.IsActive() && ExMenuCursorVisible(IsActive(), IsClosing(), OtherPanelActive))
 	{
 		CPerfTimer StageTimer;
 		if(m_BrowserColumnResizeCursor && !Ui()->IsPopupOpen())
@@ -10535,13 +10535,13 @@ void CMenus::SetMenuPage(int NewPage)
 	}
 	if(OldPage == PAGE_SETTINGS && NewPage != PAGE_SETTINGS)
 	{
-		ReleaseQmClientSettingsSearchInput();
+		ReleaseExClientSettingsSearchInput();
 	}
 	if(PerfDebugEnabled() && OldPage != NewPage)
 	{
 		char aPayload[160];
 		str_format(aPayload, sizeof(aPayload), "event=page_switch from=%s to=%s dur_ms=%.3f source=menu_page_switch", MenuPageName(OldPage), MenuPageName(NewPage), 0.0);
-		QmPerfLogPayload("perf/interaction", aPayload, Client());
+		ExPerfLogPayload("perf/interaction", aPayload, Client());
 	}
 	m_MenuPage = NewPage;
 	auto IsBrowserPage = [](int Page) {
@@ -10616,7 +10616,7 @@ void CMenus::SetMenuPage(int NewPage)
 	{
 		m_SettingsPerfLastPage = -1;
 		m_SettingsPerfLastTClientTab = -1;
-		m_SettingsPerfLastQmClientTab = -1;
+		m_SettingsPerfLastExClientTab = -1;
 		const std::string PageName = SettingsPageCacheKey(g_Config.m_UiSettingsPage, -1);
 		StartSettingsPerfFixedWindow("settings_open", "offline", PageName.c_str(), "none", 30);
 		BeginSettingsTextVisibleLatencyProbe("menu_open");
@@ -10625,7 +10625,7 @@ void CMenus::SetMenuPage(int NewPage)
 	{
 		m_SettingsPerfLastPage = -1;
 		m_SettingsPerfLastTClientTab = -1;
-		m_SettingsPerfLastQmClientTab = -1;
+		m_SettingsPerfLastExClientTab = -1;
 		DeactivateSettingsTextVisibleLatencyProbe();
 	}
 }
@@ -10647,7 +10647,7 @@ void CMenus::SetGamePage(int NewPage)
 	{
 		char aPayload[160];
 		str_format(aPayload, sizeof(aPayload), "event=page_switch from=%s to=%s dur_ms=%.3f source=game_page_switch", GamePageName(OldPage), GamePageName(NewPage), 0.0);
-		QmPerfLogPayload("perf/interaction", aPayload, Client());
+		ExPerfLogPayload("perf/interaction", aPayload, Client());
 	}
 	m_GamePage = NewPage;
 	if(OldPage != NewPage)
@@ -10663,7 +10663,7 @@ void CMenus::SetGamePage(int NewPage)
 	{
 		m_SettingsPerfLastPage = -1;
 		m_SettingsPerfLastTClientTab = -1;
-		m_SettingsPerfLastQmClientTab = -1;
+		m_SettingsPerfLastExClientTab = -1;
 		const std::string PageName = SettingsPageCacheKey(g_Config.m_UiSettingsPage, -1);
 		StartSettingsPerfFixedWindow("settings_open", "online", PageName.c_str(), "none", 30);
 		BeginSettingsTextVisibleLatencyProbe("menu_open");
@@ -10677,7 +10677,7 @@ void CMenus::SetGamePage(int NewPage)
 	{
 		m_SettingsPerfLastPage = -1;
 		m_SettingsPerfLastTClientTab = -1;
-		m_SettingsPerfLastQmClientTab = -1;
+		m_SettingsPerfLastExClientTab = -1;
 		DeactivateSettingsTextVisibleLatencyProbe();
 	}
 }
@@ -10757,27 +10757,27 @@ void CMenus::ShowQuitPopup(bool InstallUpdate)
 {
 	// 显式「退出并安装」和普通退出共用同一个确认框（未保存地图、触控编辑都要照常拦），
 	// 但确认后要绕过 ex_update_install_on_exit 直接安装，所以意图跟着弹窗走。
-	m_QuitInstallsUpdate = InstallUpdate && GameClient()->m_TClient.QmClientUpdateStatus() == EQmClientUpdateStatus::READY;
+	m_QuitInstallsUpdate = InstallUpdate && GameClient()->m_TClient.ExClientUpdateStatus() == EExClientUpdateStatus::READY;
 	m_Popup = POPUP_QUIT;
 }
 
-void CMenus::ShowQmUpdatePopup()
+void CMenus::ShowExUpdatePopup()
 {
 	MarkMenuInteraction();
-	m_QmUpdateScrollReset = true;
-	m_QmUpdatePopupState = -1;
+	m_ExUpdateScrollReset = true;
+	m_ExUpdatePopupState = -1;
 	auto &Update = GameClient()->m_TClient;
-	if(ShouldStartQmClientUpdateCheckOnOpen(Update.m_QmClientUpdateCheckAttempted, Update.IsUpdateChecking() || Update.IsUpdateDownloading(), Update.m_UpdateReady, Update.m_UpdateInstallerStarted))
-		Update.RequestQmClientUpdateCheck();
-	m_Popup = POPUP_QM_UPDATE;
+	if(ShouldStartExClientUpdateCheckOnOpen(Update.m_ExClientUpdateCheckAttempted, Update.IsUpdateChecking() || Update.IsUpdateDownloading(), Update.m_UpdateReady, Update.m_UpdateInstallerStarted))
+		Update.RequestExClientUpdateCheck();
+	m_Popup = POPUP_EX_UPDATE;
 }
 
-void CMenus::ShowQmNewFeaturesPopup()
+void CMenus::ShowExNewFeaturesPopup()
 {
 	MarkMenuInteraction();
 	m_ShowBrowserGuide = false;
-	m_QmNewFeaturesScrollReset = true;
-	m_Popup = POPUP_QM_NEW_FEATURES;
+	m_ExNewFeaturesScrollReset = true;
+	m_Popup = POPUP_EX_NEW_FEATURES;
 }
 
 void CMenus::JoinTutorial()

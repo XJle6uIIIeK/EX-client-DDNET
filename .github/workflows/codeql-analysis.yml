@@ -38,7 +38,7 @@ jobs:
 
     - name: Classify changed paths
       id: changed
-      run: python3 qmclient_scripts/gate/tools/ci_changed_paths.py
+      run: python3 exclient_scripts/gate/tools/ci_changed_paths.py
 
   analyze:
     name: Analyze

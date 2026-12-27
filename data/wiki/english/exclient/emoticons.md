@@ -24,5 +24,5 @@ Two toggles for other players' emoticons, plus a key that switches emote launch 
 
 ## Related
 
-- [Chat bubble](qm:chat_bubble)
-- [Bind overview](qm:bind_overview)
+- [Chat bubble](ex:chat_bubble)
+- [Bind overview](ex:bind_overview)

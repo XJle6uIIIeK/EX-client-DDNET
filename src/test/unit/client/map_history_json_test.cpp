@@ -5,7 +5,7 @@
 #include <limits>
 #include <string>
 
-using namespace QmMapHistory;
+using namespace ExMapHistory;
 
 namespace
 {

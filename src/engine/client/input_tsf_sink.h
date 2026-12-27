@@ -4,7 +4,7 @@
 #include <base/detect.h>
 
 #if defined(CONF_FAMILY_WINDOWS) && defined(_MSC_VER)
-#include <engine/shared/qm_ime_policy.h>
+#include <engine/shared/ex_ime_policy.h>
 
 #include <windows.h>
 // Windows 接口声明必须先于 TSF 和 WRL 头文件。
@@ -16,7 +16,7 @@
 #include <map>
 #include <memory>
 
-struct SQmTsfCandidateRead
+struct SExTsfCandidateRead
 {
 	enum EDegradation : unsigned
 	{
@@ -26,7 +26,7 @@ struct SQmTsfCandidateRead
 		DERIVED_PAGE = 1 << 3,
 	};
 
-	std::optional<SQmImeCandidateList> m_Candidates;
+	std::optional<SExImeCandidateList> m_Candidates;
 	const char *m_pReason = "none";
 	HRESULT m_ReadHr = S_OK;
 	HRESULT m_SelectionHr = S_FALSE;
@@ -40,16 +40,16 @@ struct SQmTsfCandidateRead
 	UINT m_FailedIndex = std::numeric_limits<UINT>::max();
 	unsigned m_Degraded = 0;
 
-	SQmTsfCandidateRead() = default;
-	explicit SQmTsfCandidateRead(ITfCandidateListUIElement *pElement);
+	SExTsfCandidateRead() = default;
+	explicit SExTsfCandidateRead(ITfCandidateListUIElement *pElement);
 	std::nullopt_t Fail(const char *pReason, HRESULT Result);
 };
 
-SQmTsfCandidateRead QmReadTsfCandidates(ITfCandidateListUIElement *pElement);
+SExTsfCandidateRead ExReadTsfCandidates(ITfCandidateListUIElement *pElement);
 
-class CQmTsfUiElementSink final : public ITfUIElementSink
+class CExTsfUiElementSink final : public ITfUIElementSink
 {
-	friend class CQmTsfUiLess;
+	friend class CExTsfUiLess;
 
 	enum class EDisplayMode
 	{
@@ -67,7 +67,7 @@ class CQmTsfUiElementSink final : public ITfUIElementSink
 	};
 	LONG m_RefCount = 1;
 	Microsoft::WRL::ComPtr<ITfUIElementMgr> m_pManager;
-	CQmImeCandidateState *m_pCandidates = nullptr;
+	CExImeCandidateState *m_pCandidates = nullptr;
 	const int *m_pLogLevel;
 	using TElements = std::map<DWORD, SElement>;
 	std::unique_ptr<TElements> m_pElements;
@@ -80,8 +80,8 @@ class CQmTsfUiElementSink final : public ITfUIElementSink
 	void LogBegin(DWORD ElementId, bool IsCandidateList, BOOL Show, const char *pStatus, unsigned Degraded = 0, ITfUIElement *pUnknownElement = nullptr) const;
 
 public:
-	explicit CQmTsfUiElementSink(ITfUIElementMgr *pManager, const int *pLogLevel = nullptr) noexcept;
-	void Enable(CQmImeCandidateState &Candidates);
+	explicit CExTsfUiElementSink(ITfUIElementMgr *pManager, const int *pLogLevel = nullptr) noexcept;
+	void Enable(CExImeCandidateState &Candidates);
 	void Disable();
 	void Shutdown();
 

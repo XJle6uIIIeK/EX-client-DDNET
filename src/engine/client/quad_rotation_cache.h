@@ -5,7 +5,7 @@
 
 #include <cmath>
 
-class CQmQuadRotationCache
+class CExQuadRotationCache
 {
 	float m_Angle = 0.0f;
 	vec2 m_Direction = vec2(1.0f, 0.0f);

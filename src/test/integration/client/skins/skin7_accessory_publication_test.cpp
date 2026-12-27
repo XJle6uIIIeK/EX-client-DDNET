@@ -1,5 +1,5 @@
-#include <game/client/components/qmclient/skin7_info_job.h>
-#include <game/client/components/qmclient/skin7_part_publisher.h>
+#include <game/client/components/exclient/skin7_info_job.h>
+#include <game/client/components/exclient/skin7_part_publisher.h>
 
 #include <gtest/gtest.h>
 #include <test/support/job_wait.h>
@@ -11,17 +11,17 @@
 
 namespace
 {
-	class CQmSkin7AccessoryPublicationTest : public ::testing::Test
+	class CExSkin7AccessoryPublicationTest : public ::testing::Test
 	{
 	protected:
 		CTestInfo m_Info;
 		std::unique_ptr<IStorage> m_pStorage;
 		CJobPool m_Pool;
 		bool m_PoolActive = false;
-		std::shared_ptr<CQmSkin7InfoJob> m_pJob;
+		std::shared_ptr<CExSkin7InfoJob> m_pJob;
 		CSkin7TestGraphics m_Graphics;
 		CGpuUploadLimiter m_Limiter;
-		CQmSkin7PartPublisher m_Publisher;
+		CExSkin7PartPublisher m_Publisher;
 		IGraphics::CTextureHandle m_aTargets[2];
 		int m_Next = 0;
 		const uint8_t *m_pLastPixels = nullptr;
@@ -53,7 +53,7 @@ namespace
 
 		bool Reload()
 		{
-			m_pJob = std::make_shared<CQmSkin7InfoJob>(m_pStorage.get());
+			m_pJob = std::make_shared<CExSkin7InfoJob>(m_pStorage.get());
 			return m_Pool.TryAdd(m_pJob) && static_cast<bool>(WaitForJobDone(*m_pJob));
 		}
 
@@ -104,7 +104,7 @@ namespace
 	};
 }
 
-TEST_F(CQmSkin7AccessoryPublicationTest, NativeJobPublishesHatThenBotAndStopsAtEnd)
+TEST_F(CExSkin7AccessoryPublicationTest, NativeJobPublishesHatThenBotAndStopsAtEnd)
 {
 	ASSERT_TRUE(PublishNext());
 	EXPECT_EQ(m_Next, 1);
@@ -123,15 +123,15 @@ TEST_F(CQmSkin7AccessoryPublicationTest, NativeJobPublishesHatThenBotAndStopsAtE
 	Bot.Free();
 }
 
-TEST_F(CQmSkin7AccessoryPublicationTest, RepeatedHatUploadFailuresKeepOldHatAndAllowBot)
+TEST_F(CExSkin7AccessoryPublicationTest, RepeatedHatUploadFailuresKeepOldHatAndAllowBot)
 {
-	using ECompletion = CQmSkin7PartPublisher::ECompletion;
+	using ECompletion = CExSkin7PartPublisher::ECompletion;
 	SeedOldHat();
 	const auto OldHat = m_aTargets[0];
 	unsigned FailedAttempts = 0;
 	const auto Complete = [&] {
 		return m_pJob->PublishNextAccessory(m_Next, [&](const CImageInfo &Image, bool Hat) {
-			return CQmSkin7PartPublisher::PublishWithRetry(m_Limiter, FailedAttempts, [&] {
+			return CExSkin7PartPublisher::PublishWithRetry(m_Limiter, FailedAttempts, [&] {
 				return m_Publisher.TryPublishAccessory(Image, m_aTargets[Hat ? 0 : 1], m_Graphics, m_Limiter, Hat ? "hat" : "bot");
 			}) != ECompletion::DEFERRED;
 		});
@@ -154,7 +154,7 @@ TEST_F(CQmSkin7AccessoryPublicationTest, RepeatedHatUploadFailuresKeepOldHatAndA
 	EXPECT_TRUE(m_Graphics.IsTextureHandleAllocated(m_aTargets[1]));
 }
 
-TEST_F(CQmSkin7AccessoryPublicationTest, InvalidUploadKeepsOldTexturePixelsAndCursorUntilRetry)
+TEST_F(CExSkin7AccessoryPublicationTest, InvalidUploadKeepsOldTexturePixelsAndCursorUntilRetry)
 {
 	SeedOldHat();
 	const auto Old = m_aTargets[0];
@@ -174,7 +174,7 @@ TEST_F(CQmSkin7AccessoryPublicationTest, InvalidUploadKeepsOldTexturePixelsAndCu
 	EXPECT_EQ(m_Graphics.LiveCount(), 1);
 }
 
-TEST_F(CQmSkin7AccessoryPublicationTest, UploadExceptionRetainsNativeImageForLaterFrame)
+TEST_F(CExSkin7AccessoryPublicationTest, UploadExceptionRetainsNativeImageForLaterFrame)
 {
 	m_Graphics.m_ThrowAt = 1;
 	EXPECT_FALSE(PublishNext());
@@ -187,7 +187,7 @@ TEST_F(CQmSkin7AccessoryPublicationTest, UploadExceptionRetainsNativeImageForLat
 	EXPECT_EQ(m_pLastPixels, pPixels);
 }
 
-TEST_F(CQmSkin7AccessoryPublicationTest, BotFailureRetriesBotWithoutReplayingCommittedHat)
+TEST_F(CExSkin7AccessoryPublicationTest, BotFailureRetriesBotWithoutReplayingCommittedHat)
 {
 	ASSERT_TRUE(PublishNext());
 	const auto Hat = m_aTargets[0];
@@ -207,7 +207,7 @@ TEST_F(CQmSkin7AccessoryPublicationTest, BotFailureRetriesBotWithoutReplayingCom
 	EXPECT_EQ(m_aTargets[0].Id(), Hat.Id());
 }
 
-TEST_F(CQmSkin7AccessoryPublicationTest, ZeroBudgetKeepsNativeImageAndCursorWithoutUpload)
+TEST_F(CExSkin7AccessoryPublicationTest, ZeroBudgetKeepsNativeImageAndCursorWithoutUpload)
 {
 	m_Limiter.OnFrameStart(0);
 	EXPECT_FALSE(PublishNext());
@@ -222,7 +222,7 @@ TEST_F(CQmSkin7AccessoryPublicationTest, ZeroBudgetKeepsNativeImageAndCursorWith
 	EXPECT_EQ(m_Next, 1);
 }
 
-TEST_F(CQmSkin7AccessoryPublicationTest, FailedOldTextureUnloadRetainsCandidateAndBlocksFurtherUploads)
+TEST_F(CExSkin7AccessoryPublicationTest, FailedOldTextureUnloadRetainsCandidateAndBlocksFurtherUploads)
 {
 	SeedOldHat();
 	const auto Old = m_aTargets[0];
@@ -241,7 +241,7 @@ TEST_F(CQmSkin7AccessoryPublicationTest, FailedOldTextureUnloadRetainsCandidateA
 	EXPECT_EQ(m_Graphics.LiveCount(), 1);
 }
 
-TEST_F(CQmSkin7AccessoryPublicationTest, MissingHatClearsOldTextureWithoutUsingUploadBudget)
+TEST_F(CExSkin7AccessoryPublicationTest, MissingHatClearsOldTextureWithoutUsingUploadBudget)
 {
 	SeedOldHat();
 	const auto Old = m_aTargets[0];
@@ -261,7 +261,7 @@ TEST_F(CQmSkin7AccessoryPublicationTest, MissingHatClearsOldTextureWithoutUsingU
 	EXPECT_TRUE(PublishNext());
 }
 
-TEST_F(CQmSkin7AccessoryPublicationTest, MissingImageUnloadFailureKeepsCursorUntilOldTextureReleased)
+TEST_F(CExSkin7AccessoryPublicationTest, MissingImageUnloadFailureKeepsCursorUntilOldTextureReleased)
 {
 	SeedOldHat();
 	BreakAccessory("skins7/xmas_hat.png");
@@ -277,7 +277,7 @@ TEST_F(CQmSkin7AccessoryPublicationTest, MissingImageUnloadFailureKeepsCursorUnt
 	EXPECT_EQ(m_Graphics.LiveCount(), 0);
 }
 
-TEST_F(CQmSkin7AccessoryPublicationTest, ThrowingConsumerDoesNotConsumeImageOrAdvanceCursor)
+TEST_F(CExSkin7AccessoryPublicationTest, ThrowingConsumerDoesNotConsumeImageOrAdvanceCursor)
 {
 	const uint8_t *pPixels = nullptr;
 	EXPECT_FALSE(m_pJob->PublishNextAccessory(m_Next, [&](const CImageInfo &Image, bool Hat) -> bool {
@@ -292,7 +292,7 @@ TEST_F(CQmSkin7AccessoryPublicationTest, ThrowingConsumerDoesNotConsumeImageOrAd
 	EXPECT_EQ(m_pLastPixels, pPixels);
 }
 
-TEST_F(CQmSkin7AccessoryPublicationTest, RejectedConsumerKeepsSameHatUntilAccepted)
+TEST_F(CExSkin7AccessoryPublicationTest, RejectedConsumerKeepsSameHatUntilAccepted)
 {
 	const uint8_t *pPixels = nullptr;
 	EXPECT_FALSE(m_pJob->PublishNextAccessory(m_Next, [&](const CImageInfo &Image, bool Hat) {
@@ -306,7 +306,7 @@ TEST_F(CQmSkin7AccessoryPublicationTest, RejectedConsumerKeepsSameHatUntilAccept
 	EXPECT_EQ(m_pLastPixels, pPixels);
 }
 
-TEST_F(CQmSkin7AccessoryPublicationTest, CancelledCompletedJobDoesNotPublishOrAdvanceCursor)
+TEST_F(CExSkin7AccessoryPublicationTest, CancelledCompletedJobDoesNotPublishOrAdvanceCursor)
 {
 	ASSERT_TRUE(m_pJob->Abort());
 	EXPECT_FALSE(PublishNext());
@@ -314,9 +314,9 @@ TEST_F(CQmSkin7AccessoryPublicationTest, CancelledCompletedJobDoesNotPublishOrAd
 	EXPECT_EQ(m_Graphics.m_Attempts, 0);
 }
 
-TEST_F(CQmSkin7AccessoryPublicationTest, UnqueuedJobDoesNotPublishAndCanLaterCompleteNormally)
+TEST_F(CExSkin7AccessoryPublicationTest, UnqueuedJobDoesNotPublishAndCanLaterCompleteNormally)
 {
-	m_pJob = std::make_shared<CQmSkin7InfoJob>(m_pStorage.get());
+	m_pJob = std::make_shared<CExSkin7InfoJob>(m_pStorage.get());
 	EXPECT_FALSE(PublishNext());
 	EXPECT_EQ(m_Graphics.m_Attempts, 0);
 	ASSERT_TRUE(m_Pool.TryAdd(m_pJob));
@@ -324,7 +324,7 @@ TEST_F(CQmSkin7AccessoryPublicationTest, UnqueuedJobDoesNotPublishAndCanLaterCom
 	EXPECT_TRUE(PublishNext());
 }
 
-TEST_F(CQmSkin7AccessoryPublicationTest, CandidateCanBeReleasedAfterCpuJobIsDiscarded)
+TEST_F(CExSkin7AccessoryPublicationTest, CandidateCanBeReleasedAfterCpuJobIsDiscarded)
 {
 	SeedOldHat();
 	m_Graphics.m_FailUnload = true;
@@ -337,7 +337,7 @@ TEST_F(CQmSkin7AccessoryPublicationTest, CandidateCanBeReleasedAfterCpuJobIsDisc
 	EXPECT_EQ(m_Next, 0);
 }
 
-TEST_F(CQmSkin7AccessoryPublicationTest, NullTextureResultDoesNotReplaceOldImage)
+TEST_F(CExSkin7AccessoryPublicationTest, NullTextureResultDoesNotReplaceOldImage)
 {
 	SeedOldHat();
 	const auto Old = m_aTargets[0];
@@ -348,7 +348,7 @@ TEST_F(CQmSkin7AccessoryPublicationTest, NullTextureResultDoesNotReplaceOldImage
 	EXPECT_EQ(m_Graphics.LiveCount(), 1);
 }
 
-TEST_F(CQmSkin7AccessoryPublicationTest, StaleTextureResultIsDiscardedBeforeReplacingOldImage)
+TEST_F(CExSkin7AccessoryPublicationTest, StaleTextureResultIsDiscardedBeforeReplacingOldImage)
 {
 	SeedOldHat();
 	const auto Old = m_aTargets[0];

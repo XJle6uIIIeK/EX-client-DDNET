@@ -1,7 +1,7 @@
 // 请抬头享受阳光｜日子很好 我很我---------致咩子
 #include <game/client/components/binds.h>
 #include <game/client/components/binds_deepfly_mode.h>
-#include <game/client/components/qmclient/bind_index.h>
+#include <game/client/components/exclient/bind_index.h>
 
 #include <gtest/gtest.h>
 
@@ -10,7 +10,7 @@
 
 TEST(BindCommandSerialization, RejectsBindingsWhoseEscapedLineExceedsTheReadLimit)
 {
-	constexpr size_t Limit = qm_bind_editor::MAX_CONFIG_LINE_BYTES;
+	constexpr size_t Limit = ex_bind_editor::MAX_CONFIG_LINE_BYTES;
 	const std::string AtLimit(Limit - std::string_view("bind q \"\"").size(), 'x');
 	const auto Line = CBinds::FormatBindLine("q", AtLimit);
 	ASSERT_TRUE(Line.has_value());

@@ -10,11 +10,11 @@
 #include <generated/client_data.h>
 #include <generated/protocol.h>
 
-#include <game/client/QmUi/UiTokens.h>
+#include <game/client/ExUi/UiTokens.h>
 #include <game/client/animstate.h>
-#include <game/client/components/qmclient/modes.h>
-#include <game/client/components/qmclient/monitoring/monitoring.h>
-#include <game/client/components/qmclient/streamer_word_filter.h>
+#include <game/client/components/exclient/modes.h>
+#include <game/client/components/exclient/monitoring/monitoring.h>
+#include <game/client/components/exclient/streamer_word_filter.h>
 #include <game/client/gameclient.h>
 #include <game/client/prediction/entities/character.h>
 #include <game/client/prediction/gameworld.h>
@@ -25,8 +25,8 @@
 #include <new>
 #include <stdexcept>
 
-static constexpr float ROW_HEIGHT = QmInfoMessages::ROW_HEIGHT;
-static constexpr float FONT_SIZE = ui_token::hud::font::CAPTION * QmInfoMessages::HUD_SCALE;
+static constexpr float ROW_HEIGHT = ExInfoMessages::ROW_HEIGHT;
+static constexpr float FONT_SIZE = ui_token::hud::font::CAPTION * ExInfoMessages::HUD_SCALE;
 static constexpr float RACE_FLAG_SIZE = 52.0f;
 static constexpr float TEE_OFFSET = 24.0f;
 static constexpr float TEE_RADIUS = 32.0f;
@@ -181,7 +181,7 @@ void CInfoMessages::AddInfoMsg(const CInfoMsg &InfoMsg)
 		dbg_assert(InfoMsg.m_aVictimIds[i] >= 0 && InfoMsg.m_apVictimManagedTeeRenderInfos[i] != nullptr, "Info message victim invalid");
 	}
 
-	const float Height = QmInfoMessages::HEIGHT;
+	const float Height = ExInfoMessages::HEIGHT;
 	const float Width = Height * Graphics()->ScreenAspect();
 
 	struct SRestoreScreen
@@ -498,8 +498,8 @@ float CInfoMessages::StartY() const
 	const float ScreenHeight = Graphics()->ScreenHeight();
 	if(g_Config.m_ClShowPerf && ScreenHeight > 0.0f)
 	{
-		const CUIRect Panel = QmComputeMonitoringHudLayout(Graphics()->ScreenWidth(), ScreenHeight, g_Config.m_QmMonitoringHudContent).m_PanelRect;
-		Y += (Panel.y + Panel.h) * QmInfoMessages::HEIGHT / ScreenHeight;
+		const CUIRect Panel = ExComputeMonitoringHudLayout(Graphics()->ScreenWidth(), ScreenHeight, g_Config.m_ExMonitoringHudContent).m_PanelRect;
+		Y += (Panel.y + Panel.h) * ExInfoMessages::HEIGHT / ScreenHeight;
 	}
 	if(g_Config.m_ClShowPacketLoss && Client()->State() != IClient::STATE_DEMOPLAYBACK)
 		Y += 100.0f;
@@ -511,10 +511,10 @@ void CInfoMessages::OnRender()
 	if(Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK)
 		return;
 
-	if(GetQmFocusModeDecisions().m_HideInfoMessages)
+	if(GetExFocusModeDecisions().m_HideInfoMessages)
 		return;
 
-	const float Height = QmInfoMessages::HEIGHT;
+	const float Height = ExInfoMessages::HEIGHT;
 	const float Width = Height * Graphics()->ScreenAspect();
 
 	Graphics()->MapScreen(0, 0, Width, Height);
@@ -542,8 +542,8 @@ void CInfoMessages::OnRender()
 		if(InfoMsg.m_Type == EType::TYPE_FINISH && GameClient()->m_FinishSummary.SuppressesFinishMessage(InfoMsg.m_aVictimIds[0], InfoMsg.m_TimeMs))
 			continue;
 
-		bool FilteredName = QmStreamerWordFilter::Filter(InfoMsg.m_aVictimName, g_Config.m_QmStreamerFilterWords != 0);
-		FilteredName |= QmStreamerWordFilter::Filter(InfoMsg.m_aKillerName, g_Config.m_QmStreamerFilterWords != 0);
+		bool FilteredName = ExStreamerWordFilter::Filter(InfoMsg.m_aVictimName, g_Config.m_ExStreamerFilterWords != 0);
+		FilteredName |= ExStreamerWordFilter::Filter(InfoMsg.m_aKillerName, g_Config.m_ExStreamerFilterWords != 0);
 		if(FilteredName)
 			DeleteTextContainers(InfoMsg);
 		CreateTextContainersIfNotCreated(InfoMsg);
@@ -557,7 +557,7 @@ void CInfoMessages::OnRender()
 	}
 
 	// 整列一起移动，避免长名字或后续消息单独绕开列表，打断原有行距。
-	const vec2 Offset = QmInfoMessages::AvoidFrozenTees({StartX - FeedWidth, y, FeedWidth, NumVisible * ROW_HEIGHT}, FrozenHud);
+	const vec2 Offset = ExInfoMessages::AvoidFrozenTees({StartX - FeedWidth, y, FeedWidth, NumVisible * ROW_HEIGHT}, FrozenHud);
 	y += Offset.y;
 	for(int i = 0; i < NumVisible; ++i)
 	{

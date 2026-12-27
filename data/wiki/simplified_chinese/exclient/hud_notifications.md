@@ -24,5 +24,5 @@
 
 ## 相关
 
-- [禅模式](qm:focus_mode)
-- [屏蔽词](qm:block_words)
+- [禅模式](ex:focus_mode)
+- [屏蔽词](ex:block_words)

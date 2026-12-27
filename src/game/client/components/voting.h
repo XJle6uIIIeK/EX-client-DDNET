@@ -8,14 +8,14 @@
 #include <engine/shared/memheap.h>
 
 #include <game/client/component.h>
-#include <game/client/components/qmclient/vote_option_packet.h>
+#include <game/client/components/exclient/vote_option_packet.h>
 #include <game/client/ui_rect.h>
 #include <game/voting.h>
 
 #include <cstdint>
 
-struct SQmVoteHudLayout;
-struct SQmMiniVoteHudLayout;
+struct SExVoteHudLayout;
+struct SExMiniVoteHudLayout;
 enum class EVoteHudSurface;
 
 class CVoting : public CComponent
@@ -31,7 +31,7 @@ class CVoting : public CComponent
 	char m_aReason[VOTE_REASON_LENGTH];
 	int m_Voted;
 	int m_Yes, m_No, m_Pass, m_Total;
-	CQmVoteOptionBatch m_OptionBatch;
+	CExVoteOptionBatch m_OptionBatch;
 
 	uint64_t m_OptionsRevision = 0;
 	int m_NumVoteOptions;
@@ -59,8 +59,8 @@ class CVoting : public CComponent
 	void Callvote(const char *pType, const char *pValue, const char *pReason);
 
 	void RenderBars(CUIRect Bars, float Alpha = 1.0f) const;
-	void RenderVoteHudPanel(const SQmVoteHudLayout &Layout, bool Interactive, float Alpha, bool PreviewVote, int Corners);
-	void RenderMiniVoteHudPanel(const SQmMiniVoteHudLayout &Layout, float Alpha, bool PreviewVote, int Corners);
+	void RenderVoteHudPanel(const SExVoteHudLayout &Layout, bool Interactive, float Alpha, bool PreviewVote, int Corners);
+	void RenderMiniVoteHudPanel(const SExMiniVoteHudLayout &Layout, float Alpha, bool PreviewVote, int Corners);
 	void ResetScoreboardVoteInteraction();
 
 public:
@@ -111,7 +111,7 @@ public:
 	static void ReadSixupOptionList(CUnpacker &Unpacker, int NumOptions, bool IsActiveConnection, bool IsDemoPlayback, TConsume &&Consume)
 	{
 		if(CanApplySixupVoteState(IsActiveConnection, IsDemoPlayback))
-			ReadQmVoteOptions(Unpacker, NumOptions, Consume);
+			ReadExVoteOptions(Unpacker, NumOptions, Consume);
 	}
 
 	void Vote(int v); // -1 = no, 1 = yes
@@ -129,7 +129,7 @@ public:
 	const char *VoteReason() const { return m_aReason; }
 	// 自动投票和分类解析仍等待批次结束，手动投票页可显示已收到的选项。
 	bool IsReceivingOptions() const { return m_OptionBatch.IsOpen(); }
-	CQmVoteOptionBatch::EStatus OptionBatchStatus() const;
+	CExVoteOptionBatch::EStatus OptionBatchStatus() const;
 	int NumOptions() const { return m_NumVoteOptions; }
 	uint64_t OptionsRevision() const { return m_OptionsRevision; }
 	const CVoteOptionClient *FirstOption() const { return m_pFirst; }

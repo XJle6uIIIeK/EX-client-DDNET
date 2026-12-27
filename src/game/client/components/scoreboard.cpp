@@ -16,26 +16,26 @@
 #include <generated/client_data7.h>
 #include <generated/protocol.h>
 
-#include <game/client/QmUi/QmAnimResolve.h>
-#include <game/client/QmUi/QmLayout.h>
-#include <game/client/QmUi/QmLegacy.h>
-#include <game/client/QmUi/QmListEntryAnimation.h>
-#include <game/client/QmUi/UiTextRenderState.h>
-#include <game/client/QmUi/UiTheme.h>
-#include <game/client/QmUi/UiTokens.h>
+#include <game/client/ExUi/ExAnimResolve.h>
+#include <game/client/ExUi/ExLayout.h>
+#include <game/client/ExUi/ExLegacy.h>
+#include <game/client/ExUi/ExListEntryAnimation.h>
+#include <game/client/ExUi/UiTextRenderState.h>
+#include <game/client/ExUi/UiTheme.h>
+#include <game/client/ExUi/UiTokens.h>
 #include <game/client/animstate.h>
 #include <game/client/components/countryflags.h>
 #include <game/client/components/motd.h>
 #include <game/client/components/player_points.h>
-#include <game/client/components/qmclient/axiom_scores.h>
-#include <game/client/components/qmclient/modes.h>
-#include <game/client/components/qmclient/scoreboard_footer.h>
-#include <game/client/components/qmclient/scoreboard_layout.h>
-#include <game/client/components/qmclient/scoreboard_scroll.h>
-#include <game/client/components/qmclient/scoreboard_skin.h>
+#include <game/client/components/exclient/axiom_scores.h>
+#include <game/client/components/exclient/modes.h>
+#include <game/client/components/exclient/scoreboard_footer.h>
+#include <game/client/components/exclient/scoreboard_layout.h>
+#include <game/client/components/exclient/scoreboard_scroll.h>
+#include <game/client/components/exclient/scoreboard_skin.h>
 #include <game/client/components/statboard.h>
 #include <game/client/gameclient.h>
-#include <game/client/qm_icon.h>
+#include <game/client/ex_icon.h>
 #include <game/client/ui.h>
 #include <game/localization.h>
 
@@ -59,7 +59,7 @@ namespace
 
 	uint64_t ScoreboardPresentationNodeKey(const char *pScope)
 	{
-		static const uint64_t s_BaseKey = static_cast<uint64_t>(str_quickhash("qm_extra_scoreboard_presentation"));
+		static const uint64_t s_BaseKey = static_cast<uint64_t>(str_quickhash("ex_extra_scoreboard_presentation"));
 		return BuildUiAnimNodeKey(s_BaseKey, static_cast<uint64_t>(str_quickhash(pScope)));
 	}
 
@@ -103,9 +103,9 @@ namespace
 
 	SUiSpringConfig ScoreboardPopSpring()
 	{
-		const int Feel = std::clamp(g_Config.m_QmScoreboardPopFeel, 0, 2);
+		const int Feel = std::clamp(g_Config.m_ExScoreboardPopFeel, 0, 2);
 		float Response = 0.30f;
-		float Overshoot = std::clamp(g_Config.m_QmScoreboardOvershoot, 0, 15) / 100.0f;
+		float Overshoot = std::clamp(g_Config.m_ExScoreboardOvershoot, 0, 15) / 100.0f;
 		switch(Feel)
 		{
 		case 0: // 柔和：慢一点，过冲减半
@@ -162,7 +162,7 @@ namespace
 	constexpr float SCOREBOARD_TEXT_ENTRY_WINDOW_SLOW_SEC = 0.30f;
 	float ScoreboardTextEntryFade(float ElapsedSec, int Index, int MotionLevel, int VisibleRows = 0)
 	{
-		const int Style = std::clamp(g_Config.m_QmScoreboardTextEntry, 0, 2);
+		const int Style = std::clamp(g_Config.m_ExScoreboardTextEntry, 0, 2);
 		if(Style == 0 || MotionLevel <= 0 || ElapsedSec < 0.0f)
 			return 1.0f;
 		if(MotionLevel == 1)
@@ -263,7 +263,7 @@ namespace
 	{
 		switch(Brand)
 		{
-		case EClientBrand::QM:
+		case EClientBrand::EX:
 			return ColorRGBA(0.38f, 0.89f, 1.0f, Alpha);
 		case EClientBrand::ARG:
 			return ColorRGBA(1.0f, 0.66f, 0.28f, Alpha);
@@ -291,7 +291,7 @@ namespace
 
 	ColorRGBA ScoreboardDecorationColor(ColorRGBA Color, float AlphaScale = 1.0f)
 	{
-		Color.a = std::clamp(Color.a * AlphaScale * (g_Config.m_QmUiOpacity / 100.0f), 0.0f, 1.0f);
+		Color.a = std::clamp(Color.a * AlphaScale * (g_Config.m_ExUiOpacity / 100.0f), 0.0f, 1.0f);
 		return Color;
 	}
 
@@ -319,7 +319,7 @@ namespace
 
 	bool ScoreboardInputAvailable(const CGameClient &GameClient)
 	{
-		return !ScoreboardInputCovered(GameClient) && !GetQmFocusModeDecisions().m_HideScoreboard;
+		return !ScoreboardInputCovered(GameClient) && !GetExFocusModeDecisions().m_HideScoreboard;
 	}
 
 }
@@ -379,7 +379,7 @@ bool CScoreboard::MobilePanelContains(vec2 NdcPos) const
 bool CScoreboard::MobileRowTapActive() const
 {
 	// 手机端点整行是“跟随”，玩家卡走行尾的「…」；桌面保持整行点开玩家卡。
-	return QmUiMobilePlatform();
+	return ExUiMobilePlatform();
 }
 
 void CScoreboard::SpectatePlayer(int ClientId)
@@ -410,12 +410,12 @@ void CScoreboard::SpectatePlayer(int ClientId)
 	Console()->ExecuteLine(aCommand);
 }
 
-void CScoreboard::UpdateQmAxiomScoreMode()
+void CScoreboard::UpdateExAxiomScoreMode()
 {
-	m_QmAxiomScoreModeFrameValid = true;
-	m_QmAxiomScoreModeFrame = EQmAxiomMode::NONE;
+	m_ExAxiomScoreModeFrameValid = true;
+	m_ExAxiomScoreModeFrame = EExAxiomMode::NONE;
 
-	if(!GameClient()->m_QmAxiomAutoLogin.IsAxiomCommunity())
+	if(!GameClient()->m_ExAxiomAutoLogin.IsAxiomCommunity())
 		return;
 	if(Client()->State() != IClient::STATE_ONLINE)
 		return;
@@ -424,39 +424,39 @@ void CScoreboard::UpdateQmAxiomScoreMode()
 	Client()->GetServerInfo(&ServerInfo);
 	// 社区分类优先（Axiom 的 Gores / Other 两分类正好对应两个积分模式），
 	// 分类拿不到时再看服务器名是否带 AXRace。
-	m_QmAxiomScoreModeFrame = QmResolveAxiomModeFromServerContext({ServerInfo.m_aCommunityType, ServerInfo.m_aName});
+	m_ExAxiomScoreModeFrame = ExResolveAxiomModeFromServerContext({ServerInfo.m_aCommunityType, ServerInfo.m_aName});
 }
 
-bool CScoreboard::HasQmAxiomScoreMode()
+bool CScoreboard::HasExAxiomScoreMode()
 {
-	if(!m_QmAxiomScoreModeFrameValid)
-		UpdateQmAxiomScoreMode();
-	return m_QmAxiomScoreModeFrame != EQmAxiomMode::NONE;
+	if(!m_ExAxiomScoreModeFrameValid)
+		UpdateExAxiomScoreMode();
+	return m_ExAxiomScoreModeFrame != EExAxiomMode::NONE;
 }
 
-void CScoreboard::QmAxiomScorePoints(const char *pPlayerName, bool Visible, char *pBuffer, int BufferSize) const
+void CScoreboard::ExAxiomScorePoints(const char *pPlayerName, bool Visible, char *pBuffer, int BufferSize) const
 {
 	pBuffer[0] = '\0';
 	if(!Visible)
 		return;
 
-	const SQmAxiomLookupResult Lookup = GameClient()->m_QmAxiomScores.GetLookup(pPlayerName);
+	const SExAxiomLookupResult Lookup = GameClient()->m_ExAxiomScores.GetLookup(pPlayerName);
 	switch(Lookup.m_Status)
 	{
-	case EQmAxiomScoreStatus::READY:
+	case EExAxiomScoreStatus::READY:
 		str_format(pBuffer, BufferSize, "%lld", (long long)Lookup.m_Points);
 		break;
-	case EQmAxiomScoreStatus::FETCHING:
-	case EQmAxiomScoreStatus::NOT_REQUESTED:
+	case EExAxiomScoreStatus::FETCHING:
+	case EExAxiomScoreStatus::NOT_REQUESTED:
 		str_copy(pBuffer, "...", BufferSize);
 		break;
-	case EQmAxiomScoreStatus::HTTP_ERROR:
-	case EQmAxiomScoreStatus::API_ERROR:
-	case EQmAxiomScoreStatus::INVALID_RESPONSE:
+	case EExAxiomScoreStatus::HTTP_ERROR:
+	case EExAxiomScoreStatus::API_ERROR:
+	case EExAxiomScoreStatus::INVALID_RESPONSE:
 		str_copy(pBuffer, "?", BufferSize);
 		break;
-	case EQmAxiomScoreStatus::NOT_FOUND:
-	case EQmAxiomScoreStatus::AMBIGUOUS:
+	case EExAxiomScoreStatus::NOT_FOUND:
+	case EExAxiomScoreStatus::AMBIGUOUS:
 		str_copy(pBuffer, "-", BufferSize);
 		break;
 	}
@@ -584,14 +584,14 @@ bool CScoreboard::OnInput(const IInput::CEvent &Event)
 	if(Event.m_Key == KEY_ESCAPE && (Event.m_Flags & IInput::FLAG_PRESS))
 	{
 		// 手机返回键关闭面板，桌面 ESC 将光标锁回游戏。
-		if(QmUiMobilePlatform())
+		if(ExUiMobilePlatform())
 			SetActive(false);
 		else
 			LockMouse();
 		return true;
 	}
 
-	return QmScoreboardUiInput(*Ui(), true, Event, CBinds::IsReservedShortcutChord(CBinds::GetModifierMask(Input())));
+	return ExScoreboardUiInput(*Ui(), true, Event, CBinds::IsReservedShortcutChord(CBinds::GetModifierMask(Input())));
 }
 
 void CScoreboard::RenderTitle(CUIRect TitleLabel, int Team, const char *pTitle, float TitleFontSize, bool Subpixel)
@@ -718,7 +718,7 @@ void CScoreboard::RenderServerPlayerCount(CUIRect Rect, const char *pText, float
 	if(ContentAlpha <= 0.001f || pText[0] == '\0')
 		return;
 
-	Rect = QmScoreboardHeaderButtonRect(Rect);
+	Rect = ExScoreboardHeaderButtonRect(Rect);
 	if(Rect.w <= 1.0f || Rect.h <= 1.0f)
 		return;
 
@@ -728,16 +728,16 @@ void CScoreboard::RenderServerPlayerCount(CUIRect Rect, const char *pText, float
 	}
 
 	const ColorRGBA TextColor = TextRender()->DefaultTextColor().WithMultipliedAlpha(ContentAlpha);
-	const auto Layout = QmScoreboardPlayerCountLayout(Rect, TextWidth);
+	const auto Layout = ExScoreboardPlayerCountLayout(Rect, TextWidth);
 	if(Layout.m_Icon.w > 0.0f)
-		Ui()->DrawQmIcon(Layout.m_Icon, EQmIcon::USERS, FontIcons::FONT_ICON_USERS, TextColor);
+		Ui()->DrawExIcon(Layout.m_Icon, EExIcon::USERS, FontIcons::FONT_ICON_USERS, TextColor);
 	if(Layout.m_Text.w <= 0.0f)
 		return;
 	SLabelProperties Props;
 	Props.m_DisallowNewline = true;
 	Props.m_MaxWidth = Layout.m_Text.w < TextWidth ? Layout.m_Text.w : ui_token::control::ResolveTextMaxWidth(TextWidth);
 	Props.m_EllipsisAtEnd = true;
-	Props.m_MinimumFontSize = QmScoreboardHeaderFontSize * std::clamp((Layout.m_Text.w - 1.0f) / std::max(TextWidth, 1.0f), 0.1f, 1.0f);
+	Props.m_MinimumFontSize = ExScoreboardHeaderFontSize * std::clamp((Layout.m_Text.w - 1.0f) / std::max(TextWidth, 1.0f), 0.1f, 1.0f);
 	Ui()->DoLabel(&Layout.m_Text, pText, Props.m_MinimumFontSize, TEXTALIGN_ML, Props);
 }
 
@@ -779,7 +779,7 @@ CUIRect CScoreboard::RenderSpectators(CUIRect Area, float &CursorY, float Gap)
 	TextRender()->TextOutlineColor(BaseOutlineColor);
 
 	const bool IsTeamPlay = GameClient()->IsTeamPlay();
-	const float AvailableHeight = QmScoreboardFooterRemainingHeight(Area, CursorY);
+	const float AvailableHeight = ExScoreboardFooterRemainingHeight(Area, CursorY);
 	if(AvailableHeight <= 0.0f)
 		return {};
 
@@ -794,7 +794,7 @@ CUIRect CScoreboard::RenderSpectators(CUIRect Area, float &CursorY, float Gap)
 	int RemainingSpectators = 0;
 	for(const CNetObj_PlayerInfo *pInfo : GameClient()->m_Snap.m_apInfoByName)
 	{
-		if(!pInfo || QmScoreboardEffectivePlayerTeam(pInfo->m_Team, GameClient()->m_aClients[pInfo->m_ClientId].m_Spec, IsTeamPlay) != TEAM_SPECTATORS)
+		if(!pInfo || ExScoreboardEffectivePlayerTeam(pInfo->m_Team, GameClient()->m_aClients[pInfo->m_ClientId].m_Spec, IsTeamPlay) != TEAM_SPECTATORS)
 			continue;
 		++RemainingSpectators;
 	}
@@ -811,7 +811,7 @@ CUIRect CScoreboard::RenderSpectators(CUIRect Area, float &CursorY, float Gap)
 		bool CommaNeeded = false;
 		for(const CNetObj_PlayerInfo *pInfo : GameClient()->m_Snap.m_apInfoByName)
 		{
-			if(!pInfo || QmScoreboardEffectivePlayerTeam(pInfo->m_Team, GameClient()->m_aClients[pInfo->m_ClientId].m_Spec, IsTeamPlay) != TEAM_SPECTATORS)
+			if(!pInfo || ExScoreboardEffectivePlayerTeam(pInfo->m_Team, GameClient()->m_aClients[pInfo->m_ClientId].m_Spec, IsTeamPlay) != TEAM_SPECTATORS)
 				continue;
 
 			if(CommaNeeded)
@@ -880,16 +880,16 @@ CUIRect CScoreboard::RenderSpectators(CUIRect Area, float &CursorY, float Gap)
 	CTextCursor MeasureCursor = Cursor;
 	MeasureCursor.m_Flags = 0;
 	RenderList(MeasureCursor);
-	const float PanelHeight = QmScoreboardSpectatorPanelHeight(AvailableHeight, MeasureCursor.m_LineCount, Cursor.m_MaxLines, Cursor.m_FontSize, 10.0f);
+	const float PanelHeight = ExScoreboardSpectatorPanelHeight(AvailableHeight, MeasureCursor.m_LineCount, Cursor.m_MaxLines, Cursor.m_FontSize, 10.0f);
 	// 单行时宽度收到文字实测宽度；折行说明内容本来就撑满，保持整宽。
 	const float PanelWidth = MeasureCursor.m_LineCount <= 1 ?
 					 std::min(Area.w, MeasureCursor.m_LongestLineWidth + 2.0f * SCOREBOARD_FOOTER_PAD_X + 4.0f) :
 					 Area.w;
-	const CUIRect SpectatorPanel = QmScoreboardFooterBlock(Area, CursorY, PanelWidth, PanelHeight, Gap);
+	const CUIRect SpectatorPanel = ExScoreboardFooterBlock(Area, CursorY, PanelWidth, PanelHeight, Gap);
 	if(SpectatorPanel.w <= 0.0f)
 		return {};
 
-	// 垂直留白与 QmScoreboardSpectatorPanelHeight 的 padding 参数对应（上下各 5）；
+	// 垂直留白与 ExScoreboardSpectatorPanelHeight 的 padding 参数对应（上下各 5）；
 	// 水平单独用 PAD_X，行宽测量时也是同一个值。
 	CUIRect SpectatorList = SpectatorPanel;
 	SpectatorList.y += 5.0f;
@@ -904,7 +904,7 @@ CUIRect CScoreboard::RenderSpectators(CUIRect Area, float &CursorY, float Gap)
 	return SpectatorPanel;
 }
 
-// QmClient: 底栏上方的整宽媒体信息条。远程删除了三个 SMTC 播放控制按钮，
+// ExClient: 底栏上方的整宽媒体信息条。远程删除了三个 SMTC 播放控制按钮，
 // 只保留“正在播放”文本；控制交给系统媒体面板与音乐来源自身的快捷键。
 void CScoreboard::RenderFooter(CUIRect Footer)
 {
@@ -915,7 +915,7 @@ void CScoreboard::RenderFooter(CUIRect Footer)
 	{
 		if(!pInfo)
 			continue;
-		if(QmScoreboardEffectivePlayerTeam(pInfo->m_Team, GameClient()->m_aClients[pInfo->m_ClientId].m_Spec, GameClient()->IsTeamPlay()) == TEAM_SPECTATORS)
+		if(ExScoreboardEffectivePlayerTeam(pInfo->m_Team, GameClient()->m_aClients[pInfo->m_ClientId].m_Spec, GameClient()->IsTeamPlay()) == TEAM_SPECTATORS)
 		{
 			HasSpectators = true;
 			break;
@@ -924,7 +924,7 @@ void CScoreboard::RenderFooter(CUIRect Footer)
 
 	char aMediaBuf[256] = "";
 	CSystemMediaControls::SState MediaState;
-	if(g_Config.m_QmSmtcEnable && GameClient()->m_SystemMediaControls.GetStateSnapshot(MediaState))
+	if(g_Config.m_ExSmtcEnable && GameClient()->m_SystemMediaControls.GetStateSnapshot(MediaState))
 	{
 		if(MediaState.m_aTitle[0] != '\0' && MediaState.m_aArtist[0] != '\0')
 			str_format(aMediaBuf, sizeof(aMediaBuf), "%s - %s", MediaState.m_aTitle, MediaState.m_aArtist);
@@ -946,13 +946,13 @@ void CScoreboard::RenderFooter(CUIRect Footer)
 		const bool HasCover = MediaState.m_AlbumArtCircular.IsValid() && !MediaState.m_AlbumArtCircular.IsNullTexture();
 		// 唱片式自转：只随播放状态推进，暂停定格在当前角度；动效等级 0 不转。
 		// time_get() 先折成 double 再转 float 秒，避免大整数在 float 里丢低位。
-		const float CoverSpin = m_MediaCoverSpin.Advance(MediaState.m_Playing, g_Config.m_QmUiMotionLevel > 0,
+		const float CoverSpin = m_MediaCoverSpin.Advance(MediaState.m_Playing, g_Config.m_ExUiMotionLevel > 0,
 			static_cast<float>(static_cast<double>(time_get()) / static_cast<double>(time_freq())));
 		// 文字宽度之外再加 4px 舍入余量：TextWidth 与实际排版有零点几像素差，
 		// 没有余量时右端字符会被 MaxWidth 挤到贴边。
 		const float MediaWidth = SCOREBOARD_MEDIA_COVER_PAD_X + SCOREBOARD_MEDIA_COVER_SIZE + SCOREBOARD_MEDIA_COVER_GAP +
 					 TextRender()->TextWidth(11.0f, aMediaBuf) + SCOREBOARD_FOOTER_PAD_X + 4.0f;
-		const CUIRect MediaBar = QmScoreboardFooterBlock(Footer, CursorY, MediaWidth, SCOREBOARD_MEDIA_BAR_HEIGHT, FooterGap);
+		const CUIRect MediaBar = ExScoreboardFooterBlock(Footer, CursorY, MediaWidth, SCOREBOARD_MEDIA_BAR_HEIGHT, FooterGap);
 		if(MediaBar.w > 0.0f)
 		{
 			MediaBar.Draw(ScoreboardUiColorSurface(ContentAlpha), IGraphics::CORNER_ALL, SCOREBOARD_PANEL_RADIUS);
@@ -982,7 +982,7 @@ void CScoreboard::RenderFooter(CUIRect Footer)
 				Graphics()->DrawCircle(Cover.x + Cover.w * 0.5f, Cover.y + Cover.h * 0.5f, Cover.w * 0.5f, 24);
 				Graphics()->QuadsEnd();
 				const CUIRect Icon = {Cover.x + Cover.w * 0.26f, Cover.y + Cover.h * 0.26f, Cover.w * 0.48f, Cover.h * 0.48f};
-				Ui()->DrawQmIcon(Icon, EQmIcon::MUSIC, FontIcons::FONT_ICON_MUSIC, ColorRGBA(1.0f, 1.0f, 1.0f, 0.55f * ContentAlpha));
+				Ui()->DrawExIcon(Icon, EExIcon::MUSIC, FontIcons::FONT_ICON_MUSIC, ColorRGBA(1.0f, 1.0f, 1.0f, 0.55f * ContentAlpha));
 			}
 			CUIRect Label = MediaBar;
 			Label.x = Cover.x + Cover.w + SCOREBOARD_MEDIA_COVER_GAP;
@@ -997,7 +997,7 @@ void CScoreboard::RenderFooter(CUIRect Footer)
 		}
 	}
 	if(HasSpectators)
-		RenderSpectators(QmScoreboardFooterAreaWithHintReserved(Footer, ShowCursorHint, 20.0f, FooterGap), CursorY, FooterGap);
+		RenderSpectators(ExScoreboardFooterAreaWithHintReserved(Footer, ShowCursorHint, 20.0f, FooterGap), CursorY, FooterGap);
 	if(ShowCursorHint)
 	{
 		char aKey[64];
@@ -1007,7 +1007,7 @@ void CScoreboard::RenderFooter(CUIRect Footer)
 		const char *pKey = Bound ? aKey : "toggle_scoreboard_cursor";
 		const float KeyWidth = TextRender()->TextWidth(11.0f, pKey) + 2.0f * ui_token::spacing::XS;
 		const float HintWidth = TextRender()->TextWidth(11.0f, pHint) + KeyWidth + ui_token::spacing::XS + 2.0f * SCOREBOARD_FOOTER_PAD_X + 6.0f;
-		const CUIRect Hint = QmScoreboardFooterBlock(Footer, CursorY, HintWidth, 20.0f, 0.0f);
+		const CUIRect Hint = ExScoreboardFooterBlock(Footer, CursorY, HintWidth, 20.0f, 0.0f);
 		if(Hint.w > 2.0f * SCOREBOARD_FOOTER_PAD_X)
 			RenderCursorHint(Hint, pHint, pKey, KeyWidth, Bound);
 	}
@@ -1061,10 +1061,10 @@ void CScoreboard::RenderSoundMuteBar(CUIRect ScoreboardRect)
 	const int NumButtons = static_cast<int>(sizeof(gs_aSoundMuteButtonDefs) / sizeof(gs_aSoundMuteButtonDefs[0]));
 	dbg_assert(NumButtons == SOUND_MUTE_BUTTON_COUNT, "Sound mute button state mismatch");
 
-	const float ButtonSize = QmScoreboardSoundMuteButtonSize;
-	const float Gap = QmScoreboardSoundMuteButtonGap;
+	const float ButtonSize = ExScoreboardSoundMuteButtonSize;
+	const float Gap = ExScoreboardSoundMuteButtonGap;
 	const CUIRect *pScreen = Ui()->Screen();
-	const SQmScoreboardSoundMuteBarLayout Layout = QmScoreboardResolveSoundMuteBarLayout(ScoreboardRect, *pScreen, NumButtons);
+	const SExScoreboardSoundMuteBarLayout Layout = ExScoreboardResolveSoundMuteBarLayout(ScoreboardRect, *pScreen, NumButtons);
 	const float ColumnX = Layout.m_ColumnX;
 	const float ColumnY = Layout.m_ColumnY;
 
@@ -1094,7 +1094,7 @@ void CScoreboard::RenderSoundMuteBar(CUIRect ScoreboardRect)
 	}
 
 	CUiV2AnimationRuntime *pAnimRuntime = nullptr;
-	if(g_Config.m_QmUiMotionLevel > 0 && GameClient()->UiRuntimeV2()->Enabled())
+	if(g_Config.m_ExUiMotionLevel > 0 && GameClient()->UiRuntimeV2()->Enabled())
 		pAnimRuntime = &GameClient()->UiRuntimeV2()->AnimRuntime();
 
 	if(pAnimRuntime != nullptr && !m_SoundMuteButtonAnimState.m_Initialized)
@@ -1292,7 +1292,7 @@ void CScoreboard::RenderSoundMuteBar(CUIRect ScoreboardRect)
 
 void CScoreboard::UpdateTeamModeCache()
 {
-	std::array<SQmScoreboardTeamModeState, NUM_DDRACE_TEAMS> aTeamModes{};
+	std::array<SExScoreboardTeamModeState, NUM_DDRACE_TEAMS> aTeamModes{};
 	std::array<bool, NUM_DDRACE_TEAMS> aTeamHasPlayer{};
 	for(int ClientId = 0; ClientId < MAX_CLIENTS; ++ClientId)
 	{
@@ -1305,11 +1305,11 @@ void CScoreboard::UpdateTeamModeCache()
 
 		aTeamHasPlayer[DDTeam] = true;
 		const auto &Character = GameClient()->m_Snap.m_aCharacters[ClientId];
-		AccumulateQmScoreboardTeamModeState(aTeamModes[DDTeam], Character.m_HasExtendedDisplayInfo, Character.m_ExtendedData.m_Flags);
+		AccumulateExScoreboardTeamModeState(aTeamModes[DDTeam], Character.m_HasExtendedDisplayInfo, Character.m_ExtendedData.m_Flags);
 	}
 	for(int Team = TEAM_FLOCK; Team < NUM_DDRACE_TEAMS; ++Team)
-		ApplyQmScoreboardTeamLockHint(aTeamModes[Team], GameClient()->TClientComponent().IsSoloSplitTeamLocked(Team));
-	CacheAndRestoreQmScoreboardTeamModes(aTeamModes, aTeamHasPlayer, m_aCachedTeamModes);
+		ApplyExScoreboardTeamLockHint(aTeamModes[Team], GameClient()->TClientComponent().IsSoloSplitTeamLocked(Team));
+	CacheAndRestoreExScoreboardTeamModes(aTeamModes, aTeamHasPlayer, m_aCachedTeamModes);
 }
 
 void CScoreboard::BuildPlayerRowPlan(int Team, CScoreboardPlayerRowPlan &Plan)
@@ -1323,7 +1323,7 @@ void CScoreboard::BuildPlayerRowPlan(int Team, CScoreboardPlayerRowPlan &Plan)
 	auto &&IsInScoreboardTeam = [&](const CNetObj_PlayerInfo *pInfo) {
 		if(pInfo == nullptr)
 			return false;
-		return QmScoreboardEffectivePlayerTeam(pInfo->m_Team, GameClient()->m_aClients[pInfo->m_ClientId].m_Spec, IsTeamPlay) == Team;
+		return ExScoreboardEffectivePlayerTeam(pInfo->m_Team, GameClient()->m_aClients[pInfo->m_ClientId].m_Spec, IsTeamPlay) == Team;
 	};
 
 	int PreviousDDTeam = -1;
@@ -1362,7 +1362,7 @@ void CScoreboard::BuildPlayerRowPlan(int Team, CScoreboardPlayerRowPlan &Plan)
 			{
 				Plan.m_aTeamHasPlayer[Row.m_DDTeam] = true;
 				const auto &Character = GameClient()->m_Snap.m_aCharacters[pInfo->m_ClientId];
-				AccumulateQmScoreboardTeamModeState(Plan.m_aTeamModes[Row.m_DDTeam], Character.m_HasExtendedDisplayInfo, Character.m_ExtendedData.m_Flags);
+				AccumulateExScoreboardTeamModeState(Plan.m_aTeamModes[Row.m_DDTeam], Character.m_HasExtendedDisplayInfo, Character.m_ExtendedData.m_Flags);
 			}
 			Row.m_PreviousSourceDDTeam = aPreviousSourceDDTeam[i];
 			Row.m_NextSourceDDTeam = aNextSourceDDTeam[i];
@@ -1370,11 +1370,11 @@ void CScoreboard::BuildPlayerRowPlan(int Team, CScoreboardPlayerRowPlan &Plan)
 		}
 	}
 	for(int DDTeam = TEAM_FLOCK; DDTeam < NUM_DDRACE_TEAMS; ++DDTeam)
-		ApplyQmScoreboardTeamLockHint(Plan.m_aTeamModes[DDTeam], GameClient()->TClientComponent().IsSoloSplitTeamLocked(DDTeam));
-	CacheAndRestoreQmScoreboardTeamModes(Plan.m_aTeamModes, Plan.m_aTeamHasPlayer, m_aCachedTeamModes);
+		ApplyExScoreboardTeamLockHint(Plan.m_aTeamModes[DDTeam], GameClient()->TClientComponent().IsSoloSplitTeamLocked(DDTeam));
+	CacheAndRestoreExScoreboardTeamModes(Plan.m_aTeamModes, Plan.m_aTeamHasPlayer, m_aCachedTeamModes);
 }
 
-void CScoreboard::RenderTeamModeIcons(float x, float y, float IconSize, const SQmScoreboardTeamModeState &State, float Alpha)
+void CScoreboard::RenderTeamModeIcons(float x, float y, float IconSize, const SExScoreboardTeamModeState &State, float Alpha)
 {
 	if(!State.m_Known || State.m_Flags == 0)
 		return;
@@ -1402,7 +1402,7 @@ void CScoreboard::RenderTeamModeIcons(float x, float y, float IconSize, const SQ
 struct CScoreboard::CScoreboardRenderState
 {
 	int m_CurrentDDTeamSize = 0;
-	EQmScoreboardStatsColumn m_StatsColumn = EQmScoreboardStatsColumn::NONE;
+	EExScoreboardStatsColumn m_StatsColumn = EExScoreboardStatsColumn::NONE;
 	const char *m_pStatsLabel = nullptr;
 	float m_StatsLabelWidth = 0.0f;
 	float m_StatsLength = 0.0f;
@@ -1416,7 +1416,7 @@ void CScoreboard::RenderScoreboard(CUIRect Scoreboard, int Team, int CountStart,
 	const CNetObj_GameData *pGameDataObj = GameClient()->m_Snap.m_pGameDataObj;
 	const auto ScoreColumn = GameClient()->m_Snap.m_ScoreColumn;
 	const int NumPlayers = Scroll ? 16 : (NumPlayersForSize >= 0 ? NumPlayersForSize : CountEnd - CountStart);
-	const bool ShowStatistics = State.m_StatsColumn != EQmScoreboardStatsColumn::NONE;
+	const bool ShowStatistics = State.m_StatsColumn != EExScoreboardStatsColumn::NONE;
 	const float ContentAlpha = m_AnimContentAlpha;
 	const ColorRGBA BaseTextColor = TextRender()->DefaultTextColor().WithMultipliedAlpha(ContentAlpha);
 	const ColorRGBA BaseOutlineColor = TextRender()->DefaultTextOutlineColor().WithMultipliedAlpha(ContentAlpha);
@@ -1444,8 +1444,8 @@ void CScoreboard::RenderScoreboard(CUIRect Scoreboard, int Team, int CountStart,
 	// calculate measurements
 	const CUIRect PlayerRows = ScoreboardPlayerRowsRect(Scoreboard, SCOREBOARD_HEADLINE_FONT_SIZE * 2.0f);
 	// 按原分列容量规划密度，短末列不能因实际人数少而放大字号。
-	const float TeamBottomPadding = EndRow > FirstRow ? QmScoreboardTeamBottomPadding(Plan.m_aRows[EndRow - 1].m_DDTeam) : 0.0f;
-	const SQmScoreboardRowMetrics RowMetrics = QmScoreboardRowMetrics(std::max(0.0f, PlayerRows.h - TeamBottomPadding), NumPlayers, NumTeamLabels, NumTeamModeLabels, Scroll);
+	const float TeamBottomPadding = EndRow > FirstRow ? ExScoreboardTeamBottomPadding(Plan.m_aRows[EndRow - 1].m_DDTeam) : 0.0f;
+	const SExScoreboardRowMetrics RowMetrics = ExScoreboardRowMetrics(std::max(0.0f, PlayerRows.h - TeamBottomPadding), NumPlayers, NumTeamLabels, NumTeamModeLabels, Scroll);
 	const float LineHeight = RowMetrics.m_LineHeight;
 	const float TeeSizeMod = RowMetrics.m_TeeSizeMod;
 	const float Spacing = RowMetrics.m_Spacing;
@@ -1460,14 +1460,14 @@ void CScoreboard::RenderScoreboard(CUIRect Scoreboard, int Team, int CountStart,
 	vec2 ScrollOffset(0.0f, 0.0f);
 	if(Scroll)
 	{
-		SQmScrollRequest ScrollRequest;
-		ScrollRequest.m_Profile = EQmScrollProfile::MENU_LIST;
+		SExScrollRequest ScrollRequest;
+		ScrollRequest.m_Profile = EExScrollProfile::MENU_LIST;
 		ScrollRequest.m_RowExtent = LineHeight + Spacing;
 		ScrollRequest.m_RowsPerStep = 2;
-		CScrollRegionParams ScrollParams = QmScrollRegionParamsFromPolicy(QmResolveScrollPolicy(ScrollRequest));
+		CScrollRegionParams ScrollParams = ExScrollRegionParamsFromPolicy(ExResolveScrollPolicy(ScrollRequest));
 		ScrollParams.m_ScrollbarAlwaysReserved = true;
 		ScrollParams.m_Interactive = m_MouseUnlocked && m_RenderInteractions;
-		QmScoreboardScrollAlpha(ScrollParams, ContentAlpha);
+		ExScoreboardScrollAlpha(ScrollParams, ContentAlpha);
 		ScrollParams.m_pWheelOwnerId = &m_ScrollRegion;
 		ScrollParams.m_WheelOwnerPreRegistered = true;
 		Ui()->RegisterWheelOwner(&m_ScrollRegion, EUiWheelOwnerPriority::PAGE, ScrollViewport,
@@ -1476,7 +1476,7 @@ void CScoreboard::RenderScoreboard(CUIRect Scoreboard, int Team, int CountStart,
 						    LineHeight, Spacing, FontSize / 1.5f, TeamModeIconSize) +
 					    TeamBottomPadding;
 		// 在获取本帧偏移前收紧范围，人数减少时不会先绘制一帧空白。
-		m_ScrollRegion.State().Advance(0.0f, {ScrollViewport.h, ContentHeight}, QmNativeWheelScrollConfig(1.0f, g_Config.m_UiSmoothScrollTime / 1000.0f));
+		m_ScrollRegion.State().Advance(0.0f, {ScrollViewport.h, ContentHeight}, ExNativeWheelScrollConfig(1.0f, g_Config.m_UiSmoothScrollTime / 1000.0f));
 		m_ScrollRegion.SetContentHeightForNextFrame(ContentHeight);
 		m_ScrollRegion.Begin(&ScrollViewport, &ScrollParams);
 		ScrollOffset.y = m_ScrollRegion.ContentScrollOffsetY();
@@ -1486,9 +1486,9 @@ void CScoreboard::RenderScoreboard(CUIRect Scoreboard, int Team, int CountStart,
 	}
 
 	const SScoreboardRowRenderDetail RowDetail = ResolveScoreboardRowRenderDetail();
-	const bool ShowClientBrand = RowDetail.m_ShowClientBrand && (g_Config.m_QmClientShowBadge || g_Config.m_ExScoreBadges);
+	const bool ShowClientBrand = RowDetail.m_ShowClientBrand && (g_Config.m_ExClientShowBadge || g_Config.m_ExScoreBadges);
 	const float ClientBrandLength = ShowClientBrand ? std::max(TextRender()->TextWidth(FontSize, "EX"), TextRender()->TextWidth(FontSize, "Arg")) + CLIENT_BRAND_LABEL_GAP : 0.0f;
-	const float ClientBrandOffset = Scoreboard.x + QmScoreboardRowInsetX;
+	const float ClientBrandOffset = Scoreboard.x + ExScoreboardRowInsetX;
 	const float ScoreOffset = ClientBrandOffset + ClientBrandLength;
 	const bool MillisecondScore = GameClient()->m_Snap.m_ScoreMode.UseFinishFields(GameClient()->m_ReceivedDDNetPlayer, GameClient()->m_ReceivedDDNetPlayerFinishTimes);
 	const bool TrueMilliseconds = GameClient()->m_ReceivedDDNetPlayerFinishTimesMillis;
@@ -1506,7 +1506,7 @@ void CScoreboard::RenderScoreboard(CUIRect Scoreboard, int Team, int CountStart,
 		const float MinutesLength = TextRender()->TextWidth(FontSize, "00:00");
 		// 小数按 CUi::RenderTime 的 0.7 倍字号测量。
 		const float MillisLength = TextRender()->TextWidth(FontSize * 0.7f, TrueMilliseconds ? ".000" : ".00");
-		ScoreLength = QmScoreboardTimeColumnWidth(ScoreLength, MinutesLength, MillisLength, TrueMilliseconds);
+		ScoreLength = ExScoreboardTimeColumnWidth(ScoreLength, MinutesLength, MillisLength, TrueMilliseconds);
 	}
 	const float ScoreLabelWidth = TextRender()->TextWidth(SCOREBOARD_HEADLINE_FONT_SIZE, pScore);
 	ScoreLength = std::max(ScoreLength, ScoreLabelWidth);
@@ -1518,11 +1518,11 @@ void CScoreboard::RenderScoreboard(CUIRect Scoreboard, int Team, int CountStart,
 	const float CountryFlagSize = TeeSizeMod * 5.0f;
 	const float CountryLength = (LineHeight - Spacing - CountryFlagSize) * 2.0f;
 	constexpr float PingLength = 27.5f;
-	const float PingOffset = Scoreboard.x + Scoreboard.w - PingLength - QmScoreboardRowInsetX;
+	const float PingOffset = Scoreboard.x + Scoreboard.w - PingLength - ExScoreboardRowInsetX;
 	const float CountryOffset = RowDetail.m_ShowCountry ? PingOffset - CountryLength : PingOffset;
 	const char *pClanLabel = RowDetail.m_ShowClan ? Localize("Clan") : "";
 	const float ClanHeaderWidth = RowDetail.m_ShowClan ? TextRender()->TextWidth(SCOREBOARD_HEADLINE_FONT_SIZE, pClanLabel) : 0.0f;
-	const auto Middle = QmScoreboardResolveMiddleColumns(CountryOffset - NameOffset, FontSize, ClanHeaderWidth, RowDetail.m_ShowClan);
+	const auto Middle = ExScoreboardResolveMiddleColumns(CountryOffset - NameOffset, FontSize, ClanHeaderWidth, RowDetail.m_ShowClan);
 	const float NameLength = Middle.m_NameLength;
 	const float ClanOffset = NameOffset + Middle.m_ClanOffsetDelta;
 	const float ClanLength = Middle.m_ClanLength;
@@ -1594,7 +1594,7 @@ void CScoreboard::RenderScoreboard(CUIRect Scoreboard, int Team, int CountStart,
 			if(DDTeam != TEAM_FLOCK && (LastRow || NextTeam != DDTeam))
 			{
 				const int PreviousTeam = BandStart == FirstRow ? TEAM_FLOCK : Plan.m_aRows[BandStart - 1].m_DDTeam;
-				const auto Surface = QmScoreboardTeamBandSurface(PreviousTeam, NextTeam, LineHeight);
+				const auto Surface = ExScoreboardTeamBandSurface(PreviousTeam, NextTeam, LineHeight);
 				const ColorRGBA Color = ScoreboardDecorationColor(GameClient()->GetDDTeamColor(DDTeam).WithAlpha(0.5f * ContentAlpha));
 				DrawRoundedSurface(Ui(), CUIRect{Scoreboard.x, BandTop, Scoreboard.w, Bottom - BandTop}, Color, ColorRGBA(), Surface);
 			}
@@ -1621,7 +1621,7 @@ void CScoreboard::RenderScoreboard(CUIRect Scoreboard, int Team, int CountStart,
 		// 文本依次出场：序号相对本列首行（首行 0），错峰窗口按本列行数压缩，
 		// 闭式曲线不落每行轨道，滚动虚拟化也不会留下孤儿轨道。
 		const float ItemAlpha = (RenderDead ? 0.5f : 1.0f) * ContentAlpha *
-					ScoreboardTextEntryFade(m_TextEntryElapsedSec, RowIndex - FirstRow, g_Config.m_QmUiMotionLevel, EndRow - FirstRow);
+					ScoreboardTextEntryFade(m_TextEntryElapsedSec, RowIndex - FirstRow, g_Config.m_ExUiMotionLevel, EndRow - FirstRow);
 		ColorRGBA TextColor = TextRender()->DefaultTextColor().WithMultipliedAlpha(ItemAlpha);
 		TextRender()->TextColor(TextColor);
 
@@ -1683,8 +1683,8 @@ void CScoreboard::RenderScoreboard(CUIRect Scoreboard, int Team, int CountStart,
 			(GameClient()->m_Snap.m_SpecInfo.m_Active && pInfo->m_ClientId == GameClient()->m_Snap.m_SpecInfo.m_SpectatorId))
 		{
 			CUiScopedGaussianBlurSuppression GaussianBlurSuppression(Ui());
-			const CUIRect Highlight = QmScoreboardSelectedRowRect(Row, DDTeam != TEAM_FLOCK);
-			Highlight.Draw(ScoreboardDecorationColor(Ui()->QmControlTheme().m_Selected.WithMultipliedAlpha(ItemAlpha)), IGraphics::CORNER_ALL, QmDropdownEntryRadius(Highlight.h));
+			const CUIRect Highlight = ExScoreboardSelectedRowRect(Row, DDTeam != TEAM_FLOCK);
+			Highlight.Draw(ScoreboardDecorationColor(Ui()->ExControlTheme().m_Selected.WithMultipliedAlpha(ItemAlpha)), IGraphics::CORNER_ALL, ExDropdownEntryRadius(Highlight.h));
 		}
 
 		const int ClientId = pInfo->m_ClientId;
@@ -1783,7 +1783,7 @@ void CScoreboard::RenderScoreboard(CUIRect Scoreboard, int Team, int CountStart,
 				IsSameClan = true;
 			}
 		}
-		const bool HasWar = !HideIdentity && g_Config.m_QmWarList && g_Config.m_QmWarListScoreboard && GameClient()->m_WarList.GetAnyWar(ClientId);
+		const bool HasWar = !HideIdentity && g_Config.m_ExWarList && g_Config.m_ExWarListScoreboard && GameClient()->m_WarList.GetAnyWar(ClientId);
 		const CWarType *pClanGroup = nullptr;
 		const CWarType *pNameGroup = nullptr;
 		if(HasWar)
@@ -1809,7 +1809,7 @@ void CScoreboard::RenderScoreboard(CUIRect Scoreboard, int Team, int CountStart,
 			g_pGroupTextGradient = pPrevious;
 		};
 
-		const EClientBrand ClientBrand = ShowClientBrand && g_Config.m_QmClientShowBadge ? GameClient()->ClientBrand(ClientData.m_aName) : EClientBrand::NONE;
+		const EClientBrand ClientBrand = ShowClientBrand && g_Config.m_ExClientShowBadge ? GameClient()->ClientBrand(ClientData.m_aName) : EClientBrand::NONE;
 		const int Badge = ShowClientBrand && !HideIdentity && g_Config.m_ExScoreBadges ? GameClient()->m_ClientBadges.Badge(ClientId) : 0;
 		if(Badge)
 			GameClient()->m_ClientBadges.Draw(Badge, ClientBrandOffset + (ClientBrandLength - CLIENT_BRAND_LABEL_GAP - FontSize) * 0.5f, TextY, FontSize, ItemAlpha);
@@ -1825,7 +1825,7 @@ void CScoreboard::RenderScoreboard(CUIRect Scoreboard, int Team, int CountStart,
 		if(ShowStatistics)
 		{
 			char aPointsValue[32];
-			if(State.m_StatsColumn == EQmScoreboardStatsColumn::PLAYTIME)
+			if(State.m_StatsColumn == EExScoreboardStatsColumn::PLAYTIME)
 			{
 				if(HideIdentity)
 					aPointsValue[0] = '\0';
@@ -1845,11 +1845,11 @@ void CScoreboard::RenderScoreboard(CUIRect Scoreboard, int Team, int CountStart,
 					}
 				}
 			}
-			else if(State.m_StatsColumn == EQmScoreboardStatsColumn::AXIOM)
+			else if(State.m_StatsColumn == EExScoreboardStatsColumn::AXIOM)
 			{
 				// 隐藏主播身份的玩家不暴露 Axiom 分数。
 				const bool PointsVisible = !HideIdentity && !GameClient()->ShouldHideStreamerIdentity(ClientId);
-				QmAxiomScorePoints(ClientData.m_aName, PointsVisible, aPointsValue, sizeof(aPointsValue));
+				ExAxiomScorePoints(ClientData.m_aName, PointsVisible, aPointsValue, sizeof(aPointsValue));
 			}
 			else if(HideIdentity)
 				aPointsValue[0] = '\0';
@@ -1972,7 +1972,7 @@ void CScoreboard::RenderScoreboard(CUIRect Scoreboard, int Team, int CountStart,
 				if(IconCursor.m_GlyphCount > Cursor.m_GlyphCount && !IconCursor.m_Truncated)
 				{
 					const CUIRect IconRect = {Cursor.m_X, Cursor.m_Y, IconCursor.m_X - Cursor.m_X, FontSize};
-					Ui()->DrawQmIcon(IconRect, EQmIcon::COMMENT_SLASH, FontIcons::FONT_ICON_COMMENT_SLASH, NameColor);
+					Ui()->DrawExIcon(IconRect, EExIcon::COMMENT_SLASH, FontIcons::FONT_ICON_COMMENT_SLASH, NameColor);
 				}
 				else if(IconCursor.m_Truncated)
 				{
@@ -2026,7 +2026,7 @@ void CScoreboard::RenderScoreboard(CUIRect Scoreboard, int Team, int CountStart,
 		// country flag
 		if(RowDetail.m_ShowCountry)
 		{
-			const int CountryCode = g_Config.m_QmStreamerScoreboardDefaultFlags ? -1 : ClientData.m_Country;
+			const int CountryCode = g_Config.m_ExStreamerScoreboardDefaultFlags ? -1 : ClientData.m_Country;
 			GameClient()->m_CountryFlags.Render(CountryCode, ColorRGBA(1.0f, 1.0f, 1.0f, 0.5f * ItemAlpha),
 				CountryOffset, Row.y + (Spacing + CountryFlagSize) / 2.0f, CountryLength, Row.h - Spacing - CountryFlagSize, m_ActiveStartTime);
 		}
@@ -2137,7 +2137,7 @@ void CScoreboard::OnRender()
 			m_AutoActiveStable = false;
 	}
 
-	const bool HideScoreboard = GetQmFocusModeDecisions().m_HideScoreboard;
+	const bool HideScoreboard = GetExFocusModeDecisions().m_HideScoreboard;
 	const bool InputCovered = ScoreboardInputCovered(*GameClient());
 	m_RenderInteractions = false;
 	if(!IsActive() || !m_MouseUnlocked || InputCovered || HideScoreboard)
@@ -2146,7 +2146,7 @@ void CScoreboard::OnRender()
 	if(Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK)
 		return;
 	UpdateTeamModeCache();
-	UpdateQmAxiomScoreMode();
+	UpdateExAxiomScoreMode();
 
 	if(HideScoreboard)
 	{
@@ -2155,7 +2155,7 @@ void CScoreboard::OnRender()
 	}
 
 	const auto &Server = Client()->ServerInfo();
-	const bool Ego = Client()->State() == IClient::STATE_ONLINE && !HasQmAxiomScoreMode() &&
+	const bool Ego = Client()->State() == IClient::STATE_ONLINE && !HasExAxiomScoreMode() &&
 		(str_comp_nocase(Server.m_aCommunityId, "ego") == 0 ||
 			str_find_nocase(Server.m_aGameType, "e-gores") || str_find_nocase(Server.m_aGameType, "e_gores") ||
 			str_find_nocase(Server.m_aName, "EGO |") || str_find_nocase(Server.m_aName, "eternal-gores") ||
@@ -2163,10 +2163,10 @@ void CScoreboard::OnRender()
 	GameClient()->m_PlayerPoints.SetEgoServer(Ego);
 
 	// 沿用积分预热；切换统计列复用同一份 DDNet 响应。
-	if(HasQmAxiomScoreMode())
+	if(HasExAxiomScoreMode())
 	{
 		// Axiom 排序继续使用当前模式分数，显示游玩时间不改变排序数据源。
-		GameClient()->m_QmAxiomScores.SetMode(m_QmAxiomScoreModeFrame);
+		GameClient()->m_ExAxiomScores.SetMode(m_ExAxiomScoreModeFrame);
 		// 记分板打开时给足预算铺满一屏，否则只做少量预热；
 		// 真正发请求的速度由查分组件按 API 限额控制。
 		int Budget = IsActive() ? MAX_CLIENTS : AXIOM_SCOREBOARD_PREFETCH_BUDGET;
@@ -2177,15 +2177,15 @@ void CScoreboard::OnRender()
 			if(GameClient()->ShouldHideStreamerIdentity(i))
 				continue;
 			Budget--;
-			GameClient()->m_QmAxiomScores.EnsureScoreboardQueried(GameClient()->m_aClients[i].m_aName);
+			GameClient()->m_ExAxiomScores.EnsureScoreboardQueried(GameClient()->m_aClients[i].m_aName);
 		}
 	}
 	else
 	{
-		GameClient()->m_QmAxiomScores.SetMode(EQmAxiomMode::NONE);
+		GameClient()->m_ExAxiomScores.SetMode(EExAxiomMode::NONE);
 	}
-	const bool NeedPlayerPoints = !HasQmAxiomScoreMode() && (g_Config.m_QmScoreboardPoints || (GameClient()->m_Snap.m_ScoreMode.AllowsRankSort() && g_Config.m_QmScoreboardSortMode));
-	if(g_Config.m_QmScoreboardPlaytime || NeedPlayerPoints)
+	const bool NeedPlayerPoints = !HasExAxiomScoreMode() && (g_Config.m_ExScoreboardPoints || (GameClient()->m_Snap.m_ScoreMode.AllowsRankSort() && g_Config.m_ExScoreboardSortMode));
+	if(g_Config.m_ExScoreboardPlaytime || NeedPlayerPoints)
 	{
 		for(int i = 0; i < MAX_CLIENTS; i++)
 		{
@@ -2193,7 +2193,7 @@ void CScoreboard::OnRender()
 			{
 				if(GameClient()->ShouldHideStreamerIdentity(i))
 					continue;
-				if(g_Config.m_QmScoreboardPlaytime)
+				if(g_Config.m_ExScoreboardPlaytime)
 					GameClient()->m_PlayerPoints.EnsurePlaytimeQueried(GameClient()->m_aClients[i].m_aName);
 				if(NeedPlayerPoints)
 					GameClient()->m_PlayerPoints.EnsureQueried(GameClient()->m_aClients[i].m_aName);
@@ -2207,7 +2207,7 @@ void CScoreboard::OnRender()
 
 	const bool WantActive = IsActive();
 	// 手机上没有“锁定光标”这一步：计分板一打开就按已解锁处理，玩家行和「…」按钮直接可点。
-	if(QmUiMobilePlatform() && WantActive && !m_MouseUnlocked)
+	if(ExUiMobilePlatform() && WantActive && !m_MouseUnlocked)
 	{
 		m_MouseUnlocked = true;
 		m_LastMousePos = std::nullopt;
@@ -2222,7 +2222,7 @@ void CScoreboard::OnRender()
 	if(EntranceAction == EScoreboardEntranceAction::REPLAY)
 		m_ActiveStartTime = time_get();
 	m_WasActive = WantActive;
-	const bool ExtraAnimations = g_Config.m_QmUiMotionLevel > 0 && GameClient()->UiRuntimeV2()->Enabled();
+	const bool ExtraAnimations = g_Config.m_ExUiMotionLevel > 0 && GameClient()->UiRuntimeV2()->Enabled();
 	float PanelOffsetY = 0.0f;
 	float PanelScale = 1.0f;
 	bool TitleSubpixel = false;
@@ -2359,22 +2359,22 @@ void CScoreboard::OnRender()
 		BuildPlayerRowPlan(TEAM_BLUE, BluePlayerRows);
 	const int NumPlayers = Teams ? std::max(RedPlayerRows.m_Count, BluePlayerRows.m_Count) : RedPlayerRows.m_Count;
 	// 滚动模式：非队伍玩法且人数超过一屏时，固定行高只显示一列，滚轮查看其余玩家。
-	const bool ScrollMode = ScoreboardScrollModeEnabled(Teams, g_Config.m_QmScoreboardScroll, NumPlayers);
+	const bool ScrollMode = ScoreboardScrollModeEnabled(Teams, g_Config.m_ExScoreboardScroll, NumPlayers);
 	if(!ScrollMode)
 		m_ScrollRegion.Reset();
 	const auto ScoreColumn = GameClient()->m_Snap.m_ScoreColumn;
 
 	// 本帧的面板预算和所有玩家列共用统计列度量，表头按钮切换在下一帧一起生效。
 	CScoreboardRenderState RenderState{};
-	const float BaseRowFontSize = SQmScoreboardRowMetrics{}.m_FontSize;
-	RenderState.m_StatsColumn = QmScoreboardResolveStatsColumn(g_Config.m_QmScoreboardPlaytime != 0, HasQmAxiomScoreMode(), g_Config.m_QmScoreboardPoints != 0);
+	const float BaseRowFontSize = SExScoreboardRowMetrics{}.m_FontSize;
+	RenderState.m_StatsColumn = ExScoreboardResolveStatsColumn(g_Config.m_ExScoreboardPlaytime != 0, HasExAxiomScoreMode(), g_Config.m_ExScoreboardPoints != 0);
 	float StatsExtraWidth = 0.0f;
-	if(RenderState.m_StatsColumn != EQmScoreboardStatsColumn::NONE)
+	if(RenderState.m_StatsColumn != EExScoreboardStatsColumn::NONE)
 	{
-		if(RenderState.m_StatsColumn == EQmScoreboardStatsColumn::PLAYTIME)
+		if(RenderState.m_StatsColumn == EExScoreboardStatsColumn::PLAYTIME)
 			RenderState.m_pStatsLabel = Localize("Playtime (h)");
-		else if(RenderState.m_StatsColumn == EQmScoreboardStatsColumn::AXIOM)
-			RenderState.m_pStatsLabel = QmAxiomModeName(m_QmAxiomScoreModeFrame);
+		else if(RenderState.m_StatsColumn == EExScoreboardStatsColumn::AXIOM)
+			RenderState.m_pStatsLabel = ExAxiomModeName(m_ExAxiomScoreModeFrame);
 		else
 			RenderState.m_pStatsLabel = Localize("Points");
 		RenderState.m_StatsLabelWidth = TextRender()->TextWidth(SCOREBOARD_HEADLINE_FONT_SIZE, RenderState.m_pStatsLabel);
@@ -2385,16 +2385,16 @@ void CScoreboard::OnRender()
 	// Scoreboard width: clamp to screen width for narrow aspect ratios
 	CSystemMediaControls::SState MediaState;
 	const bool HasMedia = GameClient()->m_SystemMediaControls.GetStateSnapshot(MediaState);
-	const float MaxScoreboardWidth = QmScoreboardMaxPanelWidth(Screen.w, !QmUiMobilePlatform(), HasMedia);
+	const float MaxScoreboardWidth = ExScoreboardMaxPanelWidth(Screen.w, !ExUiMobilePlatform(), HasMedia);
 	const int ScoreboardColumns = ScrollMode ? 1 : (Teams ? 2 : (NumPlayers <= 16 ? 1 : (NumPlayers <= 64 ? 2 : 3)));
-	const float ClientBrandExtraWidth = (g_Config.m_QmClientShowBadge || g_Config.m_ExScoreBadges) ? std::max(TextRender()->TextWidth(BaseRowFontSize, "EX"), TextRender()->TextWidth(BaseRowFontSize, "Arg")) + CLIENT_BRAND_LABEL_GAP : 0.0f;
-	const float BaseScoreboardWidth = QmScoreboardPanelBaseWidth(ScoreboardColumns, ClientBrandExtraWidth, StatsExtraWidth);
+	const float ClientBrandExtraWidth = (g_Config.m_ExClientShowBadge || g_Config.m_ExScoreBadges) ? std::max(TextRender()->TextWidth(BaseRowFontSize, "EX"), TextRender()->TextWidth(BaseRowFontSize, "Arg")) + CLIENT_BRAND_LABEL_GAP : 0.0f;
+	const float BaseScoreboardWidth = ExScoreboardPanelBaseWidth(ScoreboardColumns, ClientBrandExtraWidth, StatsExtraWidth);
 	const float ScoreboardWidth = std::min(BaseScoreboardWidth, MaxScoreboardWidth);
 	const float TitleHeight = 30.0f;
 
 	// 手机：面板顶到更高、整体加高，列表能看到更多行（桌面维持原高度）。
-	const float ScoreboardTop = QmUiMobilePlatform() ? 40.0f : 75.0f;
-	const float ScoreboardHeight = QmUiMobilePlatform() ? QmScoreboardScrollPanelHeight(Screen.h, ScoreboardTop) : QmScoreboardPanelHeight(Screen.h, ScoreboardTop);
+	const float ScoreboardTop = ExUiMobilePlatform() ? 40.0f : 75.0f;
+	const float ScoreboardHeight = ExUiMobilePlatform() ? ExScoreboardScrollPanelHeight(Screen.h, ScoreboardTop) : ExScoreboardPanelHeight(Screen.h, ScoreboardTop);
 	CUIRect Scoreboard = {(Screen.w - ScoreboardWidth) / 2.0f, ScoreboardTop, ScoreboardWidth, ScoreboardHeight};
 	if(ExtraAnimations)
 	{
@@ -2430,10 +2430,10 @@ void CScoreboard::OnRender()
 	ScoreboardContent.h = std::max(0.0f, ScoreboardContent.h - std::max(0.0f, ContentOffset));
 	ScoreboardContent.VMargin(std::min(ScoreboardContent.w * 0.5f, SCOREBOARD_PANEL_RADIUS), &ScoreboardContent);
 	static CButtonContainer s_ScoreboardSortButton;
-	const float SortButtonFontSize = QmScoreboardHeaderFontSize;
+	const float SortButtonFontSize = ExScoreboardHeaderFontSize;
 	const char *pSortLabel = nullptr;
 	const bool AllowRanks = GameClient()->m_Snap.m_ScoreMode.AllowsRankSort();
-	const bool SortByRanks = AllowRanks && g_Config.m_QmScoreboardSortMode;
+	const bool SortByRanks = AllowRanks && g_Config.m_ExScoreboardSortMode;
 	char aMixedSortLabel[128];
 	if(SortByRanks)
 		pSortLabel = Localize("Current: Ranks");
@@ -2444,11 +2444,11 @@ void CScoreboard::OnRender()
 	}
 	else
 		pSortLabel = ScoreColumn == scoreboard_score::EColumn::TIME ? Localize("Current: Time") : Localize("Current: Score");
-	const float SortButtonWidth = QmScoreboardHeaderButtonWidth(TextRender()->TextWidth(SortButtonFontSize, pSortLabel));
+	const float SortButtonWidth = ExScoreboardHeaderButtonWidth(TextRender()->TextWidth(SortButtonFontSize, pSortLabel));
 	const ColorRGBA SortButtonColor = SortByRanks ? ScoreboardWithUiAlpha(ColorRGBA(0.25f, 0.55f, 0.8f, 0.6f), 1.0f) : ScoreboardUiColorSurface(1.0f, 0.18f);
 	auto &&DoHeaderButton = [&](CButtonContainer *pButton, const char *pLabel, CUIRect Rect, const ColorRGBA &Color, const void *pConfigValue) {
 		CUiScopedControlAlphaScale ControlAlpha(Ui(), m_AnimContentAlpha);
-		Rect = QmScoreboardHeaderButtonRect(Rect);
+		Rect = ExScoreboardHeaderButtonRect(Rect);
 		if(m_RenderInteractions)
 			GameClient()->m_Tooltips.DoConfigToolTip(pButton, &Rect, pConfigValue);
 		const float Size = SortButtonFontSize * std::clamp((Rect.w - 10.0f) / std::max(1.0f, TextRender()->TextWidth(SortButtonFontSize, pLabel)), 0.1f, 1.0f);
@@ -2457,19 +2457,19 @@ void CScoreboard::OnRender()
 	auto &&DoSortButton = [&](CUIRect Rect) {
 		if(!AllowRanks)
 			Ui()->DoLabel(&Rect, pSortLabel, SortButtonFontSize, TEXTALIGN_MC);
-		else if(DoHeaderButton(&s_ScoreboardSortButton, pSortLabel, Rect, SortButtonColor, &g_Config.m_QmScoreboardSortMode))
-			g_Config.m_QmScoreboardSortMode ^= 1;
+		else if(DoHeaderButton(&s_ScoreboardSortButton, pSortLabel, Rect, SortButtonColor, &g_Config.m_ExScoreboardSortMode))
+			g_Config.m_ExScoreboardSortMode ^= 1;
 	};
 	static CButtonContainer s_ScoreboardStatisticsButton;
-	const char *pStatisticsLabel = g_Config.m_QmScoreboardPlaytime ? Localize("Show points") : Localize("Show playtime");
-	const float StatisticsButtonWidth = QmScoreboardHeaderButtonWidth(std::max(TextRender()->TextWidth(SortButtonFontSize, Localize("Show points")), TextRender()->TextWidth(SortButtonFontSize, Localize("Show playtime"))));
+	const char *pStatisticsLabel = g_Config.m_ExScoreboardPlaytime ? Localize("Show points") : Localize("Show playtime");
+	const float StatisticsButtonWidth = ExScoreboardHeaderButtonWidth(std::max(TextRender()->TextWidth(SortButtonFontSize, Localize("Show points")), TextRender()->TextWidth(SortButtonFontSize, Localize("Show playtime"))));
 	auto &&DoStatisticsButton = [&](CUIRect Rect) {
-		if(DoHeaderButton(&s_ScoreboardStatisticsButton, pStatisticsLabel, Rect, ScoreboardUiColorSurface(1.0f, 0.18f), &g_Config.m_QmScoreboardPlaytime))
+		if(DoHeaderButton(&s_ScoreboardStatisticsButton, pStatisticsLabel, Rect, ScoreboardUiColorSurface(1.0f, 0.18f), &g_Config.m_ExScoreboardPlaytime))
 		{
-			g_Config.m_QmScoreboardPlaytime ^= 1;
+			g_Config.m_ExScoreboardPlaytime ^= 1;
 			// 主动切回积分时保证该列可见，默认关闭积分查询的配置仍可直接使用按钮。
-			if(!g_Config.m_QmScoreboardPlaytime)
-				g_Config.m_QmScoreboardPoints = 1;
+			if(!g_Config.m_ExScoreboardPlaytime)
+				g_Config.m_ExScoreboardPoints = 1;
 		}
 	};
 
@@ -2479,8 +2479,8 @@ void CScoreboard::OnRender()
 	char aServerPlayersBuf[64] = "";
 	if(ShowServerPlayers)
 		str_format(aServerPlayersBuf, sizeof(aServerPlayersBuf), "%d/%d", GameClient()->m_Snap.m_NumPlayers, ServerInfo.m_MaxClients);
-	const float ServerPlayersTextWidth = ShowServerPlayers ? TextRender()->TextWidth(QmScoreboardHeaderFontSize, aServerPlayersBuf) : 0.0f;
-	const float ServerPlayersWidth = ShowServerPlayers ? QmScoreboardPlayerCountWidth(ServerPlayersTextWidth) : 0.0f;
+	const float ServerPlayersTextWidth = ShowServerPlayers ? TextRender()->TextWidth(ExScoreboardHeaderFontSize, aServerPlayersBuf) : 0.0f;
+	const float ServerPlayersWidth = ShowServerPlayers ? ExScoreboardPlayerCountWidth(ServerPlayersTextWidth) : 0.0f;
 	auto &&DoServerPlayers = [&](CUIRect Rect) {
 		if(ShowServerPlayers)
 			RenderServerPlayerCount(Rect, aServerPlayersBuf, ServerPlayersTextWidth);
@@ -2653,8 +2653,8 @@ void CScoreboard::OnRender()
 		CUIRect ScrollButton;
 		CUIRect StatisticsButton;
 		const bool ShowScrollButton = !Teams && NumPlayers > 16;
-		const char *pScrollLabel = g_Config.m_QmScoreboardScroll ? Localize("Scroll mode: On") : Localize("Scroll mode: Off");
-		const float ScrollButtonWidth = QmScoreboardHeaderButtonWidth(TextRender()->TextWidth(SortButtonFontSize, pScrollLabel));
+		const char *pScrollLabel = g_Config.m_ExScoreboardScroll ? Localize("Scroll mode: On") : Localize("Scroll mode: Off");
+		const float ScrollButtonWidth = ExScoreboardHeaderButtonWidth(TextRender()->TextWidth(SortButtonFontSize, pScrollLabel));
 		const float ControlsWidth = ServerPlayersWidth + (ShowScrollButton ? ScrollButtonWidth : 0.0f) + StatisticsButtonWidth + SortButtonWidth;
 		const float TitleReserve = std::min(Title.w * 0.45f, 25.0f + TextRender()->TextWidth(20.0f, TIME_WIDTH_TEXT) + std::min(100.0f, TextRender()->TextWidth(20.0f, pTitle)));
 		const float HeaderScale = std::min(1.0f, (Title.w - TitleReserve) / std::max(1.0f, ControlsWidth));
@@ -2700,10 +2700,10 @@ void CScoreboard::OnRender()
 		if(ShowScrollButton)
 		{
 			static CButtonContainer s_ScoreboardScrollButton;
-			const ColorRGBA ScrollButtonColor = g_Config.m_QmScoreboardScroll ? ScoreboardWithUiAlpha(ColorRGBA(0.25f, 0.55f, 0.8f, 0.6f), 1.0f) : ScoreboardUiColorSurface(1.0f, 0.18f);
-			if(DoHeaderButton(&s_ScoreboardScrollButton, pScrollLabel, ScrollButton, ScrollButtonColor, &g_Config.m_QmScoreboardScroll))
+			const ColorRGBA ScrollButtonColor = g_Config.m_ExScoreboardScroll ? ScoreboardWithUiAlpha(ColorRGBA(0.25f, 0.55f, 0.8f, 0.6f), 1.0f) : ScoreboardUiColorSurface(1.0f, 0.18f);
+			if(DoHeaderButton(&s_ScoreboardScrollButton, pScrollLabel, ScrollButton, ScrollButtonColor, &g_Config.m_ExScoreboardScroll))
 			{
-				g_Config.m_QmScoreboardScroll ^= 1;
+				g_Config.m_ExScoreboardScroll ^= 1;
 				m_ScrollRegion.Reset();
 			}
 		}
@@ -2780,7 +2780,7 @@ void CScoreboard::OnRender()
 	// 外挂与相邻面板均以计分板外面板矩形 Scoreboard 为锚点，不使用按圆角内缩的 ScoreboardContent。
 	{
 		SScoreboardEntryAlphaScope EntryAlpha(m_AnimContentAlpha,
-			ScoreboardTextEntryFade(m_TextEntryElapsedSec, SCOREBOARD_TEXT_ENTRY_FOOTER_INDEX, g_Config.m_QmUiMotionLevel, NumPlayers));
+			ScoreboardTextEntryFade(m_TextEntryElapsedSec, SCOREBOARD_TEXT_ENTRY_FOOTER_INDEX, g_Config.m_ExUiMotionLevel, NumPlayers));
 		m_MediaControls.Render(*Ui(), *TextRender(), GameClient()->m_Tooltips, GameClient()->m_SystemMediaControls, Scoreboard,
 			ScoreboardUiInteractive && m_MouseUnlocked && !GameClient()->m_HudEditor.IsActive(), m_AnimContentAlpha, ScoreboardUiColorSurface(m_AnimContentAlpha));
 
@@ -2819,7 +2819,7 @@ void CScoreboard::OnRender()
 	{
 		Ui()->RenderPopupMenus();
 
-		if(m_MouseUnlocked && !QmUiMobilePlatform())
+		if(m_MouseUnlocked && !ExUiMobilePlatform())
 			RenderTools()->RenderCursor(Ui()->MousePos(), 24.0f);
 
 		Ui()->FinishCheck();
@@ -2845,7 +2845,7 @@ bool CScoreboard::IsAutoActive() const
 	if(GameClient()->m_Snap.m_pLocalInfo && !GameClient()->m_Snap.m_SpecInfo.m_Active)
 	{
 		// we are not a spectator, check if we are dead and the game isn't paused
-		if(!GameClient()->m_Snap.m_pLocalCharacter && g_Config.m_QmScoreboardOnDeath &&
+		if(!GameClient()->m_Snap.m_pLocalCharacter && g_Config.m_ExScoreboardOnDeath &&
 			!(pGameInfoObj && pGameInfoObj->m_GameStateFlags & GAMESTATEFLAG_PAUSED))
 			return true;
 	}
@@ -3020,7 +3020,7 @@ CUi::EPopupMenuFunctionResult CScoreboard::PopupScoreboard(void *pContext, CUIRe
 		const bool CanCopySkin = !Sixup && pScoreboard->Client()->State() == IClient::STATE_ONLINE;
 		if(pUi->DoButton_FontIcon(&pPopupContext->m_CopySkinAction, FontIcons::FONT_ICON_EYE_DROPPER, 0, &Action, BUTTONFLAG_LEFT, ActionCorners, CanCopySkin) && CanCopySkin)
 		{
-			if(QmCopyScoreboardSkin(g_Config, Sixup, Client.m_aSkinName, Client.m_UseCustomColor, Client.m_ColorBody, Client.m_ColorFeet))
+			if(ExCopyScoreboardSkin(g_Config, Sixup, Client.m_aSkinName, Client.m_UseCustomColor, Client.m_ColorBody, Client.m_ColorFeet))
 			{
 				if(g_Config.m_ClDummy)
 					pScoreboard->GameClient()->SendDummyInfo(false);

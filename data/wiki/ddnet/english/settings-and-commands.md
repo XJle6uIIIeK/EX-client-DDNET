@@ -1,4 +1,4 @@
-By DDNet Wiki contributors. [Source revision 25135](https://wiki.ddnet.org/wiki/Special:PermanentLink/25135) · [Contributors and edit history](https://wiki.ddnet.org/w/index.php?title=Settings%20and%20Commands&action=history) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). QmClient reformatted the article and omitted site navigation and embedded media.
+By DDNet Wiki contributors. [Source revision 25135](https://wiki.ddnet.org/wiki/Special:PermanentLink/25135) · [Contributors and edit history](https://wiki.ddnet.org/w/index.php?title=Settings%20and%20Commands&action=history) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). ExClient reformatted the article and omitted site navigation and embedded media.
 
 ## Map Settings
 

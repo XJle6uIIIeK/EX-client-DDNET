@@ -16,7 +16,7 @@ namespace
 		CUuidManager m_Uuids;
 		CPacker m_Output;
 		CUnpacker m_Unpacker;
-		void SetUp() override { m_Uuids.RegisterName(OFFSET_UUID, "message-repack-test@qmclient"); }
+		void SetUp() override { m_Uuids.RegisterName(OFFSET_UUID, "message-repack-test@exclient"); }
 		void ReadOutput() { m_Unpacker.Reset(m_Output.Data(), m_Output.Size()); }
 	};
 }

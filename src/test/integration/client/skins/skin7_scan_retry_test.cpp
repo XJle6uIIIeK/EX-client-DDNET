@@ -31,7 +31,7 @@ namespace
 		std::optional<EReadFileResult> m_ForcedReadResult;
 		std::optional<EFsListDirectoryResult> m_ForcedDirectoryResult;
 		bool m_Triggered = false;
-		CQmSkin7InfoJob *m_pAbortJob = nullptr;
+		CExSkin7InfoJob *m_pAbortJob = nullptr;
 		std::atomic<bool> m_AbortHit{false};
 		explicit CScanFaultStorage(IStorage &Storage) :
 			m_Storage(Storage) {}
@@ -94,7 +94,7 @@ namespace
 		bool ReadFile(const char *pName, int Type, void **ppData, unsigned *pSize) override
 		{
 			const bool Result = m_Storage.ReadFile(pName, Type, ppData, pSize);
-			if(m_ThrowAfterRead && str_comp(pName, "skins7/qm_info_fail.json") == 0)
+			if(m_ThrowAfterRead && str_comp(pName, "skins7/ex_info_fail.json") == 0)
 				throw std::bad_alloc();
 			return Result;
 		}
@@ -105,7 +105,7 @@ namespace
 		EReadFileResult ReadFileCheckedBounded(const char *pName, int Type, void **ppData, unsigned *pSize, unsigned MaxBytes) override
 		{
 			const auto Result = m_Storage.ReadFileCheckedBounded(pName, Type, ppData, pSize, MaxBytes);
-			if(m_ThrowAfterRead && str_comp(pName, "skins7/qm_info_fail.json") == 0)
+			if(m_ThrowAfterRead && str_comp(pName, "skins7/ex_info_fail.json") == 0)
 				throw std::bad_alloc();
 			if(m_pFailReadPath && m_ForcedReadResult && str_comp(pName, m_pFailReadPath) == 0)
 			{
@@ -165,10 +165,10 @@ namespace
 		return CImageLoader::LoadPngChecked(pData, Size, pPath, Image, std::numeric_limits<size_t>::max(), &Allocator);
 	}
 
-	using TRequest = CQmSkin7RefreshRequest<CSkins7::CSkinPart>;
+	using TRequest = CExSkin7RefreshRequest<CSkins7::CSkinPart>;
 	using TTime = std::chrono::nanoseconds;
 
-	class CQmSkin7ScanRetryTest : public ::testing::Test
+	class CExSkin7ScanRetryTest : public ::testing::Test
 	{
 	protected:
 		CTestInfo m_Info;
@@ -176,10 +176,10 @@ namespace
 		std::unique_ptr<CScanFaultStorage> m_pFault;
 		CJobPool m_Pool;
 		bool m_PoolActive = false;
-		std::shared_ptr<CQmSkin7InfoJob> m_pJob;
+		std::shared_ptr<CExSkin7InfoJob> m_pJob;
 		CSkin7RefreshTestEngine m_Engine;
 		TRequest m_Request;
-		CQmSkin7LoadCompletion m_Completion;
+		CExSkin7LoadCompletion m_Completion;
 		int m_Callbacks = 0;
 
 		void Write(const char *pName, const char *pBody)
@@ -209,7 +209,7 @@ namespace
 			m_pStorage = m_Info.CreateTestStorage();
 			ASSERT_NE(m_pStorage, nullptr);
 			ASSERT_TRUE(m_pStorage->CreateFolder("skins7", IStorage::TYPE_SAVE));
-			Write("skins7/qm_info_fail.json", R"({"skin":{}})");
+			Write("skins7/ex_info_fail.json", R"({"skin":{}})");
 			ASSERT_FALSE(HasFatalFailure());
 			m_pFault = std::make_unique<CScanFaultStorage>(*m_pStorage);
 			m_PoolActive = m_Pool.TryInit(1);
@@ -218,9 +218,9 @@ namespace
 			m_Completion.Set([&] { ++m_Callbacks; });
 		}
 
-		void Queue(CQmSkin7InfoJob::FDecodeAccessory Decoder = nullptr)
+		void Queue(CExSkin7InfoJob::FDecodeAccessory Decoder = nullptr)
 		{
-			m_pJob = Decoder ? std::make_shared<CQmSkin7InfoJob>(m_pFault.get(), Decoder) : std::make_shared<CQmSkin7InfoJob>(m_pFault.get());
+			m_pJob = Decoder ? std::make_shared<CExSkin7InfoJob>(m_pFault.get(), Decoder) : std::make_shared<CExSkin7InfoJob>(m_pFault.get());
 			ASSERT_TRUE(m_Pool.TryAdd(m_pJob));
 			ASSERT_TRUE(WaitForJobFinished(*m_pJob));
 			ASSERT_EQ(m_pJob->State(), IJob::STATE_DONE);
@@ -229,7 +229,7 @@ namespace
 		void FailRoot()
 		{
 			m_pFault->m_pFailDirectory = "skins7";
-			m_pFault->m_pFailName = "qm_info_fail.json";
+			m_pFault->m_pFailName = "ex_info_fail.json";
 		}
 
 		void ExpectEmptyResult()
@@ -258,7 +258,7 @@ namespace
 	};
 }
 
-TEST_F(CQmSkin7ScanRetryTest, RootCallbackExceptionDiscardsPreviouslyParsedDescriptions)
+TEST_F(CExSkin7ScanRetryTest, RootCallbackExceptionDiscardsPreviouslyParsedDescriptions)
 {
 	FailRoot();
 	Queue();
@@ -267,19 +267,19 @@ TEST_F(CQmSkin7ScanRetryTest, RootCallbackExceptionDiscardsPreviouslyParsedDescr
 	ExpectEmptyResult();
 }
 
-TEST_F(CQmSkin7ScanRetryTest, PartCallbackExceptionDiscardsDescriptionsAndDiscoveredParts)
+TEST_F(CExSkin7ScanRetryTest, PartCallbackExceptionDiscardsDescriptionsAndDiscoveredParts)
 {
 	ASSERT_TRUE(m_pStorage->CreateFolder("skins7/body", IStorage::TYPE_SAVE));
-	Write("skins7/body/qm_info_fail.png", "part discovery only");
+	Write("skins7/body/ex_info_fail.png", "part discovery only");
 	m_pFault->m_pFailDirectory = "skins7/body";
-	m_pFault->m_pFailName = "qm_info_fail.png";
+	m_pFault->m_pFailName = "ex_info_fail.png";
 	Queue();
 	ASSERT_FALSE(HasFatalFailure());
 	EXPECT_TRUE(m_pFault->m_Triggered);
 	ExpectEmptyResult();
 }
 
-TEST_F(CQmSkin7ScanRetryTest, ReadExceptionAfterNativeBlobAllocationRejectsWholeScan)
+TEST_F(CExSkin7ScanRetryTest, ReadExceptionAfterNativeBlobAllocationRejectsWholeScan)
 {
 	m_pFault->m_ThrowAfterRead = true;
 	Queue();
@@ -287,7 +287,7 @@ TEST_F(CQmSkin7ScanRetryTest, ReadExceptionAfterNativeBlobAllocationRejectsWhole
 	ExpectEmptyResult();
 }
 
-TEST_F(CQmSkin7ScanRetryTest, UnknownCppExceptionDoesNotPublishPartialResult)
+TEST_F(CExSkin7ScanRetryTest, UnknownCppExceptionDoesNotPublishPartialResult)
 {
 	FailRoot();
 	m_pFault->m_Unknown = true;
@@ -296,7 +296,7 @@ TEST_F(CQmSkin7ScanRetryTest, UnknownCppExceptionDoesNotPublishPartialResult)
 	ExpectEmptyResult();
 }
 
-TEST_F(CQmSkin7ScanRetryTest, FailedScanCannotPublishAnEmptyAccessoryAsSuccessfulReplacement)
+TEST_F(CExSkin7ScanRetryTest, FailedScanCannotPublishAnEmptyAccessoryAsSuccessfulReplacement)
 {
 	FailRoot();
 	Queue();
@@ -309,7 +309,7 @@ TEST_F(CQmSkin7ScanRetryTest, FailedScanCannotPublishAnEmptyAccessoryAsSuccessfu
 	EXPECT_EQ(Next, 0);
 }
 
-TEST_F(CQmSkin7ScanRetryTest, SecondAccessoryExceptionDiscardsAlreadyPreparedHat)
+TEST_F(CExSkin7ScanRetryTest, SecondAccessoryExceptionDiscardsAlreadyPreparedHat)
 {
 	WriteImage("skins7/xmas_hat.png", 2, 4);
 	WriteImage("skins7/bot.png", 12, 5);
@@ -319,18 +319,18 @@ TEST_F(CQmSkin7ScanRetryTest, SecondAccessoryExceptionDiscardsAlreadyPreparedHat
 	ExpectEmptyResult();
 }
 
-TEST_F(CQmSkin7ScanRetryTest, MalformedIndividualJsonKeepsNormalSkipAndSuccessfulScan)
+TEST_F(CExSkin7ScanRetryTest, MalformedIndividualJsonKeepsNormalSkipAndSuccessfulScan)
 {
-	Write("skins7/qm_invalid.json", "{");
+	Write("skins7/ex_invalid.json", "{");
 	Queue();
 	ASSERT_FALSE(HasFatalFailure());
 	EXPECT_TRUE(m_pJob->Succeeded());
 	const auto &Entries = m_pJob->Entries();
-	EXPECT_NE(std::find_if(Entries.begin(), Entries.end(), [](const auto &Entry) { return Entry.m_Name == "qm_info_fail"; }), Entries.end());
-	EXPECT_EQ(std::find_if(Entries.begin(), Entries.end(), [](const auto &Entry) { return Entry.m_Name == "qm_invalid"; }), Entries.end());
+	EXPECT_NE(std::find_if(Entries.begin(), Entries.end(), [](const auto &Entry) { return Entry.m_Name == "ex_info_fail"; }), Entries.end());
+	EXPECT_EQ(std::find_if(Entries.begin(), Entries.end(), [](const auto &Entry) { return Entry.m_Name == "ex_invalid"; }), Entries.end());
 }
 
-TEST_F(CQmSkin7ScanRetryTest, SuccessfulScanIsNotConvertedToRetryOrDetachedFromCallback)
+TEST_F(CExSkin7ScanRetryTest, SuccessfulScanIsNotConvertedToRetryOrDetachedFromCallback)
 {
 	Queue();
 	ASSERT_FALSE(HasFatalFailure());
@@ -340,15 +340,15 @@ TEST_F(CQmSkin7ScanRetryTest, SuccessfulScanIsNotConvertedToRetryOrDetachedFromC
 	EXPECT_TRUE(m_Completion.HasPending());
 }
 
-TEST_F(CQmSkin7ScanRetryTest, QueuedJobIsNotReadOrRetriedAsFinishedFailure)
+TEST_F(CExSkin7ScanRetryTest, QueuedJobIsNotReadOrRetriedAsFinishedFailure)
 {
-	m_pJob = std::make_shared<CQmSkin7InfoJob>(m_pFault.get());
+	m_pJob = std::make_shared<CExSkin7InfoJob>(m_pFault.get());
 	EXPECT_FALSE(m_Request.RetryFailedScan(m_pJob, m_Completion, TTime(0)));
 	EXPECT_NE(m_pJob, nullptr);
 	EXPECT_FALSE(m_Request.IsPending());
 }
 
-TEST_F(CQmSkin7ScanRetryTest, FailedScanWaitsRetryDelayThenRealRescanRetainsCompletion)
+TEST_F(CExSkin7ScanRetryTest, FailedScanWaitsRetryDelayThenRealRescanRetainsCompletion)
 {
 	WriteImage("skins7/xmas_hat.png", 2, 4);
 	ASSERT_FALSE(HasFatalFailure());
@@ -371,7 +371,7 @@ TEST_F(CQmSkin7ScanRetryTest, FailedScanWaitsRetryDelayThenRealRescanRetainsComp
 	EXPECT_EQ(m_Callbacks, 1);
 }
 
-TEST_F(CQmSkin7ScanRetryTest, ExistingNewRequestWinsFailedOldScanWithoutDelay)
+TEST_F(CExSkin7ScanRetryTest, ExistingNewRequestWinsFailedOldScanWithoutDelay)
 {
 	FailRoot();
 	Queue();
@@ -388,7 +388,7 @@ TEST_F(CQmSkin7ScanRetryTest, ExistingNewRequestWinsFailedOldScanWithoutDelay)
 	EXPECT_EQ(m_Callbacks, 0);
 }
 
-TEST_F(CQmSkin7ScanRetryTest, NewUserRequestReplacesDelayedRetryAndCanStartImmediately)
+TEST_F(CExSkin7ScanRetryTest, NewUserRequestReplacesDelayedRetryAndCanStartImmediately)
 {
 	FailRoot();
 	Queue();
@@ -405,7 +405,7 @@ TEST_F(CQmSkin7ScanRetryTest, NewUserRequestReplacesDelayedRetryAndCanStartImmed
 	EXPECT_EQ(m_Callbacks, 0);
 }
 
-TEST_F(CQmSkin7ScanRetryTest, CancelDelayedRetryDoesNotSubmitNewJobOrReviveCompletion)
+TEST_F(CExSkin7ScanRetryTest, CancelDelayedRetryDoesNotSubmitNewJobOrReviveCompletion)
 {
 	FailRoot();
 	Queue();
@@ -418,7 +418,7 @@ TEST_F(CQmSkin7ScanRetryTest, CancelDelayedRetryDoesNotSubmitNewJobOrReviveCompl
 	EXPECT_EQ(m_Callbacks, 0);
 }
 
-TEST_F(CQmSkin7ScanRetryTest, AdmissionRejectionAfterDelayKeepsTransferredCallbackForLaterAcceptance)
+TEST_F(CExSkin7ScanRetryTest, AdmissionRejectionAfterDelayKeepsTransferredCallbackForLaterAcceptance)
 {
 	FailRoot();
 	Queue();
@@ -436,7 +436,7 @@ TEST_F(CQmSkin7ScanRetryTest, AdmissionRejectionAfterDelayKeepsTransferredCallba
 	EXPECT_EQ(m_Callbacks, 1);
 }
 
-TEST_F(CQmSkin7ScanRetryTest, RetryWithoutCompletionCallbackStillStartsValidScan)
+TEST_F(CExSkin7ScanRetryTest, RetryWithoutCompletionCallbackStillStartsValidScan)
 {
 	FailRoot();
 	Queue();
@@ -451,7 +451,7 @@ TEST_F(CQmSkin7ScanRetryTest, RetryWithoutCompletionCallbackStillStartsValidScan
 	EXPECT_FALSE(Plan->m_Callback);
 }
 
-TEST_F(CQmSkin7ScanRetryTest, RetryDeadlineSaturatesInsteadOfWrappingAtMaximumTime)
+TEST_F(CExSkin7ScanRetryTest, RetryDeadlineSaturatesInsteadOfWrappingAtMaximumTime)
 {
 	FailRoot();
 	Queue();
@@ -465,10 +465,10 @@ TEST_F(CQmSkin7ScanRetryTest, RetryDeadlineSaturatesInsteadOfWrappingAtMaximumTi
 	EXPECT_TRUE(Plan->m_pJob->Succeeded());
 }
 
-TEST_F(CQmSkin7ScanRetryTest, CancellationAfterNativeCallbackDiscardsPartialResultAfterWorkerJoins)
+TEST_F(CExSkin7ScanRetryTest, CancellationAfterNativeCallbackDiscardsPartialResultAfterWorkerJoins)
 {
 	FailRoot();
-	m_pJob = std::make_shared<CQmSkin7InfoJob>(m_pFault.get());
+	m_pJob = std::make_shared<CExSkin7InfoJob>(m_pFault.get());
 	m_pFault->m_pAbortJob = m_pJob.get();
 	ASSERT_TRUE(m_Pool.TryAdd(m_pJob));
 	const auto Deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
@@ -488,7 +488,7 @@ TEST_F(CQmSkin7ScanRetryTest, CancellationAfterNativeCallbackDiscardsPartialResu
 	EXPECT_FALSE(m_Completion.HasPending());
 }
 
-TEST_F(CQmSkin7ScanRetryTest, NativeDirectoryFailureStatusRejectsParsedResultAndCanRecover)
+TEST_F(CExSkin7ScanRetryTest, NativeDirectoryFailureStatusRejectsParsedResultAndCanRecover)
 {
 	m_pFault->m_ForcedDirectoryResult = EFsListDirectoryResult::IO_FAILURE;
 	Queue();
@@ -503,9 +503,9 @@ TEST_F(CQmSkin7ScanRetryTest, NativeDirectoryFailureStatusRejectsParsedResultAnd
 	EXPECT_TRUE(Plan->m_pJob->Succeeded());
 }
 
-TEST_F(CQmSkin7ScanRetryTest, NativeFileAtDirectoryPathIsNotAcceptedAsEmptySkinScan)
+TEST_F(CExSkin7ScanRetryTest, NativeFileAtDirectoryPathIsNotAcceptedAsEmptySkinScan)
 {
-	ASSERT_TRUE(m_pStorage->RemoveFile("skins7/qm_info_fail.json", IStorage::TYPE_SAVE));
+	ASSERT_TRUE(m_pStorage->RemoveFile("skins7/ex_info_fail.json", IStorage::TYPE_SAVE));
 	ASSERT_TRUE(m_pStorage->RemoveFolder("skins7", IStorage::TYPE_SAVE));
 	Write("skins7", "not a directory");
 	Queue();
@@ -513,7 +513,7 @@ TEST_F(CQmSkin7ScanRetryTest, NativeFileAtDirectoryPathIsNotAcceptedAsEmptySkinS
 	ExpectEmptyResult();
 }
 
-TEST_F(CQmSkin7ScanRetryTest, UnsupportedCheckedBackendIsNotAcceptedAsCompleteScan)
+TEST_F(CExSkin7ScanRetryTest, UnsupportedCheckedBackendIsNotAcceptedAsCompleteScan)
 {
 	m_pFault->m_ForcedDirectoryResult = EFsListDirectoryResult::UNSUPPORTED;
 	Queue();
@@ -521,7 +521,7 @@ TEST_F(CQmSkin7ScanRetryTest, UnsupportedCheckedBackendIsNotAcceptedAsCompleteSc
 	ExpectEmptyResult();
 }
 
-TEST_F(CQmSkin7ScanRetryTest, UnexpectedCallbackStopIsNotAcceptedWithoutCancellation)
+TEST_F(CExSkin7ScanRetryTest, UnexpectedCallbackStopIsNotAcceptedWithoutCancellation)
 {
 	m_pFault->m_ForcedDirectoryResult = EFsListDirectoryResult::STOPPED;
 	Queue();
@@ -530,7 +530,7 @@ TEST_F(CQmSkin7ScanRetryTest, UnexpectedCallbackStopIsNotAcceptedWithoutCancella
 	ExpectEmptyResult();
 }
 
-TEST_F(CQmSkin7ScanRetryTest, BaseStorageCheckedDefaultReportsUnsupportedWithoutLegacyTraversal)
+TEST_F(CExSkin7ScanRetryTest, BaseStorageCheckedDefaultReportsUnsupportedWithoutLegacyTraversal)
 {
 	int Calls = 0;
 	const auto Result = m_pFault->IStorage::ListDirectoryChecked(IStorage::TYPE_ALL, "skins7", [](const char *, int, int, void *pUser) {
@@ -540,9 +540,9 @@ TEST_F(CQmSkin7ScanRetryTest, BaseStorageCheckedDefaultReportsUnsupportedWithout
 	EXPECT_EQ(Calls, 0);
 }
 
-TEST_F(CQmSkin7ScanRetryTest, DescriptionReadFailureRejectsWholeResultAndRetryReadsItAgain)
+TEST_F(CExSkin7ScanRetryTest, DescriptionReadFailureRejectsWholeResultAndRetryReadsItAgain)
 {
-	m_pFault->m_pFailReadPath = "skins7/qm_info_fail.json";
+	m_pFault->m_pFailReadPath = "skins7/ex_info_fail.json";
 	m_pFault->m_ForcedReadResult = IStorage::EReadFileResult::IO_FAILURE;
 	Queue();
 	ASSERT_FALSE(HasFatalFailure());
@@ -556,12 +556,12 @@ TEST_F(CQmSkin7ScanRetryTest, DescriptionReadFailureRejectsWholeResultAndRetryRe
 	EXPECT_TRUE(Plan->m_pJob->Succeeded());
 	// 扫描覆盖所有存档根（含随程序分发的官方皮肤），这里只断言本次写入的条目。
 	const auto &Entries = Plan->m_pJob->Entries();
-	EXPECT_EQ(std::count_if(Entries.begin(), Entries.end(), [](const auto &Entry) { return Entry.m_Name == "qm_info_fail"; }), 1);
+	EXPECT_EQ(std::count_if(Entries.begin(), Entries.end(), [](const auto &Entry) { return Entry.m_Name == "ex_info_fail"; }), 1);
 	Plan->m_Callback();
 	EXPECT_EQ(m_Callbacks, 1);
 }
 
-TEST_F(CQmSkin7ScanRetryTest, HatReadFailureCannotPublishEmptyReplacement)
+TEST_F(CExSkin7ScanRetryTest, HatReadFailureCannotPublishEmptyReplacement)
 {
 	WriteImage("skins7/xmas_hat.png", 1, 4);
 	ASSERT_FALSE(HasFatalFailure());
@@ -577,7 +577,7 @@ TEST_F(CQmSkin7ScanRetryTest, HatReadFailureCannotPublishEmptyReplacement)
 	EXPECT_EQ(Next, 0);
 }
 
-TEST_F(CQmSkin7ScanRetryTest, AccessoryPixelAllocationFailurePreventsPublicationAndRetriesBothImages)
+TEST_F(CExSkin7ScanRetryTest, AccessoryPixelAllocationFailurePreventsPublicationAndRetriesBothImages)
 {
 	WriteImage("skins7/xmas_hat.png", 1, 4);
 	WriteImage("skins7/bot.png", 12, 5);
@@ -610,7 +610,7 @@ TEST_F(CQmSkin7ScanRetryTest, AccessoryPixelAllocationFailurePreventsPublication
 	EXPECT_EQ(Next, 2);
 }
 
-TEST_F(CQmSkin7ScanRetryTest, NativeAccessoryDirectoryReadFailureDiscardsPreviouslyDecodedHat)
+TEST_F(CExSkin7ScanRetryTest, NativeAccessoryDirectoryReadFailureDiscardsPreviouslyDecodedHat)
 {
 	WriteImage("skins7/xmas_hat.png", 1, 4);
 	ASSERT_FALSE(HasFatalFailure());
@@ -620,7 +620,7 @@ TEST_F(CQmSkin7ScanRetryTest, NativeAccessoryDirectoryReadFailureDiscardsPreviou
 	ExpectEmptyResult();
 }
 
-TEST_F(CQmSkin7ScanRetryTest, MissingOptionalImagesKeepSuccessfulScanAndEmptyAccessory)
+TEST_F(CExSkin7ScanRetryTest, MissingOptionalImagesKeepSuccessfulScanAndEmptyAccessory)
 {
 	// 随程序分发的 data/skins7 里带官方 xmas_hat.png，删存档副本不会让附件消失；
 	// 这里在读取层强制 NOT_FOUND，模拟附件在任何根下都取不到的机器。
@@ -629,7 +629,7 @@ TEST_F(CQmSkin7ScanRetryTest, MissingOptionalImagesKeepSuccessfulScanAndEmptyAcc
 	Queue();
 	ASSERT_FALSE(HasFatalFailure());
 	ASSERT_TRUE(m_pJob->Succeeded());
-	EXPECT_EQ(std::count_if(m_pJob->Entries().begin(), m_pJob->Entries().end(), [](const auto &Entry) { return Entry.m_Name == "qm_info_fail"; }), 1);
+	EXPECT_EQ(std::count_if(m_pJob->Entries().begin(), m_pJob->Entries().end(), [](const auto &Entry) { return Entry.m_Name == "ex_info_fail"; }), 1);
 	int Next = 0, Calls = 0;
 	EXPECT_TRUE(m_pJob->PublishNextAccessory(Next, [&](const CImageInfo &Image, bool Hat) {
 		++Calls;
@@ -641,21 +641,21 @@ TEST_F(CQmSkin7ScanRetryTest, MissingOptionalImagesKeepSuccessfulScanAndEmptyAcc
 	EXPECT_EQ(Next, 1);
 }
 
-TEST_F(CQmSkin7ScanRetryTest, DisappearedDescriptionKeepsExistingSkipPolicy)
+TEST_F(CExSkin7ScanRetryTest, DisappearedDescriptionKeepsExistingSkipPolicy)
 {
-	m_pFault->m_pFailReadPath = "skins7/qm_info_fail.json";
+	m_pFault->m_pFailReadPath = "skins7/ex_info_fail.json";
 	m_pFault->m_ForcedReadResult = IStorage::EReadFileResult::NOT_FOUND;
 	Queue();
 	ASSERT_FALSE(HasFatalFailure());
 	EXPECT_TRUE(m_pFault->m_Triggered);
 	EXPECT_TRUE(m_pJob->Succeeded());
 	// 读取结果 NOT_FOUND 时沿用跳过策略：本次描述文件不产生条目。
-	EXPECT_TRUE(std::none_of(m_pJob->Entries().begin(), m_pJob->Entries().end(), [](const auto &Entry) { return Entry.m_Name == "qm_info_fail"; }));
+	EXPECT_TRUE(std::none_of(m_pJob->Entries().begin(), m_pJob->Entries().end(), [](const auto &Entry) { return Entry.m_Name == "ex_info_fail"; }));
 }
 
-TEST_F(CQmSkin7ScanRetryTest, UnsupportedCheckedReadIsNotAcceptedAsMissingDescription)
+TEST_F(CExSkin7ScanRetryTest, UnsupportedCheckedReadIsNotAcceptedAsMissingDescription)
 {
-	m_pFault->m_pFailReadPath = "skins7/qm_info_fail.json";
+	m_pFault->m_pFailReadPath = "skins7/ex_info_fail.json";
 	m_pFault->m_ForcedReadResult = IStorage::EReadFileResult::UNSUPPORTED;
 	Queue();
 	ASSERT_FALSE(HasFatalFailure());

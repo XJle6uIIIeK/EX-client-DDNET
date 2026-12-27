@@ -13,7 +13,7 @@ void CPet::OnRender()
 		m_FollowedClientId = -1;
 		return;
 	}
-	if(g_Config.m_QmPetShow <= 0)
+	if(g_Config.m_ExPetShow <= 0)
 	{
 		m_FollowedClientId = -1;
 		return;
@@ -30,7 +30,7 @@ void CPet::OnRender()
 	const float Delta = GameClient()->UiRuntimeV2()->FrameClock().m_RenderDt;
 	const float Now = (float)Client()->GameTick(g_Config.m_ClDummy) / (float)Client()->GameTickSpeed();
 
-	const float Scale = (float)g_Config.m_QmPetSize / 100.0f;
+	const float Scale = (float)g_Config.m_ExPetSize / 100.0f;
 
 	if(Player.m_Active && Player.m_Team != TEAM_SPECTATORS)
 	{
@@ -50,7 +50,7 @@ void CPet::OnRender()
 			if(m_Alpha >= 1.0f)
 				m_Alpha = 1.0f;
 		}
-		QmTClientPetAdvanceSpring(m_Position, m_Velocity, m_Target, Delta);
+		ExTClientPetAdvanceSpring(m_Position, m_Velocity, m_Target, Delta);
 		if(distance(m_Target, m_Position) > 512.0f)
 			m_Alpha = 0.01f;
 	}
@@ -92,14 +92,14 @@ void CPet::OnRender()
 
 	CTeeRenderInfo TeeRenderInfo;
 	const auto Prepare = [&] {
-		TeeRenderInfo.Apply(GameClient()->m_Skins.Find(g_Config.m_QmPetSkin));
+		TeeRenderInfo.Apply(GameClient()->m_Skins.Find(g_Config.m_ExPetSkin));
 		TeeRenderInfo.m_Size = 64.0f * Scale;
 		TeeRenderInfo.m_GotAirJump = m_Velocity.y > -10.0f;
 	};
 	const auto Draw = [&] {
-		RenderTools()->RenderTee(CAnimState::GetIdle(), &TeeRenderInfo, Emote, m_Dir, m_Position, m_Alpha * (float)g_Config.m_QmPetAlpha / 100.0f);
+		RenderTools()->RenderTee(CAnimState::GetIdle(), &TeeRenderInfo, Emote, m_Dir, m_Position, m_Alpha * (float)g_Config.m_ExPetAlpha / 100.0f);
 	};
-	QmTClientPetRenderFrame(m_FollowedClientId, Prepare, Draw);
+	ExTClientPetRenderFrame(m_FollowedClientId, Prepare, Draw);
 }
 
 void CPet::OnMapLoad()

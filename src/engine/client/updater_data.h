@@ -11,7 +11,7 @@
 
 class IStorage;
 
-namespace QmLegacyUpdater
+namespace ExLegacyUpdater
 {
 	// URL 容量与 IHttpRequest 的实际存储一致；其它上限仅约束旧更新元数据。
 	constexpr size_t UPDATE_URL_CAPACITY = 2048;

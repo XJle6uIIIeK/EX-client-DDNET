@@ -15,8 +15,8 @@
 
 #include <game/client/components/chat.h>
 #include <game/client/components/console.h>
-#include <game/client/components/qmclient/online_replay_player.h>
-#include <game/client/components/qmclient/playback_shortcuts.h>
+#include <game/client/components/exclient/online_replay_player.h>
+#include <game/client/components/exclient/playback_shortcuts.h>
 #include <game/client/gameclient.h>
 
 #include <string>
@@ -133,7 +133,7 @@ bool CBinds::ApplyChanges(const std::vector<CBindStorage::SChange> &vChanges, bo
 {
 	if(!m_Storage.ApplyChanges(vChanges, Undo))
 		return false;
-	g_Config.m_QmDeepflyMode = DetectDeepflyModeFromAllBinds();
+	g_Config.m_ExDeepflyMode = DetectDeepflyModeFromAllBinds();
 	return true;
 }
 
@@ -146,7 +146,7 @@ void CBinds::OnBindChanged(int KeyId, int ModifierCombination) const noexcept
 		log_info_color(BIND_PRINT_COLOR, "binds", "unbound %s", aBindName);
 	else
 		log_info_color(BIND_PRINT_COLOR, "binds", "bound %s = %s", aBindName, pStored);
-	g_Config.m_QmDeepflyMode = DetectDeepflyModeFromAllBinds();
+	g_Config.m_ExDeepflyMode = DetectDeepflyModeFromAllBinds();
 }
 
 int CBinds::GetModifierMask(IInput *pInput)
@@ -200,12 +200,12 @@ bool CBinds::OnInput(const IInput::CEvent &Event)
 		return false;
 
 	// 回放控制优先于绑定，按键松开仍交由活动绑定清理。
-	const bool PlaybackDirectionClaim = QmPlaybackDirectionKey(Event.m_Key) && GameClient()->m_Menus.PlaybackDirectionShortcutsActive();
+	const bool PlaybackDirectionClaim = ExPlaybackDirectionKey(Event.m_Key) && GameClient()->m_Menus.PlaybackDirectionShortcutsActive();
 	const bool ViewMode = GameClient()->ReplaySessionStatus().ViewMode();
 	const bool DemoPlayback = Client()->State() == IClient::STATE_DEMOPLAYBACK;
 	const bool PlaybackClaimsKey = ViewMode ? (GameClient()->m_Menus.PlaybackShortcutsActive() || PlaybackDirectionClaim) :
 						  (DemoPlayback && PlaybackDirectionClaim);
-	if((Event.m_Flags & IInput::FLAG_PRESS) != 0 && QmPlaybackShortcutKey(Event.m_Key) && PlaybackClaimsKey &&
+	if((Event.m_Flags & IInput::FLAG_PRESS) != 0 && ExPlaybackShortcutKey(Event.m_Key) && PlaybackClaimsKey &&
 		!(ViewMode && GameClient()->m_Menus.ClaimOnlineReplaySpectatorBind(Event.m_Key)))
 		return false;
 
@@ -380,7 +380,7 @@ void CBinds::RefreshActiveBinds()
 void CBinds::UnbindAll()
 {
 	m_Storage.UnbindAll();
-	g_Config.m_QmDeepflyMode = DetectDeepflyModeFromAllBinds();
+	g_Config.m_ExDeepflyMode = DetectDeepflyModeFromAllBinds();
 }
 
 int CBinds::DetectDeepflyModeFromAllBinds() const

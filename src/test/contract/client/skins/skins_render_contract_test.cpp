@@ -10,7 +10,7 @@
 #include <game/client/render.h>
 
 #include <gtest/gtest.h>
-#include <test/support/qmclient_source_contract_test.h>
+#include <test/support/exclient_source_contract_test.h>
 #include <test/test.h>
 
 #include <cstdlib>
@@ -175,7 +175,7 @@ TEST(SkinsContract, StreamerSkinPrivacyStateChangesRefreshActiveManagedClientsIm
 	const size_t RefreshEnd = Source.find("int CGameClient::RenderThrottleRefreshRate() const", RefreshPos);
 	ASSERT_NE(RefreshEnd, std::string::npos);
 	const std::string RefreshBody = Source.substr(RefreshPos, RefreshEnd - RefreshPos);
-	EXPECT_NE(RefreshBody.find("m_LastStreamerHideSkins == g_Config.m_QmStreamerHideSkins"), std::string::npos);
+	EXPECT_NE(RefreshBody.find("m_LastStreamerHideSkins == g_Config.m_ExStreamerHideSkins"), std::string::npos);
 	EXPECT_NE(RefreshBody.find("m_LastStreamerFriendsRevision == FriendsRevision"), std::string::npos);
 	EXPECT_NE(RefreshBody.find("m_aLastStreamerLocalIds[0] == m_aLocalIds[0]"), std::string::npos);
 	EXPECT_NE(RefreshBody.find("Friends()->IsFriend(ClientData.m_aName, ClientData.m_aClan, true)"), std::string::npos);
@@ -278,7 +278,7 @@ TEST(SkinsContract, WarListDoesNotOverrideTeamTeeGlow)
 	const std::string Body = ExtractSourceFunctionBody(Source, "void CPlayers::RenderPlayer(");
 
 	EXPECT_EQ(Source.find("GetWarListTeeGlowColor"), std::string::npos);
-	EXPECT_EQ(Source.find("QmWarListTeeGlowParams"), std::string::npos);
+	EXPECT_EQ(Source.find("ExWarListTeeGlowParams"), std::string::npos);
 	EXPECT_NE(Body.find("GetTeamTeeGlowColor(GameClient(), ClientId, RenderInfo, TeamGlowColor)"), std::string::npos);
 	EXPECT_NE(Body.find("RenderTeeGlow(RenderTools(), &State, RenderInfo"), std::string::npos);
 }

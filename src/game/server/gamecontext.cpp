@@ -48,25 +48,25 @@
 
 namespace
 {
-	constexpr int QM_CHAT_SIMILARITY_WINDOW_SECONDS = 60;
-	constexpr int QM_CHAT_SIMILARITY_PERCENT = 85;
-	constexpr int QM_CHAT_SIMILARITY_MIN_LENGTH = 24;
-	constexpr int QM_CHAT_SIMILARITY_AD_LENGTH = 48;
-	constexpr int QM_SHADOW_MUTE_SECONDS = 600;
-	constexpr int QM_CHAT_FLAG_GATE_LENGTH = 64;
-	constexpr int QM_CHAT_KEYWORD_MUTE_SECONDS = 300;
-	constexpr int QM_ACTIVITY_GRACE_SECONDS = 5;
-	constexpr int QM_HIGH_PING_MS = 150;
-	constexpr int QM_HIGH_PING_JOIN_MUTE_SECONDS = 60;
-	constexpr int QM_HIGH_PING_JOIN_WINDOW_SECONDS = 5;
-	constexpr int QM_HIGH_PING_MIN_JOIN_SECONDS = 1;
+	constexpr int EX_CHAT_SIMILARITY_WINDOW_SECONDS = 60;
+	constexpr int EX_CHAT_SIMILARITY_PERCENT = 85;
+	constexpr int EX_CHAT_SIMILARITY_MIN_LENGTH = 24;
+	constexpr int EX_CHAT_SIMILARITY_AD_LENGTH = 48;
+	constexpr int EX_SHADOW_MUTE_SECONDS = 600;
+	constexpr int EX_CHAT_FLAG_GATE_LENGTH = 64;
+	constexpr int EX_CHAT_KEYWORD_MUTE_SECONDS = 300;
+	constexpr int EX_ACTIVITY_GRACE_SECONDS = 5;
+	constexpr int EX_HIGH_PING_MS = 150;
+	constexpr int EX_HIGH_PING_JOIN_MUTE_SECONDS = 60;
+	constexpr int EX_HIGH_PING_JOIN_WINDOW_SECONDS = 5;
+	constexpr int EX_HIGH_PING_MIN_JOIN_SECONDS = 1;
 
-	bool QmInputHasAction(const CNetObj_PlayerInput *pInput)
+	bool ExInputHasAction(const CNetObj_PlayerInput *pInput)
 	{
 		return pInput->m_Direction != 0 || pInput->m_Jump != 0 || pInput->m_Fire != 0 || pInput->m_Hook != 0;
 	}
 
-	bool QmChatLooksLikeAd(const char *pMessage)
+	bool ExChatLooksLikeAd(const char *pMessage)
 	{
 		const int Length = str_length(pMessage);
 		// 单独的 @ 可能是正常喊人，只有带一定长度时才视为广告特征。
@@ -87,17 +87,17 @@ namespace
 		       str_find_nocase(pMessage, "代练") != nullptr;
 	}
 
-	unsigned QmChatTrigramHash(const char *p)
+	unsigned ExChatTrigramHash(const char *p)
 	{
 		return ((unsigned char)p[0] * 31u + (unsigned char)p[1] * 17u + (unsigned char)p[2]) & 0xFFu;
 	}
 
-	bool QmIsAsciiLetter(char C)
+	bool ExIsAsciiLetter(char C)
 	{
 		return (C >= 'a' && C <= 'z') || (C >= 'A' && C <= 'Z');
 	}
 
-	void QmNormalizeChatText(const char *pIn, char *pOut, int OutSize)
+	void ExNormalizeChatText(const char *pIn, char *pOut, int OutSize)
 	{
 		int OutLen = 0;
 		const char *p = pIn;
@@ -133,7 +133,7 @@ namespace
 		pOut[OutLen] = '\0';
 	}
 
-	void QmNormalizeKeywordLight(const char *pIn, char *pOut, int OutSize)
+	void ExNormalizeKeywordLight(const char *pIn, char *pOut, int OutSize)
 	{
 		int OutLen = 0;
 		const char *p = pIn;
@@ -166,7 +166,7 @@ namespace
 		pOut[OutLen] = '\0';
 	}
 
-	bool QmChatHangIsWhitelisted(const char *pOccurrence)
+	bool ExChatHangIsWhitelisted(const char *pOccurrence)
 	{
 		static const char *const s_apWhitelist[] = {
 			"挂机",
@@ -202,12 +202,12 @@ namespace
 		return false;
 	}
 
-	bool QmChatHasMuteKeyword(const char *pMessage)
+	bool ExChatHasMuteKeyword(const char *pMessage)
 	{
 		char aCompact[MAX_CHAT_LENGTH];
 		char aLight[MAX_CHAT_LENGTH];
-		QmNormalizeChatText(pMessage, aCompact, sizeof(aCompact));
-		QmNormalizeKeywordLight(pMessage, aLight, sizeof(aLight));
+		ExNormalizeChatText(pMessage, aCompact, sizeof(aCompact));
+		ExNormalizeKeywordLight(pMessage, aLight, sizeof(aLight));
 
 		static const char *const s_apKeywords[] = {
 			"http",
@@ -228,8 +228,8 @@ namespace
 		const char *p = aLight;
 		while((p = str_find_nocase(p, "tg")) != nullptr)
 		{
-			const bool LeftBoundary = p == aLight || !QmIsAsciiLetter(p[-1]);
-			const bool RightBoundary = p[2] == '\0' || !QmIsAsciiLetter(p[2]);
+			const bool LeftBoundary = p == aLight || !ExIsAsciiLetter(p[-1]);
+			const bool RightBoundary = p[2] == '\0' || !ExIsAsciiLetter(p[2]);
 			if(LeftBoundary && RightBoundary)
 				return true;
 			p += 2;
@@ -239,7 +239,7 @@ namespace
 		const char *pHang = aCompact;
 		while((pHang = str_find_nocase(pHang, "挂")) != nullptr)
 		{
-			if(!QmChatHangIsWhitelisted(pHang))
+			if(!ExChatHangIsWhitelisted(pHang))
 				return true;
 			pHang += str_length("挂");
 		}
@@ -294,7 +294,7 @@ CGameContext::CGameContext(bool Resetting) :
 	mem_zero(&m_aLastPlayerInput, sizeof(m_aLastPlayerInput));
 	std::fill(std::begin(m_aPlayerHasInput), std::end(m_aPlayerHasInput), false);
 
-	for(auto &Fingerprint : m_aQmChatFingerprints)
+	for(auto &Fingerprint : m_aExChatFingerprints)
 	{
 		Fingerprint.m_aNormalized[0] = '\0';
 		Fingerprint.m_Length = 0;
@@ -302,7 +302,7 @@ CGameContext::CGameContext(bool Resetting) :
 		Fingerprint.m_UniqueClientId = 0;
 		Fingerprint.m_Tick = 0;
 	}
-	m_QmChatFingerprintNext = 0;
+	m_ExChatFingerprintNext = 0;
 
 	m_pController = nullptr;
 
@@ -1440,7 +1440,7 @@ void CGameContext::OnTick()
 
 	m_pController->Tick();
 
-	QmCheckHighPingJoinMute();
+	ExCheckHighPingJoinMute();
 
 	for(int i = 0; i < MAX_CLIENTS; i++)
 	{
@@ -1853,7 +1853,7 @@ void CGameContext::OnClientPredictedEarlyInput(int ClientId, const void *pInput)
 		m_aPlayerHasInput[ClientId] = true;
 	}
 
-	QmTrackInput(ClientId, static_cast<const CNetObj_PlayerInput *>(pInput));
+	ExTrackInput(ClientId, static_cast<const CNetObj_PlayerInput *>(pInput));
 
 	if(!m_pController->IsGamePaused())
 		m_apPlayers[ClientId]->OnPredictedEarlyInput(pApplyInput);
@@ -2507,12 +2507,12 @@ void CGameContext::OnMessage(int MsgId, CUnpacker *pUnpacker, int ClientId)
 	}
 }
 
-void CGameContext::QmNormalizeChat(const char *pIn, char *pOut, int OutSize)
+void CGameContext::ExNormalizeChat(const char *pIn, char *pOut, int OutSize)
 {
-	QmNormalizeChatText(pIn, pOut, OutSize);
+	ExNormalizeChatText(pIn, pOut, OutSize);
 }
 
-float CGameContext::QmChatSimilarity(const char *pA, const char *pB)
+float CGameContext::ExChatSimilarity(const char *pA, const char *pB)
 {
 	if(str_comp(pA, pB) == 0)
 		return 1.0f;
@@ -2524,9 +2524,9 @@ float CGameContext::QmChatSimilarity(const char *pA, const char *pB)
 	std::bitset<256> A;
 	std::bitset<256> B;
 	for(int i = 0; i + 2 < LenA; i++)
-		A.set(QmChatTrigramHash(pA + i));
+		A.set(ExChatTrigramHash(pA + i));
 	for(int i = 0; i + 2 < LenB; i++)
-		B.set(QmChatTrigramHash(pB + i));
+		B.set(ExChatTrigramHash(pB + i));
 
 	const int Intersection = (int)(A & B).count();
 	const int Smaller = (int)std::min(A.count(), B.count());
@@ -2536,28 +2536,28 @@ float CGameContext::QmChatSimilarity(const char *pA, const char *pB)
 	return (float)Intersection / (float)Smaller;
 }
 
-bool CGameContext::QmHandleAdKeyword(int ClientId, const char *pMessage, const char *pContext)
+bool CGameContext::ExHandleAdKeyword(int ClientId, const char *pMessage, const char *pContext)
 {
 	if(ClientId < 0 || ClientId >= MAX_CLIENTS || m_apPlayers[ClientId] == nullptr)
 		return false;
 	CPlayer *pPlayer = m_apPlayers[ClientId];
 	if(pPlayer->m_Moderating || Server()->GetAuthedState(ClientId) > AUTHED_NO)
 		return false;
-	if(!QmChatHasMuteKeyword(pMessage))
+	if(!ExChatHasMuteKeyword(pMessage))
 		return false;
 
 	pPlayer->m_LastChat = Server()->Tick();
 	const std::optional<CMute> ExistingMute = m_Mutes.IsMuted(Server()->ClientAddr(ClientId), true);
-	if(!ExistingMute.has_value() || ExistingMute->SecondsLeft() < QM_CHAT_KEYWORD_MUTE_SECONDS)
+	if(!ExistingMute.has_value() || ExistingMute->SecondsLeft() < EX_CHAT_KEYWORD_MUTE_SECONDS)
 	{
-		m_Mutes.Mute(Server()->ClientAddr(ClientId), QM_CHAT_KEYWORD_MUTE_SECONDS, "广告关键词", Server()->ClientName(ClientId), false);
+		m_Mutes.Mute(Server()->ClientAddr(ClientId), EX_CHAT_KEYWORD_MUTE_SECONDS, "广告关键词", Server()->ClientName(ClientId), false);
 		SendChatTarget(ClientId, "检测到广告关键词，已禁言 5 分钟。");
-		dbg_msg("qm_antibot", "mute %ds cid=%d keyword %s", QM_CHAT_KEYWORD_MUTE_SECONDS, ClientId, pContext);
+		dbg_msg("ex_antibot", "mute %ds cid=%d keyword %s", EX_CHAT_KEYWORD_MUTE_SECONDS, ClientId, pContext);
 	}
 	return true;
 }
 
-void CGameContext::QmTrackChatMessage(int ClientId, const char *pMessage)
+void CGameContext::ExTrackChatMessage(int ClientId, const char *pMessage)
 {
 	if(ClientId < 0 || ClientId >= MAX_CLIENTS || m_apPlayers[ClientId] == nullptr)
 		return;
@@ -2566,18 +2566,18 @@ void CGameContext::QmTrackChatMessage(int ClientId, const char *pMessage)
 		return;
 
 	char aNormalized[MAX_CHAT_LENGTH];
-	QmNormalizeChat(pMessage, aNormalized, MAX_CHAT_LENGTH);
+	ExNormalizeChat(pMessage, aNormalized, MAX_CHAT_LENGTH);
 	const int Length = str_length(aNormalized);
-	if(Length < QM_CHAT_SIMILARITY_MIN_LENGTH)
+	if(Length < EX_CHAT_SIMILARITY_MIN_LENGTH)
 		return;
 	// 短消息必须带明显广告特征才参与判定，降低正常玩家撞车误伤。
-	if(Length < QM_CHAT_SIMILARITY_AD_LENGTH && !QmChatLooksLikeAd(pMessage))
+	if(Length < EX_CHAT_SIMILARITY_AD_LENGTH && !ExChatLooksLikeAd(pMessage))
 		return;
 
 	const int Now = Server()->Tick();
-	const int Window = QM_CHAT_SIMILARITY_WINDOW_SECONDS * Server()->TickSpeed();
+	const int Window = EX_CHAT_SIMILARITY_WINDOW_SECONDS * Server()->TickSpeed();
 	int Matches = 0;
-	for(auto &Entry : m_aQmChatFingerprints)
+	for(auto &Entry : m_aExChatFingerprints)
 	{
 		if(Entry.m_ClientId < 0 || Entry.m_ClientId >= MAX_CLIENTS)
 			continue;
@@ -2591,30 +2591,30 @@ void CGameContext::QmTrackChatMessage(int ClientId, const char *pMessage)
 		const bool OtherSameSession = pOther != nullptr && pOther->GetUniqueCid() == Entry.m_UniqueClientId;
 		if(OtherSameSession && (pOther->m_Moderating || Server()->GetAuthedState(Entry.m_ClientId) > AUTHED_NO))
 			continue;
-		if(QmChatSimilarity(aNormalized, Entry.m_aNormalized) >= (float)QM_CHAT_SIMILARITY_PERCENT / 100.0f)
+		if(ExChatSimilarity(aNormalized, Entry.m_aNormalized) >= (float)EX_CHAT_SIMILARITY_PERCENT / 100.0f)
 		{
 			if(OtherSameSession)
-				pOther->m_QmShadowMutedUntil = Now + QM_SHADOW_MUTE_SECONDS * Server()->TickSpeed();
+				pOther->m_ExShadowMutedUntil = Now + EX_SHADOW_MUTE_SECONDS * Server()->TickSpeed();
 			Matches++;
-			dbg_msg("qm_antibot", "shadow mute cid=%d matched cid=%d same_session=%d", Entry.m_ClientId, ClientId, OtherSameSession);
+			dbg_msg("ex_antibot", "shadow mute cid=%d matched cid=%d same_session=%d", Entry.m_ClientId, ClientId, OtherSameSession);
 		}
 	}
 	if(Matches > 0)
 	{
-		pCurrent->m_QmShadowMutedUntil = Now + QM_SHADOW_MUTE_SECONDS * Server()->TickSpeed();
-		dbg_msg("qm_antibot", "shadow mute cid=%d matched %d clients", ClientId, Matches);
+		pCurrent->m_ExShadowMutedUntil = Now + EX_SHADOW_MUTE_SECONDS * Server()->TickSpeed();
+		dbg_msg("ex_antibot", "shadow mute cid=%d matched %d clients", ClientId, Matches);
 	}
 
-	SQmChatFingerprint &Entry = m_aQmChatFingerprints[m_QmChatFingerprintNext];
+	SExChatFingerprint &Entry = m_aExChatFingerprints[m_ExChatFingerprintNext];
 	str_copy(Entry.m_aNormalized, aNormalized, (int)sizeof(Entry.m_aNormalized));
 	Entry.m_Length = Length;
 	Entry.m_ClientId = ClientId;
 	Entry.m_UniqueClientId = pCurrent->GetUniqueCid();
 	Entry.m_Tick = Now;
-	m_QmChatFingerprintNext = (m_QmChatFingerprintNext + 1) % QM_CHAT_FINGERPRINT_COUNT;
+	m_ExChatFingerprintNext = (m_ExChatFingerprintNext + 1) % EX_CHAT_FINGERPRINT_COUNT;
 }
 
-void CGameContext::QmTrackInput(int ClientId, const CNetObj_PlayerInput *pInput)
+void CGameContext::ExTrackInput(int ClientId, const CNetObj_PlayerInput *pInput)
 {
 	if(ClientId < 0 || ClientId >= MAX_CLIENTS || m_apPlayers[ClientId] == nullptr)
 		return;
@@ -2625,58 +2625,58 @@ void CGameContext::QmTrackInput(int ClientId, const CNetObj_PlayerInput *pInput)
 	bool HadActivity = false;
 	if(pInput->m_PlayerFlags & PLAYERFLAG_CHATTING)
 	{
-		pPlayer->m_QmSeenChatting = true;
+		pPlayer->m_ExSeenChatting = true;
 		HadActivity = true;
 	}
 	if(pInput->m_PlayerFlags & PLAYERFLAG_SCOREBOARD)
 	{
-		pPlayer->m_QmSeenScoreboard = true;
+		pPlayer->m_ExSeenScoreboard = true;
 		HadActivity = true;
 	}
 
-	if(pPlayer->m_QmHasLastInput)
+	if(pPlayer->m_ExHasLastInput)
 	{
-		if(pInput->m_WantedWeapon != pPlayer->m_QmLastInput.m_WantedWeapon ||
-			pInput->m_NextWeapon != pPlayer->m_QmLastInput.m_NextWeapon ||
-			pInput->m_PrevWeapon != pPlayer->m_QmLastInput.m_PrevWeapon)
+		if(pInput->m_WantedWeapon != pPlayer->m_ExLastInput.m_WantedWeapon ||
+			pInput->m_NextWeapon != pPlayer->m_ExLastInput.m_NextWeapon ||
+			pInput->m_PrevWeapon != pPlayer->m_ExLastInput.m_PrevWeapon)
 		{
-			pPlayer->m_QmSeenWeaponSwitch = true;
+			pPlayer->m_ExSeenWeaponSwitch = true;
 			HadActivity = true;
 		}
-		if(absolute(pInput->m_TargetX - pPlayer->m_QmLastInput.m_TargetX) + absolute(pInput->m_TargetY - pPlayer->m_QmLastInput.m_TargetY) >= 8)
+		if(absolute(pInput->m_TargetX - pPlayer->m_ExLastInput.m_TargetX) + absolute(pInput->m_TargetY - pPlayer->m_ExLastInput.m_TargetY) >= 8)
 		{
-			pPlayer->m_QmSeenTargetMove = true;
+			pPlayer->m_ExSeenTargetMove = true;
 			HadActivity = true;
 		}
 	}
 
-	if(QmInputHasAction(pInput))
+	if(ExInputHasAction(pInput))
 		HadActivity = true;
 	if(HadActivity)
 	{
-		pPlayer->m_QmHasActivity = true;
-		pPlayer->m_QmActivityTicks++;
+		pPlayer->m_ExHasActivity = true;
+		pPlayer->m_ExActivityTicks++;
 	}
 
-	pPlayer->m_QmLastInput = *pInput;
-	pPlayer->m_QmHasLastInput = true;
+	pPlayer->m_ExLastInput = *pInput;
+	pPlayer->m_ExHasLastInput = true;
 }
 
-void CGameContext::QmCheckHighPingJoinMute()
+void CGameContext::ExCheckHighPingJoinMute()
 {
 	const int Now = Server()->Tick();
 	if(Now % Server()->TickSpeed() != 0)
 		return;
-	const int MinJoinTicks = QM_HIGH_PING_MIN_JOIN_SECONDS * Server()->TickSpeed();
-	const int WindowTicks = QM_HIGH_PING_JOIN_WINDOW_SECONDS * Server()->TickSpeed();
+	const int MinJoinTicks = EX_HIGH_PING_MIN_JOIN_SECONDS * Server()->TickSpeed();
+	const int WindowTicks = EX_HIGH_PING_JOIN_WINDOW_SECONDS * Server()->TickSpeed();
 	for(int ClientId = 0; ClientId < MAX_CLIENTS; ClientId++)
 	{
 		CPlayer *pPlayer = m_apPlayers[ClientId];
-		if(pPlayer == nullptr || pPlayer->m_QmHighPingMuteApplied || !Server()->ClientIngame(ClientId))
+		if(pPlayer == nullptr || pPlayer->m_ExHighPingMuteApplied || !Server()->ClientIngame(ClientId))
 			continue;
 		if(pPlayer->m_Moderating || Server()->GetAuthedState(ClientId) > AUTHED_NO)
 		{
-			pPlayer->m_QmHighPingMuteApplied = true;
+			pPlayer->m_ExHighPingMuteApplied = true;
 			continue;
 		}
 
@@ -2685,31 +2685,31 @@ void CGameContext::QmCheckHighPingJoinMute()
 			continue;
 		if(JoinedTicks > WindowTicks)
 		{
-			pPlayer->m_QmHighPingMuteApplied = true;
+			pPlayer->m_ExHighPingMuteApplied = true;
 			continue;
 		}
 
 		IServer::CClientInfo Info;
 		if(!Server()->GetClientInfo(ClientId, &Info))
 			continue;
-		if(Info.m_Latency <= QM_HIGH_PING_MS)
+		if(Info.m_Latency <= EX_HIGH_PING_MS)
 		{
-			pPlayer->m_QmHighPingSamples = 0;
+			pPlayer->m_ExHighPingSamples = 0;
 			continue;
 		}
-		pPlayer->m_QmHighPingSamples++;
+		pPlayer->m_ExHighPingSamples++;
 		// 连续两次采样都高才处理，避免进服加载地图造成的瞬时高延迟误伤。
-		if(pPlayer->m_QmHighPingSamples < 2)
+		if(pPlayer->m_ExHighPingSamples < 2)
 			continue;
 
-		pPlayer->m_QmHighPingMuteApplied = true;
-		const int MuteTicks = QM_HIGH_PING_JOIN_MUTE_SECONDS * Server()->TickSpeed();
-		pPlayer->m_QmHighPingMuteUntil = std::max(pPlayer->m_QmHighPingMuteUntil, Now + MuteTicks);
+		pPlayer->m_ExHighPingMuteApplied = true;
+		const int MuteTicks = EX_HIGH_PING_JOIN_MUTE_SECONDS * Server()->TickSpeed();
+		pPlayer->m_ExHighPingMuteUntil = std::max(pPlayer->m_ExHighPingMuteUntil, Now + MuteTicks);
 
 		char aBuf[128];
-		str_format(aBuf, sizeof(aBuf), "检测到高延迟（%d ms），已限制本客户端发言 %d 秒。", Info.m_Latency, QM_HIGH_PING_JOIN_MUTE_SECONDS);
+		str_format(aBuf, sizeof(aBuf), "检测到高延迟（%d ms），已限制本客户端发言 %d 秒。", Info.m_Latency, EX_HIGH_PING_JOIN_MUTE_SECONDS);
 		SendChatTarget(ClientId, aBuf);
-		dbg_msg("qm_antibot", "high-ping join mute cid=%d ping=%d seconds=%d scope=client", ClientId, Info.m_Latency, QM_HIGH_PING_JOIN_MUTE_SECONDS);
+		dbg_msg("ex_antibot", "high-ping join mute cid=%d ping=%d seconds=%d scope=client", ClientId, Info.m_Latency, EX_HIGH_PING_JOIN_MUTE_SECONDS);
 	}
 }
 
@@ -2810,10 +2810,10 @@ void CGameContext::OnSayNetMessage(const CNetMsg_Cl_Say *pMsg, int ClientId, con
 	{
 		const bool Authed = Server()->GetAuthedState(ClientId) > AUTHED_NO;
 		// 命中广告关键词直接按 IP 禁言 5 分钟，并丢弃本条消息。
-		if(QmHandleAdKeyword(ClientId, pMsg->m_pMessage, "chat"))
+		if(ExHandleAdKeyword(ClientId, pMsg->m_pMessage, "chat"))
 			return;
 
-		const int HighPingRemaining = pPlayer->m_QmHighPingMuteUntil - Server()->Tick();
+		const int HighPingRemaining = pPlayer->m_ExHighPingMuteUntil - Server()->Tick();
 		if(HighPingRemaining > 0)
 		{
 			const int HighPingSeconds = (HighPingRemaining + Server()->TickSpeed() - 1) / Server()->TickSpeed();
@@ -2821,29 +2821,29 @@ void CGameContext::OnSayNetMessage(const CNetMsg_Cl_Say *pMsg, int ClientId, con
 			char aBuf[128];
 			str_format(aBuf, sizeof(aBuf), "检测到高延迟，你将在 %d 秒后可以发言。", HighPingSeconds);
 			SendChatTarget(ClientId, aBuf);
-			dbg_msg("qm_antibot", "drop chat high-ping mute cid=%d seconds=%d", ClientId, HighPingSeconds);
+			dbg_msg("ex_antibot", "drop chat high-ping mute cid=%d seconds=%d", ClientId, HighPingSeconds);
 			return;
 		}
 
 		// 进服后一直没有任何输入活动（移动、视角、聊天框、记分板、武器或表情）
 		// 的连接不允许发言；只要有一次轻微活动就放行。
-		if(!Authed && !pPlayer->m_Moderating && !pPlayer->m_QmHasActivity &&
-			Server()->Tick() - pPlayer->m_JoinTick > QM_ACTIVITY_GRACE_SECONDS * Server()->TickSpeed())
+		if(!Authed && !pPlayer->m_Moderating && !pPlayer->m_ExHasActivity &&
+			Server()->Tick() - pPlayer->m_JoinTick > EX_ACTIVITY_GRACE_SECONDS * Server()->TickSpeed())
 		{
 			pPlayer->m_LastChat = Server()->Tick();
 			SendChatTarget(ClientId, "检测到进服后一直未活动，请先移动或转动视角后再发言。");
-			dbg_msg("qm_antibot", "drop chat without activity cid=%d", ClientId);
+			dbg_msg("ex_antibot", "drop chat without activity cid=%d", ClientId);
 			return;
 		}
 
 		// 严格丢弃所有未上报 PLAYERFLAG_CHATTING 的聊天会误伤 say 绑定、
 		// 服务器密码输入等不经过聊天框的合法路径；只拦明显广告或超长消息。
-		const bool MissingChattingFlag = !pPlayer->m_QmSeenChatting;
-		const bool LooksLikeAd = QmChatLooksLikeAd(pMsg->m_pMessage);
-		if(MissingChattingFlag && !Authed && (LooksLikeAd || Length >= QM_CHAT_FLAG_GATE_LENGTH))
+		const bool MissingChattingFlag = !pPlayer->m_ExSeenChatting;
+		const bool LooksLikeAd = ExChatLooksLikeAd(pMsg->m_pMessage);
+		if(MissingChattingFlag && !Authed && (LooksLikeAd || Length >= EX_CHAT_FLAG_GATE_LENGTH))
 		{
 			pPlayer->m_LastChat = Server()->Tick();
-			dbg_msg("qm_antibot", "drop chat without chatting flag cid=%d len=%d ad=%d", ClientId, Length, LooksLikeAd);
+			dbg_msg("ex_antibot", "drop chat without chatting flag cid=%d len=%d ad=%d", ClientId, Length, LooksLikeAd);
 			return;
 		}
 
@@ -2851,12 +2851,12 @@ void CGameContext::OnSayNetMessage(const CNetMsg_Cl_Say *pMsg, int ClientId, con
 		char aCensoredMessage[256];
 		CensorMessage(aCensoredMessage, pMsg->m_pMessage, sizeof(aCensoredMessage));
 
-		bool ShadowMuted = pPlayer->m_QmShadowMutedUntil > Server()->Tick();
+		bool ShadowMuted = pPlayer->m_ExShadowMutedUntil > Server()->Tick();
 		if(Team == TEAM_ALL)
 		{
 			// 用原始文本做指纹，避免 censorlist 把广告关键词打码后绕过相似度判断。
-			QmTrackChatMessage(ClientId, pMsg->m_pMessage);
-			ShadowMuted = pPlayer->m_QmShadowMutedUntil > Server()->Tick();
+			ExTrackChatMessage(ClientId, pMsg->m_pMessage);
+			ShadowMuted = pPlayer->m_ExShadowMutedUntil > Server()->Tick();
 		}
 		SendChat(ClientId, Team, aCensoredMessage, ClientId, FLAG_SIX | FLAG_SIXUP, ShadowMuted);
 	}
@@ -3401,8 +3401,8 @@ void CGameContext::OnEmoticonNetMessage(const CNetMsg_Cl_Emoticon *pMsg, int Cli
 		return;
 
 	CPlayer *pPlayer = m_apPlayers[ClientId];
-	pPlayer->m_QmSeenEmote = true;
-	pPlayer->m_QmHasActivity = true;
+	pPlayer->m_ExSeenEmote = true;
+	pPlayer->m_ExHasActivity = true;
 
 	auto &&CheckPreventEmote = [&](int64_t LastEmote, int64_t DelayInMs) {
 		return (LastEmote * (int64_t)1000) + (int64_t)Server()->TickSpeed() * DelayInMs > ((int64_t)Server()->Tick() * (int64_t)1000);
@@ -4438,7 +4438,7 @@ void CGameContext::OnConsoleInit()
 	Console()->Register("votes", "?i[page]", CFGFLAG_SERVER, ConVotes, this, "Show all votes (page 0 by default, 20 entries per page)");
 	Console()->Register("dump_antibot", "", CFGFLAG_SERVER | CFGFLAG_STORE, ConDumpAntibot, this, "Dumps the antibot status");
 	Console()->Register("antibot", "r[command]", CFGFLAG_SERVER | CFGFLAG_STORE, ConAntibot, this, "Sends a command to the antibot");
-	Console()->Register("ex_antibot_status", "", CFGFLAG_SERVER, ConQmAntibotStatus, this, "Show Qm antibot status");
+	Console()->Register("ex_antibot_status", "", CFGFLAG_SERVER, ConExAntibotStatus, this, "Show Ex antibot status");
 
 	Console()->Chain("sv_motd", ConchainSpecialMotdupdate, this);
 
@@ -5530,27 +5530,27 @@ void CGameContext::WhisperId(int ClientId, int VictimId, const char *pMessage)
 	dbg_assert(CheckClientId(VictimId) && m_apPlayers[VictimId] != nullptr, "VictimId invalid");
 
 	// 私聊与公屏共用同一套广告关键词规则；命中后禁言并丢弃本条私聊。
-	if(QmHandleAdKeyword(ClientId, pMessage, "whisper"))
+	if(ExHandleAdKeyword(ClientId, pMessage, "whisper"))
 		return;
 	// 影子禁言同样覆盖私聊，避免被限制的账号改用私聊继续投放广告。
-	if(m_apPlayers[ClientId]->m_QmShadowMutedUntil > Server()->Tick())
+	if(m_apPlayers[ClientId]->m_ExShadowMutedUntil > Server()->Tick())
 		return;
-	const int HighPingRemaining = m_apPlayers[ClientId]->m_QmHighPingMuteUntil - Server()->Tick();
+	const int HighPingRemaining = m_apPlayers[ClientId]->m_ExHighPingMuteUntil - Server()->Tick();
 	if(HighPingRemaining > 0)
 	{
 		const int HighPingSeconds = (HighPingRemaining + Server()->TickSpeed() - 1) / Server()->TickSpeed();
 		char aBuf[128];
 		str_format(aBuf, sizeof(aBuf), "检测到高延迟，你将在 %d 秒后可以私聊。", HighPingSeconds);
 		SendChatTarget(ClientId, aBuf);
-		dbg_msg("qm_antibot", "drop whisper high-ping mute cid=%d seconds=%d", ClientId, HighPingSeconds);
+		dbg_msg("ex_antibot", "drop whisper high-ping mute cid=%d seconds=%d", ClientId, HighPingSeconds);
 		return;
 	}
 	if(Server()->GetAuthedState(ClientId) == AUTHED_NO && !m_apPlayers[ClientId]->m_Moderating &&
-		!m_apPlayers[ClientId]->m_QmHasActivity &&
-		Server()->Tick() - m_apPlayers[ClientId]->m_JoinTick > QM_ACTIVITY_GRACE_SECONDS * Server()->TickSpeed())
+		!m_apPlayers[ClientId]->m_ExHasActivity &&
+		Server()->Tick() - m_apPlayers[ClientId]->m_JoinTick > EX_ACTIVITY_GRACE_SECONDS * Server()->TickSpeed())
 	{
 		SendChatTarget(ClientId, "检测到进服后一直未活动，请先移动或转动视角后再私聊。");
-		dbg_msg("qm_antibot", "drop whisper without activity cid=%d", ClientId);
+		dbg_msg("ex_antibot", "drop whisper without activity cid=%d", ClientId);
 		return;
 	}
 

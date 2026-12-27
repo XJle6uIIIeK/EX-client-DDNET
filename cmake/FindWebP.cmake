@@ -1,4 +1,4 @@
-# QmClient：全平台优先使用 ddnet-libs 自带的预编译 webp（自包含，不依赖系统包），
+# ExClient：全平台优先使用 ddnet-libs 自带的预编译 webp（自包含，不依赖系统包），
 # 自带库缺失时回退到系统包（pkg-config）。
 if(TARGET_OS AND TARGET_BITS)
   set(HINTS_WebP_LIBDIR "ddnet-libs/webp/${LIB_DIR}")

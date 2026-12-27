@@ -1,6 +1,6 @@
 #include <generated/protocol.h>
 
-#include <game/client/components/qmclient/practice_tick_shift.h>
+#include <game/client/components/exclient/practice_tick_shift.h>
 #include <game/client/laser_data.h>
 #include <game/client/prediction/entities/character.h>
 #include <game/client/prediction/entities/laser.h>
@@ -85,7 +85,7 @@ TEST(PracticeTickShift, ShiftsWorldAndAllExistingTimestampKindsTogether)
 {
 	CScenario S;
 	const int64_t LifeSpan = S.m_pProjectile->GetLifeSpan();
-	ASSERT_TRUE(QmPractice::TryShiftTicks(S.m_World, 5, S.m_Attacks));
+	ASSERT_TRUE(ExPractice::TryShiftTicks(S.m_World, 5, S.m_Attacks));
 	EXPECT_EQ(S.m_World.GameTick(), 105);
 	EXPECT_EQ(S.m_World.Switchers()[0].m_aEndTick[0], 125);
 	EXPECT_EQ(S.m_World.Switchers()[0].m_aLastUpdateTick[0], 105);
@@ -111,7 +111,7 @@ TEST(PracticeTickShift, NonPositiveDeltaKeepsPauseNoOpSemantics)
 	CScenario S;
 	for(const int64_t Delta : {int64_t{0}, int64_t{-1}, std::numeric_limits<int64_t>::min()})
 	{
-		ASSERT_TRUE(QmPractice::TryShiftTicks(S.m_World, Delta, S.m_Attacks));
+		ASSERT_TRUE(ExPractice::TryShiftTicks(S.m_World, Delta, S.m_Attacks));
 		S.ExpectOriginalOtherEntities();
 		EXPECT_EQ(S.m_Attacks, (std::array<int, 3>{-1, 0, 80}));
 	}
@@ -121,7 +121,7 @@ TEST(PracticeTickShift, WorldTickOverflowKeepsEntitiesAndHistory)
 {
 	CScenario S;
 	S.m_World.m_GameTick = std::numeric_limits<int>::max();
-	EXPECT_FALSE(QmPractice::TryShiftTicks(S.m_World, 1, S.m_Attacks));
+	EXPECT_FALSE(ExPractice::TryShiftTicks(S.m_World, 1, S.m_Attacks));
 	EXPECT_EQ(S.m_World.GameTick(), std::numeric_limits<int>::max());
 	EXPECT_EQ(S.m_pCharacter->GetAttackTick(), 20);
 	EXPECT_EQ(S.m_pProjectile->GetStartTick(), 30);
@@ -132,7 +132,7 @@ TEST(PracticeTickShift, LastTeamSwitcherOverflowKeepsEarlierFields)
 {
 	CScenario S;
 	S.m_World.Switchers()[0].m_aLastUpdateTick[NUM_DDRACE_TEAMS - 1] = std::numeric_limits<int>::max();
-	EXPECT_FALSE(QmPractice::TryShiftTicks(S.m_World, 1, S.m_Attacks));
+	EXPECT_FALSE(ExPractice::TryShiftTicks(S.m_World, 1, S.m_Attacks));
 	S.ExpectOriginalOtherEntities();
 	EXPECT_EQ(S.m_World.Switchers()[0].m_aEndTick[0], 120);
 	EXPECT_EQ(S.m_World.Switchers()[0].m_aLastUpdateTick[0], 100);
@@ -143,7 +143,7 @@ TEST(PracticeTickShift, AttackHistoryOverflowKeepsWorldAndEarlierHistory)
 {
 	CScenario S;
 	S.m_Attacks[2] = std::numeric_limits<int>::max();
-	EXPECT_FALSE(QmPractice::TryShiftTicks(S.m_World, 1, S.m_Attacks));
+	EXPECT_FALSE(ExPractice::TryShiftTicks(S.m_World, 1, S.m_Attacks));
 	S.ExpectOriginalOtherEntities();
 	EXPECT_EQ(S.m_Attacks[1], 0);
 	EXPECT_EQ(S.m_World.Switchers()[0].m_aEndTick[0], 120);
@@ -153,7 +153,7 @@ TEST(PracticeTickShift, CharacterFreezeEndOverflowKeepsOtherTimestampKinds)
 {
 	CScenario S;
 	EditCharacterCore(S.m_pCharacter, [](CCharacterCore &Core) { Core.m_FreezeEnd = std::numeric_limits<int>::max(); });
-	EXPECT_FALSE(QmPractice::TryShiftTicks(S.m_World, 1, S.m_Attacks));
+	EXPECT_FALSE(ExPractice::TryShiftTicks(S.m_World, 1, S.m_Attacks));
 	S.ExpectOriginalOtherEntities();
 	EXPECT_EQ(S.m_pCharacter->Core()->m_FreezeStart, 10);
 	EXPECT_EQ(S.m_pCharacter->Core()->m_FreezeEnd, std::numeric_limits<int>::max());
@@ -164,7 +164,7 @@ TEST(PracticeTickShift, ProjectileOverflowKeepsPreviouslyCheckedCharacter)
 {
 	CScenario S;
 	ASSERT_TRUE(S.m_pProjectile->ShiftStartTick(static_cast<int64_t>(std::numeric_limits<int>::max()) - 30));
-	EXPECT_FALSE(QmPractice::TryShiftTicks(S.m_World, 1, S.m_Attacks));
+	EXPECT_FALSE(ExPractice::TryShiftTicks(S.m_World, 1, S.m_Attacks));
 	EXPECT_EQ(S.m_World.GameTick(), 100);
 	EXPECT_EQ(S.m_pCharacter->GetAttackTick(), 20);
 	EXPECT_EQ(S.m_pCharacter->Core()->m_FreezeStart, 10);
@@ -176,7 +176,7 @@ TEST(PracticeTickShift, LaserOverflowKeepsPreviouslyCheckedProjectile)
 {
 	CScenario S;
 	ASSERT_TRUE(S.m_pLaser->ShiftEvalTick(static_cast<int64_t>(std::numeric_limits<int>::max()) - 40));
-	EXPECT_FALSE(QmPractice::TryShiftTicks(S.m_World, 1, S.m_Attacks));
+	EXPECT_FALSE(ExPractice::TryShiftTicks(S.m_World, 1, S.m_Attacks));
 	EXPECT_EQ(S.m_World.GameTick(), 100);
 	EXPECT_EQ(S.m_pCharacter->GetAttackTick(), 20);
 	EXPECT_EQ(S.m_pProjectile->GetStartTick(), 30);
@@ -187,7 +187,7 @@ TEST(PracticeTickShift, PlasmaOverflowKeepsAllEarlierEntitiesAndAttackHistory)
 {
 	CScenario S;
 	ASSERT_TRUE(S.m_pPlasma->ShiftEvalTick(static_cast<int64_t>(std::numeric_limits<int>::max()) - 50));
-	EXPECT_FALSE(QmPractice::TryShiftTicks(S.m_World, 1, S.m_Attacks));
+	EXPECT_FALSE(ExPractice::TryShiftTicks(S.m_World, 1, S.m_Attacks));
 	S.ExpectOriginalOtherEntities();
 	EXPECT_EQ(S.m_Attacks, (std::array<int, 3>{-1, 0, 80}));
 	EXPECT_EQ(S.m_World.Switchers()[0].m_aEndTick[0], 120);
@@ -207,7 +207,7 @@ TEST(PracticeTickShift, SentinelFieldsAreNotShifted)
 	});
 	S.m_pCharacter->SetWeaponGot(WEAPON_NINJA, false);
 	S.m_pCharacter->SetNinjaActivationTick(std::numeric_limits<int>::max());
-	ASSERT_TRUE(QmPractice::TryShiftTicks(S.m_World, 5, S.m_Attacks));
+	ASSERT_TRUE(ExPractice::TryShiftTicks(S.m_World, 5, S.m_Attacks));
 	EXPECT_EQ(S.m_World.Switchers()[0].m_aEndTick[0], 0);
 	EXPECT_EQ(S.m_World.Switchers()[0].m_aLastUpdateTick[0], -1);
 	EXPECT_EQ(S.m_pCharacter->Core()->m_FreezeStart, 0);
@@ -220,7 +220,7 @@ TEST(PracticeTickShift, WidePositiveDeltaReachesExactTargetWithoutIntSubtraction
 {
 	CPredictionTestWorld World;
 	World.m_GameTick = std::numeric_limits<int>::min();
-	ASSERT_TRUE(QmPractice::TryShiftTicks(World, 4294967295LL, {}));
+	ASSERT_TRUE(ExPractice::TryShiftTicks(World, 4294967295LL, {}));
 	EXPECT_EQ(World.GameTick(), std::numeric_limits<int>::max());
 }
 
@@ -228,9 +228,9 @@ TEST(PracticeTickShift, FailedWorldShiftCanBeRetriedAfterRepairingTheOffendingCl
 {
 	CScenario S;
 	ASSERT_TRUE(S.m_pLaser->ShiftEvalTick(static_cast<int64_t>(std::numeric_limits<int>::max()) - 40));
-	EXPECT_FALSE(QmPractice::TryShiftTicks(S.m_World, 5, S.m_Attacks));
+	EXPECT_FALSE(ExPractice::TryShiftTicks(S.m_World, 5, S.m_Attacks));
 	ASSERT_TRUE(S.m_pLaser->ShiftEvalTick(40LL - std::numeric_limits<int>::max()));
-	ASSERT_TRUE(QmPractice::TryShiftTicks(S.m_World, 5, S.m_Attacks));
+	ASSERT_TRUE(ExPractice::TryShiftTicks(S.m_World, 5, S.m_Attacks));
 	EXPECT_EQ(S.m_World.GameTick(), 105);
 	EXPECT_EQ(S.m_pCharacter->GetAttackTick(), 25);
 	EXPECT_EQ(S.m_pProjectile->GetStartTick(), 35);
@@ -243,7 +243,7 @@ TEST(PracticeTickShift, ShiftDoesNotAllocateAfterScenarioPreparation)
 	bool Shifted, Allocated;
 	{
 		CPredictionAllocationFailure Failure;
-		Shifted = QmPractice::TryShiftTicks(S.m_World, 5, S.m_Attacks);
+		Shifted = ExPractice::TryShiftTicks(S.m_World, 5, S.m_Attacks);
 		Allocated = Failure.Triggered();
 	}
 	EXPECT_TRUE(Shifted);
@@ -254,7 +254,7 @@ TEST(PracticeTickShift, ShiftDoesNotAllocateAfterScenarioPreparation)
 TEST(PracticeTickShift, CharacterDirectCheckAndFailedCommitLeaveEarlierFieldsUntouched)
 {
 	CScenario S;
-	ASSERT_TRUE(S.m_pCharacter->ShiftTickBase(5, QmTickShift::EMode::CHECK));
+	ASSERT_TRUE(S.m_pCharacter->ShiftTickBase(5, ExTickShift::EMode::CHECK));
 	EXPECT_EQ(S.m_pCharacter->GetAttackTick(), 20);
 	EditCharacterCore(S.m_pCharacter, [](CCharacterCore &Core) { Core.m_FreezeEnd = std::numeric_limits<int>::max(); });
 	EXPECT_FALSE(S.m_pCharacter->ShiftTickBase(5));
@@ -269,7 +269,7 @@ TEST(PracticeTickShift, RecordedDamageAtTickZeroMovesWithPause)
 	S.m_World.m_GameTick = 0;
 	ASSERT_TRUE(S.m_pCharacter->TakeDamage(vec2(0, 0), 0, 14, WEAPON_GRENADE));
 	S.m_World.m_GameTick = 100;
-	ASSERT_TRUE(QmPractice::TryShiftTicks(S.m_World, 5, S.m_Attacks));
+	ASSERT_TRUE(ExPractice::TryShiftTicks(S.m_World, 5, S.m_Attacks));
 	EXPECT_EQ(S.m_pCharacter->GetLastDamageTick(), 5);
 	EXPECT_EQ(S.m_pCharacter->GetLastDamageFrom(), 14);
 	EXPECT_EQ(S.m_pCharacter->GetLastDamageWeapon(), WEAPON_GRENADE);
@@ -281,7 +281,7 @@ TEST(PracticeTickShift, TuneZoneTimestampOverflowRejectsWholeShift)
 	S.m_World.m_GameTick = std::numeric_limits<int>::max();
 	S.m_pCharacter->SetTuneZone(1);
 	S.m_World.m_GameTick = 100;
-	EXPECT_FALSE(QmPractice::TryShiftTicks(S.m_World, 1, S.m_Attacks));
+	EXPECT_FALSE(ExPractice::TryShiftTicks(S.m_World, 1, S.m_Attacks));
 	S.ExpectOriginalOtherEntities();
 	EXPECT_EQ(S.m_pCharacter->GetPureTuneZone(), 1);
 	EXPECT_EQ(S.m_Attacks[1], 0);
@@ -293,7 +293,7 @@ TEST(PracticeTickShift, WeaponSwitchTimestampOverflowRejectsWholeShift)
 	S.m_World.m_GameTick = std::numeric_limits<int>::max();
 	S.m_pCharacter->SetActiveWeapon(WEAPON_GUN);
 	S.m_World.m_GameTick = 100;
-	EXPECT_FALSE(QmPractice::TryShiftTicks(S.m_World, 1, S.m_Attacks));
+	EXPECT_FALSE(ExPractice::TryShiftTicks(S.m_World, 1, S.m_Attacks));
 	S.ExpectOriginalOtherEntities();
 	EXPECT_EQ(S.m_pCharacter->Core()->m_ActiveWeapon, WEAPON_GUN);
 }
@@ -302,7 +302,7 @@ TEST(PracticeTickShift, NinjaActivationOverflowRejectsWholeShift)
 {
 	CScenario S;
 	S.m_pCharacter->SetNinjaActivationTick(std::numeric_limits<int>::max());
-	EXPECT_FALSE(QmPractice::TryShiftTicks(S.m_World, 1, S.m_Attacks));
+	EXPECT_FALSE(ExPractice::TryShiftTicks(S.m_World, 1, S.m_Attacks));
 	EXPECT_EQ(S.m_World.GameTick(), 100);
 	EXPECT_EQ(S.m_pCharacter->GetAttackTick(), 20);
 	EXPECT_EQ(S.m_pCharacter->Core()->m_Ninja.m_ActivationTick, std::numeric_limits<int>::max());
@@ -315,7 +315,7 @@ TEST(PracticeTickShift, LastDamageTimestampOverflowRejectsWholeShift)
 	S.m_World.m_GameTick = std::numeric_limits<int>::max();
 	ASSERT_TRUE(S.m_pCharacter->TakeDamage(vec2(0, 0), 0, 14, WEAPON_GRENADE));
 	S.m_World.m_GameTick = 100;
-	EXPECT_FALSE(QmPractice::TryShiftTicks(S.m_World, 1, S.m_Attacks));
+	EXPECT_FALSE(ExPractice::TryShiftTicks(S.m_World, 1, S.m_Attacks));
 	S.ExpectOriginalOtherEntities();
 	EXPECT_EQ(S.m_pCharacter->GetLastDamageTick(), std::numeric_limits<int>::max());
 	EXPECT_EQ(S.m_pCharacter->GetLastDamageFrom(), 14);

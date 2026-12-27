@@ -2,21 +2,21 @@
 #define TEST_SUPPORT_SCRIPT_ALLOCATION_FAILURE_H
 
 // 只由独立脚本分配测试目标使用，不接入客户端或通用 testrunner。
-class CQmScriptAllocationFailure
+class CExScriptAllocationFailure
 {
-	inline static thread_local CQmScriptAllocationFailure *s_pActive = nullptr;
-	CQmScriptAllocationFailure *m_pPrevious;
+	inline static thread_local CExScriptAllocationFailure *s_pActive = nullptr;
+	CExScriptAllocationFailure *m_pPrevious;
 	bool m_Triggered = false;
 
 public:
-	CQmScriptAllocationFailure() noexcept :
+	CExScriptAllocationFailure() noexcept :
 		m_pPrevious(s_pActive)
 	{
 		s_pActive = this;
 	}
-	~CQmScriptAllocationFailure() { s_pActive = m_pPrevious; }
-	CQmScriptAllocationFailure(const CQmScriptAllocationFailure &) = delete;
-	CQmScriptAllocationFailure &operator=(const CQmScriptAllocationFailure &) = delete;
+	~CExScriptAllocationFailure() { s_pActive = m_pPrevious; }
+	CExScriptAllocationFailure(const CExScriptAllocationFailure &) = delete;
+	CExScriptAllocationFailure &operator=(const CExScriptAllocationFailure &) = delete;
 
 	bool Triggered() const { return m_Triggered; }
 	static bool FailNextAllocation() noexcept

@@ -1064,8 +1064,8 @@ AntiPing: predict other players
 AntiPing: predict weapons
 == 延遲補償：預測武器
 
-Any console command works, e.g. +fire, say gg or exec qm_bind/x.cfg
-== 任意主控台指令都可以，例如 +fire、say gg 或 exec qm_bind/x.cfg
+Any console command works, e.g. +fire, say gg or exec ex_bind/x.cfg
+== 任意主控台指令都可以，例如 +fire、say gg 或 exec ex_bind/x.cfg
 
 Anything smaller than the window supersamples: the frame is drawn at window size and scaled down, so 1080p to 720p gives smoother edges. Sizes above the window are ignored.
 == 比視窗小的尺寸相當於超取樣：畫面先按視窗解析度畫出來再縮小，所以 1080p 匯出 720p 會得到更平滑的邊緣。比視窗更大的尺寸會被忽略。
@@ -2306,11 +2306,11 @@ Censor replacement character
 Censor word list (comma-separated)
 == 屏蔽詞列表（用 , 分隔）
 
-Center line color (requires qm_show_center)
-== 中心線顏色（需啟用 qm_show_center）
+Center line color (requires ex_show_center)
+== 中心線顏色（需啟用 ex_show_center）
 
-Center line width (requires qm_show_center)
-== 中心線寬度（需啟用 qm_show_center）
+Center line width (requires ex_show_center)
+== 中心線寬度（需啟用 ex_show_center）
 
 CFG
 == CFG
@@ -2993,8 +2993,8 @@ Command
 Command completion
 == 指令補全
 
-Command executed by qm_mod_weapon, target id appended at end
-== qm_mod_weapon 執行的命令，目標 id 會附加在命令末尾
+Command executed by ex_mod_weapon, target id appended at end
+== ex_mod_weapon 執行的命令，目標 id 會附加在命令末尾
 
 Command executed when pointing at someone and shooting (default kill, only works when remote console is authenticated)
 == 指向某人並射擊時執行命令（默認 kill，僅在遠程控制台已鑑權時生效）
@@ -3515,8 +3515,8 @@ Copied
 Copy
 == 複製
 
-Copy a .qmconfig file into the package folder, then refresh.
-== 將 .qmconfig 檔案放入配置包資料夾後重新整理。
+Copy a .exconfig file into the package folder, then refresh.
+== 將 .exconfig 檔案放入配置包資料夾後重新整理。
 
 Copy all
 == 複製全部
@@ -4298,8 +4298,8 @@ Demos store raw network data, so long sessions produce large files.
 Depending on the number of supplied arguments, teleport yourself to; (0.) where you are spectating or aiming; (1.) the specified player name
 == 根據參數數量，將自己傳送到：(0) 當前旁觀或瞄準的位置；(1) 指定玩家
 
-Deprecated compatibility alias for qm_graphics_trace (macOS signposts)
-== qm_graphics_trace 的已棄用相容別名（macOS signpost）
+Deprecated compatibility alias for ex_graphics_trace (macOS signposts)
+== ex_graphics_trace 的已棄用相容別名（macOS signpost）
 
 Deprecated. Use either 'muteid <client_id> <seconds> <reason>' or 'muteip <ip> <seconds> <reason>'
 == 已棄用。使用“muteid <client_id> <秒數> <原因>”或“muteip <ip> <秒數> <原因>”
@@ -5621,8 +5621,8 @@ Enable thinking mode (slower)
 Enable tile outlines
 == 啟用圖塊輪廓
 
-Enable Tracy profiler markers (requires QMCLIENT_ENABLE_TRACY build)
-== Enable Tracy profiler markers (requires QMCLIENT_ENABLE_TRACY build)
+Enable Tracy profiler markers (requires EXCLIENT_ENABLE_TRACY build)
+== Enable Tracy profiler markers (requires EXCLIENT_ENABLE_TRACY build)
 
 Enable trails, choose length and fade, then turn off other players' trails if the screen gets crowded.
 == 拖尾記錄 Tee 最近的位置並按長度、寬度、淡出和透明度繪製；顏色可固定或按隊伍/彩虹，錐形收尾讓軌跡更自然。「顯示他人拖尾」控制是否繪製其他玩家。
@@ -8684,8 +8684,8 @@ Legacy keys found, but their cfg files could not be imported.
 Legacy option: connections that skip TLS verification are rejected
 == 舊版選項：跳過 TLS 驗證的連線會被拒絕
 
-Legacy realtime WebSocket URL (migrated to qm_websocket_url)
-== 舊即時 WebSocket 位址（已遷移至 qm_websocket_url）
+Legacy realtime WebSocket URL (migrated to ex_websocket_url)
+== 舊即時 WebSocket 位址（已遷移至 ex_websocket_url）
 
 Legacy settings card collapse states migrated
 == 舊版設定卡片收合狀態已遷移
@@ -9647,8 +9647,8 @@ Mix rate
 Mixed
 == 混合
 
-Mobile only: copy the crash report to Downloads/QmClient on the next launch (0 = keep it inside the app sandbox)
-== 僅行動端：下次啟動時把崩潰報告複製到 Downloads/QmClient（0 = 保留在應用沙箱內）
+Mobile only: copy the crash report to Downloads/ExClient on the next launch (0 = keep it inside the app sandbox)
+== 僅行動端：下次啟動時把崩潰報告複製到 Downloads/ExClient（0 = 保留在應用沙箱內）
 
 Mobile only: treat this device as a spectator client (auto-join spectators, ignore gameplay input, enable mobile spectator controls). Applies immediately.
 == 僅限行動裝置。將此裝置用作觀戰用戶端，自動進入觀戰、忽略遊戲操作並啟用行動裝置觀戰控制項。立即生效。
@@ -9977,8 +9977,8 @@ Name plates size
 Name shown in this list
 == 此列表中顯示的名稱
 
-Name to change to near finish (when qm_change_name_near_finish enabled)
-== 接近終點時要改成的名字（啟用 qm_change_name_near_finish 時生效）
+Name to change to near finish (when ex_change_name_near_finish enabled)
+== 接近終點時要改成的名字（啟用 ex_change_name_near_finish 時生效）
 
 Nameplate count that still keeps full text effect quality; beyond it effect layers scale down by count (higher=keep more)
 == 仍保持完整文字特效品質的名牌數量上限；超過後特效層數依人數遞減（越大保留越多）
@@ -11171,8 +11171,8 @@ Paste friend code
 Paste sp_dc from Spotify web cookies
 == 貼上瀏覽器中的 sp_dc cookie
 
-Path must stay inside qm_bind/
-== 路徑必須位於 qm_bind/ 之內
+Path must stay inside ex_bind/
+== 路徑必須位於 ex_bind/ 之內
 
 Path to CA certificate for verifying the MySQL/MariaDB server certificate
 == 用於驗證 MySQL/MariaDB 伺服器憑證的 CA 憑證路徑
@@ -12392,11 +12392,11 @@ EXclient sidebar module order
 EXclient Website
 == EXclient 官網
 
-QmUi animation intensity: 0=Off, 1=Reduced, 2=Full
-== QmUi 動效強度：0=關閉 1=降低 2=完整
+ExUi animation intensity: 0=Off, 1=Reduced, 2=Full
+== ExUi 動效強度：0=關閉 1=降低 2=完整
 
-QmUi color animation interpolation: 0=sRGB linear, 1=OKLAB perceptually uniform
-== QmUi 顏色動畫插值：0=sRGB 線性 1=OKLAB 感知均勻
+ExUi color animation interpolation: 0=sRGB linear, 1=OKLAB perceptually uniform
+== ExUi 顏色動畫插值：0=sRGB 線性 1=OKLAB 感知均勻
 
 QQ group: 1076765929 (click to copy)
 == QQ 群：1076765929（點擊複製）
@@ -13244,8 +13244,8 @@ Requesting to join the game
 Require matching X coordinates rounded to hundredths of a tile for the whole interval. Normal mode allows a difference of 0.03 tiles.
 == 在整個判定時段內，雙方 X 座標四捨五入到百分之一格後必須相同。普通模式允許相差 0.03 格。
 
-Rescan fonts and query resolved Unicode face and glyph when qm_graphics_trace is enabled
-== 啟用 qm_graphics_trace 時，重新掃描字型並查詢解析後的 Unicode 字型面與字形
+Rescan fonts and query resolved Unicode face and glyph when ex_graphics_trace is enabled
+== 啟用 ex_graphics_trace 時，重新掃描字型並查詢解析後的 Unicode 字型面與字形
 
 Rescue is not enabled on this server and you're not in a team with /practice turned on. Note that you can't earn a rank with practice enabled.
 == 本服未開啟救援功能，且你所在隊伍也沒有開啟 /practice。注意：練習模式下無法獲得排名
@@ -13373,8 +13373,8 @@ Restarting. Please wait…
 Restore a recently used Tee skin
 == 還原最近使用的 Tee 皮膚
 
-Restore a two-player save? /qm Yes uses the newest; /qm Yes number selects another. /qm No dismisses.
-== 是否恢復雙人存檔？/qm Yes 讀取最新一筆，/qm Yes 序號 選擇其他存檔，/qm No 忽略本次提示。
+Restore a two-player save? /ex Yes uses the newest; /ex Yes number selects another. /ex No dismisses.
+== 是否恢復雙人存檔？/ex Yes 讀取最新一筆，/ex Yes 序號 選擇其他存檔，/ex No 忽略本次提示。
 
 Restore Kugou files
 == 還原酷狗原始檔案
@@ -13736,8 +13736,8 @@ Saves file
 Saves on this map · %d
 == 這張地圖有 %d 個存檔
 
-Saves on this map · %d · /qm yes to restore
-== 這張地圖有 %d 個存檔 · 輸入 /qm yes 讀取
+Saves on this map · %d · /ex yes to restore
+== 這張地圖有 %d 個存檔 · 輸入 /ex yes 讀取
 
 Saving draft
 == 正在儲存草稿
@@ -13931,8 +13931,8 @@ Search maps or mappers
 Search mascot poke
 == 搜尋吉祥物互動
 
-Search matches config names too, so qm_ queries find raw options.
-== 不確定控制元件名時直接輸入配置變數名，例如 qm_ 開頭的項；結果太多時再加一個關鍵詞縮小範圍。
+Search matches config names too, so ex_ queries find raw options.
+== 不確定控制元件名時直接輸入配置變數名，例如 ex_ 開頭的項；結果太多時再加一個關鍵詞縮小範圍。
 
 Search online fonts…
 == 搜尋線上字型…
@@ -14171,8 +14171,8 @@ Server alert
 Server best:
 == 伺服器最佳：
 
-Server browser content column order (comma separated ids: community,name,map,difficulty,gametype,friends,players,qm,ping; empty = default)
-== 伺服器瀏覽器內容列順序（逗號分隔的識別碼：community,name,map,difficulty,gametype,friends,players,qm,ping；留空使用預設順序）
+Server browser content column order (comma separated ids: community,name,map,difficulty,gametype,friends,players,ex,ping; empty = default)
+== 伺服器瀏覽器內容列順序（逗號分隔的識別碼：community,name,map,difficulty,gametype,friends,players,ex,ping；留空使用預設順序）
 
 Server browser exclude string
 == 伺服器瀏覽器排除字符串
@@ -17414,8 +17414,8 @@ Tick "Show others" to draw other teams translucently, set their shadow opacity i
 Tick any of "Show key stuck status", "Show hammer status", "Show dummy control status" or "Show dummy copy status".
 == 四條 HUD 分別讀取不同狀態：「卡鍵」顯示被系統或輸入層卡住的鍵，「錘子」顯示當前錘子狀態，「分身控制」顯示當前受控 Tee，「分身複製」顯示覆制開關。每行獨立排版，不改變輸入。
 
-Tick delay before executing qm_execute_on_join
-== 執行 qm_execute_on_join 前的延遲（tick）
+Tick delay before executing ex_execute_on_join
+== 執行 ex_execute_on_join 前的延遲（tick）
 
 Tick the actions you want, such as "Auto unspec on unfreeze" or "Auto team lock"; "Lock delay" and "Spectator opacity" appear below.
 == 被其他玩家錘醒時，按開關執行：取消旁觀、在兩個 Tee 都凍結時切到先醒的那個、關閉聊天、自動鎖隊；鎖隊延遲控制等待時間。「喚醒提示」在另一個本地 Tee 上方顯示左右隨機的箭頭，「暫停旁觀透明度」縮放水域或凍結中 Tee 的淡化程度。
@@ -17606,8 +17606,8 @@ to check a server setting say /settings and setting's name, setting names are:
 To save all players in your team have to be alive and not in '/spec'
 == 要保存隊伍，隊內所有玩家都必須存活且不能處於 '/spec'
 
-Toast uses UiTokens + QmMotion slide
-== Toast 使用 UiTokens + QmMotion 滑入效果
+Toast uses UiTokens + ExMotion slide
+== Toast 使用 UiTokens + ExMotion 滑入效果
 
 Together
 == 一起
@@ -18521,8 +18521,8 @@ Usage: /%s %s
 Use /pause first then you can kill
 == 請先使用 /pause，然後才能自殺
 
-Use /qm Yes [number] to restore a save, or /qm No to dismiss.
-== 輸入 /qm Yes [序號] 恢復存檔，或 /qm No 忽略本次提示。
+Use /ex Yes [number] to restore a save, or /ex No to dismiss.
+== 輸入 /ex Yes [序號] 恢復存檔，或 /ex No 忽略本次提示。
 
 Use /r once for both tees after more than 100 ticks frozen together in local fast practice or in a practice team with only you and your dummy.
 == 僅在本機雙人快速練習，或伺服器練習隊伍只有自己與分身時生效。兩人持續同時凍結超過 100 tick 後，各執行一次 /r。
@@ -18542,8 +18542,8 @@ Use alternative antiping smoothing, incompatible with cl_antiping_smooth
 Use alternative world tick calculation making hooks behave as if all players have Strong.
 == 是否對世界刻度使用替代計算，這使得鉤子的行為就像所有玩家都具有強項一樣。
 
-Use animated title style (overrides qm_title_color_mode)
-== 使用頭銜動態風格（覆蓋 qm_title_color_mode）
+Use animated title style (overrides ex_title_color_mode)
+== 使用頭銜動態風格（覆蓋 ex_title_color_mode）
 
 Use compact list view for config variables
 == 對配置變量使用緊湊列表視圖
@@ -19959,7 +19959,7 @@ Menu
 
 [card-wiki]
 Choose off, reduced or full; this single switch drives every animation. Then pick a caret shape for the settings, console and chat input fields.
-== 「動畫強度」是全域性開關：關閉後過渡、卡片入場和重排立即完成，降低後縮短時長並減少位移，完整保留全部動效；它作用於所有 QmUi 動畫，不逐個元件配置。「游標樣式」在豎線、下劃線和方塊之間切換，三種樣式佔用同一個字元格，不改變輸入邏輯。
+== 「動畫強度」是全域性開關：關閉後過渡、卡片入場和重排立即完成，降低後縮短時長並減少位移，完整保留全部動效；它作用於所有 ExUi 動畫，不逐個元件配置。「游標樣式」在豎線、下劃線和方塊之間切換，三種樣式佔用同一個字元格，不改變輸入邏輯。
 
 [card-wiki]
 Client-side prediction and latency compensation: prediction margin, AntiPing and its predicted entities, predicted events, upstream packet redundancy and DSCP traffic marking.
@@ -20130,8 +20130,8 @@ Could not initialize the given graphics backend, this is probably because you di
 == 無法初始化當前配置的圖形後端，請檢查此電腦是否已安裝集成顯卡的驅動程序。
 
 [Graphics error]
-Failed during initialization. Try to change gfx_backend to OpenGL or Vulkan in qmclient/settings.cfg in the config directory and try again.
-== 初始化失敗。請嘗試打開配置目錄中的設定檔（qmclient/settings.cfg）並將「gfx_backend」設定為「gfx_backend OpenGL」或「gfx_backend Vulkan」再重試。
+Failed during initialization. Try to change gfx_backend to OpenGL or Vulkan in exclient/settings.cfg in the config directory and try again.
+== 初始化失敗。請嘗試打開配置目錄中的設定檔（exclient/settings.cfg）並將「gfx_backend」設定為「gfx_backend OpenGL」或「gfx_backend Vulkan」再重試。
 
 [Graphics error]
 Failed to swap framebuffers. Try to update your GPU drivers.
@@ -20146,8 +20146,8 @@ Submitting the render commands failed. Try to update your GPU drivers.
 == 渲染指令提交失敗。請嘗試更新顯卡驅動程序。
 
 [Graphics error]
-Unknown error. Try to change gfx_backend to OpenGL or Vulkan in qmclient/settings.cfg in the config directory and try again.
-== 未知錯誤。請嘗試打開配置目錄中的設定檔（qmclient/settings.cfg）並將「gfx_backend」設定為「gfx_backend OpenGL」或「gfx_backend Vulkan」再重試。
+Unknown error. Try to change gfx_backend to OpenGL or Vulkan in exclient/settings.cfg in the config directory and try again.
+== 未知錯誤。請嘗試打開配置目錄中的設定檔（exclient/settings.cfg）並將「gfx_backend」設定為「gfx_backend OpenGL」或「gfx_backend Vulkan」再重試。
 
 [Hammer Mode]
 Normal

@@ -8,7 +8,7 @@
 
 #include <generated/protocol.h>
 
-#include <game/client/components/qmclient/collision_position.h>
+#include <game/client/components/exclient/collision_position.h>
 #include <game/client/projectile_data.h>
 #include <game/collision.h>
 #include <game/mapitems.h>
@@ -79,7 +79,7 @@ void CProjectile::Tick()
 	float Ct = (static_cast<int64_t>(GameWorld()->GameTick()) - m_StartTick) / (float)GameWorld()->GameTickSpeed();
 	vec2 PrevPos = GetPos(Pt);
 	vec2 CurPos = GetPos(Ct);
-	if(!QmCollision::CanQueryLine(PrevPos, CurPos))
+	if(!ExCollision::CanQueryLine(PrevPos, CurPos))
 	{
 		m_MarkedForDestroy = true;
 		return;

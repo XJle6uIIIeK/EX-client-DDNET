@@ -142,7 +142,7 @@ namespace server_browser
 		for(int Index = 0; Index < AddressCount; ++Index)
 			Info.m_aAddresses[Index] = Candidate.m_aAddresses[Index];
 		Info.m_NumAddresses = AddressCount;
-		Info.m_QmClientCount = Candidate.m_QmClientCount;
+		Info.m_ExClientCount = Candidate.m_ExClientCount;
 		Info.m_Latency = Candidate.m_Latency;
 		Info.m_HasRank = Candidate.m_HasRank;
 		Info.m_Favorite = Candidate.m_Favorite;

@@ -2,7 +2,7 @@
 #include <engine/http.h>
 #include <engine/storage.h>
 
-#include <game/client/components/qmclient/skin_source_job.h>
+#include <game/client/components/exclient/skin_source_job.h>
 
 #include <gtest/gtest.h>
 #include <test/test.h>
@@ -87,28 +87,28 @@ namespace
 	thread_local CPrepareBarrier *s_pPrepareBarrier = nullptr;
 
 	// 预处理边界调用真实精灵提取，HasData 必须对应预备纹理而非只有解码像素。
-	bool PrepareTestSkin(const char *, SQmSkinSourceData &Data)
+	bool PrepareTestSkin(const char *, SExSkinSourceData &Data)
 	{
 		if(Data.m_Info.m_Width != 64 || Data.m_Info.m_Height != 32)
 			return false;
 		Data.m_SourceWidth = Data.m_Info.m_Width;
 		Data.m_SourceHeight = Data.m_Info.m_Height;
-		Data.m_pPreparedTextures = QmPrepareSkinTextures(Data.m_Info, Data.m_Info, g_pData->m_aSprites);
+		Data.m_pPreparedTextures = ExPrepareSkinTextures(Data.m_Info, Data.m_Info, g_pData->m_aSprites);
 		return s_pPrepareBarrier == nullptr || s_pPrepareBarrier->Enter();
 	}
 
-	class CTestSkinJob : public CQmSkinDownloadJob
+	class CTestSkinJob : public CExSkinDownloadJob
 	{
 		CPrepareBarrier *m_pBarrier;
 
 	public:
 		CTestSkinJob(IStorage *pStorage, std::shared_ptr<IHttpRequest> pResponse = nullptr, CPrepareBarrier *pBarrier = nullptr, TPrepare Prepare = PrepareTestSkin) :
-			CQmSkinDownloadJob(pStorage, "test skin", Prepare, std::move(pResponse)),
+			CExSkinDownloadJob(pStorage, "test skin", Prepare, std::move(pResponse)),
 			m_pBarrier(pBarrier) {}
 		void Run() override
 		{
 			s_pPrepareBarrier = m_pBarrier;
-			CQmSkinDownloadJob::Run();
+			CExSkinDownloadJob::Run();
 			s_pPrepareBarrier = nullptr;
 		}
 	};
@@ -117,7 +117,7 @@ namespace
 class SkinSourceJob : public ::testing::Test
 {
 protected:
-	using EResult = CQmSkinDownloadSession::EResult;
+	using EResult = CExSkinDownloadSession::EResult;
 	CTestInfo m_Info;
 	std::unique_ptr<IStorage> m_pStorage;
 	CTestSkinHttp m_Http;
@@ -151,13 +151,13 @@ protected:
 		pRequest->Finish(vBody, Status);
 		return pRequest;
 	}
-	std::unique_ptr<CQmSkinDownloadSession> Session(CPrepareBarrier *pBarrier = nullptr)
+	std::unique_ptr<CExSkinDownloadSession> Session(CPrepareBarrier *pBarrier = nullptr)
 	{
-		return std::make_unique<CQmSkinDownloadSession>(m_Http, std::vector<CQmSkinDownloadSession::SSource>{{"https://skins.test/test%20skin.png", ESkinSource::OFFICIAL}}, std::make_shared<CTestSkinJob>(m_pStorage.get()), [this](const char *, bool) { return std::make_shared<CTestSkinRequest>(m_pStorage.get()); }, [this, pBarrier](std::shared_ptr<IHttpRequest> pResponse) {
+		return std::make_unique<CExSkinDownloadSession>(m_Http, std::vector<CExSkinDownloadSession::SSource>{{"https://skins.test/test%20skin.png", ESkinSource::OFFICIAL}}, std::make_shared<CTestSkinJob>(m_pStorage.get()), [this](const char *, bool) { return std::make_shared<CTestSkinRequest>(m_pStorage.get()); }, [this, pBarrier](std::shared_ptr<IHttpRequest> pResponse) {
 				m_pDecodedJob = std::make_shared<CTestSkinJob>(m_pStorage.get(), std::move(pResponse), pBarrier);
 				return m_pDecodedJob; }, [this](std::shared_ptr<IJob> pJob) { m_Pool.Add(std::move(pJob)); });
 	}
-	bool PollUntil(CQmSkinDownloadSession &Session, EResult Expected)
+	bool PollUntil(CExSkinDownloadSession &Session, EResult Expected)
 	{
 		const auto Deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
 		do
@@ -168,7 +168,7 @@ protected:
 		} while(std::chrono::steady_clock::now() < Deadline);
 		return false;
 	}
-	bool WaitForRequest(CQmSkinDownloadSession &Session)
+	bool WaitForRequest(CExSkinDownloadSession &Session)
 	{
 		const auto Deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
 		while(m_Http.m_vRequests.empty() && std::chrono::steady_clock::now() < Deadline)
@@ -276,7 +276,7 @@ TEST_F(SkinSourceJob, SourceTimestampSupportsAllStoragePathsAndClearsMissingFile
 	WriteCache(Png());
 	time_t Created = 0, Modified = 0;
 	ASSERT_TRUE(m_pStorage->RetrieveTimes("downloadedskins/test skin.png", IStorage::TYPE_SAVE, &Created, &Modified));
-	SQmSkinSourceData Data;
+	SExSkinSourceData Data;
 	Data.ReadLastModified(m_pStorage.get(), "downloadedskins/test skin.png", IStorage::TYPE_ALL);
 	ASSERT_TRUE(Data.m_LastModified.has_value());
 	EXPECT_EQ(Data.m_LastModified.value(), Modified);
@@ -376,7 +376,7 @@ TEST_F(SkinSourceJob, SessionDownloadsWhenRealCacheJobHasNoData)
 	ASSERT_TRUE(WaitForRequest(*pSession));
 	m_Http.m_vRequests[0]->Finish(Png(45));
 	ASSERT_TRUE(PollUntil(*pSession, EResult::READY));
-	auto pReady = std::static_pointer_cast<CQmSkinSourceJob>(pSession->TakeReadyJob());
+	auto pReady = std::static_pointer_cast<CExSkinSourceJob>(pSession->TakeReadyJob());
 	ASSERT_NE(pReady, nullptr);
 	ASSERT_TRUE(pReady->HasData());
 	EXPECT_EQ(pReady->m_Data.m_Info.m_pData[0], 45);
@@ -389,7 +389,7 @@ TEST_F(SkinSourceJob, SessionReplacesCacheOnlyAfterRealResponsePreparation)
 	WriteCache(Png(23));
 	auto pSession = Session(&m_Barrier);
 	ASSERT_TRUE(PollUntil(*pSession, EResult::READY));
-	auto pCache = std::static_pointer_cast<CQmSkinSourceJob>(pSession->TakeReadyJob());
+	auto pCache = std::static_pointer_cast<CExSkinSourceJob>(pSession->TakeReadyJob());
 	ASSERT_NE(pCache, nullptr);
 	EXPECT_EQ(pCache->m_Data.m_Info.m_pData[0], 23);
 	m_Http.m_vRequests[0]->Finish(Png(111));
@@ -398,7 +398,7 @@ TEST_F(SkinSourceJob, SessionReplacesCacheOnlyAfterRealResponsePreparation)
 	EXPECT_EQ(CacheRed(), 23);
 	m_Barrier.Release();
 	ASSERT_TRUE(PollUntil(*pSession, EResult::READY));
-	auto pReady = std::static_pointer_cast<CQmSkinSourceJob>(pSession->TakeReadyJob());
+	auto pReady = std::static_pointer_cast<CExSkinSourceJob>(pSession->TakeReadyJob());
 	ASSERT_NE(pReady, nullptr);
 	EXPECT_EQ(pReady->m_Data.m_Info.m_pData[0], 111);
 	EXPECT_EQ(CacheRed(), 111);
@@ -462,7 +462,7 @@ TEST_F(SkinSourceJob, DecodedPixelsWithoutPreparedTexturesAreNotReady)
 {
 	WriteCache(Png());
 	CTestSkinJob Job(m_pStorage.get(), nullptr, nullptr,
-		[](const char *, SQmSkinSourceData &) { return true; });
+		[](const char *, SExSkinSourceData &) { return true; });
 	Job.Run();
 	ASSERT_NE(Job.m_Data.m_Info.m_pData, nullptr);
 	EXPECT_FALSE(Job.HasData());

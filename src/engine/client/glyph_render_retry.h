@@ -4,7 +4,7 @@
 #include <chrono>
 #include <new>
 
-enum class EQmGlyphState
+enum class EExGlyphState
 {
 	UNINITIALIZED,
 	// 只从 FreeType 取排版度量，未写入图集。测量/布局路径不得为了拿宽度
@@ -18,7 +18,7 @@ enum class EQmGlyphState
 	RETRY,
 };
 
-enum class EQmGlyphRenderResult
+enum class EExGlyphRenderResult
 {
 	SUCCESS,
 	UNSUPPORTED,
@@ -29,20 +29,20 @@ enum class EQmGlyphRenderResult
 // 已渲染字形必须保持 RENDERED：把它降级为 MEASURED 会让随后的绘制重新
 // 光栅化并再占一块图集，预热成果被立刻作废。后台在飞字形同样必须保持
 // QUEUED，否则结果发布时找不到任务归属。
-constexpr bool QmMeasurementNeedsGlyphMetrics(EQmGlyphState State)
+constexpr bool ExMeasurementNeedsGlyphMetrics(EExGlyphState State)
 {
-	return State != EQmGlyphState::MEASURED && State != EQmGlyphState::RENDERED &&
-	       State != EQmGlyphState::ERROR;
+	return State != EExGlyphState::MEASURED && State != EExGlyphState::RENDERED &&
+	       State != EExGlyphState::ERROR;
 }
 
-constexpr EQmGlyphState QmGlyphStateAfterMeasurement(EQmGlyphState State)
+constexpr EExGlyphState ExGlyphStateAfterMeasurement(EExGlyphState State)
 {
-	return State == EQmGlyphState::QUEUED || State == EQmGlyphState::RENDERED ? State : EQmGlyphState::MEASURED;
+	return State == EExGlyphState::QUEUED || State == EExGlyphState::RENDERED ? State : EExGlyphState::MEASURED;
 }
 
 // 内存不足时整条光栅化链路共用冷却时间；已生成的字形仍可使用。
 // 替代字符只借给本次排版，不能覆盖原字形身份或变成永久成功缓存。
-class CQmGlyphRenderRetry
+class CExGlyphRenderRetry
 {
 	bool m_Pending = false;
 	std::chrono::nanoseconds m_NextAttempt{};
@@ -71,34 +71,34 @@ public:
 	template<typename TGlyph, typename TRender, typename TFallback>
 	const TGlyph *Resolve(TGlyph &Glyph, std::chrono::nanoseconds Now, TRender &&Render, TFallback &&Fallback)
 	{
-		if(Glyph.m_State == EQmGlyphState::RENDERED)
+		if(Glyph.m_State == EExGlyphState::RENDERED)
 			return &Glyph;
-		if(Glyph.m_State == EQmGlyphState::ERROR)
+		if(Glyph.m_State == EExGlyphState::ERROR)
 			return Fallback();
 		if(!m_Pending)
 		{
-			EQmGlyphRenderResult Result;
+			EExGlyphRenderResult Result;
 			try
 			{
 				Result = Render();
 			}
 			catch(const std::bad_alloc &)
 			{
-				Result = EQmGlyphRenderResult::RETRY;
+				Result = EExGlyphRenderResult::RETRY;
 			}
-			if(Result == EQmGlyphRenderResult::SUCCESS)
+			if(Result == EExGlyphRenderResult::SUCCESS)
 			{
-				Glyph.m_State = EQmGlyphState::RENDERED;
+				Glyph.m_State = EExGlyphState::RENDERED;
 				return &Glyph;
 			}
-			if(Result == EQmGlyphRenderResult::UNSUPPORTED)
+			if(Result == EExGlyphRenderResult::UNSUPPORTED)
 			{
-				Glyph.m_State = EQmGlyphState::ERROR;
+				Glyph.m_State = EExGlyphState::ERROR;
 				return Fallback();
 			}
 			Failed(Now);
 		}
-		Glyph.m_State = EQmGlyphState::RETRY;
+		Glyph.m_State = EExGlyphState::RETRY;
 		return Fallback();
 	}
 };

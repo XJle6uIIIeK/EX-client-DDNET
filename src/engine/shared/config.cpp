@@ -11,9 +11,9 @@
 #include <engine/shared/console.h>
 #include <engine/shared/linereader.h>
 #include <engine/shared/protocol.h>
-#include <engine/shared/qm_legacy_config.h>
-#include <engine/shared/qm_removed_config.h>
-#include <engine/shared/qm_storage_layout.h>
+#include <engine/shared/ex_legacy_config.h>
+#include <engine/shared/ex_removed_config.h>
+#include <engine/shared/ex_storage_layout.h>
 #include <engine/storage.h>
 
 #include <cerrno>
@@ -205,15 +205,15 @@ namespace
 	};
 	// v3 迁移需要删除的历史残留：
 	// - v2 时代 exclient/ 下的两个旧变量文件（已合并进 settings.cfg）
-	// - v0 时代散落在配置根目录的 qm 专属文件（settings_ddnet.cfg 保留给官方客户端）
+	// - v0 时代散落在配置根目录的 ex 专属文件（settings_ddnet.cfg 保留给官方客户端）
 	// - v2 迁移的备份目录与完成标记
-	constexpr const char *QM_CONFIG_V2_QMCLIENT_PATH = "exclient/settings_qmclient.cfg";
-	constexpr const char *QM_CONFIG_V2_DDNET_PATH = "exclient/settings_ddnet.cfg";
-	constexpr const char *QM_CONFIG_V2_MARKER = "exclient/config_migration_v2.done";
-	constexpr const char *QM_CONFIG_V0_QMCLIENT_PATH = "settings_qmclient.cfg";
-	constexpr const char *QM_CONFIG_V0_PROFILES_PATH = "qmclient_profiles.cfg";
-	constexpr const char *QM_CONFIG_V0_CHATBINDS_PATH = "qmclient_chatbinds.cfg";
-	constexpr const char *QM_CONFIG_V0_WARLIST_PATH = "qmclient_warlist.cfg";
+	constexpr const char *EX_CONFIG_V2_EXCLIENT_PATH = "exclient/settings_exclient.cfg";
+	constexpr const char *EX_CONFIG_V2_DDNET_PATH = "exclient/settings_ddnet.cfg";
+	constexpr const char *EX_CONFIG_V2_MARKER = "exclient/config_migration_v2.done";
+	constexpr const char *EX_CONFIG_V0_EXCLIENT_PATH = "settings_exclient.cfg";
+	constexpr const char *EX_CONFIG_V0_PROFILES_PATH = "exclient_profiles.cfg";
+	constexpr const char *EX_CONFIG_V0_CHATBINDS_PATH = "exclient_chatbinds.cfg";
+	constexpr const char *EX_CONFIG_V0_WARLIST_PATH = "exclient_warlist.cfg";
 
 	struct SRegisteredIntConfigVariable : public SIntConfigVariable
 	{
@@ -261,78 +261,78 @@ namespace
 	}
 }
 
-bool QmConfigMigrationPending(IStorage *pStorage)
+bool ExConfigMigrationPending(IStorage *pStorage)
 {
 	// v3：exclient/settings.cfg 存在即视为配置已收敛，无需额外标记文件。
-	return pStorage && !pStorage->FileExists(qm_storage::SETTINGS_FILE, IStorage::TYPE_SAVE);
+	return pStorage && !pStorage->FileExists(ex_storage::SETTINGS_FILE, IStorage::TYPE_SAVE);
 }
 
 // 读取变量配置的候选路径列表（v3 合并语义）：
 // 1. 优先 exclient/settings.cfg（v3 合并文件）；
 // 2. 否则按 v2 → v1 → v0 顺序回退读取旧变量文件（存在才读），
 //    根目录 settings_ddnet.cfg 仍可作为官方配置来源，迁移后保留。
-void QmGetVariableConfigLoadPaths(IStorage *pStorage, std::vector<const char *> &vOut)
+void ExGetVariableConfigLoadPaths(IStorage *pStorage, std::vector<const char *> &vOut)
 {
 	vOut.clear();
 	if(!pStorage)
 		return;
 
-	if(pStorage->FileExists(qm_storage::SETTINGS_FILE, IStorage::TYPE_SAVE))
+	if(pStorage->FileExists(ex_storage::SETTINGS_FILE, IStorage::TYPE_SAVE))
 	{
-		vOut.push_back(qm_storage::SETTINGS_FILE);
+		vOut.push_back(ex_storage::SETTINGS_FILE);
 		return;
 	}
 
-	// v2 时代：exclient/ 下两个旧变量文件（官方 + qm/tc）合并读取。
-	const bool V2DdnetExists = pStorage->FileExists(QM_CONFIG_V2_DDNET_PATH, IStorage::TYPE_SAVE);
-	const bool V2QmclientExists = pStorage->FileExists(QM_CONFIG_V2_QMCLIENT_PATH, IStorage::TYPE_SAVE);
-	if(V2DdnetExists || V2QmclientExists)
+	// v2 时代：exclient/ 下两个旧变量文件（官方 + ex/tc）合并读取。
+	const bool V2DdnetExists = pStorage->FileExists(EX_CONFIG_V2_DDNET_PATH, IStorage::TYPE_SAVE);
+	const bool V2ExclientExists = pStorage->FileExists(EX_CONFIG_V2_EXCLIENT_PATH, IStorage::TYPE_SAVE);
+	if(V2DdnetExists || V2ExclientExists)
 	{
 		if(V2DdnetExists)
-			vOut.push_back(QM_CONFIG_V2_DDNET_PATH);
-		// v2 可能只写成了官方配置，仍需读取上一代的 Qm 设置。
-		if(V2QmclientExists)
-			vOut.push_back(QM_CONFIG_V2_QMCLIENT_PATH);
-		else if(pStorage->FileExists(QM_CONFIG_V0_QMCLIENT_PATH, IStorage::TYPE_SAVE))
-			vOut.push_back(QM_CONFIG_V0_QMCLIENT_PATH);
+			vOut.push_back(EX_CONFIG_V2_DDNET_PATH);
+		// v2 可能只写成了官方配置，仍需读取上一代的 Ex 设置。
+		if(V2ExclientExists)
+			vOut.push_back(EX_CONFIG_V2_EXCLIENT_PATH);
+		else if(pStorage->FileExists(EX_CONFIG_V0_EXCLIENT_PATH, IStorage::TYPE_SAVE))
+			vOut.push_back(EX_CONFIG_V0_EXCLIENT_PATH);
 		if(!V2DdnetExists && pStorage->FileExists("settings_ddnet.cfg", IStorage::TYPE_SAVE))
 			vOut.push_back("settings_ddnet.cfg");
 		return;
 	}
 
-	// v0 时代 / 全新用户：根目录官方配置（保留）+ qm/tc 旧配置（将删除）
+	// v0 时代 / 全新用户：根目录官方配置（保留）+ ex/tc 旧配置（将删除）
 	if(pStorage->FileExists("settings_ddnet.cfg", IStorage::TYPE_SAVE))
 		vOut.push_back("settings_ddnet.cfg");
-	if(pStorage->FileExists(QM_CONFIG_V0_QMCLIENT_PATH, IStorage::TYPE_SAVE))
-		vOut.push_back(QM_CONFIG_V0_QMCLIENT_PATH);
+	if(pStorage->FileExists(EX_CONFIG_V0_EXCLIENT_PATH, IStorage::TYPE_SAVE))
+		vOut.push_back(EX_CONFIG_V0_EXCLIENT_PATH);
 }
 
-bool QmFinalizeConfigMigration(IStorage *pStorage)
+bool ExFinalizeConfigMigration(IStorage *pStorage)
 {
 	if(!pStorage)
 		return false;
 
 	// 安全边界：只有合并文件 exclient/settings.cfg 已生成（调用方 Save 成功）才清理旧文件，
 	// 防止保存失败时误删用户数据。调用时机在 Save(true) 之后，此时 settings.cfg 应已存在。
-	if(!pStorage->FileExists(qm_storage::SETTINGS_FILE, IStorage::TYPE_SAVE))
+	if(!pStorage->FileExists(ex_storage::SETTINGS_FILE, IStorage::TYPE_SAVE))
 	{
-		log_error("config", "Cannot finalize config migration because '%s' is missing", qm_storage::SETTINGS_FILE);
+		log_error("config", "Cannot finalize config migration because '%s' is missing", ex_storage::SETTINGS_FILE);
 		return false;
 	}
 
 	// 变量文件已合并进 exclient/settings.cfg（由调用方 Save 完成），
 	// 这里清理已知历史配置文件；备份与官方共享的 settings_ddnet.cfg 保留。
-	pStorage->RemoveFile(QM_CONFIG_V2_QMCLIENT_PATH, IStorage::TYPE_SAVE);
-	pStorage->RemoveFile(QM_CONFIG_V2_DDNET_PATH, IStorage::TYPE_SAVE);
+	pStorage->RemoveFile(EX_CONFIG_V2_EXCLIENT_PATH, IStorage::TYPE_SAVE);
+	pStorage->RemoveFile(EX_CONFIG_V2_DDNET_PATH, IStorage::TYPE_SAVE);
 
-	// v0 时代散落在根目录的 qm 专属文件（settings_ddnet.cfg 不删）
-	pStorage->RemoveFile(QM_CONFIG_V0_QMCLIENT_PATH, IStorage::TYPE_SAVE);
-	pStorage->RemoveFile(QM_CONFIG_V0_PROFILES_PATH, IStorage::TYPE_SAVE);
-	pStorage->RemoveFile(QM_CONFIG_V0_CHATBINDS_PATH, IStorage::TYPE_SAVE);
-	pStorage->RemoveFile(QM_CONFIG_V0_WARLIST_PATH, IStorage::TYPE_SAVE);
+	// v0 时代散落在根目录的 ex 专属文件（settings_ddnet.cfg 不删）
+	pStorage->RemoveFile(EX_CONFIG_V0_EXCLIENT_PATH, IStorage::TYPE_SAVE);
+	pStorage->RemoveFile(EX_CONFIG_V0_PROFILES_PATH, IStorage::TYPE_SAVE);
+	pStorage->RemoveFile(EX_CONFIG_V0_CHATBINDS_PATH, IStorage::TYPE_SAVE);
+	pStorage->RemoveFile(EX_CONFIG_V0_WARLIST_PATH, IStorage::TYPE_SAVE);
 
 	// 历史备份保留供人工恢复，绝不递归清理可能包含目录链接的用户数据。
-	pStorage->RemoveFile(QM_CONFIG_V2_MARKER, IStorage::TYPE_SAVE);
+	pStorage->RemoveFile(EX_CONFIG_V2_MARKER, IStorage::TYPE_SAVE);
 
 	log_info("config", "Merged managed client configs into exclient/settings.cfg and cleaned up legacy files");
 	return true;
@@ -707,7 +707,7 @@ void CConfigManager::Init()
 
 void CConfigManager::Reset(const char *pScriptName)
 {
-	pScriptName = QmLegacyConfig::CanonicalName(pScriptName);
+	pScriptName = ExLegacyConfig::CanonicalName(pScriptName);
 	for(SConfigVariable *pVariable : m_vpAllVariables)
 	{
 		if((pVariable->m_Flags & m_pConsole->FlagMask()) != 0 && str_comp(pScriptName, pVariable->m_pScriptName) == 0)
@@ -924,20 +924,20 @@ try
 			return false;
 		}
 	}
-	if(!EnsureConfigPathFolder(m_pStorage, qm_storage::SETTINGS_FILE))
+	if(!EnsureConfigPathFolder(m_pStorage, ex_storage::SETTINGS_FILE))
 	{
-		SetSaveError("create_folder", qm_storage::SETTINGS_FILE);
-		log_error("config", "ERROR: creating config folder for %s failed", qm_storage::SETTINGS_FILE);
+		SetSaveError("create_folder", ex_storage::SETTINGS_FILE);
+		log_error("config", "ERROR: creating config folder for %s failed", ex_storage::SETTINGS_FILE);
 		return false;
 	}
-	if(!qm_storage::EnsureFolder(m_pStorage, qm_storage::RUNTIME_DIR))
+	if(!ex_storage::EnsureFolder(m_pStorage, ex_storage::RUNTIME_DIR))
 	{
-		SetSaveError("create_folder", qm_storage::RUNTIME_DIR);
-		log_error("config", "ERROR: creating runtime folder for %s failed", qm_storage::CONFIG_SAVE_LOCK_FILE);
+		SetSaveError("create_folder", ex_storage::RUNTIME_DIR);
+		log_error("config", "ERROR: creating runtime folder for %s failed", ex_storage::CONFIG_SAVE_LOCK_FILE);
 		return false;
 	}
 	char aLockPath[IO_MAX_PATH_LENGTH];
-	m_pStorage->GetCompletePath(IStorage::TYPE_SAVE, qm_storage::CONFIG_SAVE_LOCK_FILE, aLockPath, sizeof(aLockPath));
+	m_pStorage->GetCompletePath(IStorage::TYPE_SAVE, ex_storage::CONFIG_SAVE_LOCK_FILE, aLockPath, sizeof(aLockPath));
 	const CConfigSaveLock SaveLock(aLockPath);
 	if(!SaveLock.IsLocked())
 	{
@@ -1098,19 +1098,19 @@ try
 {
 	// 已移除的界面开关不再作为未知命令写回旧配置。
 	std::string_view Command(pCommand);
-	const std::string Token = QmRemovedConfig::ReadToken(Command);
-	if(str_comp_nocase(Token.c_str(), "qm_new_ui") == 0 ||
-		str_comp_nocase(Token.c_str(), "qm_enhanced_rendering") == 0 ||
-		str_comp_nocase(Token.c_str(), "qm_enhanced_sdf") == 0 ||
-		str_comp_nocase(Token.c_str(), "qm_enhanced_blur") == 0 ||
-		str_comp_nocase(Token.c_str(), "qm_ui_popup_blur") == 0 ||
-		str_comp_nocase(Token.c_str(), "qm_report_endpoint") == 0 ||
-		str_comp_nocase(Token.c_str(), "qm_report_app_id") == 0 ||
-		str_comp_nocase(Token.c_str(), "qm_report_secret") == 0 ||
-		str_comp_nocase(Token.c_str(), "qm_foot_particles") == 0 ||
-		str_comp_nocase(Token.c_str(), "qm_client_mark_trail") == 0 ||
-		str_comp_nocase(Token.c_str(), "qm_title_advanced") == 0 ||
-		str_comp_nocase(Token.c_str(), "qm_title_bloom") == 0)
+	const std::string Token = ExRemovedConfig::ReadToken(Command);
+	if(str_comp_nocase(Token.c_str(), "ex_new_ui") == 0 ||
+		str_comp_nocase(Token.c_str(), "ex_enhanced_rendering") == 0 ||
+		str_comp_nocase(Token.c_str(), "ex_enhanced_sdf") == 0 ||
+		str_comp_nocase(Token.c_str(), "ex_enhanced_blur") == 0 ||
+		str_comp_nocase(Token.c_str(), "ex_ui_popup_blur") == 0 ||
+		str_comp_nocase(Token.c_str(), "ex_report_endpoint") == 0 ||
+		str_comp_nocase(Token.c_str(), "ex_report_app_id") == 0 ||
+		str_comp_nocase(Token.c_str(), "ex_report_secret") == 0 ||
+		str_comp_nocase(Token.c_str(), "ex_foot_particles") == 0 ||
+		str_comp_nocase(Token.c_str(), "ex_client_mark_trail") == 0 ||
+		str_comp_nocase(Token.c_str(), "ex_title_advanced") == 0 ||
+		str_comp_nocase(Token.c_str(), "ex_title_bloom") == 0)
 		return;
 	m_avpUnknownCommands[ConfigDomain].push_back(m_ConfigHeap.StoreString(pCommand));
 }
@@ -1168,7 +1168,7 @@ void CConfigManager::Con_Toggle(IConsole::IResult *pResult, void *pUserData)
 	CConfigManager *pConfigManager = static_cast<CConfigManager *>(pUserData);
 	IConsole *pConsole = pConfigManager->m_pConsole;
 
-	const char *pScriptName = QmLegacyConfig::CanonicalName(pResult->GetString(0));
+	const char *pScriptName = ExLegacyConfig::CanonicalName(pResult->GetString(0));
 	for(SConfigVariable *pVariable : pConfigManager->m_vpAllVariables)
 	{
 		if((pVariable->m_Flags & pConsole->FlagMask()) == 0 ||
@@ -1207,7 +1207,7 @@ void CConfigManager::Con_ToggleStroke(IConsole::IResult *pResult, void *pUserDat
 	CConfigManager *pConfigManager = static_cast<CConfigManager *>(pUserData);
 	IConsole *pConsole = pConfigManager->m_pConsole;
 
-	const char *pScriptName = QmLegacyConfig::CanonicalName(pResult->GetString(1));
+	const char *pScriptName = ExLegacyConfig::CanonicalName(pResult->GetString(1));
 	for(SConfigVariable *pVariable : pConfigManager->m_vpAllVariables)
 	{
 		if((pVariable->m_Flags & pConsole->FlagMask()) == 0 ||
@@ -1230,7 +1230,7 @@ void CConfigManager::Con_ToggleRestore(IConsole::IResult *pResult, void *pUserDa
 	CConfigManager *pConfigManager = static_cast<CConfigManager *>(pUserData);
 	IConsole *pConsole = pConfigManager->m_pConsole;
 
-	const char *pScriptName = QmLegacyConfig::CanonicalName(pResult->GetString(1));
+	const char *pScriptName = ExLegacyConfig::CanonicalName(pResult->GetString(1));
 	for(SConfigVariable *pVariable : pConfigManager->m_vpAllVariables)
 	{
 		if((pVariable->m_Flags & pConsole->FlagMask()) == 0 ||

@@ -9,9 +9,9 @@
 #include <engine/graphics.h>
 
 #include <game/client/component.h>
-#include <game/client/components/qmclient/media_command_queue.h>
-#include <game/client/components/qmclient/media_worker.h>
-#include <game/client/components/qmclient/netease_hook/qm_netease_hook_provider.h>
+#include <game/client/components/exclient/media_command_queue.h>
+#include <game/client/components/exclient/media_worker.h>
+#include <game/client/components/exclient/netease_hook/ex_netease_hook_provider.h>
 
 #include <algorithm>
 #include <array>
@@ -597,23 +597,23 @@ public:
 
 	bool GetStateSnapshot(SState &State) const;
 	// 读取网易云私有 v5 快照；不会把其字段合并到标准 SMTC 状态。
-	bool GetNeteaseSnapshot(QmNeteaseHook::SSnapshotV5 &Snapshot) const;
+	bool GetNeteaseSnapshot(ExNeteaseHook::SSnapshotV5 &Snapshot) const;
 	void Previous() noexcept;
 	void PlayPause() noexcept;
 	void Next() noexcept;
 	void SetVolume(uint64_t Generation, float Volume);
 
 private:
-	void SubmitCommand(CQmMediaCommandQueue::ECommand Command) noexcept;
+	void SubmitCommand(CExMediaCommandQueue::ECommand Command) noexcept;
 	bool SyncNeteaseHookConfiguration() noexcept;
 	bool m_Initialized = false;
-	CQmMediaRetryClock m_HookRetry;
+	CExMediaRetryClock m_HookRetry;
 
-	std::unique_ptr<CQmNeteaseHookProvider> m_pNeteaseHook;
+	std::unique_ptr<CExNeteaseHookProvider> m_pNeteaseHook;
 	bool m_NeteaseHookConfigInitialized = false;
 	bool m_LastNeteaseHookEnabled = false;
 	std::string m_LastNeteaseHookHelperPath;
-	QmNeteaseHook::SSnapshotV5 m_NeteaseSnapshot{};
+	ExNeteaseHook::SSnapshotV5 m_NeteaseSnapshot{};
 	bool m_HasNeteaseSnapshot = false;
 	int64_t m_LastNeteaseHookReadTime = 0;
 	bool m_NeteaseHookReadTimeInitialized = false;
@@ -623,7 +623,7 @@ private:
 #if SYSTEM_MEDIA_CONTROLS_WINRT_ENABLED
 	uint64_t m_AlbumArtGeneration = 0;
 #endif
-	CQmMediaWorker m_Worker;
+	CExMediaWorker m_Worker;
 
 	void EnsureBackendStarted() noexcept;
 	SRuntime *Runtime() const;

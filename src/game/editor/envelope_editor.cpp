@@ -11,7 +11,7 @@
 #include <engine/keys.h>
 #include <engine/shared/config.h>
 
-#include <game/client/qm_icon.h>
+#include <game/client/ex_icon.h>
 #include <game/editor/editor.h>
 #include <game/editor/editor_actions.h>
 #include <game/editor/mapitems/envelope.h>
@@ -413,7 +413,7 @@ void CEnvelopeEditor::Render(CUIRect View)
 
 		// redo button
 		ToolBar.VSplitRight(25.0f, &ToolBar, &Button);
-		if(Editor()->DoButton_QmIcon(&m_RedoButtonId, EQmIcon::REDO, FontIcons::FONT_ICON_REDO, Map()->m_EnvelopeEditorHistory.CanRedo() ? 0 : -1, &Button, BUTTONFLAG_LEFT, Localize("[Ctrl+Y] Redo the last action.", "Editor"), IGraphics::CORNER_R, 11.0f) == 1)
+		if(Editor()->DoButton_ExIcon(&m_RedoButtonId, EExIcon::REDO, FontIcons::FONT_ICON_REDO, Map()->m_EnvelopeEditorHistory.CanRedo() ? 0 : -1, &Button, BUTTONFLAG_LEFT, Localize("[Ctrl+Y] Redo the last action.", "Editor"), IGraphics::CORNER_R, 11.0f) == 1)
 		{
 			Map()->m_EnvelopeEditorHistory.Redo();
 			pEnvelope = RefreshSelectedEnvelope(true);
@@ -422,7 +422,7 @@ void CEnvelopeEditor::Render(CUIRect View)
 		// undo button
 		ToolBar.VSplitRight(25.0f, &ToolBar, &Button);
 		ToolBar.VSplitRight(10.0f, &ToolBar, nullptr);
-		if(Editor()->DoButton_QmIcon(&m_UndoButtonId, EQmIcon::UNDO, FontIcons::FONT_ICON_UNDO, Map()->m_EnvelopeEditorHistory.CanUndo() ? 0 : -1, &Button, BUTTONFLAG_LEFT, Localize("[Ctrl+Z] Undo the last action.", "Editor"), IGraphics::CORNER_L, 11.0f) == 1)
+		if(Editor()->DoButton_ExIcon(&m_UndoButtonId, EExIcon::UNDO, FontIcons::FONT_ICON_UNDO, Map()->m_EnvelopeEditorHistory.CanUndo() ? 0 : -1, &Button, BUTTONFLAG_LEFT, Localize("[Ctrl+Z] Undo the last action.", "Editor"), IGraphics::CORNER_L, 11.0f) == 1)
 		{
 			Map()->m_EnvelopeEditorHistory.Undo();
 			pEnvelope = RefreshSelectedEnvelope(true);
@@ -504,7 +504,7 @@ void CEnvelopeEditor::Render(CUIRect View)
 			{
 				ToolBar.VSplitRight(5.0f, &ToolBar, nullptr);
 				ToolBar.VSplitRight(20.0f, &ToolBar, &Button);
-				if(Editor()->DoButton_QmIcon(&m_ZoomOutButtonId, EQmIcon::MINUS, FontIcons::FONT_ICON_MINUS, 0, &Button, BUTTONFLAG_LEFT, Localize("[NumPad-] Zoom out horizontally, hold shift to zoom vertically.", "Editor"), IGraphics::CORNER_R, 9.0f))
+				if(Editor()->DoButton_ExIcon(&m_ZoomOutButtonId, EExIcon::MINUS, FontIcons::FONT_ICON_MINUS, 0, &Button, BUTTONFLAG_LEFT, Localize("[NumPad-] Zoom out horizontally, hold shift to zoom vertically.", "Editor"), IGraphics::CORNER_R, 9.0f))
 				{
 					if(Input()->ShiftIsPressed())
 						State.m_ZoomY.ChangeValue(0.1f * State.m_ZoomY.GetValue());
@@ -513,11 +513,11 @@ void CEnvelopeEditor::Render(CUIRect View)
 				}
 
 				ToolBar.VSplitRight(20.0f, &ToolBar, &Button);
-				if(Editor()->DoButton_QmIcon(&m_ResetZoomButtonId, EQmIcon::SEARCH, FontIcons::FONT_ICON_MAGNIFYING_GLASS, 0, &Button, BUTTONFLAG_LEFT, Localize("[NumPad*] Reset zoom to default value.", "Editor"), IGraphics::CORNER_NONE, 9.0f))
+				if(Editor()->DoButton_ExIcon(&m_ResetZoomButtonId, EExIcon::SEARCH, FontIcons::FONT_ICON_MAGNIFYING_GLASS, 0, &Button, BUTTONFLAG_LEFT, Localize("[NumPad*] Reset zoom to default value.", "Editor"), IGraphics::CORNER_NONE, 9.0f))
 					ResetZoomEnvelope(pEnvelope, State.m_ActiveChannels);
 
 				ToolBar.VSplitRight(20.0f, &ToolBar, &Button);
-				if(Editor()->DoButton_QmIcon(&m_ZoomInButtonId, EQmIcon::PLUS, FontIcons::FONT_ICON_PLUS, 0, &Button, BUTTONFLAG_LEFT, Localize("[NumPad+] Zoom in horizontally, hold shift to zoom vertically.", "Editor"), IGraphics::CORNER_L, 9.0f))
+				if(Editor()->DoButton_ExIcon(&m_ZoomInButtonId, EExIcon::PLUS, FontIcons::FONT_ICON_PLUS, 0, &Button, BUTTONFLAG_LEFT, Localize("[NumPad+] Zoom in horizontally, hold shift to zoom vertically.", "Editor"), IGraphics::CORNER_L, 9.0f))
 				{
 					if(Input()->ShiftIsPressed())
 						State.m_ZoomY.ChangeValue(-0.1f * State.m_ZoomY.GetValue());
@@ -549,14 +549,14 @@ void CEnvelopeEditor::Render(CUIRect View)
 		const int OldIndex = Map()->m_SelectedEnvelope;
 		Map()->m_SelectedEnvelope = NewValueRes.m_Value - 1;
 
-		if(Editor()->DoButton_QmIcon(&m_PrevEnvelopeButtonId, EQmIcon::MINUS, FontIcons::FONT_ICON_MINUS, EnvelopeCount > 0 ? 0 : -1, &Dec, BUTTONFLAG_LEFT, Localize("Select previous envelope.", "Editor envelope selector punctuation"), IGraphics::CORNER_L, 7.0f))
+		if(Editor()->DoButton_ExIcon(&m_PrevEnvelopeButtonId, EExIcon::MINUS, FontIcons::FONT_ICON_MINUS, EnvelopeCount > 0 ? 0 : -1, &Dec, BUTTONFLAG_LEFT, Localize("Select previous envelope.", "Editor envelope selector punctuation"), IGraphics::CORNER_L, 7.0f))
 		{
 			Map()->m_SelectedEnvelope--;
 			if(Map()->m_SelectedEnvelope < 0)
 				Map()->m_SelectedEnvelope = EnvelopeCount - 1;
 		}
 
-		if(Editor()->DoButton_QmIcon(&m_NextEnvelopeButtonId, EQmIcon::PLUS, FontIcons::FONT_ICON_PLUS, EnvelopeCount > 0 ? 0 : -1, &Inc, BUTTONFLAG_LEFT, Localize("Select next envelope.", "Editor envelope selector punctuation"), IGraphics::CORNER_R, 7.0f))
+		if(Editor()->DoButton_ExIcon(&m_NextEnvelopeButtonId, EExIcon::PLUS, FontIcons::FONT_ICON_PLUS, EnvelopeCount > 0 ? 0 : -1, &Inc, BUTTONFLAG_LEFT, Localize("Select next envelope.", "Editor envelope selector punctuation"), IGraphics::CORNER_R, 7.0f))
 		{
 			Map()->m_SelectedEnvelope++;
 			if(Map()->m_SelectedEnvelope >= EnvelopeCount)

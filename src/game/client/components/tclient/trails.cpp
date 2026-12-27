@@ -8,7 +8,7 @@
 #include <generated/client_data.h>
 
 #include <game/client/components/effects.h>
-#include <game/client/components/qmclient/tee_trail_render.h>
+#include <game/client/components/exclient/tee_trail_render.h>
 #include <game/client/gameclient.h>
 
 #include <algorithm>
@@ -55,19 +55,19 @@ void CTrails::RenderTeeTrails()
 {
 	if(GameClient()->IsRenderingDummyMiniMap())
 		return;
-	if(!g_Config.m_QmTeeTrail)
+	if(!g_Config.m_ExTeeTrail)
 	{
 		OnReset();
 		return;
 	}
-	const int Style = qm_tee_trail::ResolveStyle(g_Config.m_QmTeeTrailStyle);
-	if(m_LastStyle != Style || m_LastLength != g_Config.m_QmTeeTrailLength)
+	const int Style = ex_tee_trail::ResolveStyle(g_Config.m_ExTeeTrailStyle);
+	if(m_LastStyle != Style || m_LastLength != g_Config.m_ExTeeTrailLength)
 		OnReset();
 	const bool DummyChanged = m_LastDummy >= 0 && m_LastDummy != g_Config.m_ClDummy;
 	m_LastDummy = g_Config.m_ClDummy;
 	m_LastStyle = Style;
-	m_LastLength = g_Config.m_QmTeeTrailLength;
-	if(Style == qm_tee_trail::STYLE_ORIGINAL)
+	m_LastLength = g_Config.m_ExTeeTrailLength;
+	if(Style == ex_tee_trail::STYLE_ORIGINAL)
 	{
 		if(DummyChanged)
 			m_vHistory.clear();
@@ -82,12 +82,12 @@ void CTrails::RenderTeeTrails()
 	// 两条连接的快照时钟有偏差；切换帧只计入真实帧间隔，Demo 仍跟随游戏时间。
 	const double GameTime = double(Client()->PrevGameTick(g_Config.m_ClDummy)) + Client()->IntraGameTickSincePrev(g_Config.m_ClDummy);
 	const double Time = m_Clock.Update(GameTime, double(Client()->RenderFrameTime()) * Client()->GameTickSpeed(), DummyChanged);
-	const auto Prepare = [&](std::vector<qm_tee_trail::SQuad> &vFrame) {
+	const auto Prepare = [&](std::vector<ex_tee_trail::SQuad> &vFrame) {
 		for(int ClientId = 0; ClientId < MAX_CLIENTS; ++ClientId)
 		{
 			auto &State = m_aTrailStates[ClientId];
 			const bool Local = GameClient()->IsLocalClientId(ClientId);
-			if(!GameClient()->m_Snap.m_aCharacters[ClientId].m_Active || (!Local && (!g_Config.m_QmTeeTrailOthers || !ZoomAllowed)))
+			if(!GameClient()->m_Snap.m_aCharacters[ClientId].m_Active || (!Local && (!g_Config.m_ExTeeTrailOthers || !ZoomAllowed)))
 			{
 				State.Reset();
 				continue;
@@ -98,12 +98,12 @@ void CTrails::RenderTeeTrails()
 			const vec2 Velocity = mix(vec2(Data.m_RenderPrev.m_VelX, Data.m_RenderPrev.m_VelY), vec2(Data.m_RenderCur.m_VelX, Data.m_RenderCur.m_VelY), Intra) / 256.0f;
 			const float Speed = length(Velocity);
 			const float MovementBudget = Data.m_RenderCur.m_Weapon == WEAPON_NINJA ? std::max(Speed, float(g_pData->m_Weapons.m_Ninja.m_Velocity)) : Speed;
-			const bool UnpredictedInFreeze = g_Config.m_QmUnpredOthersInFreeze && Client()->m_IsLocalFrozen;
+			const bool UnpredictedInFreeze = g_Config.m_ExUnpredOthersInFreeze && Client()->m_IsLocalFrozen;
 			// 与 UpdateRenderedCharacters 的 ghost 分支对齐，显隐变化也会切换位置来源。
 			const bool SwappedGhostPosition = Data.m_IsPredicted && !Data.m_IsPredictedLocal && !UnpredictedInFreeze &&
-							  g_Config.m_QmShowOthersGhosts && g_Config.m_QmSwapGhosts && !(Data.m_FreezeEnd > 0 && g_Config.m_QmHideFrozenGhosts);
-			const int Source = int(Data.m_IsPredicted) | (g_Config.m_QmRemoveAnti << 1) | (int(UnpredictedInFreeze) << 2) |
-					   (g_Config.m_QmSwapGhosts << 3) | (int(GameClient()->m_TClient.IsFastInputActive()) << 4) | (int(SwappedGhostPosition) << 5);
+							  g_Config.m_ExShowOthersGhosts && g_Config.m_ExSwapGhosts && !(Data.m_FreezeEnd > 0 && g_Config.m_ExHideFrozenGhosts);
+			const int Source = int(Data.m_IsPredicted) | (g_Config.m_ExRemoveAnti << 1) | (int(UnpredictedInFreeze) << 2) |
+					   (g_Config.m_ExSwapGhosts << 3) | (int(GameClient()->m_TClient.IsFastInputActive()) << 4) | (int(SwappedGhostPosition) << 5);
 			const bool SourceChanged = m_aPositionSources[ClientId] != Source;
 			m_aPositionSources[ClientId] = Source;
 			// 拦截传送端点的插值窗口，否则远端 Tee 会在几帧内沿传送直线留下假轨迹。
@@ -120,14 +120,14 @@ void CTrails::RenderTeeTrails()
 			// 此组件位于 players 之前；只采样最终 m_RenderPos 一次，预测 ghost 不进入此入口。
 			// Ninja 冲刺等移动的核心速度可能为零；通过已检查的端点位移补足视觉速度。
 			const float VisualSpeed = std::max(Speed, RenderJump / (Data.m_IsPredicted ? 1.0f : float(TickGap)));
-			const auto UpdateMode = DummyChanged ? qm_tee_trail::EUpdateMode::KEEP_HISTORY : SourceChanged ? qm_tee_trail::EUpdateMode::RESET :
-															 qm_tee_trail::EUpdateMode::NORMAL;
-			State.Update(Data.m_RenderPos, Time, VisualSpeed, qm_tee_trail::Lifetime(Style, m_LastLength, VisualSpeed), UpdateMode);
+			const auto UpdateMode = DummyChanged ? ex_tee_trail::EUpdateMode::KEEP_HISTORY : SourceChanged ? ex_tee_trail::EUpdateMode::RESET :
+															 ex_tee_trail::EUpdateMode::NORMAL;
+			State.Update(Data.m_RenderPos, Time, VisualSpeed, ex_tee_trail::Lifetime(Style, m_LastLength, VisualSpeed), UpdateMode);
 			State.Export(m_vTrail);
 			if(m_vTrail.size() < 2)
 				continue;
 			float MinX = m_vTrail[0].m_Pos.x, MaxX = MinX, MinY = m_vTrail[0].m_Pos.y, MaxY = MinY;
-			float Alpha = g_Config.m_QmTeeTrailAlpha / 100.0f;
+			float Alpha = g_Config.m_ExTeeTrailAlpha / 100.0f;
 			if(GameClient()->IsOtherTeam(ClientId))
 				Alpha *= g_Config.m_ClShowOthersAlpha / 100.0f;
 			if(Alpha <= 0)
@@ -141,12 +141,12 @@ void CTrails::RenderTeeTrails()
 			}
 			// 连同存活的尾部一起裁剪，头部出屏时不截掉仍在屏幕内的拖尾。
 			// 采样与老化仍然每帧执行，只有不可见轨迹的配色和几何构建被跳过。
-			const float Margin = g_Config.m_QmTeeTrailWidth * 3.0f + 360.0f;
+			const float Margin = g_Config.m_ExTeeTrailWidth * 3.0f + 360.0f;
 			if(MaxX < X0 - Margin || MinX > X1 + Margin || MaxY < Y0 - Margin || MinY > Y1 + Margin)
 				continue;
 			for(auto &Part : m_vTrail)
 			{
-				switch(g_Config.m_QmTeeTrailColorMode)
+				switch(g_Config.m_ExTeeTrailColorMode)
 				{
 				case COLORMODE_TEE:
 					Part.m_Col = Data.m_RenderInfo.m_CustomColoredSkin ? Data.m_RenderInfo.m_ColorBody : Data.m_RenderInfo.m_BloodColor;
@@ -164,22 +164,22 @@ void CTrails::RenderTeeTrails()
 					break;
 				}
 				default:
-					Part.m_Col = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmTeeTrailColor));
+					Part.m_Col = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ExTeeTrailColor));
 					break;
 				}
 				Part.m_Col.a = Alpha;
 			}
 			// 第一条可见拖尾直接生成到帧缓存，其他角色仍各自排列主体和发光层。
 			const bool First = vFrame.empty();
-			qm_tee_trail::BuildEffect(m_vTrail, Style, g_Config.m_QmTeeTrailStyleColors != 0, Time, g_Config.m_QmTeeTrailWidth, ClientId * 131 + 17, First ? vFrame : m_vQuads, PixelSize, g_Config.m_QmTeeTrailTaper != 0, g_Config.m_QmTeeTrailFade != 0, &m_PixelNoiseCache);
+			ex_tee_trail::BuildEffect(m_vTrail, Style, g_Config.m_ExTeeTrailStyleColors != 0, Time, g_Config.m_ExTeeTrailWidth, ClientId * 131 + 17, First ? vFrame : m_vQuads, PixelSize, g_Config.m_ExTeeTrailTaper != 0, g_Config.m_ExTeeTrailFade != 0, &m_PixelNoiseCache);
 			if(!First)
 				vFrame.insert(vFrame.end(), m_vQuads.begin(), m_vQuads.end());
 		}
 	};
-	const auto Draw = [&](const std::vector<qm_tee_trail::SQuad> &vFrame) {
-		qm_tee_trail::DrawFrame(*Graphics(), vFrame);
+	const auto Draw = [&](const std::vector<ex_tee_trail::SQuad> &vFrame) {
+		ex_tee_trail::DrawFrame(*Graphics(), vFrame);
 	};
-	qm_tee_trail::RenderFrame(m_vFrameQuads, Prepare, Draw);
+	ex_tee_trail::RenderFrame(m_vFrameQuads, Prepare, Draw);
 }
 
 void CTrails::OnRender()
@@ -238,7 +238,7 @@ void CTrails::RenderTClientTrails()
 {
 	m_vHistory.resize(MAX_CLIENTS);
 	std::vector<CTClientTrailPart> vTrail;
-	vTrail.reserve(g_Config.m_QmTeeTrailLength + 2);
+	vTrail.reserve(g_Config.m_ExTeeTrailLength + 2);
 	Graphics()->TextureClear();
 
 	for(int ClientId = 0; ClientId < MAX_CLIENTS; ClientId++)
@@ -246,7 +246,7 @@ void CTrails::RenderTClientTrails()
 		const bool Local = GameClient()->IsLocalClientId(ClientId);
 
 		const bool ZoomAllowed = GameClient()->m_Camera.ZoomAllowed();
-		if(!g_Config.m_QmTeeTrailOthers && !Local)
+		if(!g_Config.m_ExTeeTrailOthers && !Local)
 			continue;
 
 		if(!Local && !ZoomAllowed)
@@ -268,12 +268,12 @@ void CTrails::RenderTClientTrails()
 		{
 			StartTick = PredTick;
 			IntraTick = Client()->PredIntraGameTick(g_Config.m_ClDummy);
-			if(g_Config.m_QmRemoveAnti)
+			if(g_Config.m_ExRemoveAnti)
 			{
 				StartTick = GameClient()->m_SmoothTick;
 				IntraTick = GameClient()->m_SmoothIntraTick;
 			}
-			if(g_Config.m_QmUnpredOthersInFreeze && !Local && Client()->m_IsLocalFrozen)
+			if(g_Config.m_ExUnpredOthersInFreeze && !Local && Client()->m_IsLocalFrozen)
 			{
 				StartTick = GameTick;
 			}
@@ -293,15 +293,15 @@ void CTrails::RenderTClientTrails()
 
 
 		IGraphics::CLineItem LineItem;
-		bool LineMode = g_Config.m_QmTeeTrailWidth == 0;
+		bool LineMode = g_Config.m_ExTeeTrailWidth == 0;
 
-		float Alpha = g_Config.m_QmTeeTrailAlpha / 100.0f;
+		float Alpha = g_Config.m_ExTeeTrailAlpha / 100.0f;
 		// Taken from players.cpp
 		if(GameClient()->IsOtherTeam(ClientId))
 			Alpha *= g_Config.m_ClShowOthersAlpha / 100.0f;
 
-		int TrailLength = g_Config.m_QmTeeTrailLength;
-		float Width = g_Config.m_QmTeeTrailWidth;
+		int TrailLength = g_Config.m_ExTeeTrailLength;
+		float Width = g_Config.m_ExTeeTrailWidth;
 
 
 		vTrail.clear();
@@ -367,10 +367,10 @@ void CTrails::RenderTClientTrails()
 			else
 				Part.m_Progress = ((float)i + IntraTick - 1.0f) / (Size - 1.0f);
 
-			switch(g_Config.m_QmTeeTrailColorMode)
+			switch(g_Config.m_ExTeeTrailColorMode)
 			{
 			case COLORMODE_SOLID:
-				Part.m_Col = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmTeeTrailColor));
+				Part.m_Col = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ExTeeTrailColor));
 				break;
 			case COLORMODE_TEE:
 				if(TeeInfo.m_CustomColoredSkin)
@@ -405,11 +405,11 @@ void CTrails::RenderTClientTrails()
 			}
 
 			Part.m_Col.a = Alpha;
-			if(g_Config.m_QmTeeTrailFade)
+			if(g_Config.m_ExTeeTrailFade)
 				Part.m_Col.a *= 1.0 - Part.m_Progress;
 
 			Part.m_Width = Width;
-			if(g_Config.m_QmTeeTrailTaper)
+			if(g_Config.m_ExTeeTrailTaper)
 				Part.m_Width = Width * (1.0 - Part.m_Progress);
 		}
 

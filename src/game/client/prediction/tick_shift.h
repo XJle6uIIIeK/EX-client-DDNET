@@ -5,7 +5,7 @@
 #include <initializer_list>
 #include <limits>
 
-namespace QmTickShift
+namespace ExTickShift
 {
 	enum class EMode
 	{

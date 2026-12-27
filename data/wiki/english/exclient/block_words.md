@@ -26,5 +26,5 @@ Server messages, client notices, your own messages and your own whispers are nev
 
 ## Related
 
-- [Streamer mode](qm:streamer)
-- [Chat bubble](qm:chat_bubble)
+- [Streamer mode](ex:streamer)
+- [Chat bubble](ex:chat_bubble)

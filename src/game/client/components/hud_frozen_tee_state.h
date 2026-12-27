@@ -20,19 +20,19 @@ struct SHudFrozenTeeState
 	int m_DeathBarrierTick = -1;
 };
 
-inline void QmHudMarkTeeDead(SHudFrozenTeeState &State, int GameTick, int PredictedGameTick)
+inline void ExHudMarkTeeDead(SHudFrozenTeeState &State, int GameTick, int PredictedGameTick)
 {
 	State.m_DeathOverride = true;
 	State.m_DeathBarrierTick = std::max(GameTick, PredictedGameTick);
 }
 
-inline void QmHudObserveTeeCharacterSnapshot(SHudFrozenTeeState &State, bool HasCharacter, int SnapshotTick)
+inline void ExHudObserveTeeCharacterSnapshot(SHudFrozenTeeState &State, bool HasCharacter, int SnapshotTick)
 {
 	if(State.m_DeathOverride && HasCharacter && SnapshotTick > State.m_DeathBarrierTick)
 		State = {};
 }
 
-inline bool QmHudTeeIsFrozen(const SHudFrozenTeeState &State, int FreezeEnd, bool DeepFrozen)
+inline bool ExHudTeeIsFrozen(const SHudFrozenTeeState &State, int FreezeEnd, bool DeepFrozen)
 {
 	return !State.m_DeathOverride && (FreezeEnd > 0 || DeepFrozen);
 }
@@ -63,7 +63,7 @@ struct SHudFrozenTeeLayout
 };
 
 // 返回编辑器变换前的布局。只用缩放值限制可容纳的行列数，实际缩放由编辑器统一应用。
-inline SHudFrozenTeeLayout QmHudFrozenTeeLayout(float HudWidth, float HudHeight, int NumTees, float TeeSize, int MaxRows, bool ShowStats, float IslandRight, float Scale = 1.0f)
+inline SHudFrozenTeeLayout ExHudFrozenTeeLayout(float HudWidth, float HudHeight, int NumTees, float TeeSize, int MaxRows, bool ShowStats, float IslandRight, float Scale = 1.0f)
 {
 	if(NumTees <= 0 || MaxRows <= 0 || TeeSize <= 0.0f || HudHeight <= 0.0f || HudWidth <= 0.0f || Scale <= 0.0f)
 		return {};

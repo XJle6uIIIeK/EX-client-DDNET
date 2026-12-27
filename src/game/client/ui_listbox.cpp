@@ -8,7 +8,7 @@
 #include <engine/config.h>
 #include <engine/shared/config.h>
 
-#include <game/client/QmUi/UiSurface.h>
+#include <game/client/ExUi/UiSurface.h>
 #include <game/client/lineinput.h>
 #include <game/client/ui_scrollregion.h>
 #include <game/localization.h>
@@ -36,8 +36,8 @@ void CListBox::Reset()
 	m_ScrollbarShown = false;
 	m_AutoSpacing = 0.0f;
 	m_ScrollRegion.Reset();
-	m_ScrollProfile = EQmScrollProfile::MENU_LIST;
-	const CScrollRegionParams ScrollParams = QmScrollRegionParamsForSize(EQmScrollSize::MEDIUM);
+	m_ScrollProfile = EExScrollProfile::MENU_LIST;
+	const CScrollRegionParams ScrollParams = ExScrollRegionParamsForSize(EExScrollSize::MEDIUM);
 	m_WheelOwnerPriority = EUiWheelOwnerPriority::PAGE;
 	m_ScrollbarWidth = ScrollParams.m_ScrollbarThickness;
 	m_ScrollbarMargin = ScrollParams.m_ScrollbarMargin;
@@ -59,9 +59,9 @@ void CListBox::Reset()
 	// 按当前主题刷新。
 	if(Ui() != nullptr)
 	{
-		m_SelectedItemActiveColor = Ui()->QmControlTheme().m_Selected;
-		m_SelectedItemInactiveColor = Ui()->QmControlTheme().m_Selected;
-		m_HoveredItemColor = Ui()->QmControlTheme().m_Selected;
+		m_SelectedItemActiveColor = Ui()->ExControlTheme().m_Selected;
+		m_SelectedItemInactiveColor = Ui()->ExControlTheme().m_Selected;
+		m_HoveredItemColor = Ui()->ExControlTheme().m_Selected;
 	}
 	else
 	{
@@ -106,15 +106,15 @@ void CListBox::SetCapsuleRows(float FontSize)
 	if(m_MaxVisibleRows <= 0)
 		SetVisibleRowRange(1, ui_token::list::DEFAULT_MAX_VISIBLE_ROWS);
 	// 选中/悬停填充统一走主题：选中色与下拉弹层条目同一条来源
-	// （QmSettingsDropdownVisualStyle().m_ActiveEntryColor = Theme.m_Selected），
+	// （ExSettingsDropdownVisualStyle().m_ActiveEntryColor = Theme.m_Selected），
 	// 列表与弹层不再各持一份「选中底色」，悬浮与选中也共用这份强调色
 	// （实机口径：列表反馈只看强调色，不要白色硬编码的第二档）。
 	// 调用点显式 SetItemColors 过就以后者为准。
 	if(!m_ItemColorsOverridden)
 	{
-		m_SelectedItemActiveColor = Ui()->QmControlTheme().m_Selected;
-		m_SelectedItemInactiveColor = Ui()->QmControlTheme().m_Selected;
-		m_HoveredItemColor = Ui()->QmControlTheme().m_Selected;
+		m_SelectedItemActiveColor = Ui()->ExControlTheme().m_Selected;
+		m_SelectedItemInactiveColor = Ui()->ExControlTheme().m_Selected;
+		m_HoveredItemColor = Ui()->ExControlTheme().m_Selected;
 	}
 }
 
@@ -148,7 +148,7 @@ float CListBox::StepRowReserveRight(const float Target)
 	const float Elapsed = m_ReserveRightStepTime > 0 ? std::clamp((float)((double)(Now - m_ReserveRightStepTime) / (double)Freq), 0.0f, 0.10f) : 0.0f;
 	m_ReserveRightStepTime = Now;
 	// 测量趟与关闭动效时直接落到目标：布局要一份确定的宽度，动画只属于绘制节奏。
-	if(g_Config.m_QmUiMotionLevel == 0 || Ui()->MeasurementOnly() || FullReserve <= 0.0f)
+	if(g_Config.m_ExUiMotionLevel == 0 || Ui()->MeasurementOnly() || FullReserve <= 0.0f)
 	{
 		m_ReserveRightCurrent = Target;
 		return Target;
@@ -233,9 +233,9 @@ void CListBox::DoStart(float RowHeight, int NumItems, int ItemsPerRow, int RowsP
 	// 都是主题选中色（强调色派生）。
 	if(!m_ItemColorsOverridden)
 	{
-		m_SelectedItemActiveColor = Ui()->QmControlTheme().m_Selected;
-		m_SelectedItemInactiveColor = Ui()->QmControlTheme().m_Selected;
-		m_HoveredItemColor = Ui()->QmControlTheme().m_Selected;
+		m_SelectedItemActiveColor = Ui()->ExControlTheme().m_Selected;
+		m_SelectedItemInactiveColor = Ui()->ExControlTheme().m_Selected;
+		m_HoveredItemColor = Ui()->ExControlTheme().m_Selected;
 	}
 	// 胶囊行：行距由组件统一给（调用点显式 DoAutoSpacing 过就不覆盖）。
 	if(m_CapsuleRows && !m_AutoSpacingOverridden)
@@ -270,8 +270,8 @@ void CListBox::DoStart(float RowHeight, int NumItems, int ItemsPerRow, int RowsP
 	// 行数少于容器容量时若仍贴顶，就会在底部留下一条像“漏画”的空白。显式
 	// SetFillViewportHeight 仍可覆盖该策略；非设置列表保持旧的贴顶行为。
 	const bool FillViewportHeight = m_FillViewportHeight ||
-					((m_ScrollProfile == EQmScrollProfile::SETTINGS_INNER ||
-						 m_ScrollProfile == EQmScrollProfile::SETTINGS_GRID) &&
+					((m_ScrollProfile == EExScrollProfile::SETTINGS_INNER ||
+						 m_ScrollProfile == EExScrollProfile::SETTINGS_GRID) &&
 						!m_FillViewportHeightOverridden);
 	if(m_MaxVisibleRows > 0)
 	{
@@ -324,22 +324,22 @@ void CListBox::DoStart(float RowHeight, int NumItems, int ItemsPerRow, int RowsP
 	// 只有在「上一帧没画过」（切页、关闭后重开）时才算重新出现：连续渲染不重复滚动，
 	// 避免用户刚滚走就被拉回去。此前只在首次渲染滚一次，重开面板常停在错误位置。
 	// 250ms 阈值：单帧卡顿也会超过 50ms，50ms 会把连续渲染误判成重新出现。
-	if(QmListBoxShouldScrollToSelectionAfterRenderGap(
+	if(ExListBoxShouldScrollToSelectionAfterRenderGap(
 		   m_AutoScrollSelectionOnReentry, m_LastDrawTime != 0, Now - m_LastDrawTime, Frequency, SelectedIndex))
 		m_ListBoxUpdateScroll = true;
 	m_LastDrawTime = Now;
-	const bool EntryAnimationEnabled = g_Config.m_QmUiMotionLevel > 0;
+	const bool EntryAnimationEnabled = g_Config.m_ExUiMotionLevel > 0;
 	// F1 后台仍显示同一列表；只有纯测量不参与可见动画生命周期。
-	const EQmListEntryRenderPass AnimationPass = Ui()->MeasurementOnly()  ? EQmListEntryRenderPass::MEASUREMENT :
-						     Ui()->BackgroundRender() ? EQmListEntryRenderPass::BACKGROUND :
-										EQmListEntryRenderPass::INTERACTIVE;
-	m_EntryAnimationElapsedSec = m_EntryAnimation.Resolve(Now, Frequency, EntryAnimationEnabled, g_Config.m_QmUiMotionLevel, AnimationPass);
+	const EExListEntryRenderPass AnimationPass = Ui()->MeasurementOnly()  ? EExListEntryRenderPass::MEASUREMENT :
+						     Ui()->BackgroundRender() ? EExListEntryRenderPass::BACKGROUND :
+										EExListEntryRenderPass::INTERACTIVE;
+	m_EntryAnimationElapsedSec = m_EntryAnimation.Resolve(Now, Frequency, EntryAnimationEnabled, g_Config.m_ExUiMotionLevel, AnimationPass);
 	m_EntryAlphaScope.reset();
-	if(QmListBoxShouldScrollToInitialSelection(m_InitialScrollPending, SelectedIndex))
+	if(ExListBoxShouldScrollToInitialSelection(m_InitialScrollPending, SelectedIndex))
 	{
 		m_ListBoxUpdateScroll = true;
 	}
-	m_InitialScrollPending = QmListBoxInitialScrollRemainsPending(m_InitialScrollPending, SelectedIndex);
+	m_InitialScrollPending = ExListBoxInitialScrollRemainsPending(m_InitialScrollPending, SelectedIndex);
 
 	// handle input
 	if(m_Active && !Input()->ModifierIsPressed() && !Input()->ShiftIsPressed() && !Input()->AltIsPressed())
@@ -363,15 +363,15 @@ void CListBox::DoStart(float RowHeight, int NumItems, int ItemsPerRow, int RowsP
 	}
 
 	// setup the scrollbar
-	SQmScrollRequest ScrollRequest;
+	SExScrollRequest ScrollRequest;
 	ScrollRequest.m_Profile = m_ScrollProfile;
 	ScrollRequest.m_RowExtent = m_ListBoxRowHeight + m_AutoSpacing;
 	ScrollRequest.m_RowsPerStep = RowsPerScroll;
-	SQmResolvedScrollPolicy ScrollPolicy = QmResolveScrollPolicy(ScrollRequest);
+	SExResolvedScrollPolicy ScrollPolicy = ExResolveScrollPolicy(ScrollRequest);
 	// 单列表微调：只缩放滚轮位移，键盘翻页行数（RowsPerScroll）保持原值。
 	if(m_WheelStepScale != 1.0f)
 		ScrollPolicy.m_Config.m_WheelScale *= m_WheelStepScale;
-	CScrollRegionParams ScrollParams = QmScrollRegionParamsFromPolicy(ScrollPolicy);
+	CScrollRegionParams ScrollParams = ExScrollRegionParamsFromPolicy(ScrollPolicy);
 	ScrollParams.m_WheelOwnerPriority = m_WheelOwnerPriority;
 	ScrollParams.m_HideScrollbar = m_HideScrollbar;
 	ScrollParams.m_ScrollbarAlwaysReserved = m_ScrollbarAlwaysReserved;
@@ -388,8 +388,8 @@ void CListBox::DoStart(float RowHeight, int NumItems, int ItemsPerRow, int RowsP
 		if(!m_ScrollbarMarginOverridden)
 			ScrollParams.m_ScrollbarMargin = ui_token::list::SCROLLBAR_MARGIN;
 	}
-	m_ScrollbarWidth = QmListBoxScrollbarMetric(ScrollParams.m_ScrollbarThickness, m_ScrollbarWidth, m_ScrollbarWidthOverridden);
-	m_ScrollbarMargin = QmListBoxScrollbarMetric(ScrollParams.m_ScrollbarMargin, m_ScrollbarMargin, m_ScrollbarMarginOverridden);
+	m_ScrollbarWidth = ExListBoxScrollbarMetric(ScrollParams.m_ScrollbarThickness, m_ScrollbarWidth, m_ScrollbarWidthOverridden);
+	m_ScrollbarMargin = ExListBoxScrollbarMetric(ScrollParams.m_ScrollbarMargin, m_ScrollbarMargin, m_ScrollbarMarginOverridden);
 	ScrollParams.m_ScrollbarThickness = m_ScrollbarWidth;
 	ScrollParams.m_ScrollbarMargin = m_ScrollbarMargin;
 	// 轨道沿长度方向按容器圆角内缩：滑块端头不会贴到（甚至探出）容器圆角。
@@ -403,8 +403,8 @@ void CListBox::DoStart(float RowHeight, int NumItems, int ItemsPerRow, int RowsP
 	// 否则没有滚动条却只在右侧多一截留白，行胶囊看起来整体偏左。显式
 	// SetReserveRightWhenOverflowing 仍可覆盖该策略。
 	const bool ReserveRightWhenOverflowing = m_ReserveWhenOverflowing ||
-						 ((m_ScrollProfile == EQmScrollProfile::SETTINGS_INNER ||
-							  m_ScrollProfile == EQmScrollProfile::SETTINGS_GRID) &&
+						 ((m_ScrollProfile == EExScrollProfile::SETTINGS_INNER ||
+							  m_ScrollProfile == EExScrollProfile::SETTINGS_GRID) &&
 							 m_CapsuleRows);
 	if(m_CapsuleRows && m_ListBoxItemsPerRow <= 1)
 	{
@@ -434,12 +434,12 @@ void CListBox::DoStart(float RowHeight, int NumItems, int ItemsPerRow, int RowsP
 	// 避免旧的选中淡出落在一条无关的新行上。
 	const bool NumItemsChanged = m_FeedbackNumItems != NumItems;
 	m_FeedbackNumItems = NumItems;
-	const bool Snap = g_Config.m_QmUiMotionLevel == 0 || ScrollAnimating || m_ScrollFeedbackSnap || NumItemsChanged;
+	const bool Snap = g_Config.m_ExUiMotionLevel == 0 || ScrollAnimating || m_ScrollFeedbackSnap || NumItemsChanged;
 	m_ScrollFeedbackSnap = ScrollAnimating;
 	const bool UpdateFeedback = !Ui()->AnimationsBlocked();
-	const uint64_t FeedbackKey = BuildUiAnimNodeKey(str_quickhash("qm-listbox-row-feedback"), reinterpret_cast<uint64_t>(this));
-	m_SelectedFeedback.BeginFrame(Ui()->QmAnimationRuntime(), FeedbackKey, Snap, UpdateFeedback);
-	m_HoverFeedback.BeginFrame(Ui()->QmAnimationRuntime(), FeedbackKey ^ 0x9E3779B97F4A7C15ULL, Snap, UpdateFeedback);
+	const uint64_t FeedbackKey = BuildUiAnimNodeKey(str_quickhash("ex-listbox-row-feedback"), reinterpret_cast<uint64_t>(this));
+	m_SelectedFeedback.BeginFrame(Ui()->ExAnimationRuntime(), FeedbackKey, Snap, UpdateFeedback);
+	m_HoverFeedback.BeginFrame(Ui()->ExAnimationRuntime(), FeedbackKey ^ 0x9E3779B97F4A7C15ULL, Snap, UpdateFeedback);
 }
 
 bool CListBox::BeginRowIfNeeded()
@@ -459,7 +459,7 @@ bool CListBox::BeginRowIfNeeded()
 
 CListboxItem CListBox::DoNextRow(vec2 Offset)
 {
-	QmRestoreEntryScope();
+	ExRestoreEntryScope();
 	CListboxItem Item = {};
 
 	BeginRowIfNeeded();
@@ -505,7 +505,7 @@ CListboxItem CListBox::DoNextRow(vec2 Offset)
 	return Item;
 }
 
-void CListBox::QmRestoreEntryScope()
+void CListBox::ExRestoreEntryScope()
 {
 	// 父层显隐系数（CUiScopedControlAlphaScale）随行结束一并恢复。
 	// 注意 CUi::ClipEnable 是裁剪栈（Enable=压入交集、Disable=出栈），
@@ -517,7 +517,7 @@ void CListBox::ApplyEntryAnimation(CUIRect &Rect)
 {
 	// 整列同步淡入：所有行共用同一透明度，位置保持最终布局（不位移、命中不漂移）。
 	(void)Rect;
-	const float Fade = QmListEntryFade(m_EntryAnimationElapsedSec, g_Config.m_QmUiMotionLevel);
+	const float Fade = ExListEntryFade(m_EntryAnimationElapsedSec, g_Config.m_ExUiMotionLevel);
 	if(Fade < 0.999f)
 		m_EntryAlphaScope.emplace(Ui(), Fade);
 }
@@ -529,9 +529,9 @@ CListboxItem CListBox::DoNextItem(const void *pId, bool Selected, float CornerRa
 	const int ThisItemIndex = m_ListBoxItemIndex;
 	if(Selected)
 	{
-		if(QmListBoxShouldScrollToInitialSelection(m_InitialScrollPending, ThisItemIndex))
+		if(ExListBoxShouldScrollToInitialSelection(m_InitialScrollPending, ThisItemIndex))
 			m_ListBoxUpdateScroll = true;
-		m_InitialScrollPending = QmListBoxInitialScrollRemainsPending(m_InitialScrollPending, ThisItemIndex);
+		m_InitialScrollPending = ExListBoxInitialScrollRemainsPending(m_InitialScrollPending, ThisItemIndex);
 		if(m_ListBoxSelectedIndex == m_ListBoxNewSelected)
 			m_ListBoxNewSelected = ThisItemIndex;
 		m_ListBoxSelectedIndex = ThisItemIndex;
@@ -673,7 +673,7 @@ void CListBox::SkipItems(int Count)
 
 CListboxItem CListBox::DoCustomRow(float Height, bool ScrollHere)
 {
-	QmRestoreEntryScope();
+	ExRestoreEntryScope();
 	CListboxItem Item = {};
 	// 自定义行给多少高度就走多少：它不走行首步进，也不吃 DoAutoSpacing。
 	// 间距由调用方自己折进 Height（画廊空态行传 RowHeight、demo 列表提示行传表头行高）。
@@ -701,7 +701,7 @@ CListboxItem CListBox::DoSubheader()
 
 int CListBox::DoEnd()
 {
-	QmRestoreEntryScope();
+	ExRestoreEntryScope();
 	m_SelectedFeedback.EndFrame();
 	m_HoverFeedback.EndFrame();
 	m_ScrollRegion.End();

@@ -1,7 +1,7 @@
 // 请抬头享受阳光｜日子很好 我很我---------致咩子
 #include "player_points.h"
 
-#include "qmclient/update_proxy.h"
+#include "exclient/update_proxy.h"
 
 #include <base/detect.h>
 #include <base/log.h>
@@ -11,7 +11,7 @@
 #include <engine/engine.h>
 #include <engine/http.h>
 #include <engine/shared/json.h>
-#include <engine/shared/qm_storage_layout.h>
+#include <engine/shared/ex_storage_layout.h>
 #include <engine/sqlite.h>
 #include <engine/storage.h>
 
@@ -87,11 +87,11 @@ try
 	m_pStoreStmt.reset();
 	m_pLoadStmt.reset();
 	m_pDb.reset();
-	qm_storage::EnsureFolder(pStorage, qm_storage::STATE_DIR);
-	m_pDb = SqliteOpen(pStorage, qm_storage::SCORE_CACHE_FILE);
+	ex_storage::EnsureFolder(pStorage, ex_storage::STATE_DIR);
+	m_pDb = SqliteOpen(pStorage, ex_storage::SCORE_CACHE_FILE);
 	if(!m_pDb)
 	{
-		log_warn("player_points", "failed to open %s", qm_storage::SCORE_CACHE_FILE);
+		log_warn("player_points", "failed to open %s", ex_storage::SCORE_CACHE_FILE);
 		return;
 	}
 	sqlite3 *pSqlite = m_pDb.get();
@@ -329,7 +329,7 @@ std::shared_ptr<IHttpRequest> CPlayerPoints::CreateRequest(const char *pPlayerNa
 	// 拼接查询 URL。
 	char aUrl[512];
 	if(Playtime)
-		str_copy(aUrl, QmBuildDdStatsPlayerUrl(pPlayerName).c_str(), sizeof(aUrl));
+		str_copy(aUrl, ExBuildDdStatsPlayerUrl(pPlayerName).c_str(), sizeof(aUrl));
 	else if(m_Ego)
 		str_format(aUrl, sizeof(aUrl), "https://eternal-gores.com/api/profiles/by-nick/%s", aEncodedName);
 	else
@@ -352,11 +352,11 @@ std::shared_ptr<IHttpRequest> CPlayerPoints::CreateRequest(const char *pPlayerNa
 	return pRequest;
 }
 
-std::shared_ptr<qm_update::CSystemProxyJob> CPlayerPoints::CreateProxyJob(const std::shared_ptr<IHttpRequest> &pRequest)
+std::shared_ptr<ex_update::CSystemProxyJob> CPlayerPoints::CreateProxyJob(const std::shared_ptr<IHttpRequest> &pRequest)
 {
 #if defined(CONF_FAMILY_WINDOWS)
-	if(!qm_update::HasEnvironmentProxy())
-		return std::make_shared<qm_update::CSystemProxyJob>(pRequest->Url());
+	if(!ex_update::HasEnvironmentProxy())
+		return std::make_shared<ex_update::CSystemProxyJob>(pRequest->Url());
 #endif
 	return nullptr;
 }
@@ -382,7 +382,7 @@ void CPlayerPoints::StartRequest(const char *pPlayerName, bool Playtime)
 			return;
 		}
 		const double CurrentTime = Now() / static_cast<double>(time_freq());
-		Slot.m_Request = CQmPlayerPointsRequest(pRequest, CurrentTime);
+		Slot.m_Request = CExPlayerPointsRequest(pRequest, CurrentTime);
 		Slot.m_pProxyJob = CreateProxyJob(pRequest);
 		// 作业池关闭时沿原代理超时路径回退直连，不保留永远无法完成的作业。
 		if(Slot.m_pProxyJob && !SubmitParseJob(Slot.m_pProxyJob))
@@ -407,7 +407,7 @@ void CPlayerPoints::StartRequest(const char *pPlayerName, bool Playtime)
 	}
 }
 
-void CPlayerPoints::ProcessCompletedRequests(TRequests &Requests, CQmPlayerPointsCache &Cache, bool Playtime)
+void CPlayerPoints::ProcessCompletedRequests(TRequests &Requests, CExPlayerPointsCache &Cache, bool Playtime)
 {
 	auto Iter = Requests.begin();
 	while(Iter != Requests.end())
@@ -415,7 +415,7 @@ void CPlayerPoints::ProcessCompletedRequests(TRequests &Requests, CQmPlayerPoint
 		const std::string &Name = Iter->first;
 		SRequestSlot &Slot = Iter->second;
 		std::shared_ptr<IHttpRequest> pRequest = Slot.m_Request.Request();
-		const CQmPlayerPointsCache::SRequestToken Token = Slot.m_Token;
+		const CExPlayerPointsCache::SRequestToken Token = Slot.m_Token;
 
 		try
 		{
@@ -440,7 +440,7 @@ void CPlayerPoints::ProcessCompletedRequests(TRequests &Requests, CQmPlayerPoint
 
 			// DDStats 用 404 表示没有该玩家的记录：时长按 0 小时记入成功结果，
 			// 计分板显示 0，不再把"查无此人"当成查询失败显示问号并按失败反复重试。
-			if(QmDdStatsPlaytimeMissingRecord(Playtime, pRequest->CompletedStatusCode()))
+			if(ExDdStatsPlaytimeMissingRecord(Playtime, pRequest->CompletedStatusCode()))
 			{
 				if(Cache.CompleteSuccess(Name, Token, 0, Now(), 0))
 					StorePlaytimeToDb(Name.c_str(), 0);

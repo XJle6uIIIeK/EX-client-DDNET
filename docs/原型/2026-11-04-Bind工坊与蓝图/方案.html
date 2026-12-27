@@ -260,7 +260,7 @@
 
         <h3>六条结论</h3>
         <ol>
-          <li><strong>wt-1 已完成主干迁移，但只迁了“编辑器本体”。</strong>绑定编辑卡与一览卡已从栖梦页迁入控制页 Bind 子页签，卡片归属 <code>bind → controls</code>，并新增了幂等修复 <code>RepairLegacyBindTab</code>。剩下的迁移对象是功能页的 <code>qm:key_binds</code>（8 条硬编码快捷绑定），以及 4 张栖梦卡里的“裸按键行”。</li>
+          <li><strong>wt-1 已完成主干迁移，但只迁了“编辑器本体”。</strong>绑定编辑卡与一览卡已从栖梦页迁入控制页 Bind 子页签，卡片归属 <code>bind → controls</code>，并新增了幂等修复 <code>RepairLegacyBindTab</code>。剩下的迁移对象是功能页的 <code>ex:key_binds</code>（8 条硬编码快捷绑定），以及 4 张栖梦卡里的“裸按键行”。</li>
           <li><strong>现有编辑器只能“追加 / 删除”，不能表达结构。</strong>命令链以竖向节点展示（<code>bind_settings.cpp:398-443</code>），但没有排序、分组、条件、模式语义，也没有“这个键还被谁用”的反馈。</li>
           <li><strong>NM 的可借鉴点有三处，不是一处。</strong>动作卡（标题+说明+键位+模式+选项）、模式徽标（执行一次 / 按住 / 一键切换）、页首“键位占用”。三者分别解决“看不懂”“猜不到”“不敢改”。</li>
           <li><strong>“蓝图”在 DDNet 里必须收敛为状态机图。</strong>控制台没有 <code>sleep</code>、没有 <code>if</code>、没有循环；唯一的分支表达是 <code>toggle</code> 类状态量与“自改绑”（bind 内再 bind）。因此图的边只能是“同帧顺序边”和“状态迁移边”，任何延时节点都必须显式标注为不可编译，或走新增调度命令（P3，需评审）。</li>
@@ -332,20 +332,20 @@
 
             <!-- cards -->
             <rect x="130" y="160" width="270" height="58" rx="9" fill="#fff" stroke="#d8dfea"/>
-            <text x="146" y="184" font-size="12.4" fill="#22304a" font-weight="600">qm:bind_editor（全宽）</text>
+            <text x="146" y="184" font-size="12.4" fill="#22304a" font-weight="600">ex:bind_editor（全宽）</text>
             <text x="146" y="203" font-size="11" fill="#7b8798">虚拟键盘 + 命令编辑器</text>
 
             <rect x="430" y="160" width="240" height="58" rx="9" fill="#fff" stroke="#d8dfea"/>
-            <text x="446" y="184" font-size="12.4" fill="#22304a" font-weight="600">qm:bind_overview（全宽）</text>
+            <text x="446" y="184" font-size="12.4" fill="#22304a" font-weight="600">ex:bind_overview（全宽）</text>
             <text x="446" y="203" font-size="11" fill="#7b8798">只读 / 分组 / 复制全部</text>
 
             <rect x="700" y="160" width="240" height="58" rx="9" fill="#fff" stroke="#d8dfea"/>
-            <text x="716" y="184" font-size="12.4" fill="#22304a" font-weight="600">qm:key_binds（功能页）</text>
+            <text x="716" y="184" font-size="12.4" fill="#22304a" font-weight="600">ex:key_binds（功能页）</text>
             <text x="716" y="203" font-size="11" fill="#9f2320">未迁移：8 条硬编码快捷绑定</text>
 
             <!-- logic -->
             <rect x="130" y="276" width="300" height="58" rx="9" fill="#fff" stroke="#d8dfea"/>
-            <text x="146" y="300" font-size="12.4" fill="#22304a" font-weight="600">qm_bind_editor（纯字符串）</text>
+            <text x="146" y="300" font-size="12.4" fill="#22304a" font-weight="600">ex_bind_editor（纯字符串）</text>
             <text x="146" y="319" font-size="11" fill="#7b8798">切分 / 引号 / 参数 / 行长 / 追加</text>
 
             <rect x="470" y="276" width="200" height="58" rx="9" fill="#fff" stroke="#d8dfea"/>
@@ -358,7 +358,7 @@
 
             <!-- data -->
             <rect x="130" y="384" width="330" height="34" rx="9" fill="#f7f9fc" stroke="#d8dfea"/>
-            <text x="146" y="406" font-size="11.6" fill="#22304a">qmclient/settings.cfg（ConfigDomain::QMCLIENT）</text>
+            <text x="146" y="406" font-size="11.6" fill="#22304a">exclient/settings.cfg（ConfigDomain::EXCLIENT）</text>
             <rect x="500" y="384" width="250" height="34" rx="9" fill="#f7f9fc" stroke="#d8dfea"/>
             <text x="516" y="406" font-size="11.6" fill="#22304a">写入前 MigrateBindCommand</text>
             <rect x="790" y="384" width="150" height="34" rx="9" fill="#f7f9fc" stroke="#d8dfea"/>
@@ -389,10 +389,10 @@
             <tbody>
               <tr><td>键位选择</td><td><code>bind_settings.cpp:157-316</code>（物理 104 键 + 鼠标 5 键 + 滚轮 4 向）</td><td>完整，且已绑定键有绿色指示条</td></tr>
               <tr><td>修饰键</td><td><code>bind_settings.cpp:162-190</code>（Ctrl/Alt/Shift/Win 位掩码）</td><td>可用；保留和弦未在 UI 说明</td></tr>
-              <tr><td>命令目录</td><td><code>QmCardCatalogBind.cpp:151-266</code>（9 个分类 + 搜索 + 参数表单）</td><td>可用；分类来自共享动作表</td></tr>
+              <tr><td>命令目录</td><td><code>ExCardCatalogBind.cpp:151-266</code>（9 个分类 + 搜索 + 参数表单）</td><td>可用；分类来自共享动作表</td></tr>
               <tr><td>命令链</td><td><code>bind_settings.cpp:398-443</code>（竖向节点 + 删除）</td><td>只能追加/删除，不能排序、分组、加注释</td></tr>
               <tr><td>长度与转义校验</td><td><code>bind_editor.cpp:247-302</code></td><td>可靠；16 KiB 上限与引号完整性都有校验</td></tr>
-              <tr><td>一览</td><td><code>QmCardCatalogBind.cpp:537-670</code></td><td>只读、分组、可复制全部</td></tr>
+              <tr><td>一览</td><td><code>ExCardCatalogBind.cpp:537-670</code></td><td>只读、分组、可复制全部</td></tr>
               <tr><td>键位占用 / 冲突</td><td>无</td><td><span class="pill red">空缺</span> 全仓无 conflict / 占用提示</td></tr>
               <tr><td>触发模式语义</td><td>无（模式隐式存在于命令串里）</td><td><span class="pill red">空缺</span> 玩家需自己理解 <code>+toggle</code></td></tr>
               <tr><td>预设 / 一键应用</td><td>无（只有 8 条硬编码快捷绑定）</td><td><span class="pill amber">分散</span> 与主 Bind 页职责重叠</td></tr>
@@ -435,11 +435,11 @@
             <thead><tr><th style="width:30%">改动</th><th style="width:38%">文件</th><th>效果</th></tr></thead>
             <tbody>
               <tr><td>控制页新增 Bind 子页签</td><td><code>menus_settings_controls.h:58-63</code> / <code>.cpp:104-124</code></td><td><code>ETab { CONTROLS, BIND_WORKSHOP }</code>，选中后直接渲染 Bind deck 并 return</td></tr>
-              <tr><td>绑定卡改用 controls 卡槽</td><td><code>QmCardRegistry.cpp:171-172</code></td><td>tab <code>bind → controls</code>，新增 <code>navigationTab="bind"</code></td></tr>
-              <tr><td>归属修复</td><td><code>QmCardRegistry.cpp:712-729</code></td><td><code>RepairLegacyBindTab</code> 幂等迁移旧 <code>bind</code> 条目，挂两条加载路径</td></tr>
+              <tr><td>绑定卡改用 controls 卡槽</td><td><code>ExCardRegistry.cpp:171-172</code></td><td>tab <code>bind → controls</code>，新增 <code>navigationTab="bind"</code></td></tr>
+              <tr><td>归属修复</td><td><code>ExCardRegistry.cpp:712-729</code></td><td><code>RepairLegacyBindTab</code> 幂等迁移旧 <code>bind</code> 条目，挂两条加载路径</td></tr>
               <tr><td>命令选择器去硬编码</td><td><code>bind_editor.cpp:89-98</code></td><td>改读 <code>s_aKnownBindActions</code>，删掉本地 48 条预设</td></tr>
               <tr><td>多命令展示</td><td><code>bind_settings.cpp:398-443</code></td><td>一条绑定拆成节点链，可逐节点删除</td></tr>
-              <tr><td>导航优先级修正</td><td><code>QmCardRegistry.cpp:425-439</code></td><td>只有别名卡跟随承载卡 model tab，纯子页签目标保持声明值</td></tr>
+              <tr><td>导航优先级修正</td><td><code>ExCardRegistry.cpp:425-439</code></td><td>只有别名卡跟随承载卡 model tab，纯子页签目标保持声明值</td></tr>
             </tbody>
           </table>
         </div>
@@ -449,11 +449,11 @@
           <table>
             <thead><tr><th style="width:26%">缺口</th><th style="width:34%">位置</th><th>影响</th></tr></thead>
             <tbody>
-              <tr><td><code>qm:key_binds</code> 仍在功能页</td><td><code>QmCardRegistry.cpp:137</code>，tab=<code>function</code></td><td>8 条快捷绑定与 Bind 页职责重叠，同一命令两处编辑点</td></tr>
-              <tr><td>4 张栖梦卡内嵌裸按键行</td><td><code>QmCardCatalogFunctionContent.cpp:60-99 / 216-321 / 495-499</code>，<code>QmCardCatalogVisualContent.cpp:502-522</code> 等</td><td>各自直接写 <code>m_Binds.Bind</code>，无校验、无占用、无冲突</td></tr>
+              <tr><td><code>ex:key_binds</code> 仍在功能页</td><td><code>ExCardRegistry.cpp:137</code>，tab=<code>function</code></td><td>8 条快捷绑定与 Bind 页职责重叠，同一命令两处编辑点</td></tr>
+              <tr><td>4 张栖梦卡内嵌裸按键行</td><td><code>ExCardCatalogFunctionContent.cpp:60-99 / 216-321 / 495-499</code>，<code>ExCardCatalogVisualContent.cpp:502-522</code> 等</td><td>各自直接写 <code>m_Binds.Bind</code>，无校验、无占用、无冲突</td></tr>
               <tr><td>Bind 页没有搜索 / 重置</td><td><code>menus_settings_controls.cpp:120-124</code> 早返回</td><td>与 Controls 页体验不一致</td></tr>
               <tr><td>子页签标签数组无编译期约束</td><td><code>menus_settings_controls.cpp:116-119</code></td><td>新增枚举不加标签会越界读</td></tr>
-              <tr><td>repair 会重置旧页内排序</td><td><code>QmCardRegistry.cpp:721-726</code></td><td>可接受（旧页已删），但需在文档中写明</td></tr>
+              <tr><td>repair 会重置旧页内排序</td><td><code>ExCardRegistry.cpp:721-726</code></td><td>可接受（旧页已删），但需在文档中写明</td></tr>
             </tbody>
           </table>
         </div>
@@ -552,7 +552,7 @@
           <div class="card">
             <h4 style="margin-top:0;color:var(--ok)">借鉴</h4>
             <ul style="font-size:13.6px;color:var(--muted)">
-              <li>动作卡的“四段式”信息结构，直接作为 <code>qm:bind_actions</code> 卡的骨架。</li>
+              <li>动作卡的“四段式”信息结构，直接作为 <code>ex:bind_actions</code> 卡的骨架。</li>
               <li>模式徽标，作为<b>只读推断结果</b>呈现，而不是让用户手选。</li>
               <li>页首键位占用，作为跨卡片的全局视图。</li>
               <li>每卡局部重置，配合应用前的 diff 预览。</li>
@@ -563,7 +563,7 @@
             <ul style="font-size:13.6px;color:var(--muted)">
               <li>每张卡自己实现键位捕获：会制造第 5、第 6 条写入路径，必须复用统一控件与统一校验。</li>
               <li>隐式复选语义：选项必须能反查到具体命令片段，否则无法导出与回滚。</li>
-              <li>固定两列布局：QmClient 的卡片支持拖拽/折叠/跨列，应交给 deck 决定列宽。</li>
+              <li>固定两列布局：ExClient 的卡片支持拖拽/折叠/跨列，应交给 deck 决定列宽。</li>
               <li>无冲突提示：NM 只做“占用展示”，方案里要加“遮蔽 / 重复命令”判定。</li>
             </ul>
           </div>
@@ -608,7 +608,7 @@
         </figure>
 
         <h3>4.2 数据模型</h3>
-        <p>站点通过 <code>/data/binds.json</code> 下发全部条目，字段稳定、结构扁平，适合直接作为 QmClient 的预设源格式（是否引入见第十二节决策 D2）。</p>
+        <p>站点通过 <code>/data/binds.json</code> 下发全部条目，字段稳定、结构扁平，适合直接作为 ExClient 的预设源格式（是否引入见第十二节决策 D2）。</p>
         <div class="filebar"><span>GET /data/binds.json（截取一条）</span><span>JSON</span></div>
         <pre>{
   <span class="k">"id"</span>: <span class="s">"bind-加入队伍-92e50c0b554f"</span>,
@@ -637,7 +637,7 @@
               <tr><td>基础</td><td class="num">9</td><td>改名字 / 视野 / 滚轮视野 / 防自杀 / 三格水跳</td><td>通用工具，适合作为默认展示</td></tr>
               <tr><td>操控</td><td class="num">7</td><td>灵敏度 / 45° 瞄准 / 贴墙三炮 / 延时跳跃</td><td>含“按住生效”语义，验证模式推断</td></tr>
               <tr><td>有趣的地方</td><td class="num">5</td><td>黑蛋皮肤 / 忍者飞行 / AFK 表情 / 姓名板</td><td>内容型预设，可延后</td></tr>
-              <tr><td>KOG</td><td class="num">1</td><td>KOG 模式（描述里明确提到栖梦客户端已内置）</td><td>说明外部预设已覆盖 QmClient，存在“重复建设”风险</td></tr>
+              <tr><td>KOG</td><td class="num">1</td><td>KOG 模式（描述里明确提到栖梦客户端已内置）</td><td>说明外部预设已覆盖 ExClient，存在“重复建设”风险</td></tr>
             </tbody>
           </table>
         </div>
@@ -646,7 +646,7 @@
         <h3>4.4 差距分析</h3>
         <div class="tbl-wrap">
           <table>
-            <thead><tr><th style="width:26%">维度</th><th style="width:34%">指令工坊</th><th>QmClient 应做到</th></tr></thead>
+            <thead><tr><th style="width:26%">维度</th><th style="width:34%">指令工坊</th><th>ExClient 应做到</th></tr></thead>
             <tbody>
               <tr><td>生成物</td><td>文本 / cfg，用户在客户端外粘贴</td><td>进程内直接写入 <code>CBinds</code>，可预览 diff</td></tr>
               <tr><td>冲突检测</td><td>无</td><td>应用前检测槽位占用、重复命令、遮蔽关系</td></tr>
@@ -668,7 +668,7 @@
           <div class="card">
             <h4 style="margin-top:0">现状</h4>
             <ul style="font-size:13.6px;color:var(--muted)">
-              <li>栖梦 · 功能页：<code>qm:key_binds</code> 8 条快捷绑定</li>
+              <li>栖梦 · 功能页：<code>ex:key_binds</code> 8 条快捷绑定</li>
               <li>栖梦 · 功能页：表情键、Gores 键、单刷键、自杀保护键</li>
               <li>控制页 · 控制：9 张分组绑定卡（按动作分组）</li>
               <li>控制页 · 绑定：键盘编辑器 + 一览</li>
@@ -717,7 +717,7 @@
           <li><b>一命令一编辑点。</b>任何命令只能在一处被编辑，其余位置只读展示 + 跳转。这是消除 4 条写入路径的前提。</li>
           <li><b>模式是推断结果，不是用户输入。</b>徽标由命令串解析得出；用户若强行改模式，等价于改命令，必须显式预览。</li>
           <li><b>图必须可编译。</b>画布上任何不可编译的节点（延时、条件分支）在添加时就被标记为不支持，而不是等到应用失败。</li>
-          <li><b>超限自动降级。</b>超过 16 KiB 或嵌套层数上限时，自动改写为 <code>exec qmclient/binds/&lt;id&gt;.cfg</code>，并在检视器里显示降级原因。</li>
+          <li><b>超限自动降级。</b>超过 16 KiB 或嵌套层数上限时，自动改写为 <code>exec exclient/binds/&lt;id&gt;.cfg</code>，并在检视器里显示降级原因。</li>
           <li><b>应用可回滚。</b>每次应用记录受影响槽位的前值，支持单次撤销；不做全量配置快照。</li>
           <li><b>数据与代码分离。</b>预设是数据（JSON），编译规则是代码；新增预设不需要改 C++。</li>
         </ol>
@@ -749,37 +749,37 @@
           <table>
             <thead><tr><th style="width:22%">stableId</th><th style="width:10%">当前 tab</th><th style="width:30%">内容</th><th style="width:14%">决策</th><th>说明</th></tr></thead>
             <tbody>
-              <tr><td><code>qm:key_binds</code></td><td>function</td><td>8 条硬编码快捷绑定（HDF / DF / 45° / Gap / 左右跳 / 辅助线 / 主动断开）</td><td><span class="pill green">P0 整卡迁移</span></td><td>改为动作卡数据，迁入 Bind 子页签；命令补进共享动作表</td></tr>
-              <tr><td><code>qm:emoticons</code></td><td>function</td><td>2 个显示开关 + 1 行发射表情键</td><td><span class="pill amber">拆行</span></td><td>显示开关留下；<code>toggle_emote_launcher</code> 作为工坊预设</td></tr>
-              <tr><td><code>qm:self_kill_protection</code></td><td>function</td><td>开关 + 2 行保护键 + 自动开启延迟</td><td><span class="pill gray">保留</span></td><td>安全语义强，键位是辅助入口；行改只读</td></tr>
-              <tr><td><code>qm:gores</code></td><td>function</td><td>模式设置 + 1 行模式键</td><td><span class="pill gray">保留</span></td><td>模式是状态机，键位由工坊提供</td></tr>
-              <tr><td><code>qm:solo_split</code></td><td>function</td><td>分队设置 + 3 行键位</td><td><span class="pill gray">保留</span></td><td>3 个键构成一个功能簇，拆开反而难用</td></tr>
-              <tr><td><code>qm:focus_mode</code></td><td>visual</td><td>禅模式隐藏项 + 1 行键</td><td><span class="pill gray">保留</span></td><td>视觉设置为主</td></tr>
-              <tr><td><code>qm:debug_graph</code></td><td>hud</td><td>面板透明度 + 1 行全局键</td><td><span class="pill gray">保留 HUD</span></td><td>显示类</td></tr>
-              <tr><td><code>qm:input_overlay</code></td><td>hud</td><td>按键计数与显示</td><td><span class="pill gray">保留 HUD</span></td><td>不绑定任何命令</td></tr>
-              <tr><td><code>qm:bind_status_hud</code></td><td>hud</td><td>卡键 / 锤 / 控制 / 复制状态显示</td><td><span class="pill gray">保留 HUD</span></td><td>名字含 bind，但只是状态显示</td></tr>
-              <tr><td><code>qm:voice</code></td><td>hud</td><td>设备 / 音量 / VAD / 服务器</td><td><span class="pill gray">保留</span></td><td>PTT 命令已在共享表，工坊出预设</td></tr>
+              <tr><td><code>ex:key_binds</code></td><td>function</td><td>8 条硬编码快捷绑定（HDF / DF / 45° / Gap / 左右跳 / 辅助线 / 主动断开）</td><td><span class="pill green">P0 整卡迁移</span></td><td>改为动作卡数据，迁入 Bind 子页签；命令补进共享动作表</td></tr>
+              <tr><td><code>ex:emoticons</code></td><td>function</td><td>2 个显示开关 + 1 行发射表情键</td><td><span class="pill amber">拆行</span></td><td>显示开关留下；<code>toggle_emote_launcher</code> 作为工坊预设</td></tr>
+              <tr><td><code>ex:self_kill_protection</code></td><td>function</td><td>开关 + 2 行保护键 + 自动开启延迟</td><td><span class="pill gray">保留</span></td><td>安全语义强，键位是辅助入口；行改只读</td></tr>
+              <tr><td><code>ex:gores</code></td><td>function</td><td>模式设置 + 1 行模式键</td><td><span class="pill gray">保留</span></td><td>模式是状态机，键位由工坊提供</td></tr>
+              <tr><td><code>ex:solo_split</code></td><td>function</td><td>分队设置 + 3 行键位</td><td><span class="pill gray">保留</span></td><td>3 个键构成一个功能簇，拆开反而难用</td></tr>
+              <tr><td><code>ex:focus_mode</code></td><td>visual</td><td>禅模式隐藏项 + 1 行键</td><td><span class="pill gray">保留</span></td><td>视觉设置为主</td></tr>
+              <tr><td><code>ex:debug_graph</code></td><td>hud</td><td>面板透明度 + 1 行全局键</td><td><span class="pill gray">保留 HUD</span></td><td>显示类</td></tr>
+              <tr><td><code>ex:input_overlay</code></td><td>hud</td><td>按键计数与显示</td><td><span class="pill gray">保留 HUD</span></td><td>不绑定任何命令</td></tr>
+              <tr><td><code>ex:bind_status_hud</code></td><td>hud</td><td>卡键 / 锤 / 控制 / 复制状态显示</td><td><span class="pill gray">保留 HUD</span></td><td>名字含 bind，但只是状态显示</td></tr>
+              <tr><td><code>ex:voice</code></td><td>hud</td><td>设备 / 音量 / VAD / 服务器</td><td><span class="pill gray">保留</span></td><td>PTT 命令已在共享表，工坊出预设</td></tr>
             </tbody>
           </table>
         </div>
 
-        <h3>6.3 <code>qm:key_binds</code> 迁移实现</h3>
+        <h3>6.3 <code>ex:key_binds</code> 迁移实现</h3>
         <p>沿用 wt-1 已验证的范式，不要新造机制：改默认归属 → 改页面清单 → 加幂等 repair → 挂两条加载路径 → 补测试。</p>
         <div class="filebar"><span>建议改动点</span><span>5 处</span></div>
         <pre><span class="c">// 1) 注册表：默认归属改为 controls，路由指向 bind 子页签</span>
-{<span class="s">"qm:key_binds"</span>, <span class="s">"controls"</span>, ECardColumn::Full, <span class="n">2</span>, <span class="s">"Key binds"</span>,
+{<span class="s">"ex:key_binds"</span>, <span class="s">"controls"</span>, ECardColumn::Full, <span class="n">2</span>, <span class="s">"Key binds"</span>,
  <span class="s">"..."</span>, <span class="s">"Common key bindings"</span>, <span class="s">"bind"</span>},
 
 <span class="c">// 2) 页面清单：从 FunctionCardStableIds 移到 BindCardStableIds</span>
-<span class="c">//    QmCardCatalogIds.cpp:78-81</span>
+<span class="c">//    ExCardCatalogIds.cpp:78-81</span>
 
 <span class="c">// 3) Bind deck：BuildDefinitions 追加该卡</span>
 <span class="c">//    bind_settings.cpp:115-121</span>
 
 <span class="c">// 4) 归属修复：只搬“仍停在旧 tab”的条目，幂等</span>
-bool RepairLegacyKeyBindsTab(qm_card_order::CModel &amp;Model)
+bool RepairLegacyKeyBindsTab(ex_card_order::CModel &amp;Model)
 {
-    <span class="k">const</span> <span class="k">char</span> *pId = <span class="s">"qm:key_binds"</span>;
+    <span class="k">const</span> <span class="k">char</span> *pId = <span class="s">"ex:key_binds"</span>;
     <span class="k">const</span> <span class="k">int</span> Index = Model.FindByStableId(pId);
     <span class="k">if</span>(Index &lt; <span class="n">0</span> || Model.Entry(Index).m_pDefaultTab == <span class="k">nullptr</span> ||
         str_comp(Model.Entry(Index).m_pDefaultTab, <span class="s">"function"</span>) != <span class="n">0</span>)
@@ -798,15 +798,15 @@ bool RepairLegacyKeyBindsTab(qm_card_order::CModel &amp;Model)
         </div>
 
         <h3>6.4 行级治理：四条写入路径合并</h3>
-        <p>当前有 4 处直接调用 <code>m_Binds.Bind(...)</code>：<code>QmCardCatalogBind.cpp:427</code>、<code>bind_settings.cpp:352/361/362/430</code>、<code>QmCardCatalogControls.cpp:194/198</code>、<code>SettingsMenuWidgets.cpp:178/181</code>。建议抽出唯一入口：</p>
-        <pre><span class="c">// qmclient/bind_assignment.h（新文件，纯逻辑，可单测）</span>
+        <p>当前有 4 处直接调用 <code>m_Binds.Bind(...)</code>：<code>ExCardCatalogBind.cpp:427</code>、<code>bind_settings.cpp:352/361/362/430</code>、<code>ExCardCatalogControls.cpp:194/198</code>、<code>SettingsMenuWidgets.cpp:178/181</code>。建议抽出唯一入口：</p>
+        <pre><span class="c">// exclient/bind_assignment.h（新文件，纯逻辑，可单测）</span>
 <span class="k">enum class</span> EBindWriteResult { OK, INVALID_COMMAND, LINE_TOO_LONG, INCOMPLETE_QUOTES, SLOT_LOCKED };
 
 <span class="k">struct</span> SBindAssignment
 {
     CBindSlot m_Slot;
     std::string m_Command;
-    <span class="k">const</span> <span class="k">char</span> *m_pSourceTag; <span class="c">// "card:qm:key_binds" / "preset:nm/hdf" / "manual"</span>
+    <span class="k">const</span> <span class="k">char</span> *m_pSourceTag; <span class="c">// "card:ex:key_binds" / "preset:nm/hdf" / "manual"</span>
 };
 
 EBindWriteResult AssignBind(CBinds &amp;Binds, IConsole &amp;Console, <span class="k">const</span> SBindAssignment &amp;Assignment, std::string &amp;Error);
@@ -833,7 +833,7 @@ EBindWriteResult AssignBind(CBinds &amp;Binds, IConsole &amp;Console, <span clas
               <tr><td>标题</td><td>动作名（可本地化键）</td><td>预设定义 / <code>s_aKnownBindActions</code></td></tr>
               <tr><td>说明</td><td>一句话：按下会发生什么、松开会发生什么</td><td>预设定义的 <code>description</code></td></tr>
               <tr><td>键位</td><td>内联捕获控件，显示键名 + 修饰键图标</td><td><code>CBinds::GetKeyBindName</code></td></tr>
-              <tr><td>模式</td><td>由命令串推断的只读徽标</td><td><code>qm_bind_mode::Infer</code>（新增）</td></tr>
+              <tr><td>模式</td><td>由命令串推断的只读徽标</td><td><code>ex_bind_mode::Infer</code>（新增）</td></tr>
               <tr><td>选项</td><td>语义化复选，每项对应一段命令片段</td><td>预设定义的 <code>options[]</code></td></tr>
               <tr><td>重置</td><td>解除本动作占用的槽位</td><td><code>AssignBind(..., "")</code></td></tr>
               <tr><td>状态</td><td>已应用 / 未应用 / 被覆盖（灰态 + 原因）</td><td>槽位当前值与预设期望值比对</td></tr>
@@ -843,7 +843,7 @@ EBindWriteResult AssignBind(CBinds &amp;Binds, IConsole &amp;Console, <span clas
 
         <h3>7.2 模式推断器</h3>
         <p>输入是绑定原始串，输出是模式枚举与置信度。推断器必须与 <code>SplitCommands</code> 共用同一套切分逻辑，避免两套解析漂移。</p>
-        <pre><span class="c">// qmclient/bind_mode.h（新文件，纯逻辑）</span>
+        <pre><span class="c">// exclient/bind_mode.h（新文件，纯逻辑）</span>
 <span class="k">enum class</span> EBindTriggerMode
 {
     TAP,            <span class="c">// 执行一次：全部为普通命令</span>
@@ -963,7 +963,7 @@ EBindTriggerMode Infer(std::string_view Raw, <span class="k">bool</span> *pOutCo
           <figcaption>写入被限制在最后一步，且前值先落盘到内存 undo 栈。</figcaption>
         </figure>
 
-        <pre><span class="c">// qmclient/bind_apply.h（新文件）</span>
+        <pre><span class="c">// exclient/bind_apply.h（新文件）</span>
 <span class="k">struct</span> SBindChange
 {
     CBindSlot m_Slot;
@@ -988,13 +988,13 @@ SApplyPlan BuildApplyPlan(<span class="k">const</span> CBinds &amp;Binds, <span 
           <table>
             <thead><tr><th style="width:34%">文件</th><th style="width:16%">类型</th><th>职责</th></tr></thead>
             <tbody>
-              <tr><td><code>qmclient/bind_mode.h/.cpp</code></td><td>新增</td><td>触发模式推断，纯函数</td></tr>
-              <tr><td><code>qmclient/bind_presets.h/.cpp</code></td><td>新增</td><td>内置预设表 + 选项定义（数据）</td></tr>
-              <tr><td><code>qmclient/bind_apply.h/.cpp</code></td><td>新增</td><td>Plan / Commit / Undo</td></tr>
-              <tr><td><code>qmclient/bind_assignment.h/.cpp</code></td><td>新增</td><td>统一写入与校验（4 条路径收敛）</td></tr>
-              <tr><td><code>qmclient/bind_occupancy.h/.cpp</code></td><td>新增</td><td>槽位反查索引与冲突分类</td></tr>
-              <tr><td><code>QmUi/cards/QmCardCatalogBindActions.cpp</code></td><td>新增</td><td>动作卡渲染</td></tr>
-              <tr><td><code>QmUi/QmCardRegistry.cpp</code></td><td>修改</td><td>注册 <code>qm:bind_actions</code> / <code>qm:key_binds</code> 归属</td></tr>
+              <tr><td><code>exclient/bind_mode.h/.cpp</code></td><td>新增</td><td>触发模式推断，纯函数</td></tr>
+              <tr><td><code>exclient/bind_presets.h/.cpp</code></td><td>新增</td><td>内置预设表 + 选项定义（数据）</td></tr>
+              <tr><td><code>exclient/bind_apply.h/.cpp</code></td><td>新增</td><td>Plan / Commit / Undo</td></tr>
+              <tr><td><code>exclient/bind_assignment.h/.cpp</code></td><td>新增</td><td>统一写入与校验（4 条路径收敛）</td></tr>
+              <tr><td><code>exclient/bind_occupancy.h/.cpp</code></td><td>新增</td><td>槽位反查索引与冲突分类</td></tr>
+              <tr><td><code>ExUi/cards/ExCardCatalogBindActions.cpp</code></td><td>新增</td><td>动作卡渲染</td></tr>
+              <tr><td><code>ExUi/ExCardRegistry.cpp</code></td><td>修改</td><td>注册 <code>ex:bind_actions</code> / <code>ex:key_binds</code> 归属</td></tr>
             </tbody>
           </table>
         </div>
@@ -1015,7 +1015,7 @@ SApplyPlan BuildApplyPlan(<span class="k">const</span> CBinds &amp;Binds, <span 
               <tr><td>一键开关</td><td><span class="pill green">能</span></td><td><code>toggle</code></td></tr>
               <tr><td>A/B 两套行为互切</td><td><span class="pill amber">有限</span></td><td>自改绑：<code>bind k "bind k \"...B...\"; ...A..."</code></td></tr>
               <tr><td>基于条件的执行</td><td><span class="pill amber">有限</span></td><td>只能靠状态量 + 自改绑模拟；无表达式求值</td></tr>
-              <tr><td>延时 / 等待</td><td><span class="pill red">不能</span></td><td>需新增 <code>qm_seq</code> 调度命令（P3）</td></tr>
+              <tr><td>延时 / 等待</td><td><span class="pill red">不能</span></td><td>需新增 <code>ex_seq</code> 调度命令（P3）</td></tr>
               <tr><td>循环 / 随机</td><td><span class="pill red">不能</span></td><td>无</td></tr>
             </tbody>
           </table>
@@ -1054,14 +1054,14 @@ SApplyPlan BuildApplyPlan(<span class="k">const</span> CBinds &amp;Binds, <span 
               <tr><td>按住恢复</td><td><code>bind k "+toggle_restore cl_dummy_jump 1"</code></td><td>按下置 1，松开还原</td></tr>
               <tr><td>翻转</td><td><code>bind k "toggle cl_dummy 0 1"</code></td><td>每次按下翻转</td></tr>
               <tr><td>A/B 状态机</td><td><code>bind k "bind k \"...B...\"; ...A..."</code></td><td>自改绑；嵌套 ≤ 5 层</td></tr>
-              <tr><td>超限 / 复用</td><td><code>bind k "exec qmclient/binds/&lt;id&gt;.cfg"</code></td><td>自动降级；cfg 内容同样受校验</td></tr>
+              <tr><td>超限 / 复用</td><td><code>bind k "exec exclient/binds/&lt;id&gt;.cfg"</code></td><td>自动降级；cfg 内容同样受校验</td></tr>
             </tbody>
           </table>
         </div>
 
         <h3>8.4 数据模型</h3>
         <p>图与预设共用一套 schema。预设是“只有一个动作节点的退化图”，这样应用、导出、回滚只有一条代码路径。</p>
-        <div class="filebar"><span>qm_bind_flows.json（建议结构）</span><span>JSON · version 1</span></div>
+        <div class="filebar"><span>ex_bind_flows.json（建议结构）</span><span>JSON · version 1</span></div>
         <pre>{
   <span class="k">"version"</span>: <span class="n">1</span>,
   <span class="k">"flows"</span>: [
@@ -1111,7 +1111,7 @@ SApplyPlan BuildApplyPlan(<span class="k">const</span> CBinds &amp;Binds, <span 
 
               <rect x="762" y="96" width="196" height="58" rx="9" fill="#e9f7f3" stroke="#bfe4da"/>
               <text x="780" y="120" font-size="12.4" fill="#0b6459" font-weight="600">cfg 文件（降级）</text>
-              <text x="780" y="138" font-size="10.6" fill="#3d6b62">exec qmclient/binds/id.cfg</text>
+              <text x="780" y="138" font-size="10.6" fill="#3d6b62">exec exclient/binds/id.cfg</text>
 
               <rect x="206" y="168" width="342" height="52" rx="9" fill="#ffffff" stroke="#d8dfea" stroke-dasharray="5 4"/>
               <text x="224" y="191" font-size="12.2" fill="#22304a" font-weight="600">反编译（导入现有绑定）</text>
@@ -1235,7 +1235,7 @@ SApplyPlan BuildApplyPlan(<span class="k">const</span> CBinds &amp;Binds, <span 
         </div>
 
         <h3>8.9 持久化与兼容</h3>
-        <p>图数据独立于 <code>settings.cfg</code>，沿用 <code>input_overlay.json</code> 的 Storage 读取范式（<code>input_overlay.cpp:27 / 638</code>），文件名建议 <code>qm_bind_flows.json</code>。</p>
+        <p>图数据独立于 <code>settings.cfg</code>，沿用 <code>input_overlay.json</code> 的 Storage 读取范式（<code>input_overlay.cpp:27 / 638</code>），文件名建议 <code>ex_bind_flows.json</code>。</p>
         <div class="tbl-wrap">
           <table>
             <thead><tr><th style="width:26%">事项</th><th>策略</th></tr></thead>
@@ -1251,7 +1251,7 @@ SApplyPlan BuildApplyPlan(<span class="k">const</span> CBinds &amp;Binds, <span 
 
         <h3>8.10 性能</h3>
         <ul>
-          <li>节点数预期 &lt; 40；画布绘制走 <code>Graphics()</code> 直接绘制（轮盘预览已有先例，<code>QmCardCatalogTClientBindWheel.cpp:184-245</code>）。</li>
+          <li>节点数预期 &lt; 40；画布绘制走 <code>Graphics()</code> 直接绘制（轮盘预览已有先例，<code>ExCardCatalogTClientBindWheel.cpp:184-245</code>）。</li>
           <li>只在 <code>dirty</code>（节点位移、选中、缩放变化）时重建命中几何；文字走 TextRender 缓存，不每帧拼串。</li>
           <li>命中测试用矩形/线段粗判，端口半径 6px；不做全图遍历。</li>
           <li>滚动与缩放分离：普通滚轮交给页面，Ctrl+滚轮才缩放，避免与设置页滚动冲突。</li>
@@ -1267,7 +1267,7 @@ SApplyPlan BuildApplyPlan(<span class="k">const</span> CBinds &amp;Binds, <span 
           <table>
             <thead><tr><th style="width:20%">来源</th><th style="width:16%">规模</th><th style="width:20%">可用性</th><th>说明</th></tr></thead>
             <tbody>
-              <tr><td>QmClient 内置</td><td>首批 20–30 条</td><td><span class="pill green">确定</span></td><td>从共享动作表 + <code>qm:key_binds</code> 的 8 条提炼，自带本地化</td></tr>
+              <tr><td>ExClient 内置</td><td>首批 20–30 条</td><td><span class="pill green">确定</span></td><td>从共享动作表 + <code>ex:key_binds</code> 的 8 条提炼，自带本地化</td></tr>
               <tr><td>ddrace.cn 指令工坊</td><td>54 条 / 7 分类</td><td><span class="pill amber">需授权确认</span></td><td>数据接口结构良好；许可与署名方式未知，见决策 D2</td></tr>
               <tr><td>NM 客户端</td><td>观察 18 张卡</td><td><span class="pill amber">需采样</span></td><td>UI 语义清楚，但命令原文需从导出配置采集</td></tr>
               <tr><td>Arg 客户端</td><td>未知</td><td><span class="pill gray">待补</span></td><td>仓库仅在 <code>client_brand.h</code> 有品牌标识；预设需用户提供样本</td></tr>
@@ -1327,7 +1327,7 @@ SApplyPlan BuildApplyPlan(<span class="k">const</span> CBinds &amp;Binds, <span 
             <ul style="font-size:13.6px;color:var(--muted)">
               <li>共享动作表 56 条中的高频项：<code>+jump</code>、<code>+hook</code>、<code>+fire</code>、<code>+weapon1..5</code>、<code>+showhookcoll</code>、<code>kill</code>、<code>say /pause</code></li>
               <li>分身组：<code>toggle cl_dummy</code>、<code>+toggle_restore cl_dummy_jump/fire/hook</code>、<code>toggle cl_dummy_copy_moves</code>、<code>toggle cl_dummy_hammer</code></li>
-              <li><code>qm:key_binds</code> 的 8 条：HDF / DF / 45° / Gap / 左右跳 / 辅助线 / 主动断开</li>
+              <li><code>ex:key_binds</code> 的 8 条：HDF / DF / 45° / Gap / 左右跳 / 辅助线 / 主动断开</li>
             </ul>
           </div>
           <div class="card">
@@ -1352,7 +1352,7 @@ SApplyPlan BuildApplyPlan(<span class="k">const</span> CBinds &amp;Binds, <span 
             <ul>
               <li>三子页签骨架 + static_assert</li>
               <li>修 <code>controls</code> 路由不 SetTab</li>
-              <li>迁 <code>qm:key_binds</code> + repair</li>
+              <li>迁 <code>ex:key_binds</code> + repair</li>
               <li>键位占用只读面板</li>
               <li>写入路径收敛为 1 条</li>
             </ul>
@@ -1383,7 +1383,7 @@ SApplyPlan BuildApplyPlan(<span class="k">const</span> CBinds &amp;Binds, <span 
             <div class="ph">P3</div>
             <div class="pt">可选扩展</div>
             <ul>
-              <li>时序节点（<code>qm_seq</code>）</li>
+              <li>时序节点（<code>ex_seq</code>）</li>
               <li>远程预设清单</li>
               <li>社区投稿与校验</li>
               <li>需要单独评审</li>
@@ -1399,11 +1399,11 @@ SApplyPlan BuildApplyPlan(<span class="k">const</span> CBinds &amp;Binds, <span 
               <tr><td><code>components/menus_settings_controls.h</code></td><td>改</td><td><code>ETab</code> 增加 <code>WORKSHOP</code>（P2 用，先占位）</td></tr>
               <tr><td><code>components/menus_settings_controls.cpp</code></td><td>改</td><td>标签数组改 <code>std::array</code> + <code>static_assert</code>；Bind 分支早返回保持</td></tr>
               <tr><td><code>components/menus.cpp</code></td><td>改</td><td><code>"controls"</code> 路由补 <code>SetTab(CONTROLS)</code>；新增 <code>"workshop"</code> 路由；挂 <code>RepairLegacyKeyBindsTab</code></td></tr>
-              <tr><td><code>QmUi/QmCardRegistry.h/.cpp</code></td><td>改</td><td><code>qm:key_binds</code> → <code>controls</code>；新增 repair 声明与实现</td></tr>
-              <tr><td><code>QmUi/cards/QmCardCatalogIds.cpp</code></td><td>改</td><td>清单从 Function 移到 Bind</td></tr>
-              <tr><td><code>qmclient/bind_settings.cpp</code></td><td>改</td><td><code>BuildDefinitions</code> 追加该卡；定列与序</td></tr>
-              <tr><td><code>qmclient/bind_assignment.h/.cpp</code></td><td>新增</td><td>4 条写入路径收敛</td></tr>
-              <tr><td><code>qmclient/bind_occupancy.h/.cpp</code></td><td>新增</td><td>反查索引 + 冲突分类</td></tr>
+              <tr><td><code>ExUi/ExCardRegistry.h/.cpp</code></td><td>改</td><td><code>ex:key_binds</code> → <code>controls</code>；新增 repair 声明与实现</td></tr>
+              <tr><td><code>ExUi/cards/ExCardCatalogIds.cpp</code></td><td>改</td><td>清单从 Function 移到 Bind</td></tr>
+              <tr><td><code>exclient/bind_settings.cpp</code></td><td>改</td><td><code>BuildDefinitions</code> 追加该卡；定列与序</td></tr>
+              <tr><td><code>exclient/bind_assignment.h/.cpp</code></td><td>新增</td><td>4 条写入路径收敛</td></tr>
+              <tr><td><code>exclient/bind_occupancy.h/.cpp</code></td><td>新增</td><td>反查索引 + 冲突分类</td></tr>
               <tr><td>测试 4 处</td><td>新增</td><td>见第十一节</td></tr>
             </tbody>
           </table>
@@ -1429,18 +1429,18 @@ SApplyPlan BuildApplyPlan(<span class="k">const</span> CBinds &amp;Binds, <span 
           <table>
             <thead><tr><th style="width:30%">模块</th><th style="width:28%">文件</th><th>验收</th></tr></thead>
             <tbody>
-              <tr><td>图模型与编译</td><td><code>qmclient/bind_flow.h/.cpp</code></td><td>54 条工坊预设 + 8 条内置全部可 round-trip</td></tr>
+              <tr><td>图模型与编译</td><td><code>exclient/bind_flow.h/.cpp</code></td><td>54 条工坊预设 + 8 条内置全部可 round-trip</td></tr>
               <tr><td>校验门</td><td>同上</td><td>8 个错误码各有对应用例</td></tr>
-              <tr><td>画布控件</td><td><code>QmUi/QmBindFlowCanvas.h/.cpp</code></td><td>拖拽 / 连线 / 缩放 / 撤销可用；不与页面滚动冲突</td></tr>
+              <tr><td>画布控件</td><td><code>ExUi/ExBindFlowCanvas.h/.cpp</code></td><td>拖拽 / 连线 / 缩放 / 撤销可用；不与页面滚动冲突</td></tr>
               <tr><td>工作台渲染</td><td><code>menus_settings_controls.cpp</code> 新分支</td><td>三栏布局；无卡片时也有空态</td></tr>
-              <tr><td>持久化</td><td><code>qmclient/bind_flow_store.h/.cpp</code></td><td>损坏文件可恢复；导入导出往返一致</td></tr>
+              <tr><td>持久化</td><td><code>exclient/bind_flow_store.h/.cpp</code></td><td>损坏文件可恢复；导入导出往返一致</td></tr>
             </tbody>
           </table>
         </div>
 
         <h3>10.4 P3：可选扩展（默认不做）</h3>
         <ul>
-          <li><code>qm_seq</code>：带帧数的命令调度。需要明确“是否允许客户端宏”的产品立场，并评估服务器规则风险。</li>
+          <li><code>ex_seq</code>：带帧数的命令调度。需要明确“是否允许客户端宏”的产品立场，并评估服务器规则风险。</li>
           <li>远程预设清单：需要服务端托管、签名与版本兼容策略。</li>
           <li>社区投稿：需要审核、去重与安全校验（命令白名单）。</li>
         </ul>
@@ -1463,12 +1463,12 @@ SApplyPlan BuildApplyPlan(<span class="k">const</span> CBinds &amp;Binds, <span 
           <table>
             <thead><tr><th style="width:26%">对象</th><th style="width:40%">用例</th><th>文件</th></tr></thead>
             <tbody>
-              <tr><td>模式推断</td><td><code>InfersTapForPlainCommands</code> / <code>InfersHoldForPlusCommands</code> / <code>InfersToggleRestoreBeforeToggle</code> / <code>InfersMixedWhenPlusAndToggleCoexist</code> / <code>InfersSelfBindAndExternal</code> / <code>RejectsUnclosedQuotes</code></td><td><code>src/test/unit/qmclient/client/qm_bind_mode_test.cpp</code></td></tr>
-              <tr><td>预设编译</td><td><code>EveryPresetCompilesToValidCommand</code>（遍历数据集）/ <code>PresetCompilationFitsLineLimit</code></td><td><code>qm_bind_presets_test.cpp</code></td></tr>
-              <tr><td>Plan / Undo</td><td><code>PlanRecordsBeforeValues</code> / <code>CommitThenRollbackRestoresExactly</code> / <code>PlanMarksOverwriteConflicts</code></td><td><code>qm_bind_apply_test.cpp</code></td></tr>
-              <tr><td>占用索引</td><td><code>DetectsModifierShadowing</code> / <code>DetectsReservedChord</code> / <code>DetectsDuplicateCommand</code> / <code>IgnoresEmptySlots</code></td><td><code>qm_bind_occupancy_test.cpp</code></td></tr>
-              <tr><td>图编译</td><td><code>RoundTripsSingleAction</code> / <code>RoundTripsHoldChain</code> / <code>RoundTripsSelfBindWithinDepthLimit</code> / <code>DegradesToExecWhenLineTooLong</code> / <code>RejectsCycle</code></td><td><code>qm_bind_flow_test.cpp</code></td></tr>
-              <tr><td>迁移</td><td><code>LegacyKeyBindsMoveIntoControls</code> / <code>RepairIsIdempotent</code> / <code>RepairLeavesCustomTabsUntouched</code></td><td><code>qm_card_registry_test.cpp</code></td></tr>
+              <tr><td>模式推断</td><td><code>InfersTapForPlainCommands</code> / <code>InfersHoldForPlusCommands</code> / <code>InfersToggleRestoreBeforeToggle</code> / <code>InfersMixedWhenPlusAndToggleCoexist</code> / <code>InfersSelfBindAndExternal</code> / <code>RejectsUnclosedQuotes</code></td><td><code>src/test/unit/exclient/client/ex_bind_mode_test.cpp</code></td></tr>
+              <tr><td>预设编译</td><td><code>EveryPresetCompilesToValidCommand</code>（遍历数据集）/ <code>PresetCompilationFitsLineLimit</code></td><td><code>ex_bind_presets_test.cpp</code></td></tr>
+              <tr><td>Plan / Undo</td><td><code>PlanRecordsBeforeValues</code> / <code>CommitThenRollbackRestoresExactly</code> / <code>PlanMarksOverwriteConflicts</code></td><td><code>ex_bind_apply_test.cpp</code></td></tr>
+              <tr><td>占用索引</td><td><code>DetectsModifierShadowing</code> / <code>DetectsReservedChord</code> / <code>DetectsDuplicateCommand</code> / <code>IgnoresEmptySlots</code></td><td><code>ex_bind_occupancy_test.cpp</code></td></tr>
+              <tr><td>图编译</td><td><code>RoundTripsSingleAction</code> / <code>RoundTripsHoldChain</code> / <code>RoundTripsSelfBindWithinDepthLimit</code> / <code>DegradesToExecWhenLineTooLong</code> / <code>RejectsCycle</code></td><td><code>ex_bind_flow_test.cpp</code></td></tr>
+              <tr><td>迁移</td><td><code>LegacyKeyBindsMoveIntoControls</code> / <code>RepairIsIdempotent</code> / <code>RepairLeavesCustomTabsUntouched</code></td><td><code>ex_card_registry_test.cpp</code></td></tr>
             </tbody>
           </table>
         </div>
@@ -1478,10 +1478,10 @@ SApplyPlan BuildApplyPlan(<span class="k">const</span> CBinds &amp;Binds, <span 
           <table>
             <thead><tr><th style="width:26%">对象</th><th style="width:40%">用例</th><th>文件</th></tr></thead>
             <tbody>
-              <tr><td>布局投影</td><td>迁移后旧页列投影为空、新页完整；保存 → 重载 → 投影不变</td><td><code>src/test/integration/qmclient/settings/qm_card_tab_recovery_test.cpp</code></td></tr>
-              <tr><td>搜索路由</td><td>搜索命中 → 目标 tab 为 <code>bind</code>，且子页签被显式切换</td><td><code>qm_catalog_search_test.cpp</code> 扩展</td></tr>
-              <tr><td>JSON 存取</td><td>写入 → 读取 → 字段等价；损坏文件走 .bak 恢复</td><td><code>qm_bind_flow_store_test.cpp</code></td></tr>
-              <tr><td>应用链路</td><td>预设 → Plan → Commit → 开关 → Undo，槽位值与 Revision 正确</td><td><code>qm_bind_apply_integration_test.cpp</code></td></tr>
+              <tr><td>布局投影</td><td>迁移后旧页列投影为空、新页完整；保存 → 重载 → 投影不变</td><td><code>src/test/integration/exclient/settings/ex_card_tab_recovery_test.cpp</code></td></tr>
+              <tr><td>搜索路由</td><td>搜索命中 → 目标 tab 为 <code>bind</code>，且子页签被显式切换</td><td><code>ex_catalog_search_test.cpp</code> 扩展</td></tr>
+              <tr><td>JSON 存取</td><td>写入 → 读取 → 字段等价；损坏文件走 .bak 恢复</td><td><code>ex_bind_flow_store_test.cpp</code></td></tr>
+              <tr><td>应用链路</td><td>预设 → Plan → Commit → 开关 → Undo，槽位值与 Revision 正确</td><td><code>ex_bind_apply_integration_test.cpp</code></td></tr>
             </tbody>
           </table>
         </div>
@@ -1494,15 +1494,15 @@ SApplyPlan BuildApplyPlan(<span class="k">const</span> CBinds &amp;Binds, <span 
               <tr><td>应用预设生效</td><td>窗口化启动 → 打开控制页 Bind → 应用“分身自动锤” → 注入 <code>h</code></td><td>控制台输出与 <code>cl_dummy_hammer</code> 值符合预期</td></tr>
               <tr><td>回滚</td><td>应用后撤销 → 再按键</td><td>绑定恢复前值，键位占用面板同步</td></tr>
               <tr><td>工坊导出</td><td>建图 → 校验 → 导出 cfg → 重新导入</td><td>命令串逐字节一致</td></tr>
-              <tr><td>迁移后可达</td><td>用旧配置（<code>qm_global_card_order</code> 含 <code>key_binds|function</code>）启动</td><td>卡片出现在 Bind 子页签，不丢失</td></tr>
+              <tr><td>迁移后可达</td><td>用旧配置（<code>ex_global_card_order</code> 含 <code>key_binds|function</code>）启动</td><td>卡片出现在 Bind 子页签，不丢失</td></tr>
             </tbody>
           </table>
         </div>
-        <p style="font-size:13.4px;color:var(--muted)">端到端按项目既有方式窗口化运行，按键注入复用 <code>PostMessage</code> 方案；不修改用户 <code>autoexec_client.cfg</code>。构建与测试串行：<code>qmclient_scripts/cmake-windows.cmd --build cmake-build-release --target run_cxx_tests -j 8</code>。</p>
+        <p style="font-size:13.4px;color:var(--muted)">端到端按项目既有方式窗口化运行，按键注入复用 <code>PostMessage</code> 方案；不修改用户 <code>autoexec_client.cfg</code>。构建与测试串行：<code>exclient_scripts/cmake-windows.cmd --build cmake-build-release --target run_cxx_tests -j 8</code>。</p>
 
         <h3>11.4 库存与门禁</h3>
         <ul>
-          <li>新增测试文件必须注册进根 <code>CMakeLists.txt</code>；<code>python qmclient_scripts/test_inventory.py</code> 生成库存，gate 会阻断未注册文件与重复 ID。</li>
+          <li>新增测试文件必须注册进根 <code>CMakeLists.txt</code>；<code>python exclient_scripts/test_inventory.py</code> 生成库存，gate 会阻断未注册文件与重复 ID。</li>
           <li>不写“源码里存在某字符串”的合同测试；编译器行为用真实输入输出验证。</li>
           <li>覆盖率只在生成 line/branch 报告后才可声明，本文不预估百分比。</li>
         </ul>
@@ -1522,7 +1522,7 @@ SApplyPlan BuildApplyPlan(<span class="k">const</span> CBinds &amp;Binds, <span 
               <tr><td>16 KiB / 嵌套层数触顶</td><td><span class="pill amber">中</span></td><td><span class="pill amber">中</span></td><td>校验门 + 自动降级 cfg + 实时字节数显示</td></tr>
               <tr><td>第三方预设许可不明</td><td><span class="pill amber">中</span></td><td><span class="pill amber">中</span></td><td>默认只跳转不内置；内置需书面许可与署名</td></tr>
               <tr><td>宏自动化引发公平性争议</td><td><span class="pill gray">低</span></td><td><span class="pill red">高</span></td><td>不新增时序能力；工坊只做“等价手写 bind 的可视化”</td></tr>
-              <tr><td>画布抢页面滚动 / 输入焦点</td><td><span class="pill amber">中</span></td><td><span class="pill gray">低</span></td><td>Ctrl+滚轮缩放；失焦清理；与 <code>QmScroll</code> 策略对齐</td></tr>
+              <tr><td>画布抢页面滚动 / 输入焦点</td><td><span class="pill amber">中</span></td><td><span class="pill gray">低</span></td><td>Ctrl+滚轮缩放；失焦清理；与 <code>ExScroll</code> 策略对齐</td></tr>
               <tr><td>工坊布局脱离卡片体系</td><td><span class="pill amber">中</span></td><td><span class="pill amber">中</span></td><td>仅工坊 tab 例外，保留搜索入口与卡片化降级方案</td></tr>
               <tr><td>JSON 与 settings.cfg 双存储分裂</td><td><span class="pill amber">中</span></td><td><span class="pill amber">中</span></td><td>JSON 只存“图”，槽位真值永远以 <code>CBinds</code> 为准；提供导出</td></tr>
               <tr><td>新增文案漏翻译</td><td><span class="pill red">高</span></td><td><span class="pill gray">低</span></td><td>走 toml 生成链；任务尾声询问是否同步语言文件</td></tr>
@@ -1552,12 +1552,12 @@ SApplyPlan BuildApplyPlan(<span class="k">const</span> CBinds &amp;Binds, <span 
               <tr>
                 <td><b>D3</b></td>
                 <td>是否接受“无延时”的图语义？</td>
-                <td>A. 接受，只做状态机<br>B. 投入 <code>qm_seq</code><br>C. 折中：仅允许 1–2 帧的固定延迟</td>
+                <td>A. 接受，只做状态机<br>B. 投入 <code>ex_seq</code><br>C. 折中：仅允许 1–2 帧的固定延迟</td>
                 <td><b>A</b>。B/C 都会把项目从“配置编辑”推向“自动化执行”，需要单独的产品与合规评审。</td>
               </tr>
               <tr>
                 <td><b>D4</b></td>
-                <td><code>qm:key_binds</code> 迁到哪里？</td>
+                <td><code>ex:key_binds</code> 迁到哪里？</td>
                 <td>A. Bind 子页签的动作卡区<br>B. 工坊预设库<br>C. 保持原位，仅加跳转</td>
                 <td><b>A</b>。它本质是“8 个动作”，与动作卡同构；放工坊会让高频操作多一层。</td>
               </tr>
@@ -1596,7 +1596,7 @@ SApplyPlan BuildApplyPlan(<span class="k">const</span> CBinds &amp;Binds, <span 
             <tbody>
               <tr><td>藏在第三层</td><td>路径是「设置 → 控制 → Bind → 某张卡 → ⓘ → 参考资料」。没有任何一级导航能到达，新用户不可能路过。</td></tr>
               <tr><td>内容重复三份</td><td>三个页面各存一份相同的三条链接。以后加第四篇，改一处漏两处，且没有编译期检查能发现。</td></tr>
-              <tr><td>不可发现</td><td>Wiki 没有目录页、没有搜索、没有跨文档索引：<code>QmWikiStore</code> 对外只有按 id 解析（<code>ResolveCard</code> / <code>ResolveDocument</code>），没有枚举 API，写进去等于只有已经知道的人能看到。</td></tr>
+              <tr><td>不可发现</td><td>Wiki 没有目录页、没有搜索、没有跨文档索引：<code>ExWikiStore</code> 对外只有按 id 解析（<code>ResolveCard</code> / <code>ResolveDocument</code>），没有枚举 API，写进去等于只有已经知道的人能看到。</td></tr>
               <tr><td>语言只覆盖 2 个目录</td><td>随包 Wiki 只有 <code>english</code> 与 <code>simplified_chinese</code>；其它语言走内置三段式文案，新增章节不会出现。</td></tr>
             </tbody>
           </table>
@@ -1617,19 +1617,19 @@ SApplyPlan BuildApplyPlan(<span class="k">const</span> CBinds &amp;Binds, <span 
               <tr>
                 <td><b>二级（内置）</b></td>
                 <td>卡片标题栏 ⓘ</td>
-                <td><code>SettingsCardInfo.cpp:27</code> → <code>DoCardWikiInfoButton</code> → <code>QmCardWikiPanel</code></td>
+                <td><code>SettingsCardInfo.cpp:27</code> → <code>DoCardWikiInfoButton</code> → <code>ExCardWikiPanel</code></td>
                 <td>三段式面板：标题 / 目录 / 正文；目录项来自正文的 <code>##</code> 二级标题，点目录会滚动定位。</td>
               </tr>
               <tr>
                 <td><b>特例</b></td>
                 <td>demo 导出弹窗的 ⓘ</td>
                 <td><code>menus_demo.cpp:408</code> → <code>OpenWikiDocumentPopup</code></td>
-                <td>用同一套面板渲染由 <code>QmWikiDocs.cpp</code> 内置文案合成的长文档。</td>
+                <td>用同一套面板渲染由 <code>ExWikiDocs.cpp</code> 内置文案合成的长文档。</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p>内置这一侧的数据现状：<code>data/wiki/&lt;lang&gt;/{qm,deck,demo,tclient}</code>，共 286 篇 Markdown、2 个语言目录、外加 <code>media/</code> 图片；解析优先级是「本地覆盖 → 随包文件 → 内置文案」（<code>QmWikiStore.h:24-27</code>）；面板内的 Edit 保存为用户覆盖文件，“还原内置”即删除该覆盖。链接语法为 <code>[文字](目标)</code>，点击后交给系统浏览器打开。</p>
+        <p>内置这一侧的数据现状：<code>data/wiki/&lt;lang&gt;/{ex,deck,demo,tclient}</code>，共 286 篇 Markdown、2 个语言目录、外加 <code>media/</code> 图片；解析优先级是「本地覆盖 → 随包文件 → 内置文案」（<code>ExWikiStore.h:24-27</code>）；面板内的 Edit 保存为用户覆盖文件，“还原内置”即删除该覆盖。链接语法为 <code>[文字](目标)</code>，点击后交给系统浏览器打开。</p>
 
         <h3>13.3 三种落点</h3>
         <div class="tbl-wrap">
@@ -1646,14 +1646,14 @@ SApplyPlan BuildApplyPlan(<span class="k">const</span> CBinds &amp;Binds, <span 
               <tr>
                 <td><b>B</b></td>
                 <td>新增一张「帮助 / Wiki」卡片，卡内是文档目录</td>
-                <td>注册 1 张卡 + 1 个 <code>qm:help_index</code> 页面（手写索引，不需枚举 API）</td>
+                <td>注册 1 张卡 + 1 个 <code>ex:help_index</code> 页面（手写索引，不需枚举 API）</td>
                 <td><span class="pill amber">中</span></td>
                 <td>走现有卡片体系，能被设置搜索命中；但一张卡装 286 篇的目录很勉强，且目录要手写维护。</td>
               </tr>
               <tr>
                 <td><b>C</b></td>
                 <td>设置侧栏新增一级页「Wiki」，左侧文档树 + 右侧正文</td>
-                <td>新页面骨架 + <code>QmWikiStore</code> 增加枚举（按目录列文档）+ 分类树 + 搜索；正文复用 <code>QmCardWikiPanel</code></td>
+                <td>新页面骨架 + <code>ExWikiStore</code> 增加枚举（按目录列文档）+ 分类树 + 搜索；正文复用 <code>ExCardWikiPanel</code></td>
                 <td><span class="pill green">高</span></td>
                 <td>最接近“二级菜单”的形态，但要新增页面类型与导航状态，工作量是 B 的 3–4 倍；还要处理 286 篇的加载与排序。</td>
               </tr>
@@ -1694,8 +1694,8 @@ SApplyPlan BuildApplyPlan(<span class="k">const</span> CBinds &amp;Binds, <span 
           <div class="card">
             <h4 style="margin-top:0">P1 · 结构升级（需评审）</h4>
             <ul style="font-size:13.6px;color:var(--muted)">
-              <li><code>QmWikiStore</code> 增加按分类枚举文档的接口；</li>
-              <li>设置侧栏新增「Wiki」页：左侧分类树（qm / deck / demo / tclient），右侧复用现有面板；</li>
+              <li><code>ExWikiStore</code> 增加按分类枚举文档的接口；</li>
+              <li>设置侧栏新增「Wiki」页：左侧分类树（ex / deck / demo / tclient），右侧复用现有面板；</li>
               <li>顶部搜索框复用卡片搜索的匹配规则，命中直达对应文档与章节。</li>
             </ul>
           </div>
@@ -1755,7 +1755,7 @@ SApplyPlan BuildApplyPlan(<span class="k">const</span> CBinds &amp;Binds, <span 
             <figcaption>栖梦 · 绑定页：顶部子页签 + 键盘卡 + 绑定一览卡，这是 wt-1 已迁到控制页的形态。</figcaption>
           </figure>
         </div>
-        <p style="font-size:13px;color:var(--muted);margin-top:10px">两张图都来自当前构建的实机截图。可见的紫 / 绿 / 青卡片标题不是配色方案，而是 <code>qm_ui_card_rainbow_titles</code>（默认 <b>1</b>）按 <code>时间相位 + stableId 哈希</code> 算出的流动色相。</p>
+        <p style="font-size:13px;color:var(--muted);margin-top:10px">两张图都来自当前构建的实机截图。可见的紫 / 绿 / 青卡片标题不是配色方案，而是 <code>ex_ui_card_rainbow_titles</code>（默认 <b>1</b>）按 <code>时间相位 + stableId 哈希</code> 算出的流动色相。</p>
 
         <h3>14.2 外壳尺寸：所有数字都能在代码里找到</h3>
         <div class="tbl-wrap">
@@ -1781,9 +1781,9 @@ SApplyPlan BuildApplyPlan(<span class="k">const</span> CBinds &amp;Binds, <span 
           <table>
             <thead><tr><th style="width:26%">Token</th><th style="width:26%">值</th><th>用在哪</th></tr></thead>
             <tbody>
-              <tr><td><code>qm_ui_color</code></td><td><code>0x000000</code>（黑）</td><td>面板与导航底色，乘下面的不透明度</td></tr>
-              <tr><td><code>qm_ui_opacity</code></td><td><b>12</b>（%）</td><td>默认很透；截图里更实，说明用户调高了，原型按 80% 画才看得清</td></tr>
-              <tr><td><code>qm_ui_selected_color</code></td><td><code>0x8F061D</code> → <code>rgb(143,6,29)</code></td><td>右侧导航选中项（截图中「控制」那一块的酒红）</td></tr>
+              <tr><td><code>ex_ui_color</code></td><td><code>0x000000</code>（黑）</td><td>面板与导航底色，乘下面的不透明度</td></tr>
+              <tr><td><code>ex_ui_opacity</code></td><td><b>12</b>（%）</td><td>默认很透；截图里更实，说明用户调高了，原型按 80% 画才看得清</td></tr>
+              <tr><td><code>ex_ui_selected_color</code></td><td><code>0x8F061D</code> → <code>rgb(143,6,29)</code></td><td>右侧导航选中项（截图中「控制」那一块的酒红）</td></tr>
               <tr><td><code>SURFACE_HIGHLIGHT</code></td><td>白 5%</td><td>卡片表面、卡片 hover</td></tr>
               <tr><td><code>BORDER_SUBTLE</code> / <code>CONTAINER_BORDER</code></td><td>白 8% / 白 10%</td><td>卡片与控件描边</td></tr>
               <tr><td><code>LIST_ITEM_SELECTED</code> / <code>HOVER</code></td><td>白 14% / 白 8%</td><td>列表选中与悬停</td></tr>
@@ -1805,10 +1805,10 @@ SApplyPlan BuildApplyPlan(<span class="k">const</span> CBinds &amp;Binds, <span 
               <tr><td>按钮族</td><td><code>UiButtons.h</code>：<code>PrimaryButton</code> / <code>SecondaryButton</code> / <code>SplitActionButton</code> / <code>IconButton</code></td><td>应用、撤销、试用；不需要新造按钮皮肤</td></tr>
               <tr><td>卡片外壳</td><td><code>SettingsCard</code> + <code>SettingsCardDeck</code></td><td>圆角/描边/拖拽/折叠/宽度切换/ⓘ 全部现成；新增卡片只写内容渲染</td></tr>
               <tr><td>行式控件</td><td><code>SSettingsContentMetrics</code> + <code>CUi::DoValueSelector</code></td><td>label 左、值右、行高由度量统一；键位与命令值都用它</td></tr>
-              <tr><td>下拉框</td><td><code>QmDropdown</code></td><td>模式、分类、来源筛选</td></tr>
-              <tr><td>滚动</td><td><code>QmScroll</code></td><td>工坊网格与占用列表；滚动条走 <code>SCROLLBAR_TRACK/THUMB</code></td></tr>
-              <tr><td>说明面板</td><td><code>QmCardWikiPanel</code></td><td>卡片 ⓘ 的三段式面板，第十三节的 Wiki 内容直接落在它里面</td></tr>
-              <tr><td>确认弹层</td><td><code>QmPopconfirm</code></td><td>应用前的覆盖 Diff</td></tr>
+              <tr><td>下拉框</td><td><code>ExDropdown</code></td><td>模式、分类、来源筛选</td></tr>
+              <tr><td>滚动</td><td><code>ExScroll</code></td><td>工坊网格与占用列表；滚动条走 <code>SCROLLBAR_TRACK/THUMB</code></td></tr>
+              <tr><td>说明面板</td><td><code>ExCardWikiPanel</code></td><td>卡片 ⓘ 的三段式面板，第十三节的 Wiki 内容直接落在它里面</td></tr>
+              <tr><td>确认弹层</td><td><code>ExPopconfirm</code></td><td>应用前的覆盖 Diff</td></tr>
               <tr><td>档位滑块</td><td><code>UiDiscreteSlider*</code></td><td>若要做「手感强度」这类枚举档位</td></tr>
               <tr><td>密码框</td><td><code>ui_widget::PasswordField</code></td><td>不相关，但它是「不要自建控件」的范例：隐藏 + 眼睛 + 显隐动画都封装好了</td></tr>
             </tbody>
@@ -1860,7 +1860,7 @@ SApplyPlan BuildApplyPlan(<span class="k">const</span> CBinds &amp;Binds, <span 
           <table>
             <thead><tr><th style="width:16%">维度</th><th style="width:40%">v1 概念稿</th><th>v3 落地稿</th></tr></thead>
             <tbody>
-              <tr><td>配色</td><td>自拟深色玻璃</td><td><code>qm_ui_color</code> / <code>qm_ui_opacity</code> 加全部 QmUi token</td></tr>
+              <tr><td>配色</td><td>自拟深色玻璃</td><td><code>ex_ui_color</code> / <code>ex_ui_opacity</code> 加全部 ExUi token</td></tr>
               <tr><td>尺寸</td><td>按视觉估算</td><td>侧栏 168 / 内容 1000 / 卡片 14-14-16 / 行 20+5</td></tr>
               <tr><td>Bind 页</td><td>左栏键盘 + 键位占用；右栏五段检视器：已绑定功能、添加命令、改键 / 清除、快捷操作、模式说明</td><td><b>沿用同一结构</b>，只把尺寸与字号换成 token 值。本轮最关键的一处改动就是把这个结构搬回来</td></tr>
               <tr><td>页签</td><td>控制 / Bind + 官方 / 指令工坊 / 蓝图</td><td>同左，两行胶囊</td></tr>
@@ -1932,15 +1932,15 @@ SApplyPlan BuildApplyPlan(<span class="k">const</span> CBinds &amp;Binds, <span 
             <thead><tr><th style="width:46%">路径</th><th>职责</th></tr></thead>
             <tbody>
               <tr><td><code>src/game/client/components/menus_settings_controls.h/.cpp</code></td><td>控制页壳、子页签、搜索、分组卡渲染</td></tr>
-              <tr><td><code>src/game/client/components/qmclient/bind_settings.cpp</code></td><td>Bind deck 装配、键盘与命令链实体</td></tr>
-              <tr><td><code>src/game/client/components/qmclient/bind_editor.cpp/.h</code></td><td>纯字符串层：切分、引号、参数、行长</td></tr>
-              <tr><td><code>src/game/client/components/qmclient/bind_overview.h</code></td><td>56 条共享动作表、分组判定</td></tr>
-              <tr><td><code>src/game/client/QmUi/cards/QmCardCatalogBind.cpp</code></td><td>绑定卡壳、命令选择弹层、一览卡</td></tr>
-              <tr><td><code>src/game/client/QmUi/QmCardRegistry.cpp</code></td><td>卡片默认归属、导航目标、归属修复</td></tr>
-              <tr><td><code>src/game/client/QmUi/QmCardOrderModel.cpp</code></td><td>布局持久化、<code>LoadMerged</code>、<code>MoveToTab</code></td></tr>
+              <tr><td><code>src/game/client/components/exclient/bind_settings.cpp</code></td><td>Bind deck 装配、键盘与命令链实体</td></tr>
+              <tr><td><code>src/game/client/components/exclient/bind_editor.cpp/.h</code></td><td>纯字符串层：切分、引号、参数、行长</td></tr>
+              <tr><td><code>src/game/client/components/exclient/bind_overview.h</code></td><td>56 条共享动作表、分组判定</td></tr>
+              <tr><td><code>src/game/client/ExUi/cards/ExCardCatalogBind.cpp</code></td><td>绑定卡壳、命令选择弹层、一览卡</td></tr>
+              <tr><td><code>src/game/client/ExUi/ExCardRegistry.cpp</code></td><td>卡片默认归属、导航目标、归属修复</td></tr>
+              <tr><td><code>src/game/client/ExUi/ExCardOrderModel.cpp</code></td><td>布局持久化、<code>LoadMerged</code>、<code>MoveToTab</code></td></tr>
               <tr><td><code>src/game/client/components/binds.h/.cpp</code></td><td>槽位存储、写入、按下/松开执行、持久化</td></tr>
-              <tr><td><code>src/game/client/QmUi/cards/QmCardCatalogTClientBindWheel.cpp</code></td><td>卡内画布式绘制先例（轮盘预览）</td></tr>
-              <tr><td><code>src/test/unit/qmclient/ui/qm_card_registry_test.cpp</code></td><td>归属、导航、repair 的现有测试</td></tr>
+              <tr><td><code>src/game/client/ExUi/cards/ExCardCatalogTClientBindWheel.cpp</code></td><td>卡内画布式绘制先例（轮盘预览）</td></tr>
+              <tr><td><code>src/test/unit/exclient/ui/ex_card_registry_test.cpp</code></td><td>归属、导航、repair 的现有测试</td></tr>
             </tbody>
           </table>
         </div>
@@ -1976,7 +1976,7 @@ SApplyPlan BuildApplyPlan(<span class="k">const</span> CBinds &amp;Binds, <span 
       </section>
 
       <div class="foot">
-        <span>QmClient · Bind 工坊与设置 UI 优化方案 · 2026-11-04</span>
+        <span>ExClient · Bind 工坊与设置 UI 优化方案 · 2026-11-04</span>
         <span>基线 <code>2d1acf81</code> · 仅调研</span>
       </div>
     </main>

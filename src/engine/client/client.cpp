@@ -11,13 +11,13 @@
 #include "map_download_resolver.h"
 #include "message_repack.h"
 #include "perf_file_logger.h"
-#include "qm_crash_monitor.h"
-#include "qm_crash_report_file.h"
-#include "qm_crash_report_marker.h"
-#include "qm_forced_exit_watchdog.h"
-#include "qm_graphics_diagnostics.h"
-#include "qm_storage_mode.h"
-#include "qm_tracy.h"
+#include "ex_crash_monitor.h"
+#include "ex_crash_report_file.h"
+#include "ex_crash_report_marker.h"
+#include "ex_forced_exit_watchdog.h"
+#include "ex_graphics_diagnostics.h"
+#include "ex_storage_mode.h"
+#include "ex_tracy.h"
 #include "replay_save.h"
 #include "server_info_client.h"
 #include "server_info_update.h"
@@ -78,12 +78,12 @@
 #include <engine/shared/protocol7.h>
 #include <engine/shared/protocol_ex.h>
 #include <engine/shared/protocolglue.h>
-#include <engine/shared/qm_background_refresh.h>
-#include <engine/shared/qm_crash_context.h>
-#include <engine/shared/qm_default_profile.h>
-#include <engine/shared/qm_loading_frame_budget.h>
-#include <engine/shared/qm_removed_config.h>
-#include <engine/shared/qm_storage_layout.h>
+#include <engine/shared/ex_background_refresh.h>
+#include <engine/shared/ex_crash_context.h>
+#include <engine/shared/ex_default_profile.h>
+#include <engine/shared/ex_loading_frame_budget.h>
+#include <engine/shared/ex_removed_config.h>
+#include <engine/shared/ex_storage_layout.h>
 #include <engine/shared/rust_version.h>
 #include <engine/shared/snapshot.h>
 #include <engine/shared/uuid_manager.h>
@@ -96,17 +96,17 @@
 #include <generated/protocol7.h>
 #include <generated/protocolglue.h>
 
-#include <game/client/QmUi/UiTextRenderState.h>
-#include <game/client/QmUi/UiTokens.h>
-#include <game/client/components/qmclient/demo_display.h>
-#include <game/client/components/qmclient/media_paths.h>
-#include <game/client/components/qmclient/perf_logging.h>
-#include <game/client/components/qmclient/pose_capture.h>
-#include <game/client/components/qmclient/pose_file.h>
-#include <game/client/components/qmclient/pose_scene.h>
-#include <game/client/components/qmclient/screenshot_clipboard.h>
-#include <game/client/components/qmclient/screenshot_viewer.h>
-#include <game/client/components/qmclient/smtc_process.h>
+#include <game/client/ExUi/UiTextRenderState.h>
+#include <game/client/ExUi/UiTokens.h>
+#include <game/client/components/exclient/demo_display.h>
+#include <game/client/components/exclient/media_paths.h>
+#include <game/client/components/exclient/perf_logging.h>
+#include <game/client/components/exclient/pose_capture.h>
+#include <game/client/components/exclient/pose_file.h>
+#include <game/client/components/exclient/pose_scene.h>
+#include <game/client/components/exclient/screenshot_clipboard.h>
+#include <game/client/components/exclient/screenshot_viewer.h>
+#include <game/client/components/exclient/smtc_process.h>
 #include <game/client/frame_scheduler.h>
 #include <game/collision.h>
 #include <game/layers.h>
@@ -434,7 +434,7 @@ public:
 static constexpr ColorRGBA gs_ClientNetworkPrintColor{0.7f, 1, 0.7f, 1.0f};
 
 #if defined(CONF_FAMILY_WINDOWS)
-static const char *QmIntegrityLevelName(DWORD Rid)
+static const char *ExIntegrityLevelName(DWORD Rid)
 {
 	switch(Rid)
 	{
@@ -452,7 +452,7 @@ static const char *QmIntegrityLevelName(DWORD Rid)
 
 // 进程令牌的完整性级别与受限令牌标记：Windows 低完整性/受限令牌对用户目录只读，
 // 保存失败时这条信息能直接说明是环境限制而不是配置内容损坏。
-static void QmProcessTokenDescription(char *pBuffer, int BufferSize)
+static void ExProcessTokenDescription(char *pBuffer, int BufferSize)
 {
 #if defined(CONF_FAMILY_WINDOWS)
 	HANDLE Token = INVALID_HANDLE_VALUE;
@@ -472,7 +472,7 @@ static void QmProcessTokenDescription(char *pBuffer, int BufferSize)
 			const auto *pLabel = reinterpret_cast<const TOKEN_MANDATORY_LABEL *>(Buffer.data());
 			const DWORD Count = *GetSidSubAuthorityCount(pLabel->Label.Sid);
 			if(Count > 0)
-				pIntegrity = QmIntegrityLevelName(*GetSidSubAuthority(pLabel->Label.Sid, Count - 1));
+				pIntegrity = ExIntegrityLevelName(*GetSidSubAuthority(pLabel->Label.Sid, Count - 1));
 		}
 	}
 	const bool Restricted = IsTokenRestricted(Token) != 0;
@@ -488,32 +488,32 @@ static constexpr char gs_aMapResourcePreparationError[] = "Could not prepare map
 static constexpr int gs_NetworkPumpMaxChunksPerFrame = 256;
 static constexpr std::chrono::nanoseconds gs_NetworkPumpOnlineBudget = 2ms;
 static constexpr int64_t gs_HangTimeoutSeconds = 10;
-// QmClient: 退出兜底超时（秒）。正常退出通常 1-2 秒，超过该时间视为退出清理挂起。
+// ExClient: 退出兜底超时（秒）。正常退出通常 1-2 秒，超过该时间视为退出清理挂起。
 static constexpr int64_t gs_ForcedExitTimeoutSeconds = 10;
-static QmForcedExit::CWatchdog gs_ForcedExitWatchdog;
-// QmClient: 测试专用注入开关（--qm-test-main-thread-assert），供进程级回归测试
+static ExForcedExit::CWatchdog gs_ForcedExitWatchdog;
+// ExClient: 测试专用注入开关（--ex-test-main-thread-assert），供进程级回归测试
 // 在真实客户端里触发一次主线程断言，验证弹窗期间看门狗的行为。
-static bool gs_QmTestMainThreadAssert = false;
-// QmClient: 测试专用注入开关（--qm-test-main-thread-stall），供进程级回归测试在
+static bool gs_ExTestMainThreadAssert = false;
+// ExClient: 测试专用注入开关（--ex-test-main-thread-stall），供进程级回归测试在
 // 主循环内模拟一次长时间阻塞，验证看门狗使用单调时钟后能真实报告卡死。
-static bool gs_QmTestMainThreadStall = false;
+static bool gs_ExTestMainThreadStall = false;
 #if defined(CONF_FAMILY_WINDOWS)
 // 进程回归注入真实结构化异常，验证本地报告完成后不会阻塞在旧处理器中。
-static bool gs_QmTestMainThreadException = false;
+static bool gs_ExTestMainThreadException = false;
 #endif
 // 进程回归注入最终清理卡死，验证隐藏窗口后的强制退出。
-static bool gs_QmTestShutdownCleanupStall = false;
-static constexpr const char *gs_pQmCrashDumpDir = "dumps/exclient_crash";
-static constexpr const char *gs_pQmLifecycleMarkerFile = qm_storage::LIFECYCLE_MARKER_FILE;
+static bool gs_ExTestShutdownCleanupStall = false;
+static constexpr const char *gs_pExCrashDumpDir = "dumps/exclient_crash";
+static constexpr const char *gs_pExLifecycleMarkerFile = ex_storage::LIFECYCLE_MARKER_FILE;
 #if defined(CONF_FAMILY_WINDOWS)
-static constexpr const char *gs_pQmCrashReporterBaselineFile = qm_storage::CRASH_REPORTER_MARKER_FILE;
+static constexpr const char *gs_pExCrashReporterBaselineFile = ex_storage::CRASH_REPORTER_MARKER_FILE;
 #if defined(CONF_CRASHDUMP)
-static QmCrashMonitor::CMonitor gs_CrashMonitor;
+static ExCrashMonitor::CMonitor gs_CrashMonitor;
 #endif
 #endif
 static bool gs_aLoadedPreviousConfigPath[ConfigDomain::NUM] = {};
 
-// QmClient: 退出流程兜底。个别图形驱动会让进程停留在退出清理阶段不再响应，
+// ExClient: 退出流程兜底。个别图形驱动会让进程停留在退出清理阶段不再响应，
 // 用户只能手动结束进程（证据见 dumps/exclient_crash 下的 hang report）。
 // 配置保存完成后启动本看门狗线程：清理若未在超时前解除看门狗，直接强制退出。
 static void StartForcedExitWatchdog()
@@ -543,14 +543,14 @@ static void StopForcedExitWatchdog()
 }
 
 #if defined(CONF_FAMILY_WINDOWS)
-static bool IsQmCrashReporterFilename(const char *pName)
+static bool IsExCrashReporterFilename(const char *pName)
 {
 	return pName != nullptr &&
 	       (str_endswith_nocase(pName, "_fatal_report.txt") != nullptr ||
 		       (str_find_nocase(pName, "_hang_report_") != nullptr && str_endswith_nocase(pName, ".txt") != nullptr));
 }
 
-static bool IsQmCrashReporterPath(const char *pPath)
+static bool IsExCrashReporterPath(const char *pPath)
 {
 	if(pPath == nullptr || pPath[0] == '\0')
 		return false;
@@ -560,24 +560,24 @@ static bool IsQmCrashReporterPath(const char *pPath)
 	fs_normalize_path(aNormalizedPath);
 	return !fs_is_relative_path(aNormalizedPath) &&
 	       str_find_nocase(aNormalizedPath, "/dumps/exclient_crash/") != nullptr &&
-	       IsQmCrashReporterFilename(fs_filename(aNormalizedPath));
+	       IsExCrashReporterFilename(fs_filename(aNormalizedPath));
 }
 
-static bool MarkQmCrashReportShown(const char *pReportPath)
+static bool MarkExCrashReportShown(const char *pReportPath)
 {
 	char aMarkerPath[IO_MAX_PATH_LENGTH + 16];
 	return crash_output::AppendPathSuffix(pReportPath, ".shown", aMarkerPath, sizeof(aMarkerPath)) &&
-	       QmCrashReportMarker::Save(aMarkerPath, time_timestamp());
+	       ExCrashReportMarker::Save(aMarkerPath, time_timestamp());
 }
 
-static bool ShowQmCrashReporterDialog(const char *pReportPath)
+static bool ShowExCrashReporterDialog(const char *pReportPath)
 {
 	try
 	{
-		if(!IsQmCrashReporterPath(pReportPath))
+		if(!IsExCrashReporterPath(pReportPath))
 			return false;
 
-		auto Report = QmCrashReportFile::ReadFile(pReportPath);
+		auto Report = ExCrashReportFile::ReadFile(pReportPath);
 		if(!Report)
 			return false;
 
@@ -588,13 +588,13 @@ static bool ShowQmCrashReporterDialog(const char *pReportPath)
 		const std::optional<int> Result = ShowMessageBoxWithoutGraphics({
 			.m_pTitle = "EXclient Crash Report",
 			.m_pMessage = Report->c_str(),
-			.m_Style = IGraphics::EMessageBoxStyle::QM_FESTIVE,
+			.m_Style = IGraphics::EMessageBoxStyle::EX_FESTIVE,
 			.m_vButtons = vButtons,
 		});
 		if(!Result.has_value())
 			return false;
 
-		if(!MarkQmCrashReportShown(pReportPath))
+		if(!MarkExCrashReportShown(pReportPath))
 			log_warn("crash_reporter", "failed to mark report as shown: %s", pReportPath);
 		if(*Result == 0)
 		{
@@ -612,7 +612,7 @@ static bool ShowQmCrashReporterDialog(const char *pReportPath)
 	}
 }
 
-struct SQmPendingCrashReportSearch
+struct SExPendingCrashReportSearch
 {
 	IStorage *m_pStorage = nullptr;
 	int64_t m_StartedAt = 0;
@@ -620,18 +620,18 @@ struct SQmPendingCrashReportSearch
 	time_t m_TimeModified = 0;
 };
 
-static int FindPendingQmCrashReportCallback(const CFsFileInfo *pInfo, int IsDir, int Type, void *pUser)
+static int FindPendingExCrashReportCallback(const CFsFileInfo *pInfo, int IsDir, int Type, void *pUser)
 {
 	(void)Type;
-	if(IsDir || pInfo == nullptr || !IsQmCrashReporterFilename(pInfo->m_pName))
+	if(IsDir || pInfo == nullptr || !IsExCrashReporterFilename(pInfo->m_pName))
 		return 0;
 
-	SQmPendingCrashReportSearch *pSearch = static_cast<SQmPendingCrashReportSearch *>(pUser);
+	SExPendingCrashReportSearch *pSearch = static_cast<SExPendingCrashReportSearch *>(pUser);
 	if((int64_t)pInfo->m_TimeModified < pSearch->m_StartedAt || pInfo->m_TimeModified < pSearch->m_TimeModified)
 		return 0;
 
 	char aRelativePath[IO_MAX_PATH_LENGTH];
-	str_format(aRelativePath, sizeof(aRelativePath), "%s/%s", gs_pQmCrashDumpDir, pInfo->m_pName);
+	str_format(aRelativePath, sizeof(aRelativePath), "%s/%s", gs_pExCrashDumpDir, pInfo->m_pName);
 	// fatal signal 路径不能在信号处理器中创建子进程，因此这类报告没有
 	// .confirmed 标记；报告写入已完成，启动时统一按时间基线展示。
 	char aShownMarkerPath[IO_MAX_PATH_LENGTH + 16];
@@ -644,14 +644,14 @@ static int FindPendingQmCrashReportCallback(const CFsFileInfo *pInfo, int IsDir,
 	return 0;
 }
 
-static bool ReadQmCrashReporterStartedAt(IStorage *pStorage, int64_t &StartedAt) noexcept
+static bool ReadExCrashReporterStartedAt(IStorage *pStorage, int64_t &StartedAt) noexcept
 {
 	StartedAt = 0;
 	try
 	{
 		char aPath[IO_MAX_PATH_LENGTH + 64];
-		pStorage->GetCompletePath(IStorage::TYPE_SAVE, gs_pQmCrashReporterBaselineFile, aPath, sizeof(aPath));
-		const auto Timestamp = QmCrashReportMarker::ReadStartedAt(aPath);
+		pStorage->GetCompletePath(IStorage::TYPE_SAVE, gs_pExCrashReporterBaselineFile, aPath, sizeof(aPath));
+		const auto Timestamp = ExCrashReportMarker::ReadStartedAt(aPath);
 		StartedAt = Timestamp.value_or(0);
 		return Timestamp.has_value();
 	}
@@ -661,14 +661,14 @@ static bool ReadQmCrashReporterStartedAt(IStorage *pStorage, int64_t &StartedAt)
 	}
 }
 
-static bool WriteQmCrashReporterStartedAt(IStorage *pStorage, int64_t StartedAt)
+static bool WriteExCrashReporterStartedAt(IStorage *pStorage, int64_t StartedAt)
 {
 	try
 	{
 		pStorage->CreateFolder("exclient", IStorage::TYPE_SAVE);
 		char aPath[IO_MAX_PATH_LENGTH + 64];
-		pStorage->GetCompletePath(IStorage::TYPE_SAVE, gs_pQmCrashReporterBaselineFile, aPath, sizeof(aPath));
-		return QmCrashReportMarker::Save(aPath, StartedAt);
+		pStorage->GetCompletePath(IStorage::TYPE_SAVE, gs_pExCrashReporterBaselineFile, aPath, sizeof(aPath));
+		return ExCrashReportMarker::Save(aPath, StartedAt);
 	}
 	catch(...)
 	{
@@ -676,25 +676,25 @@ static bool WriteQmCrashReporterStartedAt(IStorage *pStorage, int64_t StartedAt)
 	}
 }
 
-static void ShowPendingQmCrashReport(IStorage *pStorage)
+static void ShowPendingExCrashReport(IStorage *pStorage)
 {
 	int64_t StartedAt = 0;
-	if(!ReadQmCrashReporterStartedAt(pStorage, StartedAt))
+	if(!ReadExCrashReporterStartedAt(pStorage, StartedAt))
 	{
 		// 首次启用时只建立基线，不对更新前的历史报告重复弹窗。
-		WriteQmCrashReporterStartedAt(pStorage, time_timestamp());
+		WriteExCrashReporterStartedAt(pStorage, time_timestamp());
 		return;
 	}
 
-	SQmPendingCrashReportSearch Search;
+	SExPendingCrashReportSearch Search;
 	Search.m_pStorage = pStorage;
 	Search.m_StartedAt = StartedAt;
-	pStorage->ListDirectoryInfo(IStorage::TYPE_SAVE, gs_pQmCrashDumpDir, FindPendingQmCrashReportCallback, &Search);
+	pStorage->ListDirectoryInfo(IStorage::TYPE_SAVE, gs_pExCrashDumpDir, FindPendingExCrashReportCallback, &Search);
 	if(Search.m_aPath[0] == '\0')
 		return;
 
 	// 默认不打扰：报告仍保留在 dumps/exclient_crash 供反馈问题时取用，打开开关才在启动时弹窗
-	if(g_Config.m_QmCrashReportOnStartup == 0)
+	if(g_Config.m_ExCrashReportOnStartup == 0)
 	{
 		log_info("crash_reporter", "pending crash report kept on disk: %s (set ex_crash_report_on_startup 1 to show it at startup)", Search.m_aPath);
 		return;
@@ -711,15 +711,15 @@ static void ShowPendingQmCrashReport(IStorage *pStorage)
 
 #if defined(CONF_PLATFORM_ANDROID)
 // 应用沙盒（Android/data/<pkg>/files）在 Android 11+ 对文件管理器不可见，
-// 因此把本次崩溃新产生的报告搬到公共「下载/QmClient」。
+// 因此把本次崩溃新产生的报告搬到公共「下载/ExClient」。
 // 只处理带 .pending 标记的报告，打开开关后不会把历史报告成批倒出来。
-struct SQmMobileCrashExportSearch
+struct SExMobileCrashExportSearch
 {
 	char m_aaFound[3][IO_MAX_PATH_LENGTH] = {};
 	int m_NumFound = 0;
 };
 
-static int FindPendingQmMobileCrashReportCallback(const CFsFileInfo *pInfo, int IsDir, int Type, void *pUser)
+static int FindPendingExMobileCrashReportCallback(const CFsFileInfo *pInfo, int IsDir, int Type, void *pUser)
 {
 	(void)Type;
 	if(IsDir || pInfo == nullptr || pUser == nullptr)
@@ -727,23 +727,23 @@ static int FindPendingQmMobileCrashReportCallback(const CFsFileInfo *pInfo, int 
 	if(str_endswith_nocase(pInfo->m_pName, ".pending") == nullptr)
 		return 0;
 
-	SQmMobileCrashExportSearch *pSearch = static_cast<SQmMobileCrashExportSearch *>(pUser);
+	SExMobileCrashExportSearch *pSearch = static_cast<SExMobileCrashExportSearch *>(pUser);
 	constexpr int NumSlots = (int)(sizeof(pSearch->m_aaFound) / sizeof(pSearch->m_aaFound[0]));
 	if(pSearch->m_NumFound >= NumSlots)
 		return 0;
 
-	str_format(pSearch->m_aaFound[pSearch->m_NumFound], (int)sizeof(pSearch->m_aaFound[0]), "%s/%s", gs_pQmCrashDumpDir, pInfo->m_pName);
+	str_format(pSearch->m_aaFound[pSearch->m_NumFound], (int)sizeof(pSearch->m_aaFound[0]), "%s/%s", gs_pExCrashDumpDir, pInfo->m_pName);
 	pSearch->m_NumFound++;
 	return 0;
 }
 
-static void ExportPendingQmMobileCrashReports(IStorage *pStorage)
+static void ExportPendingExMobileCrashReports(IStorage *pStorage)
 {
-	if(pStorage == nullptr || g_Config.m_QmMobileCrashReportExport == 0)
+	if(pStorage == nullptr || g_Config.m_ExMobileCrashReportExport == 0)
 		return;
 
-	SQmMobileCrashExportSearch Search;
-	pStorage->ListDirectoryInfo(IStorage::TYPE_SAVE, gs_pQmCrashDumpDir, FindPendingQmMobileCrashReportCallback, &Search);
+	SExMobileCrashExportSearch Search;
+	pStorage->ListDirectoryInfo(IStorage::TYPE_SAVE, gs_pExCrashDumpDir, FindPendingExMobileCrashReportCallback, &Search);
 	if(Search.m_NumFound == 0)
 		return;
 
@@ -776,13 +776,13 @@ static void ExportPendingQmMobileCrashReports(IStorage *pStorage)
 	}
 
 	if(Exported > 0)
-		log_info("crash_reporter", "exported %d mobile crash report(s) to Downloads/QmClient", Exported);
+		log_info("crash_reporter", "exported %d mobile crash report(s) to Downloads/ExClient", Exported);
 }
 
 // 崩溃循环会不断产生新报告，沙盒目录需要自我约束；公共目录由用户自行管理。
-static constexpr int QM_MOBILE_CRASH_REPORT_MAX_KEEP = 10;
+static constexpr int EX_MOBILE_CRASH_REPORT_MAX_KEEP = 10;
 
-struct SQmMobileCrashPruneSearch
+struct SExMobileCrashPruneSearch
 {
 	struct SEntry
 	{
@@ -796,7 +796,7 @@ struct SQmMobileCrashPruneSearch
 
 // 崩溃与卡死报告都落在这个目录；长期使用（尤其崩溃循环）会持续累积，
 // 因此按同一份上限统一清理。
-static bool IsQmMobileCrashReportName(const char *pName)
+static bool IsExMobileCrashReportName(const char *pName)
 {
 	if(pName == nullptr)
 		return false;
@@ -805,34 +805,34 @@ static bool IsQmMobileCrashReportName(const char *pName)
 	return str_find_nocase(pName, "_hang_report_") != nullptr && str_endswith_nocase(pName, ".txt") != nullptr;
 }
 
-static int FindQmMobileCrashReportCallback(const CFsFileInfo *pInfo, int IsDir, int Type, void *pUser)
+static int FindExMobileCrashReportCallback(const CFsFileInfo *pInfo, int IsDir, int Type, void *pUser)
 {
 	(void)Type;
 	if(IsDir || pInfo == nullptr || pUser == nullptr)
 		return 0;
-	if(!IsQmMobileCrashReportName(pInfo->m_pName))
+	if(!IsExMobileCrashReportName(pInfo->m_pName))
 		return 0;
 
-	SQmMobileCrashPruneSearch *pSearch = static_cast<SQmMobileCrashPruneSearch *>(pUser);
+	SExMobileCrashPruneSearch *pSearch = static_cast<SExMobileCrashPruneSearch *>(pUser);
 	constexpr int NumSlots = (int)(sizeof(pSearch->m_aEntries) / sizeof(pSearch->m_aEntries[0]));
 	if(pSearch->m_NumEntries >= NumSlots)
 		return 0;
 
-	SQmMobileCrashPruneSearch::SEntry &Entry = pSearch->m_aEntries[pSearch->m_NumEntries];
-	str_format(Entry.m_aPath, (int)sizeof(Entry.m_aPath), "%s/%s", gs_pQmCrashDumpDir, pInfo->m_pName);
+	SExMobileCrashPruneSearch::SEntry &Entry = pSearch->m_aEntries[pSearch->m_NumEntries];
+	str_format(Entry.m_aPath, (int)sizeof(Entry.m_aPath), "%s/%s", gs_pExCrashDumpDir, pInfo->m_pName);
 	Entry.m_TimeModified = pInfo->m_TimeModified;
 	pSearch->m_NumEntries++;
 	return 0;
 }
 
-static void PruneQmMobileCrashReports(IStorage *pStorage)
+static void PruneExMobileCrashReports(IStorage *pStorage)
 {
 	if(pStorage == nullptr)
 		return;
 
-	SQmMobileCrashPruneSearch Search;
-	pStorage->ListDirectoryInfo(IStorage::TYPE_SAVE, gs_pQmCrashDumpDir, FindQmMobileCrashReportCallback, &Search);
-	if(Search.m_NumEntries <= QM_MOBILE_CRASH_REPORT_MAX_KEEP)
+	SExMobileCrashPruneSearch Search;
+	pStorage->ListDirectoryInfo(IStorage::TYPE_SAVE, gs_pExCrashDumpDir, FindExMobileCrashReportCallback, &Search);
+	if(Search.m_NumEntries <= EX_MOBILE_CRASH_REPORT_MAX_KEEP)
 		return;
 
 	time_t aTimes[32];
@@ -840,7 +840,7 @@ static void PruneQmMobileCrashReports(IStorage *pStorage)
 		aTimes[i] = Search.m_aEntries[i].m_TimeModified;
 
 	size_t aIndices[32];
-	const size_t StaleCount = crashdump_select_stale_reports(aTimes, (size_t)Search.m_NumEntries, QM_MOBILE_CRASH_REPORT_MAX_KEEP, aIndices, sizeof(aIndices) / sizeof(aIndices[0]));
+	const size_t StaleCount = crashdump_select_stale_reports(aTimes, (size_t)Search.m_NumEntries, EX_MOBILE_CRASH_REPORT_MAX_KEEP, aIndices, sizeof(aIndices) / sizeof(aIndices[0]));
 	int Removed = 0;
 	for(size_t i = 0; i < StaleCount; i++)
 	{
@@ -856,14 +856,14 @@ static void PruneQmMobileCrashReports(IStorage *pStorage)
 	}
 
 	if(Removed > 0)
-		log_info("crash_reporter", "pruned %d old mobile crash report(s), keeping the newest %d", Removed, QM_MOBILE_CRASH_REPORT_MAX_KEEP);
+		log_info("crash_reporter", "pruned %d old mobile crash report(s), keeping the newest %d", Removed, EX_MOBILE_CRASH_REPORT_MAX_KEEP);
 }
 #endif
 
-static bool ReadQmLifecycleMarkerStartedAt(IStorage *pStorage, int64_t &StartedAt)
+static bool ReadExLifecycleMarkerStartedAt(IStorage *pStorage, int64_t &StartedAt)
 {
 	StartedAt = 0;
-	char *pMarker = pStorage->ReadFileStr(gs_pQmLifecycleMarkerFile, IStorage::TYPE_SAVE);
+	char *pMarker = pStorage->ReadFileStr(gs_pExLifecycleMarkerFile, IStorage::TYPE_SAVE);
 	if(pMarker == nullptr)
 		return false;
 
@@ -905,11 +905,11 @@ static const char *ClientStateToString(int State)
 }
 
 #if defined(CONF_FAMILY_WINDOWS)
-// QmClient 测试专用：阻塞主线程指定时长，同时泵窗口消息使窗口保持"响应"状态，
+// ExClient 测试专用：阻塞主线程指定时长，同时泵窗口消息使窗口保持"响应"状态，
 // 避免 Windows 幽灵窗口机制打扰桌面。看门狗心跳在此期间照旧停滞，不影响被测
 // 行为（已实测： pump 不能消除退出清理阶段 NVIDIA ICD 的访问违例，那是驱动
 // 内部问题，由 crashdump 的退出期驱动故障忽略策略兜底）。
-static void QmTestStallPumpWindowMessages(std::chrono::nanoseconds Duration)
+static void ExTestStallPumpWindowMessages(std::chrono::nanoseconds Duration)
 {
 	const auto Deadline = std::chrono::steady_clock::now() + Duration;
 	MSG Message;
@@ -1325,7 +1325,7 @@ void CClient::SendInput()
 			m_aInputs[i][m_aCurrentInput[i]].m_Tick = m_aPredTick[g_Config.m_ClDummy];
 			m_aInputs[i][m_aCurrentInput[i]].m_PredictedTime = m_PredictedTime.Get(Now);
 			m_aInputs[i][m_aCurrentInput[i]].m_PredictionMargin = PredictionMargin() * time_freq() / 1000;
-			if(g_Config.m_QmSmoothPredictionMargin)
+			if(g_Config.m_ExSmoothPredictionMargin)
 				m_aInputs[i][m_aCurrentInput[i]].m_PredictionMargin = m_PredictedTime.GetMargin(Now);
 			m_aInputs[i][m_aCurrentInput[i]].m_Time = Now;
 
@@ -1366,7 +1366,7 @@ const char *CClient::LatestVersion() const
 int *CClient::GetInput(int Tick, int IsDummy) const
 {
 	const int d = IsDummy ^ g_Config.m_ClDummy;
-	const auto *pRecord = QmLatestInputRecord(m_aInputs[d], Tick);
+	const auto *pRecord = ExLatestInputRecord(m_aInputs[d], Tick);
 	if(pRecord != nullptr)
 		return (int *)pRecord->m_aData;
 	return nullptr;
@@ -1374,7 +1374,7 @@ int *CClient::GetInput(int Tick, int IsDummy) const
 
 void CClient::GetInputRange(int FirstTick, int IsDummy, std::span<const int *> Inputs) const
 {
-	QmInputRange(m_aInputs[IsDummy ^ g_Config.m_ClDummy], FirstTick, Inputs);
+	ExInputRange(m_aInputs[IsDummy ^ g_Config.m_ClDummy], FirstTick, Inputs);
 }
 
 // ------ state handling -----
@@ -1395,8 +1395,8 @@ void CClient::SetState(EClientState State)
 	const EClientState OldState = m_State;
 	const bool SuppressAutoReconnect = State == IClient::STATE_OFFLINE && std::exchange(m_SuppressAutoReconnectOnNextOffline, false);
 	m_State = State;
-	m_QmPerfSnapshotGapConn = -1;
-	m_QmPerfFrameMaxPollGapNs = 0;
+	m_ExPerfSnapshotGapConn = -1;
+	m_ExPerfFrameMaxPollGapNs = 0;
 
 	m_StateStartTime = time_get();
 	GameClient()->OnStateChange(m_State, OldState);
@@ -1411,7 +1411,7 @@ void CClient::SetState(EClientState State)
 
 	if(State == IClient::STATE_ONLINE)
 	{
-		m_QmJoinWatchdog.OnOnline();
+		m_ExJoinWatchdog.OnOnline();
 		const NETADDR *pServerAddr = ServerAddress();
 		dbg_assert(pServerAddr != nullptr, "online state requires server address");
 		const bool Registered = m_ServerBrowser.IsRegistered(*pServerAddr);
@@ -1446,8 +1446,8 @@ void CClient::OnEnterGame(bool Dummy)
 	m_aSnapshotStorage[Dummy].PurgeAll();
 	m_aReceivedSnapshots[Dummy] = 0;
 	m_aSnapshotStats[Dummy] = {};
-	if(m_QmPerfSnapshotGapConn == (Dummy ? CONN_DUMMY : CONN_MAIN))
-		m_QmPerfSnapshotGapConn = -1;
+	if(m_ExPerfSnapshotGapConn == (Dummy ? CONN_DUMMY : CONN_MAIN))
+		m_ExPerfSnapshotGapConn = -1;
 	m_aLastSnapshotTime[Dummy] = 0;
 	m_aLastSnapshotTick[Dummy] = -1;
 	m_aSnapshotParts[Dummy] = 0;
@@ -1636,7 +1636,7 @@ void CClient::Connect(const char *pAddress, const char *pPassword)
 void CClient::ConnectInternal(const char *pAddress, const char *pPassword, bool IsJoinWatchdogRetry)
 {
 	if(!IsJoinWatchdogRetry)
-		m_QmJoinWatchdog.Reset();
+		m_ExJoinWatchdog.Reset();
 	// Disconnect will not change the state if we are already quitting/restarting
 	if(m_State == IClient::STATE_QUITTING || m_State == IClient::STATE_RESTARTING)
 		return;
@@ -1715,7 +1715,7 @@ void CClient::PollConnectionLookup()
 	if(!m_SendPassword)
 	{
 		m_pGameClient->SetConnectInfo(&aConnectAddrs[0]);
-		m_pConsole->ExecuteLine(g_Config.m_QmExecuteOnConnect, IConsole::CLIENT_ID_UNSPECIFIED);
+		m_pConsole->ExecuteLine(g_Config.m_ExExecuteOnConnect, IConsole::CLIENT_ID_UNSPECIFIED);
 	}
 	m_pGameClient->SetConnectInfo(nullptr);
 	if(pJob->m_Generation != m_ConnectionGeneration || State() != IClient::STATE_CONNECTING)
@@ -1852,7 +1852,7 @@ void CClient::DisconnectWithReason(const char *pReason)
 
 void CClient::Disconnect()
 {
-	m_QmJoinWatchdog.Reset();
+	m_ExJoinWatchdog.Reset();
 	if(GameClient())
 		GameClient()->NotifyManualDisconnect();
 	if(m_State == STATE_OFFLINE)
@@ -1874,7 +1874,7 @@ void CClient::DisconnectInternal()
 
 void CClient::DropCurrentServerConnection()
 {
-	HandleTimeoutDisconnect(qm_timeout_disconnect::EAction::ALL);
+	HandleTimeoutDisconnect(ex_timeout_disconnect::EAction::ALL);
 }
 
 bool CClient::ReopenSocketOnFreshPort(int Conn)
@@ -1886,7 +1886,7 @@ bool CClient::ReopenSocketOnFreshPort(int Conn)
 		return false;
 	BindAddr.type = NETTYPE_ALL;
 	BindAddr.port = 0;
-	return m_aNetClient[Conn].Open(BindAddr, g_Config.m_QmNetQos && (Conn == CONN_MAIN || Conn == CONN_DUMMY));
+	return m_aNetClient[Conn].Open(BindAddr, g_Config.m_ExNetQos && (Conn == CONN_MAIN || Conn == CONN_DUMMY));
 }
 
 bool CClient::ReopenDetachedSockets(bool HadDummy)
@@ -1901,9 +1901,9 @@ bool CClient::ReopenDetachedSockets(bool HadDummy)
 	return true;
 }
 
-void CClient::HandleTimeoutDisconnect(qm_timeout_disconnect::EAction Action)
+void CClient::HandleTimeoutDisconnect(ex_timeout_disconnect::EAction Action)
 {
-	using namespace qm_timeout_disconnect;
+	using namespace ex_timeout_disconnect;
 	if(Action == EAction::INVALID)
 	{
 		m_pConsole->Print(IConsole::OUTPUT_LEVEL_STANDARD, "client", "Usage: ex_timeout_disconnect [all|dummy|reconnect|detach]", gs_ClientNetworkErrPrintColor);
@@ -2432,7 +2432,7 @@ void CClient::RenderGraphs()
 
 	Graphics()->MapScreen(0, 0, Graphics()->ScreenWidth(), Graphics()->ScreenHeight());
 	TextRender()->TextColor(TextRender()->DefaultTextColor());
-	GameClient()->RenderQmMonitoringHud();
+	GameClient()->RenderExMonitoringHud();
 }
 
 void CClient::Restart()
@@ -2544,8 +2544,8 @@ const char *CClient::ErrorString() const
 
 void CClient::Render()
 {
-	const QmCrashContext::CPhaseScope Phase(QmCrashContext::EPhase::RENDER);
-	if(!QmPerfEnabled())
+	const ExCrashContext::CPhaseScope Phase(ExCrashContext::EPhase::RENDER);
+	if(!ExPerfEnabled())
 	{
 		if(m_EditorActive)
 			m_pEditor->OnRender();
@@ -2562,29 +2562,29 @@ void CClient::Render()
 	{
 		CPerfTimer StageTimer;
 		m_pEditor->OnRender();
-		QmPerfLogStage("perf/render", "editor_onrender", StageTimer.ElapsedMs(), false, this);
+		ExPerfLogStage("perf/render", "editor_onrender", StageTimer.ElapsedMs(), false, this);
 	}
 	else
 	{
-		QM_TRACY_ZONE("GameClientRender");
+		EX_TRACY_ZONE("GameClientRender");
 		CPerfTimer StageTimer;
 		GameClient()->OnRender();
-		QmPerfLogStage("perf/render", "gameclient_onrender", StageTimer.ElapsedMs(), false, this);
+		ExPerfLogStage("perf/render", "gameclient_onrender", StageTimer.ElapsedMs(), false, this);
 	}
 
 	{
 		CPerfTimer StageTimer;
 		RenderDebug();
-		QmPerfLogStage("perf/render", "client_render_debug", StageTimer.ElapsedMs(), false, this);
+		ExPerfLogStage("perf/render", "client_render_debug", StageTimer.ElapsedMs(), false, this);
 	}
 
 	{
 		CPerfTimer StageTimer;
 		RenderGraphs();
-		QmPerfLogStage("perf/render", "client_render_graphs", StageTimer.ElapsedMs(), false, this);
+		ExPerfLogStage("perf/render", "client_render_graphs", StageTimer.ElapsedMs(), false, this);
 	}
 
-	QmPerfLogStage("perf/render", "client_render_total", RenderTimer.ElapsedMs(), false, this);
+	ExPerfLogStage("perf/render", "client_render_total", RenderTimer.ElapsedMs(), false, this);
 }
 
 const char *CClient::LoadMap(const char *pName, const char *pFilename, const std::optional<SHA256_DIGEST> &WantedSha256, unsigned WantedCrc)
@@ -2593,11 +2593,11 @@ const char *CClient::LoadMap(const char *pName, const char *pFilename, const std
 
 	PrepareMapLoad();
 
-	const bool PerfEnabled = QmPerfEnabled();
+	const bool PerfEnabled = ExPerfEnabled();
 	CPerfTimer MapLoadTimer(PerfEnabled);
 	const bool MapLoaded = m_pMap->Load(pFilename, IStorage::TYPE_ALL);
 	if(PerfEnabled)
-		QmPerfLogStageForce("perf/map", "map_file_parse_validate", MapLoadTimer.ElapsedMs(), this);
+		ExPerfLogStageForce("perf/map", "map_file_parse_validate", MapLoadTimer.ElapsedMs(), this);
 	if(!MapLoaded)
 	{
 		str_format(s_aErrorMsg, sizeof(s_aErrorMsg), "map '%s' not found", pFilename);
@@ -2678,7 +2678,7 @@ static void FormatMapDownloadFilename(const char *pName, const std::optional<SHA
 		sha256_str(Sha256.value(), aSha256, sizeof(aSha256));
 		pSha256 = aSha256;
 	}
-	const std::string FileName = QmMapDownloadFileName(pName, pSha256, Crc);
+	const std::string FileName = ExMapDownloadFileName(pName, pSha256, Crc);
 	if(!FileName.empty())
 	{
 		if(!Temp)
@@ -2773,11 +2773,11 @@ void CClient::StartMapLoad(std::vector<std::string> vPaths, const std::optional<
 		return;
 	}
 	m_MapLoadSource = Source;
-	if(QmPerfEnabled())
+	if(ExPerfEnabled())
 	{
 		char aPayload[160];
 		str_format(aPayload, sizeof(aPayload), "event=map_parse_worker_start from_download=%d", (int)(Source != EMapLoadSource::LOCAL));
-		QmPerfLogPayloadForce("perf/map", aPayload, this);
+		ExPerfLogPayloadForce("perf/map", aPayload, this);
 	}
 	if(!Engine()->TryAddJob(m_pMapLoadJob))
 	{
@@ -2844,14 +2844,14 @@ void CClient::StartMapDownload(const char *pMapUrl, int MapSize)
 		const bool UseConfigUrl = str_comp(g_Config.m_ClMapDownloadUrl, "https://maps.ddnet.org") != 0 || m_aMapDownloadUrl[0] == '\0';
 		char aSha256[SHA256_MAXSTRSIZE];
 		sha256_str(m_MapdownloadSha256.value(), aSha256, sizeof(aSha256));
-		SQmMapDownloadRequest Request;
+		SExMapDownloadRequest Request;
 		Request.m_pMapName = m_aMapdownloadName;
 		Request.m_pSha256Hex = aSha256;
 		Request.m_Crc = m_MapdownloadCrc;
 		Request.m_pServerUrl = pMapUrl;
 		Request.m_pBaseUrl = UseConfigUrl ? g_Config.m_ClMapDownloadUrl : m_aMapDownloadUrl;
-		SQmMapDownloadPlan Plan;
-		if(!QmBuildMapDownloadPlan(Request, &Plan) || Plan.m_Url.empty())
+		SExMapDownloadPlan Plan;
+		if(!ExBuildMapDownloadPlan(Request, &Plan) || Plan.m_Url.empty())
 		{
 			log_error("client/network", "failed to resolve map download URL for '%s'", m_aMapdownloadName);
 			SendMapRequest();
@@ -2877,12 +2877,12 @@ void CClient::PollMapLoad()
 		return;
 	m_pMapLoadJob.reset();
 
-	if(QmPerfEnabled())
+	if(ExPerfEnabled())
 	{
-		QmPerfLogStageForce("perf/map", "map_file_parse_validate", pJob->ElapsedMs(), this);
+		ExPerfLogStageForce("perf/map", "map_file_parse_validate", pJob->ElapsedMs(), this);
 		char aPayload[192];
 		str_format(aPayload, sizeof(aPayload), "event=map_parse_worker_complete success=%d from_download=%d duration_ms=%.3f", (int)(pJob->State() == IJob::STATE_DONE && pJob->Success()), (int)(m_MapLoadSource != EMapLoadSource::LOCAL), pJob->ElapsedMs());
-		QmPerfLogPayloadForce("perf/map", aPayload, this);
+		ExPerfLogPayloadForce("perf/map", aPayload, this);
 	}
 
 	const bool Loaded = pJob->State() == IJob::STATE_DONE && pJob->Success();
@@ -3664,7 +3664,7 @@ void CClient::ProcessServerPacket(CNetChunk *pPacket, int Conn, bool Dummy)
 				if(m_aInputs[Conn][k].m_Tick == InputPredTick)
 				{
 					Target = m_aInputs[Conn][k].m_PredictedTime + (Now - m_aInputs[Conn][k].m_Time);
-					if(g_Config.m_QmSmoothPredictionMargin)
+					if(g_Config.m_ExSmoothPredictionMargin)
 						Target = Target - (int64_t)((TimeLeft / 1000.0f) * time_freq()) + m_aInputs[Conn][k].m_PredictionMargin;
 					else
 						Target = Target - (int64_t)((TimeLeft / 1000.0f) * time_freq());
@@ -3924,11 +3924,11 @@ void CClient::ProcessServerPacket(CNetChunk *pPacket, int Conn, bool Dummy)
 					}
 
 					// TClient
-					if(!m_aExecuteOnJoinDone[Conn] && m_aReceivedSnapshots[Conn] > g_Config.m_QmExecuteOnJoinDelay)
+					if(!m_aExecuteOnJoinDone[Conn] && m_aReceivedSnapshots[Conn] > g_Config.m_ExExecuteOnJoinDelay)
 					{
 						m_aExecuteOnJoinDone[Conn] = true;
-						if(g_Config.m_QmExecuteOnJoin[0] != '\0')
-							m_pConsole->ExecuteLine(g_Config.m_QmExecuteOnJoin, IConsole::CLIENT_ID_UNSPECIFIED);
+						if(g_Config.m_ExExecuteOnJoin[0] != '\0')
+							m_pConsole->ExecuteLine(g_Config.m_ExExecuteOnJoin, IConsole::CLIENT_ID_UNSPECIFIED);
 					}
 
 					// we got two snapshots until we see us self as connected
@@ -4317,7 +4317,7 @@ void CClient::PumpNetwork()
 
 	for(int Conn = 0; Conn < NUM_CONNS; ++Conn)
 	{
-		m_aNetClient[Conn].SetLowLatency(g_Config.m_QmNetQos && (Conn == CONN_MAIN || Conn == CONN_DUMMY));
+		m_aNetClient[Conn].SetLowLatency(g_Config.m_ExNetQos && (Conn == CONN_MAIN || Conn == CONN_DUMMY));
 		m_aNetClient[Conn].Update();
 	}
 
@@ -4378,7 +4378,7 @@ void CClient::PumpNetwork()
 	auto NetworkPumpBudget = gs_NetworkPumpOnlineBudget;
 	if(LoadingBudgetActive)
 	{
-		const auto Budget = QmLoadingFrameBudget(Graphics()->ScreenRefreshRate());
+		const auto Budget = ExLoadingFrameBudget(Graphics()->ScreenRefreshRate());
 		if(m_LoadingNetworkWindow.count() == 0 || NetworkPumpStart - m_LoadingNetworkWindow >= Budget.m_Frame)
 		{
 			m_LoadingNetworkWindow = NetworkPumpStart;
@@ -4390,15 +4390,15 @@ void CClient::PumpNetwork()
 	}
 	else
 		m_LoadingNetworkWindow = {};
-	const bool PerfEnabled = QmPerfEnabled();
+	const bool PerfEnabled = ExPerfEnabled();
 	const int SnapshotConn = g_Config.m_ClDummy;
-	const bool TrackSnapshotGap = PerfEnabled && m_QmPerfFileLoggerActive && State() == IClient::STATE_ONLINE;
+	const bool TrackSnapshotGap = PerfEnabled && m_ExPerfFileLoggerActive && State() == IClient::STATE_ONLINE;
 	const int TrackedConn = TrackSnapshotGap ? SnapshotConn : -1;
-	if(m_QmPerfSnapshotGapConn != TrackedConn)
+	if(m_ExPerfSnapshotGapConn != TrackedConn)
 	{
-		m_QmPerfSnapshotGap = {};
-		m_QmPerfSnapshotGapConn = TrackedConn;
-		m_QmPerfFrameMaxPollGapNs = 0;
+		m_ExPerfSnapshotGap = {};
+		m_ExPerfSnapshotGapConn = TrackedConn;
+		m_ExPerfFrameMaxPollGapNs = 0;
 	}
 	const auto PreviousSnapshotCount = TrackSnapshotGap ? m_aSnapshotStats[SnapshotConn].m_SnapshotCount : 0;
 	bool SnapshotConnDrained = false;
@@ -4409,7 +4409,7 @@ void CClient::PumpNetwork()
 	int MaxNetworkProcessConn = -1;
 	int MaxNetworkPacketBytes = 0;
 	int SlowestNetworkPacketBytes = 0;
-	SQmPerfWireMessage SlowestNetworkMessage;
+	SExPerfWireMessage SlowestNetworkMessage;
 	int SlowestNetworkSixup = -1;
 	int NetworkChunksProcessed = 0;
 	const int FirstConn = m_NetworkPumpFirstConn;
@@ -4470,7 +4470,7 @@ void CClient::PumpNetwork()
 				if(PerfEnabled)
 				{
 					// 包处理可能切换连接状态，在调用前保留标量包头，避免依赖包体的后续生命周期。
-					const SQmPerfWireMessage Message = QmPerfWireMessage(Packet.m_pData, Packet.m_DataSize);
+					const SExPerfWireMessage Message = ExPerfWireMessage(Packet.m_pData, Packet.m_DataSize);
 					const int PacketBytes = Packet.m_DataSize;
 					const int PacketSixup = IsSixup() ? 1 : 0;
 					CPerfTimer ProcessTimer;
@@ -4500,11 +4500,11 @@ void CClient::PumpNetwork()
 	{
 		const auto PumpEnd = time_get_nanoseconds();
 		const double NetworkPumpMs = (PumpEnd - NetworkPumpStart).count() / 1000000.0;
-		if(TrackSnapshotGap && m_QmPerfSnapshotGapConn == SnapshotConn && State() == IClient::STATE_ONLINE && g_Config.m_ClDummy == SnapshotConn)
+		if(TrackSnapshotGap && m_ExPerfSnapshotGapConn == SnapshotConn && State() == IClient::STATE_ONLINE && g_Config.m_ClDummy == SnapshotConn)
 		{
 			const auto &Stats = m_aSnapshotStats[SnapshotConn];
-			const auto Gap = m_QmPerfSnapshotGap.Observe(PumpEnd.count(), Stats.m_SnapshotCount > PreviousSnapshotCount, SnapshotConnDrained);
-			m_QmPerfFrameMaxPollGapNs = std::max(m_QmPerfFrameMaxPollGapNs, Gap.m_PollGapNs);
+			const auto Gap = m_ExPerfSnapshotGap.Observe(PumpEnd.count(), Stats.m_SnapshotCount > PreviousSnapshotCount, SnapshotConnDrained);
+			m_ExPerfFrameMaxPollGapNs = std::max(m_ExPerfFrameMaxPollGapNs, Gap.m_PollGapNs);
 			if(Gap.m_Stalled || Gap.m_Recovered)
 			{
 				char aPayload[384];
@@ -4513,10 +4513,10 @@ void CClient::PumpNetwork()
 					Gap.m_Stalled ? "snapshot_delivery_stall" : "snapshot_delivery_recovered", PumpEnd.count() / 1000000.0,
 					SnapshotConn, Gap.m_SnapshotGapNs / 1000000.0, Gap.m_PollGapNs / 1000000.0,
 					SnapshotConnDrained ? 1 : 0, m_aLastSnapshotTick[SnapshotConn], Stats.m_LastTickGap);
-				QmPerfLogPayloadForce("perf/tick", aPayload, this);
+				ExPerfLogPayloadForce("perf/tick", aPayload, this);
 			}
 		}
-		if(NetworkPumpMs >= std::max(QmPerfThresholdMs(), 8.0))
+		if(NetworkPumpMs >= std::max(ExPerfThresholdMs(), 8.0))
 		{
 			char aPayload[768];
 			str_format(aPayload, sizeof(aPayload),
@@ -4526,7 +4526,7 @@ void CClient::PumpNetwork()
 				aNetworkChunks[1], aNetworkRecvMs[1], aNetworkProcessMs[1],
 				MaxNetworkProcessMs, MaxNetworkProcessConn, MaxNetworkPacketBytes,
 				SlowestNetworkPacketBytes, SlowestNetworkMessage.m_Id, SlowestNetworkMessage.m_System, SlowestNetworkSixup);
-			QmPerfLogPayloadForce("perf/main_thread", aPayload, this);
+			ExPerfLogPayloadForce("perf/main_thread", aPayload, this);
 		}
 	}
 }
@@ -4658,7 +4658,7 @@ bool CClient::RequestPoseScreenshot(const char *pFilename, int Scale, bool KeepS
 	// 否则会落成 screenshots/screenshots/<名字>.png_<时间>.png。
 	const char *pName = str_startswith_nocase(pFilename, "screenshots/") ? pFilename + str_length("screenshots/") : pFilename;
 	str_copy(m_aPoseScreenshotPath, pName);
-	m_PoseScreenshotScale = qm_pose::NormalizeCaptureScale(Scale);
+	m_PoseScreenshotScale = ex_pose::NormalizeCaptureScale(Scale);
 	// 上一帧若还挂着离屏帧（异常路径，例如 UI 在渲染中途又发起一次抓帧），
 	// 必须先收口：这个标志被清掉而目标还活动的话，之后每次 Begin 都会失败，
 	// 而且会带着活动渲染目标 Swap——Vulkan 下就是死锁。
@@ -4693,10 +4693,10 @@ bool CClient::BeginPoseOffscreenCapture()
 	// 像素预算可由 ex_pose_capture_max_megapixels 调整（0 = 不限）：上限取决于显存与
 	// 编码耗时，不同机器差别很大，写死一个值要么浪费高端机、要么拖死低端机。
 	// 按「百万像素」换算：这里用 1000*1000，和配置项的说明一致。
-	const int64_t MaxPixels = qm_pose::ConfiguredPixelBudget(g_Config.m_QmPoseCaptureMaxMegapixels);
-	const qm_pose::SCaptureSize Size = qm_pose::ComputeCaptureSize(
+	const int64_t MaxPixels = ex_pose::ConfiguredPixelBudget(g_Config.m_ExPoseCaptureMaxMegapixels);
+	const ex_pose::SCaptureSize Size = ex_pose::ComputeCaptureSize(
 		m_pGraphics->ScreenWidth(), m_pGraphics->ScreenHeight(), m_PoseScreenshotScale,
-		qm_pose::MAX_CAPTURE_DIMENSION, MaxPixels);
+		ex_pose::MAX_CAPTURE_DIMENSION, MaxPixels);
 	// 1 倍必须走窗口截图：让 1 倍也建离屏目标会在 Vulkan 后端触发驱动层访问违例
 	// （实测崩溃在 CCommandProcessorFragment_Vulkan 的渲染命令里），原因未查清，
 	// 因此恢复成「1 倍 = 窗口截图」的原有行为。窗口没焦点时由 ScreenshotDirect
@@ -4748,7 +4748,7 @@ void CClient::FinishPoseOffscreenCapture()
 	if(Read && Image.m_pData != nullptr && m_PoseSharpenAmount > 0)
 	{
 		CPerfTimer SharpenTimer;
-		qm_pose::ApplyUnsharpMask(Image.m_pData, (int)Image.m_Width, (int)Image.m_Height, m_PoseSharpenAmount);
+		ex_pose::ApplyUnsharpMask(Image.m_pData, (int)Image.m_Width, (int)Image.m_Height, m_PoseSharpenAmount);
 		char aBuf[128];
 		str_format(aBuf, sizeof(aBuf), "pose sharpen (%.0f%%) took %.2f ms", (double)m_PoseSharpenAmount, SharpenTimer.ElapsedMs());
 		m_pConsole->Print(IConsole::OUTPUT_LEVEL_STANDARD, "poses", aBuf);
@@ -4819,7 +4819,7 @@ void CClient::UpdateDemoIntraTimers()
 void CClient::UpdateUpstreamRedundancy()
 {
 	const bool MainOnline = State() == IClient::STATE_ONLINE && m_aNetClient[CONN_MAIN].State() == NETSTATE_ONLINE;
-	const bool ProbeEnabled = MainOnline && g_Config.m_QmUpstreamRedundancy && m_ServerCapabilities.m_PingEx;
+	const bool ProbeEnabled = MainOnline && g_Config.m_ExUpstreamRedundancy && m_ServerCapabilities.m_PingEx;
 	const int64_t Now = time_get();
 	if(ProbeEnabled != m_UpstreamProbeEnabled)
 	{
@@ -4830,26 +4830,26 @@ void CClient::UpdateUpstreamRedundancy()
 
 	if(ProbeEnabled)
 		m_LinkProbeTracker.Update(Now, time_freq());
-	const int Copies = ProbeEnabled ? m_LinkProbeTracker.Copies(g_Config.m_QmUpstreamRedundancyMaxCopies) : 1;
+	const int Copies = ProbeEnabled ? m_LinkProbeTracker.Copies(g_Config.m_ExUpstreamRedundancyMaxCopies) : 1;
 	for(int Conn = 0; Conn < NUM_DUMMIES; ++Conn)
-		m_aNetClient[Conn].SetQmUpstreamCopies(m_aNetClient[Conn].State() == NETSTATE_ONLINE ? Copies : 1);
+		m_aNetClient[Conn].SetExUpstreamCopies(m_aNetClient[Conn].State() == NETSTATE_ONLINE ? Copies : 1);
 
 	if(ProbeEnabled && Now >= m_NextUpstreamProbeTime)
 	{
 		// 先发送已排队的游戏数据，再单发独立探针；不补发暂停期间错过的探针。
 		m_NextUpstreamProbeTime = Now + time_freq() / 2;
 		m_aNetClient[CONN_MAIN].Flush();
-		m_aNetClient[CONN_MAIN].SetQmUpstreamCopies(1);
+		m_aNetClient[CONN_MAIN].SetExUpstreamCopies(1);
 		const CUuid Id = RandomUuid();
 		CMsgPacker Probe(NETMSG_PINGEX, true);
 		Probe.AddRaw(&Id, sizeof(Id));
 		if(SendMsg(CONN_MAIN, &Probe, MSGFLAG_FLUSH) == 0)
 			m_LinkProbeTracker.RecordSent(Id, Now);
-		m_aNetClient[CONN_MAIN].SetQmUpstreamCopies(Copies);
+		m_aNetClient[CONN_MAIN].SetExUpstreamCopies(Copies);
 	}
 
 	static int64_t s_LastLogTime = 0;
-	if(g_Config.m_Debug && g_Config.m_QmUpstreamRedundancy && MainOnline && Now - s_LastLogTime >= time_freq())
+	if(g_Config.m_Debug && g_Config.m_ExUpstreamRedundancy && MainOnline && Now - s_LastLogTime >= time_freq())
 	{
 		s_LastLogTime = Now;
 		dbg_msg("upstream-redundancy", "copies=%d probe_enabled=%d estimated=%d round_trip_unconfirmed=%.1f%% samples=%llu ignored=%llu",
@@ -4858,13 +4858,13 @@ void CClient::UpdateUpstreamRedundancy()
 	}
 }
 
-void CClient::UpdateQmJoinWatchdog()
+void CClient::UpdateExJoinWatchdog()
 {
 	const bool LoadingInitial = State() == IClient::STATE_LOADING && LoadingStateDetail() == IClient::ELoadingStateDetail::INITIAL;
-	const EQmJoinWatchdogAction Action = m_QmJoinWatchdog.Update(
-		LoadingInitial, time_get(), time_freq(), g_Config.m_QmJoinWatchdog != 0,
-		g_Config.m_QmJoinWatchdogTimeoutMs, g_Config.m_QmJoinWatchdogMaxRetries);
-	if(Action == EQmJoinWatchdogAction::NONE)
+	const EExJoinWatchdogAction Action = m_ExJoinWatchdog.Update(
+		LoadingInitial, time_get(), time_freq(), g_Config.m_ExJoinWatchdog != 0,
+		g_Config.m_ExJoinWatchdogTimeoutMs, g_Config.m_ExJoinWatchdogMaxRetries);
+	if(Action == EExJoinWatchdogAction::NONE)
 		return;
 
 	const int64_t Now = time_get();
@@ -4876,19 +4876,19 @@ void CClient::UpdateQmJoinWatchdog()
 	char aBuf[640];
 	str_format(aBuf, sizeof(aBuf),
 		"join watchdog action=%s connect='%s' server='%s' loading_ms=%lld retries=%d/%d net_state=%d rtt_ms=%d pending_resends=%d packet_loss=%.1f%% caps_recv=%d caps_sent=%d",
-		Action == EQmJoinWatchdogAction::RETRY ? "retry" : "abort",
-		m_aConnectAddressStr, aServer, (long long)LoadingMs, m_QmJoinWatchdog.Retries(),
-		g_Config.m_QmJoinWatchdogMaxRetries, m_aNetClient[CONN_MAIN].State(), (int)PingMs(),
+		Action == EExJoinWatchdogAction::RETRY ? "retry" : "abort",
+		m_aConnectAddressStr, aServer, (long long)LoadingMs, m_ExJoinWatchdog.Retries(),
+		g_Config.m_ExJoinWatchdogMaxRetries, m_aNetClient[CONN_MAIN].State(), (int)PingMs(),
 		m_aNetClient[CONN_MAIN].PendingResendCount(),
 		m_aNetClient[CONN_MAIN].PacketLoss(), (int)m_CanReceiveServerCapabilities, (int)m_ServerSentCapabilities);
 	log_warn("client/network", "%s", aBuf);
 	if(m_pConsole != nullptr)
 	{
 		m_pConsole->Print(IConsole::OUTPUT_LEVEL_STANDARD, "client/network", aBuf,
-			Action == EQmJoinWatchdogAction::RETRY ? gs_ClientNetworkPrintColor : gs_ClientNetworkErrPrintColor);
+			Action == EExJoinWatchdogAction::RETRY ? gs_ClientNetworkPrintColor : gs_ClientNetworkErrPrintColor);
 	}
 
-	if(Action == EQmJoinWatchdogAction::ABORT || m_aConnectAddressStr[0] == '\0')
+	if(Action == EExJoinWatchdogAction::ABORT || m_aConnectAddressStr[0] == '\0')
 	{
 		DisconnectWithReason("Server did not send map info");
 		return;
@@ -4898,43 +4898,43 @@ void CClient::UpdateQmJoinWatchdog()
 
 void CClient::Update()
 {
-	const QmCrashContext::CPhaseScope Phase(QmCrashContext::EPhase::UPDATE);
-	m_QmPerfLastSnapshotPredictMs = 0.0;
-	m_QmPerfUpdatePumpMs = 0.0;
-	m_QmPerfUpdatePollMapLoadMs = 0.0;
-	m_QmPerfUpdateRedundancyMs = 0.0;
-	m_QmPerfUpdateResourcePrepareMs = 0.0;
-	m_QmPerfUpdateGameClientMs = 0.0;
-	m_QmPerfUpdateEditorMs = 0.0;
-	m_QmPerfUpdateServerBrowserMs = 0.0;
-	m_QmPerfUpdateDiscordSteamMs = 0.0;
+	const ExCrashContext::CPhaseScope Phase(ExCrashContext::EPhase::UPDATE);
+	m_ExPerfLastSnapshotPredictMs = 0.0;
+	m_ExPerfUpdatePumpMs = 0.0;
+	m_ExPerfUpdatePollMapLoadMs = 0.0;
+	m_ExPerfUpdateRedundancyMs = 0.0;
+	m_ExPerfUpdateResourcePrepareMs = 0.0;
+	m_ExPerfUpdateGameClientMs = 0.0;
+	m_ExPerfUpdateEditorMs = 0.0;
+	m_ExPerfUpdateServerBrowserMs = 0.0;
+	m_ExPerfUpdateDiscordSteamMs = 0.0;
 	m_LinkProbeTracker.OnFrame(time_get(), time_freq());
 
 	// 点了垂直同步开关后固定等 2 秒再真正切换：交换链重建必然停顿一下，
 	// 这 2 秒足够页面切换和开关动画全部播完，停顿落在静止画面上。
-	if(m_QmPendingVSync >= 0 && m_QmVSyncQueuedAt != 0)
+	if(m_ExPendingVSync >= 0 && m_ExVSyncQueuedAt != 0)
 	{
-		const int64_t Elapsed = time_get() - m_QmVSyncQueuedAt;
+		const int64_t Elapsed = time_get() - m_ExVSyncQueuedAt;
 		if(Elapsed >= time_freq() * 2)
 		{
-			const int ApplyState = m_QmPendingVSync;
-			m_QmPendingVSync = -1;
-			m_QmVSyncQueuedAt = 0;
-			m_QmVSyncIdleFrames = 0;
+			const int ApplyState = m_ExPendingVSync;
+			m_ExPendingVSync = -1;
+			m_ExVSyncQueuedAt = 0;
+			m_ExVSyncIdleFrames = 0;
 			// 连点后值转回原样就不用再动交换链。
-			if(ApplyState != m_QmAppliedVSync)
+			if(ApplyState != m_ExAppliedVSync)
 			{
 				const int64_t ApplyStart = time_get();
 				Graphics()->SetVSync(ApplyState != 0);
-				m_QmAppliedVSync = ApplyState;
-				dbg_msg("gfx/qm", "vsync_apply state=%d apply=%.2fms waited=%.0fms", ApplyState,
+				m_ExAppliedVSync = ApplyState;
+				dbg_msg("gfx/ex", "vsync_apply state=%d apply=%.2fms waited=%.0fms", ApplyState,
 					(time_get() - ApplyStart) * 1000.0 / time_freq(), Elapsed * 1000.0 / time_freq());
 			}
 		}
 	}
 
-	const bool GraphicsTrace = QmGraphicsTraceEnabled(2);
-	const bool PerfRuntime = QmPerfEnabled();
+	const bool GraphicsTrace = ExGraphicsTraceEnabled(2);
+	const bool PerfRuntime = ExPerfEnabled();
 	// GraphicsTrace 走原有 perf/graphics 通道；常规性能/卡顿诊断下把 client_update 的子阶段
 	// 记录到 perf/main_thread，避免定位 [client_update] 长帧时必须开启 graphics trace。
 	const bool UpdateStagePerf = GraphicsTrace || PerfRuntime;
@@ -4944,16 +4944,16 @@ void CClient::Update()
 			return;
 		char aPayload[192];
 		str_format(aPayload, sizeof(aPayload), "event=slow_update_phase stage=%s duration_ms=%.3f state=%d editor=%d", pStage, DurationMs, State(), m_EditorActive ? 1 : 0);
-		QmPerfLogPayload("perf/main_thread", aPayload, this);
+		ExPerfLogPayload("perf/main_thread", aPayload, this);
 	};
 	const auto PumpStart = GraphicsTrace ? time_get_nanoseconds() : std::chrono::nanoseconds::zero();
-	const int64_t PumpGapNs = GraphicsTrace && m_QmGraphicsLastPumpNetworkNs != 0 ? PumpStart.count() - m_QmGraphicsLastPumpNetworkNs : 0;
+	const int64_t PumpGapNs = GraphicsTrace && m_ExGraphicsLastPumpNetworkNs != 0 ? PumpStart.count() - m_ExGraphicsLastPumpNetworkNs : 0;
 	if(UpdateStagePerf)
 	{
 		CPerfTimer PumpTimer;
 		PumpNetwork();
 		const double PumpMs = PumpTimer.ElapsedMs();
-		m_QmPerfUpdatePumpMs = PumpMs;
+		m_ExPerfUpdatePumpMs = PumpMs;
 		if(GraphicsTrace)
 		{
 			const double GapMs = PumpGapNs > 0 ? (double)PumpGapNs / 1000000.0 : 0.0;
@@ -4961,15 +4961,15 @@ void CClient::Update()
 			{
 				char aPayload[256];
 				str_format(aPayload, sizeof(aPayload), "event=network_pump pump_ms=%.3f gap_ms=%.3f state=%d", PumpMs, GapMs, State());
-				QmPerfLogPayloadForce("perf/graphics/network", aPayload, this);
+				ExPerfLogPayloadForce("perf/graphics/network", aPayload, this);
 			}
-			m_QmGraphicsLastPumpNetworkNs = time_get_nanoseconds().count();
+			m_ExGraphicsLastPumpNetworkNs = time_get_nanoseconds().count();
 		}
-		else if(MainThreadStagePerf && QmPerfShouldLogDuration(PumpMs))
+		else if(MainThreadStagePerf && ExPerfShouldLogDuration(PumpMs))
 		{
 			char aExtra[96];
 			str_format(aExtra, sizeof(aExtra), "state=%d", State());
-			QmPerfLogStage("perf/main_thread", "pump_network", PumpMs, false, this, nullptr, nullptr, aExtra);
+			ExPerfLogStage("perf/main_thread", "pump_network", PumpMs, false, this, nullptr, nullptr, aExtra);
 		}
 	}
 	else
@@ -4979,7 +4979,7 @@ void CClient::Update()
 	{
 		CPerfTimer PollMapLoadTimer;
 		PollMapLoad();
-		m_QmPerfUpdatePollMapLoadMs = PollMapLoadTimer.ElapsedMs();
+		m_ExPerfUpdatePollMapLoadMs = PollMapLoadTimer.ElapsedMs();
 	}
 	else
 		PollMapLoad();
@@ -4988,12 +4988,12 @@ void CClient::Update()
 	{
 		CPerfTimer RedundancyTimer;
 		UpdateUpstreamRedundancy();
-		m_QmPerfUpdateRedundancyMs = RedundancyTimer.ElapsedMs();
+		m_ExPerfUpdateRedundancyMs = RedundancyTimer.ElapsedMs();
 	}
 	else
 		UpdateUpstreamRedundancy();
 
-	m_QmPerfUpdateResourcePrepareMs = 0.0;
+	m_ExPerfUpdateResourcePrepareMs = 0.0;
 	if(GameClient()->ConnectionResourcePreparationFailed())
 	{
 		DisconnectWithReason(gs_aMapResourcePreparationError);
@@ -5023,30 +5023,30 @@ void CClient::Update()
 			CPerfTimer StageTimer;
 			m_pEditor->OnUpdate();
 			const double DurationMs = StageTimer.ElapsedMs();
-			m_QmPerfUpdateEditorMs = DurationMs;
+			m_ExPerfUpdateEditorMs = DurationMs;
 			LogSlowUpdatePhase("editor_onupdate", DurationMs);
 			if(GraphicsTrace)
-				QmPerfLogStageForce("perf/graphics/update", "editor_onupdate", DurationMs, this);
+				ExPerfLogStageForce("perf/graphics/update", "editor_onupdate", DurationMs, this);
 			else
-				QmPerfLogStage("perf/main_thread", "editor_onupdate", DurationMs, false, this);
+				ExPerfLogStage("perf/main_thread", "editor_onupdate", DurationMs, false, this);
 		}
 		else
 			m_pEditor->OnUpdate();
 	}
 	else
 	{
-		QM_TRACY_ZONE("GameClientUpdate");
+		EX_TRACY_ZONE("GameClientUpdate");
 		if(UpdateStagePerf)
 		{
 			CPerfTimer StageTimer;
 			GameClient()->OnUpdate();
 			const double DurationMs = StageTimer.ElapsedMs();
-			m_QmPerfUpdateGameClientMs = DurationMs;
+			m_ExPerfUpdateGameClientMs = DurationMs;
 			LogSlowUpdatePhase("gameclient_onupdate", DurationMs);
 			if(GraphicsTrace)
-				QmPerfLogStageForce("perf/graphics/update", "gameclient_onupdate", DurationMs, this);
+				ExPerfLogStageForce("perf/graphics/update", "gameclient_onupdate", DurationMs, this);
 			else
-				QmPerfLogStage("perf/main_thread", "gameclient_onupdate", DurationMs, false, this);
+				ExPerfLogStage("perf/main_thread", "gameclient_onupdate", DurationMs, false, this);
 		}
 		else
 			GameClient()->OnUpdate();
@@ -5322,16 +5322,16 @@ void CClient::Update()
 
 	if(PerfEnabled)
 	{
-		m_QmPerfLastSnapshotPredictMs = SnapshotPredictTimer->ElapsedMs();
-		QmPerfLogStage("perf/main_thread", "update_snapshot_predict", m_QmPerfLastSnapshotPredictMs, false, this);
+		m_ExPerfLastSnapshotPredictMs = SnapshotPredictTimer->ElapsedMs();
+		ExPerfLogStage("perf/main_thread", "update_snapshot_predict", m_ExPerfLastSnapshotPredictMs, false, this);
 		// 一次 Update 可能连续发布多份快照，只在末尾执行一次预测。
-		if(State() == IClient::STATE_ONLINE && (m_QmPerfLastSnapshotPredictMs >= QM_PERF_SLOW_FRAME_MS || PublishedSnapshots > 1))
+		if(State() == IClient::STATE_ONLINE && (m_ExPerfLastSnapshotPredictMs >= EX_PERF_SLOW_FRAME_MS || PublishedSnapshots > 1))
 		{
 			char aPayload[320];
 			str_format(aPayload, sizeof(aPayload),
 				"event=snapshot_predict_detail total_ms=%.3f conn=%d dummy_swapped=%d published_snapshots=%d publish_ms=%.3f on_predict_ms=%.3f",
-				m_QmPerfLastSnapshotPredictMs, g_Config.m_ClDummy, DummySwapped ? 1 : 0, PublishedSnapshots, PublishMs, OnPredictMs);
-			QmPerfLogPayload("perf/tick", aPayload, this);
+				m_ExPerfLastSnapshotPredictMs, g_Config.m_ClDummy, DummySwapped ? 1 : 0, PublishedSnapshots, PublishMs, OnPredictMs);
+			ExPerfLogPayload("perf/tick", aPayload, this);
 		}
 	}
 
@@ -5431,32 +5431,32 @@ void CClient::Update()
 	{
 		CPerfTimer StageTimer;
 		m_ServerBrowser.Update();
-		m_QmPerfUpdateServerBrowserMs = StageTimer.ElapsedMs();
+		m_ExPerfUpdateServerBrowserMs = StageTimer.ElapsedMs();
 		char aExtra[96];
 		str_format(aExtra, sizeof(aExtra), "servers=%d sorted=%d", m_ServerBrowser.NumServers(), m_ServerBrowser.NumSortedServers());
 		if(GraphicsTrace)
-			QmPerfLogStageForce("perf/graphics/update", "serverbrowser_update", m_QmPerfUpdateServerBrowserMs, this, nullptr, nullptr, aExtra);
+			ExPerfLogStageForce("perf/graphics/update", "serverbrowser_update", m_ExPerfUpdateServerBrowserMs, this, nullptr, nullptr, aExtra);
 		else
-			QmPerfLogStage("perf/main_thread", "serverbrowser_update", m_QmPerfUpdateServerBrowserMs, false, this, nullptr, nullptr, aExtra);
+			ExPerfLogStage("perf/main_thread", "serverbrowser_update", m_ExPerfUpdateServerBrowserMs, false, this, nullptr, nullptr, aExtra);
 	}
 	else if(BrowserActive)
 		m_ServerBrowser.Update();
 	else
-		m_QmPerfUpdateServerBrowserMs = 0.0;
+		m_ExPerfUpdateServerBrowserMs = 0.0;
 
 	if(MainThreadStagePerf)
 	{
 		CPerfTimer StageTimer;
-		Discord()->Update(g_Config.m_QmDiscordRPC);
+		Discord()->Update(g_Config.m_ExDiscordRPC);
 		Steam()->Update();
-		m_QmPerfUpdateDiscordSteamMs = StageTimer.ElapsedMs();
+		m_ExPerfUpdateDiscordSteamMs = StageTimer.ElapsedMs();
 		char aExtra[64];
-		str_format(aExtra, sizeof(aExtra), "rpc=%d", g_Config.m_QmDiscordRPC);
-		QmPerfLogStage("perf/main_thread", "discord_steam_update", m_QmPerfUpdateDiscordSteamMs, false, this, nullptr, nullptr, aExtra);
+		str_format(aExtra, sizeof(aExtra), "rpc=%d", g_Config.m_ExDiscordRPC);
+		ExPerfLogStage("perf/main_thread", "discord_steam_update", m_ExPerfUpdateDiscordSteamMs, false, this, nullptr, nullptr, aExtra);
 	}
 	else
 	{
-		Discord()->Update(g_Config.m_QmDiscordRPC);
+		Discord()->Update(g_Config.m_ExDiscordRPC);
 		Steam()->Update();
 	}
 	if(Steam()->GetConnectAddress())
@@ -5472,7 +5472,7 @@ void CClient::Update()
 		m_ReconnectTime = 0;
 	}
 
-	UpdateQmJoinWatchdog();
+	UpdateExJoinWatchdog();
 }
 
 void CClient::RegisterInterfaces()
@@ -5534,30 +5534,30 @@ void CClient::InitConfigCommands()
 	m_Foes.Init(true);
 }
 
-void CClient::QmProbeSaveDirectory()
+void CClient::ExProbeSaveDirectory()
 {
 	if(m_pStorage == nullptr)
 	{
-		str_copy(m_aQmSaveDiagnostics, "save_dir=unknown\nprocess=integrity=unknown restricted=unknown\nwrite_probe=unknown");
+		str_copy(m_aExSaveDiagnostics, "save_dir=unknown\nprocess=integrity=unknown restricted=unknown\nwrite_probe=unknown");
 		return;
 	}
 	char aSaveDir[IO_MAX_PATH_LENGTH] = "";
 	m_pStorage->GetCompletePath(IStorage::TYPE_SAVE, "", aSaveDir, sizeof(aSaveDir));
 	char aProcess[128];
-	QmProcessTokenDescription(aProcess, sizeof(aProcess));
-	qm_storage::EnsureFolder(m_pStorage, qm_storage::RUNTIME_DIR);
+	ExProcessTokenDescription(aProcess, sizeof(aProcess));
+	ex_storage::EnsureFolder(m_pStorage, ex_storage::RUNTIME_DIR);
 	char aProbePath[IO_MAX_PATH_LENGTH];
-	str_format(aProbePath, sizeof(aProbePath), "%s/.save_probe_%d", qm_storage::RUNTIME_DIR, pid());
+	str_format(aProbePath, sizeof(aProbePath), "%s/.save_probe_%d", ex_storage::RUNTIME_DIR, pid());
 	IOHANDLE Probe = m_pStorage->OpenFile(aProbePath, IOFLAG_WRITE, IStorage::TYPE_SAVE);
-	m_QmSaveDirectoryWritable = Probe != nullptr;
+	m_ExSaveDirectoryWritable = Probe != nullptr;
 	if(Probe != nullptr)
 	{
 		io_close(Probe);
 		m_pStorage->RemoveFile(aProbePath, IStorage::TYPE_SAVE);
 	}
-	str_format(m_aQmSaveDiagnostics, sizeof(m_aQmSaveDiagnostics), "save_dir=%s\nprocess=%s\nwrite_probe=%s",
-		aSaveDir, aProcess, m_QmSaveDirectoryWritable ? "ok" : "denied");
-	if(!m_QmSaveDirectoryWritable)
+	str_format(m_aExSaveDiagnostics, sizeof(m_aExSaveDiagnostics), "save_dir=%s\nprocess=%s\nwrite_probe=%s",
+		aSaveDir, aProcess, m_ExSaveDirectoryWritable ? "ok" : "denied");
+	if(!m_ExSaveDirectoryWritable)
 	{
 		// 诊断只在保存失败弹出系统对话框时展示，不额外增加启动弹窗。
 		log_error("config", "save directory is not writable: %s (%s)", aSaveDir, aProcess);
@@ -5567,10 +5567,10 @@ void CClient::QmProbeSaveDirectory()
 void CClient::Run()
 {
 #if defined(CONF_PLATFORM_ANDROID)
-	ExportPendingQmMobileCrashReports(Storage());
-	PruneQmMobileCrashReports(Storage());
+	ExportPendingExMobileCrashReports(Storage());
+	PruneExMobileCrashReports(Storage());
 #endif
-	QmProbeSaveDirectory();
+	ExProbeSaveDirectory();
 	m_LocalStartTime = m_GlobalStartTime = time_get();
 	m_aSnapshotParts[0] = 0;
 	m_aSnapshotParts[1] = 0;
@@ -5720,7 +5720,7 @@ void CClient::Run()
 
 	// process pending commands
 	m_pConsole->StoreCommands(false);
-	FinishQmConfigMigration();
+	FinishExConfigMigration();
 
 	InitChecksum();
 	m_pConsole->InitChecksum(ChecksumData());
@@ -5738,13 +5738,13 @@ void CClient::Run()
 		AddWarning(Warning);
 	}
 
-	// QmClient: 测试专用注入点（--qm-test-main-thread-assert）。放在主循环之前，
+	// ExClient: 测试专用注入点（--ex-test-main-thread-assert）。放在主循环之前，
 	// 模拟启动阶段的错误弹窗（网络/图形初始化失败等）阻塞主线程的情形：
 	// 此时看门狗时钟仍在推进，可验证弹窗期间不会误报“客户端卡死”。
-	if(gs_QmTestMainThreadAssert)
-		dbg_assert_failed("qm test main thread assertion (--qm-test-main-thread-assert)");
+	if(gs_ExTestMainThreadAssert)
+		dbg_assert_failed("ex test main thread assertion (--ex-test-main-thread-assert)");
 #if defined(CONF_FAMILY_WINDOWS)
-	if(gs_QmTestMainThreadException)
+	if(gs_ExTestMainThreadException)
 	{
 		log_info("test/crashdump", "raising_noncontinuable_access_violation");
 		const ULONG_PTR aParameters[] = {0, 1};
@@ -5800,16 +5800,16 @@ void CClient::Run()
 	// 没有加载帧的启动路径也走同一入口，避免后台渲染关闭时窗口始终隐藏。
 	EnsureWindowShown();
 
-	const QmCrashContext::CPhaseScope LoopPhase(QmCrashContext::EPhase::MAIN_LOOP);
+	const ExCrashContext::CPhaseScope LoopPhase(ExCrashContext::EPhase::MAIN_LOOP);
 	while(true)
 	{
-		const bool PerfEnabled = QmPerfEnabled();
-		UpdateQmPerfFileLogger(); // 游戏内开关立即开/关性能日志文件（状态无变化时仅几次内存读）
-		if(LastPerfLoggerActive != m_QmPerfFileLoggerActive)
+		const bool PerfEnabled = ExPerfEnabled();
+		UpdateExPerfFileLogger(); // 游戏内开关立即开/关性能日志文件（状态无变化时仅几次内存读）
+		if(LastPerfLoggerActive != m_ExPerfFileLoggerActive)
 		{
-			LastPerfLoggerActive = m_QmPerfFileLoggerActive;
-			m_QmPerfSnapshotGapConn = -1;
-			m_QmPerfFrameMaxPollGapNs = 0;
+			LastPerfLoggerActive = m_ExPerfFileLoggerActive;
+			m_ExPerfSnapshotGapConn = -1;
+			m_ExPerfFrameMaxPollGapNs = 0;
 			LastTickDiagnosticTime = 0;
 			LastTickDiagnosticState = -1;
 			LastTickDiagnosticGameTick = -1;
@@ -5832,11 +5832,11 @@ void CClient::Run()
 			FrameIdleWaitMs = 0.0;
 			PreviousSubmittedFrame = 0;
 		}
-		// QmClient：日志开启期间按秒把生效配置的增量变化写进性能日志（见 perf_diagnostics.h）。
-		if(m_QmPerfFileLoggerActive && time_get() - m_QmPerfLastConfigCheck >= time_freq())
+		// ExClient：日志开启期间按秒把生效配置的增量变化写进性能日志（见 perf_diagnostics.h）。
+		if(m_ExPerfFileLoggerActive && time_get() - m_ExPerfLastConfigCheck >= time_freq())
 		{
-			m_QmPerfConfigSnapshot.Update(this);
-			m_QmPerfLastConfigCheck = time_get();
+			m_ExPerfConfigSnapshot.Update(this);
+			m_ExPerfLastConfigCheck = time_get();
 		}
 		// 始终测量主循环 CPU 忙时：后台预热必须看真实占用，不能把 vsync 休眠
 		// 当成已用预算，否则高刷显示器上会永远算出 0 余量。
@@ -5845,17 +5845,17 @@ void CClient::Run()
 		// 主线程实际可支配的 CPU 忙时。Swap 自身的阶段日志仍保留墙钟耗时。
 		double MainThreadSwapMs = 0.0;
 		++m_PerfFrame;
-		QM_TRACY_FRAME_MARK();
+		EX_TRACY_FRAME_MARK();
 		set_new_tick();
 		UpdateHangHeartbeat();
 
-		// QmClient: 测试专用注入点（--qm-test-main-thread-stall）。主循环内阻塞一次，
+		// ExClient: 测试专用注入点（--ex-test-main-thread-stall）。主循环内阻塞一次，
 		// 验证看门狗使用单调时钟后能在主线程阻塞期间真实写出卡死报告。
-		if(gs_QmTestMainThreadStall)
+		if(gs_ExTestMainThreadStall)
 		{
-			gs_QmTestMainThreadStall = false;
+			gs_ExTestMainThreadStall = false;
 #if defined(CONF_FAMILY_WINDOWS)
-			QmTestStallPumpWindowMessages(12s); // 必须超过 gs_HangTimeoutSeconds(10s)
+			ExTestStallPumpWindowMessages(12s); // 必须超过 gs_HangTimeoutSeconds(10s)
 #else
 			std::this_thread::sleep_for(12s);
 #endif
@@ -5865,7 +5865,7 @@ void CClient::Run()
 		// 运行期图形故障不在主线程弹模态框，避免阻塞心跳造成误导性的 hang 报告。
 		if(Graphics()->TakeFatalError())
 		{
-			if(HandleQmGraphicsFatalError())
+			if(HandleExGraphicsFatalError())
 				break;
 		}
 
@@ -5906,7 +5906,7 @@ void CClient::Run()
 		}
 
 		// update input
-		m_HangInfo.MarkStage(QmHangDiagnostics::EMainStage::INPUT);
+		m_HangInfo.MarkStage(ExHangDiagnostics::EMainStage::INPUT);
 		{
 			bool QuitRequested = std::exchange(m_QuitRequestedWhileLoading, false);
 			if(PerfEnabled)
@@ -5914,11 +5914,11 @@ void CClient::Run()
 				CPerfTimer StageTimer;
 				QuitRequested |= Input()->Update() != 0;
 				const double InputMs = StageTimer.ElapsedMs();
-				if(QmPerfShouldLogDuration(InputMs, QuitRequested))
+				if(ExPerfShouldLogDuration(InputMs, QuitRequested))
 				{
 					char aExtra[96];
 					str_format(aExtra, sizeof(aExtra), "state=%d quit=%d", State(), QuitRequested ? 1 : 0);
-					QmPerfLogStage("perf/main_thread", "input_update", InputMs, QuitRequested, this, nullptr, nullptr, aExtra);
+					ExPerfLogStage("perf/main_thread", "input_update", InputMs, QuitRequested, this, nullptr, nullptr, aExtra);
 				}
 			}
 			else
@@ -5951,7 +5951,7 @@ void CClient::Run()
 		{
 			CPerfTimer StageTimer;
 			Updater()->Update();
-			QmPerfLogStage("perf/main_thread", "updater_update", StageTimer.ElapsedMs(), false, this);
+			ExPerfLogStage("perf/main_thread", "updater_update", StageTimer.ElapsedMs(), false, this);
 		}
 		else
 			Updater()->Update();
@@ -5962,7 +5962,7 @@ void CClient::Run()
 		{
 			CPerfTimer StageTimer;
 			Sound()->Update();
-			QmPerfLogStage("perf/main_thread", "sound_update", StageTimer.ElapsedMs(), false, this);
+			ExPerfLogStage("perf/main_thread", "sound_update", StageTimer.ElapsedMs(), false, this);
 		}
 		else
 			Sound()->Update();
@@ -5978,7 +5978,7 @@ void CClient::Run()
 		bool Inactive = false;
 		int64_t WakeTime = std::numeric_limits<int64_t>::max();
 #if defined(CONF_PLATFORM_HARMONYOS)
-		bool QmHarmonyUnlimitedLoop = false;
+		bool ExHarmonyUnlimitedLoop = false;
 #endif
 
 		// render
@@ -5998,62 +5998,62 @@ void CClient::Run()
 				m_EditorActive = false;
 			}
 
-			m_HangInfo.MarkStage(QmHangDiagnostics::EMainStage::CLIENT_UPDATE);
+			m_HangInfo.MarkStage(ExHangDiagnostics::EMainStage::CLIENT_UPDATE);
 			double ClientUpdateMs = 0.0;
 			if(PerfEnabled)
 			{
 				CPerfTimer StageTimer;
 				Update();
 				ClientUpdateMs = StageTimer.ElapsedMs();
-				if(QmPerfShouldLogDuration(ClientUpdateMs))
+				if(ExPerfShouldLogDuration(ClientUpdateMs))
 				{
 					char aExtra[96];
 					str_format(aExtra, sizeof(aExtra), "state=%d editor=%d", State(), m_EditorActive ? 1 : 0);
-					QmPerfLogStage("perf/main_thread", "client_update", ClientUpdateMs, false, this, nullptr, nullptr, aExtra);
+					ExPerfLogStage("perf/main_thread", "client_update", ClientUpdateMs, false, this, nullptr, nullptr, aExtra);
 				}
 			}
 			else
 				Update();
 			if(PerfEnabled && ClientUpdateMs >= 8.0)
 			{
-				const double AccountedMs = m_QmPerfUpdatePumpMs + m_QmPerfUpdatePollMapLoadMs + m_QmPerfUpdateRedundancyMs +
-							   m_QmPerfUpdateResourcePrepareMs + m_QmPerfUpdateGameClientMs + m_QmPerfUpdateEditorMs +
-							   m_QmPerfLastSnapshotPredictMs + m_QmPerfUpdateServerBrowserMs + m_QmPerfUpdateDiscordSteamMs;
+				const double AccountedMs = m_ExPerfUpdatePumpMs + m_ExPerfUpdatePollMapLoadMs + m_ExPerfUpdateRedundancyMs +
+							   m_ExPerfUpdateResourcePrepareMs + m_ExPerfUpdateGameClientMs + m_ExPerfUpdateEditorMs +
+							   m_ExPerfLastSnapshotPredictMs + m_ExPerfUpdateServerBrowserMs + m_ExPerfUpdateDiscordSteamMs;
 				const double OtherMs = std::max(0.0, ClientUpdateMs - AccountedMs);
 				char aPayload[512];
 				str_format(aPayload, sizeof(aPayload),
 					"event=update_spike_detail total_ms=%.3f pump_ms=%.3f poll_map_load_ms=%.3f redundancy_ms=%.3f resource_prepare_ms=%.3f gameclient_ms=%.3f editor_ms=%.3f snapshot_predict_ms=%.3f serverbrowser_ms=%.3f discord_steam_ms=%.3f other_ms=%.3f state=%d editor=%d",
 					ClientUpdateMs,
-					m_QmPerfUpdatePumpMs,
-					m_QmPerfUpdatePollMapLoadMs,
-					m_QmPerfUpdateRedundancyMs,
-					m_QmPerfUpdateResourcePrepareMs,
-					m_QmPerfUpdateGameClientMs,
-					m_QmPerfUpdateEditorMs,
-					m_QmPerfLastSnapshotPredictMs,
-					m_QmPerfUpdateServerBrowserMs,
-					m_QmPerfUpdateDiscordSteamMs,
+					m_ExPerfUpdatePumpMs,
+					m_ExPerfUpdatePollMapLoadMs,
+					m_ExPerfUpdateRedundancyMs,
+					m_ExPerfUpdateResourcePrepareMs,
+					m_ExPerfUpdateGameClientMs,
+					m_ExPerfUpdateEditorMs,
+					m_ExPerfLastSnapshotPredictMs,
+					m_ExPerfUpdateServerBrowserMs,
+					m_ExPerfUpdateDiscordSteamMs,
 					OtherMs,
 					State(),
 					m_EditorActive ? 1 : 0);
-				QmPerfLogPayloadForce("perf/main_thread", aPayload, this);
+				ExPerfLogPayloadForce("perf/main_thread", aPayload, this);
 			}
-			if(m_QmPerfFileLoggerActive)
+			if(m_ExPerfFileLoggerActive)
 			{
 				FrameAccumulatedUpdateMs += ClientUpdateMs;
 				++FrameUpdateCalls;
 				FrameMaxUpdateMs = std::max(FrameMaxUpdateMs, ClientUpdateMs);
-				FrameAccumulatedSnapshotPredictMs += m_QmPerfLastSnapshotPredictMs;
+				FrameAccumulatedSnapshotPredictMs += m_ExPerfLastSnapshotPredictMs;
 			}
 			int64_t Now = time_get();
 
-			m_HangInfo.MarkStage(QmHangDiagnostics::EMainStage::RENDER_PREPARE);
+			m_HangInfo.MarkStage(ExHangDiagnostics::EMainStage::RENDER_PREPARE);
 			bool IsRenderActive = (g_Config.m_GfxBackgroundRender || m_pGraphics->WindowOpen());
 
 			bool AsyncRenderOld = g_Config.m_GfxAsyncRenderOld;
 			// 后台节拍按模式解析：跟随显示器 / 自定义 cl_refresh_rate_inactive / 不限。
 			// 每帧重算，切换模式或显示器刷新率变化后无需重启；前台限帧更低时沿用前台值。
-			const int InactiveRefreshRate = QmResolveBackgroundRefreshRate(QmBackgroundRefreshModeFromConfig(g_Config.m_QmBackgroundRefreshMode), g_Config.m_ClRefreshRateInactive, Graphics()->ScreenRefreshRate(), g_Config.m_ClRefreshRate);
+			const int InactiveRefreshRate = ExResolveBackgroundRefreshRate(ExBackgroundRefreshModeFromConfig(g_Config.m_ExBackgroundRefreshMode), g_Config.m_ClRefreshRateInactive, Graphics()->ScreenRefreshRate(), g_Config.m_ClRefreshRate);
 			Inactive = InactiveRefreshRate > 0 && !m_pGraphics->WindowActive();
 			const int RefreshRate = Inactive ? InactiveRefreshRate : g_Config.m_ClRefreshRate;
 			bool UpdateDue = true;
@@ -6088,19 +6088,19 @@ void CClient::Run()
 				IdleRenderThrottleRate = 0;
 			}
 #endif
-			if(QmPerfEnabled() && (IdleRenderThrottleRate != LastIdleRenderThrottleRate || RequestedRenderThrottleRate != LastRequestedRenderThrottleRate))
+			if(ExPerfEnabled() && (IdleRenderThrottleRate != LastIdleRenderThrottleRate || RequestedRenderThrottleRate != LastRequestedRenderThrottleRate))
 			{
 				char aPayload[192];
 				str_format(aPayload, sizeof(aPayload), "event=idle_render_throttle rate=%d requested=%d configured=%d vsync=%d state=%d render_active=%d async_old=%d",
 					IdleRenderThrottleRate, RequestedRenderThrottleRate, g_Config.m_GfxRefreshRate, g_Config.m_GfxVsync, State(), IsRenderActive ? 1 : 0, AsyncRenderOld ? 1 : 0);
-				QmPerfLogPayload("perf/main_thread", aPayload, this);
+				ExPerfLogPayload("perf/main_thread", aPayload, this);
 				LastIdleRenderThrottleRate = IdleRenderThrottleRate;
 				LastRequestedRenderThrottleRate = RequestedRenderThrottleRate;
 			}
 			const int64_t RenderFrameTicks = GfxRefreshRate > 0 ? time_freq() / (int64_t)GfxRefreshRate : 0;
 			const bool RenderDue = GfxRefreshRate ? Now >= NextRenderTime : UpdateDue;
 			const bool BackendReady = !IsRenderActive || !AsyncRenderOld || m_pGraphics->IsIdle();
-			if(m_QmPerfFileLoggerActive && IsRenderActive)
+			if(m_ExPerfFileLoggerActive && IsRenderActive)
 			{
 				FrameBackendBusyLoops += RenderDue && !BackendReady;
 				FrameRateLimitedLoops += !RenderDue;
@@ -6113,7 +6113,7 @@ void CClient::Run()
 				{
 					CPerfTimer ResourcePrepareTimer(PerfEnabled);
 					GameClient()->OnConnectionResourceUpdate();
-					m_QmPerfUpdateResourcePrepareMs = ResourcePrepareTimer.ElapsedMs();
+					m_ExPerfUpdateResourcePrepareMs = ResourcePrepareTimer.ElapsedMs();
 					NextHiddenLoadingStep = Now + time_freq() / std::max(60, Graphics()->ScreenRefreshRate());
 				}
 			}
@@ -6220,7 +6220,7 @@ void CClient::Run()
 					m_VideoOffscreenFailed = false;
 				}
 #endif
-				m_HangInfo.MarkStage(QmHangDiagnostics::EMainStage::FRAME_RENDER);
+				m_HangInfo.MarkStage(ExHangDiagnostics::EMainStage::FRAME_RENDER);
 				double FrameRenderMs = 0.0;
 				if(PerfEnabled)
 				{
@@ -6229,11 +6229,11 @@ void CClient::Run()
 					FrameRenderMs = StageTimer.ElapsedMs();
 					char aExtra[96];
 					str_format(aExtra, sizeof(aExtra), "state=%d render_rate=%d throttle=%d", State(), GfxRefreshRate, RequestedRenderThrottleRate);
-					QmPerfLogStage("perf/main_thread", "frame_render", FrameRenderMs, false, this, nullptr, nullptr, aExtra);
+					ExPerfLogStage("perf/main_thread", "frame_render", FrameRenderMs, false, this, nullptr, nullptr, aExtra);
 				}
 				else
 					Render();
-				if(m_QmPerfFileLoggerActive)
+				if(m_ExPerfFileLoggerActive)
 					FrameAccumulatedRenderMs += FrameRenderMs;
 #if defined(CONF_VIDEORECORDER)
 				// 离屏帧收尾：结束目标（含 MSAA resolve）、回绘窗口保持预览；读回是
@@ -6258,9 +6258,9 @@ void CClient::Run()
 					if(m_PoseScreenshotWarmupFrames > 0)
 						m_PoseScreenshotWarmupFrames--;
 					else
-						switch(qm_pose::DecideCaptureSubmit(m_PoseScreenshotScale, PoseOffscreenAttempted, m_PoseOffscreenActive, PoseSkinsReadyForCapture()))
+						switch(ex_pose::DecideCaptureSubmit(m_PoseScreenshotScale, PoseOffscreenAttempted, m_PoseOffscreenActive, PoseSkinsReadyForCapture()))
 						{
-						case qm_pose::ECaptureSubmit::WAIT_FOR_SKINS:
+						case ex_pose::ECaptureSubmit::WAIT_FOR_SKINS:
 							// 仍未就绪：本帧不提交截图，下一帧重试。
 							// 闸门通过后不会再走这里；万一走到，也不能带着活动离屏目标
 							// Swap——Vulkan 的渲染通道没结束就 Present 会卡死图形线程。
@@ -6272,13 +6272,13 @@ void CClient::Run()
 								m_PoseOffscreenActive = false;
 							}
 							break;
-						case qm_pose::ECaptureSubmit::DEFER_TO_NEXT_FRAME:
+						case ex_pose::ECaptureSubmit::DEFER_TO_NEXT_FRAME:
 							// 闸门直到这次渲染之后才放行：本帧没开离屏帧，下一帧再拍。
 							// 直接走窗口截图会让超采样请求静默降级成 1 倍（实测 4 倍
 							// 在皮肤加载较慢时会掉成 1280x720，且日志里没有任何提示）。
 							break;
-						case qm_pose::ECaptureSubmit::SUBMIT_OFFSCREEN:
-						case qm_pose::ECaptureSubmit::SUBMIT_WINDOW:
+						case ex_pose::ECaptureSubmit::SUBMIT_OFFSCREEN:
+						case ex_pose::ECaptureSubmit::SUBMIT_WINDOW:
 						{
 							const bool Offscreen = m_PoseOffscreenActive;
 							m_PoseScreenshotPending = false;
@@ -6294,15 +6294,15 @@ void CClient::Run()
 								const int SharpenAmount = m_PoseSharpenAmount;
 								m_pGraphics->TakeScreenshot(m_aPoseScreenshotPath, [this, SharpenAmount](CImageInfo &&Image, const char *pPath) {
 								if(SharpenAmount > 0 && Image.m_pData != nullptr)
-									qm_pose::ApplyUnsharpMask(Image.m_pData, (int)Image.m_Width, (int)Image.m_Height, SharpenAmount);
+									ex_pose::ApplyUnsharpMask(Image.m_pData, (int)Image.m_Width, (int)Image.m_Height, SharpenAmount);
 								GameClient()->OnScreenshotTaken(std::move(Image), pPath); }, GameClient()->ScreenshotProcessor());
 							}
 							break;
 						}
 						}
 				}
-				QM_TRACY_ZONE("GraphicsSwap");
-				m_HangInfo.MarkStage(QmHangDiagnostics::EMainStage::GRAPHICS_SWAP);
+				EX_TRACY_ZONE("GraphicsSwap");
+				m_HangInfo.MarkStage(ExHangDiagnostics::EMainStage::GRAPHICS_SWAP);
 				if(PerfEnabled)
 				{
 					CPerfTimer StageTimer;
@@ -6310,7 +6310,7 @@ void CClient::Run()
 					MainThreadSwapMs = StageTimer.ElapsedMs();
 					char aExtra[96];
 					str_format(aExtra, sizeof(aExtra), "state=%d render_rate=%d throttle=%d", State(), GfxRefreshRate, RequestedRenderThrottleRate);
-					QmPerfLogStage("perf/main_thread", "graphics_swap", MainThreadSwapMs, false, this, nullptr, nullptr, aExtra);
+					ExPerfLogStage("perf/main_thread", "graphics_swap", MainThreadSwapMs, false, this, nullptr, nullptr, aExtra);
 				}
 				else
 				{
@@ -6318,7 +6318,7 @@ void CClient::Run()
 					m_pGraphics->Swap();
 					MainThreadSwapMs = StageTimer.ElapsedMs();
 				}
-				m_HangInfo.MarkStage(QmHangDiagnostics::EMainStage::FRAME_END);
+				m_HangInfo.MarkStage(ExHangDiagnostics::EMainStage::FRAME_END);
 				// 合影截图：TakeScreenshot 请求已在 Swap 之前提交，由本帧的 ScreenshotDirect
 				// 消费；这里只负责撤掉合成快照，避免假角色留在之后的正常渲染里。
 				if(m_PoseScreenshotHandled)
@@ -6347,12 +6347,12 @@ void CClient::Run()
 				}
 				// 逐帧阶段日志按「容量或耗时」攒批落盘：帧统计不参与明细限流，
 				// 这里把帧号与帧耗时压成一条 frame_batch 事件，避免逐帧刷屏。
-				if(PerfEnabled && QmPerfEnabled() && m_QmPerfFileLoggerActive)
+				if(PerfEnabled && ExPerfEnabled() && m_ExPerfFileLoggerActive)
 				{
 					const int64_t FrameEnd = time_get_nanoseconds().count();
-					const double FrameMs = m_QmPerfLastFrameEnd != 0 ? (FrameEnd - m_QmPerfLastFrameEnd) * 1000.0 / time_freq() : 0.0;
-					m_QmPerfLastFrameEnd = FrameEnd;
-					m_QmPerfFrameBatch.RecordAndLog(PerfFrame(), FrameMs, this);
+					const double FrameMs = m_ExPerfLastFrameEnd != 0 ? (FrameEnd - m_ExPerfLastFrameEnd) * 1000.0 / time_freq() : 0.0;
+					m_ExPerfLastFrameEnd = FrameEnd;
+					m_ExPerfFrameBatch.RecordAndLog(PerfFrame(), FrameMs, this);
 
 					const int Conn = g_Config.m_ClDummy;
 					const int CurrentTick = GameTick(Conn);
@@ -6369,14 +6369,14 @@ void CClient::Run()
 					const int RateLimitedLoops = std::exchange(FrameRateLimitedLoops, 0);
 					const double IdleWaitMs = std::exchange(FrameIdleWaitMs, 0.0);
 					const uint64_t PriorFrame = std::exchange(PreviousSubmittedFrame, PerfFrame());
-					const auto MaxPollGapNs = std::exchange(m_QmPerfFrameMaxPollGapNs, 0);
+					const auto MaxPollGapNs = std::exchange(m_ExPerfFrameMaxPollGapNs, 0);
 					FrameAccumulatedUpdateMs = 0.0;
 					FrameUpdateCalls = 0;
 					FrameMaxUpdateMs = 0.0;
 					FrameAccumulatedSnapshotPredictMs = 0.0;
 					FrameAccumulatedRenderMs = 0.0;
 
-					if(FrameMs >= QM_PERF_SLOW_FRAME_MS)
+					if(FrameMs >= EX_PERF_SLOW_FRAME_MS)
 					{
 						char aPayload[1024];
 						const bool HasSnapshot = CurrentState == IClient::STATE_ONLINE && m_aLastSnapshotTime[Conn] > 0;
@@ -6401,10 +6401,10 @@ void CClient::Run()
 							CurrentState == IClient::STATE_ONLINE ? PredictionMarginMs() : -1.0f,
 							FrameEnd / 1000000.0, HasSnapshot ? (FrameEnd - m_aLastSnapshotTime[Conn]) / 1000000.0 : -1.0,
 							HasSnapshot ? m_aLastSnapshotTick[Conn] : -1,
-							HasSnapshot && m_QmPerfSnapshotGapConn == Conn && m_QmPerfSnapshotGap.HasProgress() ? (int)m_QmPerfSnapshotGap.Stalled() : -1,
+							HasSnapshot && m_ExPerfSnapshotGapConn == Conn && m_ExPerfSnapshotGap.HasProgress() ? (int)m_ExPerfSnapshotGap.Stalled() : -1,
 							MaxPollGapNs > 0 ? MaxPollGapNs / 1000000.0 : -1.0,
 							BackendBusyLoops, RateLimitedLoops, IdleWaitMs, m_pGraphics->WindowActive() ? 1 : 0, Inactive ? 1 : 0, GfxRefreshRate ? GfxRefreshRate : RefreshRate, PriorFrame);
-						QmPerfLogPayload("perf/tick", aPayload, this);
+						ExPerfLogPayload("perf/tick", aPayload, this);
 					}
 
 					TickDiagnosticFrameCount++;
@@ -6446,7 +6446,7 @@ void CClient::Run()
 							GameTickTime(Conn) * 1000.0f,
 							CurrentState == IClient::STATE_ONLINE ? PredictionLeadMs() : -1.0f,
 							CurrentState == IClient::STATE_ONLINE ? PredictionMarginMs() : -1.0f);
-						QmPerfLogPayload("perf/tick", aPayload, this);
+						ExPerfLogPayload("perf/tick", aPayload, this);
 						LastTickDiagnosticTime = FrameEnd;
 						LastTickDiagnosticState = CurrentState;
 						LastTickDiagnosticGameTick = CurrentTick;
@@ -6462,7 +6462,7 @@ void CClient::Run()
 					}
 				}
 				// 只在连接/加载阶段记录，避免菜单和游戏内每帧刷屏
-				if(g_Config.m_QmGraphicsTrace >= 3 &&
+				if(g_Config.m_ExGraphicsTrace >= 3 &&
 					(State() == IClient::STATE_CONNECTING || State() == IClient::STATE_LOADING))
 					dbg_msg("gfx/swap", "swap source=mainloop state=%d", State());
 			}
@@ -6486,18 +6486,18 @@ void CClient::Run()
 			// 一万赫兹以上空转，反过来抢走图形线程的 CPU 并拖低帧率。未配置任何
 			// 限帧时给主循环 1000 Hz 上限，对 500+ FPS 目标没有影响。
 			if(!Inactive && m_pGraphics->WindowActive() && RefreshRate == 0 && GfxRefreshRate == 0)
-				QmHarmonyUnlimitedLoop = true;
+				ExHarmonyUnlimitedLoop = true;
 #endif
 		}
 
-		m_HangInfo.MarkStage(QmHangDiagnostics::EMainStage::FRAME_END);
+		m_HangInfo.MarkStage(ExHangDiagnostics::EMainStage::FRAME_END);
 		AutoScreenshot_Cleanup();
 		AutoStatScreenshot_Cleanup();
 		AutoCSV_Cleanup();
 
-		// QmClient: 渲染帧收尾，结算本帧文本统计（容器创建/字形光栅化），
+		// ExClient: 渲染帧收尾，结算本帧文本统计（容器创建/字形光栅化），
 		// 超阈值帧会打 text_frame_stats 日志用于定位文本渲染卡顿。
-		TextRender()->QmTextFrameEnd();
+		TextRender()->ExTextFrameEnd();
 
 		m_Fifo.Update();
 		const double LoopMs = LoopTimer.ElapsedMs();
@@ -6508,7 +6508,7 @@ void CClient::Run()
 		else
 			m_MainThreadFrameTimeAverage = m_MainThreadFrameTimeAverage * 0.9f + m_MainThreadFrameTime * 0.1f;
 		if(PerfEnabled)
-			QmPerfLogStage("perf/main_thread", "loop_total", LoopMs, false, this);
+			ExPerfLogStage("perf/main_thread", "loop_total", LoopMs, false, this);
 
 		if(State() == IClient::STATE_QUITTING || State() == IClient::STATE_RESTARTING)
 			break;
@@ -6516,14 +6516,14 @@ void CClient::Run()
 		// beNice
 		if(WakeTime != std::numeric_limits<int64_t>::max()
 #if defined(CONF_PLATFORM_HARMONYOS)
-			|| QmHarmonyUnlimitedLoop
+			|| ExHarmonyUnlimitedLoop
 #endif
 		)
 		{
-			m_HangInfo.MarkStage(QmHangDiagnostics::EMainStage::IDLE_WAIT);
+			m_HangInfo.MarkStage(ExHangDiagnostics::EMainStage::IDLE_WAIT);
 			const int64_t EffectiveWakeTime =
 #if defined(CONF_PLATFORM_HARMONYOS)
-				QmHarmonyUnlimitedLoop ? time_get() + time_freq() / 1000 :
+				ExHarmonyUnlimitedLoop ? time_get() + time_freq() / 1000 :
 #endif
 							 WakeTime;
 			const std::chrono::nanoseconds Deadline(EffectiveWakeTime);
@@ -6533,7 +6533,7 @@ void CClient::Run()
 			// OpenHarmony 的 select 在 UDP/WebSocket 组合下会立即返回就绪，主循环
 			// 因此完全不休眠并空转。这里直接按 1ms 粒度睡眠，输入和网络仍以
 			// 1000 Hz 轮询，避免主线程抢走图形线程的 CPU。
-			if(QmHarmonyUnlimitedLoop)
+			if(ExHarmonyUnlimitedLoop)
 			{
 				const auto LoopTime = std::chrono::duration_cast<std::chrono::nanoseconds>(
 					std::chrono::duration<double, std::milli>(LoopMs));
@@ -6547,7 +6547,7 @@ void CClient::Run()
 			{
 #if defined(CONF_FAMILY_WINDOWS)
 				// 避免 SDL 精确延时在截止时间过后仍循环等待，阻塞下一次主循环心跳。
-				QmWaitForWindowsIdle(WaitTime, TryWaitForIdle, ::Sleep);
+				ExWaitForWindowsIdle(WaitTime, TryWaitForIdle, ::Sleep);
 #else
 				if(WaitTime > 0ns)
 					SDL_DelayPrecise(WaitTime.count());
@@ -6559,7 +6559,7 @@ void CClient::Run()
 					WaitTime = Deadline - time_get_nanoseconds();
 			}
 #endif
-			if(m_QmPerfFileLoggerActive && Deadline > WaitStart)
+			if(m_ExPerfFileLoggerActive && Deadline > WaitStart)
 				FrameIdleWaitMs += (time_get_nanoseconds() - WaitStart).count() / 1000000.0;
 		}
 
@@ -6568,8 +6568,8 @@ void CClient::Run()
 		m_GlobalTime = (time_get() - m_GlobalStartTime) / (float)time_freq();
 	}
 
-	m_HangInfo.MarkStage(QmHangDiagnostics::EMainStage::SHUTDOWN);
-	const QmCrashContext::CPhaseScope ShutdownPhase(QmCrashContext::EPhase::SHUTDOWN);
+	m_HangInfo.MarkStage(ExHangDiagnostics::EMainStage::SHUTDOWN);
+	const ExCrashContext::CPhaseScope ShutdownPhase(ExCrashContext::EPhase::SHUTDOWN);
 	GameClient()->RenderShutdownMessage();
 	DisconnectInternal();
 
@@ -6591,15 +6591,15 @@ void CClient::Run()
 		str_format(aMessage, sizeof(aMessage), "%s\n%s\n%s",
 			Localize("Error saving settings"),
 			pSaveError[0] != '\0' ? pSaveError : "stage=unknown",
-			m_aQmSaveDiagnostics[0] != '\0' ? m_aQmSaveDiagnostics : "save_dir=unknown");
+			m_aExSaveDiagnostics[0] != '\0' ? m_aExSaveDiagnostics : "save_dir=unknown");
 		m_vQuittingWarnings.emplace_back(aMessage);
 	}
 
-	// QmClient: 配置已保存，启动退出兜底看门狗；若退出清理（如驱动销毁渲染上下文、
+	// ExClient: 配置已保存，启动退出兜底看门狗；若退出清理（如驱动销毁渲染上下文、
 	// 图形设备丢失弹出的错误框）挂起，超时后强制结束进程，避免用户手动杀进程。
 	StartForcedExitWatchdog();
 
-	// QmClient: 退出清理可能因驱动/GPU 挂起长时间无响应，窗口会停留在最后一次
+	// ExClient: 退出清理可能因驱动/GPU 挂起长时间无响应，窗口会停留在最后一次
 	// present 的旧帧上（实测为游戏画面），看起来像卡死。这里不经渲染线程直接隐藏
 	// 窗口；即便后续步骤挂起并最终由兜底看门狗强杀，用户看到的也是干净的退出。
 	Graphics()->HideWindow();
@@ -6613,8 +6613,8 @@ void CClient::Run()
 	dbg_msg("perf/client", "event=shutdown_step step=http");
 	// 性能日志的异步关闭任务只持有日志对象；退出时在这里同步接管，
 	// 不把未完成的文件关闭留给作业线程。
-	if(m_pQmPerfFileSwitch != nullptr)
-		m_pQmPerfFileSwitch->FinishPending();
+	if(m_pExPerfFileSwitch != nullptr)
+		m_pExPerfFileSwitch->FinishPending();
 	Engine()->ShutdownJobs();
 	dbg_msg("perf/client", "event=shutdown_step step=jobs");
 
@@ -6626,8 +6626,8 @@ void CClient::Run()
 
 	GameClient()->RenderShutdownMessage();
 	dbg_msg("perf/client", "event=shutdown_step step=render_shutdown_message");
-	if(m_QmPerfFileLoggerActive)
-		FinishQmPerfSession(true);
+	if(m_ExPerfFileLoggerActive)
+		FinishExPerfSession(true);
 	GameClient()->OnShutdown();
 	dbg_msg("perf/client", "event=shutdown_step step=game_client");
 	DestroyEditor();
@@ -6646,12 +6646,12 @@ void CClient::Run()
 	dbg_msg("perf/client", "event=shutdown_step step=done");
 }
 
-void CClient::FinishQmConfigMigration()
+void CClient::FinishExConfigMigration()
 {
-	if(!QmConfigMigrationPending(m_pStorage))
+	if(!ExConfigMigrationPending(m_pStorage))
 		return;
 
-	if(!m_pConfigManager->Save(true) || !QmFinalizeConfigMigration(m_pStorage))
+	if(!m_pConfigManager->Save(true) || !ExFinalizeConfigMigration(m_pStorage))
 	{
 		AddWarning(SWarning(Localize("Error saving settings")));
 		return;
@@ -6713,7 +6713,7 @@ bool CClient::InitNetworkClientImpl(NETADDR BindAddr, int Conn, char *pError, si
 	BindAddr.port = *pPort;
 
 	unsigned RemainingAttempts = 25;
-	while(!m_aNetClient[Conn].Open(BindAddr, g_Config.m_QmNetQos && (Conn == CONN_MAIN || Conn == CONN_DUMMY)))
+	while(!m_aNetClient[Conn].Open(BindAddr, g_Config.m_ExNetQos && (Conn == CONN_MAIN || Conn == CONN_DUMMY)))
 	{
 		--RemainingAttempts;
 		if(RemainingAttempts == 0)
@@ -6757,12 +6757,12 @@ void CClient::Con_Disconnect(IConsole::IResult *pResult, void *pUserData)
 	pSelf->Disconnect();
 }
 
-void CClient::Con_QmTimeoutDisconnect(IConsole::IResult *pResult, void *pUserData)
+void CClient::Con_ExTimeoutDisconnect(IConsole::IResult *pResult, void *pUserData)
 {
-	static_cast<CClient *>(pUserData)->HandleTimeoutDisconnect(qm_timeout_disconnect::ParseAction(pResult->GetString(0)));
+	static_cast<CClient *>(pUserData)->HandleTimeoutDisconnect(ex_timeout_disconnect::ParseAction(pResult->GetString(0)));
 }
 
-void CClient::Con_QmTimeoutReclaim(IConsole::IResult *pResult, void *pUserData)
+void CClient::Con_ExTimeoutReclaim(IConsole::IResult *pResult, void *pUserData)
 {
 	CClient *pSelf = static_cast<CClient *>(pUserData);
 	const char *pTarget = pResult->GetString(0);
@@ -6805,14 +6805,14 @@ void CClient::Con_QmTimeoutReclaim(IConsole::IResult *pResult, void *pUserData)
 		pSelf->m_pConsole->Print(IConsole::OUTPUT_LEVEL_STANDARD, "client", "Sent timeout protection reclaim command.");
 }
 
-void CClient::Con_QmNetQosStatus(IConsole::IResult *pResult, void *pUserData)
+void CClient::Con_ExNetQosStatus(IConsole::IResult *pResult, void *pUserData)
 {
 	CClient *pSelf = (CClient *)pUserData;
 	NETSTATS Stats = {};
 	net_stats(&Stats);
 	char aBuf[128];
 	str_format(aBuf, sizeof(aBuf), "enabled=%d main=%s dummy=%s send_errors=%llu",
-		g_Config.m_QmNetQos,
+		g_Config.m_ExNetQos,
 		pSelf->m_aNetClient[CONN_MAIN].QosStatusName(),
 		pSelf->m_aNetClient[CONN_DUMMY].QosStatusName(),
 		(unsigned long long)Stats.send_errors);
@@ -6900,7 +6900,7 @@ void CClient::AutoScreenshot_Start()
 {
 	if(g_Config.m_ClAutoScreenshot)
 	{
-		m_AutoScreenshotCleanupPath = qmclient::media_paths::Resolve(Storage(), g_Config, "screenshots/auto");
+		m_AutoScreenshotCleanupPath = exclient::media_paths::Resolve(Storage(), g_Config, "screenshots/auto");
 		Graphics()->TakeScreenshot("auto/autoscreen", nullptr, GameClient()->ScreenshotProcessor());
 		m_AutoScreenshotRecycle = true;
 	}
@@ -6910,7 +6910,7 @@ void CClient::AutoStatScreenshot_Start()
 {
 	if(g_Config.m_ClAutoStatboardScreenshot)
 	{
-		m_AutoStatScreenshotCleanupPath = qmclient::media_paths::Resolve(Storage(), g_Config, "screenshots/auto/stats");
+		m_AutoStatScreenshotCleanupPath = exclient::media_paths::Resolve(Storage(), g_Config, "screenshots/auto/stats");
 		Graphics()->TakeScreenshot("auto/stats/autoscreen", nullptr, GameClient()->ScreenshotProcessor());
 		m_AutoStatScreenshotRecycle = true;
 	}
@@ -6971,8 +6971,8 @@ bool CClient::EnterPoseSession(const char *pPosesPath, int &TeeCountOut, const c
 	std::vector<SPoseTee> vPoses;
 	try
 	{
-		const std::string WholePath = qmclient::media_paths::CompletePath(Storage(),
-			qmclient::media_paths::Resolve(Storage(), g_Config, pPosesPath));
+		const std::string WholePath = exclient::media_paths::CompletePath(Storage(),
+			exclient::media_paths::Resolve(Storage(), g_Config, pPosesPath));
 		std::unique_ptr<void, decltype(&io_close)> File(io_open(WholePath.c_str(), IOFLAG_READ), &io_close);
 		if(!File)
 		{
@@ -6994,11 +6994,11 @@ bool CClient::EnterPoseSession(const char *pPosesPath, int &TeeCountOut, const c
 			m_pConsole->Print(IConsole::OUTPUT_LEVEL_STANDARD, "poses", "could not read the .poses file");
 			return false;
 		}
-		const qm_pose::ELoadResult Result = qm_pose::Load(vData.data(), vData.size(), vPoses);
-		if(Result != qm_pose::ELoadResult::OK)
+		const ex_pose::ELoadResult Result = ex_pose::Load(vData.data(), vData.size(), vPoses);
+		if(Result != ex_pose::ELoadResult::OK)
 		{
 			char aBuf[160];
-			str_format(aBuf, sizeof(aBuf), "could not parse the .poses file: %s", qm_pose::LoadResultName(Result));
+			str_format(aBuf, sizeof(aBuf), "could not parse the .poses file: %s", ex_pose::LoadResultName(Result));
 			m_pConsole->Print(IConsole::OUTPUT_LEVEL_STANDARD, "poses", aBuf);
 			return false;
 		}
@@ -7024,8 +7024,8 @@ bool CClient::EnterPoseSession(const char *pPosesPath, int &TeeCountOut, const c
 		return false;
 	}
 
-	qm_pose::SSceneStats Stats{};
-	m_PoseSnapshotSize = qm_pose::BuildSnapshot(vPoses, {}, m_PoseSnapshot.m_aData, sizeof(m_PoseSnapshot.m_aData), &Stats);
+	ex_pose::SSceneStats Stats{};
+	m_PoseSnapshotSize = ex_pose::BuildSnapshot(vPoses, {}, m_PoseSnapshot.m_aData, sizeof(m_PoseSnapshot.m_aData), &Stats);
 	if(m_PoseSnapshotSize <= 0)
 	{
 		m_pConsole->Print(IConsole::OUTPUT_LEVEL_STANDARD, "poses", "could not build the pose snapshot");
@@ -7051,7 +7051,7 @@ bool CClient::EnterPoseSession(const char *pPosesPath, int &TeeCountOut, const c
 	float BaseWidth = 0.0f;
 	float BaseHeight = 0.0f;
 	Graphics()->CalcScreenParams(Graphics()->GameScreenAspect(), 1.0f, &BaseWidth, &BaseHeight);
-	const float FitZoom = qm_pose::ComputeFitZoom(vPoses, BaseWidth, BaseHeight);
+	const float FitZoom = ex_pose::ComputeFitZoom(vPoses, BaseWidth, BaseHeight);
 	GameClient()->SetPoseCamera(vec2(Stats.m_CenterX, Stats.m_CenterY), FitZoom);
 	// 取景归会话持有：相机每帧从这里取，预览 HUD 改的也是这一份。
 	m_PoseFitCenter = m_PoseCameraCenter = vec2(Stats.m_CenterX, Stats.m_CenterY);
@@ -7254,7 +7254,7 @@ void CClient::AdvancePoseVideo()
 	// demo 已暂停，时间轴不会自己走：每帧固定推进 1/fps 秒。
 	const float FrameSeconds = 1.0f / (float)std::max(g_Config.m_ClVideoRecorderFPS, 1);
 	m_PoseVideoSecondsLeft -= FrameSeconds;
-	const int TotalFrames = qm_pose::VideoFrameCount(m_PoseVideoTotalSeconds, std::max(g_Config.m_ClVideoRecorderFPS, 1));
+	const int TotalFrames = ex_pose::VideoFrameCount(m_PoseVideoTotalSeconds, std::max(g_Config.m_ClVideoRecorderFPS, 1));
 	m_PoseVideoFramesWritten++;
 
 	// 重新应用合成快照：录制的每一帧都必须基于合影数据。tick 递增让客户端看到
@@ -7348,7 +7348,7 @@ void CClient::Con_PosesVideo(IConsole::IResult *pResult, void *pUserData)
 	pSelf->m_PoseVideoWarmupFrames = 2;
 	char aBuf[192];
 	str_format(aBuf, sizeof(aBuf), "recording %d poses for %.1f seconds (%d frames) to '%s'", TeeCount, Seconds,
-		qm_pose::VideoFrameCount(Seconds, std::max(g_Config.m_ClVideoRecorderFPS, 1)), pVideoName);
+		ex_pose::VideoFrameCount(Seconds, std::max(g_Config.m_ClVideoRecorderFPS, 1)), pVideoName);
 	pSelf->m_pConsole->Print(IConsole::OUTPUT_LEVEL_STANDARD, "poses", aBuf);
 #else
 	// 未启用视频录制（FFmpeg 不可用或平台关闭）时该命令只做提示，不录制。
@@ -7369,7 +7369,7 @@ void CClient::Con_RenderPoses(IConsole::IResult *pResult, void *pUserData)
 	const char *pOutPath = pResult->NumArguments() > 1 ? pResult->GetString(1) : "poses_capture.png";
 	const char *pMapPath = pResult->NumArguments() > 2 ? pResult->GetString(2) : nullptr;
 	const int RequestedScale = pResult->NumArguments() > 3 ? pResult->GetInteger(3) : 1;
-	const int Scale = qm_pose::NormalizeCaptureScale(RequestedScale);
+	const int Scale = ex_pose::NormalizeCaptureScale(RequestedScale);
 
 	// 第 5 个参数：实体层。1 = 这次拍摄用实体铺满背景（盖掉地图方块），拍完立即还原。
 	const bool EntityLayer = pResult->NumArguments() > 4 && pResult->GetInteger(4) != 0;
@@ -7403,7 +7403,7 @@ void CClient::Con_RenderPoses(IConsole::IResult *pResult, void *pUserData)
 void CClient::Con_Screenshot(IConsole::IResult *pResult, void *pUserData)
 {
 	CClient *pSelf = (CClient *)pUserData;
-	qm_screenshot_clipboard::RequestCapture(*pSelf->Graphics(), g_Config.m_QmScreenshotClipboard != 0 && qm_screenshot_clipboard::Supported(), [pSelf](CImageInfo &&Image, const char *pPath) { pSelf->GameClient()->OnScreenshotTaken(std::move(Image), pPath); }, [pSelf] { return pSelf->GameClient()->ScreenshotProcessor(); });
+	ex_screenshot_clipboard::RequestCapture(*pSelf->Graphics(), g_Config.m_ExScreenshotClipboard != 0 && ex_screenshot_clipboard::Supported(), [pSelf](CImageInfo &&Image, const char *pPath) { pSelf->GameClient()->OnScreenshotTaken(std::move(Image), pPath); }, [pSelf] { return pSelf->GameClient()->ScreenshotProcessor(); });
 }
 
 #if defined(CONF_VIDEORECORDER)
@@ -7416,7 +7416,7 @@ void CClient::Con_StartVideo(IConsole::IResult *pResult, void *pUserData)
 	const int NumArgs = pResult->NumArguments();
 	const float RangeStartSec = NumArgs >= 2 ? pResult->GetFloat(1) : -1.0f;
 	const float RangeEndSec = NumArgs >= 3 ? pResult->GetFloat(2) : -1.0f;
-	if(g_Config.m_QmVideoSegmentSeconds > 0 || CVideoExportTask::HasRange(RangeStartSec, RangeEndSec))
+	if(g_Config.m_ExVideoSegmentSeconds > 0 || CVideoExportTask::HasRange(RangeStartSec, RangeEndSec))
 	{
 		const auto Result = pSelf->StartSegmentedVideoExport(NumArgs ? pResult->GetString(0) : "video", !NumArgs, RangeStartSec, RangeEndSec);
 		if(Result != EVideoExportStartResult::FALLBACK)
@@ -7482,8 +7482,8 @@ CClient::EVideoExportStartResult CClient::StartSegmentedVideoExport(const char *
 	// demo 文件属性（任务指纹）。Resolve 的默认配置结果可能是相对路径（锚定 IStorage 语义），
 	// 而此处用裸 io_open 读取，必须再经 CompletePath 锚定为绝对路径才能与写入方一致。
 	char aDemoWhole[IO_MAX_PATH_LENGTH];
-	const std::string DemoResolved = qmclient::media_paths::CompletePath(Storage(),
-		qmclient::media_paths::Resolve(Storage(), g_Config, m_DemoPlayer.Filename()));
+	const std::string DemoResolved = exclient::media_paths::CompletePath(Storage(),
+		exclient::media_paths::Resolve(Storage(), g_Config, m_DemoPlayer.Filename()));
 	str_copy(aDemoWhole, !DemoResolved.empty() ? DemoResolved.c_str() : m_DemoPlayer.Filename());
 	uint64_t DemoSize = 0;
 	int64_t DemoMtime = 0;
@@ -7498,14 +7498,14 @@ CClient::EVideoExportStartResult CClient::StartSegmentedVideoExport(const char *
 
 	std::unique_ptr<CVideoExportTask> pTask = std::make_unique<CVideoExportTask>(
 		aName, m_DemoPlayer.Filename(), FirstTick, LastTick,
-		g_Config.m_QmVideoSegmentSeconds, g_Config.m_ClVideoRecorderFPS,
+		g_Config.m_ExVideoSegmentSeconds, g_Config.m_ClVideoRecorderFPS,
 		Graphics()->ScreenWidth(), Graphics()->ScreenHeight(),
-		g_Config.m_ClVideoX264Crf, g_Config.m_ClVideoX264Preset, g_Config.m_QmVideoSegmentWarmup);
+		g_Config.m_ClVideoX264Crf, g_Config.m_ClVideoX264Preset, g_Config.m_ExVideoSegmentWarmup);
 	if(pClips && !pTask->ConfigureClips(*pClips))
 		return EVideoExportStartResult::FAILED;
 
 	// 导出启动时冻结显示配置：所有段都用这一份渲染，指纹也用它判断旧段是否仍适用。
-	const SVideoDisplaySnapshot DisplaySnapshot = qm_demo_display::Capture(g_Config);
+	const SVideoDisplaySnapshot DisplaySnapshot = ex_demo_display::Capture(g_Config);
 	pTask->SetDisplaySnapshot(DisplaySnapshot);
 	// 指纹附加参数：只影响产物、不影响段切分的导出设置。任一变化都必须让旧段失效，
 	// 否则续渲会把不同编码器/质量/容器/尺寸的旧段拼进同一个文件。
@@ -7513,8 +7513,8 @@ CClient::EVideoExportStartResult CClient::StartSegmentedVideoExport(const char *
 	if(pClips)
 	{
 		FingerprintParams += "|speed:" + std::to_string(pClips->m_SpeedIndex) +
-				     "|fsaa:" + std::to_string(g_Config.m_QmVideoFsaa);
-		const std::string CameraPath = std::string(aDemoWhole) + ".qm-camera.json";
+				     "|fsaa:" + std::to_string(g_Config.m_ExVideoFsaa);
+		const std::string CameraPath = std::string(aDemoWhole) + ".ex-camera.json";
 		const std::unique_ptr<void, decltype(&io_close)> pCamera(io_open_read_regular_checked(CameraPath.c_str(), nullptr), &io_close);
 		if(pCamera)
 		{
@@ -7542,8 +7542,8 @@ CClient::EVideoExportStartResult CClient::StartSegmentedVideoExport(const char *
 	// 复用已有进度：进度文件损坏或指纹不匹配时整单从头渲染（新任务段默认未完成）
 	char aProgress[IO_MAX_PATH_LENGTH];
 	str_format(aProgress, sizeof(aProgress), "videos/%s.progress", pTask->WorkName().c_str());
-	const std::string ProgressPath = qmclient::media_paths::CompletePath(Storage(),
-		qmclient::media_paths::Resolve(Storage(), g_Config, aProgress));
+	const std::string ProgressPath = exclient::media_paths::CompletePath(Storage(),
+		exclient::media_paths::Resolve(Storage(), g_Config, aProgress));
 	pTask->LoadProgress(ProgressPath.c_str()); // 失败/不匹配时保留默认（全部未完成）
 
 	// 已完成段逐一核对段文件：进度只是记录，文件可能被用户删除或损坏；
@@ -7553,8 +7553,8 @@ CClient::EVideoExportStartResult CClient::StartSegmentedVideoExport(const char *
 		static char aWhole[IO_MAX_PATH_LENGTH];
 		char aWithExt[IO_MAX_PATH_LENGTH];
 		str_format(aWithExt, sizeof(aWithExt), "%s.%s", pLogicalPath, ContainerName());
-		const std::string Whole = qmclient::media_paths::CompletePath(Storage(),
-			qmclient::media_paths::Resolve(Storage(), g_Config, aWithExt));
+		const std::string Whole = exclient::media_paths::CompletePath(Storage(),
+			exclient::media_paths::Resolve(Storage(), g_Config, aWithExt));
 		str_copy(aWhole, Whole.c_str());
 		return Whole.empty() ? nullptr : aWhole;
 	});
@@ -7587,7 +7587,7 @@ CClient::EVideoExportStartResult CClient::StartSegmentedVideoExport(const char *
 	m_DemoPlayer.SetPos(StartTick - m_pVideoExportTask->WarmupTicks());
 	log_info("video_export", "Segmented export '%s': ticks [%d..%d] (%.1fs), %d segment(s) x %ds, warmup %d ticks.",
 		aName, FirstTick, LastTick, (LastTick - FirstTick) / (float)SERVER_TICK_SPEED,
-		(int)m_pVideoExportTask->Segments().size(), g_Config.m_QmVideoSegmentSeconds, m_pVideoExportTask->WarmupTicks());
+		(int)m_pVideoExportTask->Segments().size(), g_Config.m_ExVideoSegmentSeconds, m_pVideoExportTask->WarmupTicks());
 	log_info("video_export", "Segmented export '%s' starting at segment %d/%d.", aName, Pending + 1, (int)m_pVideoExportTask->Segments().size());
 	return EVideoExportStartResult::STARTED;
 }
@@ -7622,14 +7622,14 @@ void CClient::AdvanceClipVideoExport()
 	{
 		if(m_vPublishedClipVideoOutputs.size() == pTask->Outputs().size())
 		{
-			const std::string Path = qmclient::media_paths::Resolve(Storage(), g_Config, ("videos/" + pTask->WorkName() + ".progress").c_str());
+			const std::string Path = exclient::media_paths::Resolve(Storage(), g_Config, ("videos/" + pTask->WorkName() + ".progress").c_str());
 			if(!Path.empty())
 				Storage()->RemoveFile(Path.c_str(), fs_is_relative_path(Path.c_str()) ? IStorage::TYPE_SAVE : IStorage::TYPE_ABSOLUTE);
 			for(int i = 0; i < static_cast<int>(pTask->Segments().size()); ++i)
 			{
 				char aName[IO_MAX_PATH_LENGTH];
 				pTask->SegmentFilename(i, aName, sizeof(aName));
-				const std::string Part = qmclient::media_paths::Resolve(Storage(), g_Config, (std::string("videos/") + aName + "." + ContainerName()).c_str());
+				const std::string Part = exclient::media_paths::Resolve(Storage(), g_Config, (std::string("videos/") + aName + "." + ContainerName()).c_str());
 				if(!Part.empty())
 					Storage()->RemoveFile(Part.c_str(), fs_is_relative_path(Part.c_str()) ? IStorage::TYPE_SAVE : IStorage::TYPE_ABSOLUTE);
 			}
@@ -7666,10 +7666,10 @@ void CClient::AdvanceClipVideoExport()
 // 其余值一律回退 mp4，避免拼出无法推断容器的文件名。
 const char *CClient::ContainerName() const
 {
-	if(str_comp(g_Config.m_QmVideoContainer, "mp4") == 0 ||
-		str_comp(g_Config.m_QmVideoContainer, "mov") == 0 ||
-		str_comp(g_Config.m_QmVideoContainer, "mkv") == 0)
-		return g_Config.m_QmVideoContainer;
+	if(str_comp(g_Config.m_ExVideoContainer, "mp4") == 0 ||
+		str_comp(g_Config.m_ExVideoContainer, "mov") == 0 ||
+		str_comp(g_Config.m_ExVideoContainer, "mkv") == 0)
+		return g_Config.m_ExVideoContainer;
 	return "mp4";
 }
 
@@ -7705,8 +7705,8 @@ void CClient::FinishSegmentedExport()
 	char aLogical[IO_MAX_PATH_LENGTH];
 	str_format(aLogical, sizeof(aLogical), "videos/%s.%s", aSegmentName, ContainerName());
 	// VerifySegmentFile 走 libavformat 的裸文件 IO（不经 IStorage），必须用绝对路径
-	const std::string WholePath = qmclient::media_paths::CompletePath(Storage(),
-		qmclient::media_paths::Resolve(Storage(), g_Config, aLogical));
+	const std::string WholePath = exclient::media_paths::CompletePath(Storage(),
+		exclient::media_paths::Resolve(Storage(), g_Config, aLogical));
 	if(WholePath.empty() || !pTask->CompleteSegmentFile(SegmentIndex, WholePath.c_str()))
 	{
 		// 段文件不完整：终止任务（进度文件保留，续渲时将重渲该段），避免状态滞留被误判为外部停录
@@ -7718,8 +7718,8 @@ void CClient::FinishSegmentedExport()
 
 	char aProgress[IO_MAX_PATH_LENGTH];
 	str_format(aProgress, sizeof(aProgress), "videos/%s.progress", pTask->WorkName().c_str());
-	const std::string ProgressPath = qmclient::media_paths::CompletePath(Storage(),
-		qmclient::media_paths::Resolve(Storage(), g_Config, aProgress));
+	const std::string ProgressPath = exclient::media_paths::CompletePath(Storage(),
+		exclient::media_paths::Resolve(Storage(), g_Config, aProgress));
 	// 写失败时续渲会重渲本段（安全但耗时），必须让用户知道原因。
 	if(!pTask->SaveProgress(ProgressPath.c_str()))
 		log_warn("video_export", "Could not write progress file '%s'; the next resume will re-render this segment.", ProgressPath.c_str());
@@ -7771,8 +7771,8 @@ try
 		char aSegLogical[IO_MAX_PATH_LENGTH];
 		str_format(aSegLogical, sizeof(aSegLogical), "videos/%s.%s", aName, ContainerName());
 		// 拼接线程用 libavformat 裸 IO 读写，需要绝对路径
-		std::string WholePath = qmclient::media_paths::CompletePath(Storage(),
-			qmclient::media_paths::Resolve(Storage(), g_Config, aSegLogical));
+		std::string WholePath = exclient::media_paths::CompletePath(Storage(),
+			exclient::media_paths::Resolve(Storage(), g_Config, aSegLogical));
 		if(WholePath.empty() || !CVideoExportTask::VerifySegmentFile(WholePath.c_str()))
 		{
 			log_error("video_export", "Segment '%s' missing or unreadable; skipping concat.", aSegLogical);
@@ -7789,7 +7789,7 @@ try
 		pTask->FinalOutputName(aOutName, sizeof(aOutName));
 	char aOutFull[IO_MAX_PATH_LENGTH];
 	str_format(aOutFull, sizeof(aOutFull), "videos/%s.%s", aOutName, ContainerName());
-	std::string OutputPath = pOutput ? pOutput->m_Target.m_Path : qmclient::media_paths::CompletePath(Storage(), qmclient::media_paths::Resolve(Storage(), g_Config, aOutFull));
+	std::string OutputPath = pOutput ? pOutput->m_Target.m_Path : exclient::media_paths::CompletePath(Storage(), exclient::media_paths::Resolve(Storage(), g_Config, aOutFull));
 
 	// muxer 格式名跟随容器（mkv → "matroska"），避免容器与后缀不一致
 	std::string FormatName = ConcatFormatName();
@@ -7910,8 +7910,8 @@ void CClient::StartVideo(const char *pFilename, bool WithTimestamp)
 		str_format(aFilename, sizeof(aFilename), "videos/%s.%s", pFilename, ContainerName());
 	}
 
-	const std::string Path = qmclient::media_paths::Resolve(Storage(), g_Config, aFilename);
-	if(!qmclient::media_paths::PrepareWrite(Storage(), Path))
+	const std::string Path = exclient::media_paths::Resolve(Storage(), g_Config, aFilename);
+	if(!exclient::media_paths::PrepareWrite(Storage(), Path))
 	{
 		m_DemoPlayer.Stop("Failed to save video");
 		return;
@@ -7921,7 +7921,7 @@ void CClient::StartVideo(const char *pFilename, bool WithTimestamp)
 	// wait for idle, so there is no data race
 	Graphics()->WaitForIdle();
 	// 分段导出使用任务启动时冻结的显示配置，整段直录在开始时捕获一份。
-	const SVideoDisplaySnapshot DisplaySnapshot = m_pVideoExportTask ? m_pVideoExportTask->DisplaySnapshot() : qm_demo_display::Capture(g_Config);
+	const SVideoDisplaySnapshot DisplaySnapshot = m_pVideoExportTask ? m_pVideoExportTask->DisplaySnapshot() : ex_demo_display::Capture(g_Config);
 	if(!StartVideoRecorder(*Sound(), [&] {
 		   // 输出分辨率（M7 超采样）：ex_video_width/height 为 0 时跟随渲染分辨率；
 		   // 离屏导出计划（导出 FSAA / 输出大于窗口）：离屏时 CVideo 的读回尺寸按目标尺寸
@@ -7929,13 +7929,13 @@ void CClient::StartVideo(const char *pFilename, bool WithTimestamp)
 		   // 降级回窗口路径时按窗口读回，行为与旧实现一致。
 		   m_VideoOffscreenPlan = PlanVideoOffscreenFrame(
 			   Graphics()->ScreenWidth(), Graphics()->ScreenHeight(),
-			   g_Config.m_QmVideoWidth, g_Config.m_QmVideoHeight,
-			   g_Config.m_QmVideoFsaa, g_Config.m_GfxFsaaSamples,
+			   g_Config.m_ExVideoWidth, g_Config.m_ExVideoHeight,
+			   g_Config.m_ExVideoFsaa, g_Config.m_GfxFsaaSamples,
 			   Graphics()->MaxMultisampleRenderTargetSamples());
 		   m_VideoOffscreenFailed = false;
 		   const int RenderWidth = m_VideoOffscreenPlan.m_Offscreen ? m_VideoOffscreenPlan.m_RenderWidth : Graphics()->ScreenWidth();
 		   const int RenderHeight = m_VideoOffscreenPlan.m_Offscreen ? m_VideoOffscreenPlan.m_RenderHeight : Graphics()->ScreenHeight();
-		   return new CVideo(Graphics(), Sound(), Storage(), RenderWidth, RenderHeight, m_LocalStartTime, aFilename, g_Config.m_QmVideoWidth, g_Config.m_QmVideoHeight, &DisplaySnapshot, m_pVideoExportTask != nullptr);
+		   return new CVideo(Graphics(), Sound(), Storage(), RenderWidth, RenderHeight, m_LocalStartTime, aFilename, g_Config.m_ExVideoWidth, g_Config.m_ExVideoHeight, &DisplaySnapshot, m_pVideoExportTask != nullptr);
 	   }))
 	{
 		log_error("videorecorder", "Failed to start recording to '%s'", aFilename);
@@ -7947,7 +7947,7 @@ void CClient::StartVideo(const char *pFilename, bool WithTimestamp)
 		IVideo::Current()->SetOffscreenCapture(true);
 		log_info("videorecorder", "Offscreen export: rendering %dx%d (%dx multisampling) into an offscreen target%s",
 			m_VideoOffscreenPlan.m_RenderWidth, m_VideoOffscreenPlan.m_RenderHeight, m_VideoOffscreenPlan.m_SampleCount,
-			m_VideoOffscreenPlan.m_SampleCount < 2 && g_Config.m_QmVideoFsaa > 1 ? "; multisampling unsupported by the backend, using 1x" : "");
+			m_VideoOffscreenPlan.m_SampleCount < 2 && g_Config.m_ExVideoFsaa > 1 ? "; multisampling unsupported by the backend, using 1x" : "");
 	}
 	if(m_DemoPlayer.Info()->m_Info.m_Paused)
 	{
@@ -8172,8 +8172,8 @@ void CClient::SaveReplay(const int Length, const char *pFilename)
 			{
 				str_format(aFilename, sizeof(aFilename), "demos/replays/%s.demo", pFilename);
 			}
-			const std::string Path = qmclient::media_paths::Resolve(Storage(), g_Config, aFilename);
-			if(!demo_output::ValidDestination(*Storage(), Path.c_str()) || !qmclient::media_paths::PrepareWrite(Storage(), Path))
+			const std::string Path = exclient::media_paths::Resolve(Storage(), g_Config, aFilename);
+			if(!demo_output::ValidDestination(*Storage(), Path.c_str()) || !exclient::media_paths::PrepareWrite(Storage(), Path))
 			{
 				ReportFailure();
 				return;
@@ -8391,7 +8391,7 @@ const char *CClient::DemoPlayer_Render(const char *pFilename, int StorageType, c
 		return pError;
 
 	// 两个入口共享选区校验；启动失败返回错误，不能把非法选区变成整段录像。
-	if(g_Config.m_QmVideoSegmentSeconds > 0 || CVideoExportTask::HasRange(RangeStartSec, RangeEndSec))
+	if(g_Config.m_ExVideoSegmentSeconds > 0 || CVideoExportTask::HasRange(RangeStartSec, RangeEndSec))
 	{
 		const auto Result = StartSegmentedVideoExport(pVideoName, false, RangeStartSec, RangeEndSec);
 		if(Result == EVideoExportStartResult::FAILED)
@@ -8476,8 +8476,8 @@ void CClient::DemoRecorder_Start(const char *pFilename, bool WithTimestamp, int 
 		str_format(aFilename, sizeof(aFilename), "demos/%s.demo", pFilename);
 	}
 
-	const std::string Path = qmclient::media_paths::Resolve(Storage(), g_Config, aFilename);
-	if(!qmclient::media_paths::PrepareWrite(Storage(), Path))
+	const std::string Path = exclient::media_paths::Resolve(Storage(), g_Config, aFilename);
+	if(!exclient::media_paths::PrepareWrite(Storage(), Path))
 	{
 		GameClient()->Echo(Localize("Failed to save demo"));
 		return;
@@ -8518,7 +8518,7 @@ void CClient::DemoRecorder_HandleAutoStart()
 		{
 			// clean up auto recorded demos
 			CFileCollection AutoDemos;
-			const std::string Path = qmclient::media_paths::Resolve(Storage(), g_Config, "demos/auto");
+			const std::string Path = exclient::media_paths::Resolve(Storage(), g_Config, "demos/auto");
 			if(!Path.empty())
 				AutoDemos.Init(Storage(), Path.c_str(), "" /* empty for wild card */, ".demo", g_Config.m_ClAutoDemoMax);
 		}
@@ -8551,7 +8551,7 @@ void CClient::DemoRecorder_Stop(int Recorder)
 		const char *pCurrent = Demo.CurrentFilename();
 		const char *pBase = fs_filename(pCurrent);
 		const std::string MarkedPath = std::string(pCurrent, pBase) + "marked/" + pBase;
-		if(qmclient::media_paths::PrepareWrite(Storage(), MarkedPath))
+		if(exclient::media_paths::PrepareWrite(Storage(), MarkedPath))
 		{
 			Demo.Stop(IDemoRecorder::EStopMode::KEEP_FILE, MarkedPath.c_str());
 			return;
@@ -8635,10 +8635,10 @@ void CClient::StartHangWatchdog()
 	try
 	{
 		if(m_aHangDumpDir[0] == '\0' && Storage() != nullptr)
-			Storage()->GetCompletePath(IStorage::TYPE_SAVE, gs_pQmCrashDumpDir, m_aHangDumpDir, sizeof(m_aHangDumpDir));
+			Storage()->GetCompletePath(IStorage::TYPE_SAVE, gs_pExCrashDumpDir, m_aHangDumpDir, sizeof(m_aHangDumpDir));
 		UpdateHangHeartbeat();
 		const int64_t TimeoutNanoseconds = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::seconds(gs_HangTimeoutSeconds)).count();
-		if(!m_HangWatchdog.Start(m_HangInfo.Read(), TimeoutNanoseconds, [](void *pUser, int64_t Now, const QmHangDiagnostics::SSnapshot &Snapshot) { static_cast<CClient *>(pUser)->WriteHangReportAndDump(Now, Snapshot); }, this))
+		if(!m_HangWatchdog.Start(m_HangInfo.Read(), TimeoutNanoseconds, [](void *pUser, int64_t Now, const ExHangDiagnostics::SSnapshot &Snapshot) { static_cast<CClient *>(pUser)->WriteHangReportAndDump(Now, Snapshot); }, this))
 			log_warn("hang", "failed to start hang watchdog");
 	}
 	catch(...)
@@ -8665,13 +8665,13 @@ void CClient::UpdateHangHeartbeat()
 	}
 	gs_CrashMonitor.RecordHeartbeat(m_State, GameTick(CONN_MAIN), ActiveRecorders);
 #endif
-	QmHangDiagnostics::SSnapshot Info;
+	ExHangDiagnostics::SSnapshot Info;
 	Info.m_State = m_State;
 #if defined(CONF_FAMILY_WINDOWS)
 	Info.m_MainThreadId = GetCurrentThreadId();
 #endif
-	Info.m_SmtcEnabled = g_Config.m_QmSmtcEnable != 0;
-	Info.m_LyricsEnabled = g_Config.m_QmLyricsEnable != 0;
+	Info.m_SmtcEnabled = g_Config.m_ExSmtcEnable != 0;
+	Info.m_LyricsEnabled = g_Config.m_ExLyricsEnable != 0;
 	str_copy(Info.m_aConfiguredBackend, g_Config.m_GfxBackend);
 	str_copy(Info.m_aCurrentMap, m_aCurrentMap);
 	const NETADDR *pAddr = ServerAddress();
@@ -8690,7 +8690,7 @@ void CClient::UpdateHangHeartbeat()
 	m_HangInfo.Publish(Info);
 }
 
-void CClient::WriteHangReportAndDump(int64_t Now, const QmHangDiagnostics::SSnapshot &Snapshot)
+void CClient::WriteHangReportAndDump(int64_t Now, const ExHangDiagnostics::SSnapshot &Snapshot)
 {
 	if(m_aHangDumpDir[0] == '\0')
 		return;
@@ -8736,7 +8736,7 @@ void CClient::WriteHangReportAndDump(int64_t Now, const QmHangDiagnostics::SSnap
 		io_write(File, aBuf, str_length(aBuf));
 
 		str_format(aBuf, sizeof(aBuf), "Last main loop stage: %s\nConfigured graphics backend: %s\nSMTC enabled: %d\nLyrics enabled: %d\n",
-			QmHangDiagnostics::MainStageName(Snapshot.m_Stage), Snapshot.m_aConfiguredBackend, Snapshot.m_SmtcEnabled, Snapshot.m_LyricsEnabled);
+			ExHangDiagnostics::MainStageName(Snapshot.m_Stage), Snapshot.m_aConfiguredBackend, Snapshot.m_SmtcEnabled, Snapshot.m_LyricsEnabled);
 		io_write(File, aBuf, str_length(aBuf));
 #if defined(CONF_FAMILY_WINDOWS)
 		str_format(aBuf, sizeof(aBuf), "Main thread ID: %lu\n", Snapshot.m_MainThreadId);
@@ -8775,14 +8775,14 @@ void CClient::WriteHangReportAndDump(int64_t Now, const QmHangDiagnostics::SSnap
 	char aDumpPath[IO_MAX_PATH_LENGTH];
 	str_format(aDumpPath, sizeof(aDumpPath), "%s/%s", m_aHangDumpDir, aDumpFilename);
 	fs_makedir_rec_for(aDumpPath);
-	const auto DumpResult = QmHangDiagnostics::WriteDump(aDumpPath);
-	const bool Appended = QmHangDiagnostics::AppendDumpResult(aReportPath, aDumpPath, DumpResult);
+	const auto DumpResult = ExHangDiagnostics::WriteDump(aDumpPath);
+	const bool Appended = ExHangDiagnostics::AppendDumpResult(aReportPath, aDumpPath, DumpResult);
 	if(!DumpResult.Written())
 	{
 		try
 		{
 			log_warn("hang", "failed to write minidump '%s': stage=%s error=%lu (%s)", aDumpPath,
-				QmHangDiagnostics::DumpStageName(DumpResult.m_Stage), DumpResult.m_Error, windows_format_system_message(DumpResult.m_Error).c_str());
+				ExHangDiagnostics::DumpStageName(DumpResult.m_Stage), DumpResult.m_Error, windows_format_system_message(DumpResult.m_Error).c_str());
 		}
 		catch(...)
 		{
@@ -8791,28 +8791,28 @@ void CClient::WriteHangReportAndDump(int64_t Now, const QmHangDiagnostics::SSnap
 	}
 	if(!Appended)
 		log_warn("hang", "failed to append minidump result to '%s': status=%s stage=%s error=%lu dump='%s'", aReportPath,
-			DumpResult.Written() ? "written" : "failed", QmHangDiagnostics::DumpStageName(DumpResult.m_Stage), DumpResult.m_Error, aDumpPath);
+			DumpResult.Written() ? "written" : "failed", ExHangDiagnostics::DumpStageName(DumpResult.m_Stage), DumpResult.m_Error, aDumpPath);
 #endif
 
 	if(!crashdump_launch_reporter_if_available(aReportPath))
 		log_warn("hang", "failed to launch crash reporter for '%s'; it will be offered on the next start", aReportPath);
 }
 
-bool CClient::HandleQmGraphicsFatalError()
+bool CClient::HandleExGraphicsFatalError()
 {
 	// 图形后端已经记录了致命错误（例如 Vulkan VK_ERROR_DEVICE_LOST）。
 	// TakeFatalError 已保存第一份诊断并停止提交；这里写诊断报告再干净退出。
 	// 用户的渲染后端与窗口模式等显式设置保持原样。
-	// qm_enhanced_rendering 已移除：SDF 常驻，设备丢失不再持久化改写渲染开关，
+	// ex_enhanced_rendering 已移除：SDF 常驻，设备丢失不再持久化改写渲染开关，
 	// 避免自动重启循环；下一次会话由 SDF 管线重新尝试创建。
-	if(m_QmGraphicsFatalErrorHandled)
+	if(m_ExGraphicsFatalErrorHandled)
 		return false;
-	m_QmGraphicsFatalErrorHandled = true;
+	m_ExGraphicsFatalErrorHandled = true;
 
 	const char *pFatalError = Graphics()->GetFatalError();
 
 	const int EnhancedRenderingMode = 0; // 配置已移除；保留报告字段兼容旧日志格式
-	char aQmFallbackInfo[256] = "none (qm_enhanced_rendering removed)";
+	char aExFallbackInfo[256] = "none (ex_enhanced_rendering removed)";
 
 	char aGpuInfo[512];
 	GetGpuInfoString(aGpuInfo);
@@ -8832,7 +8832,7 @@ bool CClient::HandleQmGraphicsFatalError()
 	char aFilename[IO_MAX_PATH_LENGTH];
 	// 文件名保持与 echndl 的崩溃报告一致，便于统一归档与反馈。
 	str_format(aFilename, sizeof(aFilename), "%s/" GAME_NAME "_%s_crash_log_%s_%d_%s_fatal_report.txt",
-		gs_pQmCrashDumpDir, CONF_PLATFORM_STRING, aDate, pid(), GIT_SHORTREV_HASH != nullptr ? GIT_SHORTREV_HASH : "");
+		gs_pExCrashDumpDir, CONF_PLATFORM_STRING, aDate, pid(), GIT_SHORTREV_HASH != nullptr ? GIT_SHORTREV_HASH : "");
 
 	char aPath[IO_MAX_PATH_LENGTH];
 	Storage()->GetCompletePath(IStorage::TYPE_SAVE, aFilename, aPath, sizeof(aPath));
@@ -8840,25 +8840,25 @@ bool CClient::HandleQmGraphicsFatalError()
 
 	char aHeader[2048];
 	str_format(aHeader, sizeof(aHeader),
-		"QmClient runtime graphics fault report\n"
+		"ExClient runtime graphics fault report\n"
 		"Report type: graphics_fatal_error\n"
 		"Timestamp: %s\n"
 		"Process ID: %d\n"
 		"Graphics backend: %s\n"
 		"Configured graphics backend: %s\n"
 		"Client state: %s (%d)\n"
-		"Qm enhanced rendering fallback: %s\n"
-		"Qm enhanced rendering mode before fallback: %d\n"
+		"Ex enhanced rendering fallback: %s\n"
+		"Ex enhanced rendering mode before fallback: %d\n"
 		"Configured Vulkan recording threads: %d\n"
 		"Current map: %s\n"
 		"Server address: %s\n"
 		"Game version: %s %s %s\n",
 		aDate, pid(), graphics_backend::BackendName(FailedBackend), aBackend, ClientStateToString(m_State), m_State,
-		aQmFallbackInfo, EnhancedRenderingMode, g_Config.m_GfxRenderThreadCount,
+		aExFallbackInfo, EnhancedRenderingMode, g_Config.m_GfxRenderThreadCount,
 		m_aCurrentMap[0] != '\0' ? m_aCurrentMap : "(none)",
 		aServerAddr,
 		GAME_NAME, GAME_RELEASE_VERSION, GIT_SHORTREV_HASH != nullptr ? GIT_SHORTREV_HASH : "");
-	if(!QmGraphicsDiagnostics::WriteReport(aPath, aHeader, pFatalError, aGpuInfo))
+	if(!ExGraphicsDiagnostics::WriteReport(aPath, aHeader, pFatalError, aGpuInfo))
 	{
 		log_error("gfx", "could not write runtime graphics fault report to '%s'", aPath);
 	}
@@ -8886,7 +8886,7 @@ void CClient::UpdateAndSwap()
 	EnsureWindowShown();
 	Graphics()->Swap();
 	Graphics()->Clear(0, 0, 0);
-	if(g_Config.m_QmGraphicsTrace >= 3)
+	if(g_Config.m_ExGraphicsTrace >= 3)
 		dbg_msg("gfx/swap", "swap source=loading state=%d", State());
 	m_GlobalTime = (time_get() - m_GlobalStartTime) / (float)time_freq();
 	// 加载期间尚未进入主循环，完成事件处理和呈现的加载帧同样代表主线程仍在推进。
@@ -9083,11 +9083,11 @@ void CClient::QueueVSyncChange(bool State)
 		return;
 	// 开关外观必须立刻跟手：点击就把配置写上，真正切换交给下面 2 秒后的应用点。
 	g_Config.m_GfxVsync = State ? 1 : 0;
-	m_QmPendingVSync = State ? 1 : 0;
+	m_ExPendingVSync = State ? 1 : 0;
 	// 连点不能把计时器一直往后推，否则永远落不了地——那就是"点了没反应"的成因。
-	if(m_QmVSyncQueuedAt == 0)
-		m_QmVSyncQueuedAt = time_get();
-	dbg_msg("gfx/qm", "vsync_queue state=%d", State ? 1 : 0);
+	if(m_ExVSyncQueuedAt == 0)
+		m_ExVSyncQueuedAt = time_get();
+	dbg_msg("gfx/ex", "vsync_queue state=%d", State ? 1 : 0);
 }
 
 void CClient::OnWindowResize()
@@ -9206,12 +9206,12 @@ void CClient::RegisterCommands()
 	m_pConsole->Register("minimize", "", CFGFLAG_CLIENT | CFGFLAG_STORE, Con_Minimize, this, "Minimize the client");
 	m_pConsole->Register("connect", "r[host|ip]", CFGFLAG_CLIENT, Con_Connect, this, "Connect to the specified host/ip");
 	m_pConsole->Register("disconnect", "", CFGFLAG_CLIENT, Con_Disconnect, this, "Disconnect from the server");
-	m_pConsole->Register("ex_timeout_disconnect", "?s[mode]", CFGFLAG_CLIENT, Con_QmTimeoutDisconnect, this, "Silently disconnect using all|dummy|reconnect|detach (default: all)");
-	m_pConsole->Register("ex_timeout_disconnect_dummy", "", CFGFLAG_CLIENT, Con_QmTimeoutAction<qm_timeout_disconnect::EAction::DUMMY>, this, "Silently disconnect the dummy");
-	m_pConsole->Register("ex_timeout_reconnect", "", CFGFLAG_CLIENT, Con_QmTimeoutAction<qm_timeout_disconnect::EAction::RECONNECT>, this, "Silently reconnect using the same local port");
-	m_pConsole->Register("ex_timeout_detach", "", CFGFLAG_CLIENT, Con_QmTimeoutAction<qm_timeout_disconnect::EAction::DETACH>, this, "Leave the old Tee and reconnect with a fresh port and temporary timeout codes");
-	m_pConsole->Register("ex_timeout_reclaim", "?s[target]", CFGFLAG_CLIENT, Con_QmTimeoutReclaim, this, "Reclaim the last detached main or dummy Tee (default: main)");
-	m_pConsole->Register("ex_net_qos_status", "", CFGFLAG_CLIENT, Con_QmNetQosStatus, this, "Show outgoing game traffic QoS status");
+	m_pConsole->Register("ex_timeout_disconnect", "?s[mode]", CFGFLAG_CLIENT, Con_ExTimeoutDisconnect, this, "Silently disconnect using all|dummy|reconnect|detach (default: all)");
+	m_pConsole->Register("ex_timeout_disconnect_dummy", "", CFGFLAG_CLIENT, Con_ExTimeoutAction<ex_timeout_disconnect::EAction::DUMMY>, this, "Silently disconnect the dummy");
+	m_pConsole->Register("ex_timeout_reconnect", "", CFGFLAG_CLIENT, Con_ExTimeoutAction<ex_timeout_disconnect::EAction::RECONNECT>, this, "Silently reconnect using the same local port");
+	m_pConsole->Register("ex_timeout_detach", "", CFGFLAG_CLIENT, Con_ExTimeoutAction<ex_timeout_disconnect::EAction::DETACH>, this, "Leave the old Tee and reconnect with a fresh port and temporary timeout codes");
+	m_pConsole->Register("ex_timeout_reclaim", "?s[target]", CFGFLAG_CLIENT, Con_ExTimeoutReclaim, this, "Reclaim the last detached main or dummy Tee (default: main)");
+	m_pConsole->Register("ex_net_qos_status", "", CFGFLAG_CLIENT, Con_ExNetQosStatus, this, "Show outgoing game traffic QoS status");
 	m_pConsole->Register("ping", "", CFGFLAG_CLIENT, Con_Ping, this, "Ping the current server");
 	m_pConsole->Register("screenshot", "", CFGFLAG_CLIENT | CFGFLAG_STORE, Con_Screenshot, this, "Take a screenshot");
 	m_pConsole->Register("poses_render", "s[poses] ?s[output] ?s[map] ?i[scale] ?i[entities] ?i[sharpen]", CFGFLAG_CLIENT | CFGFLAG_STORE, Con_RenderPoses, this, "Render a MomentCap .poses file as a screenshot (optional 1-4x supersampling, entity overlay, sharpen 0-100)");
@@ -9438,16 +9438,16 @@ int main(int argc, const char **argv)
 {
 #if defined(CONF_FAMILY_WINDOWS) && defined(_MSC_VER)
 	// 媒体进程在游戏、配置和崩溃监视器初始化前分流。
-	if(argc >= 2 && str_comp(argv[1], "--qm-smtc-worker") == 0)
-		return QmSmtc::RunWorker(argc, argv);
+	if(argc >= 2 && str_comp(argv[1], "--ex-smtc-worker") == 0)
+		return ExSmtc::RunWorker(argc, argv);
 #endif
 #if defined(CONF_FAMILY_WINDOWS) && defined(CONF_CRASHDUMP)
 	// 仅接收两个十进制句柄。等待进程不初始化 COM、SDL、配置和游戏，也不会再启动监视器。
-	if(argc >= 2 && str_comp(argv[1], "--qm-crash-monitor") == 0)
-		return argc == 4 ? QmCrashMonitor::Run(argv[2], argv[3]) : 2;
+	if(argc >= 2 && str_comp(argv[1], "--ex-crash-monitor") == 0)
+		return argc == 4 ? ExCrashMonitor::Run(argv[2], argv[3]) : 2;
 #endif
 #if defined(CONF_FAMILY_WINDOWS)
-	if(const auto Result = QmHangDiagnostics::RunDumpWorker(argc, argv))
+	if(const auto Result = ExHangDiagnostics::RunDumpWorker(argc, argv))
 		return *Result;
 #endif
 	const int64_t MainStart = time_get();
@@ -9460,8 +9460,8 @@ int main(int argc, const char **argv)
 	static char *s_apHarmonyArgv[2];
 	if(argc <= 0 || argv2 == nullptr)
 	{
-		const char *pEngineDirectory = SDL_getenv("QM_HARMONY_ENGINE_DIR");
-		str_format(s_aHarmonyArgv0, sizeof(s_aHarmonyArgv0), "%s/QmClient",
+		const char *pEngineDirectory = SDL_getenv("EX_HARMONY_ENGINE_DIR");
+		str_format(s_aHarmonyArgv0, sizeof(s_aHarmonyArgv0), "%s/ExClient",
 			pEngineDirectory != nullptr && pEngineDirectory[0] != '\0' ? pEngineDirectory : ".");
 		s_apHarmonyArgv[0] = s_aHarmonyArgv0;
 		s_apHarmonyArgv[1] = nullptr;
@@ -9517,41 +9517,41 @@ int main(int argc, const char **argv)
 #endif
 
 	// 独立看图进程在游戏、配置和网络初始化之前分流。
-	if(argc >= 2 && str_comp(argv[1], "--qm-screenshot-viewer") == 0)
-		return argc == 5 ? RunQmScreenshotViewer(argv[2], argv[3], argv[4]) : 2;
+	if(argc >= 2 && str_comp(argv[1], "--ex-screenshot-viewer") == 0)
+		return argc == 5 ? RunExScreenshotViewer(argv[2], argv[3], argv[4]) : 2;
 
-	// QmClient: 测试专用注入开关，供 qmclient_scripts/integration 的进程级回归测试
+	// ExClient: 测试专用注入开关，供 exclient_scripts/integration 的进程级回归测试
 	// 在真实客户端里触发主线程断言。正常运行不会传入该参数。
 	for(int i = 1; i < argc; ++i)
 	{
-		if(str_comp(argv[i], "--qm-test-main-thread-assert") == 0)
-			gs_QmTestMainThreadAssert = true;
-		if(str_comp(argv[i], "--qm-test-main-thread-stall") == 0)
-			gs_QmTestMainThreadStall = true;
+		if(str_comp(argv[i], "--ex-test-main-thread-assert") == 0)
+			gs_ExTestMainThreadAssert = true;
+		if(str_comp(argv[i], "--ex-test-main-thread-stall") == 0)
+			gs_ExTestMainThreadStall = true;
 #if defined(CONF_FAMILY_WINDOWS)
-		if(str_comp(argv[i], "--qm-test-main-thread-exception") == 0)
-			gs_QmTestMainThreadException = true;
+		if(str_comp(argv[i], "--ex-test-main-thread-exception") == 0)
+			gs_ExTestMainThreadException = true;
 #endif
-		if(str_comp(argv[i], "--qm-test-shutdown-cleanup-stall") == 0)
-			gs_QmTestShutdownCleanupStall = true;
+		if(str_comp(argv[i], "--ex-test-shutdown-cleanup-stall") == 0)
+			gs_ExTestShutdownCleanupStall = true;
 	}
 
 #if defined(CONF_FAMILY_WINDOWS)
 	for(int i = 1; i < argc; ++i)
 	{
-		if(str_comp(argv[i], "--qm-preview-launch-crash-reporter") == 0)
+		if(str_comp(argv[i], "--ex-preview-launch-crash-reporter") == 0)
 		{
-			if(i + 1 >= argc || !IsQmCrashReporterPath(argv[i + 1]) || !crashdump_launch_reporter_if_available(argv[i + 1]))
+			if(i + 1 >= argc || !IsExCrashReporterPath(argv[i + 1]) || !crashdump_launch_reporter_if_available(argv[i + 1]))
 				return 2;
 			return 0;
 		}
-		if(str_comp(argv[i], "--qm-crash-reporter") == 0)
+		if(str_comp(argv[i], "--ex-crash-reporter") == 0)
 		{
-			if(i + 1 >= argc || !ShowQmCrashReporterDialog(argv[i + 1]))
+			if(i + 1 >= argc || !ShowExCrashReporterDialog(argv[i + 1]))
 				return 2;
 			return 0;
 		}
-		if(str_comp(argv[i], "--qm-preview-crash-dialog") == 0)
+		if(str_comp(argv[i], "--ex-preview-crash-dialog") == 0)
 		{
 			// 预览也覆盖“退出清理已完成后弹出报告”的真实时序，
 			// 确保过期的看门狗不会在 10 秒后关掉用户正在阅读的窗口。
@@ -9567,7 +9567,7 @@ int main(int argc, const char **argv)
 				"https://wiki.ddnet.org/wiki/GFX_Troubleshooting\n\n"
 				"Platform: win64 (little endian)\n"
 				"Configuration: development preview\n"
-				"Game version: QmClient development build\n"
+				"Game version: ExClient development build\n"
 				"OS version: Windows\n\n"
 				"Configured graphics backend: Vulkan 1.4.0\n"
 				"GPU: Preview GPU - 4K / high-DPI layout test\n"
@@ -9581,7 +9581,7 @@ int main(int argc, const char **argv)
 					"menus.cpp(2048): popup state must have an active owner\n\n"
 					"Platform: win64 (little endian)\n"
 					"Configuration: development preview\n"
-					"Game version: QmClient development build\n"
+					"Game version: ExClient development build\n"
 					"OS version: Windows";
 			}
 			else if(str_comp_nocase(pPreviewType, "fatal") == 0)
@@ -9603,7 +9603,7 @@ int main(int argc, const char **argv)
 			}
 			else if(str_comp_nocase(pPreviewType, "hang") == 0)
 			{
-				pPreviewTitle = "QmClient Hang Report";
+				pPreviewTitle = "ExClient Hang Report";
 				pPreviewMessage =
 					"EXclient hang diagnostic report\n"
 					"Report type: hang\n"
@@ -9615,7 +9615,7 @@ int main(int argc, const char **argv)
 					"Current map: Tutorial\n"
 					"Server address: 127.0.0.1:8303\n"
 					"OS version: Windows\n"
-					"Game version: QmClient development build\n"
+					"Game version: ExClient development build\n"
 					"Report directory: dumps/exclient_crash";
 			}
 			std::vector<IGraphics::CMessageBoxButton> vPreviewButtons;
@@ -9626,7 +9626,7 @@ int main(int argc, const char **argv)
 			ShowMessageBoxWithoutGraphics({
 				.m_pTitle = pPreviewTitle,
 				.m_pMessage = pPreviewMessage,
-				.m_Style = IGraphics::EMessageBoxStyle::QM_FESTIVE,
+				.m_Style = IGraphics::EMessageBoxStyle::EX_FESTIVE,
 				.m_vButtons = vPreviewButtons,
 			});
 			return 0;
@@ -9728,9 +9728,9 @@ int main(int argc, const char **argv)
 	CleanerFunctions.emplace([pKernel, pClient]() {
 		// Ensure that the assert handler doesn't use the client/graphics after they've been destroyed
 		dbg_assert_set_handler(nullptr);
-		if(gs_QmTestShutdownCleanupStall)
+		if(gs_ExTestShutdownCleanupStall)
 		{
-			log_info("client", "qm test final cleanup stalled");
+			log_info("client", "ex test final cleanup stalled");
 			std::this_thread::sleep_for(std::chrono::seconds(30));
 		}
 		pClient->DestroyEditor();
@@ -9844,7 +9844,7 @@ int main(int argc, const char **argv)
 		const std::optional<int> MessageResult = pClient->ShowMessageBox({
 			.m_pTitle = pTitle,
 			.m_pMessage = aMessage,
-			.m_Style = IGraphics::EMessageBoxStyle::QM_FESTIVE,
+			.m_Style = IGraphics::EMessageBoxStyle::EX_FESTIVE,
 			.m_vButtons = vButtons,
 		});
 		if(MessageResult.has_value())
@@ -9862,7 +9862,7 @@ int main(int argc, const char **argv)
 		if(pClient->Storage() != nullptr && MessageResult && *MessageResult == (GotGraphicsError ? 1 : 0))
 		{
 			char aDumpsPath[IO_MAX_PATH_LENGTH];
-			pClient->Storage()->GetCompletePath(IStorage::TYPE_SAVE, gs_pQmCrashDumpDir, aDumpsPath, sizeof(aDumpsPath));
+			pClient->Storage()->GetCompletePath(IStorage::TYPE_SAVE, gs_pExCrashDumpDir, aDumpsPath, sizeof(aDumpsPath));
 			pClient->ViewFile(aDumpsPath);
 		}
 #endif
@@ -9890,7 +9890,7 @@ int main(int argc, const char **argv)
 		MemoryLogger.SetParent(log_get_scope_logger());
 		{
 			CLogScope LogScope(&MemoryLogger);
-			pStorage = CreateStorage(QmClientStorageMode(), argc, argv);
+			pStorage = CreateStorage(ExClientStorageMode(), argc, argv);
 		}
 		if(!pStorage)
 		{
@@ -9902,8 +9902,8 @@ int main(int argc, const char **argv)
 		}
 	}
 	pKernel->RegisterInterface(pStorage);
-	if(!qm_storage::MigrateStorageLayout(pStorage))
-		log_error("client", "QmClient storage layout migration is incomplete; conflicting files were preserved");
+	if(!ex_storage::MigrateStorageLayout(pStorage))
+		log_error("client", "ExClient storage layout migration is incomplete; conflicting files were preserved");
 
 	pFutureAssertionLogger->Set(CreateAssertionLogger(pStorage, GAME_NAME));
 
@@ -9912,7 +9912,7 @@ int main(int argc, const char **argv)
 		char aBufName[IO_MAX_PATH_LENGTH];
 		char aDate[64];
 		str_timestamp(aDate, sizeof(aDate));
-		str_format(aBufName, sizeof(aBufName), "%s/" GAME_NAME "_%s_%s_%s_crash_log_%s_%d_%s.RTP", gs_pQmCrashDumpDir, GAME_RELEASE_VERSION, CONF_PLATFORM_STRING, CONF_ARCH_STRING, aDate, pid(), GIT_SHORTREV_HASH != nullptr ? GIT_SHORTREV_HASH : "");
+		str_format(aBufName, sizeof(aBufName), "%s/" GAME_NAME "_%s_%s_%s_crash_log_%s_%d_%s.RTP", gs_pExCrashDumpDir, GAME_RELEASE_VERSION, CONF_PLATFORM_STRING, CONF_ARCH_STRING, aDate, pid(), GIT_SHORTREV_HASH != nullptr ? GIT_SHORTREV_HASH : "");
 		pStorage->GetCompletePath(IStorage::TYPE_SAVE, aBufName, aBufPath, sizeof(aBufPath));
 		fs_makedir_rec_for(aBufPath);
 		crashdump_init_if_available(aBufPath);
@@ -9985,14 +9985,14 @@ int main(int argc, const char **argv)
 
 	// execute config file
 	bool LoadedClientConfig = false;
-	bool LoadedQmConfig = false;
+	bool LoadedExConfig = false;
 	for(ConfigDomain ConfigDomain = ConfigDomain::START; ConfigDomain < ConfigDomain::NUM; ++ConfigDomain)
 	{
 		std::vector<const char *> vConfigPaths;
-		if(ConfigDomain == ConfigDomain::QMCLIENT)
+		if(ConfigDomain == ConfigDomain::EXCLIENT)
 		{
 			// 变量域（v3 合并）：优先 exclient/settings.cfg，否则按 v2 → v1 → v0 回退读取旧文件
-			QmGetVariableConfigLoadPaths(pStorage, vConfigPaths);
+			ExGetVariableConfigLoadPaths(pStorage, vConfigPaths);
 		}
 		else if(const char *pConfigPath = GetConfigLoadPath(pStorage, s_aConfigDomains[ConfigDomain]); pConfigPath != nullptr)
 		{
@@ -10001,7 +10001,7 @@ int main(int argc, const char **argv)
 		for(const char *pConfigPath : vConfigPaths)
 		{
 			LoadedClientConfig = true;
-			LoadedQmConfig |= ConfigDomain == ConfigDomain::QMCLIENT && str_comp(pConfigPath, "settings_ddnet.cfg") != 0;
+			LoadedExConfig |= ConfigDomain == ConfigDomain::EXCLIENT && str_comp(pConfigPath, "settings_ddnet.cfg") != 0;
 			if(s_aConfigDomains[ConfigDomain].m_aPreviousConfigPath != nullptr && str_comp(pConfigPath, s_aConfigDomains[ConfigDomain].m_aPreviousConfigPath) == 0)
 				gs_aLoadedPreviousConfigPath[ConfigDomain] = true;
 
@@ -10030,8 +10030,8 @@ int main(int argc, const char **argv)
 		pConsole->ExecuteFile(AUTOEXEC_FILE, IConsole::CLIENT_ID_UNSPECIFIED, false, CLIENT_CONFIG_STORAGE_TYPE);
 	}
 
-	QmInitializeDefaultProfile(g_Config, LoadedQmConfig, [pConfigManager](const char *pName) {
-		return QmConfigValueWasExplicitlySet(*pConfigManager, pName);
+	ExInitializeDefaultProfile(g_Config, LoadedExConfig, [pConfigManager](const char *pName) {
+		return ExConfigValueWasExplicitlySet(*pConfigManager, pName);
 	});
 
 	if(g_Config.m_ClConfigVersion < 1)
@@ -10048,7 +10048,7 @@ int main(int argc, const char **argv)
 		// ex_graphics_mode 是新版新增配置。旧配置没有该字段时，按原 gfx_backend
 		// 推导模式，避免首次启动新版时把用户手动选择的 OpenGL/GLES 改成现代后端。
 		const char *pPerformanceBackend = graphics_backend::BackendNameForGraphicsMode(graphics_backend::GRAPHICS_MODE_PERFORMANCE);
-		g_Config.m_QmGraphicsMode = str_comp_nocase(g_Config.m_GfxBackend, pPerformanceBackend) == 0 ? graphics_backend::GRAPHICS_MODE_PERFORMANCE : graphics_backend::GRAPHICS_MODE_COMPATIBILITY;
+		g_Config.m_ExGraphicsMode = str_comp_nocase(g_Config.m_GfxBackend, pPerformanceBackend) == 0 ? graphics_backend::GRAPHICS_MODE_PERFORMANCE : graphics_backend::GRAPHICS_MODE_COMPATIBILITY;
 	}
 	g_Config.m_ClConfigVersion = 5;
 
@@ -10059,16 +10059,16 @@ int main(int argc, const char **argv)
 
 #if defined(CONF_FAMILY_WINDOWS)
 	// 配置文件和命令行都生效后再决定是否显示上次遗留的报告。
-	ShowPendingQmCrashReport(pStorage);
+	ShowPendingExCrashReport(pStorage);
 #endif
 
 #if defined(CONF_PLATFORM_ANDROID)
-	if(g_Config.m_QmMobileCrashReportExport != 0)
+	if(g_Config.m_ExMobileCrashReportExport != 0)
 	{
 		char aDate[64];
 		str_timestamp(aDate, sizeof(aDate));
 		char aDisplayName[96];
-		str_format(aDisplayName, sizeof(aDisplayName), "QmClient_crash_%s_%d.txt", aDate, pid());
+		str_format(aDisplayName, sizeof(aDisplayName), "ExClient_crash_%s_%d.txt", aDate, pid());
 		const int ReportFd = PrepareAndroidCrashReportSink(aDisplayName);
 		if(ReportFd >= 0)
 			crashdump_set_live_report_fd(ReportFd);
@@ -10078,7 +10078,7 @@ int main(int argc, const char **argv)
 #endif
 
 	// 静默在后台启动 Steam，客户端仍由当前进程继续启动。
-	if(g_Config.m_QmSteamAutoLaunch)
+	if(g_Config.m_ExSteamAutoLaunch)
 		SteamOpenClient();
 
 	ISteam *pSteam = CreateSteam();
@@ -10108,21 +10108,21 @@ int main(int argc, const char **argv)
 	}
 	pFutureFileLogger->Set(std::move(pConfiguredFileLogger));
 
-	// 性能诊断按保存的开关自动开始记录：qm_perf 1/0 只改配置，下次启动沿用。
-	g_Config.m_QmPerfEnabled = g_Config.m_QmPerfAutoRecord != 0;
+	// 性能诊断按保存的开关自动开始记录：ex_perf 1/0 只改配置，下次启动沿用。
+	g_Config.m_ExPerfEnabled = g_Config.m_ExPerfAutoRecord != 0;
 
 	// 性能日志文件：CFutureLogger 只能 Set 一次，启动时固定到可切换包装；
-	// 游戏内 qm_perf 变化由 CClient::UpdateQmPerfFileLogger 按帧检测，立即打开/关闭文件。
-	std::shared_ptr<CQmPerfFileSwitchLogger> pQmPerfFileSwitchLogger = std::make_shared<CQmPerfFileSwitchLogger>();
-	pFuturePerfFileLogger->Set(pQmPerfFileSwitchLogger);
-	pClient->SetQmPerfFileSwitch(std::move(pQmPerfFileSwitchLogger));
-	pClient->UpdateQmPerfFileLogger();
-	// QmClient: 仅开启 macOS 自动诊断（未配置性能日志）时预创建诊断目录，
+	// 游戏内 ex_perf 变化由 CClient::UpdateExPerfFileLogger 按帧检测，立即打开/关闭文件。
+	std::shared_ptr<CExPerfFileSwitchLogger> pExPerfFileSwitchLogger = std::make_shared<CExPerfFileSwitchLogger>();
+	pFuturePerfFileLogger->Set(pExPerfFileSwitchLogger);
+	pClient->SetExPerfFileSwitch(std::move(pExPerfFileSwitchLogger));
+	pClient->UpdateExPerfFileLogger();
+	// ExClient: 仅开启 macOS 自动诊断（未配置性能日志）时预创建诊断目录，
 	// 目录按需写入方依赖启动期存在。
-	if(g_Config.m_QmMacosGraphicsDiagnostics != 0 && !g_Config.m_QmPerfEnabled && g_Config.m_QmGraphicsTrace == 0)
+	if(g_Config.m_ExMacosGraphicsDiagnostics != 0 && !g_Config.m_ExPerfEnabled && g_Config.m_ExGraphicsTrace == 0)
 	{
 		pStorage->CreateFolder("dumps", IStorage::TYPE_SAVE);
-		pStorage->CreateFolder("dumps/QmClient_AutoDiagnostics", IStorage::TYPE_SAVE);
+		pStorage->CreateFolder("dumps/ExClient_AutoDiagnostics", IStorage::TYPE_SAVE);
 	}
 
 	// Register protocol and file extensions
@@ -10185,10 +10185,10 @@ int main(int argc, const char **argv)
 
 	std::vector<SWarning> vQuittingWarnings = pClient->QuittingWarnings();
 
-	// QmClient: 从这里开始销毁图形后端。个别图形驱动（NVIDIA nvoglv64.dll 等）
+	// ExClient: 从这里开始销毁图形后端。个别图形驱动（NVIDIA nvoglv64.dll 等）
 	// 会在销毁设备/上下文时访问已释放内存。进程此时本来就要结束，这类退出期故障
 	// 不再弹窗或写完整转储，只留一条日志；标记在清理前后各置一次以限定作用范围。
-	const QmCrashContext::CPhaseScope ShutdownPhase(QmCrashContext::EPhase::SHUTDOWN);
+	const ExCrashContext::CPhaseScope ShutdownPhase(ExCrashContext::EPhase::SHUTDOWN);
 #if defined(CONF_FAMILY_WINDOWS) && defined(CONF_CRASHDUMP)
 	gs_CrashMonitor.SuppressDialog();
 #endif
@@ -10353,7 +10353,7 @@ void CClient::GetSmoothFreezeTick(int *pSmoothTick, float *pSmoothIntraTick, flo
 	int64_t PredTime = m_PredictedTime.Get(time_get());
 	GameTime = std::min(GameTime, PredTime);
 
-	int64_t UpperPredTime = std::clamp(PredTime - (time_freq() / 50) * g_Config.m_QmUnfreezeLagTicks, GameTime, PredTime);
+	int64_t UpperPredTime = std::clamp(PredTime - (time_freq() / 50) * g_Config.m_ExUnfreezeLagTicks, GameTime, PredTime);
 	int64_t LowestPredTime = std::clamp(PredTime, GameTime, UpperPredTime);
 	int64_t SmoothTime = std::clamp(LowestPredTime + (int64_t)(MixAmount * (PredTime - LowestPredTime)), LowestPredTime, PredTime);
 
@@ -10403,12 +10403,12 @@ void CClient::UpdatePredictionMargin()
 		return;
 	}
 
-	SQmFastInputSettings Settings;
-	Settings.m_Enabled = BcInputMode() == BC_INPUTS_FAST;
-	Settings.m_FastAmountMs = g_Config.m_QmFastInputAmount;
-	Settings.m_BasePredictionMarginMs = g_Config.m_QmAutoMargin ? 10 : g_Config.m_ClPredictionMargin;
-	const int BaseMargin = QmFastInputBasePredictionMarginMs(Settings);
-	if(!g_Config.m_QmAutoMargin)
+	SExFastInputSettings Settings;
+	Settings.m_Enabled = ExInputMode() == EX_INPUTS_FAST;
+	Settings.m_FastAmountMs = g_Config.m_ExFastInputAmount;
+	Settings.m_BasePredictionMarginMs = g_Config.m_ExAutoMargin ? 10 : g_Config.m_ClPredictionMargin;
+	const int BaseMargin = ExFastInputBasePredictionMarginMs(Settings);
+	if(!g_Config.m_ExAutoMargin)
 	{
 		m_AutoMarginLastSampleTime = 0;
 		m_PredictionMarginMs = std::clamp(BaseMargin, 1, 300);
@@ -10437,7 +10437,7 @@ void CClient::UpdatePredictionMargin()
 
 	const int BaseMaxLatencyTicks = GameTickSpeed() + (BaseMargin * GameTickSpeed()) / 1000;
 	const bool ConnectionProblems = m_aNetClient[g_Config.m_ClDummy].GotProblems(BaseMaxLatencyTicks * time_freq() / GameTickSpeed());
-	m_PredictionMarginMs = QmComputeAutoPredictionMargin(BaseMargin, MeasuredPingMargin, m_AutoMarginLatencyAverageMs, (float)LivePredictionMs, m_AutoMarginLatencyJitterMs, ConnectionProblems);
+	m_PredictionMarginMs = ExComputeAutoPredictionMargin(BaseMargin, MeasuredPingMargin, m_AutoMarginLatencyAverageMs, (float)LivePredictionMs, m_AutoMarginLatencyJitterMs, ConnectionProblems);
 }
 
 int CClient::PredictionMargin() const
@@ -10606,7 +10606,7 @@ void CClient::ShellUnregister()
 
 std::optional<int> CClient::ShowMessageBox(const IGraphics::CMessageBox &MessageBox)
 {
-	// QmClient: 弹窗在主线程上模态运行，期间主循环不再更新心跳，退出兜底看门狗也可能
+	// ExClient: 弹窗在主线程上模态运行，期间主循环不再更新心跳，退出兜底看门狗也可能
 	// 正在倒计时。若不在这里停用两个看门狗，用户阅读弹窗超过 10 秒会被误判为“客户端
 	// 卡死”（写出误导性 hang 报告并叠加第二个弹窗），退出清理阶段的弹窗还会被兜底
 	// 看门狗连窗带进程一起结束，丢失用户正在阅读的诊断信息。
@@ -10643,7 +10643,7 @@ void CClient::GetGpuInfoString(char (&aGpuInfo)[512])
 	if(m_pGraphics != nullptr && m_pGraphics->IsBackendInitialized() && m_pGraphics->GetDetectedContextVersion(DetectedMajor, DetectedMinor, DetectedPatch, pDetectedBackend) && pDetectedBackend[0] != '\0')
 		str_format(aConfiguredBackend, sizeof(aConfiguredBackend), "%s %d.%d.%d", pDetectedBackend, DetectedMajor, DetectedMinor, DetectedPatch);
 	else if(str_comp_nocase(g_Config.m_GfxBackend, "Vulkan") == 0)
-		str_format(aConfiguredBackend, sizeof(aConfiguredBackend), "Vulkan API %s", g_Config.m_QmVulkanApiVersion == 14 ? "1.4 (fallback 1.3/1.1)" : (g_Config.m_QmVulkanApiVersion == 13 ? "1.3 (fallback 1.1)" : "1.1"));
+		str_format(aConfiguredBackend, sizeof(aConfiguredBackend), "Vulkan API %s", g_Config.m_ExVulkanApiVersion == 14 ? "1.4 (fallback 1.3/1.1)" : (g_Config.m_ExVulkanApiVersion == 13 ? "1.3 (fallback 1.1)" : "1.1"));
 	else
 		str_format(aConfiguredBackend, sizeof(aConfiguredBackend), "%s %d.%d.%d", g_Config.m_GfxBackend, g_Config.m_GfxGLMajor, g_Config.m_GfxGLMinor, g_Config.m_GfxGLPatch);
 	if(m_pGraphics == nullptr || !m_pGraphics->IsBackendInitialized())
@@ -10680,21 +10680,21 @@ void CClient::SetLoggers(std::shared_ptr<ILogger> &&pFileLogger, std::shared_ptr
 	m_pPerfFileLogger = pPerfFileLogger;
 }
 
-void CClient::SetQmPerfFileSwitch(std::shared_ptr<CQmPerfFileSwitchLogger> pSwitch)
+void CClient::SetExPerfFileSwitch(std::shared_ptr<CExPerfFileSwitchLogger> pSwitch)
 {
-	m_pQmPerfFileSwitchLogger = std::move(pSwitch);
-	m_pQmPerfFileSwitch = static_cast<CQmPerfFileSwitchLogger *>(m_pQmPerfFileSwitchLogger.get());
+	m_pExPerfFileSwitchLogger = std::move(pSwitch);
+	m_pExPerfFileSwitch = static_cast<CExPerfFileSwitchLogger *>(m_pExPerfFileSwitchLogger.get());
 }
 
 // 按配置开/关性能日志文件：任一性能开关开启即打开专用文件并立即落盘，
 // 全部关闭则关闭文件。启动时调用一次建立初始状态，主循环按帧调用处理游戏内切换。
-void CClient::UpdateQmPerfFileLogger()
+void CClient::UpdateExPerfFileLogger()
 {
-	const bool Wanted = QmPerfEnabled();
-	if(Wanted == m_QmPerfFileLoggerWanted || m_pQmPerfFileSwitch == nullptr)
+	const bool Wanted = ExPerfEnabled();
+	if(Wanted == m_ExPerfFileLoggerWanted || m_pExPerfFileSwitch == nullptr)
 		return;
 	// 打开失败后等待下一次开关变化再尝试，不把失败标记为正在采集。
-	m_QmPerfFileLoggerWanted = Wanted;
+	m_ExPerfFileLoggerWanted = Wanted;
 
 	if(Wanted)
 	{
@@ -10702,17 +10702,17 @@ void CClient::UpdateQmPerfFileLogger()
 		std::shared_ptr<ILogger> pPrepared;
 		const bool Prepared = log_prepare_backend(pPrepared, [&]() -> std::unique_ptr<ILogger> {
 			m_pStorage->CreateFolder("dumps", IStorage::TYPE_SAVE);
-			m_pStorage->CreateFolder("dumps/QmClient_Perf", IStorage::TYPE_SAVE);
+			m_pStorage->CreateFolder("dumps/ExClient_Perf", IStorage::TYPE_SAVE);
 			char aDate[64];
 			str_timestamp(aDate, sizeof(aDate));
 			char aPerfLogPath[128];
 			// 每次开启都新建文件、绝不覆盖旧日志：首次用干净时间戳名，
 			// 之后（同一进程内）追加递增序号。
-			++m_QmPerfLogReopenCounter;
-			if(m_QmPerfLogReopenCounter == 1)
-				str_format(aPerfLogPath, sizeof(aPerfLogPath), "dumps/QmClient_Perf/qm_perf_%s.log", aDate);
+			++m_ExPerfLogReopenCounter;
+			if(m_ExPerfLogReopenCounter == 1)
+				str_format(aPerfLogPath, sizeof(aPerfLogPath), "dumps/ExClient_Perf/ex_perf_%s.log", aDate);
 			else
-				str_format(aPerfLogPath, sizeof(aPerfLogPath), "dumps/QmClient_Perf/qm_perf_%s_%d.log", aDate, m_QmPerfLogReopenCounter);
+				str_format(aPerfLogPath, sizeof(aPerfLogPath), "dumps/ExClient_Perf/ex_perf_%s_%d.log", aDate, m_ExPerfLogReopenCounter);
 
 			m_pStorage->GetCompletePath(IStorage::TYPE_SAVE, aPerfLogPath, aPerfLogCompletePath, sizeof(aPerfLogCompletePath));
 			IOHANDLE PerfLogfile = m_pStorage->OpenFile(aPerfLogPath, IOFLAG_WRITE, IStorage::TYPE_SAVE);
@@ -10740,7 +10740,7 @@ void CClient::UpdateQmPerfFileLogger()
 		{
 			try
 			{
-				m_pQmPerfFileSwitch->Set(std::move(pPrepared));
+				m_pExPerfFileSwitch->Set(std::move(pPrepared));
 				Published = true;
 			}
 			catch(...)
@@ -10752,49 +10752,49 @@ void CClient::UpdateQmPerfFileLogger()
 			log_error("client", "failed to open '%s' for performance logging", aPerfLogCompletePath);
 			return;
 		}
-		m_QmPerfFileLoggerActive = true;
-		QmPerfBeginSession();
-		m_QmPerfLastFrameEnd = 0;
-		m_QmPerfFrameBatch = CQmPerfFrameBatch();
+		m_ExPerfFileLoggerActive = true;
+		ExPerfBeginSession();
+		m_ExPerfLastFrameEnd = 0;
+		m_ExPerfFrameBatch = CExPerfFrameBatch();
 		try
 		{
-			QmPerfLogFields("perf/session", "\"event\":\"session_start\",\"schema\":2,\"sampling\":\"automatic\",\"frame_samples\":\"all\",\"target_fps\":300,\"version\":" + QmPerfJsonString(CLIENT_RELEASE_VERSION) + ",\"revision\":" + QmPerfJsonString(GIT_SHORTREV_HASH != nullptr ? GIT_SHORTREV_HASH : "unknown"), this);
+			ExPerfLogFields("perf/session", "\"event\":\"session_start\",\"schema\":2,\"sampling\":\"automatic\",\"frame_samples\":\"all\",\"target_fps\":300,\"version\":" + ExPerfJsonString(CLIENT_RELEASE_VERSION) + ",\"revision\":" + ExPerfJsonString(GIT_SHORTREV_HASH != nullptr ? GIT_SHORTREV_HASH : "unknown"), this);
 		}
 		catch(...)
 		{
 		}
-		m_QmPerfConfigSnapshot.Start(ConfigManager(), this);
-		m_QmPerfLastConfigCheck = time_get();
+		m_ExPerfConfigSnapshot.Start(ConfigManager(), this);
+		m_ExPerfLastConfigCheck = time_get();
 		log_info("client", "writing performance log to '%s'", aPerfLogCompletePath);
 	}
 	else
 	{
-		if(m_QmPerfFileLoggerActive)
-			FinishQmPerfSession(false);
+		if(m_ExPerfFileLoggerActive)
+			FinishExPerfSession(false);
 		log_info("client", "stopped writing performance log");
 	}
 }
 
 // 关闭采集前的收尾：补齐帧批次、配置增量、被限流丢弃的明细与会话结束标记，
 // 再断开文件后端（退出用同步，运行中切走用预先准备的关闭任务）。
-void CClient::FinishQmPerfSession(bool Shutdown)
+void CClient::FinishExPerfSession(bool Shutdown)
 {
 	try
 	{
-		m_QmPerfFrameBatch.Flush(this);
-		m_QmPerfConfigSnapshot.Update(this);
-		QmPerfFlushDropped(this);
-		QmPerfLogFields("perf/session", std::string("\"event\":\"session_end\",\"reason\":") + QmPerfJsonString(Shutdown ? "shutdown" : "disabled"), this);
+		m_ExPerfFrameBatch.Flush(this);
+		m_ExPerfConfigSnapshot.Update(this);
+		ExPerfFlushDropped(this);
+		ExPerfLogFields("perf/session", std::string("\"event\":\"session_end\",\"reason\":") + ExPerfJsonString(Shutdown ? "shutdown" : "disabled"), this);
 	}
 	catch(...)
 	{
 		// 诊断文本失败仍须关闭文件并停止采集。
 	}
 	if(Shutdown)
-		m_pQmPerfFileSwitch->Set(nullptr);
+		m_pExPerfFileSwitch->Set(nullptr);
 	else
 	{
-		auto pClose = m_pQmPerfFileSwitch->SetAsync(nullptr);
+		auto pClose = m_pExPerfFileSwitch->SetAsync(nullptr);
 		if(pClose)
 		{
 			try
@@ -10807,6 +10807,6 @@ void CClient::FinishQmPerfSession(bool Shutdown)
 			}
 		}
 	}
-	m_QmPerfFileLoggerActive = false;
-	m_QmPerfLastFrameEnd = 0;
+	m_ExPerfFileLoggerActive = false;
+	m_ExPerfLastFrameEnd = 0;
 }

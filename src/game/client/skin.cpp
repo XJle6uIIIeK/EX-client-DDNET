@@ -3,7 +3,7 @@
 #include <base/math.h>
 #include <base/system.h>
 
-#include <game/client/components/qmclient/qm_skin_outline.h>
+#include <game/client/components/exclient/ex_skin_outline.h>
 
 #include <iterator>
 #include <limits>
@@ -20,9 +20,9 @@ void CSkin::CSkinTextures::Reset()
 	{
 		Eye = IGraphics::CTextureHandle();
 	}
-	m_QmBodyOutline.reset();
-	m_QmFeetOutline.reset();
-	m_QmChatAvatar.reset();
+	m_ExBodyOutline.reset();
+	m_ExFeetOutline.reset();
+	m_ExChatAvatar.reset();
 }
 
 void CSkin::CSkinTextures::Unload(IGraphics *pGraphics)
@@ -37,11 +37,11 @@ void CSkin::CSkinTextures::Unload(IGraphics *pGraphics)
 	{
 		pGraphics->UnloadTexture(&Eye);
 	}
-	if(m_QmBodyOutline)
-		m_QmBodyOutline->Unload(pGraphics);
-	if(m_QmFeetOutline)
-		m_QmFeetOutline->Unload(pGraphics);
-	m_QmChatAvatar.reset();
+	if(m_ExBodyOutline)
+		m_ExBodyOutline->Unload(pGraphics);
+	if(m_ExFeetOutline)
+		m_ExFeetOutline->Unload(pGraphics);
+	m_ExChatAvatar.reset();
 }
 
 CSkin::CSkinMetricVariableInt::operator int() const

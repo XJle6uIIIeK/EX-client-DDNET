@@ -4,7 +4,7 @@
 
 #include <engine/shared/config.h>
 
-#include <game/client/components/tclient/qm_mod_weapon_text.h>
+#include <game/client/components/tclient/ex_mod_weapon_text.h>
 #include <game/client/gameclient.h>
 #include <game/localization.h>
 
@@ -39,7 +39,7 @@ void CMod::OnRender()
 			GameClient()->m_Chat.IsActive() || // In chat
 			GameClient()->m_GameConsole.IsActive() || // In console
 			!Player.m_Active || // In spectator
-			g_Config.m_QmModWeaponCommand[0] == '\0') // Not active or empty command
+			g_Config.m_ExModWeaponCommand[0] == '\0') // Not active or empty command
 		{
 			m_ModWeaponActiveId = -1;
 		}
@@ -61,11 +61,11 @@ void CMod::OnRender()
 				char aBuf[32];
 				str_format(aBuf, sizeof(aBuf), "%.2f", m_ModWeaponActiveTimeLeft);
 				const auto Color = color_cast<ColorRGBA>(ColorHSLA(m_ModWeaponActiveTimeLeft / MOD_WEAPON_TIME, 0.5f, 0.5f, 1.0f));
-				const auto Height = QmRenderModWeaponText(*TextRender(), aBuf, 25.0f, {Player.m_RenderPos.x, Y}, Color);
+				const auto Height = ExRenderModWeaponText(*TextRender(), aBuf, 25.0f, {Player.m_RenderPos.x, Y}, Color);
 				if(Height)
 					Y += *Height + 15.0f;
 			}
-			QmRenderModWeaponText(*TextRender(), g_Config.m_QmModWeaponCommand, 15.0f, {Player.m_RenderPos.x, Y}, {1, 1, 1, 1});
+			ExRenderModWeaponText(*TextRender(), g_Config.m_ExModWeaponCommand, 15.0f, {Player.m_RenderPos.x, Y}, {1, 1, 1, 1});
 		}
 	}
 }
@@ -87,7 +87,7 @@ void CMod::ModWeapon(int Id)
 	str_format(aBuf, sizeof(aBuf), Localize("Enable mod weapon on %d: %s"), Player.ClientId(), Player.m_aName);
 	GameClient()->Echo(aBuf);
 
-	str_format(aBuf, sizeof(aBuf), "%s %d", g_Config.m_QmModWeaponCommand, Id);
+	str_format(aBuf, sizeof(aBuf), "%s %d", g_Config.m_ExModWeaponCommand, Id);
 	Console()->ExecuteLine(aBuf);
 }
 
@@ -102,7 +102,7 @@ void CMod::OnFire(bool Pressed)
 	}
 	if(m_ModWeaponActiveId >= 0)
 		return;
-	if(g_Config.m_QmModWeapon == 0)
+	if(g_Config.m_ExModWeapon == 0)
 		return;
 	if(!Client()->RconAuthed())
 		return;

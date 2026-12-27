@@ -3,33 +3,33 @@
 
 #include <base/detect.h>
 
-#include <engine/shared/qm_ime_policy.h>
+#include <engine/shared/ex_ime_policy.h>
 
 #if defined(CONF_FAMILY_WINDOWS)
 struct ITfThreadMgrEx;
-class CQmTsfUiElementSink;
+class CExTsfUiElementSink;
 
 // 通过 TSF 接管候选数据与窗口显示；读取失败时请求恢复系统候选窗。
 // 仅 MSVC 构建启用，其他 Windows 工具链为空操作。
-class CQmTsfUiLess
+class CExTsfUiLess
 {
 public:
-	CQmTsfUiLess() = default;
-	~CQmTsfUiLess();
-	CQmTsfUiLess(const CQmTsfUiLess &) = delete;
-	CQmTsfUiLess &operator=(const CQmTsfUiLess &) = delete;
+	CExTsfUiLess() = default;
+	~CExTsfUiLess();
+	CExTsfUiLess(const CExTsfUiLess &) = delete;
+	CExTsfUiLess &operator=(const CExTsfUiLess &) = delete;
 
 	// 必须在创建窗口的线程调用，且该线程已初始化 COM。
 	// pLogLevel 借用现有日志级别，调用方需保证其生命周期覆盖 sink。
-	bool Activate(CQmImeCandidateState &Candidates, const int *pLogLevel = nullptr);
+	bool Activate(CExImeCandidateState &Candidates, const int *pLogLevel = nullptr);
 	void SetTextInputActive(bool Active);
 	void Deactivate();
 	bool IsActive() const { return m_pThreadMgr != nullptr; }
 
 private:
 	ITfThreadMgrEx *m_pThreadMgr = nullptr;
-	CQmTsfUiElementSink *m_pSink = nullptr;
-	CQmImeCandidateState *m_pCandidates = nullptr;
+	CExTsfUiElementSink *m_pSink = nullptr;
+	CExImeCandidateState *m_pCandidates = nullptr;
 	unsigned long m_SinkCookie = 0xffffffffUL;
 };
 #endif

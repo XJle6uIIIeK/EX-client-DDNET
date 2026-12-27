@@ -5,11 +5,11 @@
 
 #include <engine/console.h>
 #include <engine/keys.h>
-#include <engine/shared/qm_legacy_config.h>
+#include <engine/shared/ex_legacy_config.h>
 
 #include <game/client/component.h>
-#include <game/client/components/qmclient/bind_editor.h>
-#include <game/client/components/qmclient/shortcut_held_bind.h>
+#include <game/client/components/exclient/bind_editor.h>
+#include <game/client/components/exclient/shortcut_held_bind.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -75,7 +75,7 @@ class CBindStorage
 		{
 			try
 			{
-				const std::string Migrated = QmLegacyConfig::MigrateBindCommand(pCommand);
+				const std::string Migrated = ExLegacyConfig::MigrateBindCommand(pCommand);
 				if(Migrated.size() >= static_cast<size_t>(std::numeric_limits<int>::max()))
 					return false;
 				const int Size = static_cast<int>(Migrated.size()) + 1;
@@ -208,7 +208,7 @@ public:
 	struct CActiveBind : CBindSlot
 	{
 		const CId m_Id;
-		CQmShortcutHeldBind m_ShortcutState;
+		CExShortcutHeldBind m_ShortcutState;
 		CActiveBind(int Key, int ModifierMask, CId Id) noexcept :
 			CBindSlot(Key, ModifierMask), m_Id(Id) {}
 	};
@@ -325,7 +325,7 @@ class CBinds : public CComponent
 	int DetectDeepflyModeFromAllBinds() const;
 	void OnBindChanged(int Key, int Modifiers) const noexcept;
 
-	std::optional<std::string> GetKeyBindCommand(const CBindSlot &Slot, size_t MaxBytes = qm_bind_editor::MAX_CONFIG_LINE_BYTES) const;
+	std::optional<std::string> GetKeyBindCommand(const CBindSlot &Slot, size_t MaxBytes = ex_bind_editor::MAX_CONFIG_LINE_BYTES) const;
 
 public:
 	CBinds();
@@ -393,13 +393,13 @@ public:
 	static const char *GetModifierName(int Modifier);
 	void GetKeyBindName(int Key, int ModifierMask, char *pBuf, size_t BufSize) const;
 	void RefreshActiveBinds();
-	static std::optional<std::string> FormatBindLine(std::string_view KeyName, std::string_view Command, size_t MaxBytes = qm_bind_editor::MAX_CONFIG_LINE_BYTES)
+	static std::optional<std::string> FormatBindLine(std::string_view KeyName, std::string_view Command, size_t MaxBytes = ex_bind_editor::MAX_CONFIG_LINE_BYTES)
 	{
 		if(Command.size() > MaxBytes)
 			return std::nullopt;
 		try
 		{
-			std::string Line = qm_bind_editor::BindCommand(KeyName, Command);
+			std::string Line = ex_bind_editor::BindCommand(KeyName, Command);
 			if(Line.size() <= MaxBytes)
 				return Line;
 		}

@@ -21,7 +21,7 @@ static const PROPERTYKEY SDL_PKEY_Device_FriendlyName = {{0xa45c254e, 0xdf1c, 0x
 static const PROPERTYKEY SDL_PKEY_AudioEngine_DeviceFormat = {{0xf19f064d, 0x082c, 0x4e27, {0xbc, 0x73, 0x68, 0x82, 0xa1, 0xbb, 0x8e, 0x4c}}, 0};
 static const PROPERTYKEY SDL_PKEY_AudioEndpoint_GUID = {{0x1da5d803, 0xd492, 0x4edd, {0x8c, 0x23, 0xe0, 0xc0, 0xff, 0xee, 0x7f, 0x0e}}, 4};
 
-#include "../../../../qmclient_scripts/sdl3/SDL_qm_immdevice_info.h"
+#include "../../../../exclient_scripts/sdl3/SDL_ex_immdevice_info.h"
 
 namespace
 {

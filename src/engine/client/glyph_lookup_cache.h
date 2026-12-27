@@ -7,7 +7,7 @@
 // 固定容量的近期字形索引，不分配内存；冲突只导致重新走原查找路径。
 // 指针由字形表持有，清空字形表或更改字体回退链前必须 Reset。
 template<typename TGlyph>
-class CQmGlyphLookupCache
+class CExGlyphLookupCache
 {
 	struct SEntry
 	{

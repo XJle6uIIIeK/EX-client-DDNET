@@ -22,13 +22,13 @@
 
 #include <game/client/animstate.h>
 #include <game/client/components/menus.h>
-#include <game/client/components/qmclient/bounded_file_reader.h>
-#include <game/client/components/qmclient/perf_logging.h>
-#include <game/client/components/qmclient/qm_chat_avatar.h>
-#include <game/client/components/qmclient/qm_skin_outline.h>
-#include <game/client/components/qmclient/settings_resource_preview.h>
-#include <game/client/components/qmclient/skin_load_budget.h>
-#include <game/client/components/qmclient/skin_usage_tracking.h>
+#include <game/client/components/exclient/bounded_file_reader.h>
+#include <game/client/components/exclient/perf_logging.h>
+#include <game/client/components/exclient/ex_chat_avatar.h>
+#include <game/client/components/exclient/ex_skin_outline.h>
+#include <game/client/components/exclient/settings_resource_preview.h>
+#include <game/client/components/exclient/skin_load_budget.h>
+#include <game/client/components/exclient/skin_usage_tracking.h>
 #include <game/client/components/settings_runtime_cache.h>
 #include <game/client/gameclient.h>
 #include <game/client/render.h>
@@ -93,11 +93,11 @@ static std::string SkinCatalogCachePath(const char *pKind, const char *pUrl)
 	return aPath;
 }
 
-static qm_skin_catalog::EFormat DetectDirectoryCatalogFormat(const char *pUrl)
+static ex_skin_catalog::EFormat DetectDirectoryCatalogFormat(const char *pUrl)
 {
 	if(pUrl != nullptr && str_startswith_nocase(pUrl, DEFAULT_DDSTATS_SKIN_URL) != nullptr)
-		return qm_skin_catalog::EFormat::DDSTATS_HTML;
-	return qm_skin_catalog::EFormat::DIRECTORY_HTML;
+		return ex_skin_catalog::EFormat::DDSTATS_HTML;
+	return ex_skin_catalog::EFormat::DIRECTORY_HTML;
 }
 
 static ESkinSource ClassifyDownloadSource(ESkinSource Tier, const char *pUrl)
@@ -122,7 +122,7 @@ static ESkinSource SkinSourceForScanEntry(const CSkinSourceRegistry &Registry, b
 
 static int &SkinQueueEnabledVar(int Dummy)
 {
-	return Dummy ? g_Config.m_QmDummySkinQueueEnabled : g_Config.m_QmSkinQueueEnabled;
+	return Dummy ? g_Config.m_ExDummySkinQueueEnabled : g_Config.m_ExSkinQueueEnabled;
 }
 
 static int SettingsSkinDecodeJobWorkerBudget()
@@ -136,7 +136,7 @@ static int SettingsSkinDecodeJobWorkerBudget()
 
 static int &SkinQueueIntervalVar(int Dummy)
 {
-	return Dummy ? g_Config.m_QmDummySkinQueueInterval : g_Config.m_QmSkinQueueInterval;
+	return Dummy ? g_Config.m_ExDummySkinQueueInterval : g_Config.m_ExSkinQueueInterval;
 }
 
 static void LogSkinSettingsResourcePerf(const char *pJob, int Count, int Budget, int Remaining, ESettingsWarmupMissReason Reason, double DurationMs)
@@ -147,18 +147,18 @@ static void LogSkinSettingsResourcePerf(const char *pJob, int Count, int Budget,
 
 static void LogSettingsSkinSourceEvictEvent(const char *pSkinName, const char *pReason)
 {
-	if(!g_Config.m_QmPerfEnabled)
+	if(!g_Config.m_ExPerfEnabled)
 		return;
 	char aPayload[256];
 	str_format(aPayload, sizeof(aPayload), "event=evict skin=%s artifact=source reason=%s",
 		pSkinName != nullptr ? pSkinName : "",
 		pReason != nullptr ? pReason : "none");
-	QmPerfLogPayload("perf/settings-skin-source", aPayload);
+	ExPerfLogPayload("perf/settings-skin-source", aPayload);
 }
 
 static void LogSettingsSkinSourceStageEvent(const char *pEvent, const char *pSkinName, int Width, int Height, int ByteCount, double DurationMs, int Uploads = -1)
 {
-	if(!g_Config.m_QmPerfEnabled)
+	if(!g_Config.m_ExPerfEnabled)
 		return;
 	char aPayload[256];
 	if(Uploads > 0)
@@ -182,7 +182,7 @@ static void LogSettingsSkinSourceStageEvent(const char *pEvent, const char *pSki
 			ByteCount,
 			DurationMs);
 	}
-	QmPerfLogPayload("perf/settings-skin-source", aPayload);
+	ExPerfLogPayload("perf/settings-skin-source", aPayload);
 }
 
 static const char *SettingsResourcePriorityName(ESettingsResourcePriority Priority)
@@ -213,19 +213,19 @@ static const char *SkinStateName(CSkins::CSkinContainer::EState State)
 
 static void LogSettingsSkinSourceRequestEvent(const char *pSkinName, ESettingsResourcePriority Priority, CSkins::CSkinContainer::EState State)
 {
-	if(!g_Config.m_QmPerfEnabled)
+	if(!g_Config.m_ExPerfEnabled)
 		return;
 	char aPayload[256];
 	str_format(aPayload, sizeof(aPayload), "event=source_request skin=%s priority=%s state=%s",
 		pSkinName != nullptr ? pSkinName : "",
 		SettingsResourcePriorityName(Priority),
 		SkinStateName(State));
-	QmPerfLogPayload("perf/settings-skin-source", aPayload);
+	ExPerfLogPayload("perf/settings-skin-source", aPayload);
 }
 
 static void LogSettingsSkinSourceWaitEvent(const char *pSkinName, const char *pReason, int RemainingUploads, int MaxUploads)
 {
-	if(!g_Config.m_QmPerfEnabled)
+	if(!g_Config.m_ExPerfEnabled)
 		return;
 	struct SWaitLogThrottle
 	{
@@ -280,7 +280,7 @@ static void LogSettingsSkinSourceWaitEvent(const char *pSkinName, const char *pR
 		RemainingUploads,
 		MaxUploads,
 		pThrottle->m_Suppressed);
-	QmPerfLogPayload("perf/settings-skin-source", aPayload);
+	ExPerfLogPayload("perf/settings-skin-source", aPayload);
 	pThrottle->m_LastNs = NowNs;
 	str_copy(pThrottle->m_aReason, pThrottleReason, sizeof(pThrottle->m_aReason));
 	pThrottle->m_Suppressed = 0;
@@ -288,7 +288,7 @@ static void LogSettingsSkinSourceWaitEvent(const char *pSkinName, const char *pR
 
 static void LogSettingsSkinStartLoadingFallbackSweepEvent(int ItemsTotal, int ItemsScanned, int ItemsStarted, int ItemsSkipped, bool Invoked, double DurationMs, const char *pReason)
 {
-	if(!g_Config.m_QmPerfEnabled)
+	if(!g_Config.m_ExPerfEnabled)
 		return;
 	char aPayload[256];
 	str_format(aPayload, sizeof(aPayload), "event=skin_start_loading_fallback_sweep items_total=%d items_scanned=%d items_started=%d items_skipped=%d invoked=%d dur_ms=%.3f reason=%s",
@@ -299,19 +299,19 @@ static void LogSettingsSkinStartLoadingFallbackSweepEvent(int ItemsTotal, int It
 		Invoked ? 1 : 0,
 		DurationMs,
 		pReason != nullptr ? pReason : "none");
-	QmPerfLogPayload("perf/settings-skin-source", aPayload);
+	ExPerfLogPayload("perf/settings-skin-source", aPayload);
 }
 
 static void LogSettingsSkinSourceWarmupEvent(const char *pEvent, const char *pExtra = nullptr)
 {
-	if(!g_Config.m_QmPerfEnabled)
+	if(!g_Config.m_ExPerfEnabled)
 		return;
 	char aPayload[256];
 	if(pExtra != nullptr && pExtra[0] != '\0')
 		str_format(aPayload, sizeof(aPayload), "event=%s %s", pEvent != nullptr ? pEvent : "warmup", pExtra);
 	else
 		str_format(aPayload, sizeof(aPayload), "event=%s", pEvent != nullptr ? pEvent : "warmup");
-	QmPerfLogPayload("perf/settings-skin-source", aPayload);
+	ExPerfLogPayload("perf/settings-skin-source", aPayload);
 }
 
 static ESettingsWarmupMissReason SettingsResourceMissReason(ESettingsWarmupStopReason StopReason)
@@ -366,7 +366,7 @@ static void LogSettingsSkinFrameCapEvent(const CGameClient *pGameClient)
 	static int s_LastVisibleLoadCap = -1;
 	static int s_LastNormalLoadCap = -1;
 
-	if(!g_Config.m_QmPerfEnabled)
+	if(!g_Config.m_ExPerfEnabled)
 		return;
 
 	const bool TeeSettingsActive = ActiveSettingsTeePage(pGameClient);
@@ -399,7 +399,7 @@ static void LogSettingsSkinFrameCapEvent(const CGameClient *pGameClient)
 		FinalizeCap,
 		VisibleLoadCap,
 		NormalLoadCap);
-	QmPerfLogPayload("perf/settings-skin-source", aPayload, pGameClient != nullptr ? pGameClient->Client() : nullptr, "settings:tee");
+	ExPerfLogPayload("perf/settings-skin-source", aPayload, pGameClient != nullptr ? pGameClient->Client() : nullptr, "settings:tee");
 }
 
 static int SettingsSkinMaxPerFrame(const CGameClient *pGameClient)
@@ -447,17 +447,17 @@ static constexpr int SKIN_QUEUE_PRESET_HARD_LIMIT = 256;
 
 static int &SkinQueueLengthVar(int Dummy)
 {
-	return Dummy ? g_Config.m_QmDummySkinQueueLength : g_Config.m_QmSkinQueueLength;
+	return Dummy ? g_Config.m_ExDummySkinQueueLength : g_Config.m_ExSkinQueueLength;
 }
 
 static int &SkinQueueIndexVar(int Dummy)
 {
-	return Dummy ? g_Config.m_QmDummySkinQueueIndex : g_Config.m_QmSkinQueueIndex;
+	return Dummy ? g_Config.m_ExDummySkinQueueIndex : g_Config.m_ExSkinQueueIndex;
 }
 
 static int &SkinQueueRotateMapVar(int Dummy)
 {
-	return Dummy ? g_Config.m_QmDummySkinQueueRotateMap : g_Config.m_QmSkinQueueRotateMap;
+	return Dummy ? g_Config.m_ExDummySkinQueueRotateMap : g_Config.m_ExSkinQueueRotateMap;
 }
 
 static char *SkinNameVar(int Dummy)
@@ -845,7 +845,7 @@ void CSkins::CSkinContainer::EnsureAlwaysLoaded()
 
 CSkins::CSkinContainer::EState CSkins::CSkinContainer::DetermineInitialState() const
 {
-	const bool VanillaSkinsOnly = VanillaSkinsOnlyActive(g_Config.m_QmSkinListFilter, g_Config.m_ClVanillaSkinsOnly != 0);
+	const bool VanillaSkinsOnly = VanillaSkinsOnlyActive(g_Config.m_ExSkinListFilter, g_Config.m_ClVanillaSkinsOnly != 0);
 	return InitialStateForSource(m_Type, m_AlwaysLoaded, !VanillaSkinsOnly || m_Vanilla,
 		SourceDownloadAllowed(EffectiveRequestSources()), m_LastModified != 0, m_CatalogOnly);
 }
@@ -943,7 +943,7 @@ void CSkins::CSkinContainer::SetState(EState State, ESettingsResourcePriority Pr
 
 void CSkins::CSkinContainer::TouchUsage()
 {
-	QmTouchSkinUsageEntry(m_pSkins->m_SkinsUsageList, m_UsageEntryIterator,
+	ExTouchSkinUsageEntry(m_pSkins->m_SkinsUsageList, m_UsageEntryIterator,
 		m_pSkins->m_SkinsBackgroundList, m_BackgroundEntryIterator, Name());
 }
 
@@ -979,7 +979,7 @@ bool CSkins::CSkinListEntry::operator<(const CSkins::CSkinListEntry &Other) cons
 		m_pSkinContainer->LastModified(), Other.m_pSkinContainer->LastModified(),
 		m_pSkinContainer->Type() == CSkinContainer::EType::LOCAL,
 		Other.m_pSkinContainer->Type() == CSkinContainer::EType::LOCAL,
-		g_Config.m_QmSkinSortMode == 1);
+		g_Config.m_ExSkinSortMode == 1);
 	if(Order != ESkinSortOrder::EQUAL_KEYS)
 		return Order == ESkinSortOrder::LESS;
 	const int NameCompare = str_comp(m_pSkinContainer->Name(), Other.m_pSkinContainer->Name());
@@ -1233,8 +1233,8 @@ bool CSkins::PrepareSkinData(const char *pName, CSkinLoadData &Data)
 
 	// 在作业线程备好 CPU 侧素材（轮廓、聊天头像、逐精灵像素），
 	// 主线程 LoadSkinFinish 只做纹理上传与共享指针接管，不再重复提取精灵。
-	Data.m_PreparedVisuals = QmPrepareSkinVisuals(Data.m_Info, Data.m_InfoGrayscale, g_pData->m_aSprites);
-	Data.m_pPreparedTextures = QmPrepareSkinTextures(Data.m_Info, Data.m_InfoGrayscale, g_pData->m_aSprites);
+	Data.m_PreparedVisuals = ExPrepareSkinVisuals(Data.m_Info, Data.m_InfoGrayscale, g_pData->m_aSprites);
+	Data.m_pPreparedTextures = ExPrepareSkinTextures(Data.m_Info, Data.m_InfoGrayscale, g_pData->m_aSprites);
 	Data.m_Metrics.m_Hand = MeasureHand(Data.m_pPreparedTextures->Image(0, 4), Data.m_pPreparedTextures->Image(0, 5));
 	Data.m_SourceWidth = Data.m_Info.m_Width;
 	Data.m_SourceHeight = Data.m_Info.m_Height;
@@ -1335,7 +1335,7 @@ bool CSkins::UploadNextSkinPreviewSprite(CSkinContainer *pSkinContainer, size_t 
 	CSkinLoadData &Data = pSkinContainer->m_SettingsPendingUploadData;
 	CSkin &Skin = *pSkinContainer->m_pPendingSkin;
 	const auto Upload = [&](IGraphics::CTextureHandle &Target, size_t Variant, size_t Index) {
-		const int SpriteId = CQmPreparedSkinTextures::SpriteId(Index);
+		const int SpriteId = CExPreparedSkinTextures::SpriteId(Index);
 		const CImageInfo &Source = Variant == 0 ? Data.m_Info : Data.m_InfoGrayscale;
 		CImageInfo &PreparedImage = Data.m_pPreparedTextures->Image(Variant, Index);
 		const bool Available = Data.m_pPreparedTextures->Available(Variant, Index);
@@ -1472,7 +1472,7 @@ void CSkins::FinishSkinPreviewUpload(CSkinContainer *pSkinContainer)
 		pSkinContainer->m_pSkin->m_ColorableSkin.Unload(Graphics());
 	}
 	pSkinContainer->m_pSkin = std::move(pSkinContainer->m_pPendingSkin);
-	pSkinContainer->m_LoadedSource = SQmSkinSourceIdentity{pSkinContainer->Type() == CSkinContainer::EType::DOWNLOAD, pSkinContainer->StorageType(), pSkinContainer->LastModified()};
+	pSkinContainer->m_LoadedSource = SExSkinSourceIdentity{pSkinContainer->Type() == CSkinContainer::EType::DOWNLOAD, pSkinContainer->StorageType(), pSkinContainer->LastModified()};
 	pSkinContainer->SetState(CSkinContainer::EState::LOADED, BackgroundTracked ? ESettingsResourcePriority::BACKGROUND : ESettingsResourcePriority::VISIBLE);
 	LogSettingsSkinSourceStageEvent("upload_done", pSkinContainer->Name(), pSkinContainer->m_SettingsPendingUploadData.m_SourceWidth, pSkinContainer->m_SettingsPendingUploadData.m_SourceHeight, (int)pPublishedSkin->m_SettingsSourceApproxBytes, std::chrono::duration<double, std::milli>(time_get_nanoseconds() - pSkinContainer->m_SettingsPendingUploadStart).count(), SETTINGS_SKIN_SOURCE_TEXTURE_UPLOADS);
 	// 已发布皮肤持有头像和描边，清除临时副本才能在回收皮肤时释放素材。
@@ -1538,8 +1538,8 @@ void CSkins::LoadSkinDirect(const char *pName)
 void CSkins::OnConsoleInit()
 {
 	ConfigManager()->RegisterCallback(CSkins::ConfigSaveCallback, this);
-	ConfigManager()->RegisterCallback(CSkins::ConfigSaveQueueCallback, this, ConfigDomain::QMCLIENT);
-	ConfigManager()->RegisterCallback(CSkins::ConfigSaveRecentSkinsCallback, this, ConfigDomain::QMCLIENT);
+	ConfigManager()->RegisterCallback(CSkins::ConfigSaveQueueCallback, this, ConfigDomain::EXCLIENT);
+	ConfigManager()->RegisterCallback(CSkins::ConfigSaveRecentSkinsCallback, this, ConfigDomain::EXCLIENT);
 	Console()->Register("ex_recent_tee_skin", "s[skin_name] i[use_custom_color] i[color_body] i[color_feet]", CFGFLAG_CLIENT, ConRecentSkin, this, "Restore a recently used Tee skin");
 	Console()->Register("add_favorite_skin", "s[skin_name]", CFGFLAG_CLIENT, ConAddFavoriteSkin, this, "Add a skin as a favorite");
 	Console()->Register("remove_favorite_skin", "s[skin_name]", CFGFLAG_CLIENT, ConRemFavoriteSkin, this, "Remove a skin from the favorites");
@@ -1622,7 +1622,7 @@ void CSkins::OnShutdown()
 
 void CSkins::OnUpdate()
 {
-	const bool PerfEnabled = QmPerfEnabled();
+	const bool PerfEnabled = ExPerfEnabled();
 	CPerfTimer StageTimer(PerfEnabled);
 	auto LogStage = [&](const char *pStage) {
 		if(!PerfEnabled)
@@ -1633,7 +1633,7 @@ void CSkins::OnUpdate()
 		{
 			char aPayload[192];
 			str_format(aPayload, sizeof(aPayload), "event=skins_update_phase stage=%s duration_ms=%.3f skins=%zu", pStage, DurationMs, m_Skins.size());
-			QmPerfLogPayload("perf/skins", aPayload, Client());
+			ExPerfLogPayload("perf/skins", aPayload, Client());
 		}
 		StageTimer.Reset();
 	};
@@ -1670,7 +1670,7 @@ void CSkins::OnUpdate()
 	// Only update skins periodically to reduce FPS impact
 	const bool TeeRequestsPending = ActiveSettingsTeePage(GameClient()) &&
 					(m_LoadingStats.m_NumPending > 0 || m_LoadingStats.m_NumBackgroundRequested > 0 || !m_vSkinDownloadNames.empty());
-	const auto MaxTime = QmSkinContainerUpdateInterval(std::chrono::milliseconds(std::clamp(round_to_int(Client()->RenderFrameTime() * 50000.0f), 25, 500)), TeeRequestsPending);
+	const auto MaxTime = ExSkinContainerUpdateInterval(std::chrono::milliseconds(std::clamp(round_to_int(Client()->RenderFrameTime() * 50000.0f), 25, 500)), TeeRequestsPending);
 	if(m_ContainerUpdateTime.has_value() && Now - m_ContainerUpdateTime.value() < MaxTime)
 	{
 		CSkinLoadingStats Stats = LoadingStats();
@@ -1721,14 +1721,14 @@ void CSkins::OnRender()
 	// 未被本帧真实列表重新发布的视窗失效；折叠和离页不能保留最高优先级。
 	m_SettingsLoadViewport.BeginFrame();
 	const bool TeeSettingsActive = ActiveSettingsTeePage(GameClient());
-	if(m_SkinUploadFrameBudget.Attempts() > 0 && QmPerfEnabled())
+	if(m_SkinUploadFrameBudget.Attempts() > 0 && ExPerfEnabled())
 	{
 		char aPayload[256];
 		str_format(aPayload, sizeof(aPayload), "event=skin_upload_frame attempts=%d uploads=%d prepared_bytes=%zu submit_ms=%.3f budget_ms=%.3f",
 			m_SkinUploadFrameBudget.Attempts(), m_SkinUploadFrameBudget.Submitted(), m_SkinUploadFrameBudget.PreparedBytes(),
 			std::chrono::duration<double, std::milli>(m_SkinUploadFrameBudget.UploadTime()).count(),
 			std::chrono::duration<double, std::milli>(m_SkinUploadFrameBudget.Limit()).count());
-		QmPerfLogPayload("perf/settings-skin-source", aPayload, Client());
+		ExPerfLogPayload("perf/settings-skin-source", aPayload, Client());
 	}
 	const int UploadBudgetMs = SettingsSkinUploadTimeBudgetMs(
 		SettingsFrameContextOrDefault(GameClient()), TeeSettingsActive,
@@ -1783,7 +1783,7 @@ void CSkins::UpdateDeviceMemoryBudget(bool TeeSettingsActive)
 	{
 		m_SettingsDeviceMemoryBudgetLastQueryNs = Now;
 		m_SettingsDeviceMemoryBudgetAvailable = Graphics()->GetDeviceMemoryBudget(m_SettingsDeviceMemoryBudget);
-		if(QmPerfEnabled())
+		if(ExPerfEnabled())
 		{
 			char aPayload[256];
 			str_format(aPayload, sizeof(aPayload),
@@ -1791,7 +1791,7 @@ void CSkins::UpdateDeviceMemoryBudget(bool TeeSettingsActive)
 				m_SettingsDeviceMemoryBudgetAvailable ? 1 : 0,
 				(unsigned long long)m_SettingsDeviceMemoryBudget.m_BudgetBytes,
 				(unsigned long long)m_SettingsDeviceMemoryBudget.m_UsageBytes);
-			QmPerfLogPayload("perf/settings-skin-source", aPayload, Client());
+			ExPerfLogPayload("perf/settings-skin-source", aPayload, Client());
 		}
 	}
 
@@ -2048,13 +2048,13 @@ void CSkins::UpdateSkinQueue(std::chrono::nanoseconds Now, int Dummy)
 {
 	SyncSkinQueueFromMapPlayers(Dummy);
 	const bool Online = Dummy == 0 ? Client()->State() == IClient::STATE_ONLINE : Client()->DummyConnected();
-	const bool RandomStart = Dummy ? g_Config.m_QmDummySkinQueueRandomJoin : g_Config.m_QmSkinQueueRandomJoin;
+	const bool RandomStart = Dummy ? g_Config.m_ExDummySkinQueueRandomJoin : g_Config.m_ExSkinQueueRandomJoin;
 	const int Count = static_cast<int>(m_aSkinQueue[Dummy].size());
 	int &Index = SkinQueueIndexVar(Dummy);
 	const auto Action = m_aSkinQueueRotation[Dummy].Advance(Now, Online && SkinQueueEnabledVar(Dummy), SkinQueueIntervalVar(Dummy), Count, Index, RandomStart);
-	if(Action == CQmSkinQueueRotation::EAction::NONE)
+	if(Action == CExSkinQueueRotation::EAction::NONE)
 		return;
-	if(Action == CQmSkinQueueRotation::EAction::RANDOM_START)
+	if(Action == CExSkinQueueRotation::EAction::RANDOM_START)
 		Index = rand() % Count;
 	ApplySkinQueueCurrent(Dummy);
 }
@@ -2700,7 +2700,7 @@ void CSkins::UpdateSkinDownloads(CSkinLoadingStats &Stats)
 		const std::optional<ESkinSource> &DownloadedSource = pContainer->m_pDownloadSession->DownloadedSource();
 		if(DownloadedSource.has_value())
 			RecordSkinSource(pContainer, DownloadedSource.value());
-		if(Result == CQmSkinDownloadSession::EResult::READY)
+		if(Result == CExSkinDownloadSession::EResult::READY)
 		{
 			pContainer->m_pLoadJob = std::static_pointer_cast<CAbstractSkinLoadJob>(pContainer->m_pDownloadSession->TakeReadyJob());
 			m_SkinNotFoundKeys.erase(CSkinNameIndex::Key(pContainer->Name()));
@@ -2715,21 +2715,21 @@ void CSkins::UpdateSkinDownloads(CSkinLoadingStats &Stats)
 			if(!DownloadedUrl.empty() && pContainer->m_pLoadJob->m_Data.m_LastModified.has_value())
 				m_VerifiedSkinCacheUrls[pCanonicalName] = {DownloadedUrl, *pContainer->m_pLoadJob->m_Data.m_LastModified};
 		}
-		else if(Result != CQmSkinDownloadSession::EResult::WAITING)
+		else if(Result != CExSkinDownloadSession::EResult::WAITING)
 		{
 			if(pContainer->m_State != CSkinContainer::EState::LOADED)
 			{
-				const auto State = Stats.FinishLoadingFailure(pContainer->m_State, pContainer->m_pSkin != nullptr, Result == CQmSkinDownloadSession::EResult::NOT_FOUND);
+				const auto State = Stats.FinishLoadingFailure(pContainer->m_State, pContainer->m_pSkin != nullptr, Result == CExSkinDownloadSession::EResult::NOT_FOUND);
 				pContainer->SetState(State, pContainer->m_LoadPriority);
 				if(State == CSkinContainer::EState::NOT_FOUND)
 					m_SkinNotFoundKeys.insert(CSkinNameIndex::Key(pContainer->Name()));
-				log_error("skins", "Skin '%s' download ended: %s", pContainer->Name(), Result == CQmSkinDownloadSession::EResult::NOT_FOUND ? "not found in enabled sources" : "request or image validation failed");
+				log_error("skins", "Skin '%s' download ended: %s", pContainer->Name(), Result == CExSkinDownloadSession::EResult::NOT_FOUND ? "not found in enabled sources" : "request or image validation failed");
 			}
 			pContainer->m_pDownloadSession.reset();
 			It = m_vSkinDownloadNames.erase(It);
 			continue;
 		}
-		if(QmPerfEnabled() && PollEnd - PollStart + StatDuration >= std::chrono::milliseconds(1))
+		if(ExPerfEnabled() && PollEnd - PollStart + StatDuration >= std::chrono::milliseconds(1))
 		{
 			char aPayload[256];
 			str_format(aPayload, sizeof(aPayload), "event=slow_skin_download_poll skin=%s poll_ms=%.3f stat_ms=%.3f result=%d",
@@ -2737,7 +2737,7 @@ void CSkins::UpdateSkinDownloads(CSkinLoadingStats &Stats)
 				std::chrono::duration<double, std::milli>(PollEnd - PollStart).count(),
 				std::chrono::duration<double, std::milli>(StatDuration).count(),
 				(int)Result);
-			QmPerfLogPayload("perf/skins", aPayload, Client());
+			ExPerfLogPayload("perf/skins", aPayload, Client());
 		}
 		++It;
 	}
@@ -2754,7 +2754,7 @@ void CSkins::RecordSkinSource(CSkinContainer *pSkinContainer, ESkinSource Source
 		// 目录已经提供来源掩码时，记录下载来源不会改变筛选归属；
 		// 此前每个下载完成都强刷整表，7k 列表在浏览时会持续重建。
 		// “全部/仅原生”都不看目录来源，加载期间无需为来源登记反复重建计划。
-		const ESkinListFilter ListFilter = ResolveSkinListFilter(g_Config.m_QmSkinListFilter, g_Config.m_ClVanillaSkinsOnly != 0);
+		const ESkinListFilter ListFilter = ResolveSkinListFilter(g_Config.m_ExSkinListFilter, g_Config.m_ClVanillaSkinsOnly != 0);
 		if(pSkinContainer->EffectiveSkinSources() != SourcesBefore &&
 			ListFilter != ESkinListFilter::ALL &&
 			ListFilter != ESkinListFilter::VANILLA)
@@ -2823,7 +2823,7 @@ CSkins::ESkinProcessResult CSkins::ProcessSkinContainer(CSkinContainer *pSkinCon
 	}
 
 	// 首个已就绪皮肤始终取得进展，后续皮肤超过时间预算则留到下一轮。
-	if(!QmSkinCanFinalize(SkinsProcessedThisFrame, time_get_nanoseconds() - StartTime, MaxTime))
+	if(!ExSkinCanFinalize(SkinsProcessedThisFrame, time_get_nanoseconds() - StartTime, MaxTime))
 	{
 		return ESkinProcessResult::BREAK_TIME_EXCEEDED;
 	}
@@ -2906,7 +2906,7 @@ CSkins::ESkinProcessResult CSkins::DrainSettingsSkinPreviewUpload(CSkinContainer
 	FinishSkinPreviewUpload(pSkinContainer);
 	const auto FinalizeFinishEnd = time_get_nanoseconds();
 	const auto TotalNs = FinalizeFinishEnd - FinalizeFrameStart;
-	if(QmPerfEnabled() && TotalNs >= std::chrono::milliseconds(4))
+	if(ExPerfEnabled() && TotalNs >= std::chrono::milliseconds(4))
 	{
 		char aPayload[320];
 		str_format(aPayload, sizeof(aPayload),
@@ -2918,7 +2918,7 @@ CSkins::ESkinProcessResult CSkins::DrainSettingsSkinPreviewUpload(CSkinContainer
 			std::chrono::duration<double, std::milli>(FinalizeFinishEnd - FinalizeUploadEnd).count(),
 			FinalizedSpriteCount,
 			ReplacingLoadedSkin ? 1 : 0);
-		QmPerfLogPayloadForce("perf/skins", aPayload, Client());
+		ExPerfLogPayloadForce("perf/skins", aPayload, Client());
 	}
 	++m_SettingsSourceUploadsCompleted;
 	GameClient()->OnSkinUpdate(pSkinContainer->Name());
@@ -3256,8 +3256,8 @@ void CSkins::RequestSkinListLoad(int Index, ESettingsResourcePriority Priority)
 
 bool CSkins::SkinListFilterCurrent() const
 {
-	return m_SkinList.m_ListFilter == static_cast<int>(ResolveSkinListFilter(g_Config.m_QmSkinListFilter, g_Config.m_ClVanillaSkinsOnly != 0)) &&
-	       m_SkinList.m_SortMode == std::clamp(g_Config.m_QmSkinSortMode, 0, 1) &&
+	return m_SkinList.m_ListFilter == static_cast<int>(ResolveSkinListFilter(g_Config.m_ExSkinListFilter, g_Config.m_ClVanillaSkinsOnly != 0)) &&
+	       m_SkinList.m_SortMode == std::clamp(g_Config.m_ExSkinSortMode, 0, 1) &&
 	       m_SkinList.m_Search == g_Config.m_ClSkinFilterString;
 }
 
@@ -3448,7 +3448,7 @@ void CSkins::QueueSkinListPlanJob()
 
 	const CSkinListEntry::SColorKey MainColorKey = MakeSkinListColorKey(0);
 	const CSkinListEntry::SColorKey DummyColorKey = MakeSkinListColorKey(1);
-	const int ListFilterValue = static_cast<int>(ResolveSkinListFilter(g_Config.m_QmSkinListFilter, g_Config.m_ClVanillaSkinsOnly != 0));
+	const int ListFilterValue = static_cast<int>(ResolveSkinListFilter(g_Config.m_ExSkinListFilter, g_Config.m_ClVanillaSkinsOnly != 0));
 	const ESkinListFilter ListFilter = SkinListFilterFromInt(ListFilterValue);
 
 	std::vector<SSkinListSnapshotEntry> vEntries;
@@ -3526,7 +3526,7 @@ void CSkins::QueueSkinListPlanJob()
 
 	m_SkinList.m_ListFilter = ListFilterValue;
 	m_SkinList.m_Search = g_Config.m_ClSkinFilterString;
-	m_SkinList.m_SortMode = std::clamp(g_Config.m_QmSkinSortMode, 0, 1);
+	m_SkinList.m_SortMode = std::clamp(g_Config.m_ExSkinSortMode, 0, 1);
 	m_pSkinListPlanJob = std::make_shared<CSkinListPlanJob>(std::move(vEntries), m_SkinList.m_Search, ++m_SkinListPlanGeneration, m_SkinList.m_SortMode);
 	m_SkinList.m_aSelectedNames = {g_Config.m_ClPlayerSkin, g_Config.m_ClDummySkin};
 	m_SkinList.m_MainColorKey = MainColorKey;
@@ -3589,14 +3589,14 @@ void CSkins::ProcessSkinDirectoryScanJob()
 			{
 				continue;
 			}
-			const SQmSkinSourceIdentity RequestedSource{pSkinContainer->Type() == CSkinContainer::EType::DOWNLOAD, pSkinContainer->StorageType(), pSkinContainer->LastModified()};
+			const SExSkinSourceIdentity RequestedSource{pSkinContainer->Type() == CSkinContainer::EType::DOWNLOAD, pSkinContainer->StorageType(), pSkinContainer->LastModified()};
 			// 加载失败时仍保留旧预览；下次刷新与已发布版本比较，允许重新尝试。
-			const SQmSkinSourceIdentity OldSource = pSkinContainer->m_State == CSkinContainer::EState::LOADED ? pSkinContainer->m_LoadedSource.value_or(RequestedSource) : RequestedSource;
-			const SQmSkinSourceIdentity NewSource{Entry.m_Type == CSkinContainer::EType::DOWNLOAD, Entry.m_StorageType, Entry.m_LastModified};
+			const SExSkinSourceIdentity OldSource = pSkinContainer->m_State == CSkinContainer::EState::LOADED ? pSkinContainer->m_LoadedSource.value_or(RequestedSource) : RequestedSource;
+			const SExSkinSourceIdentity NewSource{Entry.m_Type == CSkinContainer::EType::DOWNLOAD, Entry.m_StorageType, Entry.m_LastModified};
 			const ESkinSource ScannedSource = SkinSourceForScanEntry(m_SkinSources, Entry.m_Type == CSkinContainer::EType::LOCAL, Entry.m_Name.c_str());
 			// 扫描结果来自磁盘，缓存已存在；下载开关只限制后续网络请求，不能把可用缓存重新标成未找到。
 			const bool DownloadAllowed = true;
-			const bool VanillaSkinsOnly = VanillaSkinsOnlyActive(g_Config.m_QmSkinListFilter, g_Config.m_ClVanillaSkinsOnly != 0);
+			const bool VanillaSkinsOnly = VanillaSkinsOnlyActive(g_Config.m_ExSkinListFilter, g_Config.m_ClVanillaSkinsOnly != 0);
 			const auto RefreshState = CSkinContainer::SourceRefreshState(OldSource, NewSource, pSkinContainer->m_State, pSkinContainer->m_AlwaysLoaded, !VanillaSkinsOnly || pSkinContainer->m_Vanilla, DownloadAllowed);
 			if(RefreshState.has_value())
 			{
@@ -3644,7 +3644,7 @@ void CSkins::BuildSkinCatalogSources()
 {
 	m_vSkinCatalogs.clear();
 	++m_CatalogRevision;
-	const auto AddCatalog = [&](const char *pUrl, const char *pCachePath, qm_skin_catalog::EFormat Format, ESkinSourceMask DisplaySources, ESkinSourceMask RequestSources) {
+	const auto AddCatalog = [&](const char *pUrl, const char *pCachePath, ex_skin_catalog::EFormat Format, ESkinSourceMask DisplaySources, ESkinSourceMask RequestSources) {
 		const std::string UrlIdentity = SkinUrlIdentity(pUrl);
 		if(UrlIdentity.empty())
 			return;
@@ -3655,7 +3655,7 @@ void CSkins::BuildSkinCatalogSources()
 		{
 			Existing->m_Source.m_DisplaySources |= DisplaySources;
 			Existing->m_Source.m_RequestSources |= RequestSources;
-			if(Format == qm_skin_catalog::EFormat::DDSTATS_HTML)
+			if(Format == ex_skin_catalog::EFormat::DDSTATS_HTML)
 				Existing->m_Source.m_Format = Format;
 			return;
 		}
@@ -3669,24 +3669,24 @@ void CSkins::BuildSkinCatalogSources()
 		m_vSkinCatalogs.push_back(std::move(Catalog));
 	};
 
-	AddCatalog(OFFICIAL_SKIN_INDEX_URL, OFFICIAL_SKIN_INDEX_CACHE_PATH, qm_skin_catalog::EFormat::DDNET_JSON,
+	AddCatalog(OFFICIAL_SKIN_INDEX_URL, OFFICIAL_SKIN_INDEX_CACHE_PATH, ex_skin_catalog::EFormat::DDNET_JSON,
 		ESkinSourceMask::NONE, ESkinSourceMask::NONE);
-	const std::string DdStatsCachePath = SkinCatalogCachePath("ddstats_skins", g_Config.m_QmDdStatsSkinDownloadUrl);
-	AddCatalog(g_Config.m_QmDdStatsSkinDownloadUrl, DdStatsCachePath.c_str(), DetectDirectoryCatalogFormat(g_Config.m_QmDdStatsSkinDownloadUrl),
+	const std::string DdStatsCachePath = SkinCatalogCachePath("ddstats_skins", g_Config.m_ExDdStatsSkinDownloadUrl);
+	AddCatalog(g_Config.m_ExDdStatsSkinDownloadUrl, DdStatsCachePath.c_str(), DetectDirectoryCatalogFormat(g_Config.m_ExDdStatsSkinDownloadUrl),
 		ESkinSourceMask::DDSTATS, ESkinSourceMask::DDSTATS);
 	if(!SameSkinUrl(g_Config.m_ClSkinDownloadUrl, DEFAULT_OFFICIAL_SKIN_URL))
 	{
 		const std::string CustomOfficialCachePath = SkinCatalogCachePath("custom_official_skins", g_Config.m_ClSkinDownloadUrl);
-		const qm_skin_catalog::EFormat Format = DetectDirectoryCatalogFormat(g_Config.m_ClSkinDownloadUrl);
-		const ESkinSourceMask KnownDisplaySources = Format == qm_skin_catalog::EFormat::DDSTATS_HTML ? ESkinSourceMask::DDSTATS : ESkinSourceMask::NONE;
+		const ex_skin_catalog::EFormat Format = DetectDirectoryCatalogFormat(g_Config.m_ClSkinDownloadUrl);
+		const ESkinSourceMask KnownDisplaySources = Format == ex_skin_catalog::EFormat::DDSTATS_HTML ? ESkinSourceMask::DDSTATS : ESkinSourceMask::NONE;
 		AddCatalog(g_Config.m_ClSkinDownloadUrl, CustomOfficialCachePath.c_str(), Format,
 			ESkinSourceMask::CUSTOM | KnownDisplaySources, ESkinSourceMask::OFFICIAL | KnownDisplaySources);
 	}
 	if(!SameSkinUrl(g_Config.m_ClSkinCommunityDownloadUrl, DEFAULT_COMMUNITY_SKIN_URL))
 	{
 		const std::string CustomCommunityCachePath = SkinCatalogCachePath("custom_community_skins", g_Config.m_ClSkinCommunityDownloadUrl);
-		const qm_skin_catalog::EFormat Format = DetectDirectoryCatalogFormat(g_Config.m_ClSkinCommunityDownloadUrl);
-		const ESkinSourceMask KnownDisplaySources = Format == qm_skin_catalog::EFormat::DDSTATS_HTML ? ESkinSourceMask::DDSTATS : ESkinSourceMask::NONE;
+		const ex_skin_catalog::EFormat Format = DetectDirectoryCatalogFormat(g_Config.m_ClSkinCommunityDownloadUrl);
+		const ESkinSourceMask KnownDisplaySources = Format == ex_skin_catalog::EFormat::DDSTATS_HTML ? ESkinSourceMask::DDSTATS : ESkinSourceMask::NONE;
 		AddCatalog(g_Config.m_ClSkinCommunityDownloadUrl, CustomCommunityCachePath.c_str(), Format,
 			ESkinSourceMask::CUSTOM | KnownDisplaySources, ESkinSourceMask::COMMUNITY | KnownDisplaySources);
 	}
@@ -3700,7 +3700,7 @@ void CSkins::LoadSkinCatalogCaches()
 
 bool CSkins::LoadSkinCatalogCache(SSkinCatalogRuntime &Catalog)
 {
-	CQmCheckedFileData Cache;
+	CExCheckedFileData Cache;
 	if(!Cache.Read(*Storage(), Catalog.m_Source.m_CachePath.c_str(), IStorage::TYPE_SAVE, SKIN_CATALOG_MAX_BYTES))
 		return false;
 	SSkinCatalogSnapshot Snapshot;
@@ -3714,21 +3714,21 @@ bool CSkins::ParseSkinCatalogData(const SSkinCatalogSource &Source, const void *
 {
 	if(pFileData == nullptr || FileSize == 0 || FileSize > SKIN_CATALOG_MAX_BYTES)
 		return false;
-	std::vector<qm_skin_catalog::SEntry> vEntries;
+	std::vector<ex_skin_catalog::SEntry> vEntries;
 	const char *pData = static_cast<const char *>(pFileData);
 	switch(Source.m_Format)
 	{
-	case qm_skin_catalog::EFormat::DDNET_JSON:
-		vEntries = qm_skin_catalog::ParseDdnetJson(pData, FileSize);
+	case ex_skin_catalog::EFormat::DDNET_JSON:
+		vEntries = ex_skin_catalog::ParseDdnetJson(pData, FileSize);
 		break;
-	case qm_skin_catalog::EFormat::DDSTATS_HTML:
-		vEntries = qm_skin_catalog::MakeCatalogEntries(
-			qm_skin_catalog::ParseDdStatsCatalogNames(std::string_view(pData, FileSize)),
+	case ex_skin_catalog::EFormat::DDSTATS_HTML:
+		vEntries = ex_skin_catalog::MakeCatalogEntries(
+			ex_skin_catalog::ParseDdStatsCatalogNames(std::string_view(pData, FileSize)),
 			Source.m_DisplaySources, Source.m_RequestSources);
 		break;
-	case qm_skin_catalog::EFormat::DIRECTORY_HTML:
-		vEntries = qm_skin_catalog::MakeCatalogEntries(
-			qm_skin_catalog::ParseDirectoryCatalogNames(std::string_view(pData, FileSize)),
+	case ex_skin_catalog::EFormat::DIRECTORY_HTML:
+		vEntries = ex_skin_catalog::MakeCatalogEntries(
+			ex_skin_catalog::ParseDirectoryCatalogNames(std::string_view(pData, FileSize)),
 			Source.m_DisplaySources, Source.m_RequestSources);
 		break;
 	}
@@ -3736,7 +3736,7 @@ bool CSkins::ParseSkinCatalogData(const SSkinCatalogSource &Source, const void *
 	for(auto &Entry : vEntries)
 	{
 		if(!Entry.m_Name.empty() && CSkin::IsValidName(Entry.m_Name.c_str()))
-			qm_skin_catalog::MergeEntry(Snapshot.m_Entries, std::move(Entry));
+			ex_skin_catalog::MergeEntry(Snapshot.m_Entries, std::move(Entry));
 	}
 	if(Snapshot.m_Entries.empty())
 		return false;
@@ -3883,7 +3883,7 @@ void CSkins::PublishSkinCatalog(SSkinCatalogRuntime &Catalog, SSkinCatalogSnapsh
 		const size_t PendingBefore = m_vPendingSkinCatalogEntries.size();
 		m_vPendingSkinCatalogEntries.erase(std::remove_if(
 							   m_vPendingSkinCatalogEntries.begin(), m_vPendingSkinCatalogEntries.end(),
-							   [&](const qm_skin_catalog::SEntry &Entry) {
+							   [&](const ex_skin_catalog::SEntry &Entry) {
 								   if(!RemovedKeys.contains(CSkinNameIndex::Key(Entry.m_Name.c_str())))
 									   return false;
 								   return CatalogSourcesForName(Entry.m_Name.c_str(), false) == ESkinSourceMask::NONE &&
@@ -4036,7 +4036,7 @@ void CSkins::ProcessPendingSkinCatalogEntries()
 	while(m_SkinCatalogMergeCursor < m_vPendingSkinCatalogEntries.size() &&
 		SettingsResourceConsumeMergeEntry(MergeBudget, SettingsFrameBudgetOrNull(GameClient())))
 	{
-		const qm_skin_catalog::SEntry &Entry = m_vPendingSkinCatalogEntries[m_SkinCatalogMergeCursor++];
+		const ex_skin_catalog::SEntry &Entry = m_vPendingSkinCatalogEntries[m_SkinCatalogMergeCursor++];
 		m_SkinNameIndex.Add(Entry.m_Name.c_str(), 0);
 		m_SkinNotFoundKeys.erase(CSkinNameIndex::Key(Entry.m_Name.c_str()));
 
@@ -4913,7 +4913,7 @@ void CSkins::RandomizeSkin(int Dummy)
 
 const char *CSkins::SkinPrefix() const
 {
-	if(VanillaSkinsOnlyActive(g_Config.m_QmSkinListFilter, g_Config.m_ClVanillaSkinsOnly != 0))
+	if(VanillaSkinsOnlyActive(g_Config.m_ExSkinListFilter, g_Config.m_ClVanillaSkinsOnly != 0))
 	{
 		return "";
 	}
@@ -4974,7 +4974,7 @@ void CSkins::CSkinLoadJob::Run()
 	}
 }
 
-std::unique_ptr<CQmSkinDownloadSession> CSkins::TryCreateTrackedSkinDownloadSession(const CSkinContainer *pSkinContainer)
+std::unique_ptr<CExSkinDownloadSession> CSkins::TryCreateTrackedSkinDownloadSession(const CSkinContainer *pSkinContainer)
 {
 	dbg_assert(pSkinContainer != nullptr, "Download session requires a skin container");
 	// 目录条目的来源掩码为空只表示“目录已不再提供它”，不能当成未知来源去
@@ -4982,12 +4982,12 @@ std::unique_ptr<CQmSkinDownloadSession> CSkins::TryCreateTrackedSkinDownloadSess
 	if(pSkinContainer->IsCatalogOnly() && pSkinContainer->EffectiveRequestSources() == ESkinSourceMask::NONE)
 		return nullptr;
 	const char *pName = pSkinContainer->Name();
-	return QmCreateTrackedSkinDownloadSession(m_vSkinDownloadNames, pName, [&] {
+	return ExCreateTrackedSkinDownloadSession(m_vSkinDownloadNames, pName, [&] {
 		const std::string Name = CanonicalSkinName(pName);
 		char aEscapedName[256];
 		EscapeUrl(aEscapedName, Name.c_str());
 		const ESkinSourceMask RequestSources = pSkinContainer->EffectiveRequestSources();
-		std::vector<CQmSkinDownloadSession::SSource> vSources;
+		std::vector<CExSkinDownloadSession::SSource> vSources;
 		const auto AddSource = [&](const char *pBaseUrl, ESkinSource Slot) {
 			if(pBaseUrl == nullptr || pBaseUrl[0] == '\0')
 				return;
@@ -5002,8 +5002,8 @@ std::unique_ptr<CQmSkinDownloadSession> CSkins::TryCreateTrackedSkinDownloadSess
 			AddSource(g_Config.m_ClSkinDownloadUrl, ESkinSource::OFFICIAL);
 		if(g_Config.m_ClDownloadCommunitySkins)
 			AddSource(g_Config.m_ClSkinCommunityDownloadUrl, ESkinSource::COMMUNITY);
-		if(g_Config.m_QmDownloadDdStatsSkins)
-			AddSource(g_Config.m_QmDdStatsSkinDownloadUrl, ESkinSource::DDSTATS);
+		if(g_Config.m_ExDownloadDdStatsSkins)
+			AddSource(g_Config.m_ExDdStatsSkinDownloadUrl, ESkinSource::DDSTATS);
 		const std::string Path = "downloadedskins/" + Name + ".png";
 		std::string CacheUrl;
 		if(const auto Verified = m_VerifiedSkinCacheUrls.find(Name); Verified != m_VerifiedSkinCacheUrls.end())
@@ -5012,10 +5012,10 @@ std::unique_ptr<CQmSkinDownloadSession> CSkins::TryCreateTrackedSkinDownloadSess
 			if(Storage()->RetrieveTimes(Path.c_str(), IStorage::TYPE_SAVE, &Created, &Modified) && Modified != 0 && Modified == Verified->second.second)
 				CacheUrl = Verified->second.first;
 		}
-		return std::make_unique<CQmSkinDownloadSession>(*Http(), std::move(vSources), std::make_shared<CQmSkinDownloadJob>(Storage(), Name.c_str(), PrepareSkinData), [this, Path](const char *pUrl, bool Unconditional) -> std::shared_ptr<IHttpRequest> {
+		return std::make_unique<CExSkinDownloadSession>(*Http(), std::move(vSources), std::make_shared<CExSkinDownloadJob>(Storage(), Name.c_str(), PrepareSkinData), [this, Path](const char *pUrl, bool Unconditional) -> std::shared_ptr<IHttpRequest> {
 			auto pRequest = HttpGetBoth(pUrl, Storage(), Path.c_str(), IStorage::TYPE_SAVE);
 			pRequest->SkipByFileTime(!Unconditional);
-			return pRequest; }, [this, Name](std::shared_ptr<IHttpRequest> pResponse) -> std::shared_ptr<IQmSkinDataJob> { return std::make_shared<CQmSkinDownloadJob>(Storage(), Name.c_str(), PrepareSkinData, std::move(pResponse)); }, [this](std::shared_ptr<IJob> pJob) { Engine()->AddJob(std::move(pJob)); }, std::move(CacheUrl));
+			return pRequest; }, [this, Name](std::shared_ptr<IHttpRequest> pResponse) -> std::shared_ptr<IExSkinDataJob> { return std::make_shared<CExSkinDownloadJob>(Storage(), Name.c_str(), PrepareSkinData, std::move(pResponse)); }, [this](std::shared_ptr<IJob> pJob) { Engine()->AddJob(std::move(pJob)); }, std::move(CacheUrl));
 	});
 }
 
@@ -5180,7 +5180,7 @@ void CSkins::OnQueueConfigSave(IConfigManager *pConfigManager)
 				PresetIndex,
 				Entry.m_SkinName.c_str());
 		}
-		pConfigManager->WriteLine(aBuffer, ConfigDomain::QMCLIENT);
+		pConfigManager->WriteLine(aBuffer, ConfigDomain::EXCLIENT);
 	};
 
 	for(const auto &QueueSkin : m_aSkinQueue[0])
@@ -5206,7 +5206,7 @@ void CSkins::OnQueueConfigSave(IConfigManager *pConfigManager)
 			str_escape(&pDst, Preset.m_Name.c_str(), aEscapedName + sizeof(aEscapedName));
 			char aBuffer[64 + sizeof(aEscapedName)];
 			str_format(aBuffer, sizeof(aBuffer), "add_skin_queue_preset \"%s\"", aEscapedName);
-			pConfigManager->WriteLine(aBuffer, ConfigDomain::QMCLIENT);
+			pConfigManager->WriteLine(aBuffer, ConfigDomain::EXCLIENT);
 		}
 
 		for(const auto &QueueSkin : Preset.m_Queue)
@@ -5217,7 +5217,7 @@ void CSkins::OnQueueConfigSave(IConfigManager *pConfigManager)
 	{
 		char aBuffer[96];
 		str_format(aBuffer, sizeof(aBuffer), "ex_skin_queue_applied_preset %d %d", Dummy, AppliedSkinQueuePresetIndex(Dummy));
-		pConfigManager->WriteLine(aBuffer, ConfigDomain::QMCLIENT);
+		pConfigManager->WriteLine(aBuffer, ConfigDomain::EXCLIENT);
 	}
 }
 

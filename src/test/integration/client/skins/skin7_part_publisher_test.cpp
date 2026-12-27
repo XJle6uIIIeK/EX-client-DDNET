@@ -18,14 +18,14 @@ namespace
 		void Deallocate(void *, size_t, size_t) noexcept override {}
 	};
 
-	class CQmSkin7PartPublisherTest : public ::testing::Test
+	class CExSkin7PartPublisherTest : public ::testing::Test
 	{
 	protected:
-		CQmSkin7PartLoadJob::SResult m_Result;
+		CExSkin7PartLoadJob::SResult m_Result;
 		std::vector<CSkins7::CSkinPart> m_vParts;
 		CSkin7TestGraphics m_Graphics;
 		CGpuUploadLimiter m_Limiter;
-		CQmSkin7PartPublisher m_Publisher;
+		CExSkin7PartPublisher m_Publisher;
 
 		void SetUp() override
 		{
@@ -39,7 +39,7 @@ namespace
 			m_Result.m_PartType = 2;
 			m_Result.m_Flags = 3;
 			str_copy(m_Result.m_aName, "part");
-			m_Result.m_pChatAvatarOriginal = std::make_shared<QmChatAvatar::SSource>();
+			m_Result.m_pChatAvatarOriginal = std::make_shared<ExChatAvatar::SSource>();
 			m_Result.m_Success = true;
 			m_Limiter.OnFrameStart();
 		}
@@ -68,7 +68,7 @@ namespace
 	};
 }
 
-TEST_F(CQmSkin7PartPublisherTest, TwoTexturesAndCpuMetadataCommitTogether)
+TEST_F(CExSkin7PartPublisherTest, TwoTexturesAndCpuMetadataCommitTogether)
 {
 	ASSERT_TRUE(Publish());
 	ASSERT_EQ(m_vParts.size(), 1u);
@@ -85,7 +85,7 @@ TEST_F(CQmSkin7PartPublisherTest, TwoTexturesAndCpuMetadataCommitTogether)
 	EXPECT_EQ(m_Graphics.LiveCount(), 2);
 }
 
-TEST_F(CQmSkin7PartPublisherTest, FirstInvalidUploadKeepsPixelsForLaterFrame)
+TEST_F(CExSkin7PartPublisherTest, FirstInvalidUploadKeepsPixelsForLaterFrame)
 {
 	m_Graphics.m_FailAt = 1;
 	EXPECT_FALSE(Publish());
@@ -96,7 +96,7 @@ TEST_F(CQmSkin7PartPublisherTest, FirstInvalidUploadKeepsPixelsForLaterFrame)
 	EXPECT_TRUE(Publish());
 }
 
-TEST_F(CQmSkin7PartPublisherTest, SecondInvalidUploadReleasesFirstBeforeRetry)
+TEST_F(CExSkin7PartPublisherTest, SecondInvalidUploadReleasesFirstBeforeRetry)
 {
 	m_Graphics.m_FailAt = 2;
 	EXPECT_FALSE(Publish());
@@ -108,7 +108,7 @@ TEST_F(CQmSkin7PartPublisherTest, SecondInvalidUploadReleasesFirstBeforeRetry)
 	EXPECT_EQ(m_Graphics.LiveCount(), 2);
 }
 
-TEST_F(CQmSkin7PartPublisherTest, UploadExceptionBeforeFirstHandleKeepsResult)
+TEST_F(CExSkin7PartPublisherTest, UploadExceptionBeforeFirstHandleKeepsResult)
 {
 	m_Graphics.m_ThrowAt = 1;
 	EXPECT_FALSE(Publish());
@@ -117,7 +117,7 @@ TEST_F(CQmSkin7PartPublisherTest, UploadExceptionBeforeFirstHandleKeepsResult)
 	ExpectPixelsRetained();
 }
 
-TEST_F(CQmSkin7PartPublisherTest, SecondUploadExceptionReleasesCandidateAndPreservesPublishedPart)
+TEST_F(CExSkin7PartPublisherTest, SecondUploadExceptionReleasesCandidateAndPreservesPublishedPart)
 {
 	ASSERT_TRUE(Publish());
 	const int OldId = m_vParts[0].m_OriginalTexture.Id();
@@ -129,7 +129,7 @@ TEST_F(CQmSkin7PartPublisherTest, SecondUploadExceptionReleasesCandidateAndPrese
 	ExpectPixelsRetained();
 }
 
-TEST_F(CQmSkin7PartPublisherTest, ContainerAllocationFailureDoesNotStartUpload)
+TEST_F(CExSkin7PartPublisherTest, ContainerAllocationFailureDoesNotStartUpload)
 {
 	CRejectingMemory Memory;
 	std::vector<CSkins7::CSkinPart, CBorrowedAllocator<CSkins7::CSkinPart>> Parts(&Memory);
@@ -140,7 +140,7 @@ TEST_F(CQmSkin7PartPublisherTest, ContainerAllocationFailureDoesNotStartUpload)
 	ExpectPixelsRetained();
 }
 
-TEST_F(CQmSkin7PartPublisherTest, InsufficientFrameBudgetDefersWholePart)
+TEST_F(CExSkin7PartPublisherTest, InsufficientFrameBudgetDefersWholePart)
 {
 	m_Limiter.OnFrameStart(1);
 	EXPECT_FALSE(Publish());
@@ -150,7 +150,7 @@ TEST_F(CQmSkin7PartPublisherTest, InsufficientFrameBudgetDefersWholePart)
 	EXPECT_TRUE(Publish());
 }
 
-TEST_F(CQmSkin7PartPublisherTest, FailedCleanupBlocksNewUploadsUntilReleaseSucceeds)
+TEST_F(CExSkin7PartPublisherTest, FailedCleanupBlocksNewUploadsUntilReleaseSucceeds)
 {
 	m_Graphics.m_FailAt = 2;
 	m_Graphics.m_FailUnload = true;
@@ -165,7 +165,7 @@ TEST_F(CQmSkin7PartPublisherTest, FailedCleanupBlocksNewUploadsUntilReleaseSucce
 	EXPECT_EQ(m_Graphics.LiveCount(), 2);
 }
 
-TEST_F(CQmSkin7PartPublisherTest, ExplicitReleaseCanCleanCandidateAfterOwnerCancelsJob)
+TEST_F(CExSkin7PartPublisherTest, ExplicitReleaseCanCleanCandidateAfterOwnerCancelsJob)
 {
 	m_Graphics.m_FailAt = 2;
 	m_Graphics.m_FailUnload = true;
@@ -178,7 +178,7 @@ TEST_F(CQmSkin7PartPublisherTest, ExplicitReleaseCanCleanCandidateAfterOwnerCanc
 	EXPECT_TRUE(m_vParts.empty());
 }
 
-TEST_F(CQmSkin7PartPublisherTest, NullTextureIsNotPublishedOrUnloadedAsOwnedTexture)
+TEST_F(CExSkin7PartPublisherTest, NullTextureIsNotPublishedOrUnloadedAsOwnedTexture)
 {
 	m_Graphics.m_NullAt = 2;
 	EXPECT_FALSE(Publish());
@@ -187,7 +187,7 @@ TEST_F(CQmSkin7PartPublisherTest, NullTextureIsNotPublishedOrUnloadedAsOwnedText
 	ExpectPixelsRetained();
 }
 
-TEST_F(CQmSkin7PartPublisherTest, StaleHandleIsRejectedBeforePublishingPair)
+TEST_F(CExSkin7PartPublisherTest, StaleHandleIsRejectedBeforePublishingPair)
 {
 	m_Graphics.m_StaleAt = 2;
 	EXPECT_FALSE(Publish());
@@ -196,7 +196,7 @@ TEST_F(CQmSkin7PartPublisherTest, StaleHandleIsRejectedBeforePublishingPair)
 	ExpectPixelsRetained();
 }
 
-TEST_F(CQmSkin7PartPublisherTest, FailedDecodeDoesNotUseTextureBudget)
+TEST_F(CExSkin7PartPublisherTest, FailedDecodeDoesNotUseTextureBudget)
 {
 	m_Result.ClearPayload();
 	EXPECT_FALSE(Publish());
@@ -205,7 +205,7 @@ TEST_F(CQmSkin7PartPublisherTest, FailedDecodeDoesNotUseTextureBudget)
 	EXPECT_TRUE(m_vParts.empty());
 }
 
-TEST_F(CQmSkin7PartPublisherTest, UnreleasedAccessoryCandidateAlsoBlocksPartUploads)
+TEST_F(CExSkin7PartPublisherTest, UnreleasedAccessoryCandidateAlsoBlocksPartUploads)
 {
 	auto OldAccessory = m_Graphics.LoadTextureRaw(m_Result.m_OriginalImage, 0, "old accessory");
 	m_Graphics.m_FailUnload = true;
@@ -222,9 +222,9 @@ TEST_F(CQmSkin7PartPublisherTest, UnreleasedAccessoryCandidateAlsoBlocksPartUplo
 	m_Graphics.UnloadTexture(&OldAccessory);
 }
 
-TEST_F(CQmSkin7PartPublisherTest, RepeatedGpuFailuresConsumeOnlyTheFailedJob)
+TEST_F(CExSkin7PartPublisherTest, RepeatedGpuFailuresConsumeOnlyTheFailedJob)
 {
-	using ECompletion = CQmSkin7PartPublisher::ECompletion;
+	using ECompletion = CExSkin7PartPublisher::ECompletion;
 	CTestInfo Info;
 	auto pStorage = Info.CreateTestStorage();
 	ASSERT_NE(pStorage, nullptr);
@@ -234,16 +234,16 @@ TEST_F(CQmSkin7PartPublisherTest, RepeatedGpuFailuresConsumeOnlyTheFailedJob)
 	CJobPool Pool;
 	ASSERT_TRUE(Pool.TryInit(1));
 
-	auto pFailed = std::make_shared<CQmSkin7PartLoadJob>("part.png", "failed", pStorage.get(), IStorage::TYPE_SAVE, 2, 3, [](auto &) {});
-	auto pNext = std::make_shared<CQmSkin7PartLoadJob>("part.png", "next", pStorage.get(), IStorage::TYPE_SAVE, 2, 3, [](auto &) {});
+	auto pFailed = std::make_shared<CExSkin7PartLoadJob>("part.png", "failed", pStorage.get(), IStorage::TYPE_SAVE, 2, 3, [](auto &) {});
+	auto pNext = std::make_shared<CExSkin7PartLoadJob>("part.png", "next", pStorage.get(), IStorage::TYPE_SAVE, 2, 3, [](auto &) {});
 	ASSERT_TRUE(Pool.TryAdd(pFailed));
 	ASSERT_TRUE(Pool.TryAdd(pNext));
 	ASSERT_TRUE(WaitForJobDone(*pFailed));
 	ASSERT_TRUE(WaitForJobDone(*pNext));
 
-	const auto Complete = [&](CQmSkin7PartLoadJob &Job) {
+	const auto Complete = [&](CExSkin7PartLoadJob &Job) {
 		return Job.PublishResult([&](const auto &Result) {
-			return CQmSkin7PartPublisher::PublishWithRetry(m_Limiter, Job.m_FailedUploadAttempts, [&] {
+			return CExSkin7PartPublisher::PublishWithRetry(m_Limiter, Job.m_FailedUploadAttempts, [&] {
 				return m_Publisher.TryPublish(Result, m_vParts, m_Graphics, m_Limiter);
 			}) != ECompletion::DEFERRED;
 		});
@@ -264,12 +264,12 @@ TEST_F(CQmSkin7PartPublisherTest, RepeatedGpuFailuresConsumeOnlyTheFailedJob)
 	EXPECT_STREQ(m_vParts.front().m_aName, "next");
 }
 
-TEST_F(CQmSkin7PartPublisherTest, WaitingForBudgetDoesNotAbandonPart)
+TEST_F(CExSkin7PartPublisherTest, WaitingForBudgetDoesNotAbandonPart)
 {
-	using ECompletion = CQmSkin7PartPublisher::ECompletion;
+	using ECompletion = CExSkin7PartPublisher::ECompletion;
 	unsigned FailedAttempts = 0;
 	const auto Complete = [&] {
-		return CQmSkin7PartPublisher::PublishWithRetry(m_Limiter, FailedAttempts, [&] { return Publish(); });
+		return CExSkin7PartPublisher::PublishWithRetry(m_Limiter, FailedAttempts, [&] { return Publish(); });
 	};
 
 	for(int Frame = 0; Frame < 4; ++Frame)
@@ -285,7 +285,7 @@ TEST_F(CQmSkin7PartPublisherTest, WaitingForBudgetDoesNotAbandonPart)
 	ASSERT_EQ(m_vParts.size(), 1u);
 }
 
-TEST_F(CQmSkin7PartPublisherTest, NativePngJobRetriesGpuFailureAndConsumesOnlyCommittedResult)
+TEST_F(CExSkin7PartPublisherTest, NativePngJobRetriesGpuFailureAndConsumesOnlyCommittedResult)
 {
 	CTestInfo Info;
 	auto pStorage = Info.CreateTestStorage();
@@ -295,7 +295,7 @@ TEST_F(CQmSkin7PartPublisherTest, NativePngJobRetriesGpuFailureAndConsumesOnlyCo
 	ASSERT_TRUE(CImageLoader::SavePng(File, "part", m_Result.m_OriginalImage));
 	CJobPool Pool;
 	ASSERT_TRUE(Pool.TryInit(1));
-	auto pJob = std::make_shared<CQmSkin7PartLoadJob>("part.png", "part", pStorage.get(), IStorage::TYPE_SAVE, 2, 3, [](auto &) {});
+	auto pJob = std::make_shared<CExSkin7PartLoadJob>("part.png", "part", pStorage.get(), IStorage::TYPE_SAVE, 2, 3, [](auto &) {});
 	ASSERT_TRUE(Pool.TryAdd(pJob));
 	ASSERT_TRUE(WaitForJobDone(*pJob));
 	const uint8_t *pGray = nullptr;

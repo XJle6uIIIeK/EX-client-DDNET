@@ -116,7 +116,7 @@ class StoragePathTest : public testing::Test
 			m_PreviousHome = pHome;
 		if(const char *pDataHome = std::getenv("XDG_DATA_HOME"))
 			m_PreviousDataHome = pDataHome;
-		ASSERT_EQ(setenv("HOME", "/QmTestHome", 1), 0);
+		ASSERT_EQ(setenv("HOME", "/ExTestHome", 1), 0);
 	}
 
 	void TearDown() override
@@ -136,7 +136,7 @@ class StoragePathTest : public testing::Test
 
 TEST_F(StoragePathTest, RejectsTruncatedDataRoot)
 {
-	const std::string DataHome = "/QmTest/" + std::string(180, 'A') + "/" + std::string(180, 'B') + "/" + std::string(180, 'C');
+	const std::string DataHome = "/ExTest/" + std::string(180, 'A') + "/" + std::string(180, 'B') + "/" + std::string(180, 'C');
 	ASSERT_EQ(setenv("XDG_DATA_HOME", DataHome.c_str(), 1), 0);
 
 	char aPath[IO_MAX_PATH_LENGTH] = "previous";
@@ -146,11 +146,11 @@ TEST_F(StoragePathTest, RejectsTruncatedDataRoot)
 
 TEST_F(StoragePathTest, PreservesDataRootCaseAtExactCapacity)
 {
-	ASSERT_EQ(setenv("XDG_DATA_HOME", "/QmTestData", 1), 0);
+	ASSERT_EQ(setenv("XDG_DATA_HOME", "/ExTestData", 1), 0);
 
-	char aPath[sizeof("/QmTestData/ddnet")];
+	char aPath[sizeof("/ExTestData/ddnet")];
 	ASSERT_EQ(fs_storage_path("DDNet", aPath, sizeof(aPath)), 0);
-	EXPECT_STREQ(aPath, "/QmTestData/ddnet");
+	EXPECT_STREQ(aPath, "/ExTestData/ddnet");
 }
 
 TEST_F(StoragePathTest, IgnoresEmptyOrRelativeDataHome)
@@ -162,18 +162,18 @@ TEST_F(StoragePathTest, IgnoresEmptyOrRelativeDataHome)
 
 		char aPath[IO_MAX_PATH_LENGTH];
 		ASSERT_EQ(fs_storage_path("DDNet", aPath, sizeof(aPath)), 0);
-		EXPECT_STREQ(aPath, "/QmTestHome/.local/share/ddnet");
+		EXPECT_STREQ(aPath, "/ExTestHome/.local/share/ddnet");
 	}
 }
 
 TEST_F(StoragePathTest, AbsoluteDataHomeWorksWithoutHome)
 {
 	ASSERT_EQ(unsetenv("HOME"), 0);
-	ASSERT_EQ(setenv("XDG_DATA_HOME", "/QmTestData", 1), 0);
+	ASSERT_EQ(setenv("XDG_DATA_HOME", "/ExTestData", 1), 0);
 
 	char aPath[IO_MAX_PATH_LENGTH];
 	ASSERT_EQ(fs_storage_path("DDNet", aPath, sizeof(aPath)), 0);
-	EXPECT_STREQ(aPath, "/QmTestData/ddnet");
+	EXPECT_STREQ(aPath, "/ExTestData/ddnet");
 }
 #endif
 

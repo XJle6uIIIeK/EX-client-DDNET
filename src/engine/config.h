@@ -55,7 +55,7 @@ public:
 	virtual void SetGameSettingsReadOnly(bool ReadOnly) = 0;
 	// 临时写盘覆盖：程序在运行时临时改写某个整数配置项（例如禅模式临时隐藏 HUD/名字板）时，
 	// 登记用户真实值，使 Save() 写出该值而不是运行时值，配置文件不会记录临时状态。
-	// pOwnerId 标识接管来源（如 "qm_zen_mode"），供设置页显示"由谁接管"。
+	// pOwnerId 标识接管来源（如 "ex_zen_mode"），供设置页显示"由谁接管"。
 	virtual void SetSaveValueOverride(const char *pScriptName, bool Active, int Value = 0, const char *pOwnerId = nullptr) = 0;
 	// 查询某个整数配置项是否正被临时接管；返回接管来源标识，未被接管返回 nullptr。
 	virtual const char *SaveValueOverrideOwner(const int *pValue) const = 0;
@@ -67,13 +67,13 @@ public:
 	virtual const char *LastSaveError() const = 0;
 	virtual class CConfig *Values() = 0;
 
-	virtual void RegisterCallback(SAVECALLBACKFUNC pfnFunc, void *pUserData, ConfigDomain ConfigDomain = ConfigDomain::QMCLIENT) = 0;
+	virtual void RegisterCallback(SAVECALLBACKFUNC pfnFunc, void *pUserData, ConfigDomain ConfigDomain = ConfigDomain::EXCLIENT) = 0;
 
-	virtual void WriteLine(const char *pLine, ConfigDomain ConfigDomain = ConfigDomain::QMCLIENT) = 0;
+	virtual void WriteLine(const char *pLine, ConfigDomain ConfigDomain = ConfigDomain::EXCLIENT) = 0;
 	// 仅在本次保存回调内报告准备失败，沿正常失败收尾保留正式配置。
-	virtual void MarkSaveFailed(ConfigDomain ConfigDomain = ConfigDomain::QMCLIENT) = 0;
+	virtual void MarkSaveFailed(ConfigDomain ConfigDomain = ConfigDomain::EXCLIENT) = 0;
 
-	virtual void StoreUnknownCommand(const char *pCommand, ConfigDomain ConfigDomain = ConfigDomain::QMCLIENT) = 0;
+	virtual void StoreUnknownCommand(const char *pCommand, ConfigDomain ConfigDomain = ConfigDomain::EXCLIENT) = 0;
 
 	virtual void PossibleConfigVariables(const char *pStr, int FlagMask, POSSIBLECFGFUNC pfnCallback, void *pUserData) = 0;
 	/** 按脚本名（如 cl_hook_coll_alpha）查找配置项，找不到返回 nullptr。 */

@@ -615,7 +615,7 @@ bool CConsole::ExecuteCommand(bool Stroke, CCommand *pCommand, CResult *pResult)
 				str_format(aBuf, sizeof(aBuf), "Invalid arguments. Usage: %s %s", pCommand->m_pName, pCommand->m_pParams);
 			Print(OUTPUT_LEVEL_STANDARD, "chatresp", aBuf);
 		}
-		else if((m_FlagMask & CFGFLAG_CLIENT) != 0 && !m_QmConfigWrites.ShouldExecute(pResult->m_pCommand, pResult->NumArguments() > 0, m_pFirstExec != nullptr))
+		else if((m_FlagMask & CFGFLAG_CLIENT) != 0 && !m_ExConfigWrites.ShouldExecute(pResult->m_pCommand, pResult->NumArguments() > 0, m_pFirstExec != nullptr))
 		{
 			// 新键优先，跳过旧键后继续执行本行后续命令。
 			return true;
@@ -736,7 +736,7 @@ int CConsole::PossibleCommands(const char *pStr, int FlagMask, bool Temp, FPossi
 CConsole::CCommand *CConsole::FindCommand(const char *pName, int FlagMask)
 {
 	if((FlagMask & CFGFLAG_CLIENT) != 0)
-		pName = QmLegacyConfig::CanonicalName(pName);
+		pName = ExLegacyConfig::CanonicalName(pName);
 	for(CCommand *pCommand = m_pFirstCommand; pCommand; pCommand = pCommand->Next())
 	{
 		if(pCommand->m_Flags & FlagMask)
@@ -1241,7 +1241,7 @@ void CConsole::StoreCommands(bool Store)
 const IConsole::ICommandInfo *CConsole::GetCommandInfo(const char *pName, int FlagMask, bool Temp)
 {
 	if(!Temp && (FlagMask & CFGFLAG_CLIENT) != 0)
-		pName = QmLegacyConfig::CanonicalName(pName);
+		pName = ExLegacyConfig::CanonicalName(pName);
 	for(CCommand *pCommand = m_pFirstCommand; pCommand; pCommand = pCommand->Next())
 	{
 		if(pCommand->m_Flags & FlagMask && pCommand->m_Temp == Temp)

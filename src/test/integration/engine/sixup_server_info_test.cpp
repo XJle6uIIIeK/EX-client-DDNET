@@ -31,7 +31,7 @@ namespace
 			m_Info.m_Flags = SERVER_FLAG_PASSWORD | SERVER_FLAG_TIMESCORE | 128;
 			m_Info.m_HasRank = CServerInfo::RANK_RANKED;
 			m_Info.m_Latency = 27;
-			m_Info.m_QmClientCount = 3;
+			m_Info.m_ExClientCount = 3;
 			m_Info.m_vClients.resize(1);
 			str_copy(m_Info.m_vClients[0].m_aName, "cached-player");
 			m_pClients = m_Info.m_vClients.data();
@@ -60,7 +60,7 @@ namespace
 			EXPECT_STREQ(m_Info.m_aMap, "loaded-map");
 			EXPECT_EQ(m_Info.m_HasRank, CServerInfo::RANK_RANKED);
 			EXPECT_EQ(m_Info.m_Latency, 27);
-			EXPECT_EQ(m_Info.m_QmClientCount, 3);
+			EXPECT_EQ(m_Info.m_ExClientCount, 3);
 			EXPECT_EQ(m_Info.m_vClients.data(), m_pClients);
 			ASSERT_EQ(m_Info.m_vClients.size(), 1U);
 			EXPECT_STREQ(m_Info.m_vClients[0].m_aName, "cached-player");

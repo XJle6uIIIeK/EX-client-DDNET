@@ -1,0 +1,401 @@
+#include <game/client/ExUi/UiTheme.h>
+#include <game/client/components/exclient/chat_emoji_hud_render.h>
+#include <game/client/components/exclient/console_appearance.h>
+
+#include <test/support/ex_real_ui_fixture.h>
+#include <test/support/ex_ui_test_input.h>
+
+#include <algorithm>
+#include <utility>
+#include <vector>
+
+using ExChatEmojiHudRender = ex_ui_test::CRealUiFixture;
+
+namespace
+{
+	class ExChatInlineEmoji : public ex_ui_test::CRealUiFixture
+	{
+	protected:
+		class CKeys : public ex_ui_test::CTestInput
+		{
+		public:
+			bool m_Alt = false;
+			bool AltIsPressed() const override { return m_Alt; }
+		};
+
+		CKeys m_Keys;
+		CLineInputBuffered<128> m_Line;
+		CExChatInlineEmoji m_Hint;
+
+		IInput *UiInput() override { return &m_Keys; }
+		void Update(bool Available = true) { m_Hint.Update(m_Line, m_Keys, Available, m_AnimRuntime); }
+		bool Press(int Key, bool Available = true)
+		{
+			return m_Hint.TryAccept({IInput::FLAG_PRESS, Key, 0, {}}, m_Line, m_Keys, Available);
+		}
+	};
+}
+
+TEST_F(ExChatInlineEmoji, OnlyReplacesTheWordToTheLeftOfTheCaret)
+{
+	m_Line.Set("我有点生气了😅");
+	m_Line.SetCursorOffset(str_length("我有点生气"));
+	Update();
+	ASSERT_NE(m_Hint.Shown(), nullptr);
+	EXPECT_STREQ(m_Hint.Shown()->m_pEmoji, "😡");
+	EXPECT_STREQ(m_Line.GetString(), "我有点生气了😅");
+	EXPECT_EQ(m_Line.GetCursorOffset(), str_length("我有点生气"));
+	ASSERT_TRUE(Press(KEY_TAB));
+	EXPECT_STREQ(m_Line.GetString(), "我有点😡了😅");
+	EXPECT_EQ(m_Line.GetCursorOffset(), str_length("我有点😡"));
+	EXPECT_FALSE(m_Line.HasSelection());
+	EXPECT_EQ(m_Hint.Shown(), nullptr);
+	EXPECT_FALSE(Press(KEY_TAB));
+}
+
+TEST_F(ExChatInlineEmoji, ShiftTabCyclesWithoutEditingAndOnlyTabCountsAcrossRestarts)
+{
+	CTestInfo Info;
+	str_append(Info.m_aStoragePath, "/inline-usage");
+	auto pStorage = Info.CreateTestStorage();
+	ASSERT_TRUE(pStorage);
+	m_Line.Set("我的草稿笑死后文");
+	m_Line.SetCursorOffset(str_length("我的草稿笑死"));
+	Update();
+	ASSERT_EQ(m_Hint.ChoiceCount(), 2u);
+	EXPECT_STREQ(m_Hint.Shown()->m_pEmoji, "😂");
+	m_Keys.m_Shift = true;
+	ASSERT_TRUE(Press(KEY_TAB));
+	Update();
+	EXPECT_STREQ(m_Line.GetString(), "我的草稿笑死后文");
+	EXPECT_EQ(m_Hint.SelectedIndex(), 1u);
+	ASSERT_NE(m_Hint.Shown(), nullptr);
+	EXPECT_STREQ(m_Hint.Shown()->m_pEmoji, "🤣");
+	ASSERT_TRUE(Press(KEY_TAB));
+	EXPECT_EQ(m_Hint.SelectedIndex(), 0u);
+	ASSERT_TRUE(Press(KEY_TAB));
+	m_Keys.m_Shift = false;
+	ASSERT_TRUE(Press(KEY_TAB));
+	EXPECT_STREQ(m_Line.GetString(), "我的草稿🤣后文");
+	EXPECT_TRUE(m_Hint.SaveUsage(*pStorage));
+
+	CExChatInlineEmoji Restart;
+	Restart.LoadUsage(*pStorage);
+	m_Line.Set("笑死");
+	Restart.Update(m_Line, m_Keys, true, m_AnimRuntime);
+	ASSERT_NE(Restart.Shown(), nullptr);
+	EXPECT_STREQ(Restart.Shown()->m_pEmoji, "🤣");
+	m_Line.Set("哈哈哈");
+	Restart.Update(m_Line, m_Keys, true, m_AnimRuntime);
+	ASSERT_NE(Restart.Shown(), nullptr);
+	EXPECT_STREQ(Restart.Shown()->m_pEmoji, "😂");
+}
+
+TEST_F(ExChatInlineEmoji, CountsBeatRecentUseAndLongerWordsBeatPopularSuffixes)
+{
+	for(int i = 0; i < 3; ++i)
+	{
+		m_Line.Set("哈哈");
+		Update();
+		ASSERT_TRUE(Press(KEY_TAB));
+		m_Line.Set("笑死");
+		Update();
+		ASSERT_TRUE(Press(KEY_TAB));
+	}
+	m_Line.Set("笑死");
+	Update();
+	m_Keys.m_Shift = true;
+	ASSERT_TRUE(Press(KEY_TAB));
+	m_Keys.m_Shift = false;
+	ASSERT_TRUE(Press(KEY_TAB));
+	EXPECT_STREQ(m_Line.GetString(), "🤣");
+	m_Line.Set("笑死");
+	Update();
+	ASSERT_NE(m_Hint.Shown(), nullptr);
+	EXPECT_STREQ(m_Hint.Shown()->m_pEmoji, "😂");
+	m_Line.Set("哈哈哈");
+	Update();
+	ASSERT_NE(m_Hint.Shown(), nullptr);
+	EXPECT_EQ(m_Hint.Shown()->m_Word, "哈哈哈");
+	m_Keys.m_Shift = true;
+	ASSERT_TRUE(Press(KEY_TAB));
+	m_Hint.Hide();
+	m_Keys.m_Shift = false;
+	Update();
+	ASSERT_NE(m_Hint.Shown(), nullptr);
+	EXPECT_STREQ(m_Hint.Shown()->m_pEmoji, "😂");
+}
+
+TEST_F(ExChatInlineEmoji, FullBufferKeepsTheVariationSelectorAndSuffix)
+{
+	CLineInputBuffered<sizeof("我爱心你"), 4> Line;
+	Line.Set("我爱心你");
+	Line.SetCursorOffset(str_length("我爱心"));
+	m_Hint.Update(Line, m_Keys, true, m_AnimRuntime);
+	ASSERT_TRUE(m_Hint.TryAccept({IInput::FLAG_PRESS, KEY_TAB, 0, {}}, Line, m_Keys, true));
+	EXPECT_STREQ(Line.GetString(), "我❤️你");
+	EXPECT_EQ(Line.GetCursorOffset(), str_length("我❤️"));
+	EXPECT_EQ(Line.GetNumChars(), 4u);
+}
+
+TEST_F(ExChatInlineEmoji, TypingBackspaceAndCaretMovesInvalidateTheLastFrame)
+{
+	m_Line.Set("我有点生气");
+	Update();
+	ASSERT_NE(m_Hint.Shown(), nullptr);
+	ASSERT_TRUE(m_Line.ProcessInput({IInput::FLAG_TEXT, KEY_UNKNOWN, 0, "了"}));
+	EXPECT_FALSE(Press(KEY_TAB));
+	EXPECT_STREQ(m_Line.GetString(), "我有点生气了");
+	Update();
+	EXPECT_EQ(m_Hint.Shown(), nullptr);
+	ASSERT_TRUE(m_Line.ProcessInput({IInput::FLAG_PRESS, KEY_BACKSPACE, 0, {}}));
+	Update();
+	ASSERT_NE(m_Hint.Shown(), nullptr);
+	ASSERT_TRUE(m_Line.ProcessInput({IInput::FLAG_PRESS, KEY_LEFT, 0, {}}));
+	EXPECT_FALSE(Press(KEY_TAB));
+	EXPECT_STREQ(m_Line.GetString(), "我有点生气");
+	Update();
+	EXPECT_EQ(m_Hint.Shown(), nullptr);
+}
+
+TEST_F(ExChatInlineEmoji, ChangedWordAtSameOffsetRequiresAFreshPreview)
+{
+	m_Line.Set("生气");
+	Update();
+	m_Line.Set("伤心");
+	EXPECT_FALSE(Press(KEY_TAB));
+	EXPECT_STREQ(m_Line.GetString(), "伤心");
+	Update();
+	ASSERT_TRUE(Press(KEY_TAB));
+	EXPECT_STREQ(m_Line.GetString(), "😢");
+}
+
+TEST_F(ExChatInlineEmoji, EnterModifiedTabAndTabReleaseKeepTheDraft)
+{
+	m_Line.Set("生气");
+	Update();
+	EXPECT_FALSE(Press(KEY_RETURN));
+	EXPECT_FALSE(Press(KEY_KP_ENTER));
+	EXPECT_FALSE(m_Hint.TryAccept({IInput::FLAG_RELEASE, KEY_TAB, 0, {}}, m_Line, m_Keys, true));
+	for(bool *pModifier : {&m_Keys.m_Shift, &m_Keys.m_Modifier, &m_Keys.m_Alt})
+	{
+		*pModifier = true;
+		EXPECT_FALSE(Press(KEY_TAB));
+		*pModifier = false;
+	}
+	EXPECT_STREQ(m_Line.GetString(), "生气");
+	EXPECT_TRUE(Press(KEY_TAB));
+}
+
+TEST_F(ExChatInlineEmoji, CompositionCandidatesSelectionAndLostOwnershipBlockPreviewAndAcceptance)
+{
+	m_Line.Set("生气");
+	Update();
+	m_Keys.m_Composing = true;
+	EXPECT_FALSE(Press(KEY_TAB));
+	Update();
+	EXPECT_EQ(m_Hint.Shown(), nullptr);
+	m_Keys.m_Composing = false;
+	m_Keys.m_CandidateCount = 3;
+	Update();
+	EXPECT_EQ(m_Hint.Shown(), nullptr);
+	m_Keys.m_CandidateCount = 0;
+	Update();
+	ASSERT_NE(m_Hint.Shown(), nullptr);
+	m_Line.SelectAll();
+	EXPECT_FALSE(Press(KEY_TAB));
+	Update();
+	EXPECT_EQ(m_Hint.Shown(), nullptr);
+	m_Line.SelectNothing();
+	Update();
+	ASSERT_NE(m_Hint.Shown(), nullptr);
+	EXPECT_FALSE(Press(KEY_TAB, false));
+	Update(false);
+	EXPECT_EQ(m_Hint.Shown(), nullptr);
+	EXPECT_STREQ(m_Line.GetString(), "生气");
+}
+
+TEST_F(ExChatInlineEmoji, FadeContinuesForSameCandidateAndStopsWhenMotionIsDisabled)
+{
+	g_Config.m_ExUiMotionLevel = 2;
+	m_Line.Set("生气");
+	Update();
+	const float Start = m_Hint.Alpha();
+	EXPECT_GT(Start, 0.0f);
+	EXPECT_LT(Start, 0.5f);
+	AdvanceAnimFrame(0.05f);
+	Update();
+	const float Partial = m_Hint.Alpha();
+	EXPECT_GT(Partial, Start);
+	EXPECT_LT(Partial, 1.0f);
+	m_Line.Set("我生气");
+	Update();
+	EXPECT_FLOAT_EQ(m_Hint.Alpha(), Partial);
+	m_Line.Set("谢谢");
+	Update();
+	EXPECT_FLOAT_EQ(m_Hint.Alpha(), Start);
+	g_Config.m_ExUiMotionLevel = 0;
+	Update();
+	EXPECT_FLOAT_EQ(m_Hint.Alpha(), 1.0f);
+	g_Config.m_ExUiMotionLevel = 2;
+	Update();
+	EXPECT_FLOAT_EQ(m_Hint.Alpha(), 1.0f);
+	m_Hint.Hide();
+	EXPECT_FALSE(Press(KEY_TAB));
+	Update();
+	EXPECT_FLOAT_EQ(m_Hint.Alpha(), Start);
+}
+
+TEST_F(ExChatInlineEmoji, PreviewStaysOnScreenAndOutsideBothInputLines)
+{
+	m_Line.Set("破纪录");
+	Graphics().MapScreen(0.0f, 0.0f, 400.0f, 300.0f);
+	const auto Color = m_Ui.TextRender()->GetTextColor();
+	for(vec2 Caret : {vec2(1, 274), vec2(399, 274), vec2(200, 10)})
+	{
+		Update();
+		Graphics().m_vRoundedSubmissions.clear();
+		Graphics().m_vTextSubmissions.clear();
+		const CUIRect Input{0.0f, Caret.y - 8.0f, 400.0f, 18.0f};
+		ExRenderChatInlineEmoji(m_Hint, m_Ui, Caret, Input, 8.0f);
+		ASSERT_FALSE(Graphics().m_vRoundedSubmissions.empty());
+		ASSERT_GE(Graphics().m_vTextSubmissions.size(), 3u);
+		const vec4 Panel = Graphics().m_vRoundedSubmissions.front().m_Rect;
+		EXPECT_GE(Panel.x, 0.0f);
+		EXPECT_GE(Panel.y, 0.0f);
+		EXPECT_LE(Panel.x + Panel.z, 400.0f);
+		EXPECT_LE(Panel.y + Panel.w, 300.0f);
+		EXPECT_TRUE(Panel.y + Panel.w <= Input.y || Panel.y >= Input.y + Input.h);
+		EXPECT_EQ(m_Ui.TextRender()->GetTextColor(), Color);
+	}
+	Graphics().MapScreen(0.0f, 0.0f, 12.0f, 15.0f);
+	ExRenderChatInlineEmoji(m_Hint, m_Ui, vec2(6, 5), {0, 5, 12, 8}, 8.0f);
+	EXPECT_FALSE(Press(KEY_TAB));
+	EXPECT_STREQ(m_Line.GetString(), "破纪录");
+}
+
+TEST_F(ExChatEmojiHudRender, DrawsLargeSquareEmojiTilesAndRecoversFromLabelAllocationFailure)
+{
+	CExChatEmojiHud Hud;
+	ASSERT_TRUE(Hud.BeginUpdate(":", 1, true));
+	for(const auto &Emoji : EX_CHAT_EMOJI_DEFINITIONS)
+		Hud.AddEmoji(Emoji);
+	Hud.EndUpdate();
+	Hud.SetLayout(20.0f, 260.0f, 220.0f, 8.0f, 4.0f, 520.0f);
+	ASSERT_EQ(Hud.Layout().m_Columns, 8);
+	ASSERT_EQ(Hud.Layout().m_VisibleRows, 2);
+	ASSERT_TRUE(Hud.MoveSelection(1, ":", 1));
+
+	auto *pTextRender = m_Ui.TextRender();
+	const ColorRGBA CallerColor(0.2f, 0.3f, 0.4f, 0.8f);
+	pTextRender->TextColor(CallerColor);
+
+	std::vector<std::pair<EExChatEmoji, CUIRect>> vDrawnEmojis;
+	const auto Draw = [&] {
+		vDrawnEmojis.clear();
+		ExRenderChatEmojiHudWithDrawer(Hud, &m_Ui, pTextRender, vec2(0.0f, 0.0f), [&](EExChatEmoji Emoji, const CUIRect &Rect) {
+			vDrawnEmojis.emplace_back(Emoji, Rect);
+			return true;
+		});
+	};
+
+	Draw();
+	ASSERT_EQ(vDrawnEmojis.size(), EX_CHAT_EMOJI_COUNT);
+	for(const auto &[Emoji, Rect] : vDrawnEmojis)
+	{
+		EXPECT_NE(Emoji, EExChatEmoji::NONE);
+		EXPECT_FLOAT_EQ(Rect.w, Rect.h);
+		EXPECT_GE(Rect.w, Hud.Layout().m_EmojiSize);
+	}
+	// 选中项应略微放大（或至少不小于基准尺寸）。
+	EXPECT_GT(vDrawnEmojis[0].second.w, vDrawnEmojis[1].second.w);
+	const size_t LabelCount = Graphics().m_vTextSubmissions.size();
+	// 至少包含标题、计数与 16 个短码标签。
+	ASSERT_GE(LabelCount, EX_CHAT_EMOJI_COUNT + 2);
+
+	Graphics().m_vTextSubmissions.clear();
+	Graphics().m_FailBufferObjectCreate = true;
+	EXPECT_NO_THROW(Draw());
+	EXPECT_FALSE(Graphics().m_FailBufferObjectCreate);
+	EXPECT_EQ(Graphics().m_vTextSubmissions.size() + 1, LabelCount);
+	EXPECT_EQ(pTextRender->GetTextColor(), CallerColor);
+	pTextRender->ExTextFrameEnd();
+
+	Graphics().m_vTextSubmissions.clear();
+	Draw();
+	EXPECT_EQ(Graphics().m_vTextSubmissions.size(), LabelCount);
+	EXPECT_EQ(pTextRender->GetTextColor(), CallerColor);
+}
+
+TEST_F(ExChatEmojiHudRender, UnloadedEmojiTextureFallsBackToPlaceholderAndOverflowDrawsScrollbar)
+{
+	CExChatEmojiHud Hud;
+	ASSERT_TRUE(Hud.BeginUpdate(":", 1, true));
+	for(const auto &Emoji : EX_CHAT_EMOJI_DEFINITIONS)
+		Hud.AddEmoji(Emoji);
+	Hud.EndUpdate();
+	Hud.SetLayout(10.0f, 260.0f, 220.0f, 8.0f, 4.0f, 134.0f);
+	ASSERT_TRUE(Hud.Layout().m_HasScrollbar);
+
+	auto *pTextRender = m_Ui.TextRender();
+
+	int RequestedDraws = 0;
+	EXPECT_NO_THROW(ExRenderChatEmojiHudWithDrawer(Hud, &m_Ui, pTextRender, vec2(0.0f, 0.0f), [&](EExChatEmoji, const CUIRect &) {
+		++RequestedDraws;
+		return false;
+	}));
+	EXPECT_EQ(RequestedDraws, Hud.LastVisibleIndex() - Hud.FirstVisibleIndex());
+	EXPECT_GE(Graphics().m_vTextSubmissions.size(), static_cast<size_t>(RequestedDraws + 2));
+}
+
+TEST_F(ExChatEmojiHudRender, OpenGridUsesCompletionTokensAndAccentSelection)
+{
+	CExChatEmojiHud Hud;
+	ASSERT_TRUE(Hud.BeginUpdate(":", 1, true));
+	Hud.AddEmoji(EX_CHAT_EMOJI_DEFINITIONS.front());
+	Hud.EndUpdate();
+	Hud.SetLayout(20.0f, 260.0f, 220.0f, 8.0f, 4.0f, 520.0f);
+	ASSERT_TRUE(Hud.MoveSelection(1, ":", 1));
+
+	const auto CheckColors = [&] {
+		auto &vSurfaces = Graphics().m_vRoundedSubmissions;
+		vSurfaces.clear();
+		ExRenderChatEmojiHudWithDrawer(Hud, &m_Ui, m_Ui.TextRender(), vec2(0, 0), [](EExChatEmoji, const CUIRect &) { return true; });
+		const auto HasFill = [&](ColorRGBA Color) {
+			return std::any_of(vSurfaces.begin(), vSurfaces.end(), [&](const auto &Surface) {
+				return Surface.m_FillColor == vec4(Color.r, Color.g, Color.b, Color.a);
+			});
+		};
+		EXPECT_TRUE(HasFill(ui_token::chat::completion::PANEL_BG));
+		// 选中底与命令补全共享全局强调色，不再跟随控制台命令语法色。
+		EXPECT_TRUE(HasFill(ResolveConfiguredAccentColor().WithAlpha(0.22f)));
+	};
+	g_Config.m_ExConsoleColorScheme = ExConsoleAppearance::k_BuiltinSchemeBase;
+	g_Config.m_ExConsoleOpacity = 85;
+	CheckColors();
+	g_Config.m_ExConsoleColorScheme = ExConsoleAppearance::CONFIG_CUSTOM_SCHEME;
+	g_Config.m_ExConsoleBackgroundColor = 0x756532;
+	g_Config.m_ExConsoleCommandColor = 0x10C090;
+	g_Config.m_ExConsoleOpacity = 35;
+	CheckColors();
+}
+
+TEST_F(ExChatEmojiHudRender, BrowserTileAcceptsClickWithoutColonAndPreservesSuffix)
+{
+	CExChatEmojiHud Hud;
+	Hud.ToggleBrowser("abcd", 2);
+	Hud.SetLayout(20, 260, 220, 8, 4, 520);
+	std::vector<CUIRect> vTiles;
+	ExRenderChatEmojiHudWithDrawer(Hud, &m_Ui, m_Ui.TextRender(), vec2(-1, -1), [&](EExChatEmoji, const CUIRect &Tile) {
+		vTiles.push_back(Tile);
+		return true;
+	});
+	ASSERT_EQ(vTiles.size(), EX_CHAT_EMOJI_COUNT);
+	const vec2 Center = vTiles[1].Center();
+	ASSERT_TRUE(Hud.Press(Center.x, Center.y, "abcd", 2));
+	std::string Text;
+	size_t Cursor;
+	ASSERT_TRUE(Hud.Release(Center.x, Center.y, "abcd", 2, Text, Cursor));
+	EXPECT_EQ(Text, "ab:bxcd");
+	EXPECT_EQ(Cursor, 5u);
+}

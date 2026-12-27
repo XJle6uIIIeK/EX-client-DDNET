@@ -7,7 +7,7 @@
 
 #include <array>
 
-class CQmRoundedRectDirections
+class CExRoundedRectDirections
 {
 public:
 	static constexpr int MIN_SEGMENTS = 8;

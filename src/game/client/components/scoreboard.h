@@ -11,10 +11,10 @@
 #include <engine/shared/protocol.h>
 
 #include <game/client/component.h>
-#include <game/client/components/qmclient/axiom_scores_data.h>
-#include <game/client/components/qmclient/media_cover_spin.h>
-#include <game/client/components/qmclient/scoreboard_media_controls.h>
-#include <game/client/components/qmclient/scoreboard_team_modes.h>
+#include <game/client/components/exclient/axiom_scores_data.h>
+#include <game/client/components/exclient/media_cover_spin.h>
+#include <game/client/components/exclient/scoreboard_media_controls.h>
+#include <game/client/components/exclient/scoreboard_team_modes.h>
 #include <game/client/ui.h>
 #include <game/client/ui_rect.h>
 #include <game/client/ui_scrollregion.h>
@@ -140,7 +140,7 @@ struct SScoreboardTitleLabelStyle
 // （STOP_AT_END），否则动画中的逐帧宽度变化会在“刚好放得下 / 需要折行”之间反复切换。
 inline SScoreboardTitleFit ResolveScoreboardTitleFit(float PreferredFontSize, float MinimumFontSize, float TextWidth, float AvailableWidth)
 {
-	const float FontSize = QmFitSingleLineFontSize(PreferredFontSize, MinimumFontSize, TextWidth, AvailableWidth);
+	const float FontSize = ExFitSingleLineFontSize(PreferredFontSize, MinimumFontSize, TextWidth, AvailableWidth);
 	const bool Ellipsis = PreferredFontSize > 0.0f && TextWidth > 0.0f && AvailableWidth > 0.0f &&
 			      TextWidth * (FontSize / PreferredFontSize) > AvailableWidth + 0.01f;
 	return {FontSize, Ellipsis};
@@ -239,7 +239,7 @@ class CScoreboard : public CComponent
 	struct CScoreboardPlayerRowPlan
 	{
 		std::array<CScoreboardPlayerRow, MAX_CLIENTS> m_aRows{};
-		std::array<SQmScoreboardTeamModeState, NUM_DDRACE_TEAMS> m_aTeamModes{};
+		std::array<SExScoreboardTeamModeState, NUM_DDRACE_TEAMS> m_aTeamModes{};
 		std::array<bool, NUM_DDRACE_TEAMS> m_aTeamHasPlayer{};
 		int m_Count = 0;
 	};
@@ -254,7 +254,7 @@ class CScoreboard : public CComponent
 	CUIRect RenderSpectators(CUIRect Area, float &CursorY, float Gap);
 	void RenderCursorHint(CUIRect Hint, const char *pHint, const char *pKey, float KeyWidth, bool Bound);
 	void RenderSoundMuteBar(CUIRect ScoreboardRect);
-	void RenderTeamModeIcons(float x, float y, float IconSize, const SQmScoreboardTeamModeState &State, float Alpha);
+	void RenderTeamModeIcons(float x, float y, float IconSize, const SExScoreboardTeamModeState &State, float Alpha);
 	void UpdateTeamModeCache();
 	void BuildPlayerRowPlan(int Team, CScoreboardPlayerRowPlan &Plan);
 	// 分列绘制时用 NumPlayersForSize 固定行密度，短末列不能因实际人数少而放大字号。
@@ -293,7 +293,7 @@ class CScoreboard : public CComponent
 	static constexpr int SOUND_MUTE_BUTTON_COUNT = 9;
 
 	IGraphics::CTextureHandle m_DeadTeeTexture;
-	std::array<SQmScoreboardTeamModeState, NUM_DDRACE_TEAMS> m_aCachedTeamModes{};
+	std::array<SExScoreboardTeamModeState, NUM_DDRACE_TEAMS> m_aCachedTeamModes{};
 
 	// 滚动状态由组件持有，离开滚动模式或释放客户端时复位。
 	CScrollRegion m_ScrollRegion;
@@ -307,9 +307,9 @@ class CScoreboard : public CComponent
 	vec2 m_MobileRowPressPos{};
 	bool m_MouseUnlocked = false;
 	bool m_RenderInteractions = false;
-	CQmScoreboardMediaControls m_MediaControls;
+	CExScoreboardMediaControls m_MediaControls;
 	// 底栏媒体条圆形封面的自转（与 HUD 媒体岛共用同一份实现）。
-	SQmMediaCoverSpin m_MediaCoverSpin;
+	SExMediaCoverSpin m_MediaCoverSpin;
 
 	struct SSoundMuteButtonAnimState
 	{
@@ -401,13 +401,13 @@ class CScoreboard : public CComponent
 	std::array<char, MAX_CLIENTS> m_aPlaytimeTooltipIds{};
 
 	// 本帧解析出的 Axiom 积分模式（NONE 表示当前服务器不是 Axiom 积分服）。
-	// 每帧在 OnRender 开头刷新一次，渲染期由 HasQmAxiomScoreMode / QmAxiomScorePoints 复用。
-	EQmAxiomMode m_QmAxiomScoreModeFrame = EQmAxiomMode::NONE;
-	bool m_QmAxiomScoreModeFrameValid = false;
+	// 每帧在 OnRender 开头刷新一次，渲染期由 HasExAxiomScoreMode / ExAxiomScorePoints 复用。
+	EExAxiomMode m_ExAxiomScoreModeFrame = EExAxiomMode::NONE;
+	bool m_ExAxiomScoreModeFrameValid = false;
 
-	void UpdateQmAxiomScoreMode();
-	bool HasQmAxiomScoreMode();
-	void QmAxiomScorePoints(const char *pPlayerName, bool Visible, char *pBuffer, int BufferSize) const;
+	void UpdateExAxiomScoreMode();
+	bool HasExAxiomScoreMode();
+	void ExAxiomScorePoints(const char *pPlayerName, bool Visible, char *pBuffer, int BufferSize) const;
 
 public:
 	CScoreboard();

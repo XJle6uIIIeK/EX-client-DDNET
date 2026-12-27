@@ -11,14 +11,14 @@ namespace
 	{
 		CNode *m_pParent = nullptr;
 		CNode *m_pChild = nullptr;
-		~CNode() { QmCopyLinks::Unlink(*this); }
+		~CNode() { ExCopyLinks::Unlink(*this); }
 	};
 }
 
 TEST(PredictionCopyLinks, AttachingEstablishesBothDirections)
 {
 	CNode Parent, Child;
-	QmCopyLinks::Attach(Parent, Child);
+	ExCopyLinks::Attach(Parent, Child);
 	EXPECT_EQ(Parent.m_pChild, &Child);
 	EXPECT_EQ(Child.m_pParent, &Parent);
 	EXPECT_EQ(Parent.m_pParent, nullptr);
@@ -28,8 +28,8 @@ TEST(PredictionCopyLinks, AttachingEstablishesBothDirections)
 TEST(PredictionCopyLinks, ReplacingChildDetachesDisplacedCopy)
 {
 	CNode Parent, OldCopy, NewCopy;
-	QmCopyLinks::Attach(Parent, OldCopy);
-	QmCopyLinks::Attach(Parent, NewCopy);
+	ExCopyLinks::Attach(Parent, OldCopy);
+	ExCopyLinks::Attach(Parent, NewCopy);
 	EXPECT_EQ(OldCopy.m_pParent, nullptr);
 	EXPECT_EQ(Parent.m_pChild, &NewCopy);
 	EXPECT_EQ(NewCopy.m_pParent, &Parent);
@@ -38,8 +38,8 @@ TEST(PredictionCopyLinks, ReplacingChildDetachesDisplacedCopy)
 TEST(PredictionCopyLinks, ReparentingClearsTheOldParentsReference)
 {
 	CNode OldParent, NewParent, Copy;
-	QmCopyLinks::Attach(OldParent, Copy);
-	QmCopyLinks::Attach(NewParent, Copy);
+	ExCopyLinks::Attach(OldParent, Copy);
+	ExCopyLinks::Attach(NewParent, Copy);
 	EXPECT_EQ(OldParent.m_pChild, nullptr);
 	EXPECT_EQ(Copy.m_pParent, &NewParent);
 	EXPECT_EQ(NewParent.m_pChild, &Copy);
@@ -48,8 +48,8 @@ TEST(PredictionCopyLinks, ReparentingClearsTheOldParentsReference)
 TEST(PredictionCopyLinks, RepeatedAttachKeepsOneReciprocalPair)
 {
 	CNode Parent, Copy;
-	QmCopyLinks::Attach(Parent, Copy);
-	QmCopyLinks::Attach(Parent, Copy);
+	ExCopyLinks::Attach(Parent, Copy);
+	ExCopyLinks::Attach(Parent, Copy);
 	EXPECT_EQ(Parent.m_pChild, &Copy);
 	EXPECT_EQ(Copy.m_pParent, &Parent);
 }
@@ -57,9 +57,9 @@ TEST(PredictionCopyLinks, RepeatedAttachKeepsOneReciprocalPair)
 TEST(PredictionCopyLinks, DetachingStaleParentReferenceDoesNotClearCurrentChild)
 {
 	CNode Parent, Current, Stale;
-	QmCopyLinks::Attach(Parent, Current);
+	ExCopyLinks::Attach(Parent, Current);
 	Stale.m_pParent = &Parent;
-	QmCopyLinks::DetachParent(Stale);
+	ExCopyLinks::DetachParent(Stale);
 	EXPECT_EQ(Stale.m_pParent, nullptr);
 	EXPECT_EQ(Parent.m_pChild, &Current);
 	EXPECT_EQ(Current.m_pParent, &Parent);
@@ -68,9 +68,9 @@ TEST(PredictionCopyLinks, DetachingStaleParentReferenceDoesNotClearCurrentChild)
 TEST(PredictionCopyLinks, DetachingStaleChildReferenceDoesNotClearCurrentParent)
 {
 	CNode Current, Child, Stale;
-	QmCopyLinks::Attach(Current, Child);
+	ExCopyLinks::Attach(Current, Child);
 	Stale.m_pChild = &Child;
-	QmCopyLinks::DetachChild(Stale);
+	ExCopyLinks::DetachChild(Stale);
 	EXPECT_EQ(Stale.m_pChild, nullptr);
 	EXPECT_EQ(Current.m_pChild, &Child);
 	EXPECT_EQ(Child.m_pParent, &Current);
@@ -79,14 +79,14 @@ TEST(PredictionCopyLinks, DetachingStaleChildReferenceDoesNotClearCurrentParent)
 TEST(PredictionCopyLinks, UnlinkingMiddleNodeDetachesBothNeighbors)
 {
 	CNode Parent, Middle, Child;
-	QmCopyLinks::Attach(Parent, Middle);
-	QmCopyLinks::Attach(Middle, Child);
-	QmCopyLinks::Unlink(Middle);
+	ExCopyLinks::Attach(Parent, Middle);
+	ExCopyLinks::Attach(Middle, Child);
+	ExCopyLinks::Unlink(Middle);
 	EXPECT_EQ(Parent.m_pChild, nullptr);
 	EXPECT_EQ(Child.m_pParent, nullptr);
 	EXPECT_EQ(Middle.m_pParent, nullptr);
 	EXPECT_EQ(Middle.m_pChild, nullptr);
-	QmCopyLinks::Unlink(Middle);
+	ExCopyLinks::Unlink(Middle);
 	EXPECT_EQ(Parent.m_pChild, nullptr);
 	EXPECT_EQ(Child.m_pParent, nullptr);
 }
@@ -95,8 +95,8 @@ TEST(PredictionCopyLinks, DestroyingDisplacedCopyKeepsReplacementConnected)
 {
 	CNode Parent, Replacement;
 	auto OldCopy = std::make_unique<CNode>();
-	QmCopyLinks::Attach(Parent, *OldCopy);
-	QmCopyLinks::Attach(Parent, Replacement);
+	ExCopyLinks::Attach(Parent, *OldCopy);
+	ExCopyLinks::Attach(Parent, Replacement);
 	OldCopy.reset();
 	EXPECT_EQ(Parent.m_pChild, &Replacement);
 	EXPECT_EQ(Replacement.m_pParent, &Parent);
@@ -106,8 +106,8 @@ TEST(PredictionCopyLinks, DestroyingParentClearsCurrentCopyAndLeavesDisplacedCop
 {
 	CNode Displaced, Current;
 	auto Parent = std::make_unique<CNode>();
-	QmCopyLinks::Attach(*Parent, Displaced);
-	QmCopyLinks::Attach(*Parent, Current);
+	ExCopyLinks::Attach(*Parent, Displaced);
+	ExCopyLinks::Attach(*Parent, Current);
 	Parent.reset();
 	EXPECT_EQ(Displaced.m_pParent, nullptr);
 	EXPECT_EQ(Current.m_pParent, nullptr);
@@ -117,8 +117,8 @@ TEST(PredictionCopyLinks, DestroyingOldParentDoesNotBreakReparentedCopy)
 {
 	CNode NewParent, Copy;
 	auto OldParent = std::make_unique<CNode>();
-	QmCopyLinks::Attach(*OldParent, Copy);
-	QmCopyLinks::Attach(NewParent, Copy);
+	ExCopyLinks::Attach(*OldParent, Copy);
+	ExCopyLinks::Attach(NewParent, Copy);
 	OldParent.reset();
 	EXPECT_EQ(NewParent.m_pChild, &Copy);
 	EXPECT_EQ(Copy.m_pParent, &NewParent);
@@ -128,7 +128,7 @@ TEST(PredictionCopyLinks, DestroyingChildClearsSurvivingParent)
 {
 	CNode Parent;
 	auto Copy = std::make_unique<CNode>();
-	QmCopyLinks::Attach(Parent, *Copy);
+	ExCopyLinks::Attach(Parent, *Copy);
 	Copy.reset();
 	EXPECT_EQ(Parent.m_pChild, nullptr);
 }
@@ -136,9 +136,9 @@ TEST(PredictionCopyLinks, DestroyingChildClearsSurvivingParent)
 TEST(PredictionCopyLinks, SelfAttachDoesNotChangeAnExistingChain)
 {
 	CNode Parent, Middle, Child;
-	QmCopyLinks::Attach(Parent, Middle);
-	QmCopyLinks::Attach(Middle, Child);
-	QmCopyLinks::Attach(Middle, Middle);
+	ExCopyLinks::Attach(Parent, Middle);
+	ExCopyLinks::Attach(Middle, Child);
+	ExCopyLinks::Attach(Middle, Middle);
 	EXPECT_EQ(Parent.m_pChild, &Middle);
 	EXPECT_EQ(Middle.m_pParent, &Parent);
 	EXPECT_EQ(Middle.m_pChild, &Child);

@@ -22,4 +22,4 @@ Before joining, the client scans the current player list and picks two free team
 ## Related
 
 - [Dummy](deck:controls-dummy)
-- [Dummy mini view](qm:dummy_miniview)
+- [Dummy mini view](ex:dummy_miniview)

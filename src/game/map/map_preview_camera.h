@@ -12,7 +12,7 @@
 #include <span>
 
 // 优先普通出生点，其次队伍出生点和计时起点；不取全图平均，避免落在远处空白。
-inline std::optional<vec2> QmBrowserMapPreviewFindStart(std::span<const CTile> Tiles, int Width, int Height)
+inline std::optional<vec2> ExBrowserMapPreviewFindStart(std::span<const CTile> Tiles, int Width, int Height)
 {
 	if(Width <= 0 || Height <= 0 || static_cast<size_t>(Width) * Height > Tiles.size())
 		return std::nullopt;

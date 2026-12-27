@@ -135,7 +135,7 @@ bool CCommandProcessorFragment_OpenGL3_3::Cmd_Init(const SCommand_Init *pCommand
 	m_pPrimitiveExProgramRotationless = new CGLSLPrimitiveExProgram;
 	m_pPrimitiveExProgramTexturedRotationless = new CGLSLPrimitiveExProgram;
 	m_pSpriteProgramMultiple = new CGLSLSpriteMultipleProgram;
-	AllocateQmPrograms();
+	AllocateExPrograms();
 	m_LastProgramId = 0;
 
 	// gfx_gl_major=0 表示自动探测，必须用已解析的真实上下文版本生成 GLSL。
@@ -348,7 +348,7 @@ bool CCommandProcessorFragment_OpenGL3_3::Cmd_Init(const SCommand_Init *pCommand
 		float aCenter[2] = {0.f, 0.f};
 		m_pSpriteProgramMultiple->SetUniformVec2(m_pSpriteProgramMultiple->m_LocCenter, 1, aCenter);
 	}
-	LoadQmPrograms(pCommand, ShaderCompiler, ShaderMajor, ShaderMinor, ShaderPatch);
+	LoadExPrograms(pCommand, ShaderCompiler, ShaderMajor, ShaderMinor, ShaderPatch);
 
 	m_LastStreamBuffer = 0;
 
@@ -455,7 +455,7 @@ void CCommandProcessorFragment_OpenGL3_3::Cmd_Shutdown(const SCommand_Shutdown *
 	delete std::exchange(m_pPrimitiveExProgramRotationless, nullptr);
 	delete std::exchange(m_pPrimitiveExProgramTexturedRotationless, nullptr);
 	delete std::exchange(m_pSpriteProgramMultiple, nullptr);
-	FreeQmPrograms();
+	FreeExPrograms();
 
 	for(int i = 0; i < MAX_STREAM_BUFFER_COUNT; ++i)
 	{

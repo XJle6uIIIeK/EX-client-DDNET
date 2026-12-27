@@ -23,5 +23,5 @@
 
 ## 相关
 
-- [通知栏](qm:hud_notifications)
-- [翻译](qm:translate)
+- [通知栏](ex:hud_notifications)
+- [翻译](ex:translate)

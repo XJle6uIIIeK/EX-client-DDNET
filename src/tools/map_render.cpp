@@ -419,7 +419,7 @@ int main(int argc, const char **argv)
 	g_Config.m_GfxBorderless = 1;
 	g_Config.m_GfxVsync = 0;
 	g_Config.m_GfxFsaaSamples = 0;
-	g_Config.m_QmVulkanApiVersion = 14;
+	g_Config.m_ExVulkanApiVersion = 14;
 	str_copy(g_Config.m_GfxGpuName, "auto");
 	g_Config.m_GfxNoclip = 0;
 	g_Config.m_ClShowQuads = 1;
@@ -488,7 +488,7 @@ int main(int argc, const char **argv)
 		const auto *pTiles = static_cast<const CTile *>(pMap->GetData(pGame->m_Data));
 		const int Size = pMap->GetDataSize(pGame->m_Data);
 		if(pTiles && Size > 0)
-			Start = QmBrowserMapPreviewFindStart({pTiles, (size_t)Size / sizeof(CTile)}, pGame->m_Width, pGame->m_Height);
+			Start = ExBrowserMapPreviewFindStart({pTiles, (size_t)Size / sizeof(CTile)}, pGame->m_Width, pGame->m_Height);
 	}
 	const auto Camera = EntityBgPreview::ResolveCamera(*pMap, Layers, Graphics, Graphics.ScreenAspect(), Start, Type);
 	CRenderLayerParams RenderParams{};

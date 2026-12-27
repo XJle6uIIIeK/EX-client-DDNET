@@ -4,7 +4,7 @@
 #ifndef GAME_CLIENT_COMPONENTS_BINDS_DEEPFLY_MODE_H
 #define GAME_CLIENT_COMPONENTS_BINDS_DEEPFLY_MODE_H
 
-#include "qmclient/bind_editor.h"
+#include "exclient/bind_editor.h"
 
 #include <base/system.h>
 
@@ -61,7 +61,7 @@ static void ForEachTopLevelBindCommand(const char *pCommand, F &&Fn)
 	const char *pStart = pCommand;
 	bool InQuotes = false;
 	const auto FlushCommand = [&](const char *pEnd) {
-		char aNormalized[qm_bind_editor::MAX_CONFIG_LINE_BYTES + 1];
+		char aNormalized[ex_bind_editor::MAX_CONFIG_LINE_BYTES + 1];
 		const size_t Length = std::min(static_cast<size_t>(pEnd - pStart), sizeof(aNormalized) - 1);
 		NormalizeBindCommand(pStart, aNormalized, sizeof(aNormalized), pStart + Length);
 		if(aNormalized[0] != '\0')

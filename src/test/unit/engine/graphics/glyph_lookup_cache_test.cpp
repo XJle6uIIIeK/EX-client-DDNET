@@ -5,7 +5,7 @@
 
 TEST(GlyphLookupCache, ReturnsOnlyExactFaceCharacterAndSizeMatches)
 {
-	CQmGlyphLookupCache<int> Cache;
+	CExGlyphLookupCache<int> Cache;
 	int Glyph = 42;
 	const int FaceA = 1;
 	const int FaceB = 2;
@@ -22,7 +22,7 @@ TEST(GlyphLookupCache, ReturnsOnlyExactFaceCharacterAndSizeMatches)
 
 TEST(GlyphLookupCache, ResetDropsEveryEntry)
 {
-	CQmGlyphLookupCache<int> Cache;
+	CExGlyphLookupCache<int> Cache;
 	int Glyph = 7;
 	Cache.Store(nullptr, 'x', 10, &Glyph);
 	ASSERT_EQ(Cache.Find(nullptr, 'x', 10), &Glyph);
@@ -34,7 +34,7 @@ TEST(GlyphLookupCache, ResetDropsEveryEntry)
 
 TEST(GlyphLookupCache, OverwritesSameSlotWithoutGrowing)
 {
-	CQmGlyphLookupCache<int> Cache;
+	CExGlyphLookupCache<int> Cache;
 	int A = 1;
 	int B = 2;
 	// 同一 (face, chr, size) 反复写入只更新内容。
@@ -47,7 +47,7 @@ TEST(GlyphOutline, ZeroRadiusCopiesPixels)
 {
 	const unsigned char aInput[] = {0, 64, 255, 17};
 	unsigned char aOutput[4] = {};
-	QmGrowGlyphOutline(aInput, aOutput, 2, 2, 0);
+	ExGrowGlyphOutline(aInput, aOutput, 2, 2, 0);
 	for(int i = 0; i < 4; ++i)
 		EXPECT_EQ(aOutput[i], aInput[i]);
 }
@@ -66,7 +66,7 @@ TEST(GlyphOutline, ClipsNeighborsAtEdgesAndPreservesSaturatedCenter)
 		0,
 	};
 	unsigned char aOutput[9] = {};
-	QmGrowGlyphOutline(aInput, aOutput, 3, 3, 1);
+	ExGrowGlyphOutline(aInput, aOutput, 3, 3, 1);
 	EXPECT_EQ(aOutput[0], 255);
 	EXPECT_EQ(aOutput[1], 255);
 	EXPECT_EQ(aOutput[3], 255);
@@ -83,14 +83,14 @@ TEST(GlyphOutline, MaximumRadiusSpreadsInsideSmallBitmap)
 		200,
 	};
 	unsigned char aOutput[4] = {};
-	QmGrowGlyphOutline(aInput, aOutput, 2, 2, 4);
+	ExGrowGlyphOutline(aInput, aOutput, 2, 2, 4);
 	for(unsigned char Value : aOutput)
 		EXPECT_EQ(Value, 200);
 }
 
-TEST(QmGlyphLookupCache, CollisionsOnlyEvictAndResetDropsBorrowedPointers)
+TEST(ExGlyphLookupCache, CollisionsOnlyEvictAndResetDropsBorrowedPointers)
 {
-	CQmGlyphLookupCache<int> Cache;
+	CExGlyphLookupCache<int> Cache;
 	int GlyphA = 1, GlyphB = 2;
 	Cache.Store(nullptr, 65, 12, &GlyphA);
 	Cache.Store(nullptr, 65 + 256, 12, &GlyphB);
@@ -103,9 +103,9 @@ TEST(QmGlyphLookupCache, CollisionsOnlyEvictAndResetDropsBorrowedPointers)
 	EXPECT_EQ(Cache.Find(nullptr, 65, 12), &GlyphB);
 }
 
-TEST(QmGlyphLookupCache, MissingGlyphCanReuseReplacementWithoutOwningIt)
+TEST(ExGlyphLookupCache, MissingGlyphCanReuseReplacementWithoutOwningIt)
 {
-	CQmGlyphLookupCache<int> Cache;
+	CExGlyphLookupCache<int> Cache;
 	int Replacement = 7;
 	Cache.Store(nullptr, 0x25a1, 14, &Replacement);
 	Cache.Store(nullptr, 0x10ffff, 14, &Replacement);
@@ -118,7 +118,7 @@ TEST(QmGlyphLookupCache, MissingGlyphCanReuseReplacementWithoutOwningIt)
 
 TEST(GlyphLookupCache, ProfilesKeepIndependentEntriesForTheSameFaceCharacterAndSize)
 {
-	CQmGlyphLookupCache<int> Cache;
+	CExGlyphLookupCache<int> Cache;
 	int Face = 0;
 	int NormalGlyph = 1;
 	int AlternateGlyph = 2;

@@ -28,5 +28,5 @@
 
 ## 相关
 
-- [主播模式](qm:streamer)
+- [主播模式](ex:streamer)
 - [HUD 设置](tclient:hud)

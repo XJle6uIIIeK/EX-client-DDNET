@@ -538,7 +538,7 @@ public:
 	virtual void OnRender() = 0;
 	virtual void OnUpdate() = 0;
 	// 界面动画是否全部停下。垂直同步切换要等它，否则交换链重建会砸在动画中间。
-	virtual bool QmUiAnimationsIdle() const { return true; }
+	virtual bool ExUiAnimationsIdle() const { return true; }
 	// 连接资源在常规主循环推进，编辑器占用游戏更新时也不能暂停准备。
 	virtual void OnConnectionResourceUpdate() {}
 	virtual bool ConnectionResourcePreparationFailed() const { return false; }
@@ -554,7 +554,7 @@ public:
 	virtual bool IsBindEditorActive() const { return false; }
 	virtual void OnScreenshotTaken(class CImageInfo &&Image, const char *pPath) = 0;
 	virtual IGraphics::FScreenshotProcessor ScreenshotProcessor() = 0;
-	// QmClient 合影文件首次打开时设置自动取景；具体相机实现属于游戏客户端层。
+	// ExClient 合影文件首次打开时设置自动取景；具体相机实现属于游戏客户端层。
 	virtual void SetPoseCamera(vec2 Center, float Zoom) = 0;
 	// 合影皮肤准备度：合成快照里引用的皮肤是否都已可绘制。
 	// 合影没有 demo 播放，皮肤只能按名字异步加载；没等加载完就抓帧，
@@ -620,7 +620,7 @@ public:
 	virtual void InitializeLanguage() = 0;
 
 	virtual void ForceUpdateConsoleRemoteCompletionSuggestions() = 0;
-	virtual void RenderQmMonitoringHud() = 0;
+	virtual void RenderExMonitoringHud() = 0;
 };
 
 extern IGameClient *CreateGameClient();

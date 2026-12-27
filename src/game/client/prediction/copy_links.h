@@ -1,7 +1,7 @@
 #ifndef GAME_CLIENT_PREDICTION_COPY_LINKS_H
 #define GAME_CLIENT_PREDICTION_COPY_LINKS_H
 
-namespace QmCopyLinks
+namespace ExCopyLinks
 {
 	// 世界和实体各自维护一对借用引用，解除时只修改仍指向本节点的反向引用。
 	template<typename T>

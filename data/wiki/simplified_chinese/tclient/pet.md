@@ -22,4 +22,4 @@
 ## 相关
 
 - [皮肤搜索](deck:tee-skin-list)
-- [Tee 外观](qm:skin_appearance)
+- [Tee 外观](ex:skin_appearance)

@@ -41,31 +41,31 @@ else()
   message(FATAL_ERROR "Couldn't parse version from src/game/version.h")
 endif()
 
-# <QmClient>
+# <ExClient>
 
 set(DATA_VERSION_FILE "${CMAKE_BINARY_DIR}/data/data_version.txt")
 file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/data")
 
 file(WRITE "${DATA_VERSION_FILE}" "DDNet ${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}\n")
 
-file(STRINGS src/game/version.h QMCLIENT_VERSION_LINE
+file(STRINGS src/game/version.h EXCLIENT_VERSION_LINE
   LIMIT_COUNT 1
-  REGEX "^#define QMCLIENT_BASE_VERSION "
+  REGEX "^#define EXCLIENT_BASE_VERSION "
 )
-string(REGEX REPLACE "^#define QMCLIENT_BASE_VERSION \"" "" QMCLIENT_VERSION_NUMBER "${QMCLIENT_VERSION_LINE}")
-string(REGEX REPLACE "\"$" "" QMCLIENT_VERSION_NUMBER "${QMCLIENT_VERSION_NUMBER}")
-if(NOT QMCLIENT_VERSION_NUMBER MATCHES "^[0-9]+\\.[0-9]+$")
-  message(FATAL_ERROR "Couldn't parse QmClient version from src/game/version.h")
+string(REGEX REPLACE "^#define EXCLIENT_BASE_VERSION \"" "" EXCLIENT_VERSION_NUMBER "${EXCLIENT_VERSION_LINE}")
+string(REGEX REPLACE "\"$" "" EXCLIENT_VERSION_NUMBER "${EXCLIENT_VERSION_NUMBER}")
+if(NOT EXCLIENT_VERSION_NUMBER MATCHES "^[0-9]+\\.[0-9]+$")
+  message(FATAL_ERROR "Couldn't parse ExClient version from src/game/version.h")
 endif()
-file(STRINGS src/game/version.h QMCLIENT_PREVIEW_LINE
+file(STRINGS src/game/version.h EXCLIENT_PREVIEW_LINE
   LIMIT_COUNT 1
-  REGEX "^#define QMCLIENT_PREVIEW_NUMBER "
+  REGEX "^#define EXCLIENT_PREVIEW_NUMBER "
 )
-string(REGEX REPLACE "^#define QMCLIENT_PREVIEW_NUMBER " "" QMCLIENT_PREVIEW_NUMBER "${QMCLIENT_PREVIEW_LINE}")
-if(NOT QMCLIENT_PREVIEW_NUMBER MATCHES "^[0-9]+$")
-  message(FATAL_ERROR "Couldn't parse QmClient preview number from src/game/version.h")
+string(REGEX REPLACE "^#define EXCLIENT_PREVIEW_NUMBER " "" EXCLIENT_PREVIEW_NUMBER "${EXCLIENT_PREVIEW_LINE}")
+if(NOT EXCLIENT_PREVIEW_NUMBER MATCHES "^[0-9]+$")
+  message(FATAL_ERROR "Couldn't parse ExClient preview number from src/game/version.h")
 endif()
-project(EXclient VERSION ${QMCLIENT_VERSION_NUMBER})
+project(EXclient VERSION ${EXCLIENT_VERSION_NUMBER})
 
 # Ninja matches /showIncludes byte-for-byte. CMake can decode localized MSVC
 # output using the console code page even when cl.exe emits UTF-8.
@@ -84,13 +84,13 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" AND CMAKE_GENERATOR MATCHES "^Ninja")
     message(FATAL_ERROR "Cannot detect MSVC /showIncludes prefix for Ninja: ${_includes}")
   endif()
 endif()
-set(QMCLIENT_PACKAGE_VERSION ${QMCLIENT_VERSION_NUMBER})
-if(QMCLIENT_PREVIEW_NUMBER GREATER 0)
-  string(APPEND QMCLIENT_PACKAGE_VERSION "-preview.${QMCLIENT_PREVIEW_NUMBER}")
+set(EXCLIENT_PACKAGE_VERSION ${EXCLIENT_VERSION_NUMBER})
+if(EXCLIENT_PREVIEW_NUMBER GREATER 0)
+  string(APPEND EXCLIENT_PACKAGE_VERSION "-preview.${EXCLIENT_PREVIEW_NUMBER}")
 endif()
-file(APPEND "${DATA_VERSION_FILE}" "QmClient ${QMCLIENT_PACKAGE_VERSION}\n")
+file(APPEND "${DATA_VERSION_FILE}" "ExClient ${EXCLIENT_PACKAGE_VERSION}\n")
 
-# </QmClient>
+# </ExClient>
 
 set(ORIGINAL_CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH})
 set(ORIGINAL_CMAKE_REQUIRED_INCLUDES ${CMAKE_REQUIRED_INCLUDES})
@@ -188,10 +188,10 @@ option(CLIENT "Compile client" ON)
 option(SERVER "Compile server" ON)
 option(TOOLS "Compile tools" ON)
 option(DOWNLOAD_GTEST "Download and compile GTest" ${AUTO_DEPENDENCIES_DEFAULT})
-option(DOWNLOAD_BENCHMARK "Download and compile Google Benchmark (enables the qm-benchmarks target)" OFF)
-option(QMCLIENT_ENABLE_TRACY "Link Tracy profiler client for runtime diagnostics (runtime markers gated by qm_tracy)" OFF)
+option(DOWNLOAD_BENCHMARK "Download and compile Google Benchmark (enables the ex-benchmarks target)" OFF)
+option(EXCLIENT_ENABLE_TRACY "Link Tracy profiler client for runtime diagnostics (runtime markers gated by ex_tracy)" OFF)
 option(STEAM "Build the Steam release version" ON)
-option(QM_BUNDLE_MSVC_RUNTIME "Bundle the MSVC runtime DLLs next to the Windows client" ON)
+option(EX_BUNDLE_MSVC_RUNTIME "Bundle the MSVC runtime DLLs next to the Windows client" ON)
 option(DISCORD "Enable Discord rich presence support" OFF)
 option(DISCORD_DYNAMIC "Enable discovering Discord rich presence libraries at runtime (Linux only)" OFF)
 option(PREFER_BUNDLED_LIBS "Prefer bundled libraries over system libraries" ${AUTO_DEPENDENCIES_DEFAULT})
@@ -199,7 +199,7 @@ option(DEV "Don't generate stuff necessary for packaging" OFF)
 option(VULKAN "Enable the vulkan backend" ${AUTO_VULKAN_BACKEND})
 option(METAL "Enable the native Metal backend" ${AUTO_METAL_BACKEND})
 option(MPRIS "Enable MPRIS media session integration via D-Bus (Linux)" ON)
-include(cmake/QmAppleGraphics.cmake)
+include(cmake/ExAppleGraphics.cmake)
 option(EXCEPTION_HANDLING "Enable crashdumps (only works with Windows)" ON)
 option(IPO "Enable interprocedural optimizations" ON)
 option(PRECOMPILE_HEADERS "Precompile commonly used headers to speed up compilation (requires CMake 3.16)" ON)
@@ -210,16 +210,16 @@ if(PRECOMPILE_HEADERS AND NUM_OSX_ARCHITECTURES GREATER 1)
 endif()
 option(FUSE_LD "Linker to use" OFF)
 option(SECURITY_COMPILER_FLAGS "Whether to set security-relevant compiler flags like -D_FORTIFY_SOURCE=3 and -fstack-protector-strong" ON)
-option(QM_DISABLE_PARALLEL_COMPILE "Disable /MP for compiler warnings-sensitive gates" OFF)
-option(QM_MSVC_USE_EMBEDDED_DEBUG_INFO "Use embedded MSVC debug information instead of per-target PDB files" OFF)
-option(QM_MSVC_OPTIMIZE_GLOBAL_DATA "Enable MSVC global data optimization in optimized builds" ON)
-option(QM_MSVC_ANALYZE "Enable MSVC /analyze static analysis (Windows only)" OFF)
-option(QM_STRICT_WARNINGS "Treat compiler warnings as errors" OFF)
-option(QMCLIENT_PORTABLE "Build a dedicated Windows portable client defaulting to executable-relative profile" OFF)
-option(QMCLIENT_TEST_STORAGE "Enable isolated storage in a non-release test client" OFF)
-option(QMCLIENT_CANDIDATE_BUILD "Mark this build as a manual preview candidate using a formal X.Y version" OFF)
-option(QMCLIENT_ENABLE_COVERAGE "Instrument C/C++ with source coverage (Clang: -fprofile-instr-generate/-fcoverage-mapping, GNU: --coverage); only for dedicated coverage builds, never for shipped binaries" OFF)
-if(QMCLIENT_ENABLE_COVERAGE)
+option(EX_DISABLE_PARALLEL_COMPILE "Disable /MP for compiler warnings-sensitive gates" OFF)
+option(EX_MSVC_USE_EMBEDDED_DEBUG_INFO "Use embedded MSVC debug information instead of per-target PDB files" OFF)
+option(EX_MSVC_OPTIMIZE_GLOBAL_DATA "Enable MSVC global data optimization in optimized builds" ON)
+option(EX_MSVC_ANALYZE "Enable MSVC /analyze static analysis (Windows only)" OFF)
+option(EX_STRICT_WARNINGS "Treat compiler warnings as errors" OFF)
+option(EXCLIENT_PORTABLE "Build a dedicated Windows portable client defaulting to executable-relative profile" OFF)
+option(EXCLIENT_TEST_STORAGE "Enable isolated storage in a non-release test client" OFF)
+option(EXCLIENT_CANDIDATE_BUILD "Mark this build as a manual preview candidate using a formal X.Y version" OFF)
+option(EXCLIENT_ENABLE_COVERAGE "Instrument C/C++ with source coverage (Clang: -fprofile-instr-generate/-fcoverage-mapping, GNU: --coverage); only for dedicated coverage builds, never for shipped binaries" OFF)
+if(EXCLIENT_ENABLE_COVERAGE)
   if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
     add_compile_options(-fprofile-instr-generate -fcoverage-mapping)
     add_link_options(-fprofile-instr-generate)
@@ -227,19 +227,19 @@ if(QMCLIENT_ENABLE_COVERAGE)
     add_compile_options(--coverage)
     add_link_options(--coverage)
   else()
-    message(FATAL_ERROR "QMCLIENT_ENABLE_COVERAGE 仅支持 Clang 或 GNU 编译器，当前为 ${CMAKE_CXX_COMPILER_ID}；请用独立构建目录并参见 .github/workflows/coverage.yml")
+    message(FATAL_ERROR "EXCLIENT_ENABLE_COVERAGE 仅支持 Clang 或 GNU 编译器，当前为 ${CMAKE_CXX_COMPILER_ID}；请用独立构建目录并参见 .github/workflows/coverage.yml")
   endif()
 endif()
-if((QMCLIENT_PORTABLE OR QMCLIENT_TEST_STORAGE) AND NOT TARGET_OS STREQUAL "windows")
-  message(FATAL_ERROR "QmClient dedicated storage builds currently require Windows")
+if((EXCLIENT_PORTABLE OR EXCLIENT_TEST_STORAGE) AND NOT TARGET_OS STREQUAL "windows")
+  message(FATAL_ERROR "ExClient dedicated storage builds currently require Windows")
 endif()
-if(QMCLIENT_PORTABLE AND QMCLIENT_TEST_STORAGE)
+if(EXCLIENT_PORTABLE AND EXCLIENT_TEST_STORAGE)
   message(FATAL_ERROR "Portable and isolated test builds must use separate build directories")
 endif()
-if(QMCLIENT_TEST_STORAGE AND NOT DEV)
-  message(FATAL_ERROR "QMCLIENT_TEST_STORAGE is only allowed with DEV=ON; test builds cannot be packaged")
+if(EXCLIENT_TEST_STORAGE AND NOT DEV)
+  message(FATAL_ERROR "EXCLIENT_TEST_STORAGE is only allowed with DEV=ON; test builds cannot be packaged")
 endif()
-if(QMCLIENT_CANDIDATE_BUILD AND QMCLIENT_PREVIEW_NUMBER GREATER 0)
+if(EXCLIENT_CANDIDATE_BUILD AND EXCLIENT_PREVIEW_NUMBER GREATER 0)
   message(FATAL_ERROR "Candidate builds use a formal X.Y version and cannot also be nightly previews")
 endif()
 
@@ -247,137 +247,137 @@ endif()
 # 仅在客户端本体为 x64 时构建；ARM64 客户端跳过这些组件。
 if(TARGET_OS STREQUAL "windows" AND TARGET_BITS STREQUAL "64" AND CMAKE_C_COMPILER_ARCHITECTURE_ID STREQUAL "x64")
   add_subdirectory(vendor/minhook EXCLUDE_FROM_ALL)
-  add_library(qm-nmt-hook64 MODULE
-    src/qm/hooks/netease/qm_netease_hook_dll.cpp
-    src/game/client/components/qmclient/netease_hook/qm_netease_hook_protocol.cpp
-    src/game/client/components/qmclient/netease_hook/qm_netease_hook_v5_writer.cpp
-    src/game/client/components/qmclient/netease_hook/qm_netease_hook_protocol.h
-    src/game/client/components/qmclient/netease_hook/qm_netease_hook_v5_writer.h
+  add_library(ex-nmt-hook64 MODULE
+    src/ex/hooks/netease/ex_netease_hook_dll.cpp
+    src/game/client/components/exclient/netease_hook/ex_netease_hook_protocol.cpp
+    src/game/client/components/exclient/netease_hook/ex_netease_hook_v5_writer.cpp
+    src/game/client/components/exclient/netease_hook/ex_netease_hook_protocol.h
+    src/game/client/components/exclient/netease_hook/ex_netease_hook_v5_writer.h
   )
-  set_target_properties(qm-nmt-hook64 PROPERTIES OUTPUT_NAME "qm-nmt-hook64")
-  set_property(TARGET qm-nmt-hook64 PROPERTY CXX_STANDARD 20)
-    set_property(TARGET qm-nmt-hook64 PROPERTY CXX_STANDARD_REQUIRED ON)
-    set_property(TARGET qm-nmt-hook64 PROPERTY CXX_EXTENSIONS OFF)
-    target_compile_options(qm-nmt-hook64 PRIVATE /utf-8)
-  target_include_directories(qm-nmt-hook64 PRIVATE src vendor/minhook/include)
-  target_compile_definitions(qm-nmt-hook64 PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
-  target_link_libraries(qm-nmt-hook64 PRIVATE minhook windowsapp bcrypt)
+  set_target_properties(ex-nmt-hook64 PROPERTIES OUTPUT_NAME "ex-nmt-hook64")
+  set_property(TARGET ex-nmt-hook64 PROPERTY CXX_STANDARD 20)
+    set_property(TARGET ex-nmt-hook64 PROPERTY CXX_STANDARD_REQUIRED ON)
+    set_property(TARGET ex-nmt-hook64 PROPERTY CXX_EXTENSIONS OFF)
+    target_compile_options(ex-nmt-hook64 PRIVATE /utf-8)
+  target_include_directories(ex-nmt-hook64 PRIVATE src vendor/minhook/include)
+  target_compile_definitions(ex-nmt-hook64 PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
+  target_link_libraries(ex-nmt-hook64 PRIVATE minhook windowsapp bcrypt)
 
-  # 网易云启动期 Bootstrap 在 QmClient 目录中使用独立文件名；部署器只在
+  # 网易云启动期 Bootstrap 在 ExClient 目录中使用独立文件名；部署器只在
   # 网易云安装目录内将它安装为 version.dll，并拒绝覆盖未知同名 DLL。
-  add_library(qm-nmt-bootstrap SHARED
-    src/qm/hooks/netease/qm_netease_version_proxy.cpp
-    src/qm/hooks/netease/qm_netease_bootstrap.cpp
-    src/qm/hooks/netease/qm_netease_bootstrap.h
-    src/qm/hooks/netease/qm_netease_version_proxy.def
+  add_library(ex-nmt-bootstrap SHARED
+    src/ex/hooks/netease/ex_netease_version_proxy.cpp
+    src/ex/hooks/netease/ex_netease_bootstrap.cpp
+    src/ex/hooks/netease/ex_netease_bootstrap.h
+    src/ex/hooks/netease/ex_netease_version_proxy.def
   )
-  set_target_properties(qm-nmt-bootstrap PROPERTIES OUTPUT_NAME "qm-nmt-bootstrap")
-  set_property(TARGET qm-nmt-bootstrap PROPERTY CXX_STANDARD 20)
-    set_property(TARGET qm-nmt-bootstrap PROPERTY CXX_STANDARD_REQUIRED ON)
-    set_property(TARGET qm-nmt-bootstrap PROPERTY CXX_EXTENSIONS OFF)
-    target_compile_options(qm-nmt-bootstrap PRIVATE /utf-8)
-  target_include_directories(qm-nmt-bootstrap PRIVATE src)
-  target_compile_definitions(qm-nmt-bootstrap PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
-  target_link_libraries(qm-nmt-bootstrap PRIVATE ws2_32)
+  set_target_properties(ex-nmt-bootstrap PROPERTIES OUTPUT_NAME "ex-nmt-bootstrap")
+  set_property(TARGET ex-nmt-bootstrap PROPERTY CXX_STANDARD 20)
+    set_property(TARGET ex-nmt-bootstrap PROPERTY CXX_STANDARD_REQUIRED ON)
+    set_property(TARGET ex-nmt-bootstrap PROPERTY CXX_EXTENSIONS OFF)
+    target_compile_options(ex-nmt-bootstrap PRIVATE /utf-8)
+  target_include_directories(ex-nmt-bootstrap PRIVATE src)
+  target_compile_definitions(ex-nmt-bootstrap PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
+  target_link_libraries(ex-nmt-bootstrap PRIVATE ws2_32)
 
-  add_executable(qm-nmt-helper src/qm/hooks/netease/qm_netease_hook_helper.cpp)
-  target_sources(qm-nmt-helper PRIVATE
-    src/qm/hooks/netease/qm_netease_bootstrap.cpp
-    src/qm/hooks/netease/qm_netease_cdp.cpp
-    src/qm/hooks/netease/qm_netease_cdp_client.cpp
-    src/qm/hooks/netease/qm_netease_cdp_io.h
-    src/qm/music/qm_music_source.h
-    src/qm/music/qm_kugou_protocol.h
-    src/qm/music/qm_qqmusic_protocol.h
-    src/qm/hooks/netease/qm_netease_frontend_bridge.cpp
-    src/qm/hooks/netease/qm_netease_remote_injection.h
-    src/qm/hooks/netease/qm_netease_helper_input.h
-    src/game/client/components/qmclient/netease_hook/qm_netease_lyrics_channel.cpp
-    src/game/client/components/qmclient/netease/netease_lyric_parser.cpp
-    src/game/client/components/qmclient/netease/netease_lyric_state.cpp
-    src/game/client/components/qmclient/netease/netease_lyric_timeline.cpp
-    src/game/client/components/qmclient/netease_hook/qm_netease_hook_protocol.cpp
-    src/game/client/components/qmclient/netease_hook/qm_netease_hook_v5_writer.cpp
+  add_executable(ex-nmt-helper src/ex/hooks/netease/ex_netease_hook_helper.cpp)
+  target_sources(ex-nmt-helper PRIVATE
+    src/ex/hooks/netease/ex_netease_bootstrap.cpp
+    src/ex/hooks/netease/ex_netease_cdp.cpp
+    src/ex/hooks/netease/ex_netease_cdp_client.cpp
+    src/ex/hooks/netease/ex_netease_cdp_io.h
+    src/ex/music/ex_music_source.h
+    src/ex/music/ex_kugou_protocol.h
+    src/ex/music/ex_qqmusic_protocol.h
+    src/ex/hooks/netease/ex_netease_frontend_bridge.cpp
+    src/ex/hooks/netease/ex_netease_remote_injection.h
+    src/ex/hooks/netease/ex_netease_helper_input.h
+    src/game/client/components/exclient/netease_hook/ex_netease_lyrics_channel.cpp
+    src/game/client/components/exclient/netease/netease_lyric_parser.cpp
+    src/game/client/components/exclient/netease/netease_lyric_state.cpp
+    src/game/client/components/exclient/netease/netease_lyric_timeline.cpp
+    src/game/client/components/exclient/netease_hook/ex_netease_hook_protocol.cpp
+    src/game/client/components/exclient/netease_hook/ex_netease_hook_v5_writer.cpp
     src/engine/external/json-parser/json.c
   )
-  set_target_properties(qm-nmt-helper PROPERTIES OUTPUT_NAME "qm-nmt-helper")
-  set_property(TARGET qm-nmt-helper PROPERTY CXX_STANDARD 20)
-    set_property(TARGET qm-nmt-helper PROPERTY CXX_STANDARD_REQUIRED ON)
-    set_property(TARGET qm-nmt-helper PROPERTY CXX_EXTENSIONS OFF)
-    target_compile_options(qm-nmt-helper PRIVATE /utf-8)
-  target_include_directories(qm-nmt-helper PRIVATE src)
-  target_compile_definitions(qm-nmt-helper PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
-  target_link_libraries(qm-nmt-helper PRIVATE bcrypt winhttp ws2_32)
+  set_target_properties(ex-nmt-helper PROPERTIES OUTPUT_NAME "ex-nmt-helper")
+  set_property(TARGET ex-nmt-helper PROPERTY CXX_STANDARD 20)
+    set_property(TARGET ex-nmt-helper PROPERTY CXX_STANDARD_REQUIRED ON)
+    set_property(TARGET ex-nmt-helper PROPERTY CXX_EXTENSIONS OFF)
+    target_compile_options(ex-nmt-helper PRIVATE /utf-8)
+  target_include_directories(ex-nmt-helper PRIVATE src)
+  target_compile_definitions(ex-nmt-helper PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
+  target_link_libraries(ex-nmt-helper PRIVATE bcrypt winhttp ws2_32)
 
   # 汽水音乐 Hook Helper:发现 SodaMusic.exe 主进程,激活 Node inspector(9229),
   # 提取 sharedState 播放态(整首 KRC 歌词 + 逐字 + 翻译)。复用网易云 CDP 会话。
-  add_executable(qm-soda-helper
-    src/qm/hooks/soda/qm_soda_helper.cpp
-    src/qm/hooks/soda/qm_soda_probe.cpp
-    src/qm/hooks/soda/qm_soda_probe.h
-    src/qm/hooks/soda/qm_soda_protocol.cpp
-    src/qm/hooks/soda/qm_soda_protocol.h
-    src/qm/hooks/soda/qm_soda_watchdog.cpp
-    src/qm/hooks/soda/qm_soda_watchdog.h
-    src/qm/hooks/soda/qm_soda_writer.cpp
-    src/qm/hooks/soda/qm_soda_writer.h
-    src/qm/hooks/netease/qm_netease_cdp_client.cpp
-    src/qm/hooks/netease/qm_netease_cdp_io.h
-    src/qm/hooks/netease/qm_netease_cdp.cpp
-    src/game/client/components/qmclient/music_lyrics/music_lyrics_krc.cpp
-    src/game/client/components/qmclient/music_lyrics/music_lyrics_qrc.cpp
-    src/qm/music/qm_music_source.h
-    src/qm/music/qm_kugou_protocol.h
-    src/qm/music/qm_qqmusic_protocol.h
-    src/game/client/components/qmclient/netease/netease_lyric_parser.cpp
+  add_executable(ex-soda-helper
+    src/ex/hooks/soda/ex_soda_helper.cpp
+    src/ex/hooks/soda/ex_soda_probe.cpp
+    src/ex/hooks/soda/ex_soda_probe.h
+    src/ex/hooks/soda/ex_soda_protocol.cpp
+    src/ex/hooks/soda/ex_soda_protocol.h
+    src/ex/hooks/soda/ex_soda_watchdog.cpp
+    src/ex/hooks/soda/ex_soda_watchdog.h
+    src/ex/hooks/soda/ex_soda_writer.cpp
+    src/ex/hooks/soda/ex_soda_writer.h
+    src/ex/hooks/netease/ex_netease_cdp_client.cpp
+    src/ex/hooks/netease/ex_netease_cdp_io.h
+    src/ex/hooks/netease/ex_netease_cdp.cpp
+    src/game/client/components/exclient/music_lyrics/music_lyrics_krc.cpp
+    src/game/client/components/exclient/music_lyrics/music_lyrics_qrc.cpp
+    src/ex/music/ex_music_source.h
+    src/ex/music/ex_kugou_protocol.h
+    src/ex/music/ex_qqmusic_protocol.h
+    src/game/client/components/exclient/netease/netease_lyric_parser.cpp
     src/engine/external/json-parser/json.c
   )
-  set_target_properties(qm-soda-helper PROPERTIES OUTPUT_NAME "qm-soda-helper")
-  set_property(TARGET qm-soda-helper PROPERTY CXX_STANDARD 20)
-    set_property(TARGET qm-soda-helper PROPERTY CXX_STANDARD_REQUIRED ON)
-    set_property(TARGET qm-soda-helper PROPERTY CXX_EXTENSIONS OFF)
-    target_compile_options(qm-soda-helper PRIVATE /utf-8)
-  set_property(TARGET qm-soda-helper PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
-  target_include_directories(qm-soda-helper PRIVATE src)
-  target_compile_definitions(qm-soda-helper PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
-  target_link_libraries(qm-soda-helper PRIVATE bcrypt winhttp ws2_32)
+  set_target_properties(ex-soda-helper PROPERTIES OUTPUT_NAME "ex-soda-helper")
+  set_property(TARGET ex-soda-helper PROPERTY CXX_STANDARD 20)
+    set_property(TARGET ex-soda-helper PROPERTY CXX_STANDARD_REQUIRED ON)
+    set_property(TARGET ex-soda-helper PROPERTY CXX_EXTENSIONS OFF)
+    target_compile_options(ex-soda-helper PRIVATE /utf-8)
+  set_property(TARGET ex-soda-helper PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+  target_include_directories(ex-soda-helper PRIVATE src)
+  target_compile_definitions(ex-soda-helper PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
+  target_link_libraries(ex-soda-helper PRIVATE bcrypt winhttp ws2_32)
 
   # 酷狗与 QQ 音乐共用独立采集进程，网络与进程读取不进入游戏主线程。
-  add_executable(qm-music-helper
-    src/qm/music/qm_music_helper.cpp
-    src/qm/music/qm_music_source.h
-    src/qm/music/qm_music_publication.cpp
-    src/qm/music/qm_music_publication.h
-    src/qm/music/qm_kugou_source.cpp
-    src/qm/music/qm_kugou_source.h
-    src/qm/music/qm_kugou_lyric_request.h
-    src/qm/music/qm_kugou_protocol.cpp
-    src/qm/music/qm_kugou_protocol.h
-    src/qm/music/qm_qqmusic_source.cpp
-    src/qm/music/qm_qqmusic_source.h
-    src/qm/music/qm_qqmusic_lyric_request.h
-    src/qm/music/qm_qqmusic_protocol.cpp
-    src/qm/music/qm_qqmusic_protocol.h
-    src/qm/hooks/soda/qm_soda_protocol.cpp
-    src/qm/hooks/soda/qm_soda_writer.cpp
-    src/qm/hooks/netease/qm_netease_cdp_client.cpp
-    src/qm/hooks/netease/qm_netease_cdp_io.h
-    src/qm/hooks/netease/qm_netease_cdp.cpp
-    src/game/client/components/qmclient/music_lyrics/music_lyrics_krc.cpp
-    src/game/client/components/qmclient/music_lyrics/music_lyrics_qrc.cpp
-    src/game/client/components/qmclient/netease/netease_lyric_parser.cpp
+  add_executable(ex-music-helper
+    src/ex/music/ex_music_helper.cpp
+    src/ex/music/ex_music_source.h
+    src/ex/music/ex_music_publication.cpp
+    src/ex/music/ex_music_publication.h
+    src/ex/music/ex_kugou_source.cpp
+    src/ex/music/ex_kugou_source.h
+    src/ex/music/ex_kugou_lyric_request.h
+    src/ex/music/ex_kugou_protocol.cpp
+    src/ex/music/ex_kugou_protocol.h
+    src/ex/music/ex_qqmusic_source.cpp
+    src/ex/music/ex_qqmusic_source.h
+    src/ex/music/ex_qqmusic_lyric_request.h
+    src/ex/music/ex_qqmusic_protocol.cpp
+    src/ex/music/ex_qqmusic_protocol.h
+    src/ex/hooks/soda/ex_soda_protocol.cpp
+    src/ex/hooks/soda/ex_soda_writer.cpp
+    src/ex/hooks/netease/ex_netease_cdp_client.cpp
+    src/ex/hooks/netease/ex_netease_cdp_io.h
+    src/ex/hooks/netease/ex_netease_cdp.cpp
+    src/game/client/components/exclient/music_lyrics/music_lyrics_krc.cpp
+    src/game/client/components/exclient/music_lyrics/music_lyrics_qrc.cpp
+    src/game/client/components/exclient/netease/netease_lyric_parser.cpp
     src/engine/external/json-parser/json.c
   )
-  set_target_properties(qm-music-helper PROPERTIES
+  set_target_properties(ex-music-helper PROPERTIES
     CXX_STANDARD 20
     CXX_STANDARD_REQUIRED ON
     CXX_EXTENSIONS OFF
     MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>"
   )
-  target_compile_options(qm-music-helper PRIVATE /utf-8)
-  target_include_directories(qm-music-helper PRIVATE src)
-  target_compile_definitions(qm-music-helper PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
-  target_link_libraries(qm-music-helper PRIVATE bcrypt winhttp ws2_32 iphlpapi version advapi32 user32)
+  target_compile_options(ex-music-helper PRIVATE /utf-8)
+  target_include_directories(ex-music-helper PRIVATE src)
+  target_compile_definitions(ex-music-helper PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
+  target_link_libraries(ex-music-helper PRIVATE bcrypt winhttp ws2_32 iphlpapi version advapi32 user32)
 endif()
 
 if(TARGET_OS STREQUAL "android")
@@ -399,7 +399,7 @@ endif()
 
 # Set version if not explicitly set
 if(NOT VERSION)
-  set(VERSION ${QMCLIENT_PACKAGE_VERSION})
+  set(VERSION ${EXCLIENT_PACKAGE_VERSION})
 endif()
 
 set(OpenGL_GL_PREFERENCE LEGACY)
@@ -446,7 +446,7 @@ if(WIN32)
 else()
   set(CLIENT_EXECUTABLE EXclient CACHE STRING "Name of the built client executable")
 endif()
-set(IOS_BUNDLE_IDENTIFIER "org.qmclient.client" CACHE STRING "iOS bundle identifier")
+set(IOS_BUNDLE_IDENTIFIER "org.exclient.client" CACHE STRING "iOS bundle identifier")
 option(IOS_USE_ASSET_CATALOG "Compile the iOS app icon asset catalog" ON)
 
 ########################################################################
@@ -827,14 +827,14 @@ if(TARGET_OS STREQUAL "android")
 endif()
 find_package(ZLIB)
 # 汽水 Helper 与网易云 Helper 都在 find_package 之前定义,这里补链接 zlib。
-if(TARGET qm-soda-helper)
-  target_include_directories(qm-soda-helper PRIVATE ${ZLIB_INCLUDE_DIRS})
-  target_link_libraries(qm-soda-helper PRIVATE ${ZLIB_LIBRARIES})
+if(TARGET ex-soda-helper)
+  target_include_directories(ex-soda-helper PRIVATE ${ZLIB_INCLUDE_DIRS})
+  target_link_libraries(ex-soda-helper PRIVATE ${ZLIB_LIBRARIES})
 endif()
 # 音乐 Helper 同样在 find_package 之前定义（酷狗/QQ 音乐采集），这里补链接 zlib。
-if(TARGET qm-music-helper)
-  target_include_directories(qm-music-helper PRIVATE ${ZLIB_INCLUDE_DIRS})
-  target_link_libraries(qm-music-helper PRIVATE ${ZLIB_LIBRARIES})
+if(TARGET ex-music-helper)
+  target_include_directories(ex-music-helper PRIVATE ${ZLIB_INCLUDE_DIRS})
+  target_link_libraries(ex-music-helper PRIVATE ${ZLIB_LIBRARIES})
 endif()
 find_package(Crypto)
 if(NOT TARGET_OS STREQUAL "emscripten")
@@ -873,7 +873,7 @@ find_package(PNG)
 find_package(Python3)
 find_package(WebP)
 if(CLIENT AND NOT WebP_FOUND)
-  message(FATAL_ERROR "QmClient client requires WebP for bundled chat emojis and friend-link icons")
+  message(FATAL_ERROR "ExClient client requires WebP for bundled chat emojis and friend-link icons")
 endif()
 find_package(Rust)
 if(CLIENT)
@@ -1282,16 +1282,16 @@ if(NOT(GTEST_FOUND) AND DOWNLOAD_GTEST)
   endif()
 endif()
 
-include(cmake/QmGTest.cmake)
-qm_resolve_gtest_targets(QM_GTEST_LIBRARIES QM_GTEST_MAIN_TARGET)
+include(cmake/ExGTest.cmake)
+ex_resolve_gtest_targets(EX_GTEST_LIBRARIES EX_GTEST_MAIN_TARGET)
 
 ########################################################################
-# DOWNLOAD BENCHMARK（可选，供 qm-benchmarks 目标使用）
+# DOWNLOAD BENCHMARK（可选，供 ex-benchmarks 目标使用）
 ########################################################################
 
 find_package(benchmark 1.9 CONFIG QUIET)
 if(NOT(TARGET benchmark::benchmark) AND DOWNLOAD_BENCHMARK)
-  set(QM_BENCHMARK_VERSION v1.9.4)
+  set(EX_BENCHMARK_VERSION v1.9.4)
   configure_file(cmake/Download_Benchmark_CMakeLists.txt.in benchmark-download/CMakeLists.txt)
   set(BENCHMARK_CMAKE_ARGS -G "${CMAKE_GENERATOR}")
   if(CMAKE_MAKE_PROGRAM)
@@ -1342,8 +1342,8 @@ endif()
 # TRACY（可选，构建期开关；默认关闭时零依赖、零开销）
 ########################################################################
 
-if(QMCLIENT_ENABLE_TRACY)
-  set(QM_TRACY_VERSION v0.15.0)
+if(EXCLIENT_ENABLE_TRACY)
+  set(EX_TRACY_VERSION v0.15.0)
   configure_file(cmake/Download_Tracy_CMakeLists.txt.in tracy-download/CMakeLists.txt)
   set(TRACY_CMAKE_ARGS -G "${CMAKE_GENERATOR}")
   if(CMAKE_MAKE_PROGRAM)
@@ -1354,7 +1354,7 @@ if(QMCLIENT_ENABLE_TRACY)
     WORKING_DIRECTORY ${PROJECT_BINARY_DIR}/tracy-download
   )
   if(result)
-    message(FATAL_ERROR "Tracy 下载配置失败（网络不可达时请预置 tracy-src 或关闭 QMCLIENT_ENABLE_TRACY）")
+    message(FATAL_ERROR "Tracy 下载配置失败（网络不可达时请预置 tracy-src 或关闭 EXCLIENT_ENABLE_TRACY）")
   endif()
   execute_process(COMMAND ${CMAKE_COMMAND} --build .
     RESULT_VARIABLE result
@@ -1418,12 +1418,12 @@ set_glob(RUST_ENGINE_SHARED GLOB_RECURSE "rs;toml" src/engine/shared
   build.rs
   config.rs
   lib.rs
-  qm_update.rs
-  qm_websocket.rs
+  ex_update.rs
+  ex_websocket.rs
   rust_version.rs
 )
 
-set_glob(RUST_QM_UPDATE GLOB_RECURSE "rs;toml" src/qm/update
+set_glob(RUST_EX_UPDATE GLOB_RECURSE "rs;toml" src/ex/update
   Cargo.toml
   lib.rs
 )
@@ -1604,19 +1604,19 @@ set(RUST_SRC
       ${RUST_BASE}
       ${RUST_ENGINE_INTERFACE}
       ${RUST_ENGINE_SHARED}
-      ${RUST_QM_UPDATE}
+      ${RUST_EX_UPDATE}
       Cargo.toml
       Cargo.lock
 )
 set(RUST_TARGETS engine_shared)
 if(TARGET_OS STREQUAL "windows")
-  list(APPEND RUST_TARGETS qm_update)
+  list(APPEND RUST_TARGETS ex_update)
 endif()
 if(NOT CMAKE_OSX_ARCHITECTURES OR TARGET_OS STREQUAL "ios")
   set(RUST_OUTPUTS)
   foreach(rust_target ${RUST_TARGETS})
-    if(rust_target STREQUAL "qm_update")
-      set(LIBRARY_NAME "${CMAKE_STATIC_LIBRARY_PREFIX}qm_update${CMAKE_STATIC_LIBRARY_SUFFIX}")
+    if(rust_target STREQUAL "ex_update")
+      set(LIBRARY_NAME "${CMAKE_STATIC_LIBRARY_PREFIX}ex_update${CMAKE_STATIC_LIBRARY_SUFFIX}")
     else()
       set(LIBRARY_NAME "${CMAKE_STATIC_LIBRARY_PREFIX}ddnet_${rust_target}${CMAKE_STATIC_LIBRARY_SUFFIX}")
     endif()
@@ -1640,8 +1640,8 @@ if(NOT CMAKE_OSX_ARCHITECTURES OR TARGET_OS STREQUAL "ios")
   )
 else()
   foreach(rust_target ${RUST_TARGETS})
-    if(rust_target STREQUAL "qm_update")
-      set(LIBRARY_NAME "${CMAKE_STATIC_LIBRARY_PREFIX}qm_update${CMAKE_STATIC_LIBRARY_SUFFIX}")
+    if(rust_target STREQUAL "ex_update")
+      set(LIBRARY_NAME "${CMAKE_STATIC_LIBRARY_PREFIX}ex_update${CMAKE_STATIC_LIBRARY_SUFFIX}")
     else()
       set(LIBRARY_NAME "${CMAKE_STATIC_LIBRARY_PREFIX}ddnet_${rust_target}${CMAKE_STATIC_LIBRARY_SUFFIX}")
     endif()
@@ -1667,8 +1667,8 @@ else()
   foreach(arch ${RUST_OSX_ARCHITECTURES})
     set(RUST_OUTPUTS)
     foreach(rust_target ${RUST_TARGETS})
-      if(rust_target STREQUAL "qm_update")
-        set(LIBRARY_NAME "${CMAKE_STATIC_LIBRARY_PREFIX}qm_update${CMAKE_STATIC_LIBRARY_SUFFIX}")
+      if(rust_target STREQUAL "ex_update")
+        set(LIBRARY_NAME "${CMAKE_STATIC_LIBRARY_PREFIX}ex_update${CMAKE_STATIC_LIBRARY_SUFFIX}")
       else()
         set(LIBRARY_NAME "${CMAKE_STATIC_LIBRARY_PREFIX}ddnet_${rust_target}${CMAKE_STATIC_LIBRARY_SUFFIX}")
       endif()
@@ -1725,7 +1725,7 @@ set(EXPECTED_DATA
   audio/hook_noattach-02.wv
   audio/hook_noattach-03.wv
   audio/music_menu.wv
-  audio/crash_music/qm_festive_haoyunlai.opus
+  audio/crash_music/ex_festive_haoyunlai.opus
   audio/sfx_ctf_cap_pl.wv
   audio/sfx_ctf_drop.wv
   audio/sfx_ctf_grab_en.wv
@@ -2792,58 +2792,58 @@ set(COPY_FILES
 )
 file(COPY ${COPY_FILES} DESTINATION .)
 
-set(QM_MSVC_RUNTIME_DLL_NAMES)
-if(TARGET_OS STREQUAL "windows" AND MSVC AND QM_BUNDLE_MSVC_RUNTIME)
-  set(QM_MSVC_RUNTIME_ARCH "x64")
+set(EX_MSVC_RUNTIME_DLL_NAMES)
+if(TARGET_OS STREQUAL "windows" AND MSVC AND EX_BUNDLE_MSVC_RUNTIME)
+  set(EX_MSVC_RUNTIME_ARCH "x64")
   if(CMAKE_CXX_COMPILER_ARCHITECTURE_ID STREQUAL "ARM64")
-    set(QM_MSVC_RUNTIME_ARCH "arm64")
+    set(EX_MSVC_RUNTIME_ARCH "arm64")
   elseif(TARGET_BITS EQUAL 32)
-    set(QM_MSVC_RUNTIME_ARCH "x86")
+    set(EX_MSVC_RUNTIME_ARCH "x86")
   endif()
-  set(QM_MSVC_RUNTIME_DLL_NAMES vcruntime140.dll msvcp140.dll)
+  set(EX_MSVC_RUNTIME_DLL_NAMES vcruntime140.dll msvcp140.dll)
   if(NOT TARGET_BITS EQUAL 32)
-    list(APPEND QM_MSVC_RUNTIME_DLL_NAMES vcruntime140_1.dll)
+    list(APPEND EX_MSVC_RUNTIME_DLL_NAMES vcruntime140_1.dll)
   endif()
 
-  file(TO_CMAKE_PATH "${CMAKE_CXX_COMPILER}" QM_MSVC_COMPILER_PATH)
-  string(REGEX REPLACE "/Tools/MSVC/[^/]+/bin/.*$" "/Redist/MSVC" QM_MSVC_REDIST_ROOT "${QM_MSVC_COMPILER_PATH}")
-  set(QM_MSVC_REDIST_DIRS)
-  if(QM_MSVC_REDIST_ROOT)
-    file(GLOB QM_MSVC_REDIST_DIRS
-      "${QM_MSVC_REDIST_ROOT}/${CMAKE_CXX_COMPILER_VERSION}/${QM_MSVC_RUNTIME_ARCH}/Microsoft.VC*.CRT")
+  file(TO_CMAKE_PATH "${CMAKE_CXX_COMPILER}" EX_MSVC_COMPILER_PATH)
+  string(REGEX REPLACE "/Tools/MSVC/[^/]+/bin/.*$" "/Redist/MSVC" EX_MSVC_REDIST_ROOT "${EX_MSVC_COMPILER_PATH}")
+  set(EX_MSVC_REDIST_DIRS)
+  if(EX_MSVC_REDIST_ROOT)
+    file(GLOB EX_MSVC_REDIST_DIRS
+      "${EX_MSVC_REDIST_ROOT}/${CMAKE_CXX_COMPILER_VERSION}/${EX_MSVC_RUNTIME_ARCH}/Microsoft.VC*.CRT")
   endif()
-  if(NOT QM_MSVC_REDIST_DIRS AND DEFINED ENV{VCToolsRedistDir})
-    file(TO_CMAKE_PATH "$ENV{VCToolsRedistDir}" QM_MSVC_REDIST_ENV)
-    file(GLOB QM_MSVC_REDIST_DIRS
-      "${QM_MSVC_REDIST_ENV}/${QM_MSVC_RUNTIME_ARCH}/Microsoft.VC*.CRT")
+  if(NOT EX_MSVC_REDIST_DIRS AND DEFINED ENV{VCToolsRedistDir})
+    file(TO_CMAKE_PATH "$ENV{VCToolsRedistDir}" EX_MSVC_REDIST_ENV)
+    file(GLOB EX_MSVC_REDIST_DIRS
+      "${EX_MSVC_REDIST_ENV}/${EX_MSVC_RUNTIME_ARCH}/Microsoft.VC*.CRT")
   endif()
-  if(NOT QM_MSVC_REDIST_DIRS AND QM_MSVC_REDIST_ROOT)
-    file(GLOB QM_MSVC_REDIST_DIRS
-      "${QM_MSVC_REDIST_ROOT}/*/${QM_MSVC_RUNTIME_ARCH}/Microsoft.VC*.CRT")
-    list(SORT QM_MSVC_REDIST_DIRS COMPARE NATURAL ORDER DESCENDING)
+  if(NOT EX_MSVC_REDIST_DIRS AND EX_MSVC_REDIST_ROOT)
+    file(GLOB EX_MSVC_REDIST_DIRS
+      "${EX_MSVC_REDIST_ROOT}/*/${EX_MSVC_RUNTIME_ARCH}/Microsoft.VC*.CRT")
+    list(SORT EX_MSVC_REDIST_DIRS COMPARE NATURAL ORDER DESCENDING)
   endif()
 
-  set(QM_MSVC_RUNTIME_DIR)
-  foreach(qm_msvc_redist_dir ${QM_MSVC_REDIST_DIRS})
-    set(qm_msvc_runtime_complete TRUE)
-    foreach(qm_msvc_runtime_name ${QM_MSVC_RUNTIME_DLL_NAMES})
-      if(NOT EXISTS "${qm_msvc_redist_dir}/${qm_msvc_runtime_name}")
-        set(qm_msvc_runtime_complete FALSE)
+  set(EX_MSVC_RUNTIME_DIR)
+  foreach(ex_msvc_redist_dir ${EX_MSVC_REDIST_DIRS})
+    set(ex_msvc_runtime_complete TRUE)
+    foreach(ex_msvc_runtime_name ${EX_MSVC_RUNTIME_DLL_NAMES})
+      if(NOT EXISTS "${ex_msvc_redist_dir}/${ex_msvc_runtime_name}")
+        set(ex_msvc_runtime_complete FALSE)
       endif()
     endforeach()
-    if(qm_msvc_runtime_complete)
-      set(QM_MSVC_RUNTIME_DIR "${qm_msvc_redist_dir}")
+    if(ex_msvc_runtime_complete)
+      set(EX_MSVC_RUNTIME_DIR "${ex_msvc_redist_dir}")
       break()
     endif()
   endforeach()
-  if(NOT QM_MSVC_RUNTIME_DIR)
+  if(NOT EX_MSVC_RUNTIME_DIR)
     message(FATAL_ERROR
-      "QM_BUNDLE_MSVC_RUNTIME is ON but the MSVC redistributable DLLs were not found. "
+      "EX_BUNDLE_MSVC_RUNTIME is ON but the MSVC redistributable DLLs were not found. "
       "Install the Visual C++ Redistributable files in the Visual Studio VC/Redist tree, "
-      "or configure with -DQM_BUNDLE_MSVC_RUNTIME=OFF.")
+      "or configure with -DEX_BUNDLE_MSVC_RUNTIME=OFF.")
   endif()
-  foreach(qm_msvc_runtime_name ${QM_MSVC_RUNTIME_DLL_NAMES})
-    file(COPY "${QM_MSVC_RUNTIME_DIR}/${qm_msvc_runtime_name}" DESTINATION "${PROJECT_BINARY_DIR}")
+  foreach(ex_msvc_runtime_name ${EX_MSVC_RUNTIME_DLL_NAMES})
+    file(COPY "${EX_MSVC_RUNTIME_DIR}/${ex_msvc_runtime_name}" DESTINATION "${PROJECT_BINARY_DIR}")
   endforeach()
 endif()
 
@@ -3084,17 +3084,17 @@ set_src(ENGINE_SHARED GLOB_RECURSE src/engine/shared
   config_tags.cpp
   config_tags.h
   config_variables.h
-  config_variables_qmclient.h
+  config_variables_exclient.h
   config_variables_tclient.h
-  qm_legacy_config.cpp
-  qm_default_profile.h
-  qm_crash_context.h
-  qm_loading_frame_budget.h
-  qm_join_watchdog.h
-  qm_legacy_config.h
-  qm_legacy_config_aliases.h
-  qm_storage_layout.cpp
-  qm_storage_layout.h
+  ex_legacy_config.cpp
+  ex_default_profile.h
+  ex_crash_context.h
+  ex_loading_frame_budget.h
+  ex_join_watchdog.h
+  ex_legacy_config.h
+  ex_legacy_config_aliases.h
+  ex_storage_layout.cpp
+  ex_storage_layout.h
   console.cpp
   console.h
   csv.cpp
@@ -3233,8 +3233,8 @@ set_src(GAME_SHARED GLOB src/game
   mapitems_ex_types.h
   prng.cpp
   prng.h
-  qm_axiom_quad_collision.cpp
-  qm_axiom_quad_collision.h
+  ex_axiom_quad_collision.cpp
+  ex_axiom_quad_collision.h
   race_state.h
   tclient_network_version.h
   team_state.h
@@ -3290,10 +3290,10 @@ set(LIBS
 
 # Targets
 add_library(engine-gfx EXCLUDE_FROM_ALL OBJECT ${ENGINE_GFX})
-if(QMCLIENT_ENABLE_TRACY)
+if(EXCLIENT_ENABLE_TRACY)
   # 埋点落点目标之一：engine-gfx（Vulkan 后端呈现区）。game-client 目标在后文创建，
-  # 其布线在 game-client 创建处补齐（见 QMCLIENT_ENABLE_TRACY 块）。
-  target_compile_definitions(engine-gfx PRIVATE QMCLIENT_TRACY_ENABLED)
+  # 其布线在 game-client 创建处补齐（见 EXCLIENT_ENABLE_TRACY 块）。
+  target_compile_definitions(engine-gfx PRIVATE EXCLIENT_TRACY_ENABLED)
   target_link_libraries(engine-gfx PRIVATE TracyClient)
 endif()
 target_include_directories(engine-gfx PRIVATE ${PNG_INCLUDE_DIRS})
@@ -3374,9 +3374,9 @@ if(CLIENT)
     backend/opengl/buffer_data.h
     backend/opengl/backend_opengl3.cpp
     backend/opengl/backend_opengl3.h
-    backend/opengl/backend_opengl3_qm_pipelines.cpp
-    backend/opengl/backend_opengl_qm_render_targets.cpp
-    backend/opengl/opengl_qm_sl_program.h
+    backend/opengl/backend_opengl3_ex_pipelines.cpp
+    backend/opengl/backend_opengl_ex_render_targets.cpp
+    backend/opengl/opengl_ex_sl_program.h
     backend/opengl/opengl_sl.cpp
     backend/opengl/opengl_sl.h
     backend/opengl/opengl_sl_program.cpp
@@ -3384,17 +3384,17 @@ if(CLIENT)
     backend/opengles/backend_opengles.cpp
     backend/opengles/backend_opengles3.cpp
     backend/opengles/backend_opengles3.h
-    backend/opengles/backend_opengles3_qm_pipelines.cpp
-    backend/opengles/backend_opengles_qm_render_targets.cpp
+    backend/opengles/backend_opengles3_ex_pipelines.cpp
+    backend/opengles/backend_opengles_ex_render_targets.cpp
     backend/opengles/gles_class_defines.h
     backend/opengles/opengles_sl.cpp
     backend/opengles/opengles_sl_program.cpp
     backend/vulkan/backend_vulkan.cpp
     backend/vulkan/backend_vulkan.h
-    backend/vulkan/backend_vulkan_qm_ext.cpp
-    backend/vulkan/backend_vulkan_qm_ext.h
-    backend/vulkan/backend_vulkan_qm_pipelines_impl.h
-    backend/vulkan/backend_vulkan_qm_render_targets_impl.h
+    backend/vulkan/backend_vulkan_ex_ext.cpp
+    backend/vulkan/backend_vulkan_ex_ext.h
+    backend/vulkan/backend_vulkan_ex_pipelines_impl.h
+    backend/vulkan/backend_vulkan_ex_render_targets_impl.h
     backend/vulkan/vulkan_diagnostics.h
     backend/vulkan/vulkan_recording_batch.h
     backend/vulkan/vulkan_render_workers.h
@@ -3405,28 +3405,28 @@ if(CLIENT)
     backend_sdl.cpp
     backend_sdl.h
     backend_threaded.cpp
-    qm_festive_message_box.cpp
-    qm_festive_message_box.h
-    qm_festive_report_text.cpp
-    qm_festive_report_text.h
-    qm_crash_monitor.cpp
-    qm_crash_monitor.h
-    qm_crash_report_file.h
-    qm_crash_report_marker.h
-    qm_forced_exit_watchdog.h
+    ex_festive_message_box.cpp
+    ex_festive_message_box.h
+    ex_festive_report_text.cpp
+    ex_festive_report_text.h
+    ex_crash_monitor.cpp
+    ex_crash_monitor.h
+    ex_crash_report_file.h
+    ex_crash_report_marker.h
+    ex_forced_exit_watchdog.h
     blocklist_driver.cpp
     blocklist_driver.h
     checksum.h
     client.cpp
     client.h
     map_download_resolver.h
-    qm_hang_diagnostics.cpp
-    qm_hang_diagnostics.h
-    qm_tracy.cpp
-    qm_tracy.h
-    qm_tracy_gpu.h
-    qm_graphics_diagnostics.h
-    qm_storage_mode.h
+    ex_hang_diagnostics.cpp
+    ex_hang_diagnostics.h
+    ex_tracy.cpp
+    ex_tracy.h
+    ex_tracy_gpu.h
+    ex_graphics_diagnostics.h
+    ex_storage_mode.h
     demoedit.cpp
     demoedit.h
     replay_save.h
@@ -3479,7 +3479,7 @@ if(CLIENT)
     serverbrowser.h
     serverbrowser_addresses.h
     serverbrowser_entry.h
-    qm_serverlist_cache.h
+    ex_serverlist_cache.h
     serverbrowser_http.cpp
     serverbrowser_http.h
     serverbrowser_ping_cache.cpp
@@ -3510,19 +3510,19 @@ if(CLIENT)
     glyph_atlas_growth.h
     glyph_render_retry.h
     text_gradient.h
-    qm_font_names.h
-    qm_font_collection.h
-    qm_font_face_registry.h
-    qm_glyph_geometry.h
-    qm_glyph_rasterizer.h
-    qm_video_memory.cpp
-    qm_video_memory.h
-    qm_font_file_probe.h
-    qm_recent_glyphs.h
-    qm_font_restore.h
-    qm_font_scan_job.h
-    qm_system_fonts.h
-    qm_font_name_match.h
+    ex_font_names.h
+    ex_font_collection.h
+    ex_font_face_registry.h
+    ex_glyph_geometry.h
+    ex_glyph_rasterizer.h
+    ex_video_memory.cpp
+    ex_video_memory.h
+    ex_font_file_probe.h
+    ex_recent_glyphs.h
+    ex_font_restore.h
+    ex_font_scan_job.h
+    ex_system_fonts.h
+    ex_font_name_match.h
     text_container_pool.h
     text_sweep.h
     text_utf8_cursor.h
@@ -3559,284 +3559,284 @@ if(CLIENT)
     )
   endif()
   set_src(GAME_CLIENT GLOB_RECURSE src/game/client
-    QmUi/QmDemoCameraPanel.cpp
-    QmUi/QmDemoEncoderChoices.h
-    QmUi/QmDemoExport.cpp
-    QmUi/QmDemoExport.h
-    QmUi/QmDemoExportVideoSettings.cpp
-    QmUi/QmDemoWorkbench.cpp
-    QmUi/QmDemoWorkbench.h
-    QmUi/QmAnimationBackend.cpp
-    QmUi/QmAnimationBackend.h
-    QmUi/QmSeasonalSidebar.cpp
-    QmUi/QmSeasonalSidebar.h
-    QmUi/QmBadgeGeometry.cpp
-    QmUi/QmBadgeGeometry.h
-    QmUi/QmChatBubble.cpp
-    QmUi/QmChatBubble.h
-    QmUi/QmChatLineMenuLayout.h
-    QmUi/QmCloudBubble.cpp
-    QmUi/QmCloudBubble.h
-    QmUi/QmBadgeGeometryData.h
-    QmUi/QmAuthorName.cpp
-    QmUi/QmAuthorName.h
-    QmUi/QmAuthorTee.cpp
-    QmUi/QmAuthorTee.h
-    QmUi/QmAnim.cpp
-    QmUi/QmAnim.h
-    QmUi/QmUiPerf.cpp
-    QmUi/QmUiPerf.h
-    QmUi/QmUiLifetime.h
-    QmUi/QmAnimCurves.h
-    QmUi/QmDropdown.cpp
-    QmUi/QmDropdown.h
-    QmUi/QmAlert.cpp
-    QmUi/QmAlert.h
-    QmUi/QmChoiceDialog.cpp
-    QmUi/QmChoiceDialog.h
-    QmUi/QmDialogLayout.h
-    QmUi/QmPopconfirm.cpp
-    QmUi/QmPopconfirm.h
-    QmUi/QmPopconfirmGeometry.h
-    QmUi/QmSlotReflow.cpp
-    QmUi/QmSlotReflow.h
-    QmUi/QmToast.cpp
-    QmUi/QmToast.h
-    QmUi/QmToastRender.cpp
-    QmUi/QmConsoleUi.h
-    QmUi/QmVoteMenu.cpp
-    QmUi/QmVoteMenu.h
-    QmUi/QmServerVoteMenu.cpp
-    QmUi/QmPlayersMenu.cpp
-    QmUi/QmPlayersMenu.h
-    QmUi/QmCardLabelHints.h
-    QmUi/QmPopupSource.h
-    QmUi/QmAnimResolve.cpp
-    QmUi/QmAnimResolve.h
-    QmUi/QmHookCountdownRender.h
-    QmUi/QmLyricsHud.cpp
-    QmUi/QmLyricsHud.h
-    QmUi/QmLegacyMediaHud.cpp
-    QmUi/QmLegacyMediaHud.h
-    QmUi/QmColorGradient.h
-    QmUi/QmNeonRainbow.h
-    QmUi/QmGradientGeometry.h
-    QmUi/QmImageView.cpp
-    QmUi/QmImageView.h
-    QmUi/QmImeAppearance.h
-    QmUi/QmImeRenderState.h
-    QmUi/QmChatCompletionAppearance.h
-    QmUi/QmImeCandidateLayout.h
-    QmUi/QmInputMotion.h
-    QmUi/QmLineInputMotion.cpp
-    QmUi/QmLineInputMotion.h
-    QmUi/QmFinishSummary.cpp
-    QmUi/QmFinishSummary.h
-    QmUi/QmFinishSummaryCover.cpp
-    QmUi/QmFinishSummaryCover.h
-    QmUi/QmFinishSummaryMotion.h
-    QmUi/QmFinishSummaryPresentation.h
-    QmUi/QmFinishSummarySurface.cpp
-    QmUi/QmFinishSummarySurface.h
-    QmUi/QmIslandSurface.cpp
-    QmUi/QmIslandSurface.h
-    QmUi/QmIslandIdleEasterEgg.cpp
-    QmUi/QmIslandIdleEasterEgg.h
-    QmUi/QmIslandMessage.cpp
-    QmUi/QmIslandMessage.h
-    QmUi/QmIslandSwapSlice.cpp
-    QmUi/QmIslandSwapSlice.h
-    QmUi/QmIslandVotePanel.cpp
-    QmUi/QmIslandVotePanel.h
-    QmUi/QmIslandNotice.h
-    QmUi/QmLayout.cpp
-    QmUi/QmLayout.h
-    QmUi/QmLegacy.cpp
-    QmUi/QmLegacy.h
-    QmUi/QmMotion.h
-    QmUi/QmPieMenuGeometry.h
-    QmUi/QmPieMenuRender.h
-    QmUi/QmRender.cpp
-    QmUi/QmRender.h
-    QmUi/QmRt.cpp
-    QmUi/QmRt.h
-    QmUi/QmScroll.cpp
-    QmUi/QmScroll.h
-    QmUi/QmTheme.h
-    QmUi/QmTree.cpp
-    QmUi/QmTree.h
-    QmUi/SecondaryPanel.h
-    QmUi/ServerBrowserFilterForm.cpp
-    QmUi/ServerBrowserFilterLayout.h
-    QmUi/SettingsMenuWidgets.cpp
-    QmUi/SettingsMenuPrewarm.cpp
-    QmUi/SettingsMenuPrewarmScope.h
-    QmUi/SettingsTextPlanCommit.h
-    QmUi/SettingsGlyphPrewarm.h
-    QmUi/UiCacheQuantization.h
-    QmUi/SettingsRuntimeCache.cpp
-    QmUi/SettingsCard.cpp
-    QmUi/SettingsCardInfo.cpp
-    QmUi/SettingsCardInfo.h
-    QmUi/SettingsToggleGrid.h
-    QmUi/SettingsToggleInput.h
-    QmUi/SettingsIconFeedback.h
-    QmUi/SettingsCard.h
-    QmUi/SettingsCardSubtitle.h
-    QmUi/SettingsCardMeasure.h
-    QmUi/SettingsCardCollapseState.cpp
-    QmUi/SettingsCardCollapseState.h
-    QmUi/SettingsBindCache.h
-    QmUi/SettingsCardWidthState.cpp
-    QmUi/SettingsCardWidthState.h
-    QmUi/SettingsCardWidth.h
-    QmUi/SettingsCardGeometry.cpp
-    QmUi/SettingsCardGeometry.h
-    QmUi/QmEntryListEditor.cpp
-    QmUi/QmEntryListEditor.h
-    QmUi/QmTextSwap.cpp
-    QmUi/QmTextSwap.h
-    QmUi/UiButtons.cpp
-    QmUi/UiButtons.h
-    QmUi/ThemeSelectionLayout.h
-    QmUi/UiContainers.h
-    QmUi/UiContext.h
-    QmUi/UiDiscreteSlider.cpp
-    QmUi/UiDiscreteSlider.h
-    QmUi/UiDiscreteSliderLogic.cpp
-    QmUi/UiDogfood.cpp
-    QmUi/UiDogfood.h
-    QmUi/UiFormLogic.cpp
-    QmUi/UiFormLogic.h
-    QmUi/UiForms.cpp
-    QmUi/UiForms.h
-    QmUi/UiInlineEdit.cpp
-    QmUi/UiInlineEdit.h
-    QmUi/UiTextCaret.cpp
-    QmUi/UiTextCaret.h
-    QmUi/QmIconSwap.cpp
-    QmUi/QmIconSwap.h
-    QmUi/UiNavigation.cpp
-    QmUi/UiNavigation.h
-    QmUi/UiOverlays.h
-    QmUi/UiScaledLabel.h
-    QmUi/UiSurface.cpp
-    QmUi/UiSurface.h
-    QmUi/UiSwitchTipPolicy.h
-    QmUi/UiTextRenderState.h
-    QmUi/UiTag.cpp
-    QmUi/UiTag.h
-    QmUi/UiTokens.h
-    QmUi/QmCardOrderModel.cpp
-    QmUi/QmCardOrderModel.h
-    QmUi/QmCardRegistry.cpp
-    QmUi/QmCardRegistry.h
-    QmUi/QmSearchHeader.cpp
-    QmUi/QmSearchHeader.h
-    QmUi/QmSearchMascot.cpp
-    QmUi/QmSearchMascot.h
-    QmUi/QmCardWiki.cpp
-    QmUi/QmCardWiki.h
-    QmUi/QmCardWikiPanel.cpp
-    QmUi/QmCardWikiPanel.h
-    QmUi/QmWikiDocs.cpp
-    QmUi/QmWikiDocs.h
-    QmUi/QmWikiEditor.cpp
-    QmUi/QmWikiEditor.h
-    QmUi/QmWikiMarkdown.cpp
-    QmUi/QmWikiMarkdown.h
-    QmUi/QmWikiMarkdownRender.cpp
-    QmUi/QmWikiMarkdownRender.h
-    QmUi/QmWikiMedia.cpp
-    QmUi/QmWikiMedia.h
-    QmUi/QmWikiStore.cpp
-    QmUi/QmWikiStore.h
-    QmUi/SettingsCardSearch.cpp
-    QmUi/SettingsSearchQuery.h
-    QmUi/MapTagsPanel.cpp
-    QmUi/MapTagsPanel.h
-    QmUi/QmMotdLayout.h
-    QmUi/QmServerInfoGeometry.h
-    QmUi/cards/QmCardCatalog.cpp
-    QmUi/cards/QmCardCatalog.h
-    QmUi/cards/QmCardCatalogIds.cpp
-    QmUi/cards/QmCardCatalogSearch.cpp
-    QmUi/cards/QmCardCatalogSearch.h
-    QmUi/cards/QmSearchAnswerCard.cpp
-    QmUi/cards/QmSearchAnswerCard.h
-    QmUi/cards/QmCardCatalogBind.cpp
-    QmUi/cards/QmCardCatalogSelfKillProtection.cpp
-    QmUi/cards/QmCardCatalogFastPractice.cpp
-    QmUi/cards/QmCardCatalogFunction.cpp
-    QmUi/cards/QmWordFilterFileCard.cpp
-    QmUi/cards/QmCardCatalogGeneral.cpp
-    QmUi/cards/QmRecordingCardLayout.h
-    QmUi/cards/QmMediaDirectorySettings.cpp
-    QmUi/cards/QmConfigPackageCard.cpp
-    QmUi/cards/QmCardCatalogPlayer.cpp
-    QmUi/cards/QmCardCatalogGraphics.cpp
-    QmUi/AssetsEditor.cpp
-    QmUi/AssetsEditorInput.h
-    QmUi/AssetsEditorLayout.h
-    QmUi/AudioPackEditor.cpp
-    QmUi/AudioPackEditorLayout.h
-    components/qmclient/audio_pack_catalog.h
-    QmUi/cards/QmCardCatalogSound.cpp
-    QmUi/cards/QmCardCatalogAppearance.cpp
-    QmUi/cards/QmCardCatalogDDNet.cpp
-    QmUi/cards/QmCardCatalogStandard.cpp
-    QmUi/cards/QmCardCatalogTClient.cpp
-    QmUi/cards/QmCardCatalogTClientBindWheel.cpp
-    QmUi/cards/QmCardCatalogTClientWarList.cpp
-    QmUi/cards/QmCardCatalogTClientProfiles.cpp
-    QmUi/cards/QmProfilesLayout.h
-    QmUi/cards/QmCardCatalogTClientConfigs.cpp
-    QmUi/cards/QmCardCatalogTClientMain.cpp
-    QmUi/cards/QmCardCatalogTClientFont.cpp
-    QmUi/cards/QmCardCatalogTClientContent.cpp
-    QmUi/cards/QmCardCatalogTClientVisual.cpp
-    QmUi/cards/QmCardCatalogTClientGameplay.cpp
-    QmUi/cards/QmCardCatalogTClientInternal.h
-    QmUi/cards/QmTClientDeclaredRegions.h
-    QmUi/cards/QmWarListCardModel.h
-    QmUi/cards/TClientConfigSource.h
-    QmUi/cards/QmCardCatalogControls.cpp
-    QmUi/cards/QmCardCatalogVisualContent.cpp
-    QmUi/cards/QmCardCatalogFunctionContent.cpp
-    QmUi/cards/QmCardCatalogTranslateContent.cpp
-    QmUi/cards/QmCardCatalogHudContent.cpp
-    QmUi/cards/QmCardCatalogKeywordReply.cpp
-    QmUi/cards/QmKeywordReplyCardPersistence.h
-    QmUi/cards/QmCardCatalogBetterScoreboard.cpp
-    QmUi/cards/QmCardCatalogSteam.cpp
-    QmUi/cards/QmSteamProbeState.h
-    QmUi/cards/QmAppearancePreset.h
-    QmUi/cards/QmCardCatalogAppearancePreset.cpp
-    QmUi/cards/QmCardCatalogIme.cpp
-    QmUi/cards/QmColorGradientEditor.cpp
-    QmUi/cards/QmColorGradientEditor.h
-    QmUi/cards/QmChatGradientEditor.cpp
-    QmUi/cards/QmCardCatalogConsole.cpp
-    QmUi/cards/QmCardCatalogFunctionMetrics.h
-    QmUi/cards/QmCardCatalogHud.cpp
-    QmUi/cards/QmCardCatalogInternal.h
-    QmUi/cards/QmCardCatalogNameplate.cpp
-    QmUi/cards/QmCardCatalogSkin.cpp
-    QmUi/cards/QmCardCatalogSkinMetrics.h
-    QmUi/cards/QmCardCatalogTee.cpp
-    QmUi/cards/QmCardCatalogTee7.cpp
-    QmUi/cards/QmCardCatalogTeeMetrics.h
-    QmUi/cards/QmCardCatalogTitle.cpp
-    QmUi/cards/QmCardCatalogVisual.cpp
-    QmUi/cards/QmCardCatalogWaterHammer.cpp
-    QmUi/cards/QmCardRenderBridge.cpp
-    QmUi/SettingsCardDeckLogic.cpp
-    QmUi/SettingsCardDeckLogic.h
-    QmUi/SettingsCardDeck.cpp
-    QmUi/SettingsCardDeck.h
-    QmUi/QmModuleLayoutAdapter.cpp
-    QmUi/QmModuleLayoutAdapter.h
-    QmUi/QmModuleTypes.h
+    ExUi/ExDemoCameraPanel.cpp
+    ExUi/ExDemoEncoderChoices.h
+    ExUi/ExDemoExport.cpp
+    ExUi/ExDemoExport.h
+    ExUi/ExDemoExportVideoSettings.cpp
+    ExUi/ExDemoWorkbench.cpp
+    ExUi/ExDemoWorkbench.h
+    ExUi/ExAnimationBackend.cpp
+    ExUi/ExAnimationBackend.h
+    ExUi/ExSeasonalSidebar.cpp
+    ExUi/ExSeasonalSidebar.h
+    ExUi/ExBadgeGeometry.cpp
+    ExUi/ExBadgeGeometry.h
+    ExUi/ExChatBubble.cpp
+    ExUi/ExChatBubble.h
+    ExUi/ExChatLineMenuLayout.h
+    ExUi/ExCloudBubble.cpp
+    ExUi/ExCloudBubble.h
+    ExUi/ExBadgeGeometryData.h
+    ExUi/ExAuthorName.cpp
+    ExUi/ExAuthorName.h
+    ExUi/ExAuthorTee.cpp
+    ExUi/ExAuthorTee.h
+    ExUi/ExAnim.cpp
+    ExUi/ExAnim.h
+    ExUi/ExUiPerf.cpp
+    ExUi/ExUiPerf.h
+    ExUi/ExUiLifetime.h
+    ExUi/ExAnimCurves.h
+    ExUi/ExDropdown.cpp
+    ExUi/ExDropdown.h
+    ExUi/ExAlert.cpp
+    ExUi/ExAlert.h
+    ExUi/ExChoiceDialog.cpp
+    ExUi/ExChoiceDialog.h
+    ExUi/ExDialogLayout.h
+    ExUi/ExPopconfirm.cpp
+    ExUi/ExPopconfirm.h
+    ExUi/ExPopconfirmGeometry.h
+    ExUi/ExSlotReflow.cpp
+    ExUi/ExSlotReflow.h
+    ExUi/ExToast.cpp
+    ExUi/ExToast.h
+    ExUi/ExToastRender.cpp
+    ExUi/ExConsoleUi.h
+    ExUi/ExVoteMenu.cpp
+    ExUi/ExVoteMenu.h
+    ExUi/ExServerVoteMenu.cpp
+    ExUi/ExPlayersMenu.cpp
+    ExUi/ExPlayersMenu.h
+    ExUi/ExCardLabelHints.h
+    ExUi/ExPopupSource.h
+    ExUi/ExAnimResolve.cpp
+    ExUi/ExAnimResolve.h
+    ExUi/ExHookCountdownRender.h
+    ExUi/ExLyricsHud.cpp
+    ExUi/ExLyricsHud.h
+    ExUi/ExLegacyMediaHud.cpp
+    ExUi/ExLegacyMediaHud.h
+    ExUi/ExColorGradient.h
+    ExUi/ExNeonRainbow.h
+    ExUi/ExGradientGeometry.h
+    ExUi/ExImageView.cpp
+    ExUi/ExImageView.h
+    ExUi/ExImeAppearance.h
+    ExUi/ExImeRenderState.h
+    ExUi/ExChatCompletionAppearance.h
+    ExUi/ExImeCandidateLayout.h
+    ExUi/ExInputMotion.h
+    ExUi/ExLineInputMotion.cpp
+    ExUi/ExLineInputMotion.h
+    ExUi/ExFinishSummary.cpp
+    ExUi/ExFinishSummary.h
+    ExUi/ExFinishSummaryCover.cpp
+    ExUi/ExFinishSummaryCover.h
+    ExUi/ExFinishSummaryMotion.h
+    ExUi/ExFinishSummaryPresentation.h
+    ExUi/ExFinishSummarySurface.cpp
+    ExUi/ExFinishSummarySurface.h
+    ExUi/ExIslandSurface.cpp
+    ExUi/ExIslandSurface.h
+    ExUi/ExIslandIdleEasterEgg.cpp
+    ExUi/ExIslandIdleEasterEgg.h
+    ExUi/ExIslandMessage.cpp
+    ExUi/ExIslandMessage.h
+    ExUi/ExIslandSwapSlice.cpp
+    ExUi/ExIslandSwapSlice.h
+    ExUi/ExIslandVotePanel.cpp
+    ExUi/ExIslandVotePanel.h
+    ExUi/ExIslandNotice.h
+    ExUi/ExLayout.cpp
+    ExUi/ExLayout.h
+    ExUi/ExLegacy.cpp
+    ExUi/ExLegacy.h
+    ExUi/ExMotion.h
+    ExUi/ExPieMenuGeometry.h
+    ExUi/ExPieMenuRender.h
+    ExUi/ExRender.cpp
+    ExUi/ExRender.h
+    ExUi/ExRt.cpp
+    ExUi/ExRt.h
+    ExUi/ExScroll.cpp
+    ExUi/ExScroll.h
+    ExUi/ExTheme.h
+    ExUi/ExTree.cpp
+    ExUi/ExTree.h
+    ExUi/SecondaryPanel.h
+    ExUi/ServerBrowserFilterForm.cpp
+    ExUi/ServerBrowserFilterLayout.h
+    ExUi/SettingsMenuWidgets.cpp
+    ExUi/SettingsMenuPrewarm.cpp
+    ExUi/SettingsMenuPrewarmScope.h
+    ExUi/SettingsTextPlanCommit.h
+    ExUi/SettingsGlyphPrewarm.h
+    ExUi/UiCacheQuantization.h
+    ExUi/SettingsRuntimeCache.cpp
+    ExUi/SettingsCard.cpp
+    ExUi/SettingsCardInfo.cpp
+    ExUi/SettingsCardInfo.h
+    ExUi/SettingsToggleGrid.h
+    ExUi/SettingsToggleInput.h
+    ExUi/SettingsIconFeedback.h
+    ExUi/SettingsCard.h
+    ExUi/SettingsCardSubtitle.h
+    ExUi/SettingsCardMeasure.h
+    ExUi/SettingsCardCollapseState.cpp
+    ExUi/SettingsCardCollapseState.h
+    ExUi/SettingsBindCache.h
+    ExUi/SettingsCardWidthState.cpp
+    ExUi/SettingsCardWidthState.h
+    ExUi/SettingsCardWidth.h
+    ExUi/SettingsCardGeometry.cpp
+    ExUi/SettingsCardGeometry.h
+    ExUi/ExEntryListEditor.cpp
+    ExUi/ExEntryListEditor.h
+    ExUi/ExTextSwap.cpp
+    ExUi/ExTextSwap.h
+    ExUi/UiButtons.cpp
+    ExUi/UiButtons.h
+    ExUi/ThemeSelectionLayout.h
+    ExUi/UiContainers.h
+    ExUi/UiContext.h
+    ExUi/UiDiscreteSlider.cpp
+    ExUi/UiDiscreteSlider.h
+    ExUi/UiDiscreteSliderLogic.cpp
+    ExUi/UiDogfood.cpp
+    ExUi/UiDogfood.h
+    ExUi/UiFormLogic.cpp
+    ExUi/UiFormLogic.h
+    ExUi/UiForms.cpp
+    ExUi/UiForms.h
+    ExUi/UiInlineEdit.cpp
+    ExUi/UiInlineEdit.h
+    ExUi/UiTextCaret.cpp
+    ExUi/UiTextCaret.h
+    ExUi/ExIconSwap.cpp
+    ExUi/ExIconSwap.h
+    ExUi/UiNavigation.cpp
+    ExUi/UiNavigation.h
+    ExUi/UiOverlays.h
+    ExUi/UiScaledLabel.h
+    ExUi/UiSurface.cpp
+    ExUi/UiSurface.h
+    ExUi/UiSwitchTipPolicy.h
+    ExUi/UiTextRenderState.h
+    ExUi/UiTag.cpp
+    ExUi/UiTag.h
+    ExUi/UiTokens.h
+    ExUi/ExCardOrderModel.cpp
+    ExUi/ExCardOrderModel.h
+    ExUi/ExCardRegistry.cpp
+    ExUi/ExCardRegistry.h
+    ExUi/ExSearchHeader.cpp
+    ExUi/ExSearchHeader.h
+    ExUi/ExSearchMascot.cpp
+    ExUi/ExSearchMascot.h
+    ExUi/ExCardWiki.cpp
+    ExUi/ExCardWiki.h
+    ExUi/ExCardWikiPanel.cpp
+    ExUi/ExCardWikiPanel.h
+    ExUi/ExWikiDocs.cpp
+    ExUi/ExWikiDocs.h
+    ExUi/ExWikiEditor.cpp
+    ExUi/ExWikiEditor.h
+    ExUi/ExWikiMarkdown.cpp
+    ExUi/ExWikiMarkdown.h
+    ExUi/ExWikiMarkdownRender.cpp
+    ExUi/ExWikiMarkdownRender.h
+    ExUi/ExWikiMedia.cpp
+    ExUi/ExWikiMedia.h
+    ExUi/ExWikiStore.cpp
+    ExUi/ExWikiStore.h
+    ExUi/SettingsCardSearch.cpp
+    ExUi/SettingsSearchQuery.h
+    ExUi/MapTagsPanel.cpp
+    ExUi/MapTagsPanel.h
+    ExUi/ExMotdLayout.h
+    ExUi/ExServerInfoGeometry.h
+    ExUi/cards/ExCardCatalog.cpp
+    ExUi/cards/ExCardCatalog.h
+    ExUi/cards/ExCardCatalogIds.cpp
+    ExUi/cards/ExCardCatalogSearch.cpp
+    ExUi/cards/ExCardCatalogSearch.h
+    ExUi/cards/ExSearchAnswerCard.cpp
+    ExUi/cards/ExSearchAnswerCard.h
+    ExUi/cards/ExCardCatalogBind.cpp
+    ExUi/cards/ExCardCatalogSelfKillProtection.cpp
+    ExUi/cards/ExCardCatalogFastPractice.cpp
+    ExUi/cards/ExCardCatalogFunction.cpp
+    ExUi/cards/ExWordFilterFileCard.cpp
+    ExUi/cards/ExCardCatalogGeneral.cpp
+    ExUi/cards/ExRecordingCardLayout.h
+    ExUi/cards/ExMediaDirectorySettings.cpp
+    ExUi/cards/ExConfigPackageCard.cpp
+    ExUi/cards/ExCardCatalogPlayer.cpp
+    ExUi/cards/ExCardCatalogGraphics.cpp
+    ExUi/AssetsEditor.cpp
+    ExUi/AssetsEditorInput.h
+    ExUi/AssetsEditorLayout.h
+    ExUi/AudioPackEditor.cpp
+    ExUi/AudioPackEditorLayout.h
+    components/exclient/audio_pack_catalog.h
+    ExUi/cards/ExCardCatalogSound.cpp
+    ExUi/cards/ExCardCatalogAppearance.cpp
+    ExUi/cards/ExCardCatalogDDNet.cpp
+    ExUi/cards/ExCardCatalogStandard.cpp
+    ExUi/cards/ExCardCatalogTClient.cpp
+    ExUi/cards/ExCardCatalogTClientBindWheel.cpp
+    ExUi/cards/ExCardCatalogTClientWarList.cpp
+    ExUi/cards/ExCardCatalogTClientProfiles.cpp
+    ExUi/cards/ExProfilesLayout.h
+    ExUi/cards/ExCardCatalogTClientConfigs.cpp
+    ExUi/cards/ExCardCatalogTClientMain.cpp
+    ExUi/cards/ExCardCatalogTClientFont.cpp
+    ExUi/cards/ExCardCatalogTClientContent.cpp
+    ExUi/cards/ExCardCatalogTClientVisual.cpp
+    ExUi/cards/ExCardCatalogTClientGameplay.cpp
+    ExUi/cards/ExCardCatalogTClientInternal.h
+    ExUi/cards/ExTClientDeclaredRegions.h
+    ExUi/cards/ExWarListCardModel.h
+    ExUi/cards/TClientConfigSource.h
+    ExUi/cards/ExCardCatalogControls.cpp
+    ExUi/cards/ExCardCatalogVisualContent.cpp
+    ExUi/cards/ExCardCatalogFunctionContent.cpp
+    ExUi/cards/ExCardCatalogTranslateContent.cpp
+    ExUi/cards/ExCardCatalogHudContent.cpp
+    ExUi/cards/ExCardCatalogKeywordReply.cpp
+    ExUi/cards/ExKeywordReplyCardPersistence.h
+    ExUi/cards/ExCardCatalogBetterScoreboard.cpp
+    ExUi/cards/ExCardCatalogSteam.cpp
+    ExUi/cards/ExSteamProbeState.h
+    ExUi/cards/ExAppearancePreset.h
+    ExUi/cards/ExCardCatalogAppearancePreset.cpp
+    ExUi/cards/ExCardCatalogIme.cpp
+    ExUi/cards/ExColorGradientEditor.cpp
+    ExUi/cards/ExColorGradientEditor.h
+    ExUi/cards/ExChatGradientEditor.cpp
+    ExUi/cards/ExCardCatalogConsole.cpp
+    ExUi/cards/ExCardCatalogFunctionMetrics.h
+    ExUi/cards/ExCardCatalogHud.cpp
+    ExUi/cards/ExCardCatalogInternal.h
+    ExUi/cards/ExCardCatalogNameplate.cpp
+    ExUi/cards/ExCardCatalogSkin.cpp
+    ExUi/cards/ExCardCatalogSkinMetrics.h
+    ExUi/cards/ExCardCatalogTee.cpp
+    ExUi/cards/ExCardCatalogTee7.cpp
+    ExUi/cards/ExCardCatalogTeeMetrics.h
+    ExUi/cards/ExCardCatalogTitle.cpp
+    ExUi/cards/ExCardCatalogVisual.cpp
+    ExUi/cards/ExCardCatalogWaterHammer.cpp
+    ExUi/cards/ExCardRenderBridge.cpp
+    ExUi/SettingsCardDeckLogic.cpp
+    ExUi/SettingsCardDeckLogic.h
+    ExUi/SettingsCardDeck.cpp
+    ExUi/SettingsCardDeck.h
+    ExUi/ExModuleLayoutAdapter.cpp
+    ExUi/ExModuleLayoutAdapter.h
+    ExUi/ExModuleTypes.h
     animstate.cpp
     animstate.h
     assets.cpp
@@ -3853,26 +3853,26 @@ if(CLIENT)
     components/binds.h
     components/broadcast.cpp
     components/broadcast.h
-    components/qmclient/demo_camera.cpp
-    components/qmclient/demo_camera.h
-    components/qmclient/demo_camera_path.h
-    components/qmclient/demo_camera_file.h
-    components/qmclient/demo_camera_session.h
-    components/qmclient/demo_clips.cpp
-    components/qmclient/demo_clips.h
-    components/qmclient/demo_export.cpp
-    components/qmclient/demo_render_queue.cpp
-    components/qmclient/demo_render_queue.h
-    components/qmclient/demo_timeline.h
-    components/qmclient/ghost_path.h
-    components/qmclient/ghost_timeline.h
-    components/qmclient/race_timing.h
-    components/qmclient/race_start_detection.h
-    components/qmclient/ghost_manual.h
-    components/qmclient/ghost_render.h
+    components/exclient/demo_camera.cpp
+    components/exclient/demo_camera.h
+    components/exclient/demo_camera_path.h
+    components/exclient/demo_camera_file.h
+    components/exclient/demo_camera_session.h
+    components/exclient/demo_clips.cpp
+    components/exclient/demo_clips.h
+    components/exclient/demo_export.cpp
+    components/exclient/demo_render_queue.cpp
+    components/exclient/demo_render_queue.h
+    components/exclient/demo_timeline.h
+    components/exclient/ghost_path.h
+    components/exclient/ghost_timeline.h
+    components/exclient/race_timing.h
+    components/exclient/race_start_detection.h
+    components/exclient/ghost_manual.h
+    components/exclient/ghost_render.h
     components/camera.cpp
     components/camera.h
-    components/qmclient/camera_network.h
+    components/exclient/camera_network.h
     components/censor.cpp
     components/censor.h
     components/chat.cpp
@@ -3881,26 +3881,26 @@ if(CLIENT)
     components/community_icons.h
     components/console.cpp
     components/console.h
-    components/bestclient/browser_cache.cpp
-    components/bestclient/browser_cache.h
-    components/bestclient/client_badges.cpp
-    components/bestclient/client_badges.h
-    components/bestclient/cloud_input.cpp
-    components/bestclient/cloud_input.h
-    components/bestclient/extended_input.h
-    components/bestclient/inputs.cpp
-    components/bestclient/inputs.h
-    components/bestclient/marker.h
-    components/bestclient/meow_input.cpp
-    components/bestclient/meow_input.h
-    components/bestclient/motion_blur.cpp
-    components/bestclient/motion_blur.h
-    components/bestclient/next_input.cpp
-    components/bestclient/next_input.h
-    components/bestclient/snap_tap.cpp
-    components/bestclient/snap_tap.h
-    components/bestclient/snow_input.cpp
-    components/bestclient/snow_input.h
+    components/exclient/browser_cache.cpp
+    components/exclient/browser_cache.h
+    components/exclient/client_badges.cpp
+    components/exclient/client_badges.h
+    components/exclient/cloud_input.cpp
+    components/exclient/cloud_input.h
+    components/exclient/extended_input.h
+    components/exclient/inputs.cpp
+    components/exclient/inputs.h
+    components/exclient/marker.h
+    components/exclient/meow_input.cpp
+    components/exclient/meow_input.h
+    components/exclient/motion_blur.cpp
+    components/exclient/motion_blur.h
+    components/exclient/next_input.cpp
+    components/exclient/next_input.h
+    components/exclient/snap_tap.cpp
+    components/exclient/snap_tap.h
+    components/exclient/snow_input.cpp
+    components/exclient/snow_input.h
     components/controls.cpp
     components/controls.h
     components/countryflags.cpp
@@ -3925,7 +3925,7 @@ if(CLIENT)
     components/ghost.cpp
     components/ghost.h
     components/ghost_run.h
-    components/qmclient/ghost_start_detection.h
+    components/exclient/ghost_start_detection.h
     components/hud.cpp
     components/hud.h
     components/hud_frozen_tee_state.h
@@ -3956,9 +3956,9 @@ if(CLIENT)
     components/menus.h
     components/menus_assets_editor.cpp
     components/menus_browser.cpp
-    components/qmclient/favorite_map_note_edit.h
-    components/qmclient/favorite_map_note_input.cpp
-    components/qmclient/favorite_map_note_input.h
+    components/exclient/favorite_map_note_edit.h
+    components/exclient/favorite_map_note_input.cpp
+    components/exclient/favorite_map_note_input.h
     components/menus_credits.cpp
     components/menus_demo.cpp
     components/menus_demo_screenshots.cpp
@@ -3988,484 +3988,484 @@ if(CLIENT)
     components/pie_menu_logic.h
     components/player_points.cpp
     components/player_points.h
-    components/qmclient/ddnet_activity.h
-    components/qmclient/player_points_request.h
-    components/qmclient/player_points_state.h
-    components/qmclient/item_render_math.h
-    components/qmclient/qm_laser_render.cpp
-    components/qmclient/qm_laser_render.h
-    components/qmclient/collision_position.h
+    components/exclient/ddnet_activity.h
+    components/exclient/player_points_request.h
+    components/exclient/player_points_state.h
+    components/exclient/item_render_math.h
+    components/exclient/ex_laser_render.cpp
+    components/exclient/ex_laser_render.h
+    components/exclient/collision_position.h
     components/players.cpp
     components/players.h
-    components/qm_console_log_filter.h
-    components/qmclient/axiom_auto_login.cpp
-    components/qmclient/axiom_auto_login.h
-    components/qmclient/axiom_prediction.cpp
-    components/qmclient/axiom_scores.cpp
-    components/qmclient/axiom_scores.h
-    components/qmclient/axiom_scores_data.cpp
-    components/qmclient/axiom_scores_data.h
-    components/qmclient/axiom_scores_parse_job.h
-    components/qmclient/ddnet_player_search.cpp
-    components/qmclient/ddnet_player_search.h
-    components/qmclient/ddnet_player_search_data.cpp
-    components/qmclient/ddnet_player_search_data.h
-    components/qmclient/finish_summary.cpp
-    components/qmclient/finish_summary.h
-    components/qmclient/media_drives.cpp
-    components/qmclient/media_drives.h
-    components/qmclient/media_migration.cpp
-    components/qmclient/finish_summary_data.cpp
-    components/qmclient/finish_summary_data.h
-    components/qmclient/finish_summary_state.h
-    components/qmclient/friend_last_seen.cpp
-    components/qmclient/friend_last_seen.h
-    components/qmclient/friend_last_seen_service.cpp
-    components/qmclient/friend_last_seen_data.cpp
-    components/qmclient/friend_last_seen_data.h
-    components/qmclient/bind_editor.cpp
-    components/qmclient/bind_editor.h
-    components/qmclient/chat_bind_config.h
-    components/qmclient/bind_key_guide.h
-    components/qmclient/bind_key_guide_renderer.h
-    components/qmclient/bind_keyboard_2d.h
-    components/qmclient/bind_keyboard_2d_blur.h
-    components/qmclient/bind_keyboard_2d_keycap.h
-    components/qmclient/bind_keyboard_2d_motion.h
-    components/qmclient/bind_keyboard_2d_renderer.h
-    components/qmclient/bind_keyboard_layouts.cpp
-    components/qmclient/bind_keyboard_layouts.h
-    components/qmclient/bind_mouse_diagram.cpp
-    components/qmclient/bind_mouse_diagram.h
-    components/qmclient/bind_overview.h
-    components/qmclient/bind_settings.cpp
-    components/qmclient/bind_studio_layout.h
-    components/qmclient/bind_switch_sound.h
-    components/qmclient/browser_score.h
-    components/qmclient/bind_workshop.cpp
-    components/qmclient/bind_workshop.h
-    components/qmclient/bind_workshop_ui.cpp
-    components/qmclient/bind_workshop_layout.cpp
-    components/qmclient/browser_friend_actions.h
-    components/qmclient/cfg_editor_ui.cpp
-    components/qmclient/cfg_editor_ui.h
-    components/qmclient/cfg_text_editor.cpp
-    components/qmclient/cfg_text_editor.h
-    components/qmclient/browser_status_layout.h
-    components/qmclient/browser_map_preview.h
-    components/qmclient/browser_map_preview_loader.h
-    components/qmclient/browser_score.h
-    components/qmclient/browser_status_layout.h
-    components/qmclient/chat_command_preview.h
-    components/qmclient/chat_input_layout.h
-    components/qmclient/chat_message_filter.h
-    components/qmclient/pending_chat_messages.h
-    components/qmclient/chat_translation_notes.h
-    components/qmclient/chat_scrollbar.h
-    components/qmclient/chat_gradient.h
-    components/qmclient/chat_command_hud.h
-    components/qmclient/chat_command_hud_render.h
-    components/qmclient/chat_command_usage.h
-    components/qmclient/chat_emoji.cpp
-    components/qmclient/chat_emoji_hud.h
-    components/qmclient/chat_emoji_hud_render.h
-    components/qmclient/chat_emoji_load.cpp
-    components/qmclient/chat_translate_button.h
-    components/qmclient/chat_emoji.h
-    components/qmclient/chat_history.h
-    components/qmclient/chat_emoji_render.h
-    components/qmclient/colored_parts.h
-    components/qmclient/console_selection.h
-    components/qmclient/console_search_input.h
-    components/qmclient/console_search_results.h
-    components/qmclient/console_appearance.h
-    components/qmclient/console_completion.cpp
-    components/qmclient/console_completion.h
-    components/qmclient/console_language.cpp
-    components/qmclient/console_language.h
-    components/qmclient/console_syntax.cpp
-    components/qmclient/console_syntax.h
-    components/qmclient/console_syntax_ui.h
-    components/qmclient/console_text.h
-    components/qmclient/streamer_word_filter.cpp
-    components/qmclient/streamer_word_filter.h
-    components/qmclient/map_tags.cpp
-    components/qmclient/map_tags.h
-    components/qmclient/local_map_tags.cpp
-    components/qmclient/local_map_tags.h
-    components/qmclient/public_word_filter.cpp
-    components/qmclient/public_word_filter.h
-    components/qmclient/word_filter_list.cpp
-    components/qmclient/word_filter_list.h
-    components/qmclient/data_version.h
-    components/qmclient/demo_ui.h
-    components/qmclient/emoticon_commands.h
-    components/qmclient/dummy_distance_link.cpp
-    components/qmclient/dummy_distance_link.h
-    components/qmclient/dummy_distance_link_hook.h
-    components/qmclient/hammer_hit_detection.cpp
-    components/qmclient/hammer_hit_detection.h
-    components/qmclient/qm_hook_coll_geometry.h
-    components/qmclient/qm_hook_coll_tuning.h
-    components/qmclient/hook_countdown.h
-    components/qmclient/hud_notifications/hud_notification_catalog.cpp
-    components/qmclient/hud_notifications/hud_notification_catalog.h
-    components/qmclient/hud_notifications/hud_notification_rules.cpp
-    components/qmclient/hud_notifications/hud_notification_rules.h
-    components/qmclient/hud_notifications/hud_notification_static_rules.h
-    components/qmclient/hud_notifications/hud_notifications.cpp
-    components/qmclient/hud_notifications/hud_notifications.h
-    components/qmclient/hud_notifications/hud_notification_queue.h
-    components/qmclient/input_overlay.cpp
-    components/qmclient/input_overlay.h
-    components/qmclient/input_overlay_bongo.cpp
-    components/qmclient/input_overlay_bongo.h
-    components/qmclient/island_messages/island_messages.cpp
-    components/qmclient/island_messages/island_messages.h
-    components/qmclient/island_messages/message_state.h
-    components/qmclient/island_messages/qq_notifications.cpp
-    components/qmclient/island_messages/qq_notifications.h
-    components/qmclient/jelly_tee.cpp
-    components/qmclient/jelly_tee.h
-    components/qmclient/auto_reply.h
-    components/qmclient/keyword_reply_rules.h
-    components/qmclient/recent_tee_skins.cpp
-    components/qmclient/recent_tee_skins.h
-    components/qmclient/map_cover_art.cpp
-    components/qmclient/map_cover_art.h
-    components/qmclient/map_covers.cpp
-    components/qmclient/map_covers.h
-    components/qmclient/map_difficulty_catalog.cpp
-    components/qmclient/map_difficulty_catalog.h
-    components/qmclient/map_download_index.h
-    components/qmclient/map_preview_panel.cpp
-    components/qmclient/map_preview_panel.h
-    components/qmclient/map_image_decode_job.cpp
-    components/qmclient/background_image_load_job.cpp
-    components/qmclient/map_image_decode_job.h
-    components/qmclient/vote_map_library.cpp
-    components/qmclient/vote_map_library.h
-    components/qmclient/server_vote_list.h
-    components/qmclient/vote_menu_mode.h
-    components/qmclient/vote_map_loader.cpp
-    components/qmclient/vote_map_loader.h
-    components/qmclient/map_vote_difficulty.h
-    components/qmclient/markdown_cache_writer.h
-    components/qmclient/statistics_save_job.h
-    components/qmclient/media_volume_logic.h
-    components/qmclient/media_command_queue.h
-    components/qmclient/media_worker.h
-    components/qmclient/smtc_process.cpp
-    components/qmclient/smtc_process.h
-    components/qmclient/media_cover_spin.h
-    components/qmclient/player_volume.cpp
-    components/qmclient/player_volume.h
-    components/qmclient/scoreboard_media_controls.cpp
-    components/qmclient/scoreboard_media_controls.h
-    components/qmclient/scoreboard_score_format.h
-    components/qmclient/voting_hud.h
-    components/qmclient/video_preset_labels.h
-    components/qmclient/menus_qmclient.cpp
-    components/qmclient/menus_qmclient_internal.h
-    components/qmclient/menus_qmclient_popups.cpp
-    components/qmclient/menus_qmclient_search.cpp
-    components/qmclient/hud_map_progress.cpp
-    components/qmclient/hud_map_progress.h
-    components/qmclient/hud_weapon_bar_anim.h
-    components/qmclient/hud_island_soft_body.h
-    components/qmclient/player_state_hud_bounds.h
-    components/qmclient/modes.cpp
-    components/qmclient/modes.h
-    components/qmclient/nameplate_layout.h
-    components/qmclient/nameplate_coordinates.h
-    components/qmclient/monitoring/monitoring.cpp
-    components/qmclient/monitoring/monitoring_device_perf.cpp
-    components/qmclient/monitoring/monitoring.h
-    components/qmclient/music_app_watcher.cpp
-    components/qmclient/music_app_watcher.h
-    components/qmclient/music_lyrics/music_lyrics_chat.h
-    components/qmclient/music_lyrics/music_lyrics_community.cpp
-    components/qmclient/music_lyrics/music_lyrics_community.h
-    components/qmclient/music_lyrics/music_lyrics_community_format.cpp
-    components/qmclient/music_lyrics/music_lyrics_community_format.h
-    components/qmclient/music_lyrics/music_lyrics_display.h
-    components/qmclient/music_lyrics/music_humming_state.h
-    components/qmclient/music_lyrics/music_lyrics_presentation.cpp
-    components/qmclient/music_lyrics/music_lyrics_presentation.h
-    components/qmclient/music_lyrics/music_singing_state.h
-    components/qmclient/music_lyrics/music_world_lyrics.cpp
-    components/qmclient/music_lyrics/music_world_lyrics.h
-    components/qmclient/music_lyrics/music_world_lyrics_state.h
-    components/qmclient/qm_text_effect_render.h
-    components/qmclient/netease_hook/qm_netease_lyrics_channel.cpp
-    components/qmclient/netease_hook/qm_netease_lyrics_channel.h
-    components/qmclient/music_lyrics/music_lyrics_integration.cpp
-    components/qmclient/music_lyrics/music_lyrics_integration.h
-    components/qmclient/music_lyrics/music_lyrics_krc.cpp
-    components/qmclient/music_lyrics/music_lyrics_krc.h
-    components/qmclient/music_lyrics/music_lyrics_metadata.h
-    components/qmclient/music_lyrics/music_lyrics_model.h
-    components/qmclient/music_lyrics/music_lyrics_qrc.cpp
-    components/qmclient/music_lyrics/music_lyrics_qrc.h
-    components/qmclient/music_lyrics/qm_lxmusic_config.cpp
-    components/qmclient/music_lyrics/qm_lxmusic_config.h
-    components/qmclient/music_lyrics/qm_lxmusic_integration.cpp
-    components/qmclient/music_lyrics/qm_lxmusic_integration.h
-    components/qmclient/music_lyrics/qm_lxmusic_parser.cpp
-    components/qmclient/music_lyrics/qm_lxmusic_parser.h
-    components/qmclient/music_lyrics/qm_soda_hook_provider.cpp
-    components/qmclient/music_lyrics/qm_soda_hook_provider.h
-    components/qmclient/music_lyrics/qm_soda_lyric_file.cpp
-    components/qmclient/music_lyrics/qm_soda_lyric_file.h
-    components/qmclient/music_lyrics/qm_spotify_crypto.cpp
-    components/qmclient/music_lyrics/qm_spotify_crypto.h
-    components/qmclient/music_lyrics/qm_spotify_integration.cpp
-    components/qmclient/music_lyrics/qm_spotify_integration.h
-    components/qmclient/music_lyrics/qm_spotify_auth.cpp
-    components/qmclient/music_lyrics/qm_spotify_auth.h
-    components/qmclient/music_lyrics/qm_spotify_progress.h
-    components/qmclient/music_lyrics/qm_spotify_parser.cpp
-    components/qmclient/music_lyrics/qm_spotify_parser.h
-    components/qmclient/music_lyrics/qm_spotify_token.cpp
-    components/qmclient/music_lyrics/qm_spotify_token.h
-    ../../qm/hooks/soda/qm_soda_protocol.cpp
-    components/qmclient/nameplate_density.h
-    components/qmclient/nameplate_text_cache.h
-    components/qmclient/nameplate_text_build.h
-    components/qmclient/nameplate_update.h
-    components/qmclient/chat_bubble_state.h
-    components/qmclient/chat_bubble_geometry.h
-    components/qmclient/pie_menu_actions.cpp
-    components/qmclient/pie_menu_friend_action.h
-    components/qmclient/cross_server_follow.cpp
-    components/qmclient/cross_server_follow.h
-    components/qmclient/cross_server_follow_logic.h
-    components/qmclient/pie_menu_points.h
-    components/qmclient/pie_menu_settings.cpp
-    components/qmclient/pending_hammer_hits.h
-    components/qmclient/predicted_event_queue.h
-    components/qmclient/practice_cursor.h
-    components/qmclient/netease/netease_integration.cpp
-    components/qmclient/netease/netease_integration.h
-    components/qmclient/netease/netease_lyric_parser.cpp
-    components/qmclient/netease/netease_lyric_parser.h
-    components/qmclient/netease/netease_lyric_state.cpp
-    components/qmclient/netease/netease_lyric_state.h
-    components/qmclient/netease/netease_lyric_timeline.cpp
-    components/qmclient/netease/netease_lyric_timeline.h
-    components/qmclient/netease/netease_shared_memory.cpp
-    components/qmclient/netease/netease_shared_memory.h
-    components/qmclient/netease_hook/qm_netease_hook_protocol.cpp
-    components/qmclient/netease_hook/qm_netease_hook_protocol.h
-    components/qmclient/netease_hook/qm_netease_hook_v5_writer.cpp
-    components/qmclient/netease_hook/qm_netease_hook_v5_writer.h
-    components/qmclient/netease_hook/qm_netease_hook_provider.cpp
-    components/qmclient/netease_hook/qm_netease_hook_provider.h
-    components/qmclient/qm_music_hook_registry.h
-    components/qmclient/qm_sidebar_holiday.cpp
-    components/qmclient/qm_sidebar_holiday.h
-    components/qmclient/qm_sidebar_calendar_data.h
-    components/qmclient/qm_sponsor_authors.cpp
-    components/qmclient/qm_sponsor_authors.h
-    components/qmclient/qm_markdown.cpp
-    components/qmclient/qm_markdown.h
-    components/qmclient/qm_markdown_broadcast.cpp
-    components/qmclient/qm_markdown_broadcast.h
-    components/qmclient/qm_markdown_broadcast_payload.h
-    components/qmclient/qm_realtime.cpp
-    components/qmclient/qm_json_tracked_allocator.cpp
-    components/qmclient/qm_realtime.h
-    components/qmclient/qm_realtime_service_data.h
-    components/qmclient/qm_presence_prepare.h
-    components/qmclient/qm_presence_send.h
-    components/qmclient/qm_realtime_users.cpp
-    components/qmclient/qm_realtime_users.h
-    components/qmclient/qm_json_fields.h
-    components/qmclient/qm_identity_file.h
-    components/qmclient/qm_json_send.h
-    components/qmclient/qmclient.cpp
-    components/qmclient/qmclient.h
-    components/qmclient/qmclient_utils.cpp
-    components/qmclient/qm_developer_badge.cpp
-    components/qmclient/qm_developer_badge.h
-    components/qmclient/qm_developer_badge_motion.h
-    components/qmclient/qm_title_badge.cpp
-    components/qmclient/qm_title_badge.h
-    components/qmclient/qm_title_badge_motion.cpp
-    components/qmclient/qm_title_badge_motion.h
-    components/qmclient/qm_title_appearance.h
-    components/qmclient/qm_title_style.cpp
-    components/qmclient/qm_title_render.cpp
-    components/qmclient/sponsor_chat_render.cpp
-    components/qmclient/sponsor_chat_render.h
-    components/qmclient/sponsor_chat_style.h
-    components/qmclient/qmclient_utils.h
-    components/qmclient/bounded_file_reader.h
-    components/qmclient/solo_split_state.h
-    components/qmclient/rank_view_timeline.h
-    components/qmclient/rank_ghost.cpp
-    components/qmclient/rank_ghost_view.cpp
-    components/qmclient/rank_ghost_parse.cpp
-    components/qmclient/rank_ghost_fetch.cpp
-    components/qmclient/rank_ghost.h
-    components/qmclient/map_mechanism_builder.cpp
-    components/qmclient/map_mechanism_builder.h
-    components/qmclient/practice_light_phase.h
-    components/qmclient/shadow_gun_replay.cpp
-    components/qmclient/shadow_gun_replay.h
-    components/qmclient/local_world.cpp
-    components/qmclient/local_world.h
-    components/qmclient/world_event_gate.h
-    components/qmclient/online_replay_player.h
-    components/qmclient/route_render_cache.h
-    components/qmclient/route_start_index.h
-    components/qmclient/route_visited.h
-    components/qmclient/settings_resource_preview.cpp
-    components/qmclient/settings_resource_preview.h
-    components/qmclient/settings_asset_image_job.h
-    components/qmclient/settings_asset_list_job.h
-    components/qmclient/settings_asset_hierarchy.h
-    components/qmclient/settings_asset_memory.h
-    components/qmclient/settings_asset_list_merge.h
-    components/qmclient/settings_asset_queue.h
-    components/qmclient/workshop_texture_catalog.cpp
-    components/qmclient/workshop_texture_catalog.h
-    components/qmclient/settings_asset_search_view.h
-    components/qmclient/settings_text_gap_sampler.h
-    components/qmclient/search_answers.cpp
-    components/qmclient/search_answers.h
-    components/qmclient/settings_global_search_cache.cpp
-    components/qmclient/settings_global_search_cache.h
-    components/qmclient/screenshot_clipboard.cpp
-    components/qmclient/screenshot_clipboard.h
-    components/qmclient/screenshot_image_job.cpp
-    components/qmclient/screenshot_image_job.h
-    components/qmclient/screenshot_preview_timing.h
-    components/qmclient/background_image_load_job.h
-    components/qmclient/theme_icon_load_job.h
-    components/qmclient/theme_list_load_request.h
-    components/qmclient/theme_catalog.h
-    components/qmclient/menu_background_prepare.h
-    components/qmclient/screenshot_viewer.cpp
-    components/qmclient/screenshot_viewer.h
-    components/qmclient/screenshot_viewer_viewport.h
-    components/qmclient/skin_source_job.cpp
-    components/qmclient/skin_source_job.h
-    components/qmclient/skin_usage_tracking.h
-    components/qmclient/media_paths.h
-    components/qmclient/race_demo_storage.h
-    components/qmclient/mobile_spectator.cpp
-    components/qmclient/mobile_spectator.h
-    components/qmclient/mobile_spectator_controls.h
-    components/qmclient/screenshot_manager.cpp
-    components/qmclient/ime_gradient_probe.cpp
-    components/qmclient/ime_gradient_probe.h
-    components/qmclient/config_package.cpp
-    components/qmclient/config_package.h
-    components/qmclient/friend_code.cpp
-    components/qmclient/friend_code.h
-    components/qmclient/friend_code_publication.h
-    components/qmclient/screenshot_manager.h
-    components/qmclient/watermark_compositor.cpp
-    components/qmclient/watermark_compositor.h
-    QmUi/QmScreenshotEditor.cpp
-    QmUi/QmScreenshotEditor.h
-    components/qmclient/scripting.cpp
-    components/qmclient/scripting.h
-    components/qmclient/skin_download_session.h
-    components/qmclient/skin_name_index.h
-    components/qmclient/skin_prepared_textures.h
-    components/qmclient/skin_prepared_visuals.h
-    components/qmclient/skin_source.h
-    components/qmclient/skin_source_registry.cpp
-    components/qmclient/skin_source_registry.h
-    components/qmclient/sixup_damage_display.h
-    components/qmclient/snapshot_entities.h
-    components/qmclient/spectator_selector_layout.h
-    components/qmclient/spectator_selection.h
-    components/qmclient/community_icon_scan.h
-    components/qmclient/community_icon_store.h
-    components/qmclient/community_icon_image.h
-    components/qmclient/community_icon_limits.h
-    components/qmclient/shortcut_held_bind.h
-    components/qmclient/spectator_tele_search.h
-    components/qmclient/stutter_capture.cpp
-    components/qmclient/stutter_capture.h
-    components/qmclient/stutter_diagnostics.h
-    components/qmclient/tee_hue_cycle.cpp
-    components/qmclient/tee_hue_cycle.h
-    components/qmclient/tee_trail_styles.cpp
-    components/qmclient/tee_trail_styles.h
-    components/qmclient/tee_trail_style_common.h
-    components/qmclient/tee_trail_style_aurora.cpp
-    components/qmclient/tee_trail_style_ink.cpp
-    components/qmclient/tee_trail_style_ignis.cpp
-    components/qmclient/tee_trail_style_stardust.cpp
-    components/qmclient/tee_trail_style_blackflash.cpp
-    components/qmclient/scripting/impl.cpp
-    components/qmclient/scripting/impl.h
-    components/qmclient/scripting/execution_scope.h
-    components/qmclient/scripting/script_file.h
-    components/qmclient/scripting/state.h
-    components/qmclient/translate/translate.cpp
-    components/qmclient/translate/translate_backend.cpp
-    components/qmclient/translate/translate_backend_auto.cpp
-    components/qmclient/translate/translate_backend.h
-    components/qmclient/translate/translate_backend_http.cpp
-    components/qmclient/translate/translate_backend_http.h
-    components/qmclient/translate/translate_backend_cloud.cpp
-    components/qmclient/translate/translate_probe.cpp
-    components/qmclient/translate/translate_probe.h
-    components/qmclient/translate/translate_jobs.cpp
-    components/qmclient/translate/translate_jobs.h
-    components/qmclient/translate/translate.h
-    components/qmclient/translate/translate_detect.cpp
-    components/qmclient/translate/translate_detect.h
-    components/qmclient/translate/translate_parse.cpp
-    components/qmclient/translate/translate_parse.h
-    components/qmclient/translate/translate_ui_common.h
-    components/qmclient/translate/translate_ui_popup.cpp
-    components/qmclient/translate/translate_ui_popup.h
-    components/qmclient/update_version.cpp
-    components/qmclient/font_download_storage.h
-    components/qmclient/auto_vote.h
-    components/qmclient/bg_draw_state.h
-    components/qmclient/bind_menu.h
-    components/qmclient/bind_menu_layout.h
-    components/qmclient/bind_menu_preview.cpp
-    components/qmclient/bind_menu_preview.h
-    components/qmclient/bindwheel_state.h
-    components/qmclient/wheel_presets.cpp
-    components/qmclient/wheel_presets.h
-    components/qmclient/chat_wheel_shortcuts.h
-    components/qmclient/warlist_model.cpp
-    components/qmclient/warlist_model.h
-    components/qmclient/pose_file.cpp
-    components/qmclient/pose_file.h
-    components/qmclient/pose_scene.cpp
-    components/qmclient/pose_scene.h
-    components/qmclient/player_display_privacy.h
-    components/qmclient/update_version.h
-    components/qmclient/update_manifest.cpp
-    components/qmclient/update_manifest.h
-    components/qmclient/update_sources.h
-    components/qmclient/update_package.h
-    components/qmclient/update_request.h
-    components/qmclient/update_survey.h
-    components/qmclient/update_proxy.h
-    components/qmclient/update_proxy.cpp
-    components/qmclient/update_client.cpp
-    components/qmclient/water_hammer_indicator.cpp
-    components/qmclient/water_hammer_indicator.h
-    components/qmclient/checkpoint_guide.cpp
-    components/qmclient/checkpoint_guide.h
-    components/qmclient/checkpoint_guide_geometry.h
-    components/qmclient/checkpoint_guide_logic.h
-    components/qmclient/checkpoint_guide_render.h
-    components/qmclient/speedup_reverse_hint.cpp
-    components/qmclient/speedup_reverse_hint.h
-    components/qmclient/speedup_reverse_hint_logic.h
-    components/qmclient/friend_heart_icon.h
+    components/ex_console_log_filter.h
+    components/exclient/axiom_auto_login.cpp
+    components/exclient/axiom_auto_login.h
+    components/exclient/axiom_prediction.cpp
+    components/exclient/axiom_scores.cpp
+    components/exclient/axiom_scores.h
+    components/exclient/axiom_scores_data.cpp
+    components/exclient/axiom_scores_data.h
+    components/exclient/axiom_scores_parse_job.h
+    components/exclient/ddnet_player_search.cpp
+    components/exclient/ddnet_player_search.h
+    components/exclient/ddnet_player_search_data.cpp
+    components/exclient/ddnet_player_search_data.h
+    components/exclient/finish_summary.cpp
+    components/exclient/finish_summary.h
+    components/exclient/media_drives.cpp
+    components/exclient/media_drives.h
+    components/exclient/media_migration.cpp
+    components/exclient/finish_summary_data.cpp
+    components/exclient/finish_summary_data.h
+    components/exclient/finish_summary_state.h
+    components/exclient/friend_last_seen.cpp
+    components/exclient/friend_last_seen.h
+    components/exclient/friend_last_seen_service.cpp
+    components/exclient/friend_last_seen_data.cpp
+    components/exclient/friend_last_seen_data.h
+    components/exclient/bind_editor.cpp
+    components/exclient/bind_editor.h
+    components/exclient/chat_bind_config.h
+    components/exclient/bind_key_guide.h
+    components/exclient/bind_key_guide_renderer.h
+    components/exclient/bind_keyboard_2d.h
+    components/exclient/bind_keyboard_2d_blur.h
+    components/exclient/bind_keyboard_2d_keycap.h
+    components/exclient/bind_keyboard_2d_motion.h
+    components/exclient/bind_keyboard_2d_renderer.h
+    components/exclient/bind_keyboard_layouts.cpp
+    components/exclient/bind_keyboard_layouts.h
+    components/exclient/bind_mouse_diagram.cpp
+    components/exclient/bind_mouse_diagram.h
+    components/exclient/bind_overview.h
+    components/exclient/bind_settings.cpp
+    components/exclient/bind_studio_layout.h
+    components/exclient/bind_switch_sound.h
+    components/exclient/browser_score.h
+    components/exclient/bind_workshop.cpp
+    components/exclient/bind_workshop.h
+    components/exclient/bind_workshop_ui.cpp
+    components/exclient/bind_workshop_layout.cpp
+    components/exclient/browser_friend_actions.h
+    components/exclient/cfg_editor_ui.cpp
+    components/exclient/cfg_editor_ui.h
+    components/exclient/cfg_text_editor.cpp
+    components/exclient/cfg_text_editor.h
+    components/exclient/browser_status_layout.h
+    components/exclient/browser_map_preview.h
+    components/exclient/browser_map_preview_loader.h
+    components/exclient/browser_score.h
+    components/exclient/browser_status_layout.h
+    components/exclient/chat_command_preview.h
+    components/exclient/chat_input_layout.h
+    components/exclient/chat_message_filter.h
+    components/exclient/pending_chat_messages.h
+    components/exclient/chat_translation_notes.h
+    components/exclient/chat_scrollbar.h
+    components/exclient/chat_gradient.h
+    components/exclient/chat_command_hud.h
+    components/exclient/chat_command_hud_render.h
+    components/exclient/chat_command_usage.h
+    components/exclient/chat_emoji.cpp
+    components/exclient/chat_emoji_hud.h
+    components/exclient/chat_emoji_hud_render.h
+    components/exclient/chat_emoji_load.cpp
+    components/exclient/chat_translate_button.h
+    components/exclient/chat_emoji.h
+    components/exclient/chat_history.h
+    components/exclient/chat_emoji_render.h
+    components/exclient/colored_parts.h
+    components/exclient/console_selection.h
+    components/exclient/console_search_input.h
+    components/exclient/console_search_results.h
+    components/exclient/console_appearance.h
+    components/exclient/console_completion.cpp
+    components/exclient/console_completion.h
+    components/exclient/console_language.cpp
+    components/exclient/console_language.h
+    components/exclient/console_syntax.cpp
+    components/exclient/console_syntax.h
+    components/exclient/console_syntax_ui.h
+    components/exclient/console_text.h
+    components/exclient/streamer_word_filter.cpp
+    components/exclient/streamer_word_filter.h
+    components/exclient/map_tags.cpp
+    components/exclient/map_tags.h
+    components/exclient/local_map_tags.cpp
+    components/exclient/local_map_tags.h
+    components/exclient/public_word_filter.cpp
+    components/exclient/public_word_filter.h
+    components/exclient/word_filter_list.cpp
+    components/exclient/word_filter_list.h
+    components/exclient/data_version.h
+    components/exclient/demo_ui.h
+    components/exclient/emoticon_commands.h
+    components/exclient/dummy_distance_link.cpp
+    components/exclient/dummy_distance_link.h
+    components/exclient/dummy_distance_link_hook.h
+    components/exclient/hammer_hit_detection.cpp
+    components/exclient/hammer_hit_detection.h
+    components/exclient/ex_hook_coll_geometry.h
+    components/exclient/ex_hook_coll_tuning.h
+    components/exclient/hook_countdown.h
+    components/exclient/hud_notifications/hud_notification_catalog.cpp
+    components/exclient/hud_notifications/hud_notification_catalog.h
+    components/exclient/hud_notifications/hud_notification_rules.cpp
+    components/exclient/hud_notifications/hud_notification_rules.h
+    components/exclient/hud_notifications/hud_notification_static_rules.h
+    components/exclient/hud_notifications/hud_notifications.cpp
+    components/exclient/hud_notifications/hud_notifications.h
+    components/exclient/hud_notifications/hud_notification_queue.h
+    components/exclient/input_overlay.cpp
+    components/exclient/input_overlay.h
+    components/exclient/input_overlay_bongo.cpp
+    components/exclient/input_overlay_bongo.h
+    components/exclient/island_messages/island_messages.cpp
+    components/exclient/island_messages/island_messages.h
+    components/exclient/island_messages/message_state.h
+    components/exclient/island_messages/qq_notifications.cpp
+    components/exclient/island_messages/qq_notifications.h
+    components/exclient/jelly_tee.cpp
+    components/exclient/jelly_tee.h
+    components/exclient/auto_reply.h
+    components/exclient/keyword_reply_rules.h
+    components/exclient/recent_tee_skins.cpp
+    components/exclient/recent_tee_skins.h
+    components/exclient/map_cover_art.cpp
+    components/exclient/map_cover_art.h
+    components/exclient/map_covers.cpp
+    components/exclient/map_covers.h
+    components/exclient/map_difficulty_catalog.cpp
+    components/exclient/map_difficulty_catalog.h
+    components/exclient/map_download_index.h
+    components/exclient/map_preview_panel.cpp
+    components/exclient/map_preview_panel.h
+    components/exclient/map_image_decode_job.cpp
+    components/exclient/background_image_load_job.cpp
+    components/exclient/map_image_decode_job.h
+    components/exclient/vote_map_library.cpp
+    components/exclient/vote_map_library.h
+    components/exclient/server_vote_list.h
+    components/exclient/vote_menu_mode.h
+    components/exclient/vote_map_loader.cpp
+    components/exclient/vote_map_loader.h
+    components/exclient/map_vote_difficulty.h
+    components/exclient/markdown_cache_writer.h
+    components/exclient/statistics_save_job.h
+    components/exclient/media_volume_logic.h
+    components/exclient/media_command_queue.h
+    components/exclient/media_worker.h
+    components/exclient/smtc_process.cpp
+    components/exclient/smtc_process.h
+    components/exclient/media_cover_spin.h
+    components/exclient/player_volume.cpp
+    components/exclient/player_volume.h
+    components/exclient/scoreboard_media_controls.cpp
+    components/exclient/scoreboard_media_controls.h
+    components/exclient/scoreboard_score_format.h
+    components/exclient/voting_hud.h
+    components/exclient/video_preset_labels.h
+    components/exclient/menus_exclient.cpp
+    components/exclient/menus_exclient_internal.h
+    components/exclient/menus_exclient_popups.cpp
+    components/exclient/menus_exclient_search.cpp
+    components/exclient/hud_map_progress.cpp
+    components/exclient/hud_map_progress.h
+    components/exclient/hud_weapon_bar_anim.h
+    components/exclient/hud_island_soft_body.h
+    components/exclient/player_state_hud_bounds.h
+    components/exclient/modes.cpp
+    components/exclient/modes.h
+    components/exclient/nameplate_layout.h
+    components/exclient/nameplate_coordinates.h
+    components/exclient/monitoring/monitoring.cpp
+    components/exclient/monitoring/monitoring_device_perf.cpp
+    components/exclient/monitoring/monitoring.h
+    components/exclient/music_app_watcher.cpp
+    components/exclient/music_app_watcher.h
+    components/exclient/music_lyrics/music_lyrics_chat.h
+    components/exclient/music_lyrics/music_lyrics_community.cpp
+    components/exclient/music_lyrics/music_lyrics_community.h
+    components/exclient/music_lyrics/music_lyrics_community_format.cpp
+    components/exclient/music_lyrics/music_lyrics_community_format.h
+    components/exclient/music_lyrics/music_lyrics_display.h
+    components/exclient/music_lyrics/music_humming_state.h
+    components/exclient/music_lyrics/music_lyrics_presentation.cpp
+    components/exclient/music_lyrics/music_lyrics_presentation.h
+    components/exclient/music_lyrics/music_singing_state.h
+    components/exclient/music_lyrics/music_world_lyrics.cpp
+    components/exclient/music_lyrics/music_world_lyrics.h
+    components/exclient/music_lyrics/music_world_lyrics_state.h
+    components/exclient/ex_text_effect_render.h
+    components/exclient/netease_hook/ex_netease_lyrics_channel.cpp
+    components/exclient/netease_hook/ex_netease_lyrics_channel.h
+    components/exclient/music_lyrics/music_lyrics_integration.cpp
+    components/exclient/music_lyrics/music_lyrics_integration.h
+    components/exclient/music_lyrics/music_lyrics_krc.cpp
+    components/exclient/music_lyrics/music_lyrics_krc.h
+    components/exclient/music_lyrics/music_lyrics_metadata.h
+    components/exclient/music_lyrics/music_lyrics_model.h
+    components/exclient/music_lyrics/music_lyrics_qrc.cpp
+    components/exclient/music_lyrics/music_lyrics_qrc.h
+    components/exclient/music_lyrics/ex_lxmusic_config.cpp
+    components/exclient/music_lyrics/ex_lxmusic_config.h
+    components/exclient/music_lyrics/ex_lxmusic_integration.cpp
+    components/exclient/music_lyrics/ex_lxmusic_integration.h
+    components/exclient/music_lyrics/ex_lxmusic_parser.cpp
+    components/exclient/music_lyrics/ex_lxmusic_parser.h
+    components/exclient/music_lyrics/ex_soda_hook_provider.cpp
+    components/exclient/music_lyrics/ex_soda_hook_provider.h
+    components/exclient/music_lyrics/ex_soda_lyric_file.cpp
+    components/exclient/music_lyrics/ex_soda_lyric_file.h
+    components/exclient/music_lyrics/ex_spotify_crypto.cpp
+    components/exclient/music_lyrics/ex_spotify_crypto.h
+    components/exclient/music_lyrics/ex_spotify_integration.cpp
+    components/exclient/music_lyrics/ex_spotify_integration.h
+    components/exclient/music_lyrics/ex_spotify_auth.cpp
+    components/exclient/music_lyrics/ex_spotify_auth.h
+    components/exclient/music_lyrics/ex_spotify_progress.h
+    components/exclient/music_lyrics/ex_spotify_parser.cpp
+    components/exclient/music_lyrics/ex_spotify_parser.h
+    components/exclient/music_lyrics/ex_spotify_token.cpp
+    components/exclient/music_lyrics/ex_spotify_token.h
+    ../../ex/hooks/soda/ex_soda_protocol.cpp
+    components/exclient/nameplate_density.h
+    components/exclient/nameplate_text_cache.h
+    components/exclient/nameplate_text_build.h
+    components/exclient/nameplate_update.h
+    components/exclient/chat_bubble_state.h
+    components/exclient/chat_bubble_geometry.h
+    components/exclient/pie_menu_actions.cpp
+    components/exclient/pie_menu_friend_action.h
+    components/exclient/cross_server_follow.cpp
+    components/exclient/cross_server_follow.h
+    components/exclient/cross_server_follow_logic.h
+    components/exclient/pie_menu_points.h
+    components/exclient/pie_menu_settings.cpp
+    components/exclient/pending_hammer_hits.h
+    components/exclient/predicted_event_queue.h
+    components/exclient/practice_cursor.h
+    components/exclient/netease/netease_integration.cpp
+    components/exclient/netease/netease_integration.h
+    components/exclient/netease/netease_lyric_parser.cpp
+    components/exclient/netease/netease_lyric_parser.h
+    components/exclient/netease/netease_lyric_state.cpp
+    components/exclient/netease/netease_lyric_state.h
+    components/exclient/netease/netease_lyric_timeline.cpp
+    components/exclient/netease/netease_lyric_timeline.h
+    components/exclient/netease/netease_shared_memory.cpp
+    components/exclient/netease/netease_shared_memory.h
+    components/exclient/netease_hook/ex_netease_hook_protocol.cpp
+    components/exclient/netease_hook/ex_netease_hook_protocol.h
+    components/exclient/netease_hook/ex_netease_hook_v5_writer.cpp
+    components/exclient/netease_hook/ex_netease_hook_v5_writer.h
+    components/exclient/netease_hook/ex_netease_hook_provider.cpp
+    components/exclient/netease_hook/ex_netease_hook_provider.h
+    components/exclient/ex_music_hook_registry.h
+    components/exclient/ex_sidebar_holiday.cpp
+    components/exclient/ex_sidebar_holiday.h
+    components/exclient/ex_sidebar_calendar_data.h
+    components/exclient/ex_sponsor_authors.cpp
+    components/exclient/ex_sponsor_authors.h
+    components/exclient/ex_markdown.cpp
+    components/exclient/ex_markdown.h
+    components/exclient/ex_markdown_broadcast.cpp
+    components/exclient/ex_markdown_broadcast.h
+    components/exclient/ex_markdown_broadcast_payload.h
+    components/exclient/ex_realtime.cpp
+    components/exclient/ex_json_tracked_allocator.cpp
+    components/exclient/ex_realtime.h
+    components/exclient/ex_realtime_service_data.h
+    components/exclient/ex_presence_prepare.h
+    components/exclient/ex_presence_send.h
+    components/exclient/ex_realtime_users.cpp
+    components/exclient/ex_realtime_users.h
+    components/exclient/ex_json_fields.h
+    components/exclient/ex_identity_file.h
+    components/exclient/ex_json_send.h
+    components/exclient/exclient.cpp
+    components/exclient/exclient.h
+    components/exclient/exclient_utils.cpp
+    components/exclient/ex_developer_badge.cpp
+    components/exclient/ex_developer_badge.h
+    components/exclient/ex_developer_badge_motion.h
+    components/exclient/ex_title_badge.cpp
+    components/exclient/ex_title_badge.h
+    components/exclient/ex_title_badge_motion.cpp
+    components/exclient/ex_title_badge_motion.h
+    components/exclient/ex_title_appearance.h
+    components/exclient/ex_title_style.cpp
+    components/exclient/ex_title_render.cpp
+    components/exclient/sponsor_chat_render.cpp
+    components/exclient/sponsor_chat_render.h
+    components/exclient/sponsor_chat_style.h
+    components/exclient/exclient_utils.h
+    components/exclient/bounded_file_reader.h
+    components/exclient/solo_split_state.h
+    components/exclient/rank_view_timeline.h
+    components/exclient/rank_ghost.cpp
+    components/exclient/rank_ghost_view.cpp
+    components/exclient/rank_ghost_parse.cpp
+    components/exclient/rank_ghost_fetch.cpp
+    components/exclient/rank_ghost.h
+    components/exclient/map_mechanism_builder.cpp
+    components/exclient/map_mechanism_builder.h
+    components/exclient/practice_light_phase.h
+    components/exclient/shadow_gun_replay.cpp
+    components/exclient/shadow_gun_replay.h
+    components/exclient/local_world.cpp
+    components/exclient/local_world.h
+    components/exclient/world_event_gate.h
+    components/exclient/online_replay_player.h
+    components/exclient/route_render_cache.h
+    components/exclient/route_start_index.h
+    components/exclient/route_visited.h
+    components/exclient/settings_resource_preview.cpp
+    components/exclient/settings_resource_preview.h
+    components/exclient/settings_asset_image_job.h
+    components/exclient/settings_asset_list_job.h
+    components/exclient/settings_asset_hierarchy.h
+    components/exclient/settings_asset_memory.h
+    components/exclient/settings_asset_list_merge.h
+    components/exclient/settings_asset_queue.h
+    components/exclient/workshop_texture_catalog.cpp
+    components/exclient/workshop_texture_catalog.h
+    components/exclient/settings_asset_search_view.h
+    components/exclient/settings_text_gap_sampler.h
+    components/exclient/search_answers.cpp
+    components/exclient/search_answers.h
+    components/exclient/settings_global_search_cache.cpp
+    components/exclient/settings_global_search_cache.h
+    components/exclient/screenshot_clipboard.cpp
+    components/exclient/screenshot_clipboard.h
+    components/exclient/screenshot_image_job.cpp
+    components/exclient/screenshot_image_job.h
+    components/exclient/screenshot_preview_timing.h
+    components/exclient/background_image_load_job.h
+    components/exclient/theme_icon_load_job.h
+    components/exclient/theme_list_load_request.h
+    components/exclient/theme_catalog.h
+    components/exclient/menu_background_prepare.h
+    components/exclient/screenshot_viewer.cpp
+    components/exclient/screenshot_viewer.h
+    components/exclient/screenshot_viewer_viewport.h
+    components/exclient/skin_source_job.cpp
+    components/exclient/skin_source_job.h
+    components/exclient/skin_usage_tracking.h
+    components/exclient/media_paths.h
+    components/exclient/race_demo_storage.h
+    components/exclient/mobile_spectator.cpp
+    components/exclient/mobile_spectator.h
+    components/exclient/mobile_spectator_controls.h
+    components/exclient/screenshot_manager.cpp
+    components/exclient/ime_gradient_probe.cpp
+    components/exclient/ime_gradient_probe.h
+    components/exclient/config_package.cpp
+    components/exclient/config_package.h
+    components/exclient/friend_code.cpp
+    components/exclient/friend_code.h
+    components/exclient/friend_code_publication.h
+    components/exclient/screenshot_manager.h
+    components/exclient/watermark_compositor.cpp
+    components/exclient/watermark_compositor.h
+    ExUi/ExScreenshotEditor.cpp
+    ExUi/ExScreenshotEditor.h
+    components/exclient/scripting.cpp
+    components/exclient/scripting.h
+    components/exclient/skin_download_session.h
+    components/exclient/skin_name_index.h
+    components/exclient/skin_prepared_textures.h
+    components/exclient/skin_prepared_visuals.h
+    components/exclient/skin_source.h
+    components/exclient/skin_source_registry.cpp
+    components/exclient/skin_source_registry.h
+    components/exclient/sixup_damage_display.h
+    components/exclient/snapshot_entities.h
+    components/exclient/spectator_selector_layout.h
+    components/exclient/spectator_selection.h
+    components/exclient/community_icon_scan.h
+    components/exclient/community_icon_store.h
+    components/exclient/community_icon_image.h
+    components/exclient/community_icon_limits.h
+    components/exclient/shortcut_held_bind.h
+    components/exclient/spectator_tele_search.h
+    components/exclient/stutter_capture.cpp
+    components/exclient/stutter_capture.h
+    components/exclient/stutter_diagnostics.h
+    components/exclient/tee_hue_cycle.cpp
+    components/exclient/tee_hue_cycle.h
+    components/exclient/tee_trail_styles.cpp
+    components/exclient/tee_trail_styles.h
+    components/exclient/tee_trail_style_common.h
+    components/exclient/tee_trail_style_aurora.cpp
+    components/exclient/tee_trail_style_ink.cpp
+    components/exclient/tee_trail_style_ignis.cpp
+    components/exclient/tee_trail_style_stardust.cpp
+    components/exclient/tee_trail_style_blackflash.cpp
+    components/exclient/scripting/impl.cpp
+    components/exclient/scripting/impl.h
+    components/exclient/scripting/execution_scope.h
+    components/exclient/scripting/script_file.h
+    components/exclient/scripting/state.h
+    components/exclient/translate/translate.cpp
+    components/exclient/translate/translate_backend.cpp
+    components/exclient/translate/translate_backend_auto.cpp
+    components/exclient/translate/translate_backend.h
+    components/exclient/translate/translate_backend_http.cpp
+    components/exclient/translate/translate_backend_http.h
+    components/exclient/translate/translate_backend_cloud.cpp
+    components/exclient/translate/translate_probe.cpp
+    components/exclient/translate/translate_probe.h
+    components/exclient/translate/translate_jobs.cpp
+    components/exclient/translate/translate_jobs.h
+    components/exclient/translate/translate.h
+    components/exclient/translate/translate_detect.cpp
+    components/exclient/translate/translate_detect.h
+    components/exclient/translate/translate_parse.cpp
+    components/exclient/translate/translate_parse.h
+    components/exclient/translate/translate_ui_common.h
+    components/exclient/translate/translate_ui_popup.cpp
+    components/exclient/translate/translate_ui_popup.h
+    components/exclient/update_version.cpp
+    components/exclient/font_download_storage.h
+    components/exclient/auto_vote.h
+    components/exclient/bg_draw_state.h
+    components/exclient/bind_menu.h
+    components/exclient/bind_menu_layout.h
+    components/exclient/bind_menu_preview.cpp
+    components/exclient/bind_menu_preview.h
+    components/exclient/bindwheel_state.h
+    components/exclient/wheel_presets.cpp
+    components/exclient/wheel_presets.h
+    components/exclient/chat_wheel_shortcuts.h
+    components/exclient/warlist_model.cpp
+    components/exclient/warlist_model.h
+    components/exclient/pose_file.cpp
+    components/exclient/pose_file.h
+    components/exclient/pose_scene.cpp
+    components/exclient/pose_scene.h
+    components/exclient/player_display_privacy.h
+    components/exclient/update_version.h
+    components/exclient/update_manifest.cpp
+    components/exclient/update_manifest.h
+    components/exclient/update_sources.h
+    components/exclient/update_package.h
+    components/exclient/update_request.h
+    components/exclient/update_survey.h
+    components/exclient/update_proxy.h
+    components/exclient/update_proxy.cpp
+    components/exclient/update_client.cpp
+    components/exclient/water_hammer_indicator.cpp
+    components/exclient/water_hammer_indicator.h
+    components/exclient/checkpoint_guide.cpp
+    components/exclient/checkpoint_guide.h
+    components/exclient/checkpoint_guide_geometry.h
+    components/exclient/checkpoint_guide_logic.h
+    components/exclient/checkpoint_guide_render.h
+    components/exclient/speedup_reverse_hint.cpp
+    components/exclient/speedup_reverse_hint.h
+    components/exclient/speedup_reverse_hint_logic.h
+    components/exclient/friend_heart_icon.h
     components/race_demo.cpp
     components/race_demo.h
     components/scoreboard.cpp
@@ -4506,8 +4506,8 @@ if(CLIENT)
     components/tclient/fast_practice_commands.cpp
     components/tclient/fast_practice_recording.cpp
     components/tclient/fast_practice_input.cpp
-    components/qmclient/practice_tick_shift.cpp
-    components/qmclient/practice_tick_shift.h
+    components/exclient/practice_tick_shift.cpp
+    components/exclient/practice_tick_shift.h
     components/tclient/fast_practice.h
     components/tclient/map_history.cpp
     components/tclient/map_history.h
@@ -4532,8 +4532,8 @@ if(CLIENT)
     components/tclient/swap_countdown_message.h
     components/tclient/tclient.cpp
     components/tclient/tclient.h
-    components/tclient/qm_tee_trail.cpp
-    components/tclient/qm_tee_trail.h
+    components/tclient/ex_tee_trail.cpp
+    components/tclient/ex_tee_trail.h
     components/tclient/trails.cpp
     components/tclient/trails.h
     components/tclient/warlist.cpp
@@ -4541,7 +4541,7 @@ if(CLIENT)
     components/theme_scan.h
     components/tooltips.cpp
     components/tooltips.h
-    components/qm_tooltip_text_layout.h
+    components/ex_tooltip_text_layout.h
     components/touch_controls.cpp
     components/touch_controls.h
     components/ui_effects.cpp
@@ -4587,17 +4587,17 @@ if(CLIENT)
     prediction/tick_shift.h
     projectile_data.cpp
     projectile_data.h
-    qm_icon.h
-    qm_icon_prewarm.h
-    qm_icon_color_policy.h
-    qm_icon_font_render.h
-    qm_icon_label.h
-    qm_icon_label_runs.h
-    qm_icon_registry.inc
-    qm_ime_candidate_popup.cpp
-    qm_ime_candidate_popup.h
-    qm_ime_manager.cpp
-    qm_ime_manager.h
+    ex_icon.h
+    ex_icon_prewarm.h
+    ex_icon_color_policy.h
+    ex_icon_font_render.h
+    ex_icon_label.h
+    ex_icon_label_runs.h
+    ex_icon_registry.inc
+    ex_ime_candidate_popup.cpp
+    ex_ime_candidate_popup.h
+    ex_ime_manager.cpp
+    ex_ime_manager.h
     race.cpp
     race.h
     race_parse.cpp
@@ -4742,12 +4742,12 @@ if(CLIENT)
     entity_outline.h
     entity_regions.h
     rounded_tiles.h
-    qm_entity_neighbors.h
-    qm_entity_overlay_build_plan.h
-    qm_entity_procedural.h
-    qm_outline_gradient.h
-    qm_outline_gradient_render.h
-    qm_outline_palette.h
+    ex_entity_neighbors.h
+    ex_entity_overlay_build_plan.h
+    ex_entity_procedural.h
+    ex_outline_gradient.h
+    ex_outline_gradient_render.h
+    ex_outline_palette.h
     render_component.cpp
     render_component.h
     render_interfaces.h
@@ -4868,8 +4868,8 @@ if(CLIENT)
   if(TARGET_OS STREQUAL "windows")
     set(VERSION_EXECUTABLE "${CLIENT_EXECUTABLE}")
     set(VERSION_PRODUCT_NAME "EXclient")
-    set(VERSION_COMPANY "QmClient")
-    set(VERSION_LEGAL_COPYRIGHT "Copyright (C) DDNet Team; QmClient fork modifications")
+    set(VERSION_COMPANY "ExClient")
+    set(VERSION_LEGAL_COPYRIGHT "Copyright (C) DDNet Team; ExClient fork modifications")
     configure_file("other/versioninfo/versioninfo.rc.in" "client.versioninfo.rc")
     configure_file("other/manifest/client.manifest.in" "client.manifest")
     configure_file("other/manifest/exclient_fonts.rc.in" "exclient_fonts.rc" @ONLY)
@@ -4926,29 +4926,29 @@ if(CLIENT)
     )
   endif()
   add_dependencies(game-client generate_content_types)
-  if(QMCLIENT_ENABLE_TRACY)
-    # 主循环帧标记与 Swap 区（qm_tracy.cpp 实现亦在 CLIENT_SRC 内）
-    target_compile_definitions(game-client PRIVATE QMCLIENT_TRACY_ENABLED)
+  if(EXCLIENT_ENABLE_TRACY)
+    # 主循环帧标记与 Swap 区（ex_tracy.cpp 实现亦在 CLIENT_SRC 内）
+    target_compile_definitions(game-client PRIVATE EXCLIENT_TRACY_ENABLED)
     target_link_libraries(game-client TracyClient)
   endif()
-  if(TARGET qm-nmt-hook64)
-    add_dependencies(game-client qm-nmt-hook64 qm-nmt-helper qm-nmt-bootstrap)
+  if(TARGET ex-nmt-hook64)
+    add_dependencies(game-client ex-nmt-hook64 ex-nmt-helper ex-nmt-bootstrap)
     add_custom_command(TARGET game-client POST_BUILD
-      COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:qm-nmt-hook64>" "$<TARGET_FILE_DIR:game-client>/qm-nmt-hook64.dll"
-      COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:qm-nmt-helper>" "$<TARGET_FILE_DIR:game-client>/qm-nmt-helper.exe"
-      COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:qm-nmt-bootstrap>" "$<TARGET_FILE_DIR:game-client>/$<TARGET_FILE_NAME:qm-nmt-bootstrap>"
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:ex-nmt-hook64>" "$<TARGET_FILE_DIR:game-client>/ex-nmt-hook64.dll"
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:ex-nmt-helper>" "$<TARGET_FILE_DIR:game-client>/ex-nmt-helper.exe"
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:ex-nmt-bootstrap>" "$<TARGET_FILE_DIR:game-client>/$<TARGET_FILE_NAME:ex-nmt-bootstrap>"
       COMMENT "Copying Netease hook helper and bootstrap")
   endif()
-  if(TARGET qm-soda-helper)
-    add_dependencies(game-client qm-soda-helper)
+  if(TARGET ex-soda-helper)
+    add_dependencies(game-client ex-soda-helper)
     add_custom_command(TARGET game-client POST_BUILD
-      COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:qm-soda-helper>" "$<TARGET_FILE_DIR:game-client>/qm-soda-helper.exe"
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:ex-soda-helper>" "$<TARGET_FILE_DIR:game-client>/ex-soda-helper.exe"
       COMMENT "Copying SodaMusic hook helper")
   endif()
-  if(TARGET qm-music-helper)
-    add_dependencies(game-client qm-music-helper)
+  if(TARGET ex-music-helper)
+    add_dependencies(game-client ex-music-helper)
     add_custom_command(TARGET game-client POST_BUILD
-      COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:qm-music-helper>" "$<TARGET_FILE_DIR:game-client>/qm-music-helper.exe"
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:ex-music-helper>" "$<TARGET_FILE_DIR:game-client>/ex-music-helper.exe"
       COMMENT "Copying Kugou and QQ Music helper")
   endif()
   if(VULKAN)
@@ -4966,13 +4966,13 @@ if(CLIENT)
     include(src/harmonyos/StageClient.cmake)
   endif()
   target_link_libraries(game-client game-client-common)
-  if(QMCLIENT_CANDIDATE_BUILD)
-    target_compile_definitions(game-client PRIVATE QMCLIENT_CANDIDATE_BUILD=1)
+  if(EXCLIENT_CANDIDATE_BUILD)
+    target_compile_definitions(game-client PRIVATE EXCLIENT_CANDIDATE_BUILD=1)
   endif()
-  if(QMCLIENT_PORTABLE)
-    target_compile_definitions(game-client PRIVATE CONF_QMCLIENT_PORTABLE)
-  elseif(QMCLIENT_TEST_STORAGE)
-    target_compile_definitions(game-client PRIVATE CONF_QMCLIENT_TEST_STORAGE)
+  if(EXCLIENT_PORTABLE)
+    target_compile_definitions(game-client PRIVATE CONF_EXCLIENT_PORTABLE)
+  elseif(EXCLIENT_TEST_STORAGE)
+    target_compile_definitions(game-client PRIVATE CONF_EXCLIENT_TEST_STORAGE)
   endif()
   if(TARGET_OS STREQUAL "ios")
     set(IOS_INFO_PLIST "${PROJECT_BINARY_DIR}/ios-Info.plist")
@@ -5006,8 +5006,8 @@ if(CLIENT)
       COMMAND ${CMAKE_COMMAND} -E copy ${PROJECT_SOURCE_DIR}/storage.cfg $<TARGET_BUNDLE_DIR:game-client>/storage.cfg
     )
     if(METAL)
-      # data/ 源目录只有 qmclient.metal，运行期读取的是构建目录里链接出的
-      # qmclient.metallib；不复制进 bundle 会让 iOS 上 Metal 初始化失败。
+      # data/ 源目录只有 exclient.metal，运行期读取的是构建目录里链接出的
+      # exclient.metallib；不复制进 bundle 会让 iOS 上 Metal 初始化失败。
       foreach(file ${METAL_SHADER_FILE_LIST})
         get_filename_component(shader_dir "${file}" DIRECTORY)
         add_custom_command(TARGET game-client POST_BUILD
@@ -5028,8 +5028,8 @@ if(CLIENT)
     # Work around MSVC LTCG ICEs in heavy client translation units by excluding only
     # those files from whole-program optimization while keeping IPO enabled elsewhere.
     set_source_files_properties(
-      src/game/client/components/qmclient/jelly_tee.cpp
-      src/game/client/components/qmclient/scripting/impl.cpp
+      src/game/client/components/exclient/jelly_tee.cpp
+      src/game/client/components/exclient/scripting/impl.cpp
       PROPERTIES
       COMPILE_OPTIONS "$<$<CONFIG:Release>:/GL->;$<$<CONFIG:RelWithDebInfo>:/GL->")
   endif()
@@ -5064,70 +5064,70 @@ if(CLIENT)
 
   if(TARGET_OS STREQUAL "windows")
     # 显式真实网络验收工具，不加入默认构建或离线测试。
-    add_executable(qm-update-download-probe EXCLUDE_FROM_ALL
-      qmclient_scripts/integration/update_download_probe.cpp
-      src/game/client/components/qmclient/update_proxy.cpp
-      src/game/client/components/qmclient/update_manifest.cpp
-      src/game/client/components/qmclient/update_version.cpp
+    add_executable(ex-update-download-probe EXCLUDE_FROM_ALL
+      exclient_scripts/integration/update_download_probe.cpp
+      src/game/client/components/exclient/update_proxy.cpp
+      src/game/client/components/exclient/update_manifest.cpp
+      src/game/client/components/exclient/update_version.cpp
       $<TARGET_OBJECTS:engine-shared>
       $<TARGET_OBJECTS:game-shared>
       $<TARGET_OBJECTS:rust-bridge-shared>
       ${DEPS}
     )
-    target_link_libraries(qm-update-download-probe PRIVATE ${LIBS} winhttp bcrypt ws2_32)
-    list(APPEND TARGETS_OWN qm-update-download-probe)
-    list(APPEND TARGETS_LINK qm-update-download-probe)
+    target_link_libraries(ex-update-download-probe PRIVATE ${LIBS} winhttp bcrypt ws2_32)
+    list(APPEND TARGETS_OWN ex-update-download-probe)
+    list(APPEND TARGETS_LINK ex-update-download-probe)
     # 更新窗口跟安装器共用同一套自绘外观：图标和左侧品牌图直接取安装器素材，
     # 清单负责 PerMonitorV2，否则 D2D 画出来会被系统按位图放大成糊的。
-    set(QM_UPDATER_ICON "${CMAKE_CURRENT_SOURCE_DIR}/qmclient_scripts/installer/assets/setup-icon.ico")
-    set(QM_UPDATER_ARTWORK "${CMAKE_CURRENT_SOURCE_DIR}/qmclient_scripts/installer/assets/setup-mascot.png")
+    set(EX_UPDATER_ICON "${CMAKE_CURRENT_SOURCE_DIR}/exclient_scripts/installer/assets/setup-icon.ico")
+    set(EX_UPDATER_ARTWORK "${CMAKE_CURRENT_SOURCE_DIR}/exclient_scripts/installer/assets/setup-mascot.png")
     if(CMAKE_CXX_COMPILER_ARCHITECTURE_ID STREQUAL "ARM64")
-      set(QM_UPDATER_MANIFEST_ARCH "arm64")
+      set(EX_UPDATER_MANIFEST_ARCH "arm64")
     else()
-      set(QM_UPDATER_MANIFEST_ARCH "amd64")
+      set(EX_UPDATER_MANIFEST_ARCH "amd64")
     endif()
-    set(QM_UPDATER_MANIFEST "${CMAKE_CURRENT_BINARY_DIR}/updater.manifest")
-    configure_file(src/qm/update/updater.manifest.in "${QM_UPDATER_MANIFEST}" @ONLY)
+    set(EX_UPDATER_MANIFEST "${CMAKE_CURRENT_BINARY_DIR}/updater.manifest")
+    configure_file(src/ex/update/updater.manifest.in "${EX_UPDATER_MANIFEST}" @ONLY)
     # 版本资源：窗口左侧品牌区读 FileVersion，缺了那行就不显示。
-    set(QM_UPDATER_VERSION_MAJOR ${PROJECT_VERSION_MAJOR})
-    set(QM_UPDATER_VERSION_MINOR ${PROJECT_VERSION_MINOR})
-    set(QM_UPDATER_VERSION ${QMCLIENT_PACKAGE_VERSION})
-    configure_file(src/qm/update/updater.rc.in "${CMAKE_CURRENT_BINARY_DIR}/updater.rc" @ONLY)
-    set_source_files_properties("${CMAKE_CURRENT_BINARY_DIR}/updater.rc" PROPERTIES OBJECT_DEPENDS "${QM_UPDATER_ICON};${QM_UPDATER_ARTWORK};${QM_UPDATER_MANIFEST}")
-    add_executable(qm-client-updater WIN32 src/qm/update/updater_main.cpp src/qm/update/update_window.cpp "${CMAKE_CURRENT_BINARY_DIR}/updater.rc")
-    set_property(TARGET qm-client-updater PROPERTY OUTPUT_NAME QmClient-Updater)
-    target_link_libraries(qm-client-updater rust_qm_update ${PLATFORM_LIBS} comctl32.lib d2d1 dwrite dwmapi windowscodecs ole32 shell32 uxtheme d3d11 dxgi dcomp)
+    set(EX_UPDATER_VERSION_MAJOR ${PROJECT_VERSION_MAJOR})
+    set(EX_UPDATER_VERSION_MINOR ${PROJECT_VERSION_MINOR})
+    set(EX_UPDATER_VERSION ${EXCLIENT_PACKAGE_VERSION})
+    configure_file(src/ex/update/updater.rc.in "${CMAKE_CURRENT_BINARY_DIR}/updater.rc" @ONLY)
+    set_source_files_properties("${CMAKE_CURRENT_BINARY_DIR}/updater.rc" PROPERTIES OBJECT_DEPENDS "${EX_UPDATER_ICON};${EX_UPDATER_ARTWORK};${EX_UPDATER_MANIFEST}")
+    add_executable(ex-client-updater WIN32 src/ex/update/updater_main.cpp src/ex/update/update_window.cpp "${CMAKE_CURRENT_BINARY_DIR}/updater.rc")
+    set_property(TARGET ex-client-updater PROPERTY OUTPUT_NAME ExClient-Updater)
+    target_link_libraries(ex-client-updater rust_ex_update ${PLATFORM_LIBS} comctl32.lib d2d1 dwrite dwmapi windowscodecs ole32 shell32 uxtheme d3d11 dxgi dcomp)
     # 更新器走 D3D11 + DXGI 交换链 + DirectComposition，这套 API 是 Win8 才有的。
     # dcomp.h 整体被 #if NTDDI_VERSION >= NTDDI_WIN8 包住，工程全局的 Vista 目标
     # 会让它变成空文件，所以只给这一个目标提高门槛（不影响客户端本体）。
-    target_compile_definitions(qm-client-updater PRIVATE NTDDI_VERSION=0x06020000 _WIN32_WINNT=0x0602)
+    target_compile_definitions(ex-client-updater PRIVATE NTDDI_VERSION=0x06020000 _WIN32_WINNT=0x0602)
     if(MSVC)
-      target_link_options(qm-client-updater PRIVATE /ENTRY:wWinMainCRTStartup /MANIFEST:NO)
+      target_link_options(ex-client-updater PRIVATE /ENTRY:wWinMainCRTStartup /MANIFEST:NO)
     endif()
-    list(APPEND TARGETS_OWN qm-client-updater)
-    list(APPEND TARGETS_LINK qm-client-updater)
+    list(APPEND TARGETS_OWN ex-client-updater)
+    list(APPEND TARGETS_LINK ex-client-updater)
     # 卸载器复用更新窗口的自绘管线，只替换标题和确认/完成按钮。
-    set(QM_UNINSTALLER_ICON "${QM_UPDATER_ICON}")
-    set(QM_UNINSTALLER_ARTWORK "${QM_UPDATER_ARTWORK}")
-    set(QM_UNINSTALLER_MANIFEST_ARCH "${QM_UPDATER_MANIFEST_ARCH}")
-    set(QM_UNINSTALLER_MANIFEST "${CMAKE_CURRENT_BINARY_DIR}/uninstaller.manifest")
-    configure_file(src/qm/uninstall/uninstall.manifest.in "${QM_UNINSTALLER_MANIFEST}" @ONLY)
-    set(QM_UNINSTALLER_VERSION_MAJOR ${PROJECT_VERSION_MAJOR})
-    set(QM_UNINSTALLER_VERSION_MINOR ${PROJECT_VERSION_MINOR})
-    set(QM_UNINSTALLER_VERSION ${QMCLIENT_PACKAGE_VERSION})
-    configure_file(src/qm/uninstall/uninstall.rc.in "${CMAKE_CURRENT_BINARY_DIR}/uninstaller.rc" @ONLY)
-    set_source_files_properties("${CMAKE_CURRENT_BINARY_DIR}/uninstaller.rc" PROPERTIES OBJECT_DEPENDS "${QM_UPDATER_ICON};${QM_UPDATER_ARTWORK};${QM_UNINSTALLER_MANIFEST}")
-    add_executable(qm-client-uninstaller WIN32 src/qm/uninstall/uninstall_main.cpp src/qm/update/update_window.cpp "${CMAKE_CURRENT_BINARY_DIR}/uninstaller.rc")
-    set_property(TARGET qm-client-uninstaller PROPERTY OUTPUT_NAME QmClient-Uninstaller)
-    target_link_libraries(qm-client-uninstaller PRIVATE ${PLATFORM_LIBS} comctl32.lib d2d1 dwrite dwmapi windowscodecs ole32 shell32 uxtheme d3d11 dxgi dcomp uuid)
-    target_compile_definitions(qm-client-uninstaller PRIVATE
+    set(EX_UNINSTALLER_ICON "${EX_UPDATER_ICON}")
+    set(EX_UNINSTALLER_ARTWORK "${EX_UPDATER_ARTWORK}")
+    set(EX_UNINSTALLER_MANIFEST_ARCH "${EX_UPDATER_MANIFEST_ARCH}")
+    set(EX_UNINSTALLER_MANIFEST "${CMAKE_CURRENT_BINARY_DIR}/uninstaller.manifest")
+    configure_file(src/ex/uninstall/uninstall.manifest.in "${EX_UNINSTALLER_MANIFEST}" @ONLY)
+    set(EX_UNINSTALLER_VERSION_MAJOR ${PROJECT_VERSION_MAJOR})
+    set(EX_UNINSTALLER_VERSION_MINOR ${PROJECT_VERSION_MINOR})
+    set(EX_UNINSTALLER_VERSION ${EXCLIENT_PACKAGE_VERSION})
+    configure_file(src/ex/uninstall/uninstall.rc.in "${CMAKE_CURRENT_BINARY_DIR}/uninstaller.rc" @ONLY)
+    set_source_files_properties("${CMAKE_CURRENT_BINARY_DIR}/uninstaller.rc" PROPERTIES OBJECT_DEPENDS "${EX_UPDATER_ICON};${EX_UPDATER_ARTWORK};${EX_UNINSTALLER_MANIFEST}")
+    add_executable(ex-client-uninstaller WIN32 src/ex/uninstall/uninstall_main.cpp src/ex/update/update_window.cpp "${CMAKE_CURRENT_BINARY_DIR}/uninstaller.rc")
+    set_property(TARGET ex-client-uninstaller PROPERTY OUTPUT_NAME ExClient-Uninstaller)
+    target_link_libraries(ex-client-uninstaller PRIVATE ${PLATFORM_LIBS} comctl32.lib d2d1 dwrite dwmapi windowscodecs ole32 shell32 uxtheme d3d11 dxgi dcomp uuid)
+    target_compile_definitions(ex-client-uninstaller PRIVATE
       "$<$<COMPILE_LANGUAGE:CXX>:NTDDI_VERSION=0x06020000>"
       "$<$<COMPILE_LANGUAGE:CXX>:_WIN32_WINNT=0x0602>")
     if(MSVC)
-      target_link_options(qm-client-uninstaller PRIVATE /ENTRY:wWinMainCRTStartup /MANIFEST:NO)
+      target_link_options(ex-client-uninstaller PRIVATE /ENTRY:wWinMainCRTStartup /MANIFEST:NO)
     endif()
-    list(APPEND TARGETS_OWN qm-client-uninstaller)
-    list(APPEND TARGETS_LINK qm-client-uninstaller)
+    list(APPEND TARGETS_OWN ex-client-uninstaller)
+    list(APPEND TARGETS_LINK ex-client-uninstaller)
   endif()
 
 endif()
@@ -5240,9 +5240,9 @@ if(SERVER)
   set(SERVER_SRC ${ENGINE_SERVER_WITHOUT_MAIN} ${GAME_SERVER} ${GAME_GENERATED_SERVER})
   if(TARGET_OS STREQUAL "windows")
     set(VERSION_EXECUTABLE "${SERVER_EXECUTABLE}")
-    set(VERSION_PRODUCT_NAME "QmClient Server")
-    set(VERSION_COMPANY "QmClient")
-    set(VERSION_LEGAL_COPYRIGHT "Copyright (C) DDNet Team; QmClient fork modifications")
+    set(VERSION_PRODUCT_NAME "ExClient Server")
+    set(VERSION_COMPANY "ExClient")
+    set(VERSION_LEGAL_COPYRIGHT "Copyright (C) DDNet Team; ExClient fork modifications")
     configure_file("other/versioninfo/versioninfo.rc.in" "server.versioninfo.rc")
     set(SERVER_ICON "other/icons/DDNet-Server.rc")
     set(SERVER_VERSIONINFO "${CMAKE_CURRENT_BINARY_DIR}/server.versioninfo.rc")
@@ -5452,15 +5452,15 @@ if(TOOLS)
           target_sources(map_render PRIVATE
           src/engine/client/backend/opengl/backend_opengl.cpp
           src/engine/client/backend/opengl/backend_opengl3.cpp
-          src/engine/client/backend/opengl/backend_opengl3_qm_pipelines.cpp
-          src/engine/client/backend/opengl/backend_opengl_qm_render_targets.cpp
+          src/engine/client/backend/opengl/backend_opengl3_ex_pipelines.cpp
+          src/engine/client/backend/opengl/backend_opengl_ex_render_targets.cpp
           src/engine/client/backend/opengl/opengl_sl.cpp
           src/engine/client/backend/opengl/opengl_sl_program.cpp
           src/engine/client/backend/glsl_shader_compiler.cpp
           )
         endif()
         if(MAP_RENDER_NATIVE STREQUAL "VULKAN")
-          target_sources(map_render PRIVATE src/engine/client/backend/vulkan/backend_vulkan.cpp src/engine/client/backend/vulkan/backend_vulkan_qm_ext.cpp)
+          target_sources(map_render PRIVATE src/engine/client/backend/vulkan/backend_vulkan.cpp src/engine/client/backend/vulkan/backend_vulkan_ex_ext.cpp)
           target_compile_definitions(map_render PRIVATE CONF_BACKEND_VULKAN)
           target_include_directories(map_render SYSTEM PRIVATE ${VULKAN_INCLUDE_DIRS})
           target_link_libraries(map_render ${VULKAN_LIBRARIES})
@@ -5524,19 +5524,19 @@ add_custom_command(OUTPUT ${PROJECT_BINARY_DIR}/src/generated/checksum.cpp
 # TESTS
 ########################################################################
 
-if(QM_GTEST_LIBRARIES AND SERVER)
+if(EX_GTEST_LIBRARIES AND SERVER)
   # 测试显式注册；目录递归发现和遗漏清单由 test_inventory.py 核对。
   set(TESTS
-    src/test/unit/qmclient/settings/qm_card_wiki_test.cpp
-    src/test/unit/qmclient/settings/qm_wiki_markdown_test.cpp
-    src/test/unit/qmclient/settings/qm_assets_library_sort_test.cpp
-    src/test/unit/qmclient/settings/qm_assets_preview_layout_test.cpp
-    src/test/unit/qmclient/settings/qm_anti_ping_players_settings_test.cpp
-    src/test/integration/qmclient/settings/qm_wiki_editor_test.cpp
-    src/test/unit/qmclient/ui/settings_card_info_test.cpp
-    src/test/unit/qmclient/ui/settings_card_text_state_test.cpp
-    src/test/unit/qmclient/ui/qm_list_entry_animation_test.cpp
-    src/test/unit/qmclient/ui/qm_localized_labels_test.cpp
+    src/test/unit/exclient/settings/ex_card_wiki_test.cpp
+    src/test/unit/exclient/settings/ex_wiki_markdown_test.cpp
+    src/test/unit/exclient/settings/ex_assets_library_sort_test.cpp
+    src/test/unit/exclient/settings/ex_assets_preview_layout_test.cpp
+    src/test/unit/exclient/settings/ex_anti_ping_players_settings_test.cpp
+    src/test/integration/exclient/settings/ex_wiki_editor_test.cpp
+    src/test/unit/exclient/ui/settings_card_info_test.cpp
+    src/test/unit/exclient/ui/settings_card_text_state_test.cpp
+    src/test/unit/exclient/ui/ex_list_entry_animation_test.cpp
+    src/test/unit/exclient/ui/ex_localized_labels_test.cpp
     src/test/unit/engine/steam_client_path_test.cpp
     src/test/unit/client/android_asset_unpack_test.cpp
     src/test/unit/client/android_asset_integrity_test.cpp
@@ -5556,8 +5556,8 @@ if(QM_GTEST_LIBRARIES AND SERVER)
     src/test/integration/engine/message_repack_test.cpp
     src/test/integration/engine/client_snapshot_ticks_test.cpp
     src/test/unit/engine/map_download_progress_test.cpp
-    src/test/unit/engine/qm_background_refresh_test.cpp
-    src/test/unit/engine/qm_join_watchdog_test.cpp
+    src/test/unit/engine/ex_background_refresh_test.cpp
+    src/test/unit/engine/ex_join_watchdog_test.cpp
     src/test/unit/engine/unpacker_raw_test.cpp
     src/test/unit/engine/packer_boundary_test.cpp
     src/test/unit/engine/unpacker_boundary_test.cpp
@@ -5572,101 +5572,101 @@ if(QM_GTEST_LIBRARIES AND SERVER)
     src/test/integration/engine/steam_client_path_test.cpp
     src/test/unit/engine/steam_startup_test.cpp
     src/test/unit/engine/sixup_system_messages_test.cpp
-    src/test/unit/qmclient/ui/settings_toggle_grid_test.cpp
-    src/test/unit/qmclient/ui/settings_choice_grid_test.cpp
-    src/test/unit/qmclient/ui/QmAnimTest.cpp
-    src/test/unit/qmclient/ui/QmAnimSpringTest.cpp
-    src/test/unit/qmclient/ui/QmAnimCoreTest.cpp
-    src/test/unit/qmclient/ui/qm_animation_completion_test.cpp
-    src/test/unit/qmclient/ui/qm_animation_resolver_lifetime_test.cpp
-    src/test/unit/qmclient/ui/qm_animation_motion_disable_test.cpp
-    src/test/contract/qmclient/ui/qm_anim_contract_test.cpp
-    src/test/unit/qmclient/ui/QmAnimDropdownTest.cpp
-    src/test/unit/qmclient/ui/qm_dropdown_search_allocation_test.cpp
-    src/test/unit/qmclient/ui/qm_dropdown_selection_bounds_test.cpp
-    src/test/unit/qmclient/ui/QmAnimFormsTest.cpp
-    src/test/unit/qmclient/ui/QmDiscreteSliderTest.cpp
-    src/test/unit/qmclient/ui/QmAnimScrollTest.cpp
-    src/test/unit/qmclient/ui/QmListRowFeedbackTest.cpp
-    src/test/unit/qmclient/ui/QmAnimTreeTest.cpp
-    src/test/unit/qmclient/ui/qm_icon_policy_test.cpp
-    src/test/unit/qmclient/ui/qm_password_icon_test.cpp
-    src/test/unit/qmclient/ui/qm_icon_swap_test.cpp
-    src/test/unit/qmclient/ui/qm_icon_diagnostics_test.cpp
-    src/test/unit/qmclient/ui/qm_signal_icon_font_size_test.cpp
-    src/test/unit/qmclient/ui/qm_signal_icon_color_test.cpp
-    src/test/unit/qmclient/ui/qm_font_icon_cmap_test.cpp
-    src/test/unit/qmclient/client/qm_render_pipeline_contract_test.cpp
-    src/test/contract/qmclient/client/qm_phosphor_resource_contract_test.cpp
-    src/test/contract/qmclient/ui/qm_font_icon_resource_contract_test.cpp
-    src/test/unit/qmclient/ui/QmLayoutTest.cpp
-    src/test/unit/qmclient/ui/QmColorPickerColorTest.cpp
-    src/test/unit/qmclient/ui/QmColorPickerPaletteTest.cpp
-    src/test/unit/qmclient/ui/qm_input_focus_glow_test.cpp
-    src/test/unit/qmclient/ui/qm_secondary_button_style_test.cpp
-    src/test/unit/qmclient/ui/qm_list_card_layout_test.cpp
-    src/test/unit/qmclient/ui/qm_font_fit_test.cpp
-    src/test/unit/qmclient/ui/qm_page_title_group_test.cpp
-    src/test/unit/qmclient/ui/qm_browser_bottom_inset_test.cpp
-    src/test/unit/qmclient/ui/qm_browser_friend_actions_test.cpp
-    src/test/unit/qmclient/ui/qm_gallery_layout_test.cpp
-    src/test/unit/qmclient/ui/qm_ui_tag_test.cpp
-    src/test/unit/qmclient/ui/qm_icon_action_strip_test.cpp
-    src/test/unit/qmclient/ui/qm_local_map_tags_test.cpp
-    src/test/integration/qmclient/client/qm_local_map_tags_storage_test.cpp
-    src/test/unit/qmclient/ui/qm_media_cover_spin_test.cpp
-    src/test/unit/qmclient/ui/qm_media_session_pick_test.cpp
-    src/test/unit/qmclient/ui/qm_button_surface_radius_test.cpp
-    src/test/unit/qmclient/ui/qm_dropdown_trigger_layout_test.cpp
-    src/test/contract/qmclient/client/qm_afk_presentation_contract_test.cpp
-    src/test/unit/qmclient/client/qm_blank_asset_fallback_test.cpp
-    src/test/unit/qmclient/client/qm_spectator_selector_layout_test.cpp
-    src/test/unit/qmclient/client/qm_shortcut_held_bind_test.cpp
-    src/test/unit/qmclient/client/qm_spectator_tele_search_test.cpp
-    src/test/unit/qmclient/client/qm_spectator_friend_priority_test.cpp
-    src/test/unit/qmclient/client/qm_mobile_spectator_test.cpp
-    src/test/unit/qmclient/client/qm_media_open_test.cpp
-    src/test/unit/qmclient/client/qm_friend_enter_tracker_test.cpp
-    src/test/integration/qmclient/client/qm_friend_enter_notify_test.cpp
-    src/test/unit/qmclient/client/qm_friend_online_tracker_test.cpp
-    src/test/unit/qmclient/client/qm_friend_online_transaction_test.cpp
-    src/test/integration/qmclient/client/qm_friend_online_scan_test.cpp
-    src/test/integration/qmclient/client/qm_friend_online_notify_test.cpp
-    src/test/unit/qmclient/client/qm_friend_last_seen_test.cpp
-    src/test/integration/qmclient/client/qm_friend_last_seen_service_test.cpp
-    src/test/unit/qmclient/client/qm_friends_category_drag_test.cpp
-    src/test/unit/qmclient/client/qm_browser_friend_ui_id_test.cpp
-    src/test/unit/qmclient/client/qm_browser_selection_test.cpp
+    src/test/unit/exclient/ui/settings_toggle_grid_test.cpp
+    src/test/unit/exclient/ui/settings_choice_grid_test.cpp
+    src/test/unit/exclient/ui/ExAnimTest.cpp
+    src/test/unit/exclient/ui/ExAnimSpringTest.cpp
+    src/test/unit/exclient/ui/ExAnimCoreTest.cpp
+    src/test/unit/exclient/ui/ex_animation_completion_test.cpp
+    src/test/unit/exclient/ui/ex_animation_resolver_lifetime_test.cpp
+    src/test/unit/exclient/ui/ex_animation_motion_disable_test.cpp
+    src/test/contract/exclient/ui/ex_anim_contract_test.cpp
+    src/test/unit/exclient/ui/ExAnimDropdownTest.cpp
+    src/test/unit/exclient/ui/ex_dropdown_search_allocation_test.cpp
+    src/test/unit/exclient/ui/ex_dropdown_selection_bounds_test.cpp
+    src/test/unit/exclient/ui/ExAnimFormsTest.cpp
+    src/test/unit/exclient/ui/ExDiscreteSliderTest.cpp
+    src/test/unit/exclient/ui/ExAnimScrollTest.cpp
+    src/test/unit/exclient/ui/ExListRowFeedbackTest.cpp
+    src/test/unit/exclient/ui/ExAnimTreeTest.cpp
+    src/test/unit/exclient/ui/ex_icon_policy_test.cpp
+    src/test/unit/exclient/ui/ex_password_icon_test.cpp
+    src/test/unit/exclient/ui/ex_icon_swap_test.cpp
+    src/test/unit/exclient/ui/ex_icon_diagnostics_test.cpp
+    src/test/unit/exclient/ui/ex_signal_icon_font_size_test.cpp
+    src/test/unit/exclient/ui/ex_signal_icon_color_test.cpp
+    src/test/unit/exclient/ui/ex_font_icon_cmap_test.cpp
+    src/test/unit/exclient/client/ex_render_pipeline_contract_test.cpp
+    src/test/contract/exclient/client/ex_phosphor_resource_contract_test.cpp
+    src/test/contract/exclient/ui/ex_font_icon_resource_contract_test.cpp
+    src/test/unit/exclient/ui/ExLayoutTest.cpp
+    src/test/unit/exclient/ui/ExColorPickerColorTest.cpp
+    src/test/unit/exclient/ui/ExColorPickerPaletteTest.cpp
+    src/test/unit/exclient/ui/ex_input_focus_glow_test.cpp
+    src/test/unit/exclient/ui/ex_secondary_button_style_test.cpp
+    src/test/unit/exclient/ui/ex_list_card_layout_test.cpp
+    src/test/unit/exclient/ui/ex_font_fit_test.cpp
+    src/test/unit/exclient/ui/ex_page_title_group_test.cpp
+    src/test/unit/exclient/ui/ex_browser_bottom_inset_test.cpp
+    src/test/unit/exclient/ui/ex_browser_friend_actions_test.cpp
+    src/test/unit/exclient/ui/ex_gallery_layout_test.cpp
+    src/test/unit/exclient/ui/ex_ui_tag_test.cpp
+    src/test/unit/exclient/ui/ex_icon_action_strip_test.cpp
+    src/test/unit/exclient/ui/ex_local_map_tags_test.cpp
+    src/test/integration/exclient/client/ex_local_map_tags_storage_test.cpp
+    src/test/unit/exclient/ui/ex_media_cover_spin_test.cpp
+    src/test/unit/exclient/ui/ex_media_session_pick_test.cpp
+    src/test/unit/exclient/ui/ex_button_surface_radius_test.cpp
+    src/test/unit/exclient/ui/ex_dropdown_trigger_layout_test.cpp
+    src/test/contract/exclient/client/ex_afk_presentation_contract_test.cpp
+    src/test/unit/exclient/client/ex_blank_asset_fallback_test.cpp
+    src/test/unit/exclient/client/ex_spectator_selector_layout_test.cpp
+    src/test/unit/exclient/client/ex_shortcut_held_bind_test.cpp
+    src/test/unit/exclient/client/ex_spectator_tele_search_test.cpp
+    src/test/unit/exclient/client/ex_spectator_friend_priority_test.cpp
+    src/test/unit/exclient/client/ex_mobile_spectator_test.cpp
+    src/test/unit/exclient/client/ex_media_open_test.cpp
+    src/test/unit/exclient/client/ex_friend_enter_tracker_test.cpp
+    src/test/integration/exclient/client/ex_friend_enter_notify_test.cpp
+    src/test/unit/exclient/client/ex_friend_online_tracker_test.cpp
+    src/test/unit/exclient/client/ex_friend_online_transaction_test.cpp
+    src/test/integration/exclient/client/ex_friend_online_scan_test.cpp
+    src/test/integration/exclient/client/ex_friend_online_notify_test.cpp
+    src/test/unit/exclient/client/ex_friend_last_seen_test.cpp
+    src/test/integration/exclient/client/ex_friend_last_seen_service_test.cpp
+    src/test/unit/exclient/client/ex_friends_category_drag_test.cpp
+    src/test/unit/exclient/client/ex_browser_friend_ui_id_test.cpp
+    src/test/unit/exclient/client/ex_browser_selection_test.cpp
     src/test/unit/engine/friends_revision_test.cpp
     src/test/unit/engine/friends_identity_test.cpp
     src/test/unit/engine/friends_pin_test.cpp
     src/test/unit/engine/input_ring_test.cpp
     src/test/integration/engine/friends_pin_persistence_test.cpp
     src/test/integration/engine/friends_note_persistence_test.cpp
-    src/test/integration/qmclient/client/qm_browser_friend_pin_test.cpp
-    src/test/integration/qmclient/client/qm_browser_friend_snapshot_test.cpp
-    src/test/unit/qmclient/monitoring/qm_perf_diagnostics_test.cpp
-    src/test/unit/qmclient/monitoring/qm_perf_config_snapshot_test.cpp
-    src/test/unit/qmclient/monitoring/qm_perf_frame_batch_failure_test.cpp
-    src/test/unit/qmclient/monitoring/qm_perf_json_test.cpp
-    src/test/unit/qmclient/monitoring/qm_device_sampler_lifecycle_test.cpp
-    src/test/unit/qmclient/monitoring/qm_device_sampler_failure_test.cpp
-    src/test/integration/qmclient/monitoring/qm_device_sampler_recovery_test.cpp
-    src/test/integration/qmclient/monitoring/qm_stutter_capture_logging_test.cpp
+    src/test/integration/exclient/client/ex_browser_friend_pin_test.cpp
+    src/test/integration/exclient/client/ex_browser_friend_snapshot_test.cpp
+    src/test/unit/exclient/monitoring/ex_perf_diagnostics_test.cpp
+    src/test/unit/exclient/monitoring/ex_perf_config_snapshot_test.cpp
+    src/test/unit/exclient/monitoring/ex_perf_frame_batch_failure_test.cpp
+    src/test/unit/exclient/monitoring/ex_perf_json_test.cpp
+    src/test/unit/exclient/monitoring/ex_device_sampler_lifecycle_test.cpp
+    src/test/unit/exclient/monitoring/ex_device_sampler_failure_test.cpp
+    src/test/integration/exclient/monitoring/ex_device_sampler_recovery_test.cpp
+    src/test/integration/exclient/monitoring/ex_stutter_capture_logging_test.cpp
     src/test/unit/client/player_points_parse_test.cpp
-    src/test/unit/qmclient/client/qm_ddnet_activity_test.cpp
-    src/test/unit/qmclient/client/qm_player_points_cache_test.cpp
+    src/test/unit/exclient/client/ex_ddnet_activity_test.cpp
+    src/test/unit/exclient/client/ex_player_points_cache_test.cpp
     src/test/integration/client/player_points_controller_test.cpp
     src/game/client/components/player_points.cpp
     src/test/support/player_points_component_boundary.cpp
     # 与独立分配故障目标同一实现：让 testrunner 里的原生分配注入真正生效。
     src/test/support/allocation_failure_new.cpp
-    src/test/unit/qmclient/client/qm_item_render_math_test.cpp
-    src/test/unit/qmclient/client/qm_laser_render_test.cpp
-    src/test/integration/qmclient/client/qm_laser_graphics_test.cpp
-    src/game/client/components/qmclient/qm_laser_render.cpp
-    src/test/unit/qmclient/client/qm_sixup_damage_display_test.cpp
-    src/test/unit/qmclient/client/qm_particle_position_test.cpp
+    src/test/unit/exclient/client/ex_item_render_math_test.cpp
+    src/test/unit/exclient/client/ex_laser_render_test.cpp
+    src/test/integration/exclient/client/ex_laser_graphics_test.cpp
+    src/game/client/components/exclient/ex_laser_render.cpp
+    src/test/unit/exclient/client/ex_sixup_damage_display_test.cpp
+    src/test/unit/exclient/client/ex_particle_position_test.cpp
     src/test/integration/client/item_render_inputs_test.cpp
     src/test/unit/client/laser_positions_test.cpp
     src/test/unit/client/projectile_positions_test.cpp
@@ -5679,22 +5679,22 @@ if(QM_GTEST_LIBRARIES AND SERVER)
     src/test/integration/client/pickup_position_inputs_test.cpp
     src/test/integration/client/laser_position_inputs_test.cpp
     src/test/integration/client/camera_zoom_inputs_test.cpp
-    src/test/unit/qmclient/client/qm_spectator_selection_test.cpp
-    src/test/unit/qmclient/client/qm_emoticon_deadline_test.cpp
-    src/test/unit/qmclient/client/qm_emoticon_collision_bounds_test.cpp
-    src/test/unit/qmclient/client/qm_emoticon_mask_build_test.cpp
-    src/test/unit/qmclient/client/qm_community_icon_scan_test.cpp
-    src/test/unit/qmclient/client/qm_community_icon_load_queue_test.cpp
-    src/test/unit/qmclient/client/qm_community_icon_store_test.cpp
+    src/test/unit/exclient/client/ex_spectator_selection_test.cpp
+    src/test/unit/exclient/client/ex_emoticon_deadline_test.cpp
+    src/test/unit/exclient/client/ex_emoticon_collision_bounds_test.cpp
+    src/test/unit/exclient/client/ex_emoticon_mask_build_test.cpp
+    src/test/unit/exclient/client/ex_community_icon_scan_test.cpp
+    src/test/unit/exclient/client/ex_community_icon_load_queue_test.cpp
+    src/test/unit/exclient/client/ex_community_icon_store_test.cpp
     src/test/integration/client/emoticon_collision_inputs_test.cpp
     src/test/integration/client/spectator_selection_inputs_test.cpp
     src/test/integration/client/vote_option_packet_test.cpp
     src/test/integration/client/translated_game_message_test.cpp
     src/test/integration/client/sound_pack_storage_test.cpp
-    src/test/integration/qmclient/client/qm_audio_pack_export_test.cpp
-    src/test/integration/qmclient/client/qm_audio_pack_candidates_test.cpp
-    src/test/unit/qmclient/client/audio_pack_candidate_scan_test.cpp
-    src/test/unit/qmclient/client/audio_pack_candidate_publication_test.cpp
+    src/test/integration/exclient/client/ex_audio_pack_export_test.cpp
+    src/test/integration/exclient/client/ex_audio_pack_candidates_test.cpp
+    src/test/unit/exclient/client/audio_pack_candidate_scan_test.cpp
+    src/test/unit/exclient/client/audio_pack_candidate_publication_test.cpp
     src/test/integration/base/directory_enumeration_resources_test.cpp
     src/test/integration/base/directory_checked_test.cpp
     src/test/integration/engine/storage_read_checked_test.cpp
@@ -5702,79 +5702,79 @@ if(QM_GTEST_LIBRARIES AND SERVER)
     src/test/integration/base/net_socket_allocation_test.cpp
     src/test/unit/base/socket_descriptor_test.cpp
     src/test/unit/client/skins/skin_resize_plan_test.cpp
-    src/test/unit/qmclient/client/qm_player_points_request_test.cpp
-    src/test/unit/qmclient/client/qm_trail_geometry_test.cpp
-    src/test/integration/qmclient/client/qm_chat_emoji_resource_test.cpp
-    src/test/integration/qmclient/client/qm_chat_emoji_load_test.cpp
-    src/game/client/components/qmclient/chat_emoji_load.cpp
-    src/test/integration/qmclient/client/qm_chat_post_send_failure_test.cpp
-    src/test/integration/qmclient/client/qm_chat_history_test.cpp
-    src/test/integration/qmclient/client/qm_chatbind_config_console_test.cpp
-    src/test/integration/qmclient/client/qm_pie_menu_friend_command_test.cpp
-    src/test/integration/qmclient/client/qm_markdown_cache_writer_test.cpp
-    src/test/integration/qmclient/client/qm_skin_download_session_test.cpp
-    src/test/integration/qmclient/client/qm_skin_outline_render_test.cpp
-    src/test/integration/qmclient/client/qm_font_download_storage_test.cpp
-    src/test/integration/qmclient/client/qm_font_store_catalog_test.cpp
-    src/test/integration/qmclient/client/qmclient_users_parse_job_test.cpp
-    src/test/integration/qmclient/client/qm_statistics_save_test.cpp
-    src/test/integration/qmclient/client/qm_statistics_save_failure_test.cpp
-    src/test/integration/qmclient/client/qm_statistics_file_test.cpp
+    src/test/unit/exclient/client/ex_player_points_request_test.cpp
+    src/test/unit/exclient/client/ex_trail_geometry_test.cpp
+    src/test/integration/exclient/client/ex_chat_emoji_resource_test.cpp
+    src/test/integration/exclient/client/ex_chat_emoji_load_test.cpp
+    src/game/client/components/exclient/chat_emoji_load.cpp
+    src/test/integration/exclient/client/ex_chat_post_send_failure_test.cpp
+    src/test/integration/exclient/client/ex_chat_history_test.cpp
+    src/test/integration/exclient/client/ex_chatbind_config_console_test.cpp
+    src/test/integration/exclient/client/ex_pie_menu_friend_command_test.cpp
+    src/test/integration/exclient/client/ex_markdown_cache_writer_test.cpp
+    src/test/integration/exclient/client/ex_skin_download_session_test.cpp
+    src/test/integration/exclient/client/ex_skin_outline_render_test.cpp
+    src/test/integration/exclient/client/ex_font_download_storage_test.cpp
+    src/test/integration/exclient/client/ex_font_store_catalog_test.cpp
+    src/test/integration/exclient/client/exclient_users_parse_job_test.cpp
+    src/test/integration/exclient/client/ex_statistics_save_test.cpp
+    src/test/integration/exclient/client/ex_statistics_save_failure_test.cpp
+    src/test/integration/exclient/client/ex_statistics_file_test.cpp
     src/test/integration/engine/config_migration_backup_test.cpp
-    src/test/integration/engine/qm_storage_layout_test.cpp
-    src/test/integration/qmclient/client/bounded_file_reader_test.cpp
-    src/test/integration/qmclient/client/custom_community_info_test.cpp
-    src/test/integration/qmclient/client/custom_community_cache_download_test.cpp
-    src/test/integration/qmclient/client/qm_sponsors_draft_test.cpp
-    src/test/integration/qmclient/client/rank_view_timeline_test.cpp
-    src/test/integration/qmclient/client/qm_rank_demo_cache_test.cpp
-    src/test/integration/qmclient/music/netease_shared_memory_readonly_test.cpp
-    src/test/integration/qmclient/client/qm_screenshot_image_job_test.cpp
-    src/test/integration/qmclient/client/qm_pose_capture_save_test.cpp
-    src/test/unit/qmclient/client/qm_nameplate_text_cache_test.cpp
-    src/test/unit/qmclient/client/qm_nameplate_layout_test.cpp
-    src/test/unit/qmclient/client/qm_nameplate_coordinates_test.cpp
-    src/test/integration/qmclient/client/qm_nameplate_coordinates_test.cpp
-    src/test/integration/qmclient/client/qm_switch_countdown_timing_test.cpp
-    src/test/unit/qmclient/client/qm_nameplate_text_effects_test.cpp
-    src/test/unit/qmclient/client/qm_route_visited_test.cpp
-    src/test/unit/qmclient/client/qm_ghost_start_detection_test.cpp
-    src/test/unit/qmclient/client/qm_route_render_cache_test.cpp
-    src/test/integration/qmclient/client/qm_client_lifecycle_marker_write_test.cpp
-    src/test/integration/qmclient/client/qm_client_news_draft_file_test.cpp
-    src/test/integration/qmclient/client/qm_map_route_cache_test.cpp
-    src/test/unit/qmclient/monitoring/qm_stutter_sample_series_test.cpp
-    src/test/unit/qmclient/monitoring/qm_stutter_capture_test.cpp
-    src/test/unit/qmclient/monitoring/qm_stutter_episode_test.cpp
-    src/test/unit/qmclient/music/qm_music_hook_protocol_test.cpp
-    src/test/contract/qmclient/ui/qm_ui_presentation_contract_test.cpp
-    src/test/unit/qmclient/ui/QmUiTokensTest.cpp
-    src/test/unit/qmclient/ui/qm_bind_studio_layout_test.cpp
-    src/test/unit/qmclient/ui/qm_progress_ring_test.cpp
-    src/test/unit/qmclient/ui/qm_ime_candidate_layout_test.cpp
-    src/test/unit/qmclient/ui/qm_ime_render_state_test.cpp
-    src/test/unit/qmclient/ui/qm_ime_popup_snapshot_test.cpp
-    src/test/unit/qmclient/ui/qm_input_motion_test.cpp
-    src/test/unit/qmclient/ui/qm_color_gradient_test.cpp
-    src/test/unit/qmclient/client/qm_chat_gradient_test.cpp
-    src/test/unit/qmclient/ui/qm_card_order_model_test.cpp
-    src/test/unit/qmclient/ui/qm_player_action_press_test.cpp
-    src/test/unit/qmclient/settings/settings_alpha_color_picker_external_config_test.cpp
-    src/test/unit/qmclient/ui/qm_card_registry_test.cpp
-    src/test/unit/qmclient/ui/qm_server_info_layout_test.cpp
-    src/test/unit/qmclient/ui/qm_motd_layout_test.cpp
-    src/test/unit/qmclient/ui/qm_console_scroll_test.cpp
-    src/test/unit/qmclient/ui/qm_console_caret_test.cpp
-    src/test/unit/qmclient/settings/qm_search_header_test.cpp
-    src/test/unit/qmclient/settings/qm_search_mascot_test.cpp
-    src/test/unit/qmclient/settings/qm_search_answers_test.cpp
-    src/test/unit/qmclient/ui/qm_interaction_source_test.cpp
-    src/test/unit/qmclient/ui/qm_console_ui_layout_test.cpp
-    src/test/unit/qmclient/ui/qm_console_settings_layout_test.cpp
-    src/test/unit/qmclient/client/qm_credits_layout_test.cpp
-    src/test/unit/qmclient/client/qm_favorite_map_vote_test.cpp
-    src/test/unit/qmclient/client/qm_favorite_map_note_edit_test.cpp
-    src/test/unit/qmclient/client/qm_module_layout_adapter_test.cpp
+    src/test/integration/engine/ex_storage_layout_test.cpp
+    src/test/integration/exclient/client/bounded_file_reader_test.cpp
+    src/test/integration/exclient/client/custom_community_info_test.cpp
+    src/test/integration/exclient/client/custom_community_cache_download_test.cpp
+    src/test/integration/exclient/client/ex_sponsors_draft_test.cpp
+    src/test/integration/exclient/client/rank_view_timeline_test.cpp
+    src/test/integration/exclient/client/ex_rank_demo_cache_test.cpp
+    src/test/integration/exclient/music/netease_shared_memory_readonly_test.cpp
+    src/test/integration/exclient/client/ex_screenshot_image_job_test.cpp
+    src/test/integration/exclient/client/ex_pose_capture_save_test.cpp
+    src/test/unit/exclient/client/ex_nameplate_text_cache_test.cpp
+    src/test/unit/exclient/client/ex_nameplate_layout_test.cpp
+    src/test/unit/exclient/client/ex_nameplate_coordinates_test.cpp
+    src/test/integration/exclient/client/ex_nameplate_coordinates_test.cpp
+    src/test/integration/exclient/client/ex_switch_countdown_timing_test.cpp
+    src/test/unit/exclient/client/ex_nameplate_text_effects_test.cpp
+    src/test/unit/exclient/client/ex_route_visited_test.cpp
+    src/test/unit/exclient/client/ex_ghost_start_detection_test.cpp
+    src/test/unit/exclient/client/ex_route_render_cache_test.cpp
+    src/test/integration/exclient/client/ex_client_lifecycle_marker_write_test.cpp
+    src/test/integration/exclient/client/ex_client_news_draft_file_test.cpp
+    src/test/integration/exclient/client/ex_map_route_cache_test.cpp
+    src/test/unit/exclient/monitoring/ex_stutter_sample_series_test.cpp
+    src/test/unit/exclient/monitoring/ex_stutter_capture_test.cpp
+    src/test/unit/exclient/monitoring/ex_stutter_episode_test.cpp
+    src/test/unit/exclient/music/ex_music_hook_protocol_test.cpp
+    src/test/contract/exclient/ui/ex_ui_presentation_contract_test.cpp
+    src/test/unit/exclient/ui/ExUiTokensTest.cpp
+    src/test/unit/exclient/ui/ex_bind_studio_layout_test.cpp
+    src/test/unit/exclient/ui/ex_progress_ring_test.cpp
+    src/test/unit/exclient/ui/ex_ime_candidate_layout_test.cpp
+    src/test/unit/exclient/ui/ex_ime_render_state_test.cpp
+    src/test/unit/exclient/ui/ex_ime_popup_snapshot_test.cpp
+    src/test/unit/exclient/ui/ex_input_motion_test.cpp
+    src/test/unit/exclient/ui/ex_color_gradient_test.cpp
+    src/test/unit/exclient/client/ex_chat_gradient_test.cpp
+    src/test/unit/exclient/ui/ex_card_order_model_test.cpp
+    src/test/unit/exclient/ui/ex_player_action_press_test.cpp
+    src/test/unit/exclient/settings/settings_alpha_color_picker_external_config_test.cpp
+    src/test/unit/exclient/ui/ex_card_registry_test.cpp
+    src/test/unit/exclient/ui/ex_server_info_layout_test.cpp
+    src/test/unit/exclient/ui/ex_motd_layout_test.cpp
+    src/test/unit/exclient/ui/ex_console_scroll_test.cpp
+    src/test/unit/exclient/ui/ex_console_caret_test.cpp
+    src/test/unit/exclient/settings/ex_search_header_test.cpp
+    src/test/unit/exclient/settings/ex_search_mascot_test.cpp
+    src/test/unit/exclient/settings/ex_search_answers_test.cpp
+    src/test/unit/exclient/ui/ex_interaction_source_test.cpp
+    src/test/unit/exclient/ui/ex_console_ui_layout_test.cpp
+    src/test/unit/exclient/ui/ex_console_settings_layout_test.cpp
+    src/test/unit/exclient/client/ex_credits_layout_test.cpp
+    src/test/unit/exclient/client/ex_favorite_map_vote_test.cpp
+    src/test/unit/exclient/client/ex_favorite_map_note_edit_test.cpp
+    src/test/unit/exclient/client/ex_module_layout_adapter_test.cpp
     src/test/unit/base/aio_buffer_test.cpp
     src/test/unit/base/future_logger_test.cpp
     src/test/unit/base/log_dispatch_test.cpp
@@ -5789,8 +5789,8 @@ if(QM_GTEST_LIBRARIES AND SERVER)
     src/test/unit/client/assets_author_persistence_test.cpp
     src/test/unit/client/assets_resource_migration_test.cpp
     src/test/unit/client/assets_resource_registry_test.cpp
-    src/test/unit/client/qm_assets_editor_export_composition_test.cpp
-    src/test/unit/client/qm_assets_editor_filter_selection_test.cpp
+    src/test/unit/client/ex_assets_editor_export_composition_test.cpp
+    src/test/unit/client/ex_assets_editor_filter_selection_test.cpp
     src/test/unit/client/audio_pack_editor_test.cpp
     src/test/unit/base/bezier_test.cpp
     src/test/unit/client/binds_test.cpp
@@ -5825,9 +5825,9 @@ if(QM_GTEST_LIBRARIES AND SERVER)
     src/test/integration/engine/config_allocation_failure_test.cpp
     src/test/unit/engine/console_command_test.cpp
     src/test/unit/engine/config_tags_test.cpp
-    src/test/unit/engine/qm_legacy_config_test.cpp
-    src/test/unit/qmclient/settings/qm_appearance_preset_test.cpp
-    src/test/unit/qmclient/settings/qm_console_scheme_list_test.cpp
+    src/test/unit/engine/ex_legacy_config_test.cpp
+    src/test/unit/exclient/settings/ex_appearance_preset_test.cpp
+    src/test/unit/exclient/settings/ex_console_scheme_list_test.cpp
     src/test/unit/engine/csv_test.cpp
     src/test/unit/engine/datafile_test.cpp
     src/test/integration/engine/datafile_writer_failure_test.cpp
@@ -5871,12 +5871,12 @@ if(QM_GTEST_LIBRARIES AND SERVER)
     src/test/unit/client/editor_server_settings_validation_test.cpp
     src/test/unit/client/editor_value_selector_test.cpp
     src/test/unit/client/binds_deepfly_mode_test.cpp
-    src/test/integration/qmclient/client/qm_bind_workshop_cfg_save_test.cpp
+    src/test/integration/exclient/client/ex_bind_workshop_cfg_save_test.cpp
     src/test/integration/client/statboard_csv_test.cpp
     src/test/integration/client/map_immediate_tile_budget_test.cpp
     src/test/unit/base/str_number_parse_test.cpp
-    src/test/unit/qmclient/music/qm_media_smtc_recovery_test.cpp
-    src/test/unit/qmclient/client/qm_spectator_demo_row_test.cpp
+    src/test/unit/exclient/music/ex_media_smtc_recovery_test.cpp
+    src/test/unit/exclient/client/ex_spectator_demo_row_test.cpp
     src/test/integration/client/section_loader_cache_open_test.cpp
     src/test/integration/client/local_server_port_file_test.cpp
     src/test/unit/client/envelope_state_time_test.cpp
@@ -5922,7 +5922,7 @@ if(QM_GTEST_LIBRARIES AND SERVER)
     src/test/integration/engine/screenshot_atomic_save_test.cpp
     src/test/integration/client/community_icon_image_test.cpp
     src/test/integration/client/entity_bg_install_path_test.cpp
-    src/test/unit/engine/graphics/qm_graphics_adapters_test.cpp
+    src/test/unit/engine/graphics/ex_graphics_adapters_test.cpp
     src/test/unit/engine/graphics/graphics_vulkan_scheduler_test.cpp
     src/test/integration/client/graphics_fatal_error_test.cpp
     src/test/integration/client/graphics_command_exception_test.cpp
@@ -5963,12 +5963,12 @@ if(QM_GTEST_LIBRARIES AND SERVER)
     src/test/unit/base/borrowed_allocator_test.cpp
     src/test/unit/base/io_read_all_test.cpp
     src/test/contract/base/ios_runtime_contract_test.cpp
-    src/test/support/qm_crashdump_process_probe.cpp
-    src/test/support/qm_crashdump_process_probe.h
-    src/test/support/qm_exit_process_probe.cpp
-    src/test/support/qm_exit_process_probe.h
-    src/test/support/qm_open_link_probe.cpp
-    src/test/support/qm_open_link_probe.h
+    src/test/support/ex_crashdump_process_probe.cpp
+    src/test/support/ex_crashdump_process_probe.h
+    src/test/support/ex_exit_process_probe.cpp
+    src/test/support/ex_exit_process_probe.h
+    src/test/support/ex_open_link_probe.cpp
+    src/test/support/ex_open_link_probe.h
     src/test/unit/engine/jobs_test.cpp
     src/test/integration/engine/job_pool_startup_test.cpp
     src/test/integration/engine/job_pool_failure_test.cpp
@@ -5983,28 +5983,28 @@ if(QM_GTEST_LIBRARIES AND SERVER)
     src/test/unit/engine/jsonwriter_test.cpp
     src/test/unit/engine/link_probe_test.cpp
     src/test/unit/client/keyword_reply_rules_test.cpp
-    src/test/unit/qmclient/client/qm_auto_reply_test.cpp
-    src/test/integration/qmclient/client/qm_friend_greet_flow_test.cpp
+    src/test/unit/exclient/client/ex_auto_reply_test.cpp
+    src/test/integration/exclient/client/ex_friend_greet_flow_test.cpp
     src/test/unit/engine/logger_test.cpp
     src/test/unit/engine/perf_file_switch_test.cpp
     src/test/unit/client/map_difficulty_catalog_test.cpp
-    src/test/unit/qmclient/ui/qm_map_cover_art_test.cpp
-    src/test/unit/qmclient/ui/qm_map_cover_result_test.cpp
-    src/test/unit/qmclient/ui/vote_map_library_test.cpp
-    src/test/unit/qmclient/ui/browser_workspace_route_test.cpp
-    src/test/unit/qmclient/ui/server_vote_list_test.cpp
-    src/test/unit/qmclient/ui/qm_scoreboard_team_mode_lifecycle_test.cpp
-    src/test/unit/qmclient/ui/vote_menu_mode_test.cpp
-    src/test/unit/qmclient/ui/players_menu_test.cpp
-    src/test/unit/qmclient/ui/vote_player_targets_test.cpp
-    src/test/integration/qmclient/ui/map_covers_test.cpp
-    src/test/integration/qmclient/ui/vote_map_loader_test.cpp
+    src/test/unit/exclient/ui/ex_map_cover_art_test.cpp
+    src/test/unit/exclient/ui/ex_map_cover_result_test.cpp
+    src/test/unit/exclient/ui/vote_map_library_test.cpp
+    src/test/unit/exclient/ui/browser_workspace_route_test.cpp
+    src/test/unit/exclient/ui/server_vote_list_test.cpp
+    src/test/unit/exclient/ui/ex_scoreboard_team_mode_lifecycle_test.cpp
+    src/test/unit/exclient/ui/vote_menu_mode_test.cpp
+    src/test/unit/exclient/ui/players_menu_test.cpp
+    src/test/unit/exclient/ui/vote_player_targets_test.cpp
+    src/test/integration/exclient/ui/map_covers_test.cpp
+    src/test/integration/exclient/ui/vote_map_loader_test.cpp
     src/test/unit/client/map_history_test.cpp
     src/test/unit/client/map_history_json_test.cpp
     src/test/unit/client/map_history_merge_test.cpp
     src/test/unit/client/map_history_text_test.cpp
     src/test/unit/client/map_history_id_test.cpp
-    src/test/integration/qmclient/client/qm_map_history_session_test.cpp
+    src/test/integration/exclient/client/ex_map_history_session_test.cpp
     src/test/unit/client/map_tile_border_test.cpp
     src/test/unit/client/map_render_screen_test.cpp
     src/test/unit/client/map_group_clip_test.cpp
@@ -6051,411 +6051,411 @@ if(QM_GTEST_LIBRARIES AND SERVER)
     src/test/contract/base/net_protocol_contract_test.cpp
     src/test/unit/base/netaddr_test.cpp
     src/test/unit/engine/network_test.cpp
-    src/test/unit/engine/qm_timeout_disconnect_test.cpp
+    src/test/unit/engine/ex_timeout_disconnect_test.cpp
     src/test/unit/base/os_test.cpp
     src/test/unit/base/os_locale_test.cpp
     src/test/unit/engine/packer_test.cpp
     src/test/unit/base/prng_test.cpp
-    src/test/unit/qmclient/client/qm_bind_editor_console_test.cpp
-    src/test/unit/qmclient/client/qm_bind_editor_test.cpp
-    src/test/unit/qmclient/client/qm_bind_keyboard_test.cpp
-    src/test/unit/qmclient/client/qm_bind_mouse_diagram_test.cpp
-    src/test/unit/qmclient/client/qm_bind_overview_test.cpp
-    src/test/unit/qmclient/client/qm_bind_workshop_catalog_test.cpp
-    src/test/unit/qmclient/client/qm_bind_workshop_plan_test.cpp
-    src/test/unit/qmclient/client/qm_cfg_text_editor_test.cpp
-    src/test/unit/qmclient/client/qm_cfg_row_metrics_test.cpp
-    src/test/integration/qmclient/client/qm_bind_workshop_cfg_file_test.cpp
-    src/test/unit/qmclient/client/qm_outline_gradient_test.cpp
+    src/test/unit/exclient/client/ex_bind_editor_console_test.cpp
+    src/test/unit/exclient/client/ex_bind_editor_test.cpp
+    src/test/unit/exclient/client/ex_bind_keyboard_test.cpp
+    src/test/unit/exclient/client/ex_bind_mouse_diagram_test.cpp
+    src/test/unit/exclient/client/ex_bind_overview_test.cpp
+    src/test/unit/exclient/client/ex_bind_workshop_catalog_test.cpp
+    src/test/unit/exclient/client/ex_bind_workshop_plan_test.cpp
+    src/test/unit/exclient/client/ex_cfg_text_editor_test.cpp
+    src/test/unit/exclient/client/ex_cfg_row_metrics_test.cpp
+    src/test/integration/exclient/client/ex_bind_workshop_cfg_file_test.cpp
+    src/test/unit/exclient/client/ex_outline_gradient_test.cpp
     src/test/unit/client/rounded_tiles_test.cpp
-    src/test/unit/qmclient/client/qm_outline_neighbors_test.cpp
-    src/test/unit/qmclient/client/qm_outline_viewport_test.cpp
-    src/test/unit/qmclient/client/qm_mod_weapon_text_test.cpp
-    src/test/unit/qmclient/client/qm_axiom_scores_test.cpp
-    src/test/unit/qmclient/client/qm_ddnet_player_search_test.cpp
-    src/game/client/components/qmclient/ddnet_player_search_data.cpp
-    src/test/integration/qmclient/client/qm_axiom_parse_dispatch_test.cpp
-    src/test/integration/qmclient/client/qm_axiom_cache_budget_test.cpp
-    src/test/integration/qmclient/client/qm_axiom_persistence_test.cpp
-    src/test/integration/qmclient/client/qm_axiom_request_lifecycle_test.cpp
-    src/test/unit/qmclient/client/qm_finish_summary_data_test.cpp
-    src/test/unit/qmclient/client/qm_finish_summary_state_test.cpp
+    src/test/unit/exclient/client/ex_outline_neighbors_test.cpp
+    src/test/unit/exclient/client/ex_outline_viewport_test.cpp
+    src/test/unit/exclient/client/ex_mod_weapon_text_test.cpp
+    src/test/unit/exclient/client/ex_axiom_scores_test.cpp
+    src/test/unit/exclient/client/ex_ddnet_player_search_test.cpp
+    src/game/client/components/exclient/ddnet_player_search_data.cpp
+    src/test/integration/exclient/client/ex_axiom_parse_dispatch_test.cpp
+    src/test/integration/exclient/client/ex_axiom_cache_budget_test.cpp
+    src/test/integration/exclient/client/ex_axiom_persistence_test.cpp
+    src/test/integration/exclient/client/ex_axiom_request_lifecycle_test.cpp
+    src/test/unit/exclient/client/ex_finish_summary_data_test.cpp
+    src/test/unit/exclient/client/ex_finish_summary_state_test.cpp
     src/test/unit/engine/render_target_projection_test.cpp
-    src/test/unit/qmclient/ui/qm_finish_summary_cover_test.cpp
-    src/test/unit/qmclient/ui/qm_finish_summary_layout_test.cpp
-    src/test/unit/qmclient/ui/qm_finish_summary_presentation_test.cpp
-    src/test/integration/qmclient/client/qm_axiom_quad_collision_test.cpp
-    src/test/integration/qmclient/client/qm_dummy_distance_link_hook_test.cpp
-    src/test/contract/qmclient/client/qm_axiom_scores_contract_test.cpp
-    src/test/unit/qmclient/client/qm_chat_emoji_test.cpp
-    src/test/unit/qmclient/client/qm_chat_emoji_render_test.cpp
-    src/test/unit/qmclient/client/qm_pet_frame_test.cpp
-    src/test/unit/qmclient/client/qm_chat_interactions_test.cpp
-    src/test/unit/qmclient/client/qm_chat_message_filter_test.cpp
-    src/test/integration/qmclient/client/qm_chat_command_usage_storage_test.cpp
-    src/test/unit/qmclient/client/qm_chat_command_policy_test.cpp
-    src/test/unit/qmclient/client/qm_axiom_login_reply_test.cpp
-    src/test/unit/qmclient/client/qm_chat_command_hud_test.cpp
-    src/test/unit/qmclient/client/qm_chat_emoji_hud_test.cpp
-    src/test/unit/qmclient/client/qm_chat_presentation_test.cpp
-    src/test/unit/qmclient/client/qm_chat_spacing_test.cpp
-    src/test/unit/qmclient/client/qm_pending_chat_messages_test.cpp
-    src/test/unit/qmclient/client/qm_pending_chat_preparation_test.cpp
-    src/test/unit/qmclient/client/qm_outgoing_chat_annotations_test.cpp
-    src/test/unit/qmclient/client/qm_playback_shortcuts_test.cpp
-    src/test/unit/qmclient/client/qm_outgoing_chat_annotation_failure_test.cpp
-    src/test/unit/qmclient/client/qm_chat_text_layout_test.cpp
-    src/test/unit/qmclient/client/qm_console_log_filter_test.cpp
-    src/test/unit/qmclient/client/qm_console_selection_test.cpp
-    src/test/unit/qmclient/client/qm_console_search_input_test.cpp
-    src/test/unit/qmclient/client/qm_console_search_results_test.cpp
-    src/test/integration/qmclient/client/qm_console_search_pipeline_test.cpp
-    src/test/unit/qmclient/client/qm_console_appearance_test.cpp
-    src/test/unit/qmclient/client/qm_console_completion_test.cpp
-    src/test/unit/qmclient/client/qm_console_syntax_test.cpp
-    src/test/unit/qmclient/client/qm_console_text_test.cpp
-    src/test/unit/qmclient/client/qm_console_color_preparation_test.cpp
-    src/test/unit/qmclient/client/qm_console_wheel_test.cpp
-    src/test/unit/qmclient/client/qm_console_slide_test.cpp
-    src/test/unit/qmclient/client/qm_streamer_word_filter_test.cpp
-    src/test/unit/qmclient/client/qm_map_tags_test.cpp
-    src/test/integration/qmclient/client/axiom_browser_difficulty_test.cpp
-    src/test/integration/qmclient/client/ddnet_browser_difficulty_test.cpp
+    src/test/unit/exclient/ui/ex_finish_summary_cover_test.cpp
+    src/test/unit/exclient/ui/ex_finish_summary_layout_test.cpp
+    src/test/unit/exclient/ui/ex_finish_summary_presentation_test.cpp
+    src/test/integration/exclient/client/ex_axiom_quad_collision_test.cpp
+    src/test/integration/exclient/client/ex_dummy_distance_link_hook_test.cpp
+    src/test/contract/exclient/client/ex_axiom_scores_contract_test.cpp
+    src/test/unit/exclient/client/ex_chat_emoji_test.cpp
+    src/test/unit/exclient/client/ex_chat_emoji_render_test.cpp
+    src/test/unit/exclient/client/ex_pet_frame_test.cpp
+    src/test/unit/exclient/client/ex_chat_interactions_test.cpp
+    src/test/unit/exclient/client/ex_chat_message_filter_test.cpp
+    src/test/integration/exclient/client/ex_chat_command_usage_storage_test.cpp
+    src/test/unit/exclient/client/ex_chat_command_policy_test.cpp
+    src/test/unit/exclient/client/ex_axiom_login_reply_test.cpp
+    src/test/unit/exclient/client/ex_chat_command_hud_test.cpp
+    src/test/unit/exclient/client/ex_chat_emoji_hud_test.cpp
+    src/test/unit/exclient/client/ex_chat_presentation_test.cpp
+    src/test/unit/exclient/client/ex_chat_spacing_test.cpp
+    src/test/unit/exclient/client/ex_pending_chat_messages_test.cpp
+    src/test/unit/exclient/client/ex_pending_chat_preparation_test.cpp
+    src/test/unit/exclient/client/ex_outgoing_chat_annotations_test.cpp
+    src/test/unit/exclient/client/ex_playback_shortcuts_test.cpp
+    src/test/unit/exclient/client/ex_outgoing_chat_annotation_failure_test.cpp
+    src/test/unit/exclient/client/ex_chat_text_layout_test.cpp
+    src/test/unit/exclient/client/ex_console_log_filter_test.cpp
+    src/test/unit/exclient/client/ex_console_selection_test.cpp
+    src/test/unit/exclient/client/ex_console_search_input_test.cpp
+    src/test/unit/exclient/client/ex_console_search_results_test.cpp
+    src/test/integration/exclient/client/ex_console_search_pipeline_test.cpp
+    src/test/unit/exclient/client/ex_console_appearance_test.cpp
+    src/test/unit/exclient/client/ex_console_completion_test.cpp
+    src/test/unit/exclient/client/ex_console_syntax_test.cpp
+    src/test/unit/exclient/client/ex_console_text_test.cpp
+    src/test/unit/exclient/client/ex_console_color_preparation_test.cpp
+    src/test/unit/exclient/client/ex_console_wheel_test.cpp
+    src/test/unit/exclient/client/ex_console_slide_test.cpp
+    src/test/unit/exclient/client/ex_streamer_word_filter_test.cpp
+    src/test/unit/exclient/client/ex_map_tags_test.cpp
+    src/test/integration/exclient/client/axiom_browser_difficulty_test.cpp
+    src/test/integration/exclient/client/ddnet_browser_difficulty_test.cpp
     src/test/support/map_http_recorder.h
-    src/test/integration/qmclient/client/qm_map_tags_lifecycle_test.cpp
-    src/test/unit/qmclient/client/qm_public_word_filter_test.cpp
-    src/test/unit/qmclient/client/qm_word_filter_list_test.cpp
-    src/test/integration/qmclient/client/qm_word_filter_file_test.cpp
-    src/test/integration/qmclient/client/qm_public_word_filter_cache_test.cpp
-    src/test/integration/qmclient/client/qm_public_word_filter_cache_write_test.cpp
-    src/test/integration/qmclient/client/qm_word_filter_persistence_test.cpp
-    src/test/integration/qmclient/client/qm_console_text_pipeline_test.cpp
+    src/test/integration/exclient/client/ex_map_tags_lifecycle_test.cpp
+    src/test/unit/exclient/client/ex_public_word_filter_test.cpp
+    src/test/unit/exclient/client/ex_word_filter_list_test.cpp
+    src/test/integration/exclient/client/ex_word_filter_file_test.cpp
+    src/test/integration/exclient/client/ex_public_word_filter_cache_test.cpp
+    src/test/integration/exclient/client/ex_public_word_filter_cache_write_test.cpp
+    src/test/integration/exclient/client/ex_word_filter_persistence_test.cpp
+    src/test/integration/exclient/client/ex_console_text_pipeline_test.cpp
     src/test/integration/client/important_alert_logging_test.cpp
-    src/test/unit/qmclient/client/qm_red_packet_auto_claim_test.cpp
-    src/test/unit/qmclient/client/qm_tclient_warlist_test.cpp
-    src/test/integration/qmclient/client/qm_tclient_map_data_save_test.cpp
-    src/test/integration/qmclient/client/qm_tclient_favorite_map_console_test.cpp
-    src/test/unit/qmclient/client/qm_tclient_random_flag_test.cpp
-    src/test/unit/qmclient/client/qm_auto_vote_test.cpp
-    src/test/unit/qmclient/client/qm_bg_draw_state_test.cpp
-    src/test/unit/qmclient/client/qm_bg_draw_geometry_test.cpp
-    src/test/unit/qmclient/client/qm_bg_draw_file_test.cpp
-    src/test/unit/qmclient/client/qm_bindwheel_state_test.cpp
-    src/test/unit/qmclient/client/qm_bindwheel_geometry_test.cpp
-    src/test/unit/qmclient/client/qm_wheel_presets_test.cpp
-    src/test/unit/qmclient/ui/qm_profile_card_test.cpp
-    src/test/integration/qmclient/client/qm_wheel_presets_console_test.cpp
-    src/test/unit/qmclient/client/qm_warlist_model_test.cpp
-    src/test/unit/qmclient/settings/tclient_config_source_test.cpp
-    src/test/contract/qmclient/client/qm_chat_contract_test.cpp
-    src/test/contract/qmclient/client/qm_chat_message_merge_contract_test.cpp
-    src/test/unit/qmclient/client/qm_gores_mode_test.cpp
-    src/test/unit/qmclient/client/qm_hammer_hit_detection_test.cpp
-    src/test/unit/qmclient/client/qm_hammer_hit_boundaries_test.cpp
-    src/test/unit/qmclient/client/qm_water_hammer_indicator_test.cpp
-    src/test/unit/qmclient/client/qm_water_hammer_sampling_test.cpp
+    src/test/unit/exclient/client/ex_red_packet_auto_claim_test.cpp
+    src/test/unit/exclient/client/ex_tclient_warlist_test.cpp
+    src/test/integration/exclient/client/ex_tclient_map_data_save_test.cpp
+    src/test/integration/exclient/client/ex_tclient_favorite_map_console_test.cpp
+    src/test/unit/exclient/client/ex_tclient_random_flag_test.cpp
+    src/test/unit/exclient/client/ex_auto_vote_test.cpp
+    src/test/unit/exclient/client/ex_bg_draw_state_test.cpp
+    src/test/unit/exclient/client/ex_bg_draw_geometry_test.cpp
+    src/test/unit/exclient/client/ex_bg_draw_file_test.cpp
+    src/test/unit/exclient/client/ex_bindwheel_state_test.cpp
+    src/test/unit/exclient/client/ex_bindwheel_geometry_test.cpp
+    src/test/unit/exclient/client/ex_wheel_presets_test.cpp
+    src/test/unit/exclient/ui/ex_profile_card_test.cpp
+    src/test/integration/exclient/client/ex_wheel_presets_console_test.cpp
+    src/test/unit/exclient/client/ex_warlist_model_test.cpp
+    src/test/unit/exclient/settings/tclient_config_source_test.cpp
+    src/test/contract/exclient/client/ex_chat_contract_test.cpp
+    src/test/contract/exclient/client/ex_chat_message_merge_contract_test.cpp
+    src/test/unit/exclient/client/ex_gores_mode_test.cpp
+    src/test/unit/exclient/client/ex_hammer_hit_detection_test.cpp
+    src/test/unit/exclient/client/ex_hammer_hit_boundaries_test.cpp
+    src/test/unit/exclient/client/ex_water_hammer_indicator_test.cpp
+    src/test/unit/exclient/client/ex_water_hammer_sampling_test.cpp
     src/test/integration/client/water_hammer_collision_sampling_test.cpp
-    src/test/unit/qmclient/client/qm_demo_display_test.cpp
-    src/test/unit/qmclient/client/qm_demo_ui_test.cpp
-    src/test/unit/client/qm_demo_browser_metadata_order_test.cpp
-    src/test/unit/qmclient/client/qm_pose_file_test.cpp
-    src/test/unit/qmclient/client/qm_pose_scene_test.cpp
-    src/test/unit/qmclient/client/qm_pose_map_test.cpp
-    src/test/unit/qmclient/client/qm_pose_capture_test.cpp
-    src/test/integration/qmclient/client/qm_pose_map_console_test.cpp
-    src/test/integration/qmclient/client/qm_rank_ghost_legacy_cleanup_test.cpp
-    src/test/unit/qmclient/client/qm_axiom_checkpoint_test.cpp
-    src/test/unit/qmclient/client/qm_video_preset_labels_test.cpp
+    src/test/unit/exclient/client/ex_demo_display_test.cpp
+    src/test/unit/exclient/client/ex_demo_ui_test.cpp
+    src/test/unit/client/ex_demo_browser_metadata_order_test.cpp
+    src/test/unit/exclient/client/ex_pose_file_test.cpp
+    src/test/unit/exclient/client/ex_pose_scene_test.cpp
+    src/test/unit/exclient/client/ex_pose_map_test.cpp
+    src/test/unit/exclient/client/ex_pose_capture_test.cpp
+    src/test/integration/exclient/client/ex_pose_map_console_test.cpp
+    src/test/integration/exclient/client/ex_rank_ghost_legacy_cleanup_test.cpp
+    src/test/unit/exclient/client/ex_axiom_checkpoint_test.cpp
+    src/test/unit/exclient/client/ex_video_preset_labels_test.cpp
     src/test/unit/client/online_replay_player_test.cpp
-    src/test/unit/qmclient/client/qm_dummy_distance_link_test.cpp
-    src/test/unit/qmclient/client/qm_dummy_mini_view_layout_test.cpp
-    src/test/unit/qmclient/client/qm_browser_map_preview_test.cpp
-    src/test/unit/qmclient/client/qm_browser_map_preview_path_test.cpp
-    src/test/unit/qmclient/client/qm_map_download_index_test.cpp
-    src/test/unit/qmclient/client/qm_map_render_pass_test.cpp
-    src/test/unit/qmclient/client/qm_entity_overlay_build_plan_test.cpp
-    src/test/unit/qmclient/client/qm_entity_overlay_tint_test.cpp
-    src/test/integration/qmclient/client/qm_browser_map_preview_loader_test.cpp
-    src/test/unit/qmclient/client/qm_hud_editor_visible_bounds_test.cpp
-    src/test/unit/qmclient/client/qm_hud_editor_visible_frame_test.cpp
-    src/test/unit/qmclient/client/qm_hud_boundaries_test.cpp
-    src/test/unit/qmclient/client/qm_hud_hook_countdown_test.cpp
-    src/test/unit/qmclient/client/qm_self_kill_protection_test.cpp
-    src/test/contract/qmclient/ui/qm_media_island_shader_contract_test.cpp
-    src/test/unit/qmclient/client/qm_media_island_render_params_test.cpp
-    src/test/integration/qmclient/client/qm_netease_lyrics_channel_test.cpp
-    src/test/unit/qmclient/music/music_lyrics_display_test.cpp
-    src/test/unit/qmclient/music/music_humming_state_test.cpp
-    src/test/unit/qmclient/music/music_singing_state_test.cpp
-    src/test/unit/qmclient/music/music_world_lyrics_state_test.cpp
-    src/test/unit/qmclient/music/music_lyrics_community_format_test.cpp
-    src/test/integration/qmclient/music/music_lyrics_community_test.cpp
-    src/test/integration/qmclient/music/qm_qqmusic_qrc_pipeline_test.cpp
-    src/test/unit/qmclient/client/qm_lyrics_hud_layout_test.cpp
-    src/test/unit/qmclient/client/qm_fast_practice_hook_input_test.cpp
-    src/test/unit/qmclient/client/qm_fast_practice_cursor_test.cpp
-    src/test/unit/qmclient/client/qm_fast_practice_rescue_test.cpp
-    src/test/unit/qmclient/client/qm_fast_practice_branch_state_test.cpp
-    src/test/unit/qmclient/client/qm_fast_practice_commands_test.cpp
-    src/test/unit/qmclient/client/qm_practice_switch_carry_test.cpp
-    src/test/unit/qmclient/client/qm_dummy_input_test.cpp
-    src/test/unit/qmclient/client/qm_practice_input_lock_test.cpp
-    src/test/unit/qmclient/client/qm_replay_session_test.cpp
-    src/test/unit/qmclient/client/qm_practice_recorder_test.cpp
-    src/test/unit/qmclient/client/qm_practice_timeline_test.cpp
-    src/test/unit/qmclient/client/qm_local_world_frame_test.cpp
-    src/test/unit/qmclient/client/qm_ghost_team_metadata_test.cpp
-    src/test/unit/qmclient/client/qm_island_messages_test.cpp
-    src/test/unit/qmclient/client/qm_media_island_content_test.cpp
-    src/test/unit/qmclient/client/qm_media_island_satellite_test.cpp
-    src/test/unit/qmclient/client/qm_switch_countdown_timing_test.cpp
-    src/test/unit/qmclient/client/qm_media_island_motion_test.cpp
-    src/test/unit/qmclient/client/qm_media_island_track_state_test.cpp
-    src/test/unit/qmclient/client/qm_media_volume_test.cpp
-    src/test/unit/qmclient/client/qm_media_timeline_test.cpp
-    src/test/unit/qmclient/client/qm_media_command_queue_test.cpp
-    src/test/integration/qmclient/client/qm_media_command_handoff_test.cpp
-    src/test/unit/qmclient/client/qm_media_worker_startup_test.cpp
-    src/test/unit/qmclient/client/qm_mpris_request_context_test.cpp
-    src/test/integration/qmclient/client/qm_media_worker_lifecycle_test.cpp
-    src/test/unit/qmclient/client/qm_mpris_policy_test.cpp
-    src/test/unit/qmclient/client/qm_media_island_layout_test.cpp
-    src/test/integration/qmclient/client/qm_media_island_editor_placement_test.cpp
-    src/test/unit/qmclient/client/qm_legacy_media_hud_test.cpp
-    src/test/contract/qmclient/client/qm_hud_media_island_contract_test.cpp
-    src/test/unit/qmclient/client/qm_hud_frozen_tee_state_test.cpp
-    src/test/unit/qmclient/client/qm_hud_recording_presentation_test.cpp
-    src/test/unit/qmclient/client/qm_hud_connection_signal_slot_test.cpp
-    src/test/contract/qmclient/client/qm_vulkan_enhanced_contract_test.cpp
-    src/test/unit/qmclient/client/qm_vulkan_enhanced_test.cpp
-    src/test/unit/qmclient/client/qm_hud_notifications_catalog_test.cpp
-    src/test/unit/qmclient/client/qm_hud_notifications_formatting_test.cpp
-    src/test/unit/qmclient/client/qm_hud_notifications_state_test.cpp
-    src/test/unit/qmclient/client/qm_hud_notification_queue_test.cpp
-    src/test/unit/qmclient/client/qm_colored_parts_test.cpp
-    src/test/unit/qmclient/client/qm_hud_notifications_presentation_test.cpp
-    src/test/unit/qmclient/client/qm_hud_notifications_geometry_test.cpp
-    src/test/unit/qmclient/client/qm_hud_editor_geometry_test.cpp
-    src/test/unit/qmclient/client/qm_hud_notifications_rules_test.cpp
-    src/test/contract/qmclient/client/qm_hud_notifications_contract_test.cpp
-    src/test/unit/qmclient/client/qm_hud_notifications_legacy_contract_test.cpp
-    src/test/contract/qmclient/client/qm_hud_editor_contract_test.cpp
-    src/test/unit/qmclient/client/country_flag_anim_start_time_test.cpp
-    src/test/unit/qmclient/client/qm_local_time_format_test.cpp
-    src/test/unit/qmclient/client/qm_ime_candidate_failure_test.cpp
-    src/test/unit/qmclient/client/qm_ime_platform_test.cpp
-    src/test/unit/qmclient/client/qm_serverlist_cache_test.cpp
-    src/test/unit/qmclient/client/qm_input_overlay_bongo_test.cpp
-    src/test/unit/qmclient/client/qm_input_overlay_count_test.cpp
-    src/test/unit/qmclient/client/qm_input_overlay_layout_test.cpp
-    src/test/unit/qmclient/ui/qm_ui_scale_test.cpp
-    src/test/unit/qmclient/ui/qm_ui_lifetime_test.cpp
-    src/test/integration/qmclient/settings/qm_card_search_config_keys_test.cpp
-    src/test/unit/qmclient/client/qm_localization_policy_test.cpp
-    src/test/unit/qmclient/client/qm_storage_path_test.cpp
-    src/test/unit/qmclient/client/qm_media_paths_test.cpp
-    src/test/integration/qmclient/client/qm_media_paths_storage_test.cpp
-    src/test/unit/qmclient/client/qm_media_drives_test.cpp
-    src/test/integration/qmclient/client/qm_media_migration_test.cpp
-    src/test/integration/qmclient/client/qm_race_demo_storage_test.cpp
-    src/test/unit/qmclient/client/qm_demo_camera_path_test.cpp
-    src/test/unit/qmclient/client/qm_demo_camera_file_test.cpp
-    src/test/unit/qmclient/client/qm_demo_camera_session_test.cpp
-    src/test/unit/qmclient/client/qm_ghost_path_test.cpp
+    src/test/unit/exclient/client/ex_dummy_distance_link_test.cpp
+    src/test/unit/exclient/client/ex_dummy_mini_view_layout_test.cpp
+    src/test/unit/exclient/client/ex_browser_map_preview_test.cpp
+    src/test/unit/exclient/client/ex_browser_map_preview_path_test.cpp
+    src/test/unit/exclient/client/ex_map_download_index_test.cpp
+    src/test/unit/exclient/client/ex_map_render_pass_test.cpp
+    src/test/unit/exclient/client/ex_entity_overlay_build_plan_test.cpp
+    src/test/unit/exclient/client/ex_entity_overlay_tint_test.cpp
+    src/test/integration/exclient/client/ex_browser_map_preview_loader_test.cpp
+    src/test/unit/exclient/client/ex_hud_editor_visible_bounds_test.cpp
+    src/test/unit/exclient/client/ex_hud_editor_visible_frame_test.cpp
+    src/test/unit/exclient/client/ex_hud_boundaries_test.cpp
+    src/test/unit/exclient/client/ex_hud_hook_countdown_test.cpp
+    src/test/unit/exclient/client/ex_self_kill_protection_test.cpp
+    src/test/contract/exclient/ui/ex_media_island_shader_contract_test.cpp
+    src/test/unit/exclient/client/ex_media_island_render_params_test.cpp
+    src/test/integration/exclient/client/ex_netease_lyrics_channel_test.cpp
+    src/test/unit/exclient/music/music_lyrics_display_test.cpp
+    src/test/unit/exclient/music/music_humming_state_test.cpp
+    src/test/unit/exclient/music/music_singing_state_test.cpp
+    src/test/unit/exclient/music/music_world_lyrics_state_test.cpp
+    src/test/unit/exclient/music/music_lyrics_community_format_test.cpp
+    src/test/integration/exclient/music/music_lyrics_community_test.cpp
+    src/test/integration/exclient/music/ex_qqmusic_qrc_pipeline_test.cpp
+    src/test/unit/exclient/client/ex_lyrics_hud_layout_test.cpp
+    src/test/unit/exclient/client/ex_fast_practice_hook_input_test.cpp
+    src/test/unit/exclient/client/ex_fast_practice_cursor_test.cpp
+    src/test/unit/exclient/client/ex_fast_practice_rescue_test.cpp
+    src/test/unit/exclient/client/ex_fast_practice_branch_state_test.cpp
+    src/test/unit/exclient/client/ex_fast_practice_commands_test.cpp
+    src/test/unit/exclient/client/ex_practice_switch_carry_test.cpp
+    src/test/unit/exclient/client/ex_dummy_input_test.cpp
+    src/test/unit/exclient/client/ex_practice_input_lock_test.cpp
+    src/test/unit/exclient/client/ex_replay_session_test.cpp
+    src/test/unit/exclient/client/ex_practice_recorder_test.cpp
+    src/test/unit/exclient/client/ex_practice_timeline_test.cpp
+    src/test/unit/exclient/client/ex_local_world_frame_test.cpp
+    src/test/unit/exclient/client/ex_ghost_team_metadata_test.cpp
+    src/test/unit/exclient/client/ex_island_messages_test.cpp
+    src/test/unit/exclient/client/ex_media_island_content_test.cpp
+    src/test/unit/exclient/client/ex_media_island_satellite_test.cpp
+    src/test/unit/exclient/client/ex_switch_countdown_timing_test.cpp
+    src/test/unit/exclient/client/ex_media_island_motion_test.cpp
+    src/test/unit/exclient/client/ex_media_island_track_state_test.cpp
+    src/test/unit/exclient/client/ex_media_volume_test.cpp
+    src/test/unit/exclient/client/ex_media_timeline_test.cpp
+    src/test/unit/exclient/client/ex_media_command_queue_test.cpp
+    src/test/integration/exclient/client/ex_media_command_handoff_test.cpp
+    src/test/unit/exclient/client/ex_media_worker_startup_test.cpp
+    src/test/unit/exclient/client/ex_mpris_request_context_test.cpp
+    src/test/integration/exclient/client/ex_media_worker_lifecycle_test.cpp
+    src/test/unit/exclient/client/ex_mpris_policy_test.cpp
+    src/test/unit/exclient/client/ex_media_island_layout_test.cpp
+    src/test/integration/exclient/client/ex_media_island_editor_placement_test.cpp
+    src/test/unit/exclient/client/ex_legacy_media_hud_test.cpp
+    src/test/contract/exclient/client/ex_hud_media_island_contract_test.cpp
+    src/test/unit/exclient/client/ex_hud_frozen_tee_state_test.cpp
+    src/test/unit/exclient/client/ex_hud_recording_presentation_test.cpp
+    src/test/unit/exclient/client/ex_hud_connection_signal_slot_test.cpp
+    src/test/contract/exclient/client/ex_vulkan_enhanced_contract_test.cpp
+    src/test/unit/exclient/client/ex_vulkan_enhanced_test.cpp
+    src/test/unit/exclient/client/ex_hud_notifications_catalog_test.cpp
+    src/test/unit/exclient/client/ex_hud_notifications_formatting_test.cpp
+    src/test/unit/exclient/client/ex_hud_notifications_state_test.cpp
+    src/test/unit/exclient/client/ex_hud_notification_queue_test.cpp
+    src/test/unit/exclient/client/ex_colored_parts_test.cpp
+    src/test/unit/exclient/client/ex_hud_notifications_presentation_test.cpp
+    src/test/unit/exclient/client/ex_hud_notifications_geometry_test.cpp
+    src/test/unit/exclient/client/ex_hud_editor_geometry_test.cpp
+    src/test/unit/exclient/client/ex_hud_notifications_rules_test.cpp
+    src/test/contract/exclient/client/ex_hud_notifications_contract_test.cpp
+    src/test/unit/exclient/client/ex_hud_notifications_legacy_contract_test.cpp
+    src/test/contract/exclient/client/ex_hud_editor_contract_test.cpp
+    src/test/unit/exclient/client/country_flag_anim_start_time_test.cpp
+    src/test/unit/exclient/client/ex_local_time_format_test.cpp
+    src/test/unit/exclient/client/ex_ime_candidate_failure_test.cpp
+    src/test/unit/exclient/client/ex_ime_platform_test.cpp
+    src/test/unit/exclient/client/ex_serverlist_cache_test.cpp
+    src/test/unit/exclient/client/ex_input_overlay_bongo_test.cpp
+    src/test/unit/exclient/client/ex_input_overlay_count_test.cpp
+    src/test/unit/exclient/client/ex_input_overlay_layout_test.cpp
+    src/test/unit/exclient/ui/ex_ui_scale_test.cpp
+    src/test/unit/exclient/ui/ex_ui_lifetime_test.cpp
+    src/test/integration/exclient/settings/ex_card_search_config_keys_test.cpp
+    src/test/unit/exclient/client/ex_localization_policy_test.cpp
+    src/test/unit/exclient/client/ex_storage_path_test.cpp
+    src/test/unit/exclient/client/ex_media_paths_test.cpp
+    src/test/integration/exclient/client/ex_media_paths_storage_test.cpp
+    src/test/unit/exclient/client/ex_media_drives_test.cpp
+    src/test/integration/exclient/client/ex_media_migration_test.cpp
+    src/test/integration/exclient/client/ex_race_demo_storage_test.cpp
+    src/test/unit/exclient/client/ex_demo_camera_path_test.cpp
+    src/test/unit/exclient/client/ex_demo_camera_file_test.cpp
+    src/test/unit/exclient/client/ex_demo_camera_session_test.cpp
+    src/test/unit/exclient/client/ex_ghost_path_test.cpp
     src/test/integration/client/demo_snapshot_write_guard_test.cpp
     src/test/integration/engine/checksum_file_test.cpp
     src/test/integration/engine/foes_config_persistence_test.cpp
-    src/test/unit/qmclient/client/qm_ghost_run_test.cpp
-    src/test/unit/qmclient/client/qm_ghost_timeline_test.cpp
-    src/test/unit/qmclient/client/qm_ghost_manual_test.cpp
-    src/test/integration/qmclient/client/qm_ghost_manual_path_test.cpp
-    src/test/unit/qmclient/client/qm_ghost_render_test.cpp
-    src/test/integration/qmclient/client/qm_demo_camera_storage_test.cpp
-    src/test/integration/qmclient/client/qm_demo_clips_storage_test.cpp
-    src/test/unit/qmclient/client/qm_camera_effects_test.cpp
-    src/test/unit/qmclient/client/qm_touch_controls_state_test.cpp
-    src/test/integration/qmclient/client/qm_touch_controls_persistence_test.cpp
-    src/test/unit/qmclient/client/qm_camera_boundaries_test.cpp
-    src/test/unit/qmclient/client/qm_camera_network_test.cpp
-    src/test/unit/qmclient/client/qm_camera_dynamic_fov_test.cpp
-    src/test/unit/qmclient/client/qm_camera_zoom_curve_test.cpp
-    src/test/unit/qmclient/client/qm_rank_view_camera_test.cpp
-    src/test/integration/qmclient/client/rank_view_camera_screen_test.cpp
+    src/test/unit/exclient/client/ex_ghost_run_test.cpp
+    src/test/unit/exclient/client/ex_ghost_timeline_test.cpp
+    src/test/unit/exclient/client/ex_ghost_manual_test.cpp
+    src/test/integration/exclient/client/ex_ghost_manual_path_test.cpp
+    src/test/unit/exclient/client/ex_ghost_render_test.cpp
+    src/test/integration/exclient/client/ex_demo_camera_storage_test.cpp
+    src/test/integration/exclient/client/ex_demo_clips_storage_test.cpp
+    src/test/unit/exclient/client/ex_camera_effects_test.cpp
+    src/test/unit/exclient/client/ex_touch_controls_state_test.cpp
+    src/test/integration/exclient/client/ex_touch_controls_persistence_test.cpp
+    src/test/unit/exclient/client/ex_camera_boundaries_test.cpp
+    src/test/unit/exclient/client/ex_camera_network_test.cpp
+    src/test/unit/exclient/client/ex_camera_dynamic_fov_test.cpp
+    src/test/unit/exclient/client/ex_camera_zoom_curve_test.cpp
+    src/test/unit/exclient/client/ex_rank_view_camera_test.cpp
+    src/test/integration/exclient/client/rank_view_camera_screen_test.cpp
     src/test/integration/client/camera_network_messages_test.cpp
     src/test/integration/client/camera_boundary_inputs_test.cpp
-    src/test/unit/qmclient/client/qm_cursor_rotation_test.cpp
-    src/test/unit/qmclient/client/qm_snap_guides_test.cpp
-    src/test/contract/qmclient/ui/qm_capsule_tab_wiring_contract_test.cpp
-    src/test/unit/qmclient/ui/qm_capsule_tab_geometry_test.cpp
-    src/test/unit/qmclient/ui/qm_scroll_content_drag_test.cpp
-    src/test/contract/qmclient/ui/qm_ui_form_wiring_contract_test.cpp
-    src/test/integration/qmclient/settings/settings_switch_tooltip_test.cpp
-    src/test/unit/qmclient/ui/qm_switch_tooltip_test.cpp
-    src/test/unit/qmclient/ui/qm_tooltip_ownership_test.cpp
-    src/test/contract/qmclient/client/qm_camera_effects_contract_test.cpp
-    src/test/contract/qmclient/ui/qm_ui_scale_contract_test.cpp
-    src/test/contract/qmclient/settings/settings_card_translation_contract_test.cpp
-    src/test/unit/qmclient/settings/graphics_card_split_test.cpp
-    src/test/unit/qmclient/settings/settings_font_selection_test.cpp
-    src/test/unit/qmclient/settings/settings_icon_options_test.cpp
-    src/test/unit/qmclient/settings/settings_color_picker_test.cpp
-    src/test/unit/qmclient/settings/settings_page_layout_test.cpp
-    src/test/unit/qmclient/settings/qm_settings_mobile_pages_test.cpp
-    src/test/unit/qmclient/settings/settings_content_metrics_test.cpp
-    src/test/unit/qmclient/settings/settings_label_metadata_test.cpp
-    src/test/unit/qmclient/settings/settings_content_layout_test.cpp
-    src/test/unit/qmclient/settings/settings_search_reveal_scope_test.cpp
-    src/test/unit/qmclient/settings/settings_tee_emote_slider_test.cpp
-    src/test/unit/qmclient/settings/settings_tee_layout_test.cpp
-    src/test/unit/qmclient/settings/settings_tee_skin_list_state_test.cpp
-    src/test/unit/qmclient/client/qm_plausible_sizes_contract_test.cpp
-    src/test/unit/qmclient/client/qm_crashdump_shutdown_suppression_test.cpp
-    src/test/unit/qmclient/client/qm_crashdump_fatal_report_test.cpp
-    src/test/unit/qmclient/client/qm_hang_watchdog_state_test.cpp
-    src/test/contract/qmclient/client/qm_graphics_backend_fallback_contract_test.cpp
-    src/test/unit/qmclient/client/qm_graphics_opengl_probe_contract_test.cpp
-    src/test/unit/qmclient/client/qm_font_category_test.cpp
-    src/test/unit/qmclient/client/qm_font_resource_policy_test.cpp
-    src/test/unit/qmclient/client/qm_font_scan_job_test.cpp
-    src/test/integration/qmclient/client/qm_font_scan_failure_test.cpp
-    src/test/integration/qmclient/client/qm_font_scan_cancellation_test.cpp
-    src/test/unit/qmclient/client/qm_font_restore_test.cpp
-    src/test/unit/qmclient/client/qm_scripting_state_test.cpp
-    src/test/unit/qmclient/client/qm_scripting_file_test.cpp
-    src/test/unit/qmclient/client/qm_scripting_execution_scope_test.cpp
-    src/test/integration/qmclient/client/qm_scripting_execution_test.cpp
-    src/test/unit/qmclient/client/qm_demo_clips_test.cpp
-    src/test/unit/qmclient/client/qm_demo_render_queue_test.cpp
-    src/test/unit/qmclient/ui/qm_demo_timeline_test.cpp
-    src/test/integration/qmclient/client/qm_demo_cut_output_directory_test.cpp
-    src/test/unit/qmclient/client/qm_local_saves_test.cpp
-    src/test/unit/qmclient/client/qm_local_save_post_send_test.cpp
-    src/test/unit/qmclient/client/qm_local_save_removal_test.cpp
-    src/test/unit/qmclient/client/qm_local_save_display_read_test.cpp
-    src/test/unit/qmclient/client/qm_local_save_display_request_test.cpp
-    src/test/integration/qmclient/client/qm_local_save_display_test.cpp
-    src/test/unit/qmclient/client/qm_race_timing_test.cpp
-    src/test/unit/qmclient/client/qm_game_timer_test.cpp
-    src/test/unit/qmclient/client/qm_game_timer_width_test.cpp
-    src/test/unit/qmclient/client/qm_race_recording_timing_test.cpp
-    src/test/contract/qmclient/client/qm_storage_path_contract_test.cpp
-    src/test/contract/qmclient/ui/qm_new_ui_menu_cards_surface_contract_test.cpp
-    src/test/contract/qmclient/ui/qm_new_ui_menu_cards_deck_contract_test.cpp
-    src/test/contract/qmclient/ui/qm_new_ui_menu_cards_catalogue_contract_test.cpp
-    src/test/contract/qmclient/ui/qm_new_ui_menu_gameplay_prediction_contract_test.cpp
-    src/test/contract/qmclient/ui/qm_new_ui_menu_gameplay_hud_contract_test.cpp
-    src/test/contract/qmclient/ui/qm_new_ui_menu_gameplay_scoreboard_contract_test.cpp
-    src/test/contract/qmclient/ui/qm_new_ui_menu_gameplay_blur_contract_test.cpp
-    src/test/contract/qmclient/ui/qm_new_ui_menu_gameplay_social_contract_test.cpp
-    src/test/contract/qmclient/ui/qm_new_ui_menu_localization_contract_test.cpp
-    src/test/contract/qmclient/ui/qm_new_ui_menu_render_engine_contract_test.cpp
-    src/test/contract/qmclient/ui/qm_new_ui_menu_render_browser_contract_test.cpp
-    src/test/contract/qmclient/ui/qm_new_ui_menu_render_dropdown_contract_test.cpp
-    src/test/contract/qmclient/ui/qm_new_ui_menu_render_surface_contract_test.cpp
-    src/test/contract/qmclient/ui/qm_new_ui_menu_settings_colors_contract_test.cpp
-    src/test/contract/qmclient/ui/qm_new_ui_menu_settings_features_contract_test.cpp
-    src/test/contract/qmclient/ui/qm_new_ui_menu_settings_textinput_contract_test.cpp
-    src/test/contract/qmclient/ui/qm_new_ui_menu_shell_chrome_contract_test.cpp
-    src/test/contract/qmclient/ui/qm_new_ui_menu_shell_browser_contract_test.cpp
-    src/test/contract/qmclient/ui/qm_new_ui_menu_shell_settings_contract_test.cpp
+    src/test/unit/exclient/client/ex_cursor_rotation_test.cpp
+    src/test/unit/exclient/client/ex_snap_guides_test.cpp
+    src/test/contract/exclient/ui/ex_capsule_tab_wiring_contract_test.cpp
+    src/test/unit/exclient/ui/ex_capsule_tab_geometry_test.cpp
+    src/test/unit/exclient/ui/ex_scroll_content_drag_test.cpp
+    src/test/contract/exclient/ui/ex_ui_form_wiring_contract_test.cpp
+    src/test/integration/exclient/settings/settings_switch_tooltip_test.cpp
+    src/test/unit/exclient/ui/ex_switch_tooltip_test.cpp
+    src/test/unit/exclient/ui/ex_tooltip_ownership_test.cpp
+    src/test/contract/exclient/client/ex_camera_effects_contract_test.cpp
+    src/test/contract/exclient/ui/ex_ui_scale_contract_test.cpp
+    src/test/contract/exclient/settings/settings_card_translation_contract_test.cpp
+    src/test/unit/exclient/settings/graphics_card_split_test.cpp
+    src/test/unit/exclient/settings/settings_font_selection_test.cpp
+    src/test/unit/exclient/settings/settings_icon_options_test.cpp
+    src/test/unit/exclient/settings/settings_color_picker_test.cpp
+    src/test/unit/exclient/settings/settings_page_layout_test.cpp
+    src/test/unit/exclient/settings/ex_settings_mobile_pages_test.cpp
+    src/test/unit/exclient/settings/settings_content_metrics_test.cpp
+    src/test/unit/exclient/settings/settings_label_metadata_test.cpp
+    src/test/unit/exclient/settings/settings_content_layout_test.cpp
+    src/test/unit/exclient/settings/settings_search_reveal_scope_test.cpp
+    src/test/unit/exclient/settings/settings_tee_emote_slider_test.cpp
+    src/test/unit/exclient/settings/settings_tee_layout_test.cpp
+    src/test/unit/exclient/settings/settings_tee_skin_list_state_test.cpp
+    src/test/unit/exclient/client/ex_plausible_sizes_contract_test.cpp
+    src/test/unit/exclient/client/ex_crashdump_shutdown_suppression_test.cpp
+    src/test/unit/exclient/client/ex_crashdump_fatal_report_test.cpp
+    src/test/unit/exclient/client/ex_hang_watchdog_state_test.cpp
+    src/test/contract/exclient/client/ex_graphics_backend_fallback_contract_test.cpp
+    src/test/unit/exclient/client/ex_graphics_opengl_probe_contract_test.cpp
+    src/test/unit/exclient/client/ex_font_category_test.cpp
+    src/test/unit/exclient/client/ex_font_resource_policy_test.cpp
+    src/test/unit/exclient/client/ex_font_scan_job_test.cpp
+    src/test/integration/exclient/client/ex_font_scan_failure_test.cpp
+    src/test/integration/exclient/client/ex_font_scan_cancellation_test.cpp
+    src/test/unit/exclient/client/ex_font_restore_test.cpp
+    src/test/unit/exclient/client/ex_scripting_state_test.cpp
+    src/test/unit/exclient/client/ex_scripting_file_test.cpp
+    src/test/unit/exclient/client/ex_scripting_execution_scope_test.cpp
+    src/test/integration/exclient/client/ex_scripting_execution_test.cpp
+    src/test/unit/exclient/client/ex_demo_clips_test.cpp
+    src/test/unit/exclient/client/ex_demo_render_queue_test.cpp
+    src/test/unit/exclient/ui/ex_demo_timeline_test.cpp
+    src/test/integration/exclient/client/ex_demo_cut_output_directory_test.cpp
+    src/test/unit/exclient/client/ex_local_saves_test.cpp
+    src/test/unit/exclient/client/ex_local_save_post_send_test.cpp
+    src/test/unit/exclient/client/ex_local_save_removal_test.cpp
+    src/test/unit/exclient/client/ex_local_save_display_read_test.cpp
+    src/test/unit/exclient/client/ex_local_save_display_request_test.cpp
+    src/test/integration/exclient/client/ex_local_save_display_test.cpp
+    src/test/unit/exclient/client/ex_race_timing_test.cpp
+    src/test/unit/exclient/client/ex_game_timer_test.cpp
+    src/test/unit/exclient/client/ex_game_timer_width_test.cpp
+    src/test/unit/exclient/client/ex_race_recording_timing_test.cpp
+    src/test/contract/exclient/client/ex_storage_path_contract_test.cpp
+    src/test/contract/exclient/ui/ex_new_ui_menu_cards_surface_contract_test.cpp
+    src/test/contract/exclient/ui/ex_new_ui_menu_cards_deck_contract_test.cpp
+    src/test/contract/exclient/ui/ex_new_ui_menu_cards_catalogue_contract_test.cpp
+    src/test/contract/exclient/ui/ex_new_ui_menu_gameplay_prediction_contract_test.cpp
+    src/test/contract/exclient/ui/ex_new_ui_menu_gameplay_hud_contract_test.cpp
+    src/test/contract/exclient/ui/ex_new_ui_menu_gameplay_scoreboard_contract_test.cpp
+    src/test/contract/exclient/ui/ex_new_ui_menu_gameplay_blur_contract_test.cpp
+    src/test/contract/exclient/ui/ex_new_ui_menu_gameplay_social_contract_test.cpp
+    src/test/contract/exclient/ui/ex_new_ui_menu_localization_contract_test.cpp
+    src/test/contract/exclient/ui/ex_new_ui_menu_render_engine_contract_test.cpp
+    src/test/contract/exclient/ui/ex_new_ui_menu_render_browser_contract_test.cpp
+    src/test/contract/exclient/ui/ex_new_ui_menu_render_dropdown_contract_test.cpp
+    src/test/contract/exclient/ui/ex_new_ui_menu_render_surface_contract_test.cpp
+    src/test/contract/exclient/ui/ex_new_ui_menu_settings_colors_contract_test.cpp
+    src/test/contract/exclient/ui/ex_new_ui_menu_settings_features_contract_test.cpp
+    src/test/contract/exclient/ui/ex_new_ui_menu_settings_textinput_contract_test.cpp
+    src/test/contract/exclient/ui/ex_new_ui_menu_shell_chrome_contract_test.cpp
+    src/test/contract/exclient/ui/ex_new_ui_menu_shell_browser_contract_test.cpp
+    src/test/contract/exclient/ui/ex_new_ui_menu_shell_settings_contract_test.cpp
     src/test/unit/client/ddnet_19_9_sync_test.cpp
-    src/test/unit/qmclient/client/qm_update_arguments_test.cpp
-    src/test/unit/qmclient/client/qm_setup_options_test.cpp
-    src/test/unit/qmclient/client/qm_setup_motion_test.cpp
-    src/test/unit/qmclient/music/netease_lyric_parser_test.cpp
-    src/test/unit/qmclient/music/netease_lyric_timeline_test.cpp
-    src/test/unit/qmclient/music/netease_lyric_state_test.cpp
-    src/test/unit/qmclient/music/netease_shared_memory_test.cpp
-    src/test/unit/qmclient/music/qm_netease_hook_protocol_test.cpp
-    src/test/unit/qmclient/music/qm_netease_hook_numeric_validation_test.cpp
-    src/test/unit/qmclient/music/qm_netease_bridge_startup_test.cpp
-    src/test/unit/qmclient/music/qm_netease_remote_injection_test.cpp
-    src/test/unit/qmclient/music/qm_netease_helper_input_test.cpp
-    src/test/unit/qmclient/music/qm_netease_cdp_io_test.cpp
-    src/test/unit/qmclient/music/qm_netease_cdp_http_body_test.cpp
-    src/test/integration/qmclient/music/qm_netease_bridge_lifecycle_test.cpp
-    src/test/unit/qmclient/music/qm_music_app_watcher_test.cpp
-    src/test/unit/qmclient/music/qm_qqmusic_protocol_test.cpp
-    src/test/unit/qmclient/music/qm_qqmusic_lyric_request_test.cpp
-    src/test/unit/qmclient/music/qm_music_transport_test.cpp
-    src/test/unit/qmclient/music/qm_kugou_protocol_test.cpp
-    src/test/unit/qmclient/music/qm_kugou_patch_test.cpp
-    src/test/unit/qmclient/music/qm_lxmusic_parser_test.cpp
-    src/test/unit/qmclient/music/qm_music_registry_test.cpp
-    src/test/unit/qmclient/music/music_lyrics_krc_test.cpp
-    src/test/unit/qmclient/music/music_lyrics_qrc_test.cpp
-    src/test/unit/qmclient/music/qm_spotify_crypto_test.cpp
-    src/test/unit/qmclient/music/qm_spotify_token_test.cpp
-    src/test/integration/qmclient/music/qm_spotify_auth_test.cpp
-    src/test/unit/qmclient/music/qm_spotify_progress_test.cpp
-    src/test/unit/qmclient/music/qm_spotify_numeric_test.cpp
-    src/test/unit/qmclient/music/qm_spotify_parser_test.cpp
-    src/test/unit/qmclient/music/qm_spotify_translation_test.cpp
-    src/test/unit/qmclient/client/qm_modes_test.cpp
-    src/test/unit/qmclient/client/qm_map_progress_test.cpp
-    src/test/unit/qmclient/client/qm_checkpoint_guide_test.cpp
-    src/test/unit/qmclient/client/qm_checkpoint_guide_geometry_test.cpp
-    src/test/unit/qmclient/client/qm_hud_map_progress_test.cpp
-    src/test/unit/qmclient/client/qm_hud_weapon_bar_anim_test.cpp
-    src/test/unit/qmclient/client/qm_island_idle_easter_egg_test.cpp
-    src/test/unit/qmclient/client/qm_config_save_value_override_test.cpp
-    src/test/integration/qmclient/client/qm_removed_ui_config_test.cpp
-    src/test/integration/qmclient/client/qm_legacy_config_load_test.cpp
+    src/test/unit/exclient/client/ex_update_arguments_test.cpp
+    src/test/unit/exclient/client/ex_setup_options_test.cpp
+    src/test/unit/exclient/client/ex_setup_motion_test.cpp
+    src/test/unit/exclient/music/netease_lyric_parser_test.cpp
+    src/test/unit/exclient/music/netease_lyric_timeline_test.cpp
+    src/test/unit/exclient/music/netease_lyric_state_test.cpp
+    src/test/unit/exclient/music/netease_shared_memory_test.cpp
+    src/test/unit/exclient/music/ex_netease_hook_protocol_test.cpp
+    src/test/unit/exclient/music/ex_netease_hook_numeric_validation_test.cpp
+    src/test/unit/exclient/music/ex_netease_bridge_startup_test.cpp
+    src/test/unit/exclient/music/ex_netease_remote_injection_test.cpp
+    src/test/unit/exclient/music/ex_netease_helper_input_test.cpp
+    src/test/unit/exclient/music/ex_netease_cdp_io_test.cpp
+    src/test/unit/exclient/music/ex_netease_cdp_http_body_test.cpp
+    src/test/integration/exclient/music/ex_netease_bridge_lifecycle_test.cpp
+    src/test/unit/exclient/music/ex_music_app_watcher_test.cpp
+    src/test/unit/exclient/music/ex_qqmusic_protocol_test.cpp
+    src/test/unit/exclient/music/ex_qqmusic_lyric_request_test.cpp
+    src/test/unit/exclient/music/ex_music_transport_test.cpp
+    src/test/unit/exclient/music/ex_kugou_protocol_test.cpp
+    src/test/unit/exclient/music/ex_kugou_patch_test.cpp
+    src/test/unit/exclient/music/ex_lxmusic_parser_test.cpp
+    src/test/unit/exclient/music/ex_music_registry_test.cpp
+    src/test/unit/exclient/music/music_lyrics_krc_test.cpp
+    src/test/unit/exclient/music/music_lyrics_qrc_test.cpp
+    src/test/unit/exclient/music/ex_spotify_crypto_test.cpp
+    src/test/unit/exclient/music/ex_spotify_token_test.cpp
+    src/test/integration/exclient/music/ex_spotify_auth_test.cpp
+    src/test/unit/exclient/music/ex_spotify_progress_test.cpp
+    src/test/unit/exclient/music/ex_spotify_numeric_test.cpp
+    src/test/unit/exclient/music/ex_spotify_parser_test.cpp
+    src/test/unit/exclient/music/ex_spotify_translation_test.cpp
+    src/test/unit/exclient/client/ex_modes_test.cpp
+    src/test/unit/exclient/client/ex_map_progress_test.cpp
+    src/test/unit/exclient/client/ex_checkpoint_guide_test.cpp
+    src/test/unit/exclient/client/ex_checkpoint_guide_geometry_test.cpp
+    src/test/unit/exclient/client/ex_hud_map_progress_test.cpp
+    src/test/unit/exclient/client/ex_hud_weapon_bar_anim_test.cpp
+    src/test/unit/exclient/client/ex_island_idle_easter_egg_test.cpp
+    src/test/unit/exclient/client/ex_config_save_value_override_test.cpp
+    src/test/integration/exclient/client/ex_removed_ui_config_test.cpp
+    src/test/integration/exclient/client/ex_legacy_config_load_test.cpp
     src/test/integration/engine/config_persistence_test.cpp
     src/test/integration/engine/legacy_updater_file_test.cpp
     src/test/integration/engine/legacy_updater_manifest_test.cpp
     src/test/integration/engine/console_script_storage_test.cpp
-    src/test/contract/qmclient/client/qm_prediction_contract_test.cpp
-    src/test/unit/qmclient/client/qm_predicted_event_queue_test.cpp
+    src/test/contract/exclient/client/ex_prediction_contract_test.cpp
+    src/test/unit/exclient/client/ex_predicted_event_queue_test.cpp
     src/test/unit/client/prediction_copy_links_test.cpp
-    src/test/unit/qmclient/client/qm_predicted_event_positions_test.cpp
-    src/test/unit/qmclient/client/qm_predicted_event_matching_test.cpp
+    src/test/unit/exclient/client/ex_predicted_event_positions_test.cpp
+    src/test/unit/exclient/client/ex_predicted_event_matching_test.cpp
     src/test/integration/client/predicted_event_inputs_test.cpp
-    src/test/unit/qmclient/client/qm_tee_hue_cycle_test.cpp
-    src/test/unit/qmclient/client/qm_tee_trail_test.cpp
-    src/test/unit/qmclient/client/qm_tee_trail_split_cap_test.cpp
-    src/test/unit/qmclient/client/qm_tee_trail_time_test.cpp
-    src/test/unit/qmclient/client/qm_tee_trail_style_index_test.cpp
-    src/test/unit/qmclient/client/qm_tee_trail_pixel_cache_test.cpp
-    src/test/unit/qmclient/client/qm_sidebar_holiday_test.cpp
-    src/test/unit/qmclient/ui/qm_badge_geometry_test.cpp
-    src/test/integration/qmclient/client/qm_badge_geometry_render_test.cpp
-    src/test/unit/qmclient/client/qm_sponsor_authors_test.cpp
-    src/test/unit/qmclient/client/qm_sponsors_test.cpp
-    src/test/unit/qmclient/client/qm_solo_split_test.cpp
-    src/test/unit/qmclient/client/qm_auto_team_lock_test.cpp
-    src/test/unit/qmclient/client/qm_markdown_test.cpp
-    src/test/unit/qmclient/client/qm_markdown_broadcast_test.cpp
-    src/test/unit/qmclient/client/qm_emoticon_projectile_test.cpp
-    src/test/unit/qmclient/client/qm_realtime_test.cpp
-    src/test/unit/qmclient/client/qm_realtime_envelope_test.cpp
-    src/test/unit/qmclient/client/qm_realtime_budget_test.cpp
-    src/test/unit/qmclient/client/qm_server_address_test.cpp
-    src/test/unit/qmclient/client/qm_realtime_queue_capacity_test.cpp
-    src/test/unit/qmclient/client/qm_realtime_users_test.cpp
-    src/test/unit/qmclient/client/qm_users_json_test.cpp
-    src/test/unit/qmclient/client/qm_json_number_test.cpp
-    src/test/unit/qmclient/client/qm_json_text_equals_test.cpp
-    src/test/unit/qmclient/client/qm_presence_prepare_test.cpp
-    src/test/unit/qmclient/client/qm_presence_send_test.cpp
-    src/test/unit/qmclient/client/qm_json_send_test.cpp
-    src/test/integration/qmclient/client/qm_json_send_roundtrip_test.cpp
-    src/test/integration/qmclient/client/qm_identity_file_test.cpp
-    src/test/integration/qmclient/client/qm_map_history_storage_test.cpp
-    src/test/integration/qmclient/client/qm_map_history_load_test.cpp
-    src/test/integration/qmclient/client/qm_map_history_rows_test.cpp
-    src/test/integration/qmclient/client/qm_bg_draw_persistence_test.cpp
-    src/test/integration/qmclient/client/qm_bg_draw_camera_geometry_test.cpp
-    src/test/integration/qmclient/client/qm_outline_viewport_test.cpp
-    src/test/integration/qmclient/client/qm_users_sync_text_test.cpp
-    src/test/integration/qmclient/client/qm_realtime_service_data_test.cpp
-    src/test/integration/qmclient/client/qm_realtime_budget_test.cpp
-    src/test/integration/qmclient/client/qm_anonymous_emoticon_queue_test.cpp
-    src/test/integration/qmclient/client/qm_realtime_users_lease_test.cpp
-    src/test/integration/qmclient/client/qm_users_legacy_text_test.cpp
-    src/test/integration/qmclient/client/qm_title_presence_text_test.cpp
-    src/test/integration/qmclient/client/qm_developer_presence_text_test.cpp
-    src/test/unit/qmclient/music/qm_prepared_media_art_test.cpp
+    src/test/unit/exclient/client/ex_tee_hue_cycle_test.cpp
+    src/test/unit/exclient/client/ex_tee_trail_test.cpp
+    src/test/unit/exclient/client/ex_tee_trail_split_cap_test.cpp
+    src/test/unit/exclient/client/ex_tee_trail_time_test.cpp
+    src/test/unit/exclient/client/ex_tee_trail_style_index_test.cpp
+    src/test/unit/exclient/client/ex_tee_trail_pixel_cache_test.cpp
+    src/test/unit/exclient/client/ex_sidebar_holiday_test.cpp
+    src/test/unit/exclient/ui/ex_badge_geometry_test.cpp
+    src/test/integration/exclient/client/ex_badge_geometry_render_test.cpp
+    src/test/unit/exclient/client/ex_sponsor_authors_test.cpp
+    src/test/unit/exclient/client/ex_sponsors_test.cpp
+    src/test/unit/exclient/client/ex_solo_split_test.cpp
+    src/test/unit/exclient/client/ex_auto_team_lock_test.cpp
+    src/test/unit/exclient/client/ex_markdown_test.cpp
+    src/test/unit/exclient/client/ex_markdown_broadcast_test.cpp
+    src/test/unit/exclient/client/ex_emoticon_projectile_test.cpp
+    src/test/unit/exclient/client/ex_realtime_test.cpp
+    src/test/unit/exclient/client/ex_realtime_envelope_test.cpp
+    src/test/unit/exclient/client/ex_realtime_budget_test.cpp
+    src/test/unit/exclient/client/ex_server_address_test.cpp
+    src/test/unit/exclient/client/ex_realtime_queue_capacity_test.cpp
+    src/test/unit/exclient/client/ex_realtime_users_test.cpp
+    src/test/unit/exclient/client/ex_users_json_test.cpp
+    src/test/unit/exclient/client/ex_json_number_test.cpp
+    src/test/unit/exclient/client/ex_json_text_equals_test.cpp
+    src/test/unit/exclient/client/ex_presence_prepare_test.cpp
+    src/test/unit/exclient/client/ex_presence_send_test.cpp
+    src/test/unit/exclient/client/ex_json_send_test.cpp
+    src/test/integration/exclient/client/ex_json_send_roundtrip_test.cpp
+    src/test/integration/exclient/client/ex_identity_file_test.cpp
+    src/test/integration/exclient/client/ex_map_history_storage_test.cpp
+    src/test/integration/exclient/client/ex_map_history_load_test.cpp
+    src/test/integration/exclient/client/ex_map_history_rows_test.cpp
+    src/test/integration/exclient/client/ex_bg_draw_persistence_test.cpp
+    src/test/integration/exclient/client/ex_bg_draw_camera_geometry_test.cpp
+    src/test/integration/exclient/client/ex_outline_viewport_test.cpp
+    src/test/integration/exclient/client/ex_users_sync_text_test.cpp
+    src/test/integration/exclient/client/ex_realtime_service_data_test.cpp
+    src/test/integration/exclient/client/ex_realtime_budget_test.cpp
+    src/test/integration/exclient/client/ex_anonymous_emoticon_queue_test.cpp
+    src/test/integration/exclient/client/ex_realtime_users_lease_test.cpp
+    src/test/integration/exclient/client/ex_users_legacy_text_test.cpp
+    src/test/integration/exclient/client/ex_title_presence_text_test.cpp
+    src/test/integration/exclient/client/ex_developer_presence_text_test.cpp
+    src/test/unit/exclient/music/ex_prepared_media_art_test.cpp
     src/test/unit/engine/websocket_client_test.cpp
     src/test/unit/engine/websocket_log_test.cpp
     src/test/unit/engine/websocket_native_state_test.cpp
@@ -6466,80 +6466,80 @@ if(QM_GTEST_LIBRARIES AND SERVER)
     src/test/integration/engine/image_file_save_test.cpp
     src/test/integration/engine/glsl_shader_source_test.cpp
     src/test/unit/engine/websocket_client_lifecycle_test.cpp
-    src/test/unit/qmclient/client/qm_developer_badge_test.cpp
-    src/test/unit/qmclient/client/qm_title_badge_test.cpp
-    src/test/unit/qmclient/client/qm_title_badge_render_test.cpp
-    src/test/unit/qmclient/client/qm_title_style_test.cpp
-    src/test/unit/qmclient/ui/qm_chat_bubble_test.cpp
-    src/test/unit/qmclient/client/qm_sponsor_chat_style_test.cpp
-    src/test/unit/qmclient/client/qm_skin_name_index_test.cpp
-    src/test/unit/qmclient/client/qm_skin_source_registry_test.cpp
-    src/test/unit/qmclient/client/qm_skin_outline_test.cpp
-    src/test/unit/qmclient/client/qm_scoreboard_skin_test.cpp
-    src/test/unit/qmclient/client/qm_scoreboard_media_test.cpp
-    src/test/unit/qmclient/client/qm_voting_hud_test.cpp
-    src/test/unit/qmclient/client/qm_scoreboard_presentation_test.cpp
-    src/test/unit/qmclient/client/qm_scoreboard_score_format_test.cpp
-    src/test/unit/qmclient/client/recent_tee_skins_test.cpp
-    src/test/unit/qmclient/client/tee_skin_collection_cache_test.cpp
-    src/test/unit/qmclient/client/tee_skin_apply_test.cpp
-    src/test/unit/qmclient/client/qm_rank_demo_manifest_test.cpp
-    src/test/unit/qmclient/client/qm_rank_demo_search_test.cpp
-    src/test/unit/qmclient/client/qm_rank_demo_sort_test.cpp
-    src/test/unit/qmclient/client/qm_rank_list_layout_test.cpp
-    src/test/unit/qmclient/client/qm_rank_list_controller_test.cpp
-    src/test/unit/qmclient/client/qm_ghost_freeze_bar_test.cpp
-    src/test/unit/qmclient/client/qm_ghost_extra_data_test.cpp
-    src/test/unit/qmclient/client/qmclient_update_version_test.cpp
-    src/test/unit/qmclient/client/qmclient_update_manifest_test.cpp
-    src/test/unit/qmclient/client/qmclient_update_sources_test.cpp
-    src/test/unit/qmclient/client/qmclient_update_http_test.cpp
+    src/test/unit/exclient/client/ex_developer_badge_test.cpp
+    src/test/unit/exclient/client/ex_title_badge_test.cpp
+    src/test/unit/exclient/client/ex_title_badge_render_test.cpp
+    src/test/unit/exclient/client/ex_title_style_test.cpp
+    src/test/unit/exclient/ui/ex_chat_bubble_test.cpp
+    src/test/unit/exclient/client/ex_sponsor_chat_style_test.cpp
+    src/test/unit/exclient/client/ex_skin_name_index_test.cpp
+    src/test/unit/exclient/client/ex_skin_source_registry_test.cpp
+    src/test/unit/exclient/client/ex_skin_outline_test.cpp
+    src/test/unit/exclient/client/ex_scoreboard_skin_test.cpp
+    src/test/unit/exclient/client/ex_scoreboard_media_test.cpp
+    src/test/unit/exclient/client/ex_voting_hud_test.cpp
+    src/test/unit/exclient/client/ex_scoreboard_presentation_test.cpp
+    src/test/unit/exclient/client/ex_scoreboard_score_format_test.cpp
+    src/test/unit/exclient/client/recent_tee_skins_test.cpp
+    src/test/unit/exclient/client/tee_skin_collection_cache_test.cpp
+    src/test/unit/exclient/client/tee_skin_apply_test.cpp
+    src/test/unit/exclient/client/ex_rank_demo_manifest_test.cpp
+    src/test/unit/exclient/client/ex_rank_demo_search_test.cpp
+    src/test/unit/exclient/client/ex_rank_demo_sort_test.cpp
+    src/test/unit/exclient/client/ex_rank_list_layout_test.cpp
+    src/test/unit/exclient/client/ex_rank_list_controller_test.cpp
+    src/test/unit/exclient/client/ex_ghost_freeze_bar_test.cpp
+    src/test/unit/exclient/client/ex_ghost_extra_data_test.cpp
+    src/test/unit/exclient/client/exclient_update_version_test.cpp
+    src/test/unit/exclient/client/exclient_update_manifest_test.cpp
+    src/test/unit/exclient/client/exclient_update_sources_test.cpp
+    src/test/unit/exclient/client/exclient_update_http_test.cpp
     src/test/unit/engine/http/http_url_test.cpp
-    src/test/unit/qmclient/client/qmclient_update_proxy_test.cpp
-    src/test/integration/qmclient/client/qm_serverlist_follow_test.cpp
-    src/test/integration/qmclient/client/qm_serverlist_recovery_test.cpp
-    src/test/integration/qmclient/client/qmclient_update_request_test.cpp
-    src/test/integration/qmclient/client/qmclient_update_request_failure_test.cpp
-    src/test/integration/qmclient/client/qmclient_update_survey_failure_test.cpp
-    src/test/integration/qmclient/client/qmclient_update_survey_test.cpp
-    src/test/integration/qmclient/client/qmclient_update_package_test.cpp
-    src/test/integration/qmclient/client/qmclient_update_package_failure_test.cpp
-    src/test/integration/qmclient/client/qmclient_update_batch_test.cpp
+    src/test/unit/exclient/client/exclient_update_proxy_test.cpp
+    src/test/integration/exclient/client/ex_serverlist_follow_test.cpp
+    src/test/integration/exclient/client/ex_serverlist_recovery_test.cpp
+    src/test/integration/exclient/client/exclient_update_request_test.cpp
+    src/test/integration/exclient/client/exclient_update_request_failure_test.cpp
+    src/test/integration/exclient/client/exclient_update_survey_failure_test.cpp
+    src/test/integration/exclient/client/exclient_update_survey_test.cpp
+    src/test/integration/exclient/client/exclient_update_package_test.cpp
+    src/test/integration/exclient/client/exclient_update_package_failure_test.cpp
+    src/test/integration/exclient/client/exclient_update_batch_test.cpp
     src/test/unit/engine/http/http_range_test.cpp
     src/test/unit/engine/http/http_response_buffer_test.cpp
     src/test/unit/engine/http/http_request_body_test.cpp
     src/test/unit/engine/http/http_response_headers_test.cpp
     src/test/unit/engine/http/http_completion_test.cpp
     src/test/unit/engine/http/http_url_escape_test.cpp
-    src/test/unit/qmclient/client/qmclient_update_package_plan_test.cpp
-    src/test/integration/qmclient/settings/settings_resource_preview_pipeline_test.cpp
-    src/test/integration/qmclient/settings/settings_resource_preview_upload_test.cpp
-    src/test/integration/qmclient/settings/settings_resource_preview_invalidation_test.cpp
-    src/test/integration/qmclient/settings/settings_resource_preview_memory_test.cpp
-    src/test/integration/qmclient/settings/settings_asset_list_merge_test.cpp
-    src/test/integration/qmclient/settings/settings_asset_search_view_test.cpp
-    src/test/integration/qmclient/settings/qm_nameplate_cards_test.cpp
-    src/test/integration/qmclient/settings/qm_general_cards_test.cpp
-    src/test/integration/qmclient/settings/qm_catalog_search_test.cpp
-    src/test/integration/qmclient/settings/qm_search_answer_cards_test.cpp
-    src/test/integration/qmclient/settings/qm_search_placeholder_results_test.cpp
-    src/test/integration/qmclient/settings/qm_title_cards_test.cpp
-    src/test/integration/qmclient/settings/qm_spectator_cards_test.cpp
-    src/test/integration/qmclient/settings/qm_tee_cards_test.cpp
-    src/test/integration/qmclient/settings/qm_card_tab_recovery_test.cpp
-    src/test/contract/qmclient/monitoring/qmclient_monitoring_card_order_contract_test.cpp
-    src/test/contract/qmclient/monitoring/qmclient_monitoring_graphics_contract_test.cpp
-    src/test/integration/qmclient/monitoring/qm_menu_ui_perf_logging_test.cpp
-    src/test/integration/qmclient/monitoring/qm_perf_diagnostics_logging_test.cpp
-    src/test/contract/qmclient/monitoring/qmclient_monitoring_misc_contract_test.cpp
-    src/test/contract/qmclient/monitoring/qmclient_monitoring_settings_structure_contract_test.cpp
-    src/test/contract/qmclient/monitoring/qmclient_monitoring_settings_plan_contract_test.cpp
-    src/test/contract/qmclient/monitoring/qmclient_monitoring_settings_perf_contract_test.cpp
-    src/test/contract/qmclient/monitoring/qmclient_monitoring_text_plan_contract_test.cpp
-    src/test/contract/qmclient/monitoring/qmclient_monitoring_text_runtime_contract_test.cpp
-    src/test/contract/qmclient/monitoring/qmclient_monitoring_motd_contract_test.cpp
-    src/test/unit/qmclient/monitoring/qmclient_monitoring_runtime_test.cpp
-    src/test/contract/qmclient/monitoring/qmclient_monitoring_font_store_contract_test.cpp
+    src/test/unit/exclient/client/exclient_update_package_plan_test.cpp
+    src/test/integration/exclient/settings/settings_resource_preview_pipeline_test.cpp
+    src/test/integration/exclient/settings/settings_resource_preview_upload_test.cpp
+    src/test/integration/exclient/settings/settings_resource_preview_invalidation_test.cpp
+    src/test/integration/exclient/settings/settings_resource_preview_memory_test.cpp
+    src/test/integration/exclient/settings/settings_asset_list_merge_test.cpp
+    src/test/integration/exclient/settings/settings_asset_search_view_test.cpp
+    src/test/integration/exclient/settings/ex_nameplate_cards_test.cpp
+    src/test/integration/exclient/settings/ex_general_cards_test.cpp
+    src/test/integration/exclient/settings/ex_catalog_search_test.cpp
+    src/test/integration/exclient/settings/ex_search_answer_cards_test.cpp
+    src/test/integration/exclient/settings/ex_search_placeholder_results_test.cpp
+    src/test/integration/exclient/settings/ex_title_cards_test.cpp
+    src/test/integration/exclient/settings/ex_spectator_cards_test.cpp
+    src/test/integration/exclient/settings/ex_tee_cards_test.cpp
+    src/test/integration/exclient/settings/ex_card_tab_recovery_test.cpp
+    src/test/contract/exclient/monitoring/exclient_monitoring_card_order_contract_test.cpp
+    src/test/contract/exclient/monitoring/exclient_monitoring_graphics_contract_test.cpp
+    src/test/integration/exclient/monitoring/ex_menu_ui_perf_logging_test.cpp
+    src/test/integration/exclient/monitoring/ex_perf_diagnostics_logging_test.cpp
+    src/test/contract/exclient/monitoring/exclient_monitoring_misc_contract_test.cpp
+    src/test/contract/exclient/monitoring/exclient_monitoring_settings_structure_contract_test.cpp
+    src/test/contract/exclient/monitoring/exclient_monitoring_settings_plan_contract_test.cpp
+    src/test/contract/exclient/monitoring/exclient_monitoring_settings_perf_contract_test.cpp
+    src/test/contract/exclient/monitoring/exclient_monitoring_text_plan_contract_test.cpp
+    src/test/contract/exclient/monitoring/exclient_monitoring_text_runtime_contract_test.cpp
+    src/test/contract/exclient/monitoring/exclient_monitoring_motd_contract_test.cpp
+    src/test/unit/exclient/monitoring/exclient_monitoring_runtime_test.cpp
+    src/test/contract/exclient/monitoring/exclient_monitoring_font_store_contract_test.cpp
     src/test/unit/client/race_demo_filename_test.cpp
     src/test/unit/client/race_test.cpp
     src/test/unit/server/score_test.cpp
@@ -6554,7 +6554,7 @@ if(QM_GTEST_LIBRARIES AND SERVER)
     src/test/unit/client/section_loader_test.cpp
     src/test/integration/client/section_loader_session_cache_test.cpp
     src/test/integration/client/section_loader_session_cache_failure_test.cpp
-    src/test/contract/qmclient/settings/section_loader_cleanup_contract_test.cpp
+    src/test/contract/exclient/settings/section_loader_cleanup_contract_test.cpp
     src/test/unit/client/swap_countdown_message_test.cpp
     src/test/unit/base/secure_random_test.cpp
     src/test/unit/engine/server_test.cpp
@@ -6576,82 +6576,82 @@ if(QM_GTEST_LIBRARIES AND SERVER)
     src/test/integration/client/serverbrowser_info_download_test.cpp
     src/test/unit/client/motd_message_test.cpp
     src/test/integration/client/motd_message_test.cpp
-    src/test/unit/client/qm_hang_snapshot_test.cpp
-    src/test/unit/client/qm_hang_watchdog_start_test.cpp
-    src/test/unit/client/qm_forced_exit_watchdog_test.cpp
-    src/test/integration/client/qm_forced_exit_watchdog_test.cpp
-    src/test/integration/client/qm_hang_watchdog_lifecycle_test.cpp
-    src/test/integration/client/qm_hang_dump_report_test.cpp
+    src/test/unit/client/ex_hang_snapshot_test.cpp
+    src/test/unit/client/ex_hang_watchdog_start_test.cpp
+    src/test/unit/client/ex_forced_exit_watchdog_test.cpp
+    src/test/integration/client/ex_forced_exit_watchdog_test.cpp
+    src/test/integration/client/ex_hang_watchdog_lifecycle_test.cpp
+    src/test/integration/client/ex_hang_dump_report_test.cpp
     src/test/unit/engine/serverinfo_test.cpp
-    src/test/unit/qmclient/settings/settings_card_collapse_state_test.cpp
-    src/test/unit/qmclient/settings/settings_card_collapse_config_test.cpp
-    src/test/integration/qmclient/settings/settings_bind_cache_test.cpp
-    src/test/unit/qmclient/settings/settings_card_width_state_test.cpp
+    src/test/unit/exclient/settings/settings_card_collapse_state_test.cpp
+    src/test/unit/exclient/settings/settings_card_collapse_config_test.cpp
+    src/test/integration/exclient/settings/settings_bind_cache_test.cpp
+    src/test/unit/exclient/settings/settings_card_width_state_test.cpp
     src/test/unit/client/pie_menu_logic_test.cpp
     src/test/unit/client/pie_menu_geometry_test.cpp
     src/test/unit/client/pie_menu_points_test.cpp
-    src/test/unit/qmclient/settings/settings_form_state_test.cpp
-    src/test/unit/qmclient/settings/settings_card_surface_geometry_test.cpp
-    src/test/unit/qmclient/settings/settings_card_placement_test.cpp
-    src/test/unit/qmclient/settings/settings_card_width_test.cpp
-    src/test/unit/qmclient/client/qm_weapon_animation_tune_zone_test.cpp
-    src/test/unit/qmclient/client/qm_weapon_animation_test.cpp
-    src/test/unit/qmclient/client/qm_snapshot_sample_position_test.cpp
-    src/test/unit/qmclient/client/qm_screenshot_watermark_test.cpp
-    src/test/unit/qmclient/client/qm_screenshot_export_cleanup_test.cpp
-    src/test/unit/qmclient/client/qm_watermark_compositor_test.cpp
-    src/test/unit/qmclient/client/qm_config_package_test.cpp
-    src/test/unit/qmclient/client/qm_friend_code_test.cpp
-    src/test/integration/qmclient/client/qm_friend_code_import_test.cpp
-    src/test/integration/qmclient/client/qm_config_package_storage_test.cpp
-    src/test/unit/qmclient/client/qm_screenshot_clipboard_test.cpp
-    src/test/unit/qmclient/client/qm_screenshot_image_policy_test.cpp
-    src/test/unit/qmclient/client/qm_screenshot_preview_timing_test.cpp
-    src/test/unit/qmclient/client/qm_screenshot_viewer_viewport_test.cpp
-    src/test/integration/qmclient/client/qm_screenshot_viewer_process_test.cpp
-    src/test/integration/qmclient/client/qm_screenshot_gallery_viewer_path_test.cpp
-    src/test/integration/qmclient/client/qm_screenshot_thumbnail_submission_test.cpp
-    src/test/integration/qmclient/client/qm_screenshot_thumbnail_upload_test.cpp
-    src/test/unit/qmclient/client/qm_image_view_test.cpp
-    src/test/unit/qmclient/client/qm_friend_menu_policy_test.cpp
-    src/test/unit/qmclient/client/qm_cross_server_follow_test.cpp
-    src/test/unit/qmclient/ui/qm_rounded_surface_geometry_test.cpp
-    src/test/unit/qmclient/ui/qm_rounded_surface_render_test.cpp
-    src/test/unit/qmclient/ui/qm_rounded_surface_matrix_test.cpp
-    src/test/unit/qmclient/ui/settings_search_reveal_test.cpp
-    src/test/unit/qmclient/ui/pie_option_pool_test.cpp
-    src/test/unit/qmclient/ui/qm_player_card_geometry_test.cpp
-    src/test/unit/qmclient/ui/ui_text_caret_test.cpp
-    src/test/contract/qmclient/settings/settings_resource_jobs_assets_contract_test.cpp
-    src/test/unit/qmclient/settings/settings_resource_jobs_assets_test.cpp
-    src/test/unit/qmclient/settings/settings_resource_jobs_skin_plan_test.cpp
-    src/test/unit/qmclient/settings/settings_resource_jobs_skin_throughput_test.cpp
-    src/test/unit/qmclient/settings/settings_resource_jobs_adaptive_budget_test.cpp
-    src/test/unit/qmclient/settings/settings_resource_jobs_background_test.cpp
-    src/test/unit/qmclient/settings/settings_loading_prewarm_test.cpp
-    src/test/unit/qmclient/settings/settings_text_prewarm_test.cpp
-    src/test/unit/qmclient/settings/settings_skin_plan_test.cpp
-    src/test/unit/qmclient/settings/settings_skin_preview_test.cpp
-    src/test/unit/qmclient/settings/settings_card_order_revision_test.cpp
-    src/test/unit/qmclient/settings/settings_card_order_drop_test.cpp
-    src/test/unit/qmclient/settings/settings_card_interaction_test.cpp
-    src/test/unit/qmclient/settings/settings_card_animation_test.cpp
-    src/test/integration/qmclient/settings/settings_card_entry_animation_test.cpp
-    src/test/unit/qmclient/settings/settings_card_view_key_test.cpp
-    src/test/unit/qmclient/settings/settings_country_flag_plan_test.cpp
-    src/test/unit/qmclient/settings/settings_resource_budget_test.cpp
-    src/test/unit/qmclient/settings/settings_asset_loading_test.cpp
-    src/test/unit/qmclient/settings/settings_asset_preview_budget_test.cpp
+    src/test/unit/exclient/settings/settings_form_state_test.cpp
+    src/test/unit/exclient/settings/settings_card_surface_geometry_test.cpp
+    src/test/unit/exclient/settings/settings_card_placement_test.cpp
+    src/test/unit/exclient/settings/settings_card_width_test.cpp
+    src/test/unit/exclient/client/ex_weapon_animation_tune_zone_test.cpp
+    src/test/unit/exclient/client/ex_weapon_animation_test.cpp
+    src/test/unit/exclient/client/ex_snapshot_sample_position_test.cpp
+    src/test/unit/exclient/client/ex_screenshot_watermark_test.cpp
+    src/test/unit/exclient/client/ex_screenshot_export_cleanup_test.cpp
+    src/test/unit/exclient/client/ex_watermark_compositor_test.cpp
+    src/test/unit/exclient/client/ex_config_package_test.cpp
+    src/test/unit/exclient/client/ex_friend_code_test.cpp
+    src/test/integration/exclient/client/ex_friend_code_import_test.cpp
+    src/test/integration/exclient/client/ex_config_package_storage_test.cpp
+    src/test/unit/exclient/client/ex_screenshot_clipboard_test.cpp
+    src/test/unit/exclient/client/ex_screenshot_image_policy_test.cpp
+    src/test/unit/exclient/client/ex_screenshot_preview_timing_test.cpp
+    src/test/unit/exclient/client/ex_screenshot_viewer_viewport_test.cpp
+    src/test/integration/exclient/client/ex_screenshot_viewer_process_test.cpp
+    src/test/integration/exclient/client/ex_screenshot_gallery_viewer_path_test.cpp
+    src/test/integration/exclient/client/ex_screenshot_thumbnail_submission_test.cpp
+    src/test/integration/exclient/client/ex_screenshot_thumbnail_upload_test.cpp
+    src/test/unit/exclient/client/ex_image_view_test.cpp
+    src/test/unit/exclient/client/ex_friend_menu_policy_test.cpp
+    src/test/unit/exclient/client/ex_cross_server_follow_test.cpp
+    src/test/unit/exclient/ui/ex_rounded_surface_geometry_test.cpp
+    src/test/unit/exclient/ui/ex_rounded_surface_render_test.cpp
+    src/test/unit/exclient/ui/ex_rounded_surface_matrix_test.cpp
+    src/test/unit/exclient/ui/settings_search_reveal_test.cpp
+    src/test/unit/exclient/ui/pie_option_pool_test.cpp
+    src/test/unit/exclient/ui/ex_player_card_geometry_test.cpp
+    src/test/unit/exclient/ui/ui_text_caret_test.cpp
+    src/test/contract/exclient/settings/settings_resource_jobs_assets_contract_test.cpp
+    src/test/unit/exclient/settings/settings_resource_jobs_assets_test.cpp
+    src/test/unit/exclient/settings/settings_resource_jobs_skin_plan_test.cpp
+    src/test/unit/exclient/settings/settings_resource_jobs_skin_throughput_test.cpp
+    src/test/unit/exclient/settings/settings_resource_jobs_adaptive_budget_test.cpp
+    src/test/unit/exclient/settings/settings_resource_jobs_background_test.cpp
+    src/test/unit/exclient/settings/settings_loading_prewarm_test.cpp
+    src/test/unit/exclient/settings/settings_text_prewarm_test.cpp
+    src/test/unit/exclient/settings/settings_skin_plan_test.cpp
+    src/test/unit/exclient/settings/settings_skin_preview_test.cpp
+    src/test/unit/exclient/settings/settings_card_order_revision_test.cpp
+    src/test/unit/exclient/settings/settings_card_order_drop_test.cpp
+    src/test/unit/exclient/settings/settings_card_interaction_test.cpp
+    src/test/unit/exclient/settings/settings_card_animation_test.cpp
+    src/test/integration/exclient/settings/settings_card_entry_animation_test.cpp
+    src/test/unit/exclient/settings/settings_card_view_key_test.cpp
+    src/test/unit/exclient/settings/settings_country_flag_plan_test.cpp
+    src/test/unit/exclient/settings/settings_resource_budget_test.cpp
+    src/test/unit/exclient/settings/settings_asset_loading_test.cpp
+    src/test/unit/exclient/settings/settings_asset_preview_budget_test.cpp
     src/test/unit/client/assets_preview_memory_accounting_test.cpp
-    src/test/unit/qmclient/settings/settings_asset_preview_lifecycle_test.cpp
-    src/test/unit/qmclient/settings/settings_asset_priority_test.cpp
-    src/test/unit/qmclient/settings/workshop_texture_catalog_test.cpp
-    src/test/unit/qmclient/settings/settings_asset_admission_test.cpp
-    src/test/unit/qmclient/settings/settings_resource_visible_range_test.cpp
-    src/test/unit/qmclient/settings/settings_runtime_cache_test.cpp
-    src/test/unit/qmclient/settings/settings_warmup_test.cpp
-    src/test/contract/qmclient/settings/settings_warmup_loading_contract_test.cpp
-    src/test/contract/qmclient/settings/settings_warmup_cleanup_contract_test.cpp
+    src/test/unit/exclient/settings/settings_asset_preview_lifecycle_test.cpp
+    src/test/unit/exclient/settings/settings_asset_priority_test.cpp
+    src/test/unit/exclient/settings/workshop_texture_catalog_test.cpp
+    src/test/unit/exclient/settings/settings_asset_admission_test.cpp
+    src/test/unit/exclient/settings/settings_resource_visible_range_test.cpp
+    src/test/unit/exclient/settings/settings_runtime_cache_test.cpp
+    src/test/unit/exclient/settings/settings_warmup_test.cpp
+    src/test/contract/exclient/settings/settings_warmup_loading_contract_test.cpp
+    src/test/contract/exclient/settings/settings_warmup_cleanup_contract_test.cpp
     src/test/unit/client/skins/skin_transition_test.cpp
     src/test/unit/client/skins/skin_download_registration_test.cpp
     src/test/unit/client/skins/skin_usage_tracking_test.cpp
@@ -6695,8 +6695,8 @@ if(QM_GTEST_LIBRARIES AND SERVER)
     src/test/unit/engine/graphics/graphics_readback_completion_test.cpp
     src/test/integration/engine/video_frame_readbacks_test.cpp
     src/test/unit/engine/graphics/render_target_pool_test.cpp
-    src/test/unit/qmclient/client/dummy_miniview_render_test.cpp
-    src/test/unit/qmclient/client/qm_quad_rotation_cache_test.cpp
+    src/test/unit/exclient/client/dummy_miniview_render_test.cpp
+    src/test/unit/exclient/client/ex_quad_rotation_cache_test.cpp
     src/test/unit/base/windows_test.cpp
     src/test/unit/base/windows_registry_string_test.cpp
     src/test/integration/base/windows_com_lifecycle_test.cpp
@@ -6729,29 +6729,29 @@ if(QM_GTEST_LIBRARIES AND SERVER)
     src/test/integration/client/texture_handle_lifetime_test.cpp
     src/test/unit/engine/graphics/text_sweep_test.cpp
     src/test/unit/engine/graphics/text_gradient_geometry_test.cpp
-    src/test/unit/qmclient/client/qm_nameplate_effect_lod_test.cpp
-    src/test/unit/qmclient/client/qm_scoreboard_footer_test.cpp
+    src/test/unit/exclient/client/ex_nameplate_effect_lod_test.cpp
+    src/test/unit/exclient/client/ex_scoreboard_footer_test.cpp
     src/test/unit/engine/graphics/glyph_outline_test.cpp
-    src/test/unit/qmclient/client/qm_nameplate_density_test.cpp
-    src/test/unit/qmclient/client/qm_team_tee_glow_test.cpp
+    src/test/unit/exclient/client/ex_nameplate_density_test.cpp
+    src/test/unit/exclient/client/ex_team_tee_glow_test.cpp
     src/test/unit/engine/graphics/glyph_lookup_cache_test.cpp
     src/test/unit/engine/graphics/font_size_cache_test.cpp
-    src/test/unit/qmclient/client/qm_hook_coll_intersection_test.cpp
-    src/test/unit/qmclient/client/qm_hook_coll_tuning_test.cpp
-    src/test/unit/qmclient/client/qm_chat_avatar_test.cpp
-    src/test/unit/qmclient/client/qm_chat_export_test.cpp
-    src/test/integration/qmclient/client/qm_chat_log_jobs_test.cpp
+    src/test/unit/exclient/client/ex_hook_coll_intersection_test.cpp
+    src/test/unit/exclient/client/ex_hook_coll_tuning_test.cpp
+    src/test/unit/exclient/client/ex_chat_avatar_test.cpp
+    src/test/unit/exclient/client/ex_chat_export_test.cpp
+    src/test/integration/exclient/client/ex_chat_log_jobs_test.cpp
     src/test/test.cpp
     src/test/test_info.cpp
-    src/test/support/qm_test_terminate_diagnostics.cpp
+    src/test/support/ex_test_terminate_diagnostics.cpp
     src/test/test.h
     src/test/unit/client/theme_scan_test.cpp
-    src/test/integration/qmclient/client/qm_theme_icon_job_test.cpp
-    src/test/integration/qmclient/client/qm_theme_icon_admission_test.cpp
-    src/test/integration/qmclient/client/qm_theme_list_request_test.cpp
-    src/test/integration/qmclient/client/qm_settings_asset_image_job_test.cpp
-    src/test/integration/qmclient/client/qm_settings_asset_list_job_test.cpp
-    src/test/integration/qmclient/client/qm_theme_catalog_release_test.cpp
+    src/test/integration/exclient/client/ex_theme_icon_job_test.cpp
+    src/test/integration/exclient/client/ex_theme_icon_admission_test.cpp
+    src/test/integration/exclient/client/ex_theme_list_request_test.cpp
+    src/test/integration/exclient/client/ex_settings_asset_image_job_test.cpp
+    src/test/integration/exclient/client/ex_settings_asset_list_job_test.cpp
+    src/test/integration/exclient/client/ex_theme_catalog_release_test.cpp
     src/test/unit/client/theme_catalog_test.cpp
     src/test/unit/client/menu_background_prepare_test.cpp
     src/test/unit/client/entity_background_load_test.cpp
@@ -6759,50 +6759,50 @@ if(QM_GTEST_LIBRARIES AND SERVER)
     src/test/unit/base/thread_test.cpp
     src/test/unit/base/semaphore_creation_test.cpp
     src/test/unit/base/thread_startup_test.cpp
-    src/test/integration/base/qm_test_terminate_diagnostics_test.cpp
-    src/test/integration/base/qm_mac_exception_recovery_test.cpp
+    src/test/integration/base/ex_test_terminate_diagnostics_test.cpp
+    src/test/integration/base/ex_mac_exception_recovery_test.cpp
     src/test/unit/base/time_test.cpp
     src/test/unit/base/timestamp_test.cpp
-    src/test/integration/qmclient/translate/translate_backend_test.cpp
-    src/test/integration/qmclient/translate/translate_services_test.cpp
-    src/test/integration/qmclient/translate/translate_local_test.cpp
-    src/test/integration/qmclient/translate/translate_probe_memory_test.cpp
-    src/test/integration/qmclient/translate/translate_auto_backend_test.cpp
+    src/test/integration/exclient/translate/translate_backend_test.cpp
+    src/test/integration/exclient/translate/translate_services_test.cpp
+    src/test/integration/exclient/translate/translate_local_test.cpp
+    src/test/integration/exclient/translate/translate_probe_memory_test.cpp
+    src/test/integration/exclient/translate/translate_auto_backend_test.cpp
     src/test/support/translate_http_test_support.h
-    src/test/unit/qmclient/translate/translate_detect_test.cpp
-    src/test/unit/qmclient/translate/translate_history_test.cpp
-    src/test/unit/qmclient/translate/translate_outgoing_request_test.cpp
-    src/test/integration/qmclient/translate/translate_jobs_integration_test.cpp
-    src/test/integration/qmclient/translate/translate_creation_memory_test.cpp
-    src/test/integration/qmclient/translate/translate_retry_memory_test.cpp
-    src/test/integration/qmclient/translate/translate_json_identity_test.cpp
-    src/test/integration/qmclient/translate/translate_service_codes_test.cpp
-    src/test/integration/qmclient/translate/translate_provider_identity_test.cpp
-    src/test/integration/qmclient/translate/translate_language_metadata_test.cpp
-    src/test/integration/qmclient/translate/translate_native_body_failure_test.cpp
-    src/test/unit/qmclient/translate/translate_responses_test.cpp
-    src/test/unit/qmclient/translate/translate_completion_memory_test.cpp
-    src/test/unit/qmclient/translate/translate_submission_memory_test.cpp
-    src/test/unit/qmclient/translate/translate_outgoing_target_test.cpp
-    src/test/unit/qmclient/translate/translate_json_metadata_test.cpp
-    src/test/unit/qmclient/translate/translate_service_code_test.cpp
-    src/test/unit/qmclient/translate/translate_language_metadata_test.cpp
-    src/test/unit/qmclient/translate/translate_llm_parse_test.cpp
-    src/test/unit/qmclient/client/qm_practice_light_phase_test.cpp
-    src/test/unit/qmclient/translate/translate_local_endpoint_test.cpp
+    src/test/unit/exclient/translate/translate_detect_test.cpp
+    src/test/unit/exclient/translate/translate_history_test.cpp
+    src/test/unit/exclient/translate/translate_outgoing_request_test.cpp
+    src/test/integration/exclient/translate/translate_jobs_integration_test.cpp
+    src/test/integration/exclient/translate/translate_creation_memory_test.cpp
+    src/test/integration/exclient/translate/translate_retry_memory_test.cpp
+    src/test/integration/exclient/translate/translate_json_identity_test.cpp
+    src/test/integration/exclient/translate/translate_service_codes_test.cpp
+    src/test/integration/exclient/translate/translate_provider_identity_test.cpp
+    src/test/integration/exclient/translate/translate_language_metadata_test.cpp
+    src/test/integration/exclient/translate/translate_native_body_failure_test.cpp
+    src/test/unit/exclient/translate/translate_responses_test.cpp
+    src/test/unit/exclient/translate/translate_completion_memory_test.cpp
+    src/test/unit/exclient/translate/translate_submission_memory_test.cpp
+    src/test/unit/exclient/translate/translate_outgoing_target_test.cpp
+    src/test/unit/exclient/translate/translate_json_metadata_test.cpp
+    src/test/unit/exclient/translate/translate_service_code_test.cpp
+    src/test/unit/exclient/translate/translate_language_metadata_test.cpp
+    src/test/unit/exclient/translate/translate_llm_parse_test.cpp
+    src/test/unit/exclient/client/ex_practice_light_phase_test.cpp
+    src/test/unit/exclient/translate/translate_local_endpoint_test.cpp
     src/test/unit/base/unix_test.cpp
     src/test/unit/engine/uuid_test.cpp
     src/test/unit/engine/uuid_registry_test.cpp
     src/test/unit/base/vmath_test.cpp
   )
   set(TESTS_EXTRA
-    src/game/client/components/qmclient/local_world.cpp
+    src/game/client/components/exclient/local_world.cpp
     src/game/client/laser_data.cpp
     src/game/client/projectile_data.cpp
     src/game/client/pickup_data.cpp
     src/game/client/components/countryflags_load_job.cpp
-    src/game/client/components/qmclient/demo_clips.cpp
-    src/game/client/components/qmclient/demo_render_queue.cpp
+    src/game/client/components/exclient/demo_clips.cpp
+    src/game/client/components/exclient/demo_render_queue.cpp
     src/engine/client/demoedit.cpp
     src/engine/client/ghost.cpp
     src/game/editor/collab_camera.cpp
@@ -6818,185 +6818,185 @@ if(QM_GTEST_LIBRARIES AND SERVER)
     src/game/map/map_renderer.cpp
     src/game/map/render_layer.cpp
     src/engine/client/backend_threaded.cpp
-    src/engine/client/backend/vulkan/backend_vulkan_qm_ext.cpp
+    src/engine/client/backend/vulkan/backend_vulkan_ex_ext.cpp
     src/engine/client/backend/graphics_backend_contract.cpp
     src/engine/client/backend/glsl_shader_compiler.cpp
     src/engine/client/backend/metal/metal_frame_state.cpp
     src/engine/client/backend/metal/metal_render_target_state.cpp
     src/game/client/animstate.cpp
-    src/qm/music/qm_kugou_protocol.cpp
-    src/qm/music/qm_qqmusic_protocol.cpp
+    src/ex/music/ex_kugou_protocol.cpp
+    src/ex/music/ex_qqmusic_protocol.cpp
     src/game/client/race_parse.cpp
     src/game/client/skin.cpp
     src/game/client/components/tclient/map_history.cpp
     src/game/client/components/tclient/bg_draw_file.cpp
-    src/game/client/components/qmclient/warlist_model.cpp
-    src/game/client/components/qmclient/pose_file.cpp
-    src/game/client/components/qmclient/pose_scene.cpp
+    src/game/client/components/exclient/warlist_model.cpp
+    src/game/client/components/exclient/pose_file.cpp
+    src/game/client/components/exclient/pose_scene.cpp
     src/game/client/components/tclient/swap_countdown_message.cpp
-    src/game/client/components/tclient/qm_tee_trail.cpp
-    src/game/client/components/qmclient/tee_trail_styles.cpp
-    src/game/client/components/qmclient/tee_trail_style_aurora.cpp
-    src/game/client/components/qmclient/tee_trail_style_ink.cpp
-    src/game/client/components/qmclient/tee_trail_style_ignis.cpp
-    src/game/client/components/qmclient/tee_trail_style_stardust.cpp
-    src/game/client/components/qmclient/tee_trail_style_blackflash.cpp
-    src/game/client/components/qmclient/qm_developer_badge.cpp
-    src/game/client/components/qmclient/qm_title_badge.cpp
-    src/game/client/components/qmclient/qm_title_badge_motion.cpp
-    src/game/client/components/qmclient/screenshot_clipboard.cpp
-    src/game/client/components/qmclient/screenshot_image_job.cpp
+    src/game/client/components/tclient/ex_tee_trail.cpp
+    src/game/client/components/exclient/tee_trail_styles.cpp
+    src/game/client/components/exclient/tee_trail_style_aurora.cpp
+    src/game/client/components/exclient/tee_trail_style_ink.cpp
+    src/game/client/components/exclient/tee_trail_style_ignis.cpp
+    src/game/client/components/exclient/tee_trail_style_stardust.cpp
+    src/game/client/components/exclient/tee_trail_style_blackflash.cpp
+    src/game/client/components/exclient/ex_developer_badge.cpp
+    src/game/client/components/exclient/ex_title_badge.cpp
+    src/game/client/components/exclient/ex_title_badge_motion.cpp
+    src/game/client/components/exclient/screenshot_clipboard.cpp
+    src/game/client/components/exclient/screenshot_image_job.cpp
     src/game/client/components/important_alert.cpp
-    src/game/client/components/qmclient/watermark_compositor.cpp
-    src/game/client/components/qmclient/skin_source_job.cpp
-    src/game/client/components/qmclient/skin_source_registry.cpp
-    src/game/client/components/qmclient/scripting/impl.cpp
-    src/game/client/components/qmclient/config_package.cpp
-    src/game/client/components/qmclient/friend_code.cpp
-    src/game/client/components/qmclient/search_answers.cpp
-    src/game/client/components/qmclient/settings_global_search_cache.cpp
+    src/game/client/components/exclient/watermark_compositor.cpp
+    src/game/client/components/exclient/skin_source_job.cpp
+    src/game/client/components/exclient/skin_source_registry.cpp
+    src/game/client/components/exclient/scripting/impl.cpp
+    src/game/client/components/exclient/config_package.cpp
+    src/game/client/components/exclient/friend_code.cpp
+    src/game/client/components/exclient/search_answers.cpp
+    src/game/client/components/exclient/settings_global_search_cache.cpp
     src/game/client/render_tee_geometry.cpp
     src/game/client/components/section_loader.cpp
     src/game/client/components/settings_runtime_cache.cpp
     src/game/client/components/settings_resource_jobs.cpp
     src/game/client/components/settings_warmup.cpp
     src/game/client/ui_rect.cpp
-    src/game/client/QmUi/UiSurface.cpp
+    src/game/client/ExUi/UiSurface.cpp
     src/test/support/ui_rect_test_helpers.cpp
-    src/game/client/QmUi/QmAnim.cpp
-    src/game/client/QmUi/QmAnimationBackend.cpp
-    src/game/client/QmUi/QmAnimResolve.cpp
-    src/game/client/QmUi/QmLineInputMotion.cpp
+    src/game/client/ExUi/ExAnim.cpp
+    src/game/client/ExUi/ExAnimationBackend.cpp
+    src/game/client/ExUi/ExAnimResolve.cpp
+    src/game/client/ExUi/ExLineInputMotion.cpp
     src/game/client/components/message_gradient.cpp
-    src/game/client/QmUi/QmLayout.cpp
-    src/game/client/QmUi/QmUiPerf.cpp
-    src/game/client/QmUi/UiFormLogic.cpp
-    src/game/client/QmUi/UiDiscreteSliderLogic.cpp
-    src/game/client/QmUi/QmCardOrderModel.cpp
-    src/game/client/QmUi/QmDropdown.cpp
-    src/game/client/QmUi/QmScroll.cpp
-    src/game/client/QmUi/QmImageView.cpp
-    src/game/client/QmUi/QmTree.cpp
-    src/game/client/QmUi/QmCardRegistry.cpp
-    src/game/client/QmUi/SettingsCardSearch.cpp
-    src/game/client/QmUi/QmCardWiki.cpp
-    src/game/client/QmUi/QmWikiDocs.cpp
-    src/game/client/QmUi/QmWikiEditor.cpp
-    src/game/client/QmUi/QmWikiMarkdown.cpp
-    src/game/client/QmUi/QmWikiStore.cpp
-    src/game/client/QmUi/cards/QmCardCatalogIds.cpp
-    src/game/client/QmUi/cards/QmCardCatalogSearch.cpp
-    src/game/client/components/qmclient/media_drives.cpp
-    src/game/client/components/qmclient/media_migration.cpp
-    src/game/client/QmUi/SettingsCardDeckLogic.cpp
-    src/game/client/QmUi/SettingsCardCollapseState.cpp
-    src/game/client/QmUi/SettingsCardWidthState.cpp
-    src/game/client/QmUi/QmModuleLayoutAdapter.cpp
-    src/game/client/QmUi/SettingsCardGeometry.cpp
+    src/game/client/ExUi/ExLayout.cpp
+    src/game/client/ExUi/ExUiPerf.cpp
+    src/game/client/ExUi/UiFormLogic.cpp
+    src/game/client/ExUi/UiDiscreteSliderLogic.cpp
+    src/game/client/ExUi/ExCardOrderModel.cpp
+    src/game/client/ExUi/ExDropdown.cpp
+    src/game/client/ExUi/ExScroll.cpp
+    src/game/client/ExUi/ExImageView.cpp
+    src/game/client/ExUi/ExTree.cpp
+    src/game/client/ExUi/ExCardRegistry.cpp
+    src/game/client/ExUi/SettingsCardSearch.cpp
+    src/game/client/ExUi/ExCardWiki.cpp
+    src/game/client/ExUi/ExWikiDocs.cpp
+    src/game/client/ExUi/ExWikiEditor.cpp
+    src/game/client/ExUi/ExWikiMarkdown.cpp
+    src/game/client/ExUi/ExWikiStore.cpp
+    src/game/client/ExUi/cards/ExCardCatalogIds.cpp
+    src/game/client/ExUi/cards/ExCardCatalogSearch.cpp
+    src/game/client/components/exclient/media_drives.cpp
+    src/game/client/components/exclient/media_migration.cpp
+    src/game/client/ExUi/SettingsCardDeckLogic.cpp
+    src/game/client/ExUi/SettingsCardCollapseState.cpp
+    src/game/client/ExUi/SettingsCardWidthState.cpp
+    src/game/client/ExUi/ExModuleLayoutAdapter.cpp
+    src/game/client/ExUi/SettingsCardGeometry.cpp
     src/game/client/components/assets_resource_registry.cpp
     src/game/client/components/binds_deepfly_mode.cpp
     src/generated/client_data.h
     src/generated/client_data7.h
-    src/game/client/components/qmclient/hud_notifications/hud_notification_catalog.cpp
-    src/game/client/components/qmclient/hud_notifications/hud_notification_rules.cpp
-    src/game/client/QmUi/QmFinishSummaryCover.cpp
-    src/game/client/components/qmclient/map_cover_art.cpp
-    src/game/client/components/qmclient/map_covers.cpp
-    src/game/client/components/qmclient/map_difficulty_catalog.cpp
-    src/game/client/components/qmclient/map_image_decode_job.cpp
-    src/game/client/components/qmclient/vote_map_library.cpp
-    src/game/client/components/qmclient/vote_map_loader.cpp
-    src/game/client/components/qmclient/workshop_texture_catalog.cpp
-    src/game/client/components/qmclient/hammer_hit_detection.cpp
-    src/game/client/components/qmclient/axiom_scores.cpp
-    src/game/client/components/qmclient/axiom_scores_data.cpp
-    src/game/client/components/qmclient/finish_summary_data.cpp
-    src/game/client/components/qmclient/friend_last_seen_data.cpp
-    src/game/client/components/qmclient/friend_last_seen_service.cpp
-    src/game/client/components/qmclient/streamer_word_filter.cpp
-    src/game/client/components/qmclient/map_tags.cpp
-    src/game/client/components/qmclient/local_map_tags.cpp
-    src/game/client/components/qmclient/public_word_filter.cpp
-    src/game/client/components/qmclient/word_filter_list.cpp
+    src/game/client/components/exclient/hud_notifications/hud_notification_catalog.cpp
+    src/game/client/components/exclient/hud_notifications/hud_notification_rules.cpp
+    src/game/client/ExUi/ExFinishSummaryCover.cpp
+    src/game/client/components/exclient/map_cover_art.cpp
+    src/game/client/components/exclient/map_covers.cpp
+    src/game/client/components/exclient/map_difficulty_catalog.cpp
+    src/game/client/components/exclient/map_image_decode_job.cpp
+    src/game/client/components/exclient/vote_map_library.cpp
+    src/game/client/components/exclient/vote_map_loader.cpp
+    src/game/client/components/exclient/workshop_texture_catalog.cpp
+    src/game/client/components/exclient/hammer_hit_detection.cpp
+    src/game/client/components/exclient/axiom_scores.cpp
+    src/game/client/components/exclient/axiom_scores_data.cpp
+    src/game/client/components/exclient/finish_summary_data.cpp
+    src/game/client/components/exclient/friend_last_seen_data.cpp
+    src/game/client/components/exclient/friend_last_seen_service.cpp
+    src/game/client/components/exclient/streamer_word_filter.cpp
+    src/game/client/components/exclient/map_tags.cpp
+    src/game/client/components/exclient/local_map_tags.cpp
+    src/game/client/components/exclient/public_word_filter.cpp
+    src/game/client/components/exclient/word_filter_list.cpp
     src/test/support/ui_test_stubs.cpp
     src/test/support/datafile_writer_operations.h
     src/test/support/tracked_allocation_resource.h
-    src/test/support/qm_animation_lifecycle_fixture.h
+    src/test/support/ex_animation_lifecycle_fixture.h
     src/test/support/datafile_reader_operations.h
     src/test/support/datafile_wire_fixture.h
-    src/game/client/components/qmclient/monitoring/monitoring_device_perf.cpp
-    src/game/client/components/qmclient/stutter_capture.cpp
-    src/game/client/components/qmclient/music_lyrics/music_lyrics_krc.cpp
-    src/game/client/components/qmclient/music_lyrics/music_lyrics_qrc.cpp
-    src/game/client/components/qmclient/music_lyrics/qm_soda_lyric_file.cpp
-    src/game/client/components/qmclient/music_lyrics/qm_lxmusic_parser.cpp
-    src/game/client/components/qmclient/music_lyrics/qm_lxmusic_config.cpp
-    src/qm/hooks/soda/qm_soda_protocol.cpp
-    src/game/client/components/qmclient/music_lyrics/music_lyrics_community.cpp
-    src/game/client/components/qmclient/music_lyrics/music_lyrics_community_format.cpp
-    src/game/client/components/qmclient/music_lyrics/qm_spotify_crypto.cpp
-    src/game/client/components/qmclient/music_lyrics/qm_spotify_token.cpp
-    src/game/client/components/qmclient/music_lyrics/qm_spotify_auth.cpp
-    src/game/client/components/qmclient/music_lyrics/qm_spotify_parser.cpp
-    src/qm/music/qm_music_publication.cpp
-    src/game/client/components/qmclient/netease_hook/qm_netease_lyrics_channel.cpp
-    src/game/client/components/qmclient/netease/netease_lyric_parser.cpp
-    src/qm/hooks/netease/qm_netease_frontend_bridge.cpp
-    src/test/support/qm_netease_bridge_operations.h
-    src/game/client/components/qmclient/netease/netease_lyric_state.cpp
-    src/game/client/components/qmclient/netease/netease_lyric_timeline.cpp
-    src/game/client/components/qmclient/netease/netease_shared_memory.cpp
-    src/game/client/components/qmclient/netease_hook/qm_netease_hook_protocol.cpp
-    src/qm/music/qm_music_source.h
-    src/qm/music/qm_kugou_protocol.h
-    src/qm/music/qm_qqmusic_protocol.h
-    src/game/client/components/qmclient/modes.cpp
-    src/game/client/components/qmclient/bind_editor.cpp
-    src/game/client/components/qmclient/bind_keyboard_layouts.cpp
-    src/game/client/components/qmclient/bind_mouse_diagram.cpp
-    src/game/client/components/qmclient/bind_workshop.cpp
-    src/game/client/components/qmclient/bind_workshop_layout.cpp
-    src/game/client/components/qmclient/cfg_text_editor.cpp
-    src/game/client/components/qmclient/console_completion.cpp
-    src/game/client/components/qmclient/console_syntax.cpp
-    src/game/client/components/qmclient/wheel_presets.cpp
-    src/game/client/components/qmclient/settings_resource_preview.cpp
-    src/game/client/components/qmclient/tee_hue_cycle.cpp
-    src/game/client/QmUi/QmBadgeGeometry.cpp
-    src/game/client/components/qmclient/qm_sidebar_holiday.cpp
-    src/game/client/components/qmclient/qm_sponsor_authors.cpp
-    src/game/client/components/qmclient/qm_markdown.cpp
-    src/game/client/components/qmclient/qm_markdown_broadcast.cpp
-    src/game/client/components/qmclient/qm_realtime.cpp
-    src/game/client/components/qmclient/qm_json_tracked_allocator.cpp
-    src/game/client/components/qmclient/qm_realtime_users.cpp
-    src/game/client/components/qmclient/update_version.cpp
-    src/game/client/components/qmclient/update_manifest.cpp
-    src/game/client/components/qmclient/update_proxy.cpp
-    src/game/client/components/qmclient/qmclient_utils.cpp
-    src/game/client/components/qmclient/qm_title_style.cpp
-    src/game/client/components/qmclient/qm_title_render.cpp
-    src/game/client/components/qmclient/sponsor_chat_render.cpp
-    src/game/client/components/qmclient/translate/translate_parse.cpp
-    src/game/client/components/qmclient/translate/translate_backend.cpp
-    src/game/client/components/qmclient/translate/translate_backend_http.cpp
-    src/game/client/components/qmclient/translate/translate_backend_cloud.cpp
-    src/game/client/components/qmclient/translate/translate_probe.cpp
-    src/game/client/components/qmclient/translate/translate_backend_auto.cpp
-    src/game/client/components/qmclient/translate/translate_jobs.cpp
-    src/game/client/components/qmclient/translate/translate_detect.cpp
+    src/game/client/components/exclient/monitoring/monitoring_device_perf.cpp
+    src/game/client/components/exclient/stutter_capture.cpp
+    src/game/client/components/exclient/music_lyrics/music_lyrics_krc.cpp
+    src/game/client/components/exclient/music_lyrics/music_lyrics_qrc.cpp
+    src/game/client/components/exclient/music_lyrics/ex_soda_lyric_file.cpp
+    src/game/client/components/exclient/music_lyrics/ex_lxmusic_parser.cpp
+    src/game/client/components/exclient/music_lyrics/ex_lxmusic_config.cpp
+    src/ex/hooks/soda/ex_soda_protocol.cpp
+    src/game/client/components/exclient/music_lyrics/music_lyrics_community.cpp
+    src/game/client/components/exclient/music_lyrics/music_lyrics_community_format.cpp
+    src/game/client/components/exclient/music_lyrics/ex_spotify_crypto.cpp
+    src/game/client/components/exclient/music_lyrics/ex_spotify_token.cpp
+    src/game/client/components/exclient/music_lyrics/ex_spotify_auth.cpp
+    src/game/client/components/exclient/music_lyrics/ex_spotify_parser.cpp
+    src/ex/music/ex_music_publication.cpp
+    src/game/client/components/exclient/netease_hook/ex_netease_lyrics_channel.cpp
+    src/game/client/components/exclient/netease/netease_lyric_parser.cpp
+    src/ex/hooks/netease/ex_netease_frontend_bridge.cpp
+    src/test/support/ex_netease_bridge_operations.h
+    src/game/client/components/exclient/netease/netease_lyric_state.cpp
+    src/game/client/components/exclient/netease/netease_lyric_timeline.cpp
+    src/game/client/components/exclient/netease/netease_shared_memory.cpp
+    src/game/client/components/exclient/netease_hook/ex_netease_hook_protocol.cpp
+    src/ex/music/ex_music_source.h
+    src/ex/music/ex_kugou_protocol.h
+    src/ex/music/ex_qqmusic_protocol.h
+    src/game/client/components/exclient/modes.cpp
+    src/game/client/components/exclient/bind_editor.cpp
+    src/game/client/components/exclient/bind_keyboard_layouts.cpp
+    src/game/client/components/exclient/bind_mouse_diagram.cpp
+    src/game/client/components/exclient/bind_workshop.cpp
+    src/game/client/components/exclient/bind_workshop_layout.cpp
+    src/game/client/components/exclient/cfg_text_editor.cpp
+    src/game/client/components/exclient/console_completion.cpp
+    src/game/client/components/exclient/console_syntax.cpp
+    src/game/client/components/exclient/wheel_presets.cpp
+    src/game/client/components/exclient/settings_resource_preview.cpp
+    src/game/client/components/exclient/tee_hue_cycle.cpp
+    src/game/client/ExUi/ExBadgeGeometry.cpp
+    src/game/client/components/exclient/ex_sidebar_holiday.cpp
+    src/game/client/components/exclient/ex_sponsor_authors.cpp
+    src/game/client/components/exclient/ex_markdown.cpp
+    src/game/client/components/exclient/ex_markdown_broadcast.cpp
+    src/game/client/components/exclient/ex_realtime.cpp
+    src/game/client/components/exclient/ex_json_tracked_allocator.cpp
+    src/game/client/components/exclient/ex_realtime_users.cpp
+    src/game/client/components/exclient/update_version.cpp
+    src/game/client/components/exclient/update_manifest.cpp
+    src/game/client/components/exclient/update_proxy.cpp
+    src/game/client/components/exclient/exclient_utils.cpp
+    src/game/client/components/exclient/ex_title_style.cpp
+    src/game/client/components/exclient/ex_title_render.cpp
+    src/game/client/components/exclient/sponsor_chat_render.cpp
+    src/game/client/components/exclient/translate/translate_parse.cpp
+    src/game/client/components/exclient/translate/translate_backend.cpp
+    src/game/client/components/exclient/translate/translate_backend_http.cpp
+    src/game/client/components/exclient/translate/translate_backend_cloud.cpp
+    src/game/client/components/exclient/translate/translate_probe.cpp
+    src/game/client/components/exclient/translate/translate_backend_auto.cpp
+    src/game/client/components/exclient/translate/translate_jobs.cpp
+    src/game/client/components/exclient/translate/translate_detect.cpp
     src/game/client/frame_scheduler.cpp
     src/engine/client/blocklist_driver.cpp
     src/engine/client/blocklist_driver.h
     src/engine/client/graph.cpp
-    src/engine/client/qm_hang_diagnostics.cpp
-    src/engine/client/qm_festive_report_text.cpp
-    src/test/unit/client/qm_festive_report_text_test.cpp
-    src/test/unit/client/qm_crash_report_file_test.cpp
-    src/test/integration/client/qm_crash_report_file_test.cpp
-    src/test/integration/client/qm_crash_report_marker_test.cpp
-    src/test/unit/client/qm_crash_report_baseline_test.cpp
-    src/test/integration/client/qm_crash_report_baseline_test.cpp
+    src/engine/client/ex_hang_diagnostics.cpp
+    src/engine/client/ex_festive_report_text.cpp
+    src/test/unit/client/ex_festive_report_text_test.cpp
+    src/test/unit/client/ex_crash_report_file_test.cpp
+    src/test/integration/client/ex_crash_report_file_test.cpp
+    src/test/integration/client/ex_crash_report_marker_test.cpp
+    src/test/unit/client/ex_crash_report_baseline_test.cpp
+    src/test/integration/client/ex_crash_report_baseline_test.cpp
     src/engine/client/favorites.cpp
     src/engine/client/friends.cpp
     src/engine/client/serverbrowser.cpp
@@ -7010,15 +7010,15 @@ if(QM_GTEST_LIBRARIES AND SERVER)
   # Windows 专用：bootstrap 无跨平台实现（winsock2/CreateFileW），仅 Windows 编入 testrunner
   if(TARGET_OS STREQUAL "windows")
     list(APPEND TESTS
-      src/test/unit/qmclient/music/qm_netease_cdp_test.cpp
-      src/test/integration/qmclient/music/qm_netease_cdp_socket_test.cpp
+      src/test/unit/exclient/music/ex_netease_cdp_test.cpp
+      src/test/integration/exclient/music/ex_netease_cdp_socket_test.cpp
     )
     list(APPEND TESTS_EXTRA
-      src/qm/hooks/netease/qm_netease_bootstrap.cpp
-      src/qm/hooks/netease/qm_netease_cdp.cpp
-      src/qm/hooks/netease/qm_netease_cdp_client.cpp
-      src/qm/hooks/netease/qm_netease_cdp_io.h
-      src/game/client/components/qmclient/netease_hook/qm_netease_hook_v5_writer.cpp
+      src/ex/hooks/netease/ex_netease_bootstrap.cpp
+      src/ex/hooks/netease/ex_netease_cdp.cpp
+      src/ex/hooks/netease/ex_netease_cdp_client.cpp
+      src/ex/hooks/netease/ex_netease_cdp_io.h
+      src/game/client/components/exclient/netease_hook/ex_netease_hook_v5_writer.cpp
     )
   endif()
 
@@ -7026,8 +7026,8 @@ if(QM_GTEST_LIBRARIES AND SERVER)
   if(TARGET_OS STREQUAL "windows" AND MSVC)
     list(APPEND TESTS
       src/test/unit/engine/input_tsf_test.cpp
-      src/test/support/qm_tsf_test.h
-      src/test/support/qm_tsf_sink_test.h
+      src/test/support/ex_tsf_test.h
+      src/test/support/ex_tsf_sink_test.h
       src/test/integration/engine/input_tsf_lifecycle_test.cpp
     )
     list(APPEND TESTS_EXTRA src/engine/client/input_tsf.cpp)
@@ -7045,8 +7045,8 @@ if(QM_GTEST_LIBRARIES AND SERVER)
       src/test/integration/engine/video_frame_conversion_test.cpp
       src/test/unit/engine/video_encoder_test.cpp
       src/test/unit/engine/video_encoder_probe_cache_test.cpp
-      src/test/unit/qmclient/ui/qm_demo_encoder_choices_test.cpp
-      src/test/integration/qmclient/ui/qm_demo_encoder_recovery_test.cpp
+      src/test/unit/exclient/ui/ex_demo_encoder_choices_test.cpp
+      src/test/integration/exclient/ui/ex_demo_encoder_recovery_test.cpp
     )
     list(APPEND TESTS_EXTRA
       src/engine/client/video_encoder.cpp
@@ -7068,12 +7068,12 @@ if(QM_GTEST_LIBRARIES AND SERVER)
 
   if(FREETYPE_FOUND)
     list(APPEND TESTS
-      src/test/unit/qmclient/client/qm_font_face_registry_test.cpp
-      src/test/integration/qmclient/client/qm_font_collection_test.cpp
+      src/test/unit/exclient/client/ex_font_face_registry_test.cpp
+      src/test/integration/exclient/client/ex_font_collection_test.cpp
     )
-    list(APPEND TESTS src/test/integration/qmclient/client/qm_system_font_restore_test.cpp)
-    list(APPEND TESTS src/test/integration/qmclient/client/qm_screenshot_watermark_render_test.cpp src/test/integration/qmclient/client/qm_screenshot_watermark_job_test.cpp src/test/unit/qmclient/client/qm_font_names_test.cpp)
-    list(APPEND TESTS_EXTRA src/game/client/components/qmclient/screenshot_manager.cpp)
+    list(APPEND TESTS src/test/integration/exclient/client/ex_system_font_restore_test.cpp)
+    list(APPEND TESTS src/test/integration/exclient/client/ex_screenshot_watermark_render_test.cpp src/test/integration/exclient/client/ex_screenshot_watermark_job_test.cpp src/test/unit/exclient/client/ex_font_names_test.cpp)
+    list(APPEND TESTS_EXTRA src/game/client/components/exclient/screenshot_manager.cpp)
   endif()
 
   if(CLIENT)
@@ -7114,7 +7114,7 @@ if(QM_GTEST_LIBRARIES AND SERVER)
     $<TARGET_OBJECTS:game-shared>
     $<TARGET_OBJECTS:rust-bridge-shared>
     src/engine/client/text.cpp
-    src/engine/client/qm_video_memory.cpp
+    src/engine/client/ex_video_memory.cpp
     src/generated/client_data.h
     src/generated/client_data7.h
     src/generated/data_types.h
@@ -7123,15 +7123,15 @@ if(QM_GTEST_LIBRARIES AND SERVER)
   add_dependencies(${TARGET_TESTRUNNER} generate_protocol)
   if(TARGET_OS STREQUAL "windows" AND MSVC)
     target_sources(${TARGET_TESTRUNNER} PRIVATE
-      src/game/client/components/qmclient/smtc_process.cpp
-      src/test/integration/qmclient/music/qm_smtc_process_test.cpp
+      src/game/client/components/exclient/smtc_process.cpp
+      src/test/integration/exclient/music/ex_smtc_process_test.cpp
     )
     target_compile_definitions(${TARGET_TESTRUNNER} PRIVATE CONF_TEST_SMTC)
   endif()
   if(CLIENT AND VULKAN)
     target_compile_definitions(${TARGET_TESTRUNNER} PRIVATE CONF_TEST_VULKAN_LIFECYCLE)
   endif()
-  target_link_libraries(${TARGET_TESTRUNNER} ${PNG_LIBRARIES} ${WebP_LIBRARIES} ${QM_GTEST_LIBRARIES} ${LIBS_SERVER})
+  target_link_libraries(${TARGET_TESTRUNNER} ${PNG_LIBRARIES} ${WebP_LIBRARIES} ${EX_GTEST_LIBRARIES} ${LIBS_SERVER})
   if(WebP_FOUND)
     target_compile_definitions(${TARGET_TESTRUNNER} PRIVATE CONF_WEBP)
     target_include_directories(${TARGET_TESTRUNNER} SYSTEM PRIVATE ${WebP_INCLUDE_DIRS})
@@ -7167,8 +7167,8 @@ if(QM_GTEST_LIBRARIES AND SERVER)
     )
     if(CLIENT)
       target_sources(${TARGET_TESTRUNNER} PRIVATE
-        src/engine/client/qm_festive_message_box.cpp
-        src/test/integration/client/qm_festive_message_box_test.cpp
+        src/engine/client/ex_festive_message_box.cpp
+        src/test/integration/client/ex_festive_message_box_test.cpp
       )
       target_link_libraries(${TARGET_TESTRUNNER} gdi32 user32 winmm)
     endif()
@@ -7203,7 +7203,7 @@ if(QM_GTEST_LIBRARIES AND SERVER)
       src/ios/ios_main.mm
       src/test/unit/engine/ios_cutout_insets_test.cpp
     )
-    target_compile_definitions(${TARGET_TESTRUNNER} PRIVATE QM_IOS_NO_MAIN)
+    target_compile_definitions(${TARGET_TESTRUNNER} PRIVATE EX_IOS_NO_MAIN)
     target_link_libraries(${TARGET_TESTRUNNER} ${UIKIT})
   endif()
   if(TARGET_OS STREQUAL "mac")
@@ -7211,7 +7211,7 @@ if(QM_GTEST_LIBRARIES AND SERVER)
       src/macos/server.mm
       src/test/unit/server/macos_server_output_test.mm
     )
-    target_compile_definitions(${TARGET_TESTRUNNER} PRIVATE QM_MACOS_SERVER_LAUNCHER_NO_MAIN)
+    target_compile_definitions(${TARGET_TESTRUNNER} PRIVATE EX_MACOS_SERVER_LAUNCHER_NO_MAIN)
     target_link_libraries(${TARGET_TESTRUNNER} ${COCOA})
   endif()
   if(FFMPEG_FOUND)
@@ -7238,8 +7238,8 @@ if(QM_GTEST_LIBRARIES AND SERVER)
     target_include_directories(${TARGET_TESTRUNNER} SYSTEM PRIVATE ${FFMPEG_INCLUDE_DIRS})
   endif()
 
-  if(QM_GTEST_MAIN_TARGET AND TARGET_OS STREQUAL "windows" AND MSVC)
-    add_executable(qm-tsf-allocation-tests EXCLUDE_FROM_ALL
+  if(EX_GTEST_MAIN_TARGET AND TARGET_OS STREQUAL "windows" AND MSVC)
+    add_executable(ex-tsf-allocation-tests EXCLUDE_FROM_ALL
       src/test/integration/engine/input_tsf_allocation_test.cpp
       src/test/support/allocation_failure_new.cpp
       src/engine/client/input_tsf.cpp
@@ -7248,53 +7248,53 @@ if(QM_GTEST_LIBRARIES AND SERVER)
       $<TARGET_OBJECTS:game-shared>
       $<TARGET_OBJECTS:rust-bridge-shared>
     )
-    target_compile_options(qm-tsf-allocation-tests PRIVATE /utf-8)
-    target_link_libraries(qm-tsf-allocation-tests ${QM_GTEST_MAIN_TARGET} ${LIBS} bcrypt winhttp ws2_32 oleaut32 ole32)
-    list(APPEND TARGETS_OWN qm-tsf-allocation-tests)
-    list(APPEND TARGETS_LINK qm-tsf-allocation-tests)
-    add_test(NAME qm-tsf-allocation-tests COMMAND $<TARGET_FILE:qm-tsf-allocation-tests>)
-    set_tests_properties(qm-tsf-allocation-tests PROPERTIES LABELS cxx)
+    target_compile_options(ex-tsf-allocation-tests PRIVATE /utf-8)
+    target_link_libraries(ex-tsf-allocation-tests ${EX_GTEST_MAIN_TARGET} ${LIBS} bcrypt winhttp ws2_32 oleaut32 ole32)
+    list(APPEND TARGETS_OWN ex-tsf-allocation-tests)
+    list(APPEND TARGETS_LINK ex-tsf-allocation-tests)
+    add_test(NAME ex-tsf-allocation-tests COMMAND $<TARGET_FILE:ex-tsf-allocation-tests>)
+    set_tests_properties(ex-tsf-allocation-tests PROPERTIES LABELS cxx)
   endif()
 
-  if(QM_GTEST_MAIN_TARGET AND TARGET_OS STREQUAL "windows")
-    add_executable(qm-nmt-tests EXCLUDE_FROM_ALL
-      src/test/unit/qmclient/music/music_lyrics_krc_test.cpp
-      src/test/unit/qmclient/music/music_lyrics_qrc_test.cpp
-      src/test/unit/qmclient/music/qm_soda_lyric_file_test.cpp
-      src/test/unit/qmclient/music/qm_soda_probe_test.cpp
-      src/test/unit/qmclient/music/qm_soda_protocol_test.cpp
-      src/test/unit/qmclient/music/netease_lyric_parser_test.cpp
-      src/test/unit/qmclient/music/netease_lyric_state_test.cpp
-      src/test/unit/qmclient/music/netease_lyric_timeline_test.cpp
-      src/test/unit/qmclient/music/netease_shared_memory_test.cpp
-      src/test/unit/qmclient/music/qm_netease_hook_protocol_test.cpp
-      src/test/unit/qmclient/music/qm_netease_hook_numeric_validation_test.cpp
-      src/test/unit/qmclient/music/qm_netease_bridge_startup_test.cpp
-      src/test/unit/qmclient/music/qm_netease_remote_injection_test.cpp
-      src/test/unit/qmclient/music/qm_netease_helper_input_test.cpp
-      src/test/unit/qmclient/music/qm_netease_cdp_io_test.cpp
-      src/test/unit/qmclient/music/qm_netease_cdp_http_body_test.cpp
-      src/test/integration/qmclient/music/qm_netease_bridge_lifecycle_test.cpp
-      src/test/unit/qmclient/music/qm_spotify_crypto_test.cpp
-      src/test/unit/qmclient/music/qm_spotify_token_test.cpp
-      src/test/unit/qmclient/music/qm_spotify_parser_test.cpp
-      src/test/unit/qmclient/music/qm_qqmusic_protocol_test.cpp
-      src/test/unit/qmclient/music/qm_qqmusic_lyric_request_test.cpp
-      src/test/unit/qmclient/music/qm_music_transport_test.cpp
-      src/test/unit/qmclient/music/qm_kugou_protocol_test.cpp
-      src/test/unit/qmclient/music/qm_kugou_patch_test.cpp
-      src/test/unit/qmclient/music/qm_music_registry_test.cpp
-      src/qm/hooks/soda/qm_soda_probe.cpp
-      src/qm/hooks/soda/qm_soda_protocol.cpp
-      src/game/client/components/qmclient/music_lyrics/qm_soda_lyric_file.cpp
-      src/game/client/components/qmclient/music_lyrics/music_lyrics_krc.cpp
-      src/game/client/components/qmclient/music_lyrics/music_lyrics_qrc.cpp
-      src/game/client/components/qmclient/music_lyrics/qm_spotify_crypto.cpp
-      src/game/client/components/qmclient/music_lyrics/qm_spotify_token.cpp
-      src/game/client/components/qmclient/music_lyrics/qm_spotify_parser.cpp
-      src/qm/music/qm_music_publication.cpp
-      src/qm/music/qm_kugou_protocol.cpp
-      src/qm/music/qm_qqmusic_protocol.cpp
+  if(EX_GTEST_MAIN_TARGET AND TARGET_OS STREQUAL "windows")
+    add_executable(ex-nmt-tests EXCLUDE_FROM_ALL
+      src/test/unit/exclient/music/music_lyrics_krc_test.cpp
+      src/test/unit/exclient/music/music_lyrics_qrc_test.cpp
+      src/test/unit/exclient/music/ex_soda_lyric_file_test.cpp
+      src/test/unit/exclient/music/ex_soda_probe_test.cpp
+      src/test/unit/exclient/music/ex_soda_protocol_test.cpp
+      src/test/unit/exclient/music/netease_lyric_parser_test.cpp
+      src/test/unit/exclient/music/netease_lyric_state_test.cpp
+      src/test/unit/exclient/music/netease_lyric_timeline_test.cpp
+      src/test/unit/exclient/music/netease_shared_memory_test.cpp
+      src/test/unit/exclient/music/ex_netease_hook_protocol_test.cpp
+      src/test/unit/exclient/music/ex_netease_hook_numeric_validation_test.cpp
+      src/test/unit/exclient/music/ex_netease_bridge_startup_test.cpp
+      src/test/unit/exclient/music/ex_netease_remote_injection_test.cpp
+      src/test/unit/exclient/music/ex_netease_helper_input_test.cpp
+      src/test/unit/exclient/music/ex_netease_cdp_io_test.cpp
+      src/test/unit/exclient/music/ex_netease_cdp_http_body_test.cpp
+      src/test/integration/exclient/music/ex_netease_bridge_lifecycle_test.cpp
+      src/test/unit/exclient/music/ex_spotify_crypto_test.cpp
+      src/test/unit/exclient/music/ex_spotify_token_test.cpp
+      src/test/unit/exclient/music/ex_spotify_parser_test.cpp
+      src/test/unit/exclient/music/ex_qqmusic_protocol_test.cpp
+      src/test/unit/exclient/music/ex_qqmusic_lyric_request_test.cpp
+      src/test/unit/exclient/music/ex_music_transport_test.cpp
+      src/test/unit/exclient/music/ex_kugou_protocol_test.cpp
+      src/test/unit/exclient/music/ex_kugou_patch_test.cpp
+      src/test/unit/exclient/music/ex_music_registry_test.cpp
+      src/ex/hooks/soda/ex_soda_probe.cpp
+      src/ex/hooks/soda/ex_soda_protocol.cpp
+      src/game/client/components/exclient/music_lyrics/ex_soda_lyric_file.cpp
+      src/game/client/components/exclient/music_lyrics/music_lyrics_krc.cpp
+      src/game/client/components/exclient/music_lyrics/music_lyrics_qrc.cpp
+      src/game/client/components/exclient/music_lyrics/ex_spotify_crypto.cpp
+      src/game/client/components/exclient/music_lyrics/ex_spotify_token.cpp
+      src/game/client/components/exclient/music_lyrics/ex_spotify_parser.cpp
+      src/ex/music/ex_music_publication.cpp
+      src/ex/music/ex_kugou_protocol.cpp
+      src/ex/music/ex_qqmusic_protocol.cpp
       src/test/support/music_config_test_support.cpp
       src/base/io.cpp
       src/base/str.cpp
@@ -7310,235 +7310,235 @@ if(QM_GTEST_LIBRARIES AND SERVER)
       src/base/windows.cpp
       src/base/unicode/tolower.cpp
       src/base/unicode/tolower_data.cpp
-      src/game/client/components/qmclient/music_lyrics/music_lyrics_community_format.cpp
-      src/game/client/components/qmclient/netease_hook/qm_netease_lyrics_channel.cpp
-      src/game/client/components/qmclient/netease/netease_lyric_parser.cpp
-      src/qm/hooks/netease/qm_netease_frontend_bridge.cpp
-      src/test/support/qm_netease_bridge_operations.h
-      src/game/client/components/qmclient/netease/netease_lyric_state.cpp
-      src/game/client/components/qmclient/netease/netease_lyric_timeline.cpp
-      src/game/client/components/qmclient/netease/netease_shared_memory.cpp
-      src/game/client/components/qmclient/netease_hook/qm_netease_hook_protocol.cpp
-      src/qm/hooks/netease/qm_netease_cdp.cpp
-      src/qm/music/qm_music_source.h
-      src/qm/music/qm_kugou_protocol.h
-      src/qm/music/qm_qqmusic_protocol.h
+      src/game/client/components/exclient/music_lyrics/music_lyrics_community_format.cpp
+      src/game/client/components/exclient/netease_hook/ex_netease_lyrics_channel.cpp
+      src/game/client/components/exclient/netease/netease_lyric_parser.cpp
+      src/ex/hooks/netease/ex_netease_frontend_bridge.cpp
+      src/test/support/ex_netease_bridge_operations.h
+      src/game/client/components/exclient/netease/netease_lyric_state.cpp
+      src/game/client/components/exclient/netease/netease_lyric_timeline.cpp
+      src/game/client/components/exclient/netease/netease_shared_memory.cpp
+      src/game/client/components/exclient/netease_hook/ex_netease_hook_protocol.cpp
+      src/ex/hooks/netease/ex_netease_cdp.cpp
+      src/ex/music/ex_music_source.h
+      src/ex/music/ex_kugou_protocol.h
+      src/ex/music/ex_qqmusic_protocol.h
       src/engine/external/json-parser/json.c
     )
-    target_include_directories(qm-nmt-tests PRIVATE src)
+    target_include_directories(ex-nmt-tests PRIVATE src)
     if(MSVC)
-      target_compile_options(qm-nmt-tests PRIVATE /utf-8)
+      target_compile_options(ex-nmt-tests PRIVATE /utf-8)
     endif()
     # 使用 plain 签名，与文件内 target_link_libraries 循环（无 keyword）保持一致
-    target_link_libraries(qm-nmt-tests ${QM_GTEST_MAIN_TARGET})
+    target_link_libraries(ex-nmt-tests ${EX_GTEST_MAIN_TARGET})
     if(TARGET_OS STREQUAL "windows")
-      target_sources(qm-nmt-tests PRIVATE
-        src/test/unit/qmclient/music/qm_netease_cdp_test.cpp
-        src/qm/hooks/netease/qm_netease_bootstrap.cpp
-        src/qm/hooks/netease/qm_netease_cdp_client.cpp
-        src/qm/hooks/netease/qm_netease_cdp_io.h
-        src/game/client/components/qmclient/netease_hook/qm_netease_hook_v5_writer.cpp
+      target_sources(ex-nmt-tests PRIVATE
+        src/test/unit/exclient/music/ex_netease_cdp_test.cpp
+        src/ex/hooks/netease/ex_netease_bootstrap.cpp
+        src/ex/hooks/netease/ex_netease_cdp_client.cpp
+        src/ex/hooks/netease/ex_netease_cdp_io.h
+        src/game/client/components/exclient/netease_hook/ex_netease_hook_v5_writer.cpp
       )
-      target_compile_definitions(qm-nmt-tests PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
-      target_link_libraries(qm-nmt-tests bcrypt winhttp ws2_32 shlwapi)
+      target_compile_definitions(ex-nmt-tests PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
+      target_link_libraries(ex-nmt-tests bcrypt winhttp ws2_32 shlwapi)
     endif()
-    target_include_directories(qm-nmt-tests PRIVATE ${ZLIB_INCLUDE_DIRS})
-    target_link_libraries(qm-nmt-tests ${ZLIB_LIBRARIES})
-    list(APPEND TARGETS_OWN qm-nmt-tests)
+    target_include_directories(ex-nmt-tests PRIVATE ${ZLIB_INCLUDE_DIRS})
+    target_link_libraries(ex-nmt-tests ${ZLIB_LIBRARIES})
+    list(APPEND TARGETS_OWN ex-nmt-tests)
     enable_testing()
-    add_test(NAME qm-nmt-tests COMMAND $<TARGET_FILE:qm-nmt-tests>)
-    set_tests_properties(qm-nmt-tests PROPERTIES LABELS cxx)
+    add_test(NAME ex-nmt-tests COMMAND $<TARGET_FILE:ex-nmt-tests>)
+    set_tests_properties(ex-nmt-tests PROPERTIES LABELS cxx)
   endif()
 
   list(APPEND TARGETS_OWN ${TARGET_TESTRUNNER})
   list(APPEND TARGETS_LINK ${TARGET_TESTRUNNER})
   # 全部测试二进制都注册成独立 CTest 用例：ctest 可逐二进制并行调度（run_cxx_tests_parallel），
   # 而 run_cxx_tests 仍是逐个串行跑完所有失败点的权威入口。enable_testing 此前只在 Windows
-  # 的 qm-nmt 分支里调用，别的平台没有 CTestTestfile，这里统一打开。
+  # 的 ex-nmt 分支里调用，别的平台没有 CTestTestfile，这里统一打开。
   enable_testing()
   add_test(NAME testrunner COMMAND $<TARGET_FILE:${TARGET_TESTRUNNER}>)
   set_tests_properties(testrunner PROPERTIES LABELS cxx)
 
   if(FREETYPE_FOUND)
-    add_executable(qm-ui-popup-tests EXCLUDE_FROM_ALL
-      src/game/client/QmUi/UiNavigation.cpp
-      src/game/client/QmUi/UiDiscreteSlider.cpp
-      src/game/client/QmUi/UiDiscreteSliderLogic.cpp
+    add_executable(ex-ui-popup-tests EXCLUDE_FROM_ALL
+      src/game/client/ExUi/UiNavigation.cpp
+      src/game/client/ExUi/UiDiscreteSlider.cpp
+      src/game/client/ExUi/UiDiscreteSliderLogic.cpp
       src/test/test.cpp
       src/test/test_info.cpp
-      src/test/support/qm_test_terminate_diagnostics.cpp
-      src/test/support/qm_open_link_probe.cpp
-      src/test/support/qm_popup_tooltip_boundary.cpp
-      src/test/support/qm_crashdump_process_probe.cpp
-      src/test/support/qm_crashdump_process_probe.h
-      src/engine/client/qm_hang_diagnostics.cpp
-      src/engine/client/qm_hang_diagnostics.h
-      src/test/support/qm_exit_process_probe.cpp
-      src/test/integration/qmclient/ui/qm_dropdown_popup_wheel_test.cpp
-      src/test/integration/qmclient/ui/qm_dropdown_search_failure_test.cpp
-      src/test/integration/qmclient/ui/qm_popup_selection_preparation_failure_test.cpp
-      src/test/integration/qmclient/ui/qm_discrete_slider_spring_test.cpp
-      src/test/integration/qmclient/ui/qm_settings_dependent_rows_test.cpp
-      src/test/integration/qmclient/ui/qm_settings_personalization_test.cpp
-      src/test/integration/qmclient/ui/qm_numeric_field_enter_test.cpp
-      src/test/integration/qmclient/ui/qm_ime_menu_input_test.cpp
-      src/test/integration/qmclient/ui/qm_font_combobox_test.cpp
-      src/test/integration/qmclient/ui/qm_color_picker_text_input_test.cpp
-      src/test/integration/qmclient/ui/qm_color_picker_palette_lifecycle_test.cpp
-      src/test/integration/qmclient/client/qm_font_loading_test.cpp
-      src/test/integration/qmclient/client/qm_text_measurement_test.cpp
-      src/test/integration/qmclient/client/qm_text_layout_bounds_test.cpp
-      src/test/integration/qmclient/client/qm_title_badge_text_test.cpp
-      src/game/client/components/qmclient/qm_title_badge.cpp
-      src/game/client/components/qmclient/qm_title_badge_motion.cpp
-      src/game/client/components/qmclient/qm_title_render.cpp
-      src/game/client/components/qmclient/qm_title_style.cpp
-      src/game/client/QmUi/QmBadgeGeometry.cpp
-      src/test/integration/qmclient/client/qm_text_bitmap_test.cpp
-      src/test/integration/qmclient/client/qm_text_initialization_test.cpp
-      src/test/integration/qmclient/client/qm_text_glyph_worker_test.cpp
-      src/test/integration/qmclient/client/qm_text_device_recovery_test.cpp
+      src/test/support/ex_test_terminate_diagnostics.cpp
+      src/test/support/ex_open_link_probe.cpp
+      src/test/support/ex_popup_tooltip_boundary.cpp
+      src/test/support/ex_crashdump_process_probe.cpp
+      src/test/support/ex_crashdump_process_probe.h
+      src/engine/client/ex_hang_diagnostics.cpp
+      src/engine/client/ex_hang_diagnostics.h
+      src/test/support/ex_exit_process_probe.cpp
+      src/test/integration/exclient/ui/ex_dropdown_popup_wheel_test.cpp
+      src/test/integration/exclient/ui/ex_dropdown_search_failure_test.cpp
+      src/test/integration/exclient/ui/ex_popup_selection_preparation_failure_test.cpp
+      src/test/integration/exclient/ui/ex_discrete_slider_spring_test.cpp
+      src/test/integration/exclient/ui/ex_settings_dependent_rows_test.cpp
+      src/test/integration/exclient/ui/ex_settings_personalization_test.cpp
+      src/test/integration/exclient/ui/ex_numeric_field_enter_test.cpp
+      src/test/integration/exclient/ui/ex_ime_menu_input_test.cpp
+      src/test/integration/exclient/ui/ex_font_combobox_test.cpp
+      src/test/integration/exclient/ui/ex_color_picker_text_input_test.cpp
+      src/test/integration/exclient/ui/ex_color_picker_palette_lifecycle_test.cpp
+      src/test/integration/exclient/client/ex_font_loading_test.cpp
+      src/test/integration/exclient/client/ex_text_measurement_test.cpp
+      src/test/integration/exclient/client/ex_text_layout_bounds_test.cpp
+      src/test/integration/exclient/client/ex_title_badge_text_test.cpp
+      src/game/client/components/exclient/ex_title_badge.cpp
+      src/game/client/components/exclient/ex_title_badge_motion.cpp
+      src/game/client/components/exclient/ex_title_render.cpp
+      src/game/client/components/exclient/ex_title_style.cpp
+      src/game/client/ExUi/ExBadgeGeometry.cpp
+      src/test/integration/exclient/client/ex_text_bitmap_test.cpp
+      src/test/integration/exclient/client/ex_text_initialization_test.cpp
+      src/test/integration/exclient/client/ex_text_glyph_worker_test.cpp
+      src/test/integration/exclient/client/ex_text_device_recovery_test.cpp
       src/test/integration/engine/recent_glyph_file_test.cpp
       src/test/integration/client/map_difficulty_catalog_file_test.cpp
       src/test/integration/client/map_difficulty_axiom_file_test.cpp
-      src/game/client/components/qmclient/map_difficulty_catalog.cpp
-      src/game/client/components/qmclient/axiom_scores_data.cpp
+      src/game/client/components/exclient/map_difficulty_catalog.cpp
+      src/game/client/components/exclient/axiom_scores_data.cpp
 src/game/client/components/settings_runtime_cache.cpp
       src/engine/client/sqlite.cpp
-      src/test/integration/qmclient/client/qm_text_temporary_lifetime_test.cpp
-      src/test/integration/qmclient/client/qm_text_unbuffered_passes_test.cpp
-      src/test/integration/qmclient/client/qm_mod_weapon_text_test.cpp
-      src/test/integration/qmclient/client/qm_text_screen_mapping_test.cpp
-      src/test/integration/qmclient/client/qm_icon_font_lifetime_test.cpp
-      src/test/integration/qmclient/client/qm_nameplate_text_build_test.cpp
-      src/test/integration/qmclient/client/qm_nameplate_update_test.cpp
-      src/test/integration/qmclient/client/qm_chat_bubble_state_test.cpp
-      src/test/integration/qmclient/client/qm_chat_bubble_geometry_test.cpp
+      src/test/integration/exclient/client/ex_text_temporary_lifetime_test.cpp
+      src/test/integration/exclient/client/ex_text_unbuffered_passes_test.cpp
+      src/test/integration/exclient/client/ex_mod_weapon_text_test.cpp
+      src/test/integration/exclient/client/ex_text_screen_mapping_test.cpp
+      src/test/integration/exclient/client/ex_icon_font_lifetime_test.cpp
+      src/test/integration/exclient/client/ex_nameplate_text_build_test.cpp
+      src/test/integration/exclient/client/ex_nameplate_update_test.cpp
+      src/test/integration/exclient/client/ex_chat_bubble_state_test.cpp
+      src/test/integration/exclient/client/ex_chat_bubble_geometry_test.cpp
       src/test/integration/client/graph_rendering_test.cpp
-      src/test/integration/qmclient/client/qm_sponsors_publication_allocation_test.cpp
+      src/test/integration/exclient/client/ex_sponsors_publication_allocation_test.cpp
       src/test/integration/engine/graphics_frontend_lifecycle_test.cpp
-      src/test/integration/qmclient/settings/qm_tclient_config_string_edit_test.cpp
-      src/test/integration/qmclient/settings/settings_card_width_allocation_test.cpp
-      src/test/integration/qmclient/settings/qm_warlist_card_removal_test.cpp
-      src/test/unit/qmclient/settings/qm_bindwheel_card_selection_test.cpp
-      src/test/unit/qmclient/settings/qm_sound_card_pack_selection_test.cpp
-      src/test/integration/qmclient/settings/qm_player_indicator_war_group_test.cpp
-      src/test/integration/qmclient/settings/qm_bind_command_card_commit_test.cpp
-      src/test/unit/qmclient/settings/qm_graphics_mode_choice_test.cpp
-      src/test/unit/qmclient/settings/qm_menu_settings_card_layout_migration_test.cpp
-      src/test/integration/qmclient/ui/qm_popup_blur_scope_test.cpp
-      src/test/integration/qmclient/ui/qm_real_ui_fixture_reuse_test.cpp
-      src/test/integration/qmclient/ui/qm_clip_suspend_test.cpp
-      src/test/integration/qmclient/ui/qm_author_name_blur_test.cpp
-      src/game/client/QmUi/QmAuthorName.cpp
-      src/game/client/components/qmclient/qm_sponsor_authors.cpp
-      src/test/unit/qmclient/ui/qm_ui_overlay_semantics_test.cpp
-      src/test/unit/qmclient/ui/qm_slot_reflow_test.cpp
-      src/game/client/QmUi/QmToast.cpp
-      src/game/client/QmUi/QmSlotReflow.cpp
-      src/test/integration/qmclient/ui/qm_settings_search_session_test.cpp
-      src/test/integration/qmclient/ui/qm_settings_paragraph_test.cpp
-      src/test/integration/qmclient/ui/qm_console_settings_scroll_test.cpp
-      src/test/integration/qmclient/ui/qm_scrollbar_color_submission_test.cpp
-      src/test/integration/qmclient/ui/qm_scrollbar_reserve_transition_test.cpp
-      src/test/integration/qmclient/ui/qm_scroll_display_test.cpp
-      src/test/integration/qmclient/ui/qm_direct_touch_test.cpp
-      src/test/integration/qmclient/ui/qm_background_controls_test.cpp
-      src/test/integration/qmclient/ui/qm_vote_map_preview_test.cpp
-      src/test/integration/qmclient/ui/qm_input_focus_glow_test.cpp
-      src/test/integration/qmclient/ui/qm_navigation_selection_test.cpp
-      src/test/integration/qmclient/ui/qm_listbox_row_spacing_test.cpp
-      src/test/integration/qmclient/ui/qm_editor_text_input_test.cpp
-      src/test/integration/qmclient/ui/qm_ime_popup_snapshot_test.cpp
-      src/test/integration/qmclient/ui/qm_offscreen_cursor_test.cpp
-      src/test/unit/qmclient/ui/qm_line_input_multiline_test.cpp
-      src/test/integration/qmclient/ui/qm_multiline_edit_scroll_test.cpp
-      src/test/integration/qmclient/ui/qm_wiki_panel_test.cpp
-      src/test/integration/qmclient/ui/qm_confirm_popup_result_test.cpp
-      src/test/integration/qmclient/ui/qm_popup_transparent_shell_test.cpp
-      src/test/integration/qmclient/ui/qm_entry_list_delete_lifetime_test.cpp
-      src/test/integration/qmclient/ui/qm_popup_tooltip_source_test.cpp
-      src/test/integration/qmclient/ui/qm_tooltip_text_layout_test.cpp
-      src/test/integration/qmclient/ui/qm_card_summary_layout_test.cpp
-      src/test/integration/qmclient/ui/qm_card_content_draw_failure_test.cpp
-      src/test/integration/qmclient/ui/qm_visual_hover_visibility_test.cpp
-      src/test/integration/qmclient/ui/qm_secondary_panel_actions_test.cpp
-      src/test/integration/qmclient/ui/qm_secondary_panel_label_allocation_test.cpp
-      src/test/integration/qmclient/ui/qm_popup_callback_lifetime_test.cpp
-      src/test/integration/qmclient/ui/qm_measurement_clip_failure_test.cpp
-      src/test/integration/qmclient/ui/qm_browser_map_preview_input_test.cpp
-      src/test/integration/qmclient/ui/qm_browser_friend_input_test.cpp
-      src/test/integration/qmclient/ui/qm_favorite_map_note_input_test.cpp
-      src/game/client/components/qmclient/favorite_map_note_input.cpp
-      src/test/integration/qmclient/ui/qm_map_preview_draw_scope_test.cpp
+      src/test/integration/exclient/settings/ex_tclient_config_string_edit_test.cpp
+      src/test/integration/exclient/settings/settings_card_width_allocation_test.cpp
+      src/test/integration/exclient/settings/ex_warlist_card_removal_test.cpp
+      src/test/unit/exclient/settings/ex_bindwheel_card_selection_test.cpp
+      src/test/unit/exclient/settings/ex_sound_card_pack_selection_test.cpp
+      src/test/integration/exclient/settings/ex_player_indicator_war_group_test.cpp
+      src/test/integration/exclient/settings/ex_bind_command_card_commit_test.cpp
+      src/test/unit/exclient/settings/ex_graphics_mode_choice_test.cpp
+      src/test/unit/exclient/settings/ex_menu_settings_card_layout_migration_test.cpp
+      src/test/integration/exclient/ui/ex_popup_blur_scope_test.cpp
+      src/test/integration/exclient/ui/ex_real_ui_fixture_reuse_test.cpp
+      src/test/integration/exclient/ui/ex_clip_suspend_test.cpp
+      src/test/integration/exclient/ui/ex_author_name_blur_test.cpp
+      src/game/client/ExUi/ExAuthorName.cpp
+      src/game/client/components/exclient/ex_sponsor_authors.cpp
+      src/test/unit/exclient/ui/ex_ui_overlay_semantics_test.cpp
+      src/test/unit/exclient/ui/ex_slot_reflow_test.cpp
+      src/game/client/ExUi/ExToast.cpp
+      src/game/client/ExUi/ExSlotReflow.cpp
+      src/test/integration/exclient/ui/ex_settings_search_session_test.cpp
+      src/test/integration/exclient/ui/ex_settings_paragraph_test.cpp
+      src/test/integration/exclient/ui/ex_console_settings_scroll_test.cpp
+      src/test/integration/exclient/ui/ex_scrollbar_color_submission_test.cpp
+      src/test/integration/exclient/ui/ex_scrollbar_reserve_transition_test.cpp
+      src/test/integration/exclient/ui/ex_scroll_display_test.cpp
+      src/test/integration/exclient/ui/ex_direct_touch_test.cpp
+      src/test/integration/exclient/ui/ex_background_controls_test.cpp
+      src/test/integration/exclient/ui/ex_vote_map_preview_test.cpp
+      src/test/integration/exclient/ui/ex_input_focus_glow_test.cpp
+      src/test/integration/exclient/ui/ex_navigation_selection_test.cpp
+      src/test/integration/exclient/ui/ex_listbox_row_spacing_test.cpp
+      src/test/integration/exclient/ui/ex_editor_text_input_test.cpp
+      src/test/integration/exclient/ui/ex_ime_popup_snapshot_test.cpp
+      src/test/integration/exclient/ui/ex_offscreen_cursor_test.cpp
+      src/test/unit/exclient/ui/ex_line_input_multiline_test.cpp
+      src/test/integration/exclient/ui/ex_multiline_edit_scroll_test.cpp
+      src/test/integration/exclient/ui/ex_wiki_panel_test.cpp
+      src/test/integration/exclient/ui/ex_confirm_popup_result_test.cpp
+      src/test/integration/exclient/ui/ex_popup_transparent_shell_test.cpp
+      src/test/integration/exclient/ui/ex_entry_list_delete_lifetime_test.cpp
+      src/test/integration/exclient/ui/ex_popup_tooltip_source_test.cpp
+      src/test/integration/exclient/ui/ex_tooltip_text_layout_test.cpp
+      src/test/integration/exclient/ui/ex_card_summary_layout_test.cpp
+      src/test/integration/exclient/ui/ex_card_content_draw_failure_test.cpp
+      src/test/integration/exclient/ui/ex_visual_hover_visibility_test.cpp
+      src/test/integration/exclient/ui/ex_secondary_panel_actions_test.cpp
+      src/test/integration/exclient/ui/ex_secondary_panel_label_allocation_test.cpp
+      src/test/integration/exclient/ui/ex_popup_callback_lifetime_test.cpp
+      src/test/integration/exclient/ui/ex_measurement_clip_failure_test.cpp
+      src/test/integration/exclient/ui/ex_browser_map_preview_input_test.cpp
+      src/test/integration/exclient/ui/ex_browser_friend_input_test.cpp
+      src/test/integration/exclient/ui/ex_favorite_map_note_input_test.cpp
+      src/game/client/components/exclient/favorite_map_note_input.cpp
+      src/test/integration/exclient/ui/ex_map_preview_draw_scope_test.cpp
       src/test/integration/client/map_preview_download_state_test.cpp
       src/test/unit/client/map_preview_allocation_test.cpp
-      src/test/integration/qmclient/ui/qm_settings_action_group_test.cpp
-      src/test/integration/qmclient/ui/qm_settings_text_columns_test.cpp
-      src/test/integration/qmclient/ui/qm_settings_text_render_test.cpp
-      src/test/integration/qmclient/ui/qm_adaptive_choice_test.cpp
-      src/test/integration/qmclient/ui/qm_console_button_text_layout_test.cpp
-      src/test/integration/qmclient/ui/qm_server_browser_filter_layout_test.cpp
-      src/test/integration/qmclient/ui/qm_spectator_hud_text_test.cpp
-      src/test/integration/qmclient/ui/qm_icon_text_test.cpp
-      src/test/integration/qmclient/ui/qm_scaled_label_test.cpp
-      src/test/integration/qmclient/ui/qm_search_answer_card_test.cpp
-      src/test/integration/qmclient/ui/qm_settings_card_deck_consumer_test.cpp
-      src/test/integration/qmclient/ui/qm_finish_summary_surface_test.cpp
-      src/test/integration/qmclient/ui/qm_settings_reveal_text_test.cpp
-      src/test/integration/qmclient/ui/qm_ui_tag_render_test.cpp
-      src/test/integration/qmclient/client/qm_chat_cloud_renderer_test.cpp
-      src/test/integration/qmclient/ui/qm_chat_bubble_text_test.cpp
-      src/test/integration/qmclient/ui/qm_chat_command_hud_render_test.cpp
-      src/test/integration/qmclient/ui/qm_chat_emoji_hud_render_test.cpp
-      src/test/integration/qmclient/ui/qm_popconfirm_source_test.cpp
-      src/test/unit/qmclient/settings/settings_card_projection_allocation_test.cpp
-      src/test/unit/qmclient/ui/qm_card_registry_migration_allocation_test.cpp
-      src/test/unit/qmclient/settings/settings_card_drop_allocation_test.cpp
-      src/test/support/qm_settings_card_menu_boundary.cpp
-      src/test/integration/qmclient/ui/qm_checkpoint_guide_text_test.cpp
-      src/test/integration/qmclient/ui/qm_pie_menu_settings_text_test.cpp
+      src/test/integration/exclient/ui/ex_settings_action_group_test.cpp
+      src/test/integration/exclient/ui/ex_settings_text_columns_test.cpp
+      src/test/integration/exclient/ui/ex_settings_text_render_test.cpp
+      src/test/integration/exclient/ui/ex_adaptive_choice_test.cpp
+      src/test/integration/exclient/ui/ex_console_button_text_layout_test.cpp
+      src/test/integration/exclient/ui/ex_server_browser_filter_layout_test.cpp
+      src/test/integration/exclient/ui/ex_spectator_hud_text_test.cpp
+      src/test/integration/exclient/ui/ex_icon_text_test.cpp
+      src/test/integration/exclient/ui/ex_scaled_label_test.cpp
+      src/test/integration/exclient/ui/ex_search_answer_card_test.cpp
+      src/test/integration/exclient/ui/ex_settings_card_deck_consumer_test.cpp
+      src/test/integration/exclient/ui/ex_finish_summary_surface_test.cpp
+      src/test/integration/exclient/ui/ex_settings_reveal_text_test.cpp
+      src/test/integration/exclient/ui/ex_ui_tag_render_test.cpp
+      src/test/integration/exclient/client/ex_chat_cloud_renderer_test.cpp
+      src/test/integration/exclient/ui/ex_chat_bubble_text_test.cpp
+      src/test/integration/exclient/ui/ex_chat_command_hud_render_test.cpp
+      src/test/integration/exclient/ui/ex_chat_emoji_hud_render_test.cpp
+      src/test/integration/exclient/ui/ex_popconfirm_source_test.cpp
+      src/test/unit/exclient/settings/settings_card_projection_allocation_test.cpp
+      src/test/unit/exclient/ui/ex_card_registry_migration_allocation_test.cpp
+      src/test/unit/exclient/settings/settings_card_drop_allocation_test.cpp
+      src/test/support/ex_settings_card_menu_boundary.cpp
+      src/test/integration/exclient/ui/ex_checkpoint_guide_text_test.cpp
+      src/test/integration/exclient/ui/ex_pie_menu_settings_text_test.cpp
       src/test/integration/engine/screenshot_path_test.cpp
-      src/test/integration/qmclient/ui/map_covers_admission_test.cpp
-      src/test/integration/qmclient/ui/map_covers_pipeline_test.cpp
-      src/test/integration/qmclient/ui/map_covers_decode_retry_test.cpp
-      src/test/integration/qmclient/music/music_lyrics_community_failure_test.cpp
-      src/test/integration/qmclient/music/music_lyrics_community_admission_test.cpp
-      src/test/integration/qmclient/music/qm_netease_lyrics_channel_allocation_test.cpp
-      src/test/integration/qmclient/music/qm_soda_hook_provider_allocation_test.cpp
-      src/test/integration/qmclient/music/qm_soda_lyric_file_load_test.cpp
-      src/test/unit/qmclient/music/qm_music_publication_allocation_test.cpp
-      src/test/unit/qmclient/music/qm_kugou_lyric_request_test.cpp
-      src/test/integration/qmclient/music/music_world_lyrics_renderer_test.cpp
-      src/test/unit/qmclient/music/netease_lyric_state_allocation_test.cpp
-      src/test/unit/qmclient/music/music_lyrics_krc_allocation_test.cpp
-      src/test/unit/qmclient/music/music_lyrics_qrc_allocation_test.cpp
-      src/test/unit/qmclient/music/music_world_lyrics_state_allocation_test.cpp
-      src/game/client/components/qmclient/map_covers.cpp
-      src/game/client/components/qmclient/map_cover_art.cpp
-      src/game/client/components/qmclient/music_lyrics/music_lyrics_community.cpp
-      src/game/client/components/qmclient/music_lyrics/music_lyrics_community_format.cpp
-      src/game/client/components/qmclient/music_lyrics/music_lyrics_krc.cpp
-      src/game/client/components/qmclient/music_lyrics/music_lyrics_qrc.cpp
-      src/game/client/components/qmclient/music_lyrics/qm_soda_hook_provider.cpp
-      src/game/client/components/qmclient/music_lyrics/qm_soda_lyric_file.cpp
-      src/qm/music/qm_music_publication.cpp
-      src/qm/hooks/soda/qm_soda_protocol.cpp
-      src/game/client/components/qmclient/music_lyrics/music_world_lyrics.cpp
-      src/game/client/components/qmclient/netease_hook/qm_netease_hook_protocol.cpp
-      src/game/client/components/qmclient/netease/netease_lyric_parser.cpp
-      src/game/client/components/qmclient/netease/netease_lyric_state.cpp
-      src/game/client/components/qmclient/netease/netease_lyric_timeline.cpp
-      src/game/client/components/qmclient/netease_hook/qm_netease_lyrics_channel.cpp
-      src/test/unit/qmclient/settings/settings_search_reveal_allocation_test.cpp
-      src/test/integration/qmclient/ui/qm_streamed_label_color_test.cpp
-      src/test/integration/qmclient/ui/qm_surface_text_test.cpp
-      src/test/integration/qmclient/ui/qm_theme_selection_test.cpp
-      src/test/integration/qmclient/ui/qm_ui_element_lifetime_test.cpp
-      src/test/integration/qmclient/ui/qm_ui_element_allocation_test.cpp
+      src/test/integration/exclient/ui/map_covers_admission_test.cpp
+      src/test/integration/exclient/ui/map_covers_pipeline_test.cpp
+      src/test/integration/exclient/ui/map_covers_decode_retry_test.cpp
+      src/test/integration/exclient/music/music_lyrics_community_failure_test.cpp
+      src/test/integration/exclient/music/music_lyrics_community_admission_test.cpp
+      src/test/integration/exclient/music/ex_netease_lyrics_channel_allocation_test.cpp
+      src/test/integration/exclient/music/ex_soda_hook_provider_allocation_test.cpp
+      src/test/integration/exclient/music/ex_soda_lyric_file_load_test.cpp
+      src/test/unit/exclient/music/ex_music_publication_allocation_test.cpp
+      src/test/unit/exclient/music/ex_kugou_lyric_request_test.cpp
+      src/test/integration/exclient/music/music_world_lyrics_renderer_test.cpp
+      src/test/unit/exclient/music/netease_lyric_state_allocation_test.cpp
+      src/test/unit/exclient/music/music_lyrics_krc_allocation_test.cpp
+      src/test/unit/exclient/music/music_lyrics_qrc_allocation_test.cpp
+      src/test/unit/exclient/music/music_world_lyrics_state_allocation_test.cpp
+      src/game/client/components/exclient/map_covers.cpp
+      src/game/client/components/exclient/map_cover_art.cpp
+      src/game/client/components/exclient/music_lyrics/music_lyrics_community.cpp
+      src/game/client/components/exclient/music_lyrics/music_lyrics_community_format.cpp
+      src/game/client/components/exclient/music_lyrics/music_lyrics_krc.cpp
+      src/game/client/components/exclient/music_lyrics/music_lyrics_qrc.cpp
+      src/game/client/components/exclient/music_lyrics/ex_soda_hook_provider.cpp
+      src/game/client/components/exclient/music_lyrics/ex_soda_lyric_file.cpp
+      src/ex/music/ex_music_publication.cpp
+      src/ex/hooks/soda/ex_soda_protocol.cpp
+      src/game/client/components/exclient/music_lyrics/music_world_lyrics.cpp
+      src/game/client/components/exclient/netease_hook/ex_netease_hook_protocol.cpp
+      src/game/client/components/exclient/netease/netease_lyric_parser.cpp
+      src/game/client/components/exclient/netease/netease_lyric_state.cpp
+      src/game/client/components/exclient/netease/netease_lyric_timeline.cpp
+      src/game/client/components/exclient/netease_hook/ex_netease_lyrics_channel.cpp
+      src/test/unit/exclient/settings/settings_search_reveal_allocation_test.cpp
+      src/test/integration/exclient/ui/ex_streamed_label_color_test.cpp
+      src/test/integration/exclient/ui/ex_surface_text_test.cpp
+      src/test/integration/exclient/ui/ex_theme_selection_test.cpp
+      src/test/integration/exclient/ui/ex_ui_element_lifetime_test.cpp
+      src/test/integration/exclient/ui/ex_ui_element_allocation_test.cpp
       src/test/support/allocation_failure_new.cpp
       src/engine/client/text.cpp
-      src/engine/client/qm_video_memory.cpp
+      src/engine/client/ex_video_memory.cpp
       src/engine/client/backend_threaded.cpp
       src/engine/client/graphics_threaded.cpp
       src/engine/client/graphics_threaded_sprites.cpp
@@ -7552,133 +7552,133 @@ src/game/client/components/settings_runtime_cache.cpp
       src/game/client/ui_rect.cpp
       src/game/client/ui_listbox.cpp
       src/game/client/ui_scrollregion.cpp
-      src/game/client/components/qmclient/warlist_model.cpp
-      src/game/client/components/qmclient/bind_editor.cpp
-      src/game/client/QmUi/UiTextCaret.cpp
-      src/game/client/QmUi/SettingsCardGeometry.cpp
-      src/game/client/QmUi/SettingsCard.cpp
-      src/game/client/QmUi/SettingsCardDeck.cpp
-      src/game/client/QmUi/SettingsCardDeckLogic.cpp
-      src/game/client/QmUi/SettingsCardInfo.cpp
-      src/game/client/QmUi/SettingsCardCollapseState.cpp
-      src/game/client/QmUi/SettingsCardWidthState.cpp
-      src/game/client/QmUi/QmModuleLayoutAdapter.cpp
-      src/game/client/QmUi/QmLineInputMotion.cpp
-      src/test/unit/qmclient/ui/qm_entry_list_editor_test.cpp
-      src/test/unit/qmclient/settings/qm_general_card_layout_test.cpp
-      src/game/client/QmUi/QmTextSwap.cpp
-      src/test/unit/qmclient/ui/qm_text_swap_test.cpp
-      src/game/client/QmUi/UiButtons.cpp
-      src/game/client/QmUi/QmEntryListEditor.cpp
-      src/game/client/QmUi/UiSurface.cpp
-      src/game/client/QmUi/UiForms.cpp
-      src/game/client/QmUi/UiInlineEdit.cpp
-      src/game/client/QmUi/QmIconSwap.cpp
-      src/game/client/QmUi/UiFormLogic.cpp
-      src/game/client/QmUi/QmAnim.cpp
-      src/game/client/QmUi/QmAnimationBackend.cpp
-      src/game/client/QmUi/QmAnimResolve.cpp
-      src/game/client/QmUi/QmCardOrderModel.cpp
-      src/game/client/QmUi/QmCardRegistry.cpp
-      src/game/client/QmUi/SettingsCardSearch.cpp
-      src/game/client/QmUi/QmCardWiki.cpp
-      src/game/client/QmUi/cards/QmCardCatalogIds.cpp
-      src/game/client/QmUi/cards/QmCardCatalogSearch.cpp
-      src/game/client/QmUi/cards/QmSearchAnswerCard.cpp
-      src/game/client/components/qmclient/search_answers.cpp
-      src/game/client/QmUi/QmCardWikiPanel.cpp
-      src/game/client/QmUi/QmFinishSummary.cpp
-      src/game/client/QmUi/QmFinishSummarySurface.cpp
-      src/game/client/QmUi/QmFinishSummaryCover.cpp
-      src/game/client/QmUi/QmIslandSurface.cpp
-      src/game/client/QmUi/UiDogfood.cpp
-      src/test/integration/qmclient/ui/qm_ui_dogfood_interaction_test.cpp
-      src/test/integration/qmclient/ui/qm_island_surface_fallback_test.cpp
-      src/game/client/QmUi/UiTag.cpp
-      src/game/client/components/qmclient/finish_summary_data.cpp
-      src/game/client/QmUi/QmChatBubble.cpp
-      src/game/client/QmUi/QmCloudBubble.cpp
-      src/game/client/QmUi/QmPopconfirm.cpp
-      src/game/client/QmUi/QmWikiDocs.cpp
-      src/game/client/QmUi/QmWikiEditor.cpp
-      src/game/client/QmUi/QmWikiMarkdown.cpp
-      src/game/client/QmUi/QmWikiMarkdownRender.cpp
-      src/game/client/QmUi/QmWikiMedia.cpp
-      src/game/client/QmUi/QmWikiStore.cpp
-      src/game/client/QmUi/QmDropdown.cpp
-      src/game/client/QmUi/QmScroll.cpp
-      src/game/client/QmUi/QmTree.cpp
-      src/game/client/QmUi/QmUiPerf.cpp
+      src/game/client/components/exclient/warlist_model.cpp
+      src/game/client/components/exclient/bind_editor.cpp
+      src/game/client/ExUi/UiTextCaret.cpp
+      src/game/client/ExUi/SettingsCardGeometry.cpp
+      src/game/client/ExUi/SettingsCard.cpp
+      src/game/client/ExUi/SettingsCardDeck.cpp
+      src/game/client/ExUi/SettingsCardDeckLogic.cpp
+      src/game/client/ExUi/SettingsCardInfo.cpp
+      src/game/client/ExUi/SettingsCardCollapseState.cpp
+      src/game/client/ExUi/SettingsCardWidthState.cpp
+      src/game/client/ExUi/ExModuleLayoutAdapter.cpp
+      src/game/client/ExUi/ExLineInputMotion.cpp
+      src/test/unit/exclient/ui/ex_entry_list_editor_test.cpp
+      src/test/unit/exclient/settings/ex_general_card_layout_test.cpp
+      src/game/client/ExUi/ExTextSwap.cpp
+      src/test/unit/exclient/ui/ex_text_swap_test.cpp
+      src/game/client/ExUi/UiButtons.cpp
+      src/game/client/ExUi/ExEntryListEditor.cpp
+      src/game/client/ExUi/UiSurface.cpp
+      src/game/client/ExUi/UiForms.cpp
+      src/game/client/ExUi/UiInlineEdit.cpp
+      src/game/client/ExUi/ExIconSwap.cpp
+      src/game/client/ExUi/UiFormLogic.cpp
+      src/game/client/ExUi/ExAnim.cpp
+      src/game/client/ExUi/ExAnimationBackend.cpp
+      src/game/client/ExUi/ExAnimResolve.cpp
+      src/game/client/ExUi/ExCardOrderModel.cpp
+      src/game/client/ExUi/ExCardRegistry.cpp
+      src/game/client/ExUi/SettingsCardSearch.cpp
+      src/game/client/ExUi/ExCardWiki.cpp
+      src/game/client/ExUi/cards/ExCardCatalogIds.cpp
+      src/game/client/ExUi/cards/ExCardCatalogSearch.cpp
+      src/game/client/ExUi/cards/ExSearchAnswerCard.cpp
+      src/game/client/components/exclient/search_answers.cpp
+      src/game/client/ExUi/ExCardWikiPanel.cpp
+      src/game/client/ExUi/ExFinishSummary.cpp
+      src/game/client/ExUi/ExFinishSummarySurface.cpp
+      src/game/client/ExUi/ExFinishSummaryCover.cpp
+      src/game/client/ExUi/ExIslandSurface.cpp
+      src/game/client/ExUi/UiDogfood.cpp
+      src/test/integration/exclient/ui/ex_ui_dogfood_interaction_test.cpp
+      src/test/integration/exclient/ui/ex_island_surface_fallback_test.cpp
+      src/game/client/ExUi/UiTag.cpp
+      src/game/client/components/exclient/finish_summary_data.cpp
+      src/game/client/ExUi/ExChatBubble.cpp
+      src/game/client/ExUi/ExCloudBubble.cpp
+      src/game/client/ExUi/ExPopconfirm.cpp
+      src/game/client/ExUi/ExWikiDocs.cpp
+      src/game/client/ExUi/ExWikiEditor.cpp
+      src/game/client/ExUi/ExWikiMarkdown.cpp
+      src/game/client/ExUi/ExWikiMarkdownRender.cpp
+      src/game/client/ExUi/ExWikiMedia.cpp
+      src/game/client/ExUi/ExWikiStore.cpp
+      src/game/client/ExUi/ExDropdown.cpp
+      src/game/client/ExUi/ExScroll.cpp
+      src/game/client/ExUi/ExTree.cpp
+      src/game/client/ExUi/ExUiPerf.cpp
       $<TARGET_OBJECTS:engine-gfx>
       $<TARGET_OBJECTS:engine-shared>
       $<TARGET_OBJECTS:game-shared>
       $<TARGET_OBJECTS:rust-bridge-shared>
       ${DEPS}
     )
-    add_dependencies(qm-ui-popup-tests generate_protocol generate_content_types)
-    target_link_libraries(qm-ui-popup-tests ${PNG_LIBRARIES} ${WebP_LIBRARIES} ${QM_GTEST_LIBRARIES} ${LIBS_SERVER} ${FREETYPE_LIBRARIES})
-    target_include_directories(qm-ui-popup-tests SYSTEM PRIVATE ${GTEST_INCLUDE_DIRS} ${FREETYPE_INCLUDE_DIRS} ${PNG_INCLUDE_DIRS} ${WebP_INCLUDE_DIRS})
-    target_compile_definitions(qm-ui-popup-tests PRIVATE BACKEND_NO_SDL DDNET_TEST_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+    add_dependencies(ex-ui-popup-tests generate_protocol generate_content_types)
+    target_link_libraries(ex-ui-popup-tests ${PNG_LIBRARIES} ${WebP_LIBRARIES} ${EX_GTEST_LIBRARIES} ${LIBS_SERVER} ${FREETYPE_LIBRARIES})
+    target_include_directories(ex-ui-popup-tests SYSTEM PRIVATE ${GTEST_INCLUDE_DIRS} ${FREETYPE_INCLUDE_DIRS} ${PNG_INCLUDE_DIRS} ${WebP_INCLUDE_DIRS})
+    target_compile_definitions(ex-ui-popup-tests PRIVATE BACKEND_NO_SDL DDNET_TEST_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
     if(TARGET_OS STREQUAL "mac" OR TARGET_OS STREQUAL "ios")
-      target_link_libraries(qm-ui-popup-tests "-framework Foundation" "-framework CoreFoundation")
+      target_link_libraries(ex-ui-popup-tests "-framework Foundation" "-framework CoreFoundation")
     endif()
     if(MSVC)
-      target_compile_options(qm-ui-popup-tests PRIVATE /bigobj /utf-8)
+      target_compile_options(ex-ui-popup-tests PRIVATE /bigobj /utf-8)
     endif()
     if(TARGET_OS STREQUAL "windows")
-      target_link_libraries(qm-ui-popup-tests bcrypt winhttp ws2_32)
+      target_link_libraries(ex-ui-popup-tests bcrypt winhttp ws2_32)
     endif()
-    list(APPEND TARGETS_OWN qm-ui-popup-tests)
-    list(APPEND TARGETS_LINK qm-ui-popup-tests)
-    add_test(NAME qm-ui-popup-tests COMMAND $<TARGET_FILE:qm-ui-popup-tests>)
-    set_tests_properties(qm-ui-popup-tests PROPERTIES LABELS cxx)
+    list(APPEND TARGETS_OWN ex-ui-popup-tests)
+    list(APPEND TARGETS_LINK ex-ui-popup-tests)
+    add_test(NAME ex-ui-popup-tests COMMAND $<TARGET_FILE:ex-ui-popup-tests>)
+    set_tests_properties(ex-ui-popup-tests PROPERTIES LABELS cxx)
   endif()
 
   if(TARGET_OS STREQUAL "windows" OR TARGET_OS STREQUAL "linux" OR TARGET_OS STREQUAL "mac")
     # 分配故障替换只进入独立进程，避免影响通用 testrunner 和客户端的堆。
-    add_executable(qm-script-allocation-tests EXCLUDE_FROM_ALL
+    add_executable(ex-script-allocation-tests EXCLUDE_FROM_ALL
       src/test/support/script_allocation_main.cpp
-      src/test/unit/qmclient/client/qm_scripting_allocation_test.cpp
+      src/test/unit/exclient/client/ex_scripting_allocation_test.cpp
     )
-    target_include_directories(qm-script-allocation-tests PRIVATE src)
-    target_include_directories(qm-script-allocation-tests SYSTEM PRIVATE
+    target_include_directories(ex-script-allocation-tests PRIVATE src)
+    target_include_directories(ex-script-allocation-tests SYSTEM PRIVATE
       ${PROJECT_SOURCE_DIR}/src/engine/external/chaiscript
       ${GTEST_INCLUDE_DIRS}
     )
-    target_compile_definitions(qm-script-allocation-tests PRIVATE CHAISCRIPT_NO_THREADS CHAISCRIPT_NO_THREADS_WARNING)
-    target_link_libraries(qm-script-allocation-tests ${QM_GTEST_LIBRARIES})
-    list(APPEND TARGETS_OWN qm-script-allocation-tests)
-    list(APPEND TARGETS_LINK qm-script-allocation-tests)
-    add_test(NAME qm-script-allocation-tests COMMAND $<TARGET_FILE:qm-script-allocation-tests>)
-    set_tests_properties(qm-script-allocation-tests PROPERTIES LABELS cxx)
+    target_compile_definitions(ex-script-allocation-tests PRIVATE CHAISCRIPT_NO_THREADS CHAISCRIPT_NO_THREADS_WARNING)
+    target_link_libraries(ex-script-allocation-tests ${EX_GTEST_LIBRARIES})
+    list(APPEND TARGETS_OWN ex-script-allocation-tests)
+    list(APPEND TARGETS_LINK ex-script-allocation-tests)
+    add_test(NAME ex-script-allocation-tests COMMAND $<TARGET_FILE:ex-script-allocation-tests>)
+    set_tests_properties(ex-script-allocation-tests PROPERTIES LABELS cxx)
   endif()
 
   if(CLIENT)
     # 客户端与服务端有同名的预测/实体类，独立目标只链接客户端实现。
-    add_executable(qm-prediction-tests EXCLUDE_FROM_ALL
-      src/test/unit/qmclient/client/qm_favorite_map_note_edit_test.cpp
-      src/test/unit/qmclient/client/qm_speedup_reverse_hint_test.cpp
+    add_executable(ex-prediction-tests EXCLUDE_FROM_ALL
+      src/test/unit/exclient/client/ex_favorite_map_note_edit_test.cpp
+      src/test/unit/exclient/client/ex_speedup_reverse_hint_test.cpp
       src/test/support/prediction_allocation_main.cpp
       src/test/support/allocation_failure_new.cpp
       src/test/support/prediction_allocation_failure.h
-      src/test/integration/qmclient/client/qm_fast_practice_predict_loop_test.cpp
-      src/test/integration/qmclient/client/qm_fast_practice_predict_publish_test.cpp
-      src/test/integration/qmclient/client/qm_shadow_mechanism_test.cpp
-      src/test/unit/qmclient/client/qm_practice_predict_plan_test.cpp
+      src/test/integration/exclient/client/ex_fast_practice_predict_loop_test.cpp
+      src/test/integration/exclient/client/ex_fast_practice_predict_publish_test.cpp
+      src/test/integration/exclient/client/ex_shadow_mechanism_test.cpp
+      src/test/unit/exclient/client/ex_practice_predict_plan_test.cpp
       src/test/unit/client/prediction_character_order_test.cpp
-      src/test/unit/qmclient/monitoring/settings_perf_window_failure_test.cpp
-      src/test/unit/qmclient/settings/settings_skin_load_viewport_failure_test.cpp
-      src/test/unit/qmclient/ui/qm_vote_map_library_menu_failure_test.cpp
+      src/test/unit/exclient/monitoring/settings_perf_window_failure_test.cpp
+      src/test/unit/exclient/settings/settings_skin_load_viewport_failure_test.cpp
+      src/test/unit/exclient/ui/ex_vote_map_library_menu_failure_test.cpp
       src/test/unit/client/keyword_reply_rules_allocation_test.cpp
-      src/test/unit/qmclient/client/qm_map_progress_allocation_test.cpp
+      src/test/unit/exclient/client/ex_map_progress_allocation_test.cpp
       src/test/unit/engine/net_client_allocation_test.cpp
       src/test/unit/engine/favorites_allocation_test.cpp
-      src/test/unit/qmclient/client/qm_pose_capture_allocation_test.cpp
-      src/test/unit/qmclient/client/qm_public_word_filter_match_allocation_test.cpp
-      src/test/integration/qmclient/client/qm_map_tags_write_completion_allocation_test.cpp
-      src/test/unit/qmclient/client/qm_rank_demo_manifest_allocation_test.cpp
-      src/test/unit/qmclient/client/qm_auto_reply_allocation_test.cpp
-      src/test/unit/qmclient/client/qm_chat_avatar_allocation_test.cpp
+      src/test/unit/exclient/client/ex_pose_capture_allocation_test.cpp
+      src/test/unit/exclient/client/ex_public_word_filter_match_allocation_test.cpp
+      src/test/integration/exclient/client/ex_map_tags_write_completion_allocation_test.cpp
+      src/test/unit/exclient/client/ex_rank_demo_manifest_allocation_test.cpp
+      src/test/unit/exclient/client/ex_auto_reply_allocation_test.cpp
+      src/test/unit/exclient/client/ex_chat_avatar_allocation_test.cpp
       src/test/support/prediction_collision_map.h
       src/test/integration/client/prediction_world_copy_failure_test.cpp
       src/test/integration/client/prediction_entity_numeric_test.cpp
@@ -7692,145 +7692,145 @@ src/game/client/components/settings_runtime_cache.cpp
       src/test/unit/client/version_compare_test.cpp
       src/game/client/components/tclient/version_compare.cpp
       src/test/unit/client/swap_countdown_tracker_failure_test.cpp
-      src/test/unit/qmclient/client/qm_bindwheel_mutation_test.cpp
-      src/test/unit/qmclient/client/qm_bindwheel_chat_shortcut_test.cpp
-      src/game/client/components/qmclient/wheel_presets.cpp
-      src/test/unit/qmclient/client/qm_chatbind_mutation_test.cpp
-      src/test/unit/qmclient/client/qm_chatbind_config_test.cpp
-      src/test/unit/qmclient/client/qm_markdown_allocation_test.cpp
-      src/test/unit/qmclient/client/qm_checkpoint_guide_allocation_test.cpp
-      src/test/unit/qmclient/client/qm_markdown_cache_allocation_test.cpp
-      src/test/integration/qmclient/client/qm_chat_log_allocation_test.cpp
-      src/test/unit/qmclient/client/qm_markdown_broadcast_allocation_test.cpp
-      src/test/unit/qmclient/client/qm_console_search_input_allocation_test.cpp
-      src/test/unit/qmclient/client/qm_console_input_colors_test.cpp
-      src/game/client/components/qmclient/console_completion.cpp
-      src/game/client/components/qmclient/console_syntax.cpp
-      src/test/unit/qmclient/client/qm_settings_asset_queue_test.cpp
+      src/test/unit/exclient/client/ex_bindwheel_mutation_test.cpp
+      src/test/unit/exclient/client/ex_bindwheel_chat_shortcut_test.cpp
+      src/game/client/components/exclient/wheel_presets.cpp
+      src/test/unit/exclient/client/ex_chatbind_mutation_test.cpp
+      src/test/unit/exclient/client/ex_chatbind_config_test.cpp
+      src/test/unit/exclient/client/ex_markdown_allocation_test.cpp
+      src/test/unit/exclient/client/ex_checkpoint_guide_allocation_test.cpp
+      src/test/unit/exclient/client/ex_markdown_cache_allocation_test.cpp
+      src/test/integration/exclient/client/ex_chat_log_allocation_test.cpp
+      src/test/unit/exclient/client/ex_markdown_broadcast_allocation_test.cpp
+      src/test/unit/exclient/client/ex_console_search_input_allocation_test.cpp
+      src/test/unit/exclient/client/ex_console_input_colors_test.cpp
+      src/game/client/components/exclient/console_completion.cpp
+      src/game/client/components/exclient/console_syntax.cpp
+      src/test/unit/exclient/client/ex_settings_asset_queue_test.cpp
       src/test/unit/client/entity_bg_install_path_commit_test.cpp
-      src/test/integration/qmclient/settings/settings_asset_hierarchy_transaction_test.cpp
-      src/test/integration/qmclient/client/qm_friend_code_allocation_test.cpp
-      src/test/unit/qmclient/client/qm_friend_code_publication_test.cpp
-      src/test/unit/qmclient/client/qm_friend_last_seen_allocation_test.cpp
-      src/test/unit/qmclient/settings/settings_asset_memory_test.cpp
-      src/test/integration/qmclient/client/qm_friend_last_seen_allocation_service_test.cpp
+      src/test/integration/exclient/settings/settings_asset_hierarchy_transaction_test.cpp
+      src/test/integration/exclient/client/ex_friend_code_allocation_test.cpp
+      src/test/unit/exclient/client/ex_friend_code_publication_test.cpp
+      src/test/unit/exclient/client/ex_friend_last_seen_allocation_test.cpp
+      src/test/unit/exclient/settings/settings_asset_memory_test.cpp
+      src/test/integration/exclient/client/ex_friend_last_seen_allocation_service_test.cpp
       src/test/support/friend_last_seen_test_support.h
-      src/game/client/components/qmclient/friend_last_seen_data.cpp
-      src/game/client/components/qmclient/friend_last_seen_service.cpp
-      src/game/client/components/qmclient/friend_code.cpp
+      src/game/client/components/exclient/friend_last_seen_data.cpp
+      src/game/client/components/exclient/friend_last_seen_service.cpp
+      src/game/client/components/exclient/friend_code.cpp
       src/engine/client/friends.cpp
       src/engine/client/favorites.cpp
       src/game/client/components/assets_resource_registry.cpp
-      src/test/unit/qmclient/client/qm_console_selection_copy_test.cpp
-      src/test/unit/qmclient/ui/qm_line_input_motion_allocation_test.cpp
-      src/test/unit/qmclient/ui/qm_selection_commit_allocation_test.cpp
-      src/test/unit/qmclient/ui/qm_animation_cancel_allocation_test.cpp
-      src/test/unit/qmclient/ui/settings_icon_feedback_allocation_test.cpp
-      src/test/unit/qmclient/ui/qm_icon_font_failure_test.cpp
+      src/test/unit/exclient/client/ex_console_selection_copy_test.cpp
+      src/test/unit/exclient/ui/ex_line_input_motion_allocation_test.cpp
+      src/test/unit/exclient/ui/ex_selection_commit_allocation_test.cpp
+      src/test/unit/exclient/ui/ex_animation_cancel_allocation_test.cpp
+      src/test/unit/exclient/ui/settings_icon_feedback_allocation_test.cpp
+      src/test/unit/exclient/ui/ex_icon_font_failure_test.cpp
       src/test/unit/engine/graphics/quad_container_append_failure_test.cpp
-      src/test/unit/qmclient/client/qm_bg_draw_quad_containers_test.cpp
-      src/test/unit/qmclient/client/qm_outline_cache_test.cpp
+      src/test/unit/exclient/client/ex_bg_draw_quad_containers_test.cpp
+      src/test/unit/exclient/client/ex_outline_cache_test.cpp
       src/test/unit/client/map_history_allocation_test.cpp
       src/test/unit/client/map_history_id_allocation_test.cpp
-      src/test/integration/qmclient/client/qm_map_history_session_allocation_test.cpp
-      src/test/integration/qmclient/client/qm_race_start_detection_test.cpp
-      src/test/unit/qmclient/client/qm_screenshot_request_test.cpp
-      src/game/client/components/qmclient/screenshot_clipboard.cpp
-      src/test/unit/qmclient/music/qm_spotify_parser_allocation_test.cpp
-      src/test/unit/qmclient/music/qm_soda_lyric_file_allocation_test.cpp
-      src/test/integration/qmclient/music/qm_soda_krc_translation_test.cpp
-      src/game/client/components/qmclient/music_lyrics/qm_spotify_token.cpp
-      src/game/client/components/qmclient/music_lyrics/qm_spotify_crypto.cpp
-      src/game/client/components/qmclient/music_lyrics/qm_spotify_parser.cpp
-      src/game/client/components/qmclient/netease/netease_lyric_parser.cpp
-      src/game/client/components/qmclient/music_lyrics/qm_soda_lyric_file.cpp
-      src/game/client/components/qmclient/music_lyrics/music_lyrics_krc.cpp
-      src/game/client/components/qmclient/music_lyrics/music_lyrics_qrc.cpp
-      src/test/integration/qmclient/client/qm_race_start_map_index_scan_test.cpp
-      src/test/integration/qmclient/client/qm_map_history_rows_allocation_test.cpp
+      src/test/integration/exclient/client/ex_map_history_session_allocation_test.cpp
+      src/test/integration/exclient/client/ex_race_start_detection_test.cpp
+      src/test/unit/exclient/client/ex_screenshot_request_test.cpp
+      src/game/client/components/exclient/screenshot_clipboard.cpp
+      src/test/unit/exclient/music/ex_spotify_parser_allocation_test.cpp
+      src/test/unit/exclient/music/ex_soda_lyric_file_allocation_test.cpp
+      src/test/integration/exclient/music/ex_soda_krc_translation_test.cpp
+      src/game/client/components/exclient/music_lyrics/ex_spotify_token.cpp
+      src/game/client/components/exclient/music_lyrics/ex_spotify_crypto.cpp
+      src/game/client/components/exclient/music_lyrics/ex_spotify_parser.cpp
+      src/game/client/components/exclient/netease/netease_lyric_parser.cpp
+      src/game/client/components/exclient/music_lyrics/ex_soda_lyric_file.cpp
+      src/game/client/components/exclient/music_lyrics/music_lyrics_krc.cpp
+      src/game/client/components/exclient/music_lyrics/music_lyrics_qrc.cpp
+      src/test/integration/exclient/client/ex_race_start_map_index_scan_test.cpp
+      src/test/integration/exclient/client/ex_map_history_rows_allocation_test.cpp
       src/game/client/components/tclient/map_history.cpp
-      src/test/unit/qmclient/client/qm_bg_draw_publication_test.cpp
-      src/game/client/QmUi/QmLineInputMotion.cpp
-      src/test/integration/qmclient/client/qm_markdown_broadcast_payload_test.cpp
-      src/game/client/components/qmclient/qm_realtime.cpp
-      src/game/client/components/qmclient/qm_json_tracked_allocator.cpp
-      src/game/client/components/qmclient/qm_markdown_broadcast.cpp
-      src/game/client/components/qmclient/qm_markdown.cpp
-      src/game/client/components/qmclient/bind_editor.cpp
-      src/test/unit/qmclient/client/qm_tee_trail_frame_test.cpp
+      src/test/unit/exclient/client/ex_bg_draw_publication_test.cpp
+      src/game/client/ExUi/ExLineInputMotion.cpp
+      src/test/integration/exclient/client/ex_markdown_broadcast_payload_test.cpp
+      src/game/client/components/exclient/ex_realtime.cpp
+      src/game/client/components/exclient/ex_json_tracked_allocator.cpp
+      src/game/client/components/exclient/ex_markdown_broadcast.cpp
+      src/game/client/components/exclient/ex_markdown.cpp
+      src/game/client/components/exclient/bind_editor.cpp
+      src/test/unit/exclient/client/ex_tee_trail_frame_test.cpp
       src/game/client/components/tclient/swap_countdown_message.cpp
       src/test/integration/client/prediction_door_rebuild_test.cpp
       src/test/integration/client/prediction_event_allocation_test.cpp
-      src/test/unit/qmclient/client/qm_pending_hammer_hits_test.cpp
-      src/test/unit/qmclient/client/qm_hook_coll_geometry_test.cpp
+      src/test/unit/exclient/client/ex_pending_hammer_hits_test.cpp
+      src/test/unit/exclient/client/ex_hook_coll_geometry_test.cpp
       src/test/integration/client/hook_coll_prepare_test.cpp
-      src/test/unit/qmclient/client/qm_word_filter_allocation_test.cpp
-      src/game/client/components/qmclient/map_tags.cpp
-      src/game/client/components/qmclient/public_word_filter.cpp
-      src/game/client/components/qmclient/word_filter_list.cpp
+      src/test/unit/exclient/client/ex_word_filter_allocation_test.cpp
+      src/game/client/components/exclient/map_tags.cpp
+      src/game/client/components/exclient/public_word_filter.cpp
+      src/game/client/components/exclient/word_filter_list.cpp
       src/engine/client/updater_data.cpp
       src/test/unit/engine/legacy_updater_allocation_test.cpp
-      src/game/client/components/qmclient/streamer_word_filter.cpp
-      src/test/unit/qmclient/client/qm_streamer_filter_allocation_test.cpp
-      src/test/integration/qmclient/client/qm_streamer_filter_publication_test.cpp
-      src/test/unit/qmclient/client/qm_warlist_allocation_test.cpp
-      src/test/unit/qmclient/settings/settings_font_selection_allocation_test.cpp
-      src/test/unit/qmclient/settings/settings_choice_width_failure_test.cpp
-      src/test/unit/qmclient/settings/settings_card_collapse_allocation_test.cpp
-      src/test/unit/qmclient/settings/settings_bind_cache_allocation_test.cpp
-      src/test/unit/qmclient/settings/settings_content_layout_allocation_test.cpp
-      src/test/unit/qmclient/settings/tclient_declared_regions_scope_test.cpp
+      src/game/client/components/exclient/streamer_word_filter.cpp
+      src/test/unit/exclient/client/ex_streamer_filter_allocation_test.cpp
+      src/test/integration/exclient/client/ex_streamer_filter_publication_test.cpp
+      src/test/unit/exclient/client/ex_warlist_allocation_test.cpp
+      src/test/unit/exclient/settings/settings_font_selection_allocation_test.cpp
+      src/test/unit/exclient/settings/settings_choice_width_failure_test.cpp
+      src/test/unit/exclient/settings/settings_card_collapse_allocation_test.cpp
+      src/test/unit/exclient/settings/settings_bind_cache_allocation_test.cpp
+      src/test/unit/exclient/settings/settings_content_layout_allocation_test.cpp
+      src/test/unit/exclient/settings/tclient_declared_regions_scope_test.cpp
       src/test/unit/client/binds_rebind_allocation_test.cpp
-      src/test/unit/qmclient/client/qm_hud_editor_visible_frame_allocation_test.cpp
-      src/test/integration/qmclient/settings/settings_bind_cache_allocation_test.cpp
-      src/test/integration/qmclient/settings/settings_card_collapse_allocation_test.cpp
-      src/test/integration/qmclient/settings/settings_global_search_cache_test.cpp
-      src/test/integration/qmclient/settings/steam_probe_state_test.cpp
-      src/test/integration/qmclient/settings/qm_card_search_cache_allocation_test.cpp
-      src/test/unit/qmclient/settings/qm_search_answers_allocation_test.cpp
-      src/test/unit/qmclient/ui/qm_card_order_model_swap_test.cpp
-      src/test/unit/qmclient/ui/settings_card_definitions_cache_test.cpp
-      src/game/client/components/qmclient/search_answers.cpp
-      src/game/client/components/qmclient/settings_global_search_cache.cpp
-      src/game/client/QmUi/QmWikiDocs.cpp
-      src/game/client/QmUi/QmWikiMarkdown.cpp
-      src/game/client/QmUi/SettingsCardCollapseState.cpp
-      src/game/client/QmUi/QmModuleLayoutAdapter.cpp
-      src/game/client/QmUi/QmCardOrderModel.cpp
-      src/game/client/QmUi/QmCardRegistry.cpp
-      src/game/client/QmUi/SettingsCardSearch.cpp
-      src/game/client/QmUi/cards/QmCardCatalogIds.cpp
-      src/game/client/QmUi/cards/QmCardCatalogSearch.cpp
-      src/test/unit/qmclient/settings/settings_text_plan_scope_test.cpp
-      src/test/unit/qmclient/settings/settings_text_plan_commit_test.cpp
-      src/test/unit/qmclient/settings/settings_text_plan_progress_test.cpp
-      src/test/unit/qmclient/settings/settings_glyph_prewarm_test.cpp
-      src/test/unit/qmclient/client/qm_nameplate_text_build_test.cpp
-      src/test/unit/qmclient/client/qm_nameplate_update_test.cpp
-      src/test/unit/qmclient/client/qm_chat_bubble_state_test.cpp
-      src/test/unit/qmclient/client/qm_chat_bubble_geometry_test.cpp
-      src/test/unit/qmclient/client/qm_chat_emoji_load_state_test.cpp
-      src/test/unit/qmclient/ui/ui_cache_quantization_test.cpp
-      src/test/integration/qmclient/ui/qm_tree_allocation_failure_test.cpp
-      src/game/client/QmUi/QmTree.cpp
-      src/game/client/QmUi/QmAnimationBackend.cpp
-      src/test/integration/qmclient/ui/vote_map_loader_failure_test.cpp
-      src/game/client/components/qmclient/vote_map_loader.cpp
-      src/game/client/components/qmclient/vote_map_library.cpp
+      src/test/unit/exclient/client/ex_hud_editor_visible_frame_allocation_test.cpp
+      src/test/integration/exclient/settings/settings_bind_cache_allocation_test.cpp
+      src/test/integration/exclient/settings/settings_card_collapse_allocation_test.cpp
+      src/test/integration/exclient/settings/settings_global_search_cache_test.cpp
+      src/test/integration/exclient/settings/steam_probe_state_test.cpp
+      src/test/integration/exclient/settings/ex_card_search_cache_allocation_test.cpp
+      src/test/unit/exclient/settings/ex_search_answers_allocation_test.cpp
+      src/test/unit/exclient/ui/ex_card_order_model_swap_test.cpp
+      src/test/unit/exclient/ui/settings_card_definitions_cache_test.cpp
+      src/game/client/components/exclient/search_answers.cpp
+      src/game/client/components/exclient/settings_global_search_cache.cpp
+      src/game/client/ExUi/ExWikiDocs.cpp
+      src/game/client/ExUi/ExWikiMarkdown.cpp
+      src/game/client/ExUi/SettingsCardCollapseState.cpp
+      src/game/client/ExUi/ExModuleLayoutAdapter.cpp
+      src/game/client/ExUi/ExCardOrderModel.cpp
+      src/game/client/ExUi/ExCardRegistry.cpp
+      src/game/client/ExUi/SettingsCardSearch.cpp
+      src/game/client/ExUi/cards/ExCardCatalogIds.cpp
+      src/game/client/ExUi/cards/ExCardCatalogSearch.cpp
+      src/test/unit/exclient/settings/settings_text_plan_scope_test.cpp
+      src/test/unit/exclient/settings/settings_text_plan_commit_test.cpp
+      src/test/unit/exclient/settings/settings_text_plan_progress_test.cpp
+      src/test/unit/exclient/settings/settings_glyph_prewarm_test.cpp
+      src/test/unit/exclient/client/ex_nameplate_text_build_test.cpp
+      src/test/unit/exclient/client/ex_nameplate_update_test.cpp
+      src/test/unit/exclient/client/ex_chat_bubble_state_test.cpp
+      src/test/unit/exclient/client/ex_chat_bubble_geometry_test.cpp
+      src/test/unit/exclient/client/ex_chat_emoji_load_state_test.cpp
+      src/test/unit/exclient/ui/ui_cache_quantization_test.cpp
+      src/test/integration/exclient/ui/ex_tree_allocation_failure_test.cpp
+      src/game/client/ExUi/ExTree.cpp
+      src/game/client/ExUi/ExAnimationBackend.cpp
+      src/test/integration/exclient/ui/vote_map_loader_failure_test.cpp
+      src/game/client/components/exclient/vote_map_loader.cpp
+      src/game/client/components/exclient/vote_map_library.cpp
       src/test/unit/client/map_difficulty_catalog_failure_test.cpp
       src/test/unit/client/map_difficulty_axiom_failure_test.cpp
-      src/game/client/components/qmclient/map_difficulty_catalog.cpp
-      src/test/unit/qmclient/client/qm_axiom_response_failure_test.cpp
-      src/test/unit/qmclient/client/qm_statistics_file_read_test.cpp
-      src/game/client/components/qmclient/axiom_scores_data.cpp
-      src/game/client/components/qmclient/ddnet_player_search_data.cpp
+      src/game/client/components/exclient/map_difficulty_catalog.cpp
+      src/test/unit/exclient/client/ex_axiom_response_failure_test.cpp
+      src/test/unit/exclient/client/ex_statistics_file_read_test.cpp
+      src/game/client/components/exclient/axiom_scores_data.cpp
+      src/game/client/components/exclient/ddnet_player_search_data.cpp
       src/engine/client/sqlite.cpp
       src/test/unit/engine/recent_glyph_cache_test.cpp
-      src/test/integration/qmclient/client/qm_warlist_cache_prepare_test.cpp
-      src/test/integration/qmclient/settings/qm_warlist_card_form_test.cpp
-      src/test/unit/qmclient/settings/qm_warlist_card_layout_test.cpp
-      src/game/client/components/qmclient/warlist_model.cpp
-      src/game/client/components/qmclient/practice_tick_shift.cpp
+      src/test/integration/exclient/client/ex_warlist_cache_prepare_test.cpp
+      src/test/integration/exclient/settings/ex_warlist_card_form_test.cpp
+      src/test/unit/exclient/settings/ex_warlist_card_layout_test.cpp
+      src/game/client/components/exclient/warlist_model.cpp
+      src/game/client/components/exclient/practice_tick_shift.cpp
       src/test/integration/client/prediction_entity_copy_test.cpp
       src/test/integration/client/prediction_world_copy_test.cpp
       src/game/client/prediction/entity.cpp
@@ -7843,8 +7843,8 @@ src/game/client/components/settings_runtime_cache.cpp
       src/game/client/prediction/entities/pickup.cpp
       src/game/client/prediction/entities/plasma.cpp
       src/game/client/prediction/entities/practice_light.cpp
-      src/game/client/components/qmclient/map_mechanism_builder.cpp
-      src/game/client/components/qmclient/shadow_gun_replay.cpp
+      src/game/client/components/exclient/map_mechanism_builder.cpp
+      src/game/client/components/exclient/shadow_gun_replay.cpp
       src/game/client/prediction/entities/projectile.cpp
       src/game/client/laser_data.cpp
       src/game/client/pickup_data.cpp
@@ -7859,60 +7859,60 @@ src/game/client/components/settings_runtime_cache.cpp
       $<TARGET_OBJECTS:rust-bridge-shared>
       ${DEPS}
     )
-    add_dependencies(qm-prediction-tests generate_protocol)
-    target_include_directories(qm-prediction-tests SYSTEM PRIVATE ${GTEST_INCLUDE_DIRS})
-    target_link_libraries(qm-prediction-tests ${PNG_LIBRARIES} ${WebP_LIBRARIES} ${QM_GTEST_LIBRARIES} ${LIBS})
+    add_dependencies(ex-prediction-tests generate_protocol)
+    target_include_directories(ex-prediction-tests SYSTEM PRIVATE ${GTEST_INCLUDE_DIRS})
+    target_link_libraries(ex-prediction-tests ${PNG_LIBRARIES} ${WebP_LIBRARIES} ${EX_GTEST_LIBRARIES} ${LIBS})
     if(TARGET_OS STREQUAL "windows")
-      target_link_libraries(qm-prediction-tests bcrypt winhttp ws2_32)
+      target_link_libraries(ex-prediction-tests bcrypt winhttp ws2_32)
     endif()
     if(TARGET_OS STREQUAL "mac" OR TARGET_OS STREQUAL "ios")
-      target_link_libraries(qm-prediction-tests "-framework Foundation" "-framework CoreFoundation")
+      target_link_libraries(ex-prediction-tests "-framework Foundation" "-framework CoreFoundation")
     endif()
-    list(APPEND TARGETS_OWN qm-prediction-tests)
-    list(APPEND TARGETS_LINK qm-prediction-tests)
-    add_test(NAME qm-prediction-tests COMMAND $<TARGET_FILE:qm-prediction-tests>)
-    set_tests_properties(qm-prediction-tests PROPERTIES LABELS cxx)
+    list(APPEND TARGETS_OWN ex-prediction-tests)
+    list(APPEND TARGETS_LINK ex-prediction-tests)
+    add_test(NAME ex-prediction-tests COMMAND $<TARGET_FILE:ex-prediction-tests>)
+    set_tests_properties(ex-prediction-tests PROPERTIES LABELS cxx)
   endif()
 
   # 独立测试目标也进入日常 C++ gate，避免只有注册却从未执行。
   # 一个二进制失败后仍继续跑其余目标：一次 CI 运行就能拿到全部失败点，
   # 而不是每轮只暴露链上第一个失败的二进制。
-  set(QM_CXX_TEST_BINARIES $<TARGET_FILE:${TARGET_TESTRUNNER}>)
+  set(EX_CXX_TEST_BINARIES $<TARGET_FILE:${TARGET_TESTRUNNER}>)
   set(CXX_TEST_DEPENDS ${TARGET_TESTRUNNER})
-  if(TARGET qm-nmt-tests)
-    list(APPEND QM_CXX_TEST_BINARIES $<TARGET_FILE:qm-nmt-tests>)
-    list(APPEND CXX_TEST_DEPENDS qm-nmt-tests)
+  if(TARGET ex-nmt-tests)
+    list(APPEND EX_CXX_TEST_BINARIES $<TARGET_FILE:ex-nmt-tests>)
+    list(APPEND CXX_TEST_DEPENDS ex-nmt-tests)
   endif()
-  if(TARGET qm-ui-popup-tests)
-    list(APPEND QM_CXX_TEST_BINARIES $<TARGET_FILE:qm-ui-popup-tests>)
-    list(APPEND CXX_TEST_DEPENDS qm-ui-popup-tests)
+  if(TARGET ex-ui-popup-tests)
+    list(APPEND EX_CXX_TEST_BINARIES $<TARGET_FILE:ex-ui-popup-tests>)
+    list(APPEND CXX_TEST_DEPENDS ex-ui-popup-tests)
   endif()
-  if(TARGET qm-prediction-tests)
-    list(APPEND QM_CXX_TEST_BINARIES $<TARGET_FILE:qm-prediction-tests>)
-    list(APPEND CXX_TEST_DEPENDS qm-prediction-tests)
+  if(TARGET ex-prediction-tests)
+    list(APPEND EX_CXX_TEST_BINARIES $<TARGET_FILE:ex-prediction-tests>)
+    list(APPEND CXX_TEST_DEPENDS ex-prediction-tests)
   endif()
-  if(TARGET qm-script-allocation-tests)
-    list(APPEND QM_CXX_TEST_BINARIES $<TARGET_FILE:qm-script-allocation-tests>)
-    list(APPEND CXX_TEST_DEPENDS qm-script-allocation-tests)
+  if(TARGET ex-script-allocation-tests)
+    list(APPEND EX_CXX_TEST_BINARIES $<TARGET_FILE:ex-script-allocation-tests>)
+    list(APPEND CXX_TEST_DEPENDS ex-script-allocation-tests)
   endif()
-  if(TARGET qm-tsf-allocation-tests)
-    list(APPEND QM_CXX_TEST_BINARIES $<TARGET_FILE:qm-tsf-allocation-tests>)
-    list(APPEND CXX_TEST_DEPENDS qm-tsf-allocation-tests)
+  if(TARGET ex-tsf-allocation-tests)
+    list(APPEND EX_CXX_TEST_BINARIES $<TARGET_FILE:ex-tsf-allocation-tests>)
+    list(APPEND CXX_TEST_DEPENDS ex-tsf-allocation-tests)
   endif()
-  set(QM_CXX_TEST_SCRIPT "${CMAKE_BINARY_DIR}/run_cxx_tests.cmake")
-  file(GENERATE OUTPUT "${QM_CXX_TEST_SCRIPT}" CONTENT
+  set(EX_CXX_TEST_SCRIPT "${CMAKE_BINARY_DIR}/run_cxx_tests.cmake")
+  file(GENERATE OUTPUT "${EX_CXX_TEST_SCRIPT}" CONTENT
 "set(Failed \"\")
-foreach(Binary IN ITEMS ${QM_CXX_TEST_BINARIES})
+foreach(Binary IN ITEMS ${EX_CXX_TEST_BINARIES})
   message(STATUS \"Running \${Binary}\")
   get_filename_component(BinaryName \"\${Binary}\" NAME_WE)
   set(BinaryArgs \"\${Binary}\")
   # 分片透传（GTEST_SHARD_INDEX/GTEST_TOTAL_SHARDS，gtest 官方分片变量名）：环境变量由 execute_process 原生继承，
   # 每个二进制只跑自己负责的子集，CI 矩阵分片据此并行。
-  # 时长输出：设置 QM_GTEST_DURATION_DIR 时追加 --gtest_output=json:<目录>/<二进制>.json，
-  # 分片运行时带分片下标防覆盖，供 qmclient_scripts/test_durations.py 汇总（等价 GTEST_OUTPUT）。
-  if(DEFINED ENV{QM_GTEST_DURATION_DIR} AND NOT \"\$ENV{QM_GTEST_DURATION_DIR}\" STREQUAL \"\")
-    file(MAKE_DIRECTORY \"\$ENV{QM_GTEST_DURATION_DIR}\")
-    set(DurationFile \"\$ENV{QM_GTEST_DURATION_DIR}/\${BinaryName}\")
+  # 时长输出：设置 EX_GTEST_DURATION_DIR 时追加 --gtest_output=json:<目录>/<二进制>.json，
+  # 分片运行时带分片下标防覆盖，供 exclient_scripts/test_durations.py 汇总（等价 GTEST_OUTPUT）。
+  if(DEFINED ENV{EX_GTEST_DURATION_DIR} AND NOT \"\$ENV{EX_GTEST_DURATION_DIR}\" STREQUAL \"\")
+    file(MAKE_DIRECTORY \"\$ENV{EX_GTEST_DURATION_DIR}\")
+    set(DurationFile \"\$ENV{EX_GTEST_DURATION_DIR}/\${BinaryName}\")
     if(DEFINED ENV{GTEST_SHARD_INDEX} AND NOT \"\$ENV{GTEST_SHARD_INDEX}\" STREQUAL \"\")
       string(APPEND DurationFile \".shard\$ENV{GTEST_SHARD_INDEX}\")
     endif()
@@ -7931,7 +7931,7 @@ if(Failed)
 endif()
 ")
   add_custom_target(run_cxx_tests
-    COMMAND ${CMAKE_COMMAND} -P ${QM_CXX_TEST_SCRIPT}
+    COMMAND ${CMAKE_COMMAND} -P ${EX_CXX_TEST_SCRIPT}
     COMMENT Running unit tests
     DEPENDS ${CXX_TEST_DEPENDS}
     WORKING_DIRECTORY ${PROJECT_BINARY_DIR}
@@ -7939,26 +7939,26 @@ endif()
   )
   # CTest 并行入口：6 个测试二进制各是一条 CTest 用例，-j 并行调度省的是二进制之间
   # 串行等待的墙钟；单个 testrunner 内部仍保持串行（分片见生成脚本）。并行度可用环境变量
-  # QM_CXX_TEST_JOBS 覆盖，默认 6。同一构建目录内只通过这一个目标并行，不与其他
+  # EX_CXX_TEST_JOBS 覆盖，默认 6。同一构建目录内只通过这一个目标并行，不与其他
   # 构建/测试目标同时跑（见 scripts_overview 的串行约束）。
-  if(DEFINED ENV{QM_CXX_TEST_JOBS} AND NOT "$ENV{QM_CXX_TEST_JOBS}" STREQUAL "")
-    set(QM_CXX_TEST_JOBS "$ENV{QM_CXX_TEST_JOBS}")
+  if(DEFINED ENV{EX_CXX_TEST_JOBS} AND NOT "$ENV{EX_CXX_TEST_JOBS}" STREQUAL "")
+    set(EX_CXX_TEST_JOBS "$ENV{EX_CXX_TEST_JOBS}")
   else()
-    set(QM_CXX_TEST_JOBS 6)
+    set(EX_CXX_TEST_JOBS 6)
   endif()
   # 纯构建入口：只编译全部测试二进制、不运行。Release CI 的构建腿用它产出工件，
   # 实际运行由下游分片 job 下载二进制后分片执行，避免"构建腿串行全跑一遍 +
   # 分片再跑一遍"的双倍成本。
   add_custom_target(build_cxx_test_binaries DEPENDS ${CXX_TEST_DEPENDS})
   add_custom_target(run_cxx_tests_parallel
-    COMMAND ${CMAKE_COMMAND} -E chdir ${CMAKE_BINARY_DIR} ${CMAKE_CTEST_COMMAND} --output-on-failure -j ${QM_CXX_TEST_JOBS} -L cxx
+    COMMAND ${CMAKE_COMMAND} -E chdir ${CMAKE_BINARY_DIR} ${CMAKE_CTEST_COMMAND} --output-on-failure -j ${EX_CXX_TEST_JOBS} -L cxx
     COMMENT "Running C++ tests in parallel via CTest"
     DEPENDS ${CXX_TEST_DEPENDS}
     WORKING_DIRECTORY ${PROJECT_BINARY_DIR}
     USES_TERMINAL
   )
   add_custom_target(run_cxx_tests_verbose
-    COMMAND ${CMAKE_COMMAND} -E env QM_TEST_VERBOSE=1 GTEST_BRIEF=0 ${CMAKE_COMMAND} -P ${QM_CXX_TEST_SCRIPT}
+    COMMAND ${CMAKE_COMMAND} -E env EX_TEST_VERBOSE=1 GTEST_BRIEF=0 ${CMAKE_COMMAND} -P ${EX_CXX_TEST_SCRIPT}
     COMMENT "Running unit tests with full logs"
     DEPENDS ${CXX_TEST_DEPENDS}
     WORKING_DIRECTORY ${PROJECT_BINARY_DIR}
@@ -7988,77 +7988,77 @@ endif()
 
 if(TARGET benchmark::benchmark AND SERVER AND FREETYPE_FOUND)
   # 对象库集合与 testrunner 一致，基准可覆盖 base/engine/game 各层代码
-  add_executable(qm-benchmarks EXCLUDE_FROM_ALL
-    src/test/benchmark/qm_ghost_benchmark.cpp
-    src/test/benchmark/qm_local_world_benchmark.cpp
-    src/test/benchmark/qm_practice_predict_benchmark.cpp
-    src/game/client/components/qmclient/local_world.cpp
-    src/test/benchmark/qm_skin_download_benchmark.cpp
-    src/test/benchmark/qm_asset_names_benchmark.cpp
+  add_executable(ex-benchmarks EXCLUDE_FROM_ALL
+    src/test/benchmark/ex_ghost_benchmark.cpp
+    src/test/benchmark/ex_local_world_benchmark.cpp
+    src/test/benchmark/ex_practice_predict_benchmark.cpp
+    src/game/client/components/exclient/local_world.cpp
+    src/test/benchmark/ex_skin_download_benchmark.cpp
+    src/test/benchmark/ex_asset_names_benchmark.cpp
     src/game/client/components/assets_resource_registry.cpp
-    src/test/benchmark/qm_startup_info_benchmark.cpp
-    src/test/benchmark/qm_perf_logging_benchmark.cpp
-    src/test/benchmark/qm_benchmark_main.cpp
-    src/test/benchmark/qm_online_replay_benchmark.cpp
-    src/test/benchmark/qm_route_render_cache_benchmark.cpp
-    src/game/client/components/qmclient/bind_workshop.cpp
-    src/game/client/components/qmclient/bind_editor.cpp
-    src/test/benchmark/qm_str_benchmark.cpp
-    src/test/benchmark/qm_update_benchmark.cpp
-    src/game/client/components/qmclient/update_manifest.cpp
-    src/game/client/components/qmclient/update_version.cpp
-    src/test/benchmark/qm_anim_benchmark.cpp
-    src/test/benchmark/qm_text_benchmark.cpp
-    src/test/benchmark/qm_ime_layout_benchmark.cpp
-    src/test/benchmark/qm_chat_layout_benchmark.cpp
-    src/test/benchmark/qm_browser_map_preview_benchmark.cpp
-    src/test/benchmark/qm_physics_benchmark.cpp
-    src/test/benchmark/qm_scoreboard_layout_benchmark.cpp
-    src/test/benchmark/qm_translate_benchmark.cpp
-    src/game/client/components/qmclient/translate/translate_jobs.cpp
-    src/game/client/components/qmclient/translate/translate_parse.cpp
-    src/game/client/components/qmclient/translate/translate_backend.cpp
-    src/game/client/components/qmclient/translate/translate_backend_http.cpp
-    src/game/client/components/qmclient/translate/translate_backend_cloud.cpp
-    src/game/client/components/qmclient/translate/translate_probe.cpp
-    src/game/client/components/qmclient/translate/translate_backend_auto.cpp
-    src/game/client/components/qmclient/translate/translate_detect.cpp
-    src/test/benchmark/qm_net_benchmark.cpp
-    src/test/benchmark/qm_snapshot_benchmark.cpp
-    src/test/benchmark/qm_render_layer_batch_benchmark.cpp
-    src/test/benchmark/qm_font_raster_benchmark.cpp
-    src/test/benchmark/qm_glyph_geometry_benchmark.cpp
-    src/test/benchmark/qm_font_search_benchmark.cpp
-    src/test/benchmark/qm_skin_sort_benchmark.cpp
-    src/test/benchmark/qm_skin_list_benchmark.cpp
-    src/test/benchmark/qm_skin_glow_benchmark.cpp
+    src/test/benchmark/ex_startup_info_benchmark.cpp
+    src/test/benchmark/ex_perf_logging_benchmark.cpp
+    src/test/benchmark/ex_benchmark_main.cpp
+    src/test/benchmark/ex_online_replay_benchmark.cpp
+    src/test/benchmark/ex_route_render_cache_benchmark.cpp
+    src/game/client/components/exclient/bind_workshop.cpp
+    src/game/client/components/exclient/bind_editor.cpp
+    src/test/benchmark/ex_str_benchmark.cpp
+    src/test/benchmark/ex_update_benchmark.cpp
+    src/game/client/components/exclient/update_manifest.cpp
+    src/game/client/components/exclient/update_version.cpp
+    src/test/benchmark/ex_anim_benchmark.cpp
+    src/test/benchmark/ex_text_benchmark.cpp
+    src/test/benchmark/ex_ime_layout_benchmark.cpp
+    src/test/benchmark/ex_chat_layout_benchmark.cpp
+    src/test/benchmark/ex_browser_map_preview_benchmark.cpp
+    src/test/benchmark/ex_physics_benchmark.cpp
+    src/test/benchmark/ex_scoreboard_layout_benchmark.cpp
+    src/test/benchmark/ex_translate_benchmark.cpp
+    src/game/client/components/exclient/translate/translate_jobs.cpp
+    src/game/client/components/exclient/translate/translate_parse.cpp
+    src/game/client/components/exclient/translate/translate_backend.cpp
+    src/game/client/components/exclient/translate/translate_backend_http.cpp
+    src/game/client/components/exclient/translate/translate_backend_cloud.cpp
+    src/game/client/components/exclient/translate/translate_probe.cpp
+    src/game/client/components/exclient/translate/translate_backend_auto.cpp
+    src/game/client/components/exclient/translate/translate_detect.cpp
+    src/test/benchmark/ex_net_benchmark.cpp
+    src/test/benchmark/ex_snapshot_benchmark.cpp
+    src/test/benchmark/ex_render_layer_batch_benchmark.cpp
+    src/test/benchmark/ex_font_raster_benchmark.cpp
+    src/test/benchmark/ex_glyph_geometry_benchmark.cpp
+    src/test/benchmark/ex_font_search_benchmark.cpp
+    src/test/benchmark/ex_skin_sort_benchmark.cpp
+    src/test/benchmark/ex_skin_list_benchmark.cpp
+    src/test/benchmark/ex_skin_glow_benchmark.cpp
     src/game/client/components/settings_resource_jobs.cpp
     src/game/client/components/settings_runtime_cache.cpp
-    src/game/client/QmUi/QmDropdown.cpp
-    src/test/benchmark/qm_icon_render_benchmark.cpp
+    src/game/client/ExUi/ExDropdown.cpp
+    src/test/benchmark/ex_icon_render_benchmark.cpp
     src/engine/client/text.cpp
-    src/engine/client/qm_video_memory.cpp
+    src/engine/client/ex_video_memory.cpp
     # 拖尾几何构建（BuildEffect 与样式分派的生产实现；每帧每玩家热路径）
-    src/test/benchmark/qm_trail_style_benchmark.cpp
-    src/game/client/components/tclient/qm_tee_trail.cpp
-    src/game/client/components/qmclient/tee_trail_styles.cpp
-    src/game/client/components/qmclient/tee_trail_style_aurora.cpp
-    src/game/client/components/qmclient/tee_trail_style_ink.cpp
-    src/game/client/components/qmclient/tee_trail_style_ignis.cpp
-    src/game/client/components/qmclient/tee_trail_style_stardust.cpp
-    src/game/client/components/qmclient/tee_trail_style_blackflash.cpp
-    src/test/benchmark/qm_steam_benchmark.cpp
-    src/test/benchmark/qm_datafile_benchmark.cpp
+    src/test/benchmark/ex_trail_style_benchmark.cpp
+    src/game/client/components/tclient/ex_tee_trail.cpp
+    src/game/client/components/exclient/tee_trail_styles.cpp
+    src/game/client/components/exclient/tee_trail_style_aurora.cpp
+    src/game/client/components/exclient/tee_trail_style_ink.cpp
+    src/game/client/components/exclient/tee_trail_style_ignis.cpp
+    src/game/client/components/exclient/tee_trail_style_stardust.cpp
+    src/game/client/components/exclient/tee_trail_style_blackflash.cpp
+    src/test/benchmark/ex_steam_benchmark.cpp
+    src/test/benchmark/ex_datafile_benchmark.cpp
     # Steam 客户端探测链（SteamFindClient 基准；依赖 steam_api 的链接桩）
     src/engine/client/steam.cpp
     src/engine/client/steam_probe.cpp
     # 动画实现（testrunner 的 TESTS_EXTRA 同款集合）
-    src/game/client/QmUi/QmLineInputMotion.cpp
-    src/game/client/QmUi/QmAnim.cpp
-    src/game/client/QmUi/QmAnimationBackend.cpp
-    src/game/client/QmUi/QmAnimResolve.cpp
-    src/game/client/QmUi/QmScroll.cpp
-    src/game/client/QmUi/QmTree.cpp
+    src/game/client/ExUi/ExLineInputMotion.cpp
+    src/game/client/ExUi/ExAnim.cpp
+    src/game/client/ExUi/ExAnimationBackend.cpp
+    src/game/client/ExUi/ExAnimResolve.cpp
+    src/game/client/ExUi/ExScroll.cpp
+    src/game/client/ExUi/ExTree.cpp
     $<TARGET_OBJECTS:game-server-without-main>
     $<TARGET_OBJECTS:engine-gfx>
     $<TARGET_OBJECTS:engine-shared>
@@ -8066,33 +8066,33 @@ if(TARGET benchmark::benchmark AND SERVER AND FREETYPE_FOUND)
     $<TARGET_OBJECTS:rust-bridge-shared>
     ${DEPS}
   )
-  add_dependencies(qm-benchmarks generate_protocol)
-  target_link_libraries(qm-benchmarks ${PNG_LIBRARIES} ${WebP_LIBRARIES} benchmark::benchmark ${FREETYPE_LIBRARIES} ${LIBS_SERVER})
+  add_dependencies(ex-benchmarks generate_protocol)
+  target_link_libraries(ex-benchmarks ${PNG_LIBRARIES} ${WebP_LIBRARIES} benchmark::benchmark ${FREETYPE_LIBRARIES} ${LIBS_SERVER})
   if(TARGET steam_api)
     # steam.cpp 只在链接期需要 SteamAPI 符号；探测链本身不调用任何 SteamAPI 函数
-    target_link_libraries(qm-benchmarks steam_api)
+    target_link_libraries(ex-benchmarks steam_api)
   endif()
-  target_include_directories(qm-benchmarks PRIVATE ${FREETYPE_INCLUDE_DIRS})
+  target_include_directories(ex-benchmarks PRIVATE ${FREETYPE_INCLUDE_DIRS})
   if(TARGET_OS STREQUAL "windows")
-    target_link_libraries(qm-benchmarks bcrypt winhttp ws2_32)
+    target_link_libraries(ex-benchmarks bcrypt winhttp ws2_32)
   endif()
   # 加入公共属性循环（src include 路径、MSVC 警告抑制、Windows 宏等）
-  list(APPEND TARGETS_OWN qm-benchmarks)
-  list(APPEND TARGETS_LINK qm-benchmarks)
-  target_compile_definitions(qm-benchmarks PRIVATE
+  list(APPEND TARGETS_OWN ex-benchmarks)
+  list(APPEND TARGETS_LINK ex-benchmarks)
+  target_compile_definitions(ex-benchmarks PRIVATE
     DDNET_TEST_SOURCE_DIR="${PROJECT_SOURCE_DIR}"
   )
   if(MSVC)
-    target_compile_options(qm-benchmarks PRIVATE /bigobj /utf-8)
+    target_compile_options(ex-benchmarks PRIVATE /bigobj /utf-8)
   endif()
   if(PRECOMPILE_HEADERS)
-    target_precompile_headers(qm-benchmarks PRIVATE <benchmark/benchmark.h>)
+    target_precompile_headers(ex-benchmarks PRIVATE <benchmark/benchmark.h>)
   endif()
 
   add_custom_target(run_cxx_benchmarks
-    COMMAND $<TARGET_FILE:qm-benchmarks>
+    COMMAND $<TARGET_FILE:ex-benchmarks>
     COMMENT Running C++ benchmarks
-    DEPENDS qm-benchmarks
+    DEPENDS ex-benchmarks
     WORKING_DIRECTORY ${PROJECT_BINARY_DIR}
     USES_TERMINAL
   )
@@ -8261,7 +8261,7 @@ if(TARGET_OS AND TARGET_BITS)
   endif()
 endif()
 
-if(QMCLIENT_PORTABLE)
+if(EXCLIENT_PORTABLE)
   set(CPACK_PACKAGE_FILE_NAME ${CPACK_PACKAGE_NAME}-${CPACK_PACKAGE_VERSION}-portable-${CPACK_SYSTEM_NAME})
 else()
   set(CPACK_PACKAGE_FILE_NAME ${CPACK_PACKAGE_NAME}-${CPACK_PACKAGE_VERSION}-${CPACK_SYSTEM_NAME})
@@ -8303,14 +8303,14 @@ if(TOOLS)
   if(TARGET_OS STREQUAL "windows")
     # 普通归档收录完整实用工具；便携版只收运行依赖，工具从单一清单选择。
     set(TARGET_TOOLS)
-    if(NOT QMCLIENT_PORTABLE)
-      set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/qmclient_scripts/windows_release_tools.txt")
-      file(STRINGS "${PROJECT_SOURCE_DIR}/qmclient_scripts/windows_release_tools.txt" QMCLIENT_RELEASE_TOOLS)
-      foreach(qm_tool ${QMCLIENT_RELEASE_TOOLS})
-        if(TARGET ${qm_tool})
-          list(APPEND TARGET_TOOLS ${qm_tool})
-        elseif(NOT qm_tool STREQUAL "map_render")
-          message(FATAL_ERROR "Missing Windows release tool target: ${qm_tool}")
+    if(NOT EXCLIENT_PORTABLE)
+      set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/exclient_scripts/windows_release_tools.txt")
+      file(STRINGS "${PROJECT_SOURCE_DIR}/exclient_scripts/windows_release_tools.txt" EXCLIENT_RELEASE_TOOLS)
+      foreach(ex_tool ${EXCLIENT_RELEASE_TOOLS})
+        if(TARGET ${ex_tool})
+          list(APPEND TARGET_TOOLS ${ex_tool})
+        elseif(NOT ex_tool STREQUAL "map_render")
+          message(FATAL_ERROR "Missing Windows release tool target: ${ex_tool}")
         endif()
       endforeach()
     endif()
@@ -8328,24 +8328,24 @@ set(CPACK_TARGETS)
 if(TARGET game-client)
   list(APPEND CPACK_TARGETS game-client)
   # 网易云注入运行时必须与客户端一起发布并保持同级。
-  foreach(qm_nmt_runtime_target qm-nmt-helper qm-nmt-hook64 qm-nmt-bootstrap)
-    if(TARGET ${qm_nmt_runtime_target})
-      list(APPEND CPACK_TARGETS ${qm_nmt_runtime_target})
+  foreach(ex_nmt_runtime_target ex-nmt-helper ex-nmt-hook64 ex-nmt-bootstrap)
+    if(TARGET ${ex_nmt_runtime_target})
+      list(APPEND CPACK_TARGETS ${ex_nmt_runtime_target})
     endif()
   endforeach()
   # 汽水音乐 Hook Helper 与客户端同级发布。
-  if(TARGET qm-soda-helper)
-    list(APPEND CPACK_TARGETS qm-soda-helper)
+  if(TARGET ex-soda-helper)
+    list(APPEND CPACK_TARGETS ex-soda-helper)
   endif()
-  if(TARGET qm-music-helper)
-    list(APPEND CPACK_TARGETS qm-music-helper)
+  if(TARGET ex-music-helper)
+    list(APPEND CPACK_TARGETS ex-music-helper)
   endif()
 endif()
-if(TARGET qm-client-updater)
-  list(APPEND CPACK_TARGETS qm-client-updater)
+if(TARGET ex-client-updater)
+  list(APPEND CPACK_TARGETS ex-client-updater)
 endif()
-if(TARGET qm-client-uninstaller AND NOT QMCLIENT_PORTABLE)
-  list(APPEND CPACK_TARGETS qm-client-uninstaller)
+if(TARGET ex-client-uninstaller AND NOT EXCLIENT_PORTABLE)
+  list(APPEND CPACK_TARGETS ex-client-uninstaller)
 endif()
 if(TARGET game-server)
   list(APPEND CPACK_TARGETS game-server)
@@ -8355,47 +8355,47 @@ if(STEAMAPI_KIND STREQUAL SHARED AND NOT STEAMAPI_RUNTIME_FILE_NAME)
 endif()
 # 安装器与归档共享运行时目标清单，工具程序不进入 Setup。
 if(TARGET_OS STREQUAL "windows" AND TARGET game-client AND TARGET game-server)
-  set(QMCLIENT_SETUP_RUNTIME_FILES "")
-  foreach(qm_setup_target ${CPACK_TARGETS})
-    string(APPEND QMCLIENT_SETUP_RUNTIME_FILES "$<TARGET_FILE_NAME:${qm_setup_target}>\n")
+  set(EXCLIENT_SETUP_RUNTIME_FILES "")
+  foreach(ex_setup_target ${CPACK_TARGETS})
+    string(APPEND EXCLIENT_SETUP_RUNTIME_FILES "$<TARGET_FILE_NAME:${ex_setup_target}>\n")
   endforeach()
-  file(GENERATE OUTPUT "${PROJECT_BINARY_DIR}/qmclient-setup-runtime.txt" CONTENT "${QMCLIENT_SETUP_RUNTIME_FILES}")
+  file(GENERATE OUTPUT "${PROJECT_BINARY_DIR}/exclient-setup-runtime.txt" CONTENT "${EXCLIENT_SETUP_RUNTIME_FILES}")
   # 归档不携带安装器专用卸载组件；它只在 Setup 安装目录内配合 unins000 使用。
-  set(QMCLIENT_ARCHIVE_RUNTIME_TARGETS ${CPACK_TARGETS})
-  list(REMOVE_ITEM QMCLIENT_ARCHIVE_RUNTIME_TARGETS qm-client-uninstaller)
-  set(QMCLIENT_ARCHIVE_RUNTIME_FILES "")
-  foreach(qm_archive_target ${QMCLIENT_ARCHIVE_RUNTIME_TARGETS})
-    string(APPEND QMCLIENT_ARCHIVE_RUNTIME_FILES "$<TARGET_FILE_NAME:${qm_archive_target}>\n")
+  set(EXCLIENT_ARCHIVE_RUNTIME_TARGETS ${CPACK_TARGETS})
+  list(REMOVE_ITEM EXCLIENT_ARCHIVE_RUNTIME_TARGETS ex-client-uninstaller)
+  set(EXCLIENT_ARCHIVE_RUNTIME_FILES "")
+  foreach(ex_archive_target ${EXCLIENT_ARCHIVE_RUNTIME_TARGETS})
+    string(APPEND EXCLIENT_ARCHIVE_RUNTIME_FILES "$<TARGET_FILE_NAME:${ex_archive_target}>\n")
   endforeach()
-  file(GENERATE OUTPUT "${PROJECT_BINARY_DIR}/qmclient-archive-runtime.txt" CONTENT "${QMCLIENT_ARCHIVE_RUNTIME_FILES}")
+  file(GENERATE OUTPUT "${PROJECT_BINARY_DIR}/exclient-archive-runtime.txt" CONTENT "${EXCLIENT_ARCHIVE_RUNTIME_FILES}")
   # Setup 载荷只允许收录当前配置声明的运行时 DLL。构建目录可能留着旧版本
   # （例如已迁到 SDL3 的 SDL2.dll），按 glob 复制会把废弃运行时重新装回。
-  set(QMCLIENT_SETUP_RUNTIME_DLLS "")
-  foreach(qm_setup_runtime_file ${COPY_FILES})
-    if(qm_setup_runtime_file)
-      get_filename_component(qm_setup_runtime_name "${qm_setup_runtime_file}" NAME)
-      string(APPEND QMCLIENT_SETUP_RUNTIME_DLLS "${qm_setup_runtime_name}\n")
+  set(EXCLIENT_SETUP_RUNTIME_DLLS "")
+  foreach(ex_setup_runtime_file ${COPY_FILES})
+    if(ex_setup_runtime_file)
+      get_filename_component(ex_setup_runtime_name "${ex_setup_runtime_file}" NAME)
+      string(APPEND EXCLIENT_SETUP_RUNTIME_DLLS "${ex_setup_runtime_name}\n")
     endif()
   endforeach()
-  foreach(qm_msvc_runtime_name ${QM_MSVC_RUNTIME_DLL_NAMES})
-    string(APPEND QMCLIENT_SETUP_RUNTIME_DLLS "${qm_msvc_runtime_name}\n")
+  foreach(ex_msvc_runtime_name ${EX_MSVC_RUNTIME_DLL_NAMES})
+    string(APPEND EXCLIENT_SETUP_RUNTIME_DLLS "${ex_msvc_runtime_name}\n")
   endforeach()
   # Steam 运行库由独立官方文件提供，不在 COPY_FILES 中，但客户端对它存在加载时依赖。
   if(STEAMAPI_RUNTIME_FILE_NAME)
-    string(APPEND QMCLIENT_SETUP_RUNTIME_DLLS "${STEAMAPI_RUNTIME_FILE_NAME}\n")
+    string(APPEND EXCLIENT_SETUP_RUNTIME_DLLS "${STEAMAPI_RUNTIME_FILE_NAME}\n")
   endif()
-  file(GENERATE OUTPUT "${PROJECT_BINARY_DIR}/qmclient-setup-dlls.txt" CONTENT "${QMCLIENT_SETUP_RUNTIME_DLLS}")
+  file(GENERATE OUTPUT "${PROJECT_BINARY_DIR}/exclient-setup-dlls.txt" CONTENT "${EXCLIENT_SETUP_RUNTIME_DLLS}")
 endif()
 if(TARGET_OS STREQUAL "windows")
-  set(QMCLIENT_ARCHIVE_TOOL_FILES "")
-  foreach(qm_tool ${TARGET_TOOLS})
-    string(APPEND QMCLIENT_ARCHIVE_TOOL_FILES "$<TARGET_FILE_NAME:${qm_tool}>\n")
+  set(EXCLIENT_ARCHIVE_TOOL_FILES "")
+  foreach(ex_tool ${TARGET_TOOLS})
+    string(APPEND EXCLIENT_ARCHIVE_TOOL_FILES "$<TARGET_FILE_NAME:${ex_tool}>\n")
   endforeach()
-  file(GENERATE OUTPUT "${PROJECT_BINARY_DIR}/qmclient-archive-tools.txt" CONTENT "${QMCLIENT_ARCHIVE_TOOL_FILES}")
+  file(GENERATE OUTPUT "${PROJECT_BINARY_DIR}/exclient-archive-tools.txt" CONTENT "${EXCLIENT_ARCHIVE_TOOL_FILES}")
 endif()
 list(APPEND CPACK_TARGETS ${TARGET_TOOLS})
 set(CPACK_ARCHIVE_TARGETS ${CPACK_TARGETS})
-list(REMOVE_ITEM CPACK_ARCHIVE_TARGETS qm-client-uninstaller)
+list(REMOVE_ITEM CPACK_ARCHIVE_TARGETS ex-client-uninstaller)
 
 set(CPACK_DIRS
   data
@@ -8410,8 +8410,8 @@ if(STEAMAPI_RUNTIME_FILE_NAME)
   list(APPEND CPACK_FILES ${STEAMAPI_RUNTIME_FILE_NAME})
 endif()
 set(CPACK_BINARY_FILES)
-foreach(qm_msvc_runtime_name ${QM_MSVC_RUNTIME_DLL_NAMES})
-  list(APPEND CPACK_BINARY_FILES "${PROJECT_BINARY_DIR}/${qm_msvc_runtime_name}")
+foreach(ex_msvc_runtime_name ${EX_MSVC_RUNTIME_DLL_NAMES})
+  list(APPEND CPACK_BINARY_FILES "${PROJECT_BINARY_DIR}/${ex_msvc_runtime_name}")
 endforeach()
 
 set(CPACK_GEN_FILES
@@ -8419,13 +8419,13 @@ set(CPACK_GEN_FILES
   ${METAL_SHADER_FILE_LIST}
 )
 if(TARGET_OS STREQUAL "windows" AND TARGET game-client AND TARGET game-server)
-  string(REPLACE ";" "\n" QMCLIENT_SETUP_GENERATED_FILES "${CPACK_GEN_FILES}")
-  file(GENERATE OUTPUT "${PROJECT_BINARY_DIR}/qmclient-setup-generated.txt" CONTENT "${QMCLIENT_SETUP_GENERATED_FILES}")
+  string(REPLACE ";" "\n" EXCLIENT_SETUP_GENERATED_FILES "${CPACK_GEN_FILES}")
+  file(GENERATE OUTPUT "${PROJECT_BINARY_DIR}/exclient-setup-generated.txt" CONTENT "${EXCLIENT_SETUP_GENERATED_FILES}")
 endif()
 
 if(TARGET_OS STREQUAL "windows")
-  if(QMCLIENT_PORTABLE)
-    list(APPEND CPACK_FILES qmclient_scripts/portable/config_directory.bat qmclient_scripts/portable/storage.cfg)
+  if(EXCLIENT_PORTABLE)
+    list(APPEND CPACK_FILES exclient_scripts/portable/config_directory.bat exclient_scripts/portable/storage.cfg)
   else()
     list(APPEND CPACK_FILES other/config_directory.bat storage.cfg)
   endif()
@@ -8678,7 +8678,7 @@ if(CLIENT AND DMGBUILD_FOUND)
 	${DMG_VULKAN_RUNTIME_COPY_COMMANDS}
     COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/darwin_strip_rpath.py ${CMAKE_OTOOL} ${CMAKE_INSTALL_NAME_TOOL} ${DMG_TMPDIR}/${CLIENT_EXECUTABLE}.app/Contents/MacOS/${CLIENT_EXECUTABLE}
     COMMAND ${CMAKE_INSTALL_NAME_TOOL} -add_rpath @loader_path/../Frameworks ${DMG_TMPDIR}/${CLIENT_EXECUTABLE}.app/Contents/MacOS/${CLIENT_EXECUTABLE}
-    COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/qmclient_scripts/darwin_fix_install_names.py ${CMAKE_OTOOL} ${CMAKE_INSTALL_NAME_TOOL} ${DMG_TMPDIR}/${CLIENT_EXECUTABLE}.app/Contents/Frameworks --executable ${DMG_TMPDIR}/${CLIENT_EXECUTABLE}.app/Contents/MacOS/${CLIENT_EXECUTABLE}
+    COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/exclient_scripts/darwin_fix_install_names.py ${CMAKE_OTOOL} ${CMAKE_INSTALL_NAME_TOOL} ${DMG_TMPDIR}/${CLIENT_EXECUTABLE}.app/Contents/Frameworks --executable ${DMG_TMPDIR}/${CLIENT_EXECUTABLE}.app/Contents/MacOS/${CLIENT_EXECUTABLE}
     ${DMG_SDL3_PRUNE_COMMANDS}
     ${DMG_STRIP_COMMANDS}
     ${DMG_SDL3_FRAMEWORK_SIGN_COMMANDS}
@@ -8756,7 +8756,7 @@ foreach(ext zip tar.gz tar.xz 7z)
   set(TMPDIR pack_${CPACK_PACKAGE_FILE_NAME}_${EXT_SLUG}/${CPACK_PACKAGE_FILE_NAME})
 
   set(COPY_FILE_COMMANDS)
-  if(QMCLIENT_TEST_STORAGE)
+  if(EXCLIENT_TEST_STORAGE)
     # 隔离测试客户端不允许作为发布包分发。
     list(APPEND COPY_FILE_COMMANDS COMMAND ${CMAKE_COMMAND} -E false)
   endif()
@@ -8791,7 +8791,7 @@ foreach(ext zip tar.gz tar.xz 7z)
   if(ext STREQUAL zip)
     # 不用 `cmake -E tar --format=zip`：它按宿主代码页写归档名，Windows 上会把
     # 非 ASCII 文件名写成 `?`，客户端因此找不到字体文件，发布校验也会看到重复条目。
-    set(PACKAGE_COMMAND COMMAND ${CMAKE_COMMAND} -E chdir pack_${CPACK_PACKAGE_FILE_NAME}_${EXT_SLUG} ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/qmclient_scripts/zip_pack.py --source ${CPACK_PACKAGE_FILE_NAME} --output ../${CPACK_PACKAGE_FILE_NAME}.${ext})
+    set(PACKAGE_COMMAND COMMAND ${CMAKE_COMMAND} -E chdir pack_${CPACK_PACKAGE_FILE_NAME}_${EXT_SLUG} ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/exclient_scripts/zip_pack.py --source ${CPACK_PACKAGE_FILE_NAME} --output ../${CPACK_PACKAGE_FILE_NAME}.${ext})
   elseif(ext STREQUAL tar.gz)
     set(PACKAGE_COMMAND COMMAND ${CMAKE_COMMAND} -E chdir pack_${CPACK_PACKAGE_FILE_NAME}_${EXT_SLUG} ${CMAKE_COMMAND} -E tar cz ../${CPACK_PACKAGE_FILE_NAME}.${ext} -- ${CPACK_PACKAGE_FILE_NAME}/)
   elseif(ext STREQUAL tar.xz)
@@ -8837,17 +8837,17 @@ else()
 endif()
 
 # 本地 Windows 完整发布入口；普通客户端编译不触发打包和发布目录写入。
-if(TARGET_OS STREQUAL "windows" AND NOT QMCLIENT_PORTABLE AND NOT QMCLIENT_TEST_STORAGE)
-  set(QMCLIENT_RELEASE_DIRECTORY "${PROJECT_SOURCE_DIR}/QmClient_Release" CACHE PATH "Local Windows release artifact directory")
-  set(QMCLIENT_RELEASE_JOBS 6 CACHE STRING "Jobs for the isolated portable release build")
+if(TARGET_OS STREQUAL "windows" AND NOT EXCLIENT_PORTABLE AND NOT EXCLIENT_TEST_STORAGE)
+  set(EXCLIENT_RELEASE_DIRECTORY "${PROJECT_SOURCE_DIR}/ExClient_Release" CACHE PATH "Local Windows release artifact directory")
+  set(EXCLIENT_RELEASE_JOBS 6 CACHE STRING "Jobs for the isolated portable release build")
   add_custom_target(package_windows_release
-    COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/qmclient_scripts/package_windows_release.py
+    COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/exclient_scripts/package_windows_release.py
       --build-dir ${PROJECT_BINARY_DIR}
-      --output-dir ${QMCLIENT_RELEASE_DIRECTORY}
+      --output-dir ${EXCLIENT_RELEASE_DIRECTORY}
       --package-name ${CPACK_PACKAGE_FILE_NAME}
       --portable-package-name ${CPACK_PACKAGE_NAME}-${CPACK_PACKAGE_VERSION}-portable-${CPACK_SYSTEM_NAME}
       --version ${CPACK_PACKAGE_VERSION}
-      --jobs ${QMCLIENT_RELEASE_JOBS}
+      --jobs ${EXCLIENT_RELEASE_JOBS}
     DEPENDS package_7z
     VERBATIM
     USES_TERMINAL
@@ -8896,12 +8896,12 @@ set(TARGETS ${TARGETS_OWN} ${TARGETS_DEP})
 foreach(target ${TARGETS})
   if(MSVC)
     set_property(TARGET ${target} PROPERTY MSVC_RUNTIME_LIBRARY MultiThreaded$<${DBG}:Debug>) # Use static CRT
-    if(QM_MSVC_OPTIMIZE_GLOBAL_DATA)
+    if(EX_MSVC_OPTIMIZE_GLOBAL_DATA)
       # 分离全局数据，使链接器能够删除未引用数据并折叠相同常量。
       target_compile_options(${target} PRIVATE $<$<CONFIG:Release,RelWithDebInfo,MinSizeRel>:/Gw>)
     endif()
     target_compile_options(${target} PRIVATE /Zc:__cplusplus) # Fixes the __cplusplus macro
-    if(NOT QM_DISABLE_PARALLEL_COMPILE)
+    if(NOT EX_DISABLE_PARALLEL_COMPILE)
       target_compile_options(${target} PRIVATE /MP) # Use multiple cores
     endif()
     target_compile_options(${target} PRIVATE /EHsc) # Only catch C++ exceptions with catch.
@@ -8912,13 +8912,13 @@ foreach(target ${TARGETS})
     # Enable Edit & Continue (Hot Reload) support
     if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.25)
       if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
-        if(QM_MSVC_USE_EMBEDDED_DEBUG_INFO)
+        if(EX_MSVC_USE_EMBEDDED_DEBUG_INFO)
           set_property(TARGET ${target} PROPERTY MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug,Release,RelWithDebInfo>:Embedded>")
         else()
           set_property(TARGET ${target} PROPERTY MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug,Release,RelWithDebInfo>:ProgramDatabase>")
         endif()
       else()
-        if(QM_MSVC_USE_EMBEDDED_DEBUG_INFO)
+        if(EX_MSVC_USE_EMBEDDED_DEBUG_INFO)
           set_property(TARGET ${target} PROPERTY MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug,Release,RelWithDebInfo>:Embedded>")
         else()
           set_property(TARGET ${target} PROPERTY MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug>:EditAndContinue>$<$<CONFIG:Release,RelWithDebInfo>:ProgramDatabase>")
@@ -8931,11 +8931,11 @@ foreach(target ${TARGETS})
         $<$<CONFIG:Release,RelWithDebInfo>:/OPT:ICF>
       )
     endif()
-    # QmClient strict build options
-    if(QM_MSVC_ANALYZE)
+    # ExClient strict build options
+    if(EX_MSVC_ANALYZE)
       target_compile_options(${target} PRIVATE /analyze)
     endif()
-    if(QM_STRICT_WARNINGS)
+    if(EX_STRICT_WARNINGS)
       target_compile_options(${target} PRIVATE /WX)
     endif()
   endif()

@@ -26,17 +26,17 @@
 #include <engine/shared/filecollection.h>
 #include <engine/shared/json.h>
 #include <engine/shared/jsonwriter.h>
-#include <engine/shared/qm_storage_layout.h>
+#include <engine/shared/ex_storage_layout.h>
 #include <engine/storage.h>
 #include <engine/textrender.h>
 
 #include <generated/client_data.h>
 
-#include <game/client/QmUi/UiProgressRing.h>
+#include <game/client/ExUi/UiProgressRing.h>
 #include <game/client/components/camera.h>
 #include <game/client/gameclient.h>
 #include <game/client/lineinput.h>
-#include <game/client/qm_icon.h>
+#include <game/client/ex_icon.h>
 #include <game/client/ui.h>
 #include <game/client/ui_listbox.h>
 #include <game/client/ui_scrollregion.h>
@@ -59,11 +59,11 @@
 using namespace FontIcons;
 
 
-static constexpr const char *QM_EDITOR_COLLAB_SNAPSHOT_PATH = qm_storage::EDITOR_COLLAB_SNAPSHOT_FILE;
-static constexpr const char *QM_EDITOR_COLLAB_INCOMING_PATH = qm_storage::EDITOR_COLLAB_INCOMING_FILE;
-static constexpr int QM_EDITOR_COLLAB_MAX_MEMBERS = 4;
-static constexpr int QM_EDITOR_COLLAB_PUSH_DELAY_MS = 260;
-static constexpr int QM_EDITOR_COLLAB_MAX_MAP_BYTES = 18 * 1024 * 1024;
+static constexpr const char *EX_EDITOR_COLLAB_SNAPSHOT_PATH = ex_storage::EDITOR_COLLAB_SNAPSHOT_FILE;
+static constexpr const char *EX_EDITOR_COLLAB_INCOMING_PATH = ex_storage::EDITOR_COLLAB_INCOMING_FILE;
+static constexpr int EX_EDITOR_COLLAB_MAX_MEMBERS = 4;
+static constexpr int EX_EDITOR_COLLAB_PUSH_DELAY_MS = 260;
+static constexpr int EX_EDITOR_COLLAB_MAX_MAP_BYTES = 18 * 1024 * 1024;
 
 
 CEditor::CEditor() :
@@ -409,7 +409,7 @@ void CEditor::DoAudioPreview(CUIRect View, const void *pPlayPauseButtonId, const
 	// play/pause button
 	{
 		View.VSplitLeft(View.h, &Button, &View);
-		if(DoButton_QmIcon(pPlayPauseButtonId, Sound()->IsPlaying(SampleId) ? EQmIcon::PAUSE : EQmIcon::PLAY, Sound()->IsPlaying(SampleId) ? FONT_ICON_PAUSE : FONT_ICON_PLAY, 0, &Button, BUTTONFLAG_LEFT, Localize("Play/pause audio preview.", "Editor"), IGraphics::CORNER_ALL) ||
+		if(DoButton_ExIcon(pPlayPauseButtonId, Sound()->IsPlaying(SampleId) ? EExIcon::PAUSE : EExIcon::PLAY, Sound()->IsPlaying(SampleId) ? FONT_ICON_PAUSE : FONT_ICON_PLAY, 0, &Button, BUTTONFLAG_LEFT, Localize("Play/pause audio preview.", "Editor"), IGraphics::CORNER_ALL) ||
 			(m_Dialog == DIALOG_NONE && CLineInput::GetActiveInput() == nullptr && Input()->KeyPress(KEY_SPACE)))
 		{
 			if(Sound()->IsPlaying(SampleId))
@@ -429,7 +429,7 @@ void CEditor::DoAudioPreview(CUIRect View, const void *pPlayPauseButtonId, const
 	{
 		View.VSplitLeft(2.0f, nullptr, &View);
 		View.VSplitLeft(View.h, &Button, &View);
-		if(DoButton_QmIcon(pStopButtonId, EQmIcon::STOP, FONT_ICON_STOP, 0, &Button, BUTTONFLAG_LEFT, Localize("Stop audio preview.", "Editor"), IGraphics::CORNER_ALL))
+		if(DoButton_ExIcon(pStopButtonId, EExIcon::STOP, FONT_ICON_STOP, 0, &Button, BUTTONFLAG_LEFT, Localize("Stop audio preview.", "Editor"), IGraphics::CORNER_ALL))
 		{
 			Sound()->Stop(SampleId);
 		}
@@ -526,7 +526,7 @@ void CEditor::DoMapTabs(CUIRect MapTabs)
 		else
 		{
 			const bool ShowCloseIcon = !Map.m_Modified || Ui()->HotItem() == &Map.m_TabCloseButtonId;
-			CloseResult = DoButton_QmIcon(&Map.m_TabCloseButtonId, ShowCloseIcon ? EQmIcon::CLOSE : EQmIcon::CIRCLE, ShowCloseIcon ? FONT_ICON_XMARK : FONT_ICON_CIRCLE, 0, &CloseButton, BUTTONFLAG_ALL, Map.m_Modified ? "Close the selected map. This map has unsaved changes." : "Close the selected map.", IGraphics::CORNER_R, ShowCloseIcon ? 9.0f : 6.0f);
+			CloseResult = DoButton_ExIcon(&Map.m_TabCloseButtonId, ShowCloseIcon ? EExIcon::CLOSE : EExIcon::CIRCLE, ShowCloseIcon ? FONT_ICON_XMARK : FONT_ICON_CIRCLE, 0, &CloseButton, BUTTONFLAG_ALL, Map.m_Modified ? "Close the selected map. This map has unsaved changes." : "Close the selected map.", IGraphics::CORNER_R, ShowCloseIcon ? 9.0f : 6.0f);
 		}
 		if(TabResult == 1)
 		{
@@ -620,7 +620,7 @@ void CEditor::DoToolbarLayers(CUIRect ToolBar)
 		// animation buttons
 		ToolbarTop.VSplitLeft(25.0f, &Button, &ToolbarTop);
 		static char s_JumpStartButton = 0;
-		if(DoButton_QmIcon(&s_JumpStartButton, EQmIcon::BACKWARD_STEP, FONT_ICON_BACKWARD_STEP, false, &Button, BUTTONFLAG_LEFT, Localize("Jump to beginning of animation.", "Editor"), IGraphics::CORNER_L))
+		if(DoButton_ExIcon(&s_JumpStartButton, EExIcon::BACKWARD_STEP, FONT_ICON_BACKWARD_STEP, false, &Button, BUTTONFLAG_LEFT, Localize("Jump to beginning of animation.", "Editor"), IGraphics::CORNER_L))
 		{
 			Map()->m_EnvelopeEvaluator.m_AnimateTime = 0;
 			Map()->m_EnvelopeEvaluator.m_Animate = false;
@@ -628,7 +628,7 @@ void CEditor::DoToolbarLayers(CUIRect ToolBar)
 
 		ToolbarTop.VSplitLeft(25.0f, &Button, &ToolbarTop);
 		static char s_AnimateButton = 0;
-		if(DoButton_QmIcon(&s_AnimateButton, Map()->m_EnvelopeEvaluator.m_Animate ? EQmIcon::PAUSE : EQmIcon::PLAY, Map()->m_EnvelopeEvaluator.m_Animate ? FONT_ICON_PAUSE : FONT_ICON_PLAY, Map()->m_EnvelopeEvaluator.m_Animate, &Button, BUTTONFLAG_LEFT, Localize("[Ctrl+M] Toggle animation.", "Editor"), IGraphics::CORNER_NONE) ||
+		if(DoButton_ExIcon(&s_AnimateButton, Map()->m_EnvelopeEvaluator.m_Animate ? EExIcon::PAUSE : EExIcon::PLAY, Map()->m_EnvelopeEvaluator.m_Animate ? FONT_ICON_PAUSE : FONT_ICON_PLAY, Map()->m_EnvelopeEvaluator.m_Animate, &Button, BUTTONFLAG_LEFT, Localize("[Ctrl+M] Toggle animation.", "Editor"), IGraphics::CORNER_NONE) ||
 			(m_Dialog == DIALOG_NONE && CLineInput::GetActiveInput() == nullptr && Input()->KeyPress(KEY_M) && ModPressed))
 		{
 			Map()->m_EnvelopeEvaluator.m_AnimateStart = Client()->GlobalTime() - Map()->m_EnvelopeEvaluator.m_AnimateTime;
@@ -638,7 +638,7 @@ void CEditor::DoToolbarLayers(CUIRect ToolBar)
 		// animation settings button
 		ToolbarTop.VSplitLeft(14.0f, &Button, &ToolbarTop);
 		static char s_AnimateSettingsButton;
-		if(DoButton_QmIcon(&s_AnimateSettingsButton, EQmIcon::CIRCLE_CHEVRON_DOWN, FONT_ICON_CIRCLE_CHEVRON_DOWN, 0, &Button, BUTTONFLAG_LEFT, Localize("Change the animation settings.", "Editor"), IGraphics::CORNER_R, 8.0f))
+		if(DoButton_ExIcon(&s_AnimateSettingsButton, EExIcon::CIRCLE_CHEVRON_DOWN, FONT_ICON_CIRCLE_CHEVRON_DOWN, 0, &Button, BUTTONFLAG_LEFT, Localize("Change the animation settings.", "Editor"), IGraphics::CORNER_R, 8.0f))
 		{
 			Map()->m_EnvelopeEvaluator.m_AnimateUpdatePopup = true;
 			static SPopupMenuId s_PopupAnimateSettingsId;
@@ -656,7 +656,7 @@ void CEditor::DoToolbarLayers(CUIRect ToolBar)
 
 		ToolbarTop.VSplitLeft(14.0f, &Button, &ToolbarTop);
 		static int s_ProofModeButton = 0;
-		if(DoButton_QmIcon(&s_ProofModeButton, EQmIcon::CIRCLE_CHEVRON_DOWN, FONT_ICON_CIRCLE_CHEVRON_DOWN, 0, &Button, BUTTONFLAG_LEFT, Localize("Select proof mode.", "Editor"), IGraphics::CORNER_R, 8.0f))
+		if(DoButton_ExIcon(&s_ProofModeButton, EExIcon::CIRCLE_CHEVRON_DOWN, FONT_ICON_CIRCLE_CHEVRON_DOWN, 0, &Button, BUTTONFLAG_LEFT, Localize("Select proof mode.", "Editor"), IGraphics::CORNER_R, 8.0f))
 		{
 			static SPopupMenuId s_PopupProofModeId;
 			Ui()->DoPopupMenu(&s_PopupProofModeId, Button.x, Button.y + Button.h, 60.0f, 36.0f, this, PopupProofMode);
@@ -677,7 +677,7 @@ void CEditor::DoToolbarLayers(CUIRect ToolBar)
 		// grid button
 		ToolbarTop.VSplitLeft(25.0f, &Button, &ToolbarTop);
 		static int s_GridButton = 0;
-		if(DoButton_QmIcon(&s_GridButton, EQmIcon::BORDER_ALL, FONT_ICON_BORDER_ALL, m_QuickActionToggleGrid.Active(), &Button, BUTTONFLAG_LEFT, m_QuickActionToggleGrid.Description(), IGraphics::CORNER_L) ||
+		if(DoButton_ExIcon(&s_GridButton, EExIcon::BORDER_ALL, FONT_ICON_BORDER_ALL, m_QuickActionToggleGrid.Active(), &Button, BUTTONFLAG_LEFT, m_QuickActionToggleGrid.Description(), IGraphics::CORNER_L) ||
 			(m_Dialog == DIALOG_NONE && CLineInput::GetActiveInput() == nullptr && Input()->KeyPress(KEY_G) && ModPressed && !ShiftPressed))
 		{
 			m_QuickActionToggleGrid.Call();
@@ -686,7 +686,7 @@ void CEditor::DoToolbarLayers(CUIRect ToolBar)
 		// grid settings button
 		ToolbarTop.VSplitLeft(14.0f, &Button, &ToolbarTop);
 		static char s_GridSettingsButton;
-		if(DoButton_QmIcon(&s_GridSettingsButton, EQmIcon::CIRCLE_CHEVRON_DOWN, FONT_ICON_CIRCLE_CHEVRON_DOWN, 0, &Button, BUTTONFLAG_LEFT, Localize("Change the grid settings.", "Editor"), IGraphics::CORNER_R, 8.0f))
+		if(DoButton_ExIcon(&s_GridSettingsButton, EExIcon::CIRCLE_CHEVRON_DOWN, FONT_ICON_CIRCLE_CHEVRON_DOWN, 0, &Button, BUTTONFLAG_LEFT, Localize("Change the grid settings.", "Editor"), IGraphics::CORNER_R, 8.0f))
 		{
 			MapView()->MapGrid()->DoSettingsPopup(vec2(Button.x, Button.y + Button.h));
 		}
@@ -696,21 +696,21 @@ void CEditor::DoToolbarLayers(CUIRect ToolBar)
 		// zoom group
 		ToolbarTop.VSplitLeft(20.0f, &Button, &ToolbarTop);
 		static int s_ZoomOutButton = 0;
-		if(DoButton_QmIcon(&s_ZoomOutButton, EQmIcon::MINUS, FONT_ICON_MINUS, 0, &Button, BUTTONFLAG_LEFT, m_QuickActionZoomOut.Description(), IGraphics::CORNER_L))
+		if(DoButton_ExIcon(&s_ZoomOutButton, EExIcon::MINUS, FONT_ICON_MINUS, 0, &Button, BUTTONFLAG_LEFT, m_QuickActionZoomOut.Description(), IGraphics::CORNER_L))
 		{
 			m_QuickActionZoomOut.Call();
 		}
 
 		ToolbarTop.VSplitLeft(25.0f, &Button, &ToolbarTop);
 		static int s_ZoomNormalButton = 0;
-		if(DoButton_QmIcon(&s_ZoomNormalButton, EQmIcon::SEARCH, FONT_ICON_MAGNIFYING_GLASS, 0, &Button, BUTTONFLAG_LEFT, m_QuickActionResetZoom.Description(), IGraphics::CORNER_NONE))
+		if(DoButton_ExIcon(&s_ZoomNormalButton, EExIcon::SEARCH, FONT_ICON_MAGNIFYING_GLASS, 0, &Button, BUTTONFLAG_LEFT, m_QuickActionResetZoom.Description(), IGraphics::CORNER_NONE))
 		{
 			m_QuickActionResetZoom.Call();
 		}
 
 		ToolbarTop.VSplitLeft(20.0f, &Button, &ToolbarTop);
 		static int s_ZoomInButton = 0;
-		if(DoButton_QmIcon(&s_ZoomInButton, EQmIcon::PLUS, FONT_ICON_PLUS, 0, &Button, BUTTONFLAG_LEFT, m_QuickActionZoomIn.Description(), IGraphics::CORNER_R))
+		if(DoButton_ExIcon(&s_ZoomInButton, EExIcon::PLUS, FONT_ICON_PLUS, 0, &Button, BUTTONFLAG_LEFT, m_QuickActionZoomIn.Description(), IGraphics::CORNER_R))
 		{
 			m_QuickActionZoomIn.Call();
 		}
@@ -720,14 +720,14 @@ void CEditor::DoToolbarLayers(CUIRect ToolBar)
 		// undo/redo group
 		ToolbarTop.VSplitLeft(25.0f, &Button, &ToolbarTop);
 		static int s_UndoButton = 0;
-		if(DoButton_QmIcon(&s_UndoButton, EQmIcon::UNDO, FONT_ICON_UNDO, m_QuickActionUndo.Disabled() ? -1 : 0, &Button, BUTTONFLAG_LEFT, m_QuickActionUndo.Description(), IGraphics::CORNER_L))
+		if(DoButton_ExIcon(&s_UndoButton, EExIcon::UNDO, FONT_ICON_UNDO, m_QuickActionUndo.Disabled() ? -1 : 0, &Button, BUTTONFLAG_LEFT, m_QuickActionUndo.Description(), IGraphics::CORNER_L))
 		{
 			m_QuickActionUndo.Call();
 		}
 
 		ToolbarTop.VSplitLeft(25.0f, &Button, &ToolbarTop);
 		static int s_RedoButton = 0;
-		if(DoButton_QmIcon(&s_RedoButton, EQmIcon::REDO, FONT_ICON_REDO, m_QuickActionRedo.Disabled() ? -1 : 0, &Button, BUTTONFLAG_LEFT, m_QuickActionRedo.Description(), IGraphics::CORNER_R))
+		if(DoButton_ExIcon(&s_RedoButton, EExIcon::REDO, FONT_ICON_REDO, m_QuickActionRedo.Disabled() ? -1 : 0, &Button, BUTTONFLAG_LEFT, m_QuickActionRedo.Description(), IGraphics::CORNER_R))
 		{
 			m_QuickActionRedo.Call();
 		}
@@ -741,7 +741,7 @@ void CEditor::DoToolbarLayers(CUIRect ToolBar)
 			// flip buttons
 			ToolbarTop.VSplitLeft(25.0f, &Button, &ToolbarTop);
 			static int s_FlipXButton = 0;
-			if(DoButton_QmIcon(&s_FlipXButton, EQmIcon::ARROWS_LEFT_RIGHT, FONT_ICON_ARROWS_LEFT_RIGHT, Enabled, &Button, BUTTONFLAG_LEFT, Localize("[N] Flip the brush horizontally.", "Editor"), IGraphics::CORNER_L) || (Input()->KeyPress(KEY_N) && !ModPressed && m_Dialog == DIALOG_NONE && CLineInput::GetActiveInput() == nullptr && !Ui()->IsPopupOpen()))
+			if(DoButton_ExIcon(&s_FlipXButton, EExIcon::ARROWS_LEFT_RIGHT, FONT_ICON_ARROWS_LEFT_RIGHT, Enabled, &Button, BUTTONFLAG_LEFT, Localize("[N] Flip the brush horizontally.", "Editor"), IGraphics::CORNER_L) || (Input()->KeyPress(KEY_N) && !ModPressed && m_Dialog == DIALOG_NONE && CLineInput::GetActiveInput() == nullptr && !Ui()->IsPopupOpen()))
 			{
 				for(auto &pLayer : m_pBrush->m_vpLayers)
 					pLayer->BrushFlipX();
@@ -749,7 +749,7 @@ void CEditor::DoToolbarLayers(CUIRect ToolBar)
 
 			ToolbarTop.VSplitLeft(25.0f, &Button, &ToolbarTop);
 			static int s_FlipyButton = 0;
-			if(DoButton_QmIcon(&s_FlipyButton, EQmIcon::ARROWS_UP_DOWN, FONT_ICON_ARROWS_UP_DOWN, Enabled, &Button, BUTTONFLAG_LEFT, Localize("[M] Flip the brush vertically.", "Editor"), IGraphics::CORNER_R) || (Input()->KeyPress(KEY_M) && !ModPressed && m_Dialog == DIALOG_NONE && CLineInput::GetActiveInput() == nullptr && !Ui()->IsPopupOpen()))
+			if(DoButton_ExIcon(&s_FlipyButton, EExIcon::ARROWS_UP_DOWN, FONT_ICON_ARROWS_UP_DOWN, Enabled, &Button, BUTTONFLAG_LEFT, Localize("[M] Flip the brush vertically.", "Editor"), IGraphics::CORNER_R) || (Input()->KeyPress(KEY_M) && !ModPressed && m_Dialog == DIALOG_NONE && CLineInput::GetActiveInput() == nullptr && !Ui()->IsPopupOpen()))
 			{
 				for(auto &pLayer : m_pBrush->m_vpLayers)
 					pLayer->BrushFlipY();
@@ -770,7 +770,7 @@ void CEditor::DoToolbarLayers(CUIRect ToolBar)
 				}
 
 			static int s_CcwButton = 0;
-			if(DoButton_QmIcon(&s_CcwButton, EQmIcon::ARROW_ROTATE_LEFT, FONT_ICON_ARROW_ROTATE_LEFT, Enabled, &Button, BUTTONFLAG_LEFT, Localize("[R] Rotate the brush counter-clockwise.", "Editor"), IGraphics::CORNER_L) || (Input()->KeyPress(KEY_R) && !ModPressed && m_Dialog == DIALOG_NONE && CLineInput::GetActiveInput() == nullptr && !Ui()->IsPopupOpen()))
+			if(DoButton_ExIcon(&s_CcwButton, EExIcon::ARROW_ROTATE_LEFT, FONT_ICON_ARROW_ROTATE_LEFT, Enabled, &Button, BUTTONFLAG_LEFT, Localize("[R] Rotate the brush counter-clockwise.", "Editor"), IGraphics::CORNER_L) || (Input()->KeyPress(KEY_R) && !ModPressed && m_Dialog == DIALOG_NONE && CLineInput::GetActiveInput() == nullptr && !Ui()->IsPopupOpen()))
 			{
 				for(auto &pLayer : m_pBrush->m_vpLayers)
 					pLayer->BrushRotate(-s_RotationAmount / 360.0f * pi * 2);
@@ -782,7 +782,7 @@ void CEditor::DoToolbarLayers(CUIRect ToolBar)
 
 			ToolbarTop.VSplitLeft(25.0f, &Button, &ToolbarTop);
 			static int s_CwButton = 0;
-			if(DoButton_QmIcon(&s_CwButton, EQmIcon::ARROW_ROTATE_RIGHT, FONT_ICON_ARROW_ROTATE_RIGHT, Enabled, &Button, BUTTONFLAG_LEFT, Localize("[T] Rotate the brush clockwise.", "Editor"), IGraphics::CORNER_R) || (Input()->KeyPress(KEY_T) && !ModPressed && m_Dialog == DIALOG_NONE && CLineInput::GetActiveInput() == nullptr && !Ui()->IsPopupOpen()))
+			if(DoButton_ExIcon(&s_CwButton, EExIcon::ARROW_ROTATE_RIGHT, FONT_ICON_ARROW_ROTATE_RIGHT, Enabled, &Button, BUTTONFLAG_LEFT, Localize("[T] Rotate the brush clockwise.", "Editor"), IGraphics::CORNER_R) || (Input()->KeyPress(KEY_T) && !ModPressed && m_Dialog == DIALOG_NONE && CLineInput::GetActiveInput() == nullptr && !Ui()->IsPopupOpen()))
 			{
 				for(auto &pLayer : m_pBrush->m_vpLayers)
 					pLayer->BrushRotate(s_RotationAmount / 360.0f * pi * 2);
@@ -803,7 +803,7 @@ void CEditor::DoToolbarLayers(CUIRect ToolBar)
 			static char s_PipetteButton;
 			ColorPalette.VSplitLeft(PipetteButtonWidth, &Button, &ColorPalette);
 			ColorPalette.VSplitLeft(Spacing, nullptr, &ColorPalette);
-			if(DoButton_QmIcon(&s_PipetteButton, EQmIcon::EYE_DROPPER, FONT_ICON_EYE_DROPPER, m_QuickActionPipette.Active(), &Button, BUTTONFLAG_LEFT, m_QuickActionPipette.Description(), IGraphics::CORNER_ALL) ||
+			if(DoButton_ExIcon(&s_PipetteButton, EExIcon::EYE_DROPPER, FONT_ICON_EYE_DROPPER, m_QuickActionPipette.Active(), &Button, BUTTONFLAG_LEFT, m_QuickActionPipette.Description(), IGraphics::CORNER_ALL) ||
 				(CLineInput::GetActiveInput() == nullptr && ModPressed && ShiftPressed && Input()->KeyPress(KEY_C)))
 			{
 				m_QuickActionPipette.Call();
@@ -2744,7 +2744,7 @@ void CEditor::RenderLayers(CUIRect LayersBox)
 		{
 			Slot.VSplitLeft(15.0f, &VisibleToggle, &Slot);
 
-			const int MouseClick = DoButton_QmIcon(&Map()->m_vpGroups[g]->m_Visible, Map()->m_vpGroups[g]->m_Visible ? EQmIcon::EYE : EQmIcon::EYE_OFF, Map()->m_vpGroups[g]->m_Visible ? FONT_ICON_EYE : FONT_ICON_EYE_SLASH, Map()->m_vpGroups[g]->m_Collapse ? 1 : 0, &VisibleToggle, BUTTONFLAG_LEFT | BUTTONFLAG_RIGHT, Localize("Left click to toggle visibility. Right click to show this group only.", "Editor"), IGraphics::CORNER_L, 8.0f);
+			const int MouseClick = DoButton_ExIcon(&Map()->m_vpGroups[g]->m_Visible, Map()->m_vpGroups[g]->m_Visible ? EExIcon::EYE : EExIcon::EYE_OFF, Map()->m_vpGroups[g]->m_Visible ? FONT_ICON_EYE : FONT_ICON_EYE_SLASH, Map()->m_vpGroups[g]->m_Collapse ? 1 : 0, &VisibleToggle, BUTTONFLAG_LEFT | BUTTONFLAG_RIGHT, Localize("Left click to toggle visibility. Right click to show this group only.", "Editor"), IGraphics::CORNER_L, 8.0f);
 			if(MouseClick == 1)
 			{
 				Map()->m_vpGroups[g]->m_Visible = !Map()->m_vpGroups[g]->m_Visible;
@@ -2901,7 +2901,7 @@ void CEditor::RenderLayers(CUIRect LayersBox)
 			Slot.VSplitLeft(12.0f, nullptr, &Slot);
 			Slot.VSplitLeft(15.0f, &VisibleToggle, &Button);
 
-			const int MouseClick = DoButton_QmIcon(&Map()->m_vpGroups[g]->m_vpLayers[i]->m_Visible, Map()->m_vpGroups[g]->m_vpLayers[i]->m_Visible ? EQmIcon::EYE : EQmIcon::EYE_OFF, Map()->m_vpGroups[g]->m_vpLayers[i]->m_Visible ? FONT_ICON_EYE : FONT_ICON_EYE_SLASH, 0, &VisibleToggle, BUTTONFLAG_LEFT | BUTTONFLAG_RIGHT, Localize("Left click to toggle visibility. Right click to show only this layer within its group.", "Editor"), IGraphics::CORNER_L, 8.0f);
+			const int MouseClick = DoButton_ExIcon(&Map()->m_vpGroups[g]->m_vpLayers[i]->m_Visible, Map()->m_vpGroups[g]->m_vpLayers[i]->m_Visible ? EExIcon::EYE : EExIcon::EYE_OFF, Map()->m_vpGroups[g]->m_vpLayers[i]->m_Visible ? FONT_ICON_EYE : FONT_ICON_EYE_SLASH, 0, &VisibleToggle, BUTTONFLAG_LEFT | BUTTONFLAG_RIGHT, Localize("Left click to toggle visibility. Right click to show only this layer within its group.", "Editor"), IGraphics::CORNER_L, 8.0f);
 			if(MouseClick == 1)
 			{
 				Map()->m_vpGroups[g]->m_vpLayers[i]->m_Visible = !Map()->m_vpGroups[g]->m_vpLayers[i]->m_Visible;
@@ -3942,8 +3942,8 @@ void CEditor::StartCollabSnapshotSave(bool Force)
 	if(!Force && (Map()->m_LastModifiedTime < 0.0f || Map()->m_LastModifiedTime <= m_CollabLastUploadedModifiedTime))
 		return;
 
-	qm_storage::EnsureFolder(Storage(), qm_storage::RUNTIME_EDITOR_DIR);
-	m_CollabSnapshotSavePending = Save(QM_EDITOR_COLLAB_SNAPSHOT_PATH);
+	ex_storage::EnsureFolder(Storage(), ex_storage::RUNTIME_EDITOR_DIR);
+	m_CollabSnapshotSavePending = Save(EX_EDITOR_COLLAB_SNAPSHOT_PATH);
 	if(m_CollabSnapshotSavePending)
 	{
 		m_pCollabSnapshotJob = m_WriterFinishJobs.back();
@@ -3964,13 +3964,13 @@ void CEditor::UploadCollabSnapshot()
 
 	void *pData = nullptr;
 	unsigned DataSize = 0;
-	if(!Storage()->ReadFile(QM_EDITOR_COLLAB_SNAPSHOT_PATH, IStorage::TYPE_SAVE, &pData, &DataSize))
+	if(!Storage()->ReadFile(EX_EDITOR_COLLAB_SNAPSHOT_PATH, IStorage::TYPE_SAVE, &pData, &DataSize))
 	{
 		SetCollabStatus(Localizable("Sync failed: could not read the map snapshot", "Editor"));
 		return;
 	}
 
-	if(!DataSize || DataSize > QM_EDITOR_COLLAB_MAX_MAP_BYTES)
+	if(!DataSize || DataSize > EX_EDITOR_COLLAB_MAX_MAP_BYTES)
 	{
 		free(pData);
 		SetCollabStatus(Localizable("Sync failed: the map is too large to sync in real time", "Editor"));
@@ -3990,10 +3990,10 @@ void CEditor::UploadCollabSnapshot()
 
 bool CEditor::ApplyCollabSnapshot(const std::string &Data, int Revision, bool RemoteUpdate)
 {
-	if(!IsCollabMapActive() || Data.empty() || Data.size() > QM_EDITOR_COLLAB_MAX_MAP_BYTES)
+	if(!IsCollabMapActive() || Data.empty() || Data.size() > EX_EDITOR_COLLAB_MAX_MAP_BYTES)
 		return false;
-	qm_storage::EnsureFolder(Storage(), qm_storage::RUNTIME_EDITOR_DIR);
-	IOHANDLE File = Storage()->OpenFile(QM_EDITOR_COLLAB_INCOMING_PATH, IOFLAG_WRITE, IStorage::TYPE_SAVE);
+	ex_storage::EnsureFolder(Storage(), ex_storage::RUNTIME_EDITOR_DIR);
+	IOHANDLE File = Storage()->OpenFile(EX_EDITOR_COLLAB_INCOMING_PATH, IOFLAG_WRITE, IStorage::TYPE_SAVE);
 	if(!File)
 	{
 		SetCollabStatus(Localizable("Sync failed: could not write the remote map snapshot", "Editor"));
@@ -4007,25 +4007,25 @@ bool CEditor::ApplyCollabSnapshot(const std::string &Data, int Revision, bool Re
 	}
 	io_close(File);
 
-	const char *pLoadPath = QM_EDITOR_COLLAB_INCOMING_PATH;
+	const char *pLoadPath = EX_EDITOR_COLLAB_INCOMING_PATH;
 	bool Merged = false;
 	if(RemoteUpdate && !m_pSteamCollab->m_Host && Map()->m_LastModifiedTime > m_CollabLastUploadedModifiedTime)
 	{
 		const auto &pBase = m_pSteamCollab->m_pApplied;
 		bool Conflict = false;
-		Merged = pBase && EditorCollab::MergeMaps(Storage(), *pBase, QM_EDITOR_COLLAB_SNAPSHOT_PATH, QM_EDITOR_COLLAB_INCOMING_PATH, Conflict);
+		Merged = pBase && EditorCollab::MergeMaps(Storage(), *pBase, EX_EDITOR_COLLAB_SNAPSHOT_PATH, EX_EDITOR_COLLAB_INCOMING_PATH, Conflict);
 		if(!Merged || Conflict)
 		{
 			char aBackup[IO_MAX_PATH_LENGTH];
 			str_format(aBackup, sizeof(aBackup), "maps/collab-conflict-%lld.map", (long long)time_get());
-			if(Storage()->FileExists(aBackup, IStorage::TYPE_SAVE) || !Storage()->RenameFile(QM_EDITOR_COLLAB_SNAPSHOT_PATH, aBackup, IStorage::TYPE_SAVE))
+			if(Storage()->FileExists(aBackup, IStorage::TYPE_SAVE) || !Storage()->RenameFile(EX_EDITOR_COLLAB_SNAPSHOT_PATH, aBackup, IStorage::TYPE_SAVE))
 				return false;
 			log_warn("editor/collab", "Conflicting edits backed up to %s", aBackup);
 		}
 		if(Merged)
 			pLoadPath = EditorCollab::MERGED_PATH;
 	}
-	const bool FollowPlacement = ShouldFollowEditorCollabPlacement(g_Config.m_QmEditorCollabFollowPlacement != 0, RemoteUpdate, m_CollabRevision, Revision);
+	const bool FollowPlacement = ShouldFollowEditorCollabPlacement(g_Config.m_ExEditorCollabFollowPlacement != 0, RemoteUpdate, m_CollabRevision, Revision);
 	// Loading clears all history. Only keep consecutive brush actions whose
 	// targets survived the reload. Other actions can hold stale layer pointers.
 	using TBrushEntry = std::pair<std::shared_ptr<CEditorBrushDrawAction>, std::string>;
@@ -4146,7 +4146,7 @@ void CEditor::UpdateCollab()
 		return;
 
 	if(Map()->m_LastModifiedTime >= 0.0f && Map()->m_LastModifiedTime > m_CollabLastUploadedModifiedTime && !m_CollabSnapshotSavePending && !m_pSteamCollab->m_Waiting && m_CollabNextPushTime == 0)
-		m_CollabNextPushTime = Now + time_freq() * QM_EDITOR_COLLAB_PUSH_DELAY_MS / 1000;
+		m_CollabNextPushTime = Now + time_freq() * EX_EDITOR_COLLAB_PUSH_DELAY_MS / 1000;
 
 	if(m_CollabNextPushTime != 0 && Now >= m_CollabNextPushTime)
 	{
@@ -4193,21 +4193,21 @@ void CEditor::RenderModebar(CUIRect View)
 	{
 		ModeButtons.VSplitLeft(ButtonWidth, &ModeButton, &ModeButtons);
 		static int s_LayersButton = 0;
-		if(DoButton_QmIcon(&s_LayersButton, EQmIcon::LAYER_GROUP, FONT_ICON_LAYER_GROUP, m_Mode == MODE_LAYERS, &ModeButton, BUTTONFLAG_LEFT, Localize("Go to layers management.", "Editor"), IGraphics::CORNER_L))
+		if(DoButton_ExIcon(&s_LayersButton, EExIcon::LAYER_GROUP, FONT_ICON_LAYER_GROUP, m_Mode == MODE_LAYERS, &ModeButton, BUTTONFLAG_LEFT, Localize("Go to layers management.", "Editor"), IGraphics::CORNER_L))
 		{
 			m_Mode = MODE_LAYERS;
 		}
 
 		ModeButtons.VSplitLeft(ButtonWidth, &ModeButton, &ModeButtons);
 		static int s_ImagesButton = 0;
-		if(DoButton_QmIcon(&s_ImagesButton, EQmIcon::IMAGE, FONT_ICON_IMAGE, m_Mode == MODE_IMAGES, &ModeButton, BUTTONFLAG_LEFT, Localize("Go to images management.", "Editor"), IGraphics::CORNER_NONE))
+		if(DoButton_ExIcon(&s_ImagesButton, EExIcon::IMAGE, FONT_ICON_IMAGE, m_Mode == MODE_IMAGES, &ModeButton, BUTTONFLAG_LEFT, Localize("Go to images management.", "Editor"), IGraphics::CORNER_NONE))
 		{
 			m_Mode = MODE_IMAGES;
 		}
 
 		ModeButtons.VSplitLeft(ButtonWidth, &ModeButton, &ModeButtons);
 		static int s_SoundsButton = 0;
-		if(DoButton_QmIcon(&s_SoundsButton, EQmIcon::MUSIC, FONT_ICON_MUSIC, m_Mode == MODE_SOUNDS, &ModeButton, BUTTONFLAG_LEFT, Localize("Go to sounds management.", "Editor"), IGraphics::CORNER_R))
+		if(DoButton_ExIcon(&s_SoundsButton, EExIcon::MUSIC, FONT_ICON_MUSIC, m_Mode == MODE_SOUNDS, &ModeButton, BUTTONFLAG_LEFT, Localize("Go to sounds management.", "Editor"), IGraphics::CORNER_R))
 		{
 			m_Mode = MODE_SOUNDS;
 		}
@@ -4330,7 +4330,7 @@ void CEditor::RenderEditorHistory(CUIRect View)
 	// delete button
 	ToolBar.VSplitRight(25.0f, &ToolBar, &Button);
 	ToolBar.VSplitRight(5.0f, &ToolBar, nullptr);
-	if(DoButton_QmIcon(&State.m_DeleteButtonId, EQmIcon::TRASH, FONT_ICON_TRASH, (!pCurrentHistory->m_vpUndoActions.empty() || !pCurrentHistory->m_vpRedoActions.empty()) ? 0 : -1, &Button, BUTTONFLAG_LEFT, Localize("Clear the history.", "Editor"), IGraphics::CORNER_ALL, 9.0f) || (GotSelection && CLineInput::GetActiveInput() == nullptr && m_Dialog == DIALOG_NONE && Ui()->ConsumeHotkey(CUi::HOTKEY_DELETE)))
+	if(DoButton_ExIcon(&State.m_DeleteButtonId, EExIcon::TRASH, FONT_ICON_TRASH, (!pCurrentHistory->m_vpUndoActions.empty() || !pCurrentHistory->m_vpRedoActions.empty()) ? 0 : -1, &Button, BUTTONFLAG_LEFT, Localize("Clear the history.", "Editor"), IGraphics::CORNER_ALL, 9.0f) || (GotSelection && CLineInput::GetActiveInput() == nullptr && m_Dialog == DIALOG_NONE && Ui()->ConsumeHotkey(CUi::HOTKEY_DELETE)))
 	{
 		pCurrentHistory->Clear();
 		SelectedActionIndex = 0;
@@ -4537,7 +4537,7 @@ void CEditor::RenderMenubar(CUIRect MenuBar)
 	{
 		TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
 		TextRender()->SetRenderFlags(ETextRenderFlags::TEXT_RENDER_FLAG_ONLY_ADVANCE_WIDTH | ETextRenderFlags::TEXT_RENDER_FLAG_NO_X_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_Y_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_PIXEL_ALIGNMENT | ETextRenderFlags::TEXT_RENDER_FLAG_NO_OVERSIZE);
-		Ui()->DoLabel_QmIcon(&ChangedIndicator, EQmIcon::CIRCLE, FONT_ICON_CIRCLE, 8.0f, TEXTALIGN_MC);
+		Ui()->DoLabel_ExIcon(&ChangedIndicator, EExIcon::CIRCLE, FONT_ICON_CIRCLE, 8.0f, TEXTALIGN_MC);
 		TextRender()->SetRenderFlags(0);
 		TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
 		static int s_ChangedIndicator;
@@ -5625,7 +5625,7 @@ void CEditor::HandleWriterFinishJobs()
 void CEditor::OnUpdate()
 {
 	if(auto *pGame = static_cast<CGameClient *>(Kernel()->RequestInterface<IGameClient>()))
-		pGame->m_QmClient.OnUpdate();
+		pGame->m_ExClient.OnUpdate();
 	CUIElementBase::Init(Ui()); // update static pointer because game and editor use separate UI
 
 	if(!m_EditorWasUsedBefore)
@@ -5688,7 +5688,7 @@ void CEditor::OnInput(const IInput::CEvent &Event)
 
 void CEditor::OnRender()
 {
-	CQmIconFrameColorClock::BeginFrame(static_cast<double>(time_get()) / static_cast<double>(time_freq()));
+	CExIconFrameColorClock::BeginFrame(static_cast<double>(time_get()) / static_cast<double>(time_freq()));
 	Ui()->SetMouseSlow(false);
 
 	// toggle gui
@@ -5836,7 +5836,7 @@ void CEditor::StartEntityBgExport(const char *pFilename)
 	}
 
 	static constexpr const char *TEMP_MAP = "exclient/cache/maps/previews/entity_bg/editor-export.map";
-	if(!qm_storage::EnsureFolder(Storage(), "exclient/cache/maps/previews/entity_bg"))
+	if(!ex_storage::EnsureFolder(Storage(), "exclient/cache/maps/previews/entity_bg"))
 	{
 		ShowFileDialogError(Localize("Failed to create the temporary map folder.", "Editor"));
 		return;
@@ -5866,7 +5866,7 @@ void CEditor::CreateEntityBgExportJob(const char *pMapPath, const char *pOutputP
 	}
 	try
 	{
-		m_pEntityBgExportJob = std::make_unique<CQmEditorEntityBgExportJob>(pMapPath, pOutputPath,
+		m_pEntityBgExportJob = std::make_unique<CExEditorEntityBgExportJob>(pMapPath, pOutputPath,
 			Storage(), Engine(), Graphics(), pGameClient, Ui(), m_ExportFullDesign ? RENDERTYPE_FULL_DESIGN : RENDERTYPE_BACKGROUND_FORCE);
 	}
 	catch(const std::bad_alloc &)

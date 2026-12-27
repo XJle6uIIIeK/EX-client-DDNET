@@ -168,7 +168,7 @@ private:
 	void UpdateFilePreview();
 	void RenderFilePreview(CUIRect Preview);
 	// 返回图集图标，同时输出回退字形（FontIcons::FONT_ICON_*）。
-	EQmIcon DetermineFileQmIcon(const CFilelistItem *pItem, const char **ppFallbackIcon) const;
+	EExIcon DetermineFileExIcon(const CFilelistItem *pItem, const char **ppFallbackIcon) const;
 	void UpdateFilenameInput();
 	void UpdateSelectedIndex(const char *pDisplayName);
 	void SortFilteredFileList();

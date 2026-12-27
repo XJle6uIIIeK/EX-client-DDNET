@@ -26,7 +26,7 @@
 #include <thread>
 #include <utility>
 
-class CQmMapSoundDecodeJob final : public IJob
+class CExMapSoundDecodeJob final : public IJob
 {
 public:
 	struct SInput
@@ -51,7 +51,7 @@ protected:
 	void Run() override { Decode(); }
 
 public:
-	CQmMapSoundDecodeJob(ISound *pSound, IStorage *pStorage, const char *pMapPath, std::vector<SInput> &&vInputs) :
+	CExMapSoundDecodeJob(ISound *pSound, IStorage *pStorage, const char *pMapPath, std::vector<SInput> &&vInputs) :
 		m_pSound(pSound),
 		m_pStorage(pStorage),
 		m_MapPath(pMapPath),
@@ -182,7 +182,7 @@ void CMapSounds::OnMapLoad()
 
 	m_Count = std::clamp<int>(m_Count, 0, MAX_MAPSOUNDS);
 
-	std::vector<CQmMapSoundDecodeJob::SInput> vInputs;
+	std::vector<CExMapSoundDecodeJob::SInput> vInputs;
 	bool ShowWarning = false;
 	try
 	{
@@ -225,7 +225,7 @@ void CMapSounds::OnMapLoad()
 	m_DecodeReady = false;
 	try
 	{
-		m_pDecodeJob = std::make_shared<CQmMapSoundDecodeJob>(Sound(), Storage(), Client()->GetCurrentMapPath(), std::move(vInputs));
+		m_pDecodeJob = std::make_shared<CExMapSoundDecodeJob>(Sound(), Storage(), Client()->GetCurrentMapPath(), std::move(vInputs));
 	}
 	catch(const std::bad_alloc &)
 	{
@@ -242,11 +242,11 @@ void CMapSounds::OnMapLoad()
 			m_DecodeWarning = true;
 			m_DecodeReady = true;
 		}
-		if(m_pDecodeJob && QmPerfEnabled())
+		if(m_pDecodeJob && ExPerfEnabled())
 		{
 			char aPayload[192];
 			str_format(aPayload, sizeof(aPayload), "event=map_sounds_decode_start count=%zu", m_pDecodeJob->Inputs().size());
-			QmPerfLogPayloadForce("perf/connect", aPayload, Client());
+			ExPerfLogPayloadForce("perf/connect", aPayload, Client());
 		}
 	}
 	if(m_DecodeReady)
@@ -278,11 +278,11 @@ bool CMapSounds::PollDecode()
 		}
 		for(int SampleId : (*It)->SampleIds())
 			Sound()->UnloadSample(SampleId);
-		if(QmPerfEnabled())
+		if(ExPerfEnabled())
 		{
 			char aPayload[192];
 			str_format(aPayload, sizeof(aPayload), "event=map_sounds_decode_canceled count=%zu duration_ms=%.3f", (*It)->Inputs().size(), (*It)->ElapsedMs());
-			QmPerfLogPayloadForce("perf/connect", aPayload, Client());
+			ExPerfLogPayloadForce("perf/connect", aPayload, Client());
 		}
 		It = m_vRetiredDecodeJobs.erase(It);
 	}
@@ -320,11 +320,11 @@ bool CMapSounds::PollDecode()
 		{
 		}
 	}
-	if(QmPerfEnabled())
+	if(ExPerfEnabled())
 	{
 		char aPayload[192];
 		str_format(aPayload, sizeof(aPayload), "event=map_sounds_decode_complete count=%zu duration_ms=%.3f", vInputs.size(), m_pDecodeJob->ElapsedMs());
-		QmPerfLogPayloadForce("perf/connect", aPayload, Client());
+		ExPerfLogPayloadForce("perf/connect", aPayload, Client());
 	}
 	m_pDecodeJob.reset();
 	return true;

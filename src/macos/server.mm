@@ -177,7 +177,7 @@ int runServer()
 	return 0;
 }
 
-#if !defined(QM_MACOS_SERVER_LAUNCHER_NO_MAIN)
+#if !defined(EX_MACOS_SERVER_LAUNCHER_NO_MAIN)
 int main(int argc, char **argv)
 {
 	@autoreleasepool

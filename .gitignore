@@ -25,13 +25,13 @@ docs/dyl/BestClient/
 .dsh-ops
 
 # Local perf tooling artifacts
-qmclient_scripts/perf/node_modules/
-qmclient_scripts/languages_qmclient/translations_draft/
+exclient_scripts/perf/node_modules/
+exclient_scripts/languages_exclient/translations_draft/
 
 # 各服务独立开源仓库（各自有独立 remote，勿并入主仓库）
-/qmclient_scripts/qmclient_center_server/
-/qmclient_scripts/qmclient_voice_server/
-/qmclient_scripts/qmclient_titles/
+/exclient_scripts/exclient_center_server/
+/exclient_scripts/exclient_voice_server/
+/exclient_scripts/exclient_titles/
 
 # 本地资源
 .codex-*.png
@@ -41,22 +41,22 @@ qmclient_scripts/languages_qmclient/translations_draft/
 docs/Promting.md
 
 # HarmonyOS Stage 模型：构建产物与本地签名配置
-/src/harmonyos/qmclient/build/
-/src/harmonyos/qmclient/entry/build/
-/src/harmonyos/qmclient/entry/libs/
-/src/harmonyos/qmclient/entry/src/main/resources/rawfile/engine/
-/src/harmonyos/qmclient/oh_modules/
-/src/harmonyos/qmclient/.hvigor/
-/src/harmonyos/qmclient/hvigor/node_modules/
-/src/harmonyos/qmclient/hvigor/package-lock.json
-/src/harmonyos/qmclient/hvigor/package.json
-/src/harmonyos/qmclient/local.properties
+/src/harmonyos/exclient/build/
+/src/harmonyos/exclient/entry/build/
+/src/harmonyos/exclient/entry/libs/
+/src/harmonyos/exclient/entry/src/main/resources/rawfile/engine/
+/src/harmonyos/exclient/oh_modules/
+/src/harmonyos/exclient/.hvigor/
+/src/harmonyos/exclient/hvigor/node_modules/
+/src/harmonyos/exclient/hvigor/package-lock.json
+/src/harmonyos/exclient/hvigor/package.json
+/src/harmonyos/exclient/local.properties
 # 含本机签名口令哈希，仓库只保留 build-profile.template.json5
-/src/harmonyos/qmclient/build-profile.json5
+/src/harmonyos/exclient/build-profile.json5
 
 # 临时文件
 tmp/
-QmClient_codeQmClienttmp_harness_repo/
+ExClient_codeExClienttmp_harness_repo/
 tmp_harness_deusyu/
 
 # Git worktrees
@@ -180,8 +180,9 @@ tags
 *.a
 *.cmd
 !scripts/cmake-windows.cmd
-!qmclient_scripts/cmake-windows.cmd
-!qmclient_scripts/preview-crash-dialog.cmd
+!exclient_scripts/cmake-windows.cmd
+!exclient_scripts/build_sdl3_prebuilt_windows.cmd
+!exclient_scripts/preview-crash-dialog.cmd
 *.csv
 *.dll
 *.dmg
@@ -218,8 +219,8 @@ tags
 
 !steam_api.dll
 
-# Ignore packaged QmClient release outputs.
-/QmClient_Release/
+# Ignore packaged ExClient release outputs.
+/ExClient_Release/
 
 # 本地前端工具链产物（临时脚本用），不入库
 /node_modules/

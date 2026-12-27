@@ -13,11 +13,11 @@
 #include <generated/protocol.h>
 
 #include <game/client/components/effects.h>
-#include <game/client/components/qmclient/collision_position.h>
-#include <game/client/components/qmclient/item_render_math.h>
-#include <game/client/components/qmclient/modes.h>
-#include <game/client/components/qmclient/qm_laser_render.h>
-#include <game/client/components/qmclient/shadow_gun_replay.h>
+#include <game/client/components/exclient/collision_position.h>
+#include <game/client/components/exclient/item_render_math.h>
+#include <game/client/components/exclient/modes.h>
+#include <game/client/components/exclient/ex_laser_render.h>
+#include <game/client/components/exclient/shadow_gun_replay.h>
 #include <game/client/components/tclient/fast_practice.h>
 #include <game/client/gameclient.h>
 #include <game/client/laser_data.h>
@@ -40,7 +40,7 @@ void CItems::RenderProjectile(const CProjectileData *pCurrent, int ItemId, const
 		return;
 	int CurWeapon = std::clamp(pCurrent->m_Type, 0, NUM_WEAPONS - 1);
 	const bool AllowEffects = ViewTick < 0 && !GameClient()->IsRenderingDummyMiniMap();
-	const SQmFocusModeDecisions Focus = GetQmFocusModeDecisions();
+	const SExFocusModeDecisions Focus = GetExFocusModeDecisions();
 
 	// get positions
 	float Curvature = 0;
@@ -76,13 +76,13 @@ void CItems::RenderProjectile(const CProjectileData *pCurrent, int ItemId, const
 	const auto &Practice = GameClient()->m_FastPractice;
 	float Ct;
 	if(ViewTick >= 0)
-		Ct = (QmItemTickDelta(ViewTick, pCurrent->m_StartTick) + GameClient()->m_Ghost.ManualRenderIntra()) / (float)Client()->GameTickSpeed();
+		Ct = (ExItemTickDelta(ViewTick, pCurrent->m_StartTick) + GameClient()->m_Ghost.ManualRenderIntra()) / (float)Client()->GameTickSpeed();
 	else if(!GameClient()->IsRenderingDummyMiniMap() && Practice.PracticeWorldClockActive())
-		Ct = (QmItemTickDelta(Practice.PracticeTick(), pCurrent->m_StartTick, -1) + Practice.PracticeIntraTick()) / (float)Client()->GameTickSpeed();
+		Ct = (ExItemTickDelta(Practice.PracticeTick(), pCurrent->m_StartTick, -1) + Practice.PracticeIntraTick()) / (float)Client()->GameTickSpeed();
 	else if(GameClient()->Predict() && GameClient()->AntiPingGrenade() && LocalPlayerInGame && !IsOtherTeam)
-		Ct = (QmItemTickDelta(Client()->GetPredictionTick(), pCurrent->m_StartTick, -1) + Client()->PredIntraGameTick(g_Config.m_ClDummy)) / (float)Client()->GameTickSpeed();
+		Ct = (ExItemTickDelta(Client()->GetPredictionTick(), pCurrent->m_StartTick, -1) + Client()->PredIntraGameTick(g_Config.m_ClDummy)) / (float)Client()->GameTickSpeed();
 	else
-		Ct = QmItemTickDelta(Client()->PrevGameTick(g_Config.m_ClDummy), pCurrent->m_StartTick) / (float)Client()->GameTickSpeed() + s_LastGameTickTime;
+		Ct = ExItemTickDelta(Client()->PrevGameTick(g_Config.m_ClDummy), pCurrent->m_StartTick) / (float)Client()->GameTickSpeed() + s_LastGameTickTime;
 	if(Ct < 0)
 	{
 		if(ViewTick < 0 && Ct > -s_LastGameTickTime / 2)
@@ -107,10 +107,10 @@ void CItems::RenderProjectile(const CProjectileData *pCurrent, int ItemId, const
 	}
 
 	vec2 Pos = CalcPos(pCurrent->m_StartPos, pCurrent->m_StartVel, Curvature, Speed, Ct);
-	if(!QmCollision::CanRoundPosition(Pos) || !ScreenRect.Inside(Pos))
+	if(!ExCollision::CanRoundPosition(Pos) || !ScreenRect.Inside(Pos))
 		return;
 	vec2 PrevPos = CalcPos(pCurrent->m_StartPos, pCurrent->m_StartVel, Curvature, Speed, Ct - 0.001f);
-	if(!QmCollision::CanRoundPosition(PrevPos))
+	if(!ExCollision::CanRoundPosition(PrevPos))
 		return;
 
 	float Alpha = 1.0f;
@@ -155,7 +155,7 @@ void CItems::RenderProjectile(const CProjectileData *pCurrent, int ItemId, const
 
 void CItems::RenderPickup(const CNetObj_Pickup *pPrev, const CNetObj_Pickup *pCurrent, bool IsPredicted, int Flags, int ViewTick)
 {
-	if(!QmCollision::CanRoundPosition(vec2(pPrev->m_X, pPrev->m_Y)) || !QmCollision::CanRoundPosition(vec2(pCurrent->m_X, pCurrent->m_Y)))
+	if(!ExCollision::CanRoundPosition(vec2(pPrev->m_X, pPrev->m_Y)) || !ExCollision::CanRoundPosition(vec2(pCurrent->m_X, pCurrent->m_Y)))
 		return;
 	int CurWeapon = std::clamp(pCurrent->m_Subtype, 0, NUM_WEAPONS - 1);
 	const bool AllowEffects = ViewTick < 0 && !GameClient()->IsRenderingDummyMiniMap();
@@ -354,13 +354,13 @@ void CItems::RenderLaser(const CLaserData *pCurrent, bool IsPredicted, float Alp
 	{
 		// 回放暂停时 ManualRenderIntra 冻结，激光不能再跟着本地实时相位闪动。
 		const float Intra = GameClient()->m_Ghost.ManualRenderIntra();
-		Ticks = Type == LASERTYPE_DOOR ? 1.0f : QmItemTickDelta(ViewTick, pCurrent->m_StartTick) + Intra;
+		Ticks = Type == LASERTYPE_DOOR ? 1.0f : ExItemTickDelta(ViewTick, pCurrent->m_StartTick) + Intra;
 		TicksHead = (float)ViewTick + Intra;
 	}
 	else if(IsPredicted && !GameClient()->IsRenderingDummyMiniMap() && GameClient()->m_FastPractice.PracticeWorldClockActive())
 	{
 		const auto &Practice = GameClient()->m_FastPractice;
-		Ticks = Type == LASERTYPE_DOOR ? 1.0f : QmItemTickDelta(Practice.PracticeTick(), pCurrent->m_StartTick) + Practice.PracticeIntraTick();
+		Ticks = Type == LASERTYPE_DOOR ? 1.0f : ExItemTickDelta(Practice.PracticeTick(), pCurrent->m_StartTick) + Practice.PracticeIntraTick();
 		TicksHead = (float)Practice.PracticeTick() + Practice.PracticeIntraTick();
 	}
 	else if(Type == LASERTYPE_DOOR)
@@ -370,12 +370,12 @@ void CItems::RenderLaser(const CLaserData *pCurrent, bool IsPredicted, float Alp
 	else if(IsPredicted)
 	{
 		int PredictionTick = Client()->GetPredictionTick();
-		Ticks = QmItemTickDelta(PredictionTick, pCurrent->m_StartTick) + Client()->PredIntraGameTick(g_Config.m_ClDummy);
+		Ticks = ExItemTickDelta(PredictionTick, pCurrent->m_StartTick) + Client()->PredIntraGameTick(g_Config.m_ClDummy);
 		TicksHead += Client()->PredIntraGameTick(g_Config.m_ClDummy);
 	}
 	else
 	{
-		Ticks = QmItemTickDelta(Client()->GameTick(g_Config.m_ClDummy), pCurrent->m_StartTick) + Client()->IntraGameTick(g_Config.m_ClDummy);
+		Ticks = ExItemTickDelta(Client()->GameTick(g_Config.m_ClDummy), pCurrent->m_StartTick) + Client()->IntraGameTick(g_Config.m_ClDummy);
 		TicksHead += Client()->IntraGameTick(g_Config.m_ClDummy);
 	}
 
@@ -384,7 +384,7 @@ void CItems::RenderLaser(const CLaserData *pCurrent, bool IsPredicted, float Alp
 		TicksHead *= (((pCurrent->m_Subtype >> 1) % 3) * 4.0f) + 1;
 		TicksHead *= (pCurrent->m_Subtype & 1) ? -1 : 1;
 	}
-	RenderLaser(pCurrent->m_From, pCurrent->m_To, OuterColor, InnerColor, Ticks, TicksHead, Type, g_Config.m_QmLaserGlowIntensity);
+	RenderLaser(pCurrent->m_From, pCurrent->m_To, OuterColor, InnerColor, Ticks, TicksHead, Type, g_Config.m_ExLaserGlowIntensity);
 }
 
 void CItems::RenderLaser(vec2 From, vec2 Pos, ColorRGBA OuterColor, ColorRGBA InnerColor, float TicksBody, float TicksHead, int Type, float GlowIntensity) const
@@ -397,20 +397,20 @@ void CItems::RenderLaser(vec2 From, vec2 Pos, ColorRGBA OuterColor, ColorRGBA In
 	const int TuneZone = Weapon && Client()->State() == IClient::STATE_ONLINE && GameClient()->m_GameWorld.m_WorldConfig.m_UseTuneZones ? Collision()->IsTune(Collision()->GetMapIndex(From)) : 0;
 	const float Delay = Weapon ? GameClient()->GetTuning(TuneZone)->m_LaserBounceDelay : CTuningParams::DEFAULT.m_LaserBounceDelay;
 	const int TickSpeed = std::max(1, Client()->GameTickSpeed());
-	const float Ia = 1.0f - QmLaserFadeProgress(TicksBody, TickSpeed, Delay);
+	const float Ia = 1.0f - ExLaserFadeProgress(TicksBody, TickSpeed, Delay);
 	const ColorRGBA CoreColor(1.0f, 1.0f, 1.0f, InnerColor.a);
-	const bool UseEnhancedLaser = g_Config.m_QmLaserEnhanced && GlowIntensity >= 0.0f;
-	std::optional<qm_laser::SLaser> Optics;
+	const bool UseEnhancedLaser = g_Config.m_ExLaserEnhanced && GlowIntensity >= 0.0f;
+	std::optional<ex_laser::SLaser> Optics;
 	if(UseEnhancedLaser)
 	{
-		Optics = qm_laser::PrepareLaser(From, Pos, OuterColor, InnerColor, TicksBody, TicksHead, TickSpeed, Ia, Type, {
-																      static_cast<qm_laser::EStyle>(g_Config.m_QmLaserStyle),
+		Optics = ex_laser::PrepareLaser(From, Pos, OuterColor, InnerColor, TicksBody, TicksHead, TickSpeed, Ia, Type, {
+																      static_cast<ex_laser::EStyle>(g_Config.m_ExLaserStyle),
 																      GlowIntensity / 100.0f,
-																      g_Config.m_QmLaserSize / 100.0f,
-																      g_Config.m_QmLaserAlpha / 100.0f,
-																      g_Config.m_QmLaserPulseSpeed / 100.0f,
-																      g_Config.m_QmLaserPulseAmplitude / 100.0f,
-																      g_Config.m_QmLaserRoundCaps != 0,
+																      g_Config.m_ExLaserSize / 100.0f,
+																      g_Config.m_ExLaserAlpha / 100.0f,
+																      g_Config.m_ExLaserPulseSpeed / 100.0f,
+																      g_Config.m_ExLaserPulseAmplitude / 100.0f,
+																      g_Config.m_ExLaserRoundCaps != 0,
 															      });
 		if(!Optics)
 			return;
@@ -418,7 +418,7 @@ void CItems::RenderLaser(vec2 From, vec2 Pos, ColorRGBA OuterColor, ColorRGBA In
 
 	Graphics()->BlendNormal();
 	if(Optics)
-		qm_laser::DrawLaserPass(*Graphics(), *Optics, qm_laser::EPass::NORMAL);
+		ex_laser::DrawLaserPass(*Graphics(), *Optics, ex_laser::EPass::NORMAL);
 	else if(Len > 0.0f)
 	{
 		const vec2 Dir = normalize_pre_length(Pos - From, Len);
@@ -448,7 +448,7 @@ void CItems::RenderLaser(vec2 From, vec2 Pos, ColorRGBA OuterColor, ColorRGBA In
 		Graphics()->QuadsDrawFreeform(&Freeform, 1);
 
 		// 未开启增强时，圆角端点仍可独立使用。
-		if(g_Config.m_QmLaserRoundCaps)
+		if(g_Config.m_ExLaserRoundCaps)
 		{
 			const float OutlineWidth = 7.0f * Ia;
 			const float InnerWidth = 5.0f * Ia;
@@ -502,7 +502,7 @@ void CItems::RenderLaser(vec2 From, vec2 Pos, ColorRGBA OuterColor, ColorRGBA In
 	}
 	else if(Type == LASERTYPE_FREEZE)
 	{
-		const float Pulsation = qm_laser::FreezePulsation(TicksHead);
+		const float Pulsation = ex_laser::FreezePulsation(TicksHead);
 		const float Angle = angle(Pos - From);
 		Graphics()->TextureSet(GameClient()->m_ExtrasSkin.m_SpriteHectagon);
 		Graphics()->QuadsSetRotation(Angle);
@@ -514,12 +514,12 @@ void CItems::RenderLaser(vec2 From, vec2 Pos, ColorRGBA OuterColor, ColorRGBA In
 	}
 	else
 	{
-		const SQmLaserSplatFrame SplatFrame = QmLaserSplatFrame(TicksHead);
+		const SExLaserSplatFrame SplatFrame = ExLaserSplatFrame(TicksHead);
 		const int CurParticle = SplatFrame.m_Index;
 
 		if(Optics)
 		{
-			qm_laser::DrawLaserPass(*Graphics(), *Optics, qm_laser::EPass::ADDITIVE);
+			ex_laser::DrawLaserPass(*Graphics(), *Optics, ex_laser::EPass::ADDITIVE);
 			const float Opacity = Optics->m_Settings.m_Opacity;
 			if(Opacity > 0.0f)
 			{
@@ -547,7 +547,7 @@ void CItems::RenderLaser(vec2 From, vec2 Pos, ColorRGBA OuterColor, ColorRGBA In
 	}
 
 	if(Optics && (Type == LASERTYPE_DOOR || Type == LASERTYPE_DRAGGER || Type == LASERTYPE_FREEZE))
-		qm_laser::DrawLaserPass(*Graphics(), *Optics, qm_laser::EPass::ADDITIVE);
+		ex_laser::DrawLaserPass(*Graphics(), *Optics, ex_laser::EPass::ADDITIVE);
 	Graphics()->BlendNormal();
 	Graphics()->QuadsSetRotation(0.0f);
 	Graphics()->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
@@ -805,7 +805,7 @@ void CItems::OnRender()
 			// 影子机关炮只存在于查看模式；等离子球按回放播放头推进，不进入主世界物理。
 			if(IsViewWorld)
 			{
-				for(const qm_shadow_gun::SPlasma &Plasma : GameClient()->m_RankGhost.ViewPlasmas())
+				for(const ex_shadow_gun::SPlasma &Plasma : GameClient()->m_RankGhost.ViewPlasmas())
 				{
 					CLaserData Data = {};
 					Data.m_From = Plasma.m_Pos;
@@ -970,7 +970,7 @@ void CItems::OnRender()
 			{
 				for(const vec2 &Hub : vPracticeLightHubs)
 				{
-					if(QmPracticeLaserHubMatches(Data.m_To, Hub))
+					if(ExPracticeLaserHubMatches(Data.m_To, Hub))
 					{
 						PracticeDuplicate = true;
 						break;
@@ -981,7 +981,7 @@ void CItems::OnRender()
 			{
 				for(const vec2 &Hub : vPracticeDoorHubs)
 				{
-					if(QmPracticeLaserHubMatches(Data.m_To, Hub))
+					if(ExPracticeLaserHubMatches(Data.m_To, Hub))
 					{
 						PracticeDuplicate = true;
 						break;
@@ -992,7 +992,7 @@ void CItems::OnRender()
 			{
 				for(const vec2 &Hub : vPracticeDraggerHubs)
 				{
-					if(QmPracticeLaserHubMatches(Data.m_From, Hub))
+					if(ExPracticeLaserHubMatches(Data.m_From, Hub))
 					{
 						PracticeDuplicate = true;
 						break;
@@ -1093,7 +1093,7 @@ void CItems::ReconstructSmokeTrail(const CProjectileData *pCurrent, int DestroyT
 		return;
 
 	int PredictionTick = Client()->GetPredictionTick();
-	const SQmFocusModeDecisions Focus = GetQmFocusModeDecisions();
+	const SExFocusModeDecisions Focus = GetExFocusModeDecisions();
 
 	if(PredictionTick == pCurrent->m_StartTick)
 		return;
@@ -1119,11 +1119,11 @@ void CItems::ReconstructSmokeTrail(const CProjectileData *pCurrent, int DestroyT
 		Speed = pTuning->m_GunSpeed;
 	}
 
-	float Pt = (QmItemTickDelta(PredictionTick, pCurrent->m_StartTick) + Client()->PredIntraGameTick(g_Config.m_ClDummy)) / (float)Client()->GameTickSpeed();
+	float Pt = (ExItemTickDelta(PredictionTick, pCurrent->m_StartTick) + Client()->PredIntraGameTick(g_Config.m_ClDummy)) / (float)Client()->GameTickSpeed();
 	if(Pt < 0)
 		return; // projectile haven't been shot yet
 
-	float Gt = QmItemTickDelta(Client()->PrevGameTick(g_Config.m_ClDummy), pCurrent->m_StartTick) / (float)Client()->GameTickSpeed() + Client()->GameTickTime(g_Config.m_ClDummy);
+	float Gt = ExItemTickDelta(Client()->PrevGameTick(g_Config.m_ClDummy), pCurrent->m_StartTick) / (float)Client()->GameTickSpeed() + Client()->GameTickTime(g_Config.m_ClDummy);
 
 	float Alpha = 1.f;
 	if(pCurrent->m_ExtraInfo && pCurrent->m_Owner >= 0)
@@ -1134,11 +1134,11 @@ void CItems::ReconstructSmokeTrail(const CProjectileData *pCurrent, int DestroyT
 
 	float T = Pt;
 	if(DestroyTick >= 0)
-		T = std::min(Pt, (QmItemTickDelta(DestroyTick, pCurrent->m_StartTick, -1) + Client()->PredIntraGameTick(g_Config.m_ClDummy)) / (float)Client()->GameTickSpeed());
+		T = std::min(Pt, (ExItemTickDelta(DestroyTick, pCurrent->m_StartTick, -1) + Client()->PredIntraGameTick(g_Config.m_ClDummy)) / (float)Client()->GameTickSpeed());
 
 	float MinTrailSpan = 0.4f * ((pCurrent->m_Type == WEAPON_GRENADE) ? 0.5f : 0.25f);
 	float Step = std::max(Client()->FrameTimeAverage(), (pCurrent->m_Type == WEAPON_GRENADE) ? 0.02f : 0.01f);
-	QmForEachItemTrailSample(QmItemTrailRange(Gt, T, Step), [&](int64_t Index) {
+	ExForEachItemTrailSample(ExItemTrailRange(Gt, T, Step), [&](int64_t Index) {
 		float t = Step * static_cast<float>(Index) + 0.4f * Step * random_float(-0.5f, 0.5f);
 		vec2 Pos = CalcPos(pCurrent->m_StartPos, pCurrent->m_StartVel, Curvature, Speed, t);
 		vec2 PrevPos = CalcPos(pCurrent->m_StartPos, pCurrent->m_StartVel, Curvature, Speed, t - 0.001f);

@@ -11,7 +11,7 @@
 
 // 准备失败只隐藏本帧；绘制开始后的设备异常保持传播，不尝试恢复失败批次。
 template<typename TPrepare, typename TDraw>
-bool QmTClientPetRenderFrame(int &FollowedClientId, TPrepare &&Prepare, TDraw &&Draw)
+bool ExTClientPetRenderFrame(int &FollowedClientId, TPrepare &&Prepare, TDraw &&Draw)
 {
 	try
 	{
@@ -31,7 +31,7 @@ bool QmTClientPetRenderFrame(int &FollowedClientId, TPrepare &&Prepare, TDraw &&
 	return true;
 }
 
-inline void QmTClientPetAdvanceSpring(vec2 &Position, vec2 &Velocity, vec2 Target, float Delta)
+inline void ExTClientPetAdvanceSpring(vec2 &Position, vec2 &Velocity, vec2 Target, float Delta)
 {
 	Position += Velocity * Delta;
 	const vec2 DeltaPosition = Target - Position;

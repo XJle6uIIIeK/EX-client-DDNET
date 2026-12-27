@@ -1,4 +1,4 @@
-#include <game/client/components/qmclient/keyword_reply_rules.h>
+#include <game/client/components/exclient/keyword_reply_rules.h>
 
 #include <gtest/gtest.h>
 #include <test/support/prediction_allocation_failure.h>
@@ -16,7 +16,7 @@ TEST(KeywordReplyRulesAllocation, FailedConfigRebuildSuppressesRepliesAndCanRetr
 	for(size_t BeforeFailure = 0; BeforeFailure < 64; ++BeforeFailure)
 	{
 		SCOPED_TRACE(BeforeFailure);
-		QmKeywordReplyRules::CRuleSet Rules;
+		ExKeywordReplyRules::CRuleSet Rules;
 		Rules.SetConfig("old=>old reply");
 		bool Triggered;
 		{
@@ -55,7 +55,7 @@ TEST(KeywordReplyRulesAllocation, FailedConfigRebuildSuppressesRepliesAndCanRetr
 
 TEST(KeywordReplyRulesAllocation, FailedMatchGivesNoReplyAndKeepsTheCompiledRules)
 {
-	QmKeywordReplyRules::CRuleSet Rules;
+	ExKeywordReplyRules::CRuleSet Rules;
 	Rules.SetConfig("[rename] hello=>reply");
 	char aReply[64] = "previous";
 	bool Rename = true;

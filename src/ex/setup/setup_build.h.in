@@ -1,0 +1,5 @@
+#ifndef EX_SETUP_SETUP_BUILD_H
+#define EX_SETUP_SETUP_BUILD_H
+#define EX_SETUP_VERSION L"@EX_SETUP_VERSION@"
+#define EX_SETUP_REGISTRY_KEY L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{@EX_SETUP_APP_ID@}_is1"
+#endif // EX_SETUP_SETUP_BUILD_H

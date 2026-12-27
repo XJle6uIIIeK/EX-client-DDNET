@@ -113,7 +113,7 @@ struct CSession
 		if(Panel.m_Host)
 		{
 			Item.m_Number = ++m_Number;
-			Item.m_Life = g_Config.m_QmBgDrawFadeTime;
+			Item.m_Life = g_Config.m_ExBgDrawFadeTime;
 			Publish(Op::STROKE, Item.m_Number, &Item.Data(), Item.m_Life);
 		}
 		else
@@ -283,7 +283,7 @@ struct CSession
 			CBgDrawItemData Data((Size - sizeof(H)) / sizeof(CBgDrawItemDataPoint), CBgDrawItemDataPoint(0,0,0,0,0,0,0));
 			std::memcpy(Data.data(), aPacket + sizeof(H), Size - sizeof(H));
 			if(!std::all_of(Data.begin(), Data.end(), [](const auto &P) {
-				return QmBgDrawPointIsFinite(P) && std::abs(P.x) < 1e7f && std::abs(P.y) < 1e7f && P.w > 0 && P.w <= 4096 &&
+				return ExBgDrawPointIsFinite(P) && std::abs(P.x) < 1e7f && std::abs(P.y) < 1e7f && P.w > 0 && P.w <= 4096 &&
 					P.r >= 0 && P.r <= 1 && P.g >= 0 && P.g <= 1 && P.b >= 0 && P.b <= 1 && P.a >= 0 && P.a <= 1;
 			}))
 				continue;

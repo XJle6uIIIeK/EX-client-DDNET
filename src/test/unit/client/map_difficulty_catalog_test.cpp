@@ -2,7 +2,7 @@
 
 #include <engine/serverbrowser.h>
 
-#include <game/client/components/qmclient/map_difficulty_catalog.h>
+#include <game/client/components/exclient/map_difficulty_catalog.h>
 
 #include <gtest/gtest.h>
 
@@ -14,7 +14,7 @@ TEST(DdnetMapDifficultyCache, ApiCacheTakesPrecedenceAndSqlReloadKeepsNewMaps)
 	constexpr char aCache[] = R"({"version":1,"entries":[{"name":"Reef","type":"Brutal","difficulty":4}]})";
 	constexpr char aSql[] = "CREATE TABLE map_difficulty(map_name,category,stars);"
 				"INSERT INTO map_difficulty VALUES('Reef','Moderate',2),('Old','Novice',1);";
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	ASSERT_TRUE(Catalog.LoadDdnetCacheJson(aCache, sizeof(aCache) - 1));
 	ASSERT_TRUE(Catalog.LoadSqlText(aSql, sizeof(aSql) - 1));
 	const auto *pEntry = Catalog.Find("REEF", "Moderate");
@@ -29,7 +29,7 @@ TEST(DdnetMapDifficultyCache, ApiCacheTakesPrecedenceAndSqlReloadKeepsNewMaps)
 TEST(DdnetMapDifficultyCache, InvalidReloadDoesNotReplaceUsableEntries)
 {
 	constexpr char aCache[] = R"({"version":1,"entries":[{"name":"Reef","type":"Brutal","difficulty":4}]})";
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	ASSERT_TRUE(Catalog.LoadDdnetCacheJson(aCache, sizeof(aCache) - 1));
 	const auto *pEntry = Catalog.Find("Reef");
 	const auto Revision = Catalog.Revision();
@@ -57,7 +57,7 @@ TEST(DdnetMapDifficultyCache, LegacyCacheWithoutPointsIsFilledFromSql)
 		CREATE TABLE map_difficulty (map_name TEXT NOT NULL, category TEXT NOT NULL, stars INTEGER NOT NULL, points INTEGER NOT NULL DEFAULT -1);
 		INSERT INTO map_difficulty VALUES ('Reef', 'Brutal', 4, 27);
 	)sql";
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	ASSERT_TRUE(Catalog.LoadDdnetCacheJson(aCache, sizeof(aCache) - 1));
 	const auto *pCached = Catalog.Find("Reef");
 	ASSERT_NE(pCached, nullptr);
@@ -74,7 +74,7 @@ TEST(DdnetMapDifficultyCache, LegacyCacheWithoutPointsIsFilledFromSql)
 TEST(DdnetMapDifficultyCache, CachedDdnetStarsDoNotLeakAcrossCommunities)
 {
 	constexpr char aCache[] = R"({"version":1,"entries":[{"name":"SharedMap","type":"Brutal","difficulty":4}]})";
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	ASSERT_TRUE(Catalog.LoadDdnetCacheJson(aCache, sizeof(aCache) - 1));
 	CServerInfo Server{};
 	str_copy(Server.m_aMap, "SharedMap");
@@ -96,24 +96,24 @@ TEST(MapDifficultyCatalog, LoadsEntriesAndUsesCategoryHint)
 		INSERT INTO map_difficulty VALUES ('Beta', 'Race', 0, 0);
 	)sql";
 
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	ASSERT_TRUE(Catalog.LoadSqlText(aSql, sizeof(aSql) - 1));
 	EXPECT_EQ(Catalog.Size(), 3);
 
-	const CQmMapDifficultyCatalog::SEntry *pBrutal = Catalog.Find("alpha", "BRUTAL");
+	const CExMapDifficultyCatalog::SEntry *pBrutal = Catalog.Find("alpha", "BRUTAL");
 	ASSERT_NE(pBrutal, nullptr);
 	EXPECT_EQ(pBrutal->m_MapName, "Alpha");
 	EXPECT_EQ(pBrutal->m_Category, "Brutal");
 	EXPECT_EQ(pBrutal->m_Stars, 4);
 	EXPECT_EQ(pBrutal->m_Points, 24);
 
-	const CQmMapDifficultyCatalog::SEntry *pFallback = Catalog.Find("ALPHA");
+	const CExMapDifficultyCatalog::SEntry *pFallback = Catalog.Find("ALPHA");
 	ASSERT_NE(pFallback, nullptr);
 	EXPECT_EQ(pFallback->m_Category, "Brutal");
 	EXPECT_EQ(pFallback->m_Stars, 4);
 	EXPECT_EQ(pFallback->m_Points, 24);
 
-	const CQmMapDifficultyCatalog::SEntry *pBeta = Catalog.Find("beta", "missing");
+	const CExMapDifficultyCatalog::SEntry *pBeta = Catalog.Find("beta", "missing");
 	ASSERT_NE(pBeta, nullptr);
 	EXPECT_EQ(pBeta->m_Category, "Race");
 	EXPECT_EQ(pBeta->m_Stars, 0);
@@ -125,7 +125,7 @@ TEST(MapDifficultyCatalog, LegacySqlWithoutPointsKeepsDifficultyUsable)
 {
 	constexpr char aSql[] = "CREATE TABLE map_difficulty(map_name,category,stars);"
 				"INSERT INTO map_difficulty VALUES('Legacy','Novice',1);";
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	ASSERT_TRUE(Catalog.LoadSqlText(aSql, sizeof(aSql) - 1));
 	const auto *pEntry = Catalog.Find("Legacy");
 	ASSERT_NE(pEntry, nullptr);
@@ -136,7 +136,7 @@ TEST(MapDifficultyCatalog, LegacySqlWithoutPointsKeepsDifficultyUsable)
 TEST(MapDifficultyCatalog, RejectsMissingOrInvalidSchema)
 {
 	constexpr char aSql[] = "CREATE TABLE unrelated (value TEXT);";
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 
 	EXPECT_FALSE(Catalog.LoadSqlText(aSql, sizeof(aSql) - 1));
 	EXPECT_TRUE(Catalog.Empty());
@@ -153,7 +153,7 @@ namespace
 
 TEST(MapDifficultyCatalog, DdraceServersKeepTheirMapStarsAndCategoryHint)
 {
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	ASSERT_TRUE(Catalog.LoadSqlText(s_aServerSql, sizeof(s_aServerSql) - 1));
 	CServerInfo Server{};
 	str_copy(Server.m_aMap, "sharedmap");
@@ -170,7 +170,7 @@ TEST(MapDifficultyCatalog, DdraceServersKeepTheirMapStarsAndCategoryHint)
 
 TEST(MapDifficultyCatalog, GoresServersNeverUseSameNamedDdraceMapStars)
 {
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	ASSERT_TRUE(Catalog.LoadSqlText(s_aServerSql, sizeof(s_aServerSql) - 1));
 	CServerInfo Server{};
 	str_copy(Server.m_aMap, "SharedMap");
@@ -201,7 +201,7 @@ TEST(MapDifficultyCatalog, GoresServersNeverUseSameNamedDdraceMapStars)
 
 TEST(MapDifficultyCatalog, ServerModeChangesReevaluateSameNamedMapStars)
 {
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	ASSERT_TRUE(Catalog.LoadSqlText(s_aServerSql, sizeof(s_aServerSql) - 1));
 	CServerInfo Server{};
 	str_copy(Server.m_aMap, "SharedMap");
@@ -220,7 +220,7 @@ TEST(MapDifficultyCatalog, ServerModeChangesReevaluateSameNamedMapStars)
 
 TEST(MapDifficultyCatalog, UnknownAndUnrelatedServerModesDoNotMatchByMapName)
 {
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	ASSERT_TRUE(Catalog.LoadSqlText(s_aServerSql, sizeof(s_aServerSql) - 1));
 	CServerInfo Server{};
 	str_copy(Server.m_aMap, "SharedMap");
@@ -265,7 +265,7 @@ namespace
 
 TEST(MapDifficultyCatalog, AxiomAnnouncementProvidesThreeStarsAndDoesNotReplaceDdraceData)
 {
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	ASSERT_TRUE(Catalog.LoadSqlText(s_aServerSql, sizeof(s_aServerSql) - 1));
 	const CServerInfo Server = AxiomServer();
 	EXPECT_EQ(Catalog.FindForServer(Server), nullptr);
@@ -283,7 +283,7 @@ TEST(MapDifficultyCatalog, AxiomAnnouncementProvidesThreeStarsAndDoesNotReplaceD
 
 TEST(MapDifficultyCatalog, AxiomCurrentAnnouncementStoresFiveStarGoresRating)
 {
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	const CServerInfo Server = AxiomServer("Gores", "SharedMap");
 	const std::string Motd = AxiomCurrentMotd("SharedMap", "疯狂", "★★★✰✰");
 	ASSERT_TRUE(Catalog.RecordAxiomMotd(Server, Motd.c_str()));
@@ -299,7 +299,7 @@ TEST(MapDifficultyCatalog, AxiomCurrentAnnouncementStoresFiveStarGoresRating)
 
 TEST(MapDifficultyCatalog, AxiomCurrentAnnouncementKeepsGoresAndAxraceRatingsIndependent)
 {
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	const CServerInfo Gores = AxiomServer("Gores");
 	const CServerInfo Race = AxiomServer("AXRace");
 	ASSERT_TRUE(Catalog.RecordAxiomMotd(Gores, AxiomCurrentMotd("SharedMap", "疯狂", "★★★✰✰").c_str()));
@@ -319,7 +319,7 @@ TEST(MapDifficultyCatalog, AxiomCurrentAnnouncementKeepsGoresAndAxraceRatingsInd
 
 TEST(MapDifficultyCatalog, AxiomCurrentAnnouncementAcceptsUnknownMapDuringDownload)
 {
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	CServerInfo Server = AxiomServer();
 	Server.m_aMap[0] = '\0';
 	ASSERT_TRUE(Catalog.RecordAxiomMotd(Server, AxiomCurrentMotd("SharedMap", "普通", "★★☆☆☆").c_str()));
@@ -330,7 +330,7 @@ TEST(MapDifficultyCatalog, AxiomCurrentAnnouncementAcceptsUnknownMapDuringDownlo
 
 TEST(MapDifficultyCatalog, AxiomCurrentAnnouncementRejectsAmbiguousOrMalformedDifficulty)
 {
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	const CServerInfo Server = AxiomServer();
 	ASSERT_TRUE(Catalog.RecordAxiomMotd(Server, AxiomCurrentMotd("SharedMap", "疯狂", "★★★✰✰").c_str()));
 	const std::string Before = Catalog.SerializeAxiomCache();
@@ -365,7 +365,7 @@ TEST(MapDifficultyCatalog, AxiomCurrentAnnouncementRejectsAmbiguousOrMalformedDi
 
 TEST(MapDifficultyCatalog, AxiomScaleChangeReplacesLegacyRatingForSameMap)
 {
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	const CServerInfo Server = AxiomServer();
 	ASSERT_TRUE(Catalog.RecordAxiomMotd(Server, AxiomMotd("SharedMap", "★★✰").c_str()));
 	ASSERT_NE(Catalog.FindForServer(Server), nullptr);
@@ -383,11 +383,11 @@ TEST(MapDifficultyCatalog, AxiomScaleChangeReplacesLegacyRatingForSameMap)
 
 TEST(MapDifficultyCatalog, AxiomCurrentCacheRoundTripPreservesFiveStarScale)
 {
-	CQmMapDifficultyCatalog Original;
+	CExMapDifficultyCatalog Original;
 	ASSERT_TRUE(Original.RecordAxiomMotd(AxiomServer(), AxiomCurrentMotd("SharedMap", "疯狂", "★★★✰✰").c_str()));
 	const std::string Json = Original.SerializeAxiomCache();
 	EXPECT_NE(Json.find("\"version\": 2"), std::string::npos);
-	CQmMapDifficultyCatalog Restored;
+	CExMapDifficultyCatalog Restored;
 	ASSERT_TRUE(Restored.LoadAxiomCacheJson(Json.data(), Json.size()));
 	const auto *pEntry = Restored.FindForServer(AxiomServer());
 	ASSERT_NE(pEntry, nullptr);
@@ -403,7 +403,7 @@ TEST(MapDifficultyCatalog, AxiomLegacyCacheVersionOneStillLoads)
 		{"map":"SharedMap","category":"Easy","mode":"Gores","stars":2},
 		{"map":"SharedMap","category":"Hard","mode":"AXRace","stars":4}
 	]})";
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	ASSERT_TRUE(Catalog.LoadAxiomCacheJson(pJson, str_length(pJson)));
 	const auto *pGores = Catalog.FindForServer(AxiomServer());
 	const auto *pRace = Catalog.FindForServer(AxiomServer("AXRace"));
@@ -417,7 +417,7 @@ TEST(MapDifficultyCatalog, AxiomLegacyCacheVersionOneStillLoads)
 
 TEST(MapDifficultyCatalog, AxiomModesKeepIndependentRatingsForSameMap)
 {
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	const CServerInfo Gores = AxiomServer();
 	const CServerInfo Race = AxiomServer("AXRace");
 	ASSERT_TRUE(Catalog.RecordAxiomMotd(Gores, AxiomMotd("SharedMap", "★★★").c_str()));
@@ -431,7 +431,7 @@ TEST(MapDifficultyCatalog, AxiomModesKeepIndependentRatingsForSameMap)
 
 TEST(MapDifficultyCatalog, RepeatedAxiomAnnouncementDoesNotChangeCacheAndNewRatingReplacesOld)
 {
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	const CServerInfo Server = AxiomServer();
 	const std::string Motd = AxiomMotd("SharedMap", "★✰✰");
 	ASSERT_TRUE(Catalog.RecordAxiomMotd(Server, Motd.c_str()));
@@ -447,7 +447,7 @@ TEST(MapDifficultyCatalog, RepeatedAxiomAnnouncementDoesNotChangeCacheAndNewRati
 
 TEST(MapDifficultyCatalog, AxiomAnnouncementRequiresCurrentMapAndVerifiedCommunity)
 {
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	CServerInfo Server = AxiomServer();
 	const std::string Motd = AxiomMotd("SharedMap", "★★✰");
 	str_copy(Server.m_aCommunityId, "none");
@@ -469,7 +469,7 @@ TEST(MapDifficultyCatalog, AxiomAnnouncementRequiresCurrentMapAndVerifiedCommuni
 
 TEST(MapDifficultyCatalog, InvalidAxiomAnnouncementPreservesLastKnownRating)
 {
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	const CServerInfo Server = AxiomServer();
 	ASSERT_TRUE(Catalog.RecordAxiomMotd(Server, AxiomMotd("SharedMap", "★★✰").c_str()));
 	const std::string Before = Catalog.SerializeAxiomCache();
@@ -486,11 +486,11 @@ TEST(MapDifficultyCatalog, InvalidAxiomAnnouncementPreservesLastKnownRating)
 
 TEST(MapDifficultyCatalog, AxiomCacheRoundTripRestoresBothModesAndUnknownMapsRemainUnknown)
 {
-	CQmMapDifficultyCatalog Original;
+	CExMapDifficultyCatalog Original;
 	ASSERT_TRUE(Original.RecordAxiomMotd(AxiomServer(), AxiomMotd("SharedMap", "★☆☆").c_str()));
 	ASSERT_TRUE(Original.RecordAxiomMotd(AxiomServer("AXRace"), AxiomMotd("SharedMap", "★★★★★").c_str()));
 	const std::string Json = Original.SerializeAxiomCache();
-	CQmMapDifficultyCatalog Restored;
+	CExMapDifficultyCatalog Restored;
 	ASSERT_TRUE(Restored.LoadAxiomCacheJson(Json.data(), Json.size()));
 	ASSERT_NE(Restored.FindForServer(AxiomServer()), nullptr);
 	EXPECT_STREQ(Restored.FindForServer(AxiomServer())->StarLabel(), "★☆☆");
@@ -520,7 +520,7 @@ TEST(MapDifficultyCatalog, AxiomEnglishCategoryUsesCanonicalLocalizationKey)
 	for(const auto &Case : aCases)
 	{
 		SCOPED_TRACE(Case.m_pCategory);
-		CQmMapDifficultyCatalog::SEntry Entry;
+		CExMapDifficultyCatalog::SEntry Entry;
 		Entry.m_Category = Case.m_pCategory;
 		EXPECT_STREQ(Entry.AxiomCategoryKey(), Case.m_pKey);
 		EXPECT_EQ(Entry.m_Category, Case.m_pCategory);
@@ -532,7 +532,7 @@ TEST(MapDifficultyCatalog, AxiomAnnouncementAndUnknownCategoryKeepTheirOriginalT
 	for(const char *pCategory : {"普通", "简单", "古典.中阶", "Main.Special", "Custom", ""})
 	{
 		SCOPED_TRACE(pCategory);
-		CQmMapDifficultyCatalog::SEntry Entry;
+		CExMapDifficultyCatalog::SEntry Entry;
 		Entry.m_Category = pCategory;
 		EXPECT_EQ(Entry.AxiomCategoryKey(), nullptr);
 		EXPECT_EQ(Entry.m_Category, pCategory);
@@ -541,7 +541,7 @@ TEST(MapDifficultyCatalog, AxiomAnnouncementAndUnknownCategoryKeepTheirOriginalT
 
 TEST(MapDifficultyCatalog, DifficultyCellKeepsCategoryBeforeStars)
 {
-	CQmMapDifficultyCatalog::SEntry Entry;
+	CExMapDifficultyCatalog::SEntry Entry;
 	Entry.m_Stars = 3;
 	Entry.m_MaxStars = 5;
 	char aOut[64];
@@ -571,7 +571,7 @@ TEST(MapDifficultyCatalog, DifficultyCellKeepsCategoryBeforeStars)
 
 TEST(MapDifficultyCatalog, InvalidAxiomCacheDoesNotReplaceValidRecords)
 {
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	ASSERT_TRUE(Catalog.RecordAxiomMotd(AxiomServer(), AxiomMotd("SharedMap", "★★★").c_str()));
 	const std::string Before = Catalog.SerializeAxiomCache();
 	const char *apInvalid[] = {
@@ -602,7 +602,7 @@ TEST(MapDifficultyCatalog, InvalidAxiomCacheDoesNotReplaceValidRecords)
 
 TEST(MapDifficultyCatalog, CompatibleAxiomGameTypeRequiresCommunityModeAndUsesItsStarScale)
 {
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	CServerInfo Server = AxiomServer("DDNet");
 	EXPECT_FALSE(Catalog.RecordAxiomMotd(Server, AxiomMotd("SharedMap", "★★★").c_str()));
 	str_copy(Server.m_aCommunityType, "Gores");
@@ -620,7 +620,7 @@ TEST(MapDifficultyCatalog, CompatibleAxiomGameTypeRequiresCommunityModeAndUsesIt
 
 TEST(MapDifficultyCatalog, FailedAxiomSaveKeepsRecordsDirtyForRetry)
 {
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	EXPECT_FALSE(Catalog.AxiomCacheDirty());
 	const std::string Motd = AxiomMotd("SharedMap", "★★★");
 	ASSERT_TRUE(Catalog.RecordAxiomMotd(AxiomServer(), Motd.c_str()));
@@ -638,10 +638,10 @@ TEST(MapDifficultyCatalog, AxiomCarriageReturnsAndQuotedMapNamesSurviveCacheRoun
 	const CServerInfo Server = AxiomServer("Gores", pMap);
 	const std::string Motd = std::string("Axiom\r\n┌──── 当前地图信息\r\n│ 地图：") + pMap +
 				 "\r\n│ 类型：单人\r\n│ 星级：★✰✰\r\n";
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	ASSERT_TRUE(Catalog.RecordAxiomMotd(Server, Motd.c_str()));
 	const std::string Json = Catalog.SerializeAxiomCache();
-	CQmMapDifficultyCatalog Restored;
+	CExMapDifficultyCatalog Restored;
 	ASSERT_TRUE(Restored.LoadAxiomCacheJson(Json.data(), Json.size()));
 	EXPECT_FALSE(Restored.AxiomCacheDirty());
 	ASSERT_NE(Restored.FindForServer(Server), nullptr);
@@ -651,7 +651,7 @@ TEST(MapDifficultyCatalog, AxiomCarriageReturnsAndQuotedMapNamesSurviveCacheRoun
 
 TEST(MapDifficultyCatalog, RevisionAdvancesOnlyWhenEntriesChange)
 {
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	const uint64_t InitialRevision = Catalog.Revision();
 
 	ASSERT_TRUE(Catalog.LoadSqlText(s_aServerSql, sizeof(s_aServerSql) - 1));
@@ -672,7 +672,7 @@ TEST(MapDifficultyCatalog, RevisionAdvancesOnlyWhenEntriesChange)
 	EXPECT_EQ(Catalog.Revision(), AxiomRevision);
 
 	const std::string Json = Catalog.SerializeAxiomCache();
-	CQmMapDifficultyCatalog Restored;
+	CExMapDifficultyCatalog Restored;
 	const uint64_t RestoredInitialRevision = Restored.Revision();
 	ASSERT_TRUE(Restored.LoadAxiomCacheJson(Json.data(), Json.size()));
 	EXPECT_GT(Restored.Revision(), RestoredInitialRevision);

@@ -1,5 +1,5 @@
-#include <game/client/components/qmclient/demo_ui.h>
-#include <game/client/components/qmclient/online_replay_player.h>
+#include <game/client/components/exclient/demo_ui.h>
+#include <game/client/components/exclient/online_replay_player.h>
 
 #include <gtest/gtest.h>
 
@@ -195,9 +195,9 @@ TEST(OnlineReplayUi, ReopenAfterHideOrNewSession)
 TEST(DemoUiLayout, HidingCutControlsRemovesOnlyTheCutSection)
 {
 	const CUIRect Screen{0.0f, 0.0f, 1920.0f, 1080.0f};
-	const CUIRect WithCut = qm_demo_ui::PlayerRect(Screen, false, false, true);
-	const CUIRect WithoutCut = qm_demo_ui::PlayerRect(Screen, false, false, false);
-	EXPECT_FLOAT_EQ(WithCut.h - WithoutCut.h, qm_demo_ui::CUT_SECTION_HEIGHT);
+	const CUIRect WithCut = ex_demo_ui::PlayerRect(Screen, false, false, true);
+	const CUIRect WithoutCut = ex_demo_ui::PlayerRect(Screen, false, false, false);
+	EXPECT_FLOAT_EQ(WithCut.h - WithoutCut.h, ex_demo_ui::CUT_SECTION_HEIGHT);
 	EXPECT_FLOAT_EQ(WithCut.w, WithoutCut.w);
 	// 控制卡始终贴底：少掉切片行后底边留白保持一致。
 	EXPECT_FLOAT_EQ(WithCut.y + WithCut.h, WithoutCut.y + WithoutCut.h);

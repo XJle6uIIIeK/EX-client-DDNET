@@ -11,25 +11,25 @@
 
 #include <generated/protocol7.h>
 
-#include <game/client/QmUi/QmScroll.h>
+#include <game/client/ExUi/ExScroll.h>
 #include <game/client/component.h>
-#include <game/client/components/qmclient/chat_command_hud.h>
-#include <game/client/components/qmclient/chat_emoji.h>
-#include <game/client/components/qmclient/chat_emoji_hud.h>
-#include <game/client/components/qmclient/chat_history.h>
-#include <game/client/components/qmclient/chat_translate_button.h>
-#include <game/client/components/qmclient/chat_translation_notes.h>
-#include <game/client/components/qmclient/hud_notifications/hud_notifications.h>
-#include <game/client/components/qmclient/pending_chat_messages.h>
-#include <game/client/components/qmclient/public_word_filter.h>
-#include <game/client/components/qmclient/qm_chat_export_metadata.h>
-#include <game/client/components/qmclient/qm_chat_log_jobs.h>
-#include <game/client/components/qmclient/qm_chat_text_layout.h>
-#include <game/client/components/qmclient/qm_title_badge.h>
-#include <game/client/components/qmclient/sponsor_chat_render.h>
-#include <game/client/components/qmclient/translate/translate_jobs.h>
-#include <game/client/components/qmclient/translate/translate_ui_popup.h>
-#include <game/client/components/qmclient/word_filter_list.h>
+#include <game/client/components/exclient/chat_command_hud.h>
+#include <game/client/components/exclient/chat_emoji.h>
+#include <game/client/components/exclient/chat_emoji_hud.h>
+#include <game/client/components/exclient/chat_history.h>
+#include <game/client/components/exclient/chat_translate_button.h>
+#include <game/client/components/exclient/chat_translation_notes.h>
+#include <game/client/components/exclient/hud_notifications/hud_notifications.h>
+#include <game/client/components/exclient/pending_chat_messages.h>
+#include <game/client/components/exclient/public_word_filter.h>
+#include <game/client/components/exclient/ex_chat_export_metadata.h>
+#include <game/client/components/exclient/ex_chat_log_jobs.h>
+#include <game/client/components/exclient/ex_chat_text_layout.h>
+#include <game/client/components/exclient/ex_title_badge.h>
+#include <game/client/components/exclient/sponsor_chat_render.h>
+#include <game/client/components/exclient/translate/translate_jobs.h>
+#include <game/client/components/exclient/translate/translate_ui_popup.h>
+#include <game/client/components/exclient/word_filter_list.h>
 #include <game/client/lineinput.h>
 #include <game/client/render.h>
 #include <game/client/ui.h>
@@ -46,7 +46,7 @@
 
 constexpr auto SAVES_FILE = "ddnet-saves.txt";
 
-struct SQmFocusModeDecisions;
+struct SExFocusModeDecisions;
 
 class CChat : public CComponent
 {
@@ -176,10 +176,10 @@ private:
 		int m_ClientId = -1;
 		char m_aName[MAX_NAME_LENGTH] = "";
 		char m_aPlayerName[MAX_NAME_LENGTH] = "";
-		char m_aQmTitle[QM_TITLE_TEXT_SIZE] = "";
+		char m_aExTitle[EX_TITLE_TEXT_SIZE] = "";
 		bool m_DeveloperBadge = false;
 		bool m_LocalTitleAuthor = false;
-		SQmTitleAppearance m_TitleAppearance;
+		SExTitleAppearance m_TitleAppearance;
 		ColorRGBA m_NameColor;
 	};
 
@@ -192,7 +192,7 @@ private:
 
 		bool m_Initialized;
 		int64_t m_Time;
-		SQmChatLineLayout m_Layout;
+		SExChatLineLayout m_Layout;
 		int m_ClientId;
 		int m_TeamNumber;
 		bool m_Team;
@@ -200,21 +200,21 @@ private:
 		int m_NameColor;
 		char m_aName[MAX_CLIENTS * (MAX_NAME_LENGTH + 1)];
 		char m_aWhisperPeer[MAX_NAME_LENGTH] = "";
-		char m_aQmTitle[QM_TITLE_TEXT_SIZE] = "";
+		char m_aExTitle[EX_TITLE_TEXT_SIZE] = "";
 		bool m_DeveloperBadge = false;
 		bool m_LocalTitleAuthor = false;
-		SQmTitleAppearance m_TitleAppearance;
+		SExTitleAppearance m_TitleAppearance;
 		char m_aText[MAX_LINE_LENGTH];
 		// 合并比较保留内置显示过滤前的文本，避免不同原文都变成星号后合并。
 		char m_aMergeText[MAX_LINE_LENGTH] = "";
-		SQmChatEmojiMessage m_EmojiMessage;
+		SExChatEmojiMessage m_EmojiMessage;
 		uint32_t m_LocalOriginalEmojiMask = 0;
 		bool m_ChatEmojiImageLayout = false;
 		CUIRect m_ChatEmojiRect = {};
 		uint32_t m_ReadyInlineEmojiMask = 0;
 		struct SInlineEmoji
 		{
-			EQmChatEmoji m_Emoji;
+			EExChatEmoji m_Emoji;
 			CUIRect m_Rect;
 		};
 		std::vector<SInlineEmoji> m_vInlineEmojis;
@@ -223,10 +223,10 @@ private:
 		bool m_Highlighted;
 		bool m_ForceVisible;
 		bool m_ConsoleSuppressed;
-		QmHudNotifications::EServerMessageClass m_ServerMessageClass;
+		ExHudNotifications::EServerMessageClass m_ServerMessageClass;
 		std::optional<ColorRGBA> m_CustomColor;
-		EQmSponsorChatStyle m_SponsorChatStyle = EQmSponsorChatStyle::NONE;
-		EQmSponsorChatStyle m_RenderSponsorChatStyle = EQmSponsorChatStyle::NONE;
+		EExSponsorChatStyle m_SponsorChatStyle = EExSponsorChatStyle::NONE;
+		EExSponsorChatStyle m_RenderSponsorChatStyle = EExSponsorChatStyle::NONE;
 		bool m_ColorPreparationPending = false;
 
 		STextContainerIndex m_TextContainerIndex;
@@ -234,16 +234,16 @@ private:
 		// 气泡底色几何：布局趟写入，绘制趟按它走公共圆角表面链（不再缓存直绘四边形容器）。
 		CUIRect m_BackgroundRect = {};
 		float m_BackgroundRounding = 0.0f;
-		std::vector<SQmTitleBadgePlacement> m_vTitleBadges;
+		std::vector<SExTitleBadgePlacement> m_vTitleBadges;
 		std::vector<CUIRect> m_vDeveloperBadgeRects;
 
 		std::shared_ptr<CManagedTeeRenderInfo> m_pManagedTeeRenderInfo;
 
 		// 聊天导出的身份与头像快照：在收到消息时固化，导出时不再按当前名字反查皮肤。
-		std::shared_ptr<const QmChatExport::SMetadata> m_pExportMetadata;
+		std::shared_ptr<const ExChatExport::SMetadata> m_pExportMetadata;
 
 		float m_TextYOffset;
-		float m_QmTitleBobPadding = 0.0f;
+		float m_ExTitleBobPadding = 0.0f;
 		// 当前消息实际占用的水平宽度，用于鼠标命中和选中高亮。
 		float m_ContentWidth;
 		SPresentationState m_Presentation;
@@ -267,9 +267,9 @@ private:
 	int m_LastStreamerFilterWords = -1;
 	bool m_LastSavePrivacy = false;
 	uint64_t m_LastStreamerFilterRevision = 0;
-	QmPublicWordFilter::CClient m_PublicWords;
-	QmWordFilterList::CFileList m_BlockWordsFile;
-	QmWordFilterList::CFileList m_StreamerWordsFile;
+	ExPublicWordFilter::CClient m_PublicWords;
+	ExWordFilterList::CFileList m_BlockWordsFile;
+	ExWordFilterList::CFileList m_StreamerWordsFile;
 	uint64_t m_PreparedGlyphAtlasRevision = 0;
 	std::array<int, 8> m_aPreparedChatTextSettings = {-1, -1, -1, -1, -1, -1, -1, -1};
 	int64_t m_LargeAreaOpenTick;
@@ -285,10 +285,10 @@ private:
 	CLine m_aLines[MAX_LINES];
 	int m_CurrentLine;
 	// 历史滚动偏移：单位是"行"，由 m_HistoryScroll 推进后取整得到。
-	// 推进器与列表 / 设置页共用 QmScroll（弹簧、惯性、橡皮筋同一实现），
+	// 推进器与列表 / 设置页共用 ExScroll（弹簧、惯性、橡皮筋同一实现），
 	// m_BacklogCurLine 只是它每帧取整后的可见行号。
 	int m_BacklogCurLine;
-	CQmScrollState m_HistoryScroll;
+	CExScrollState m_HistoryScroll;
 	// 推进器上一次落到 m_BacklogCurLine 的行号。新消息到达时 AddLine 会直接把
 	// 可见行 +1（视图锚定在同一批消息上），这类外部改动要靠它识别并同步回推进器。
 	int m_HistoryScrollAppliedLine;
@@ -300,24 +300,24 @@ private:
 
 	// 手机端聊天历史拖动：单指在历史区上下滑动时按行累积滚动，
 	// 最终仍落在 m_BacklogCurLine 上，与滚轮/滚动条共用同一套滚动状态。
-	struct SQmHistoryTouchDrag
+	struct SExHistoryTouchDrag
 	{
 		bool m_Active = false;
 		IInput::CTouchFinger m_Finger;
 		float m_AccumY = 0.0f;
 	};
-	SQmHistoryTouchDrag m_HistoryTouchDrag;
+	SExHistoryTouchDrag m_HistoryTouchDrag;
 
 	// 聊天是每帧自绘的 UI，不在 CUi 的菜单树里；CUi 的鼠标状态在游戏内不一定每帧更新，
 	// 所以这里直接从原始触摸/鼠标输入维护聊天自己的指针状态。
-	struct SQmChatPointer
+	struct SExChatPointer
 	{
 		bool m_Down = false;
 		bool m_Pressed = false;
 		bool m_SecondaryPressed = false;
 		vec2 m_LocalPos{};
 	};
-	SQmChatPointer m_Pointer;
+	SExChatPointer m_Pointer;
 	std::optional<IInput::CTouchFinger> m_PointerFinger;
 	void UpdatePointerState();
 	vec2 PointerLocalPos() const { return m_Pointer.m_LocalPos; }
@@ -368,7 +368,7 @@ private:
 	int m_PlaceholderOffset;
 	int m_PlaceholderLength;
 	// 表情补全：候选列表与用户输入的冒号类型（半角/全角）
-	const SQmChatEmojiDefinition *m_apEmojiCompletionList[QM_CHAT_EMOJI_COUNT];
+	const SExChatEmojiDefinition *m_apEmojiCompletionList[EX_CHAT_EMOJI_COUNT];
 	int m_EmojiCompletionListLength;
 	char m_aEmojiCompletionColon[4];
 	static char ms_aDisplayText[MAX_LINE_LENGTH];
@@ -405,16 +405,16 @@ private:
 	std::vector<CCommand> m_vServerCommands;
 	bool m_ServerCommandsNeedSorting;
 	uint64_t m_ServerCommandsRevision = 0;
-	QmChatCommandContext::CInteractionTracker m_InteractionTracker;
+	ExChatCommandContext::CInteractionTracker m_InteractionTracker;
 	uint64_t m_OfferedPendingWhisperSeq = 0;
 	uint64_t m_PlayerRosterRevision = 1;
 	uint64_t m_LastPlayerRosterHash = 0;
-	CQmChatCommandUsage m_CommandUsage;
-	CQmChatCommandHud m_CommandHud;
-	CQmChatEmojiHud m_EmojiHud;
-	CQmChatInlineEmoji m_InlineEmoji;
+	CExChatCommandUsage m_CommandUsage;
+	CExChatCommandHud m_CommandHud;
+	CExChatEmojiHud m_EmojiHud;
+	CExChatInlineEmoji m_InlineEmoji;
 
-	using CHistoryEntry = SQmChatHistoryEntry;
+	using CHistoryEntry = SExChatHistoryEntry;
 	CHistoryEntry *m_pHistoryEntry = nullptr;
 	CStaticRingBuffer<CHistoryEntry, 64 * 1024, CRingBufferBase::FLAG_RECYCLE> m_History;
 	COutgoingChatAnnotations m_OutgoingAnnotations;
@@ -426,7 +426,7 @@ private:
 	bool m_EditingNewLine;
 	char m_aSavedInputText[MAX_LINE_LENGTH];
 	bool m_SavedInputPending;
-	CQmChatLogWriteQueue m_ChatLogWrites;
+	CExChatLogWriteQueue m_ChatLogWrites;
 	std::shared_ptr<std::string> m_pChatLogLastCleanupDate = std::make_shared<std::string>();
 
 	bool m_ServerSupportsCommandInfo;
@@ -468,15 +468,15 @@ private:
 	int CountInitializedLines() const;
 	// 历史"内容尺寸"：行数与总高度一趟量完。滚轮推进与行号夹取用行数；
 	// 滚动条滑块要用总高度——消息会换行，"条数"不等于"高度"，两把尺子必须分开量。
-	struct SQmChatHistoryExtent
+	struct SExChatHistoryExtent
 	{
 		int m_Lines = 0;
 		float m_Height = 0.0f;
 		// 从最旧一端量出的屏幕容量：滚到顶时这组消息必须完整可见。
 		int m_FittingLines = 1;
 	};
-	SQmChatHistoryExtent MeasureVisibleHistory(int BacklogLine, bool ShowLargeArea, float FallbackLineHeight, float ExtraLineSpacing, float ViewportHeight = -1.0f) const;
-	void UpdatePresentationStates(int64_t Now, float DeltaSeconds, bool ShowLargeArea, bool ExtraAnimations, const SQmFocusModeDecisions &Focus);
+	SExChatHistoryExtent MeasureVisibleHistory(int BacklogLine, bool ShowLargeArea, float FallbackLineHeight, float ExtraLineSpacing, float ViewportHeight = -1.0f) const;
+	void UpdatePresentationStates(int64_t Now, float DeltaSeconds, bool ShowLargeArea, bool ExtraAnimations, const SExFocusModeDecisions &Focus);
 	bool UpdateHistoryTouchScroll(const CUIRect &ChatRect, float HeightLimit, float HistoryBottom, float LineHeight, int TotalVisibleLines, int VisibleLineCapacity, bool StartAllowed);
 
 	friend class CBindChat;
@@ -487,7 +487,7 @@ private:
 	// 翻译按钮状态
 	struct STranslateButtonState
 	{
-		CQmChatTranslateButton m_Input;
+		CExChatTranslateButton m_Input;
 		bool m_RectValid = false;
 		float m_X = 0.0f;
 		float m_Y = 0.0f;
@@ -499,7 +499,7 @@ private:
 	CUIRect m_EmojiButtonRect{};
 	bool m_TouchEmojiPressed = false;
 	bool m_TouchEmojiPanelPressed = false;
-	CQmChatTranslateButton m_EmojiButtonInput;
+	CExChatTranslateButton m_EmojiButtonInput;
 
 	CTranslateSettingsPopup m_LanguagePopupContext;
 	bool m_LanguageMenuOpen = false;
@@ -648,13 +648,13 @@ public:
 
 		return str_comp_nocase(pLine, "/vote particle") == 0;
 	}
-	static QmHudNotifications::EServerMessageClass ResolveLineServerMessageClass(int ClientId, const char *pLine, std::optional<QmHudNotifications::EServerMessageClass> KnownServerMessageClass = std::nullopt)
+	static ExHudNotifications::EServerMessageClass ResolveLineServerMessageClass(int ClientId, const char *pLine, std::optional<ExHudNotifications::EServerMessageClass> KnownServerMessageClass = std::nullopt)
 	{
 		if(ClientId != SERVER_MSG)
-			return QmHudNotifications::EServerMessageClass::None;
+			return ExHudNotifications::EServerMessageClass::None;
 		if(KnownServerMessageClass.has_value())
 			return *KnownServerMessageClass;
-		return QmHudNotifications::ServerMessageClass(pLine, QmHudNotifications::ESoloPrompt::None);
+		return ExHudNotifications::ServerMessageClass(pLine, ExHudNotifications::ESoloPrompt::None);
 	}
 
 	bool IsActive() const { return m_Mode != MODE_NONE; }
@@ -670,7 +670,7 @@ public:
 	}
 	const char *GetInputText() const { return m_Input.GetString(); }
 	void AddLine(int ClientId, int Team, const char *pLine, bool ForceVisible = false);
-	void AddLine(int ClientId, int Team, const char *pLine, bool ForceVisible, std::optional<QmHudNotifications::EServerMessageClass> KnownServerMessageClass, int SourceConnection = -1, int TimesRepeated = 0);
+	void AddLine(int ClientId, int Team, const char *pLine, bool ForceVisible, std::optional<ExHudNotifications::EServerMessageClass> KnownServerMessageClass, int SourceConnection = -1, int TimesRepeated = 0);
 	void EnableMode(int Team);
 	void DisableMode();
 	void SaveDraft();
@@ -698,9 +698,9 @@ public:
 	void OnInit() override;
 	void OnShutdown() override;
 
-	const QmPublicWordFilter::CState &PublicWordFilter() const { return m_PublicWords.State(); }
+	const ExPublicWordFilter::CState &PublicWordFilter() const { return m_PublicWords.State(); }
 	void ReloadWordFilterFile(bool Streamer, bool Force = true);
-	const QmWordFilterList::CFileList &WordFilterFile(bool Streamer) const { return Streamer ? m_StreamerWordsFile : m_BlockWordsFile; }
+	const ExWordFilterList::CFileList &WordFilterFile(bool Streamer) const { return Streamer ? m_StreamerWordsFile : m_BlockWordsFile; }
 	void RebuildChat();
 	void ClearLines();
 
@@ -709,8 +709,8 @@ public:
 
 	// 聊天使用独立的 300 高虚拟屏，不随 ex_ui_scale 放大；手机端默认把字号整体提高，
 	// 让聊天正文和输入行与 1.3 倍的菜单尺度接近。
-	static constexpr float QM_CHAT_MOBILE_FONT_SCALE = 1.3f;
-	float FontSize() const { return g_Config.m_ClChatFontSize / 10.0f * (QmUiMobilePlatform() ? QM_CHAT_MOBILE_FONT_SCALE : 1.0f); }
+	static constexpr float EX_CHAT_MOBILE_FONT_SCALE = 1.3f;
+	float FontSize() const { return g_Config.m_ClChatFontSize / 10.0f * (ExUiMobilePlatform() ? EX_CHAT_MOBILE_FONT_SCALE : 1.0f); }
 	// 手机端左侧有系统手势/边缘误触区，聊天整体右移，给最左侧的翻译按钮留出可点击空间。
 	float HistoryStartX() const;
 	float MessagePaddingX() const { return FontSize() * (5 / 6.f); }

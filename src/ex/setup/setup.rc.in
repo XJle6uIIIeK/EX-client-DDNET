@@ -1,0 +1,29 @@
+#include <windows.h>
+#pragma code_page(65001)
+1 ICON "@EX_SETUP_ICON@"
+1 RT_MANIFEST "@EX_SETUP_MANIFEST@"
+101 RCDATA "@EX_SETUP_ENGINE_RC@"
+102 RCDATA "@EX_SETUP_ARTWORK@"
+1 VERSIONINFO
+FILEVERSION @EX_SETUP_NUMERIC_VERSION@
+PRODUCTVERSION @EX_SETUP_NUMERIC_VERSION@
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "080404B0"
+    BEGIN
+      VALUE "CompanyName", "ExClient"
+      VALUE "FileDescription", "ExClient 安装程序"
+      VALUE "FileVersion", "@EX_SETUP_VERSION@"
+      VALUE "ProductName", "ExClient"
+      VALUE "ProductVersion", "@EX_SETUP_VERSION@"
+      VALUE "LegalCopyright", "Copyright (C) DDNet Team; ExClient fork modifications"
+      VALUE "OriginalFilename", "ExClient-Setup.exe"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0804, 1200
+  END
+END

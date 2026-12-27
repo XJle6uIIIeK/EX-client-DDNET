@@ -172,7 +172,7 @@ void CSound::Mix(short *pFinalOut, unsigned Frames)
 
 	// SDL_AUDIO_S16 和录像使用的 AV_SAMPLE_FMT_S16 都采用本机字节序。
 	for(unsigned i = 0; i < Frames * 2; i++)
-		pFinalOut[i] = QmSoundMixSample(m_pMixBuffer[i], MasterVol);
+		pFinalOut[i] = ExSoundMixSample(m_pMixBuffer[i], MasterVol);
 }
 
 void CSound::FillAudioStream(SDL_AudioStream *pStream, int AdditionalAmount)
@@ -442,7 +442,7 @@ bool CSound::RateConvert(CSample &Sample) const
 		return true;
 
 	// allocate new data
-	const int NumFrames = QmSoundResampledFrames(Sample.m_NumFrames, Sample.m_Channels, Sample.m_Rate, m_MixingRate);
+	const int NumFrames = ExSoundResampledFrames(Sample.m_NumFrames, Sample.m_Channels, Sample.m_Rate, m_MixingRate);
 	if(NumFrames <= 0)
 		return false;
 	short *pNewData = (short *)calloc((size_t)NumFrames * Sample.m_Channels, sizeof(short));
@@ -468,7 +468,7 @@ bool CSound::RateConvert(CSample &Sample) const
 	}
 
 	// adjust looping position, note that this is not precise
-	Sample.m_LoopStart = QmSoundResampledLoopStart(Sample.m_LoopStart, Sample.m_Rate, m_MixingRate, NumFrames);
+	Sample.m_LoopStart = ExSoundResampledLoopStart(Sample.m_LoopStart, Sample.m_Rate, m_MixingRate, NumFrames);
 
 	// free old data and apply new
 	free(Sample.m_pData);
@@ -504,14 +504,14 @@ bool CSound::DecodeOpus(CSample &Sample, const void *pData, unsigned DataSize, c
 
 		const int64_t NumSamples = op_pcm_total(pOpusFile, -1); // per channel!
 		size_t SampleCount = 0;
-		if(!QmSoundSampleCount(NumSamples, NumChannels, SampleCount))
+		if(!ExSoundSampleCount(NumSamples, NumChannels, SampleCount))
 		{
 			log_error("sound/opus", "Number of samples is %" PRId64 ", not supported. Filename='%s'", NumSamples, pContextName);
 			return false;
 		}
 
 		int Pos = 0;
-		auto pSampleData = QmCreateSoundBuffer<short>(NumSamples, NumChannels, [&](short *pBuffer, int Count) {
+		auto pSampleData = ExCreateSoundBuffer<short>(NumSamples, NumChannels, [&](short *pBuffer, int Count) {
 			while(Pos < NumSamples)
 			{
 				const int Offset = Pos * NumChannels;
@@ -686,14 +686,14 @@ bool CSound::DecodeWV(CSample &Sample, const void *pData, unsigned DataSize, con
 		// wavpack reports -1 when the length of the stream is unknown
 		const int64_t NumSamples = WavpackGetNumSamples64(pContext);
 		size_t SampleCount = 0;
-		if(!QmSoundSampleCount(NumSamples, NumChannels, SampleCount))
+		if(!ExSoundSampleCount(NumSamples, NumChannels, SampleCount))
 		{
 			log_error("sound/wv", "Number of samples is %" PRId64 ", not supported. Filename='%s'", NumSamples, pContextName);
 			return false;
 		}
 
 		const auto RequestedFrames = static_cast<uint32_t>(NumSamples);
-		auto pBuffer = QmCreateSoundBuffer<int32_t>(NumSamples, NumChannels, [&](int32_t *pDecoded, int) {
+		auto pBuffer = ExCreateSoundBuffer<int32_t>(NumSamples, NumChannels, [&](int32_t *pDecoded, int) {
 			return WavpackUnpackSamples(pContext, pDecoded, RequestedFrames) == RequestedFrames;
 		});
 		if(!pBuffer)
@@ -702,7 +702,7 @@ bool CSound::DecodeWV(CSample &Sample, const void *pData, unsigned DataSize, con
 			return false;
 		}
 
-		auto pSampleData = QmCreateSoundBuffer<short>(NumSamples, NumChannels, [&](short *pDecoded, int Count) {
+		auto pSampleData = ExCreateSoundBuffer<short>(NumSamples, NumChannels, [&](short *pDecoded, int Count) {
 			for(int i = 0; i < Count; ++i)
 				pDecoded[i] = static_cast<short>(pBuffer.get()[i]);
 			return true;
@@ -866,7 +866,7 @@ int CSound::LoadRawPcmFromMem(const short *pSamples, int64_t NumFrames, int Samp
 	if(!pSample)
 		return -1;
 
-	auto pSampleData = QmCreateSoundBuffer<short>(NumFrames, Channels, [&](short *pDecoded, int Count) {
+	auto pSampleData = ExCreateSoundBuffer<short>(NumFrames, Channels, [&](short *pDecoded, int Count) {
 		std::memcpy(pDecoded, pSamples, static_cast<size_t>(Count) * sizeof(short));
 		return true;
 	});

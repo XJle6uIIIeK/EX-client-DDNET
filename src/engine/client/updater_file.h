@@ -8,7 +8,7 @@
 #include <engine/updater.h>
 
 // 仅用于旧更新入口，不改变签名包安装链。
-namespace QmLegacyUpdater
+namespace ExLegacyUpdater
 {
 	inline bool CanInitiate(IUpdater::EUpdaterState State, bool RequestActive) noexcept
 	{

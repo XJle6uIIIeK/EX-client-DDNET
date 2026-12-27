@@ -33,7 +33,7 @@ namespace
 		if(IndependentMetadata)
 		{
 			const auto Data = Envelope.SerializeChannels(Runtime);
-			Writer.AddItem(MAPITEMTYPE_QM_ENVELOPE_CHANNELS, 0, Data.size() * sizeof(int), Data.data());
+			Writer.AddItem(MAPITEMTYPE_EX_ENVELOPE_CHANNELS, 0, Data.size() * sizeof(int), Data.data());
 		}
 		Writer.Finish();
 	}
@@ -73,7 +73,7 @@ TEST(EditorEnvelopeChannelIo, SavedMapKeepsIndependentKeysAndStandardPlayback)
 	const auto Runtime = ReadRuntime(Access);
 	CEnvelope Loaded(pItem->m_Channels);
 	Loaded.ImportPoints(Runtime);
-	const int Index = Reader.FindItemIndex(MAPITEMTYPE_QM_ENVELOPE_CHANNELS, 0);
+	const int Index = Reader.FindItemIndex(MAPITEMTYPE_EX_ENVELOPE_CHANNELS, 0);
 	ASSERT_GE(Index, 0);
 	const auto *pData = static_cast<const int *>(Reader.GetItem(Index));
 	ASSERT_TRUE(Loaded.DeserializeChannels(pData, Reader.GetItemSize(Index) / sizeof(int), Runtime));
@@ -114,7 +114,7 @@ TEST(EditorEnvelopeChannelIo, MapWithoutIndependentMetadataImportsAllLegacyChann
 	ASSERT_NO_FATAL_FAILURE(WriteEnvelope(pStorage.get(), "legacy.map", Source, false));
 	CDataFileReader Reader;
 	ASSERT_TRUE(Reader.Open(pStorage.get(), "legacy.map", IStorage::TYPE_ALL));
-	EXPECT_EQ(Reader.FindItemIndex(MAPITEMTYPE_QM_ENVELOPE_CHANNELS, 0), -1);
+	EXPECT_EQ(Reader.FindItemIndex(MAPITEMTYPE_EX_ENVELOPE_CHANNELS, 0), -1);
 	CMapBasedEnvelopePointAccess Access(&Reader);
 	Access.SetPointsRange(0, 2);
 	CEnvelope Loaded(CEnvelope::EType::POSITION);

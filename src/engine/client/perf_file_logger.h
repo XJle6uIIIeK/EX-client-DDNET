@@ -17,9 +17,9 @@
 #include <vector>
 
 // 关闭任务只持有日志对象，不借用客户端或 Storage；退出时也可同步接管未派发任务。
-class CQmPerfLoggerCloseJob : public IJob
+class CExPerfLoggerCloseJob : public IJob
 {
-	friend class CQmPerfFileSwitchLogger;
+	friend class CExPerfFileSwitchLogger;
 	void Take(std::shared_ptr<ILogger> &pLogger) noexcept { m_pLogger.swap(pLogger); }
 	std::mutex m_Mutex;
 	std::shared_ptr<ILogger> m_pLogger;
@@ -28,7 +28,7 @@ protected:
 	void Run() override { Close(); }
 
 public:
-	explicit CQmPerfLoggerCloseJob(std::shared_ptr<ILogger> pLogger) :
+	explicit CExPerfLoggerCloseJob(std::shared_ptr<ILogger> pLogger) :
 		m_pLogger(std::move(pLogger)) {}
 
 	void Close()
@@ -38,7 +38,7 @@ public:
 	}
 };
 
-class CQmPerfFileSwitchLogger : public ILogger
+class CExPerfFileSwitchLogger : public ILogger
 {
 public:
 	// 只替换真实关闭任务与队列容量申请，操作对象须覆盖 Switch 的使用期。
@@ -46,11 +46,11 @@ public:
 	{
 	public:
 		virtual ~CPreparationOperations() = default;
-		virtual std::shared_ptr<CQmPerfLoggerCloseJob> CreateCloseJob()
+		virtual std::shared_ptr<CExPerfLoggerCloseJob> CreateCloseJob()
 		{
-			return std::make_shared<CQmPerfLoggerCloseJob>(nullptr);
+			return std::make_shared<CExPerfLoggerCloseJob>(nullptr);
 		}
-		virtual void Reserve(std::vector<std::shared_ptr<CQmPerfLoggerCloseJob>> &vpJobs, size_t Count)
+		virtual void Reserve(std::vector<std::shared_ptr<CExPerfLoggerCloseJob>> &vpJobs, size_t Count)
 		{
 			vpJobs.reserve(Count);
 		}
@@ -60,11 +60,11 @@ private:
 	CLock m_SwitchLock;
 	std::mutex m_FinishMutex;
 	std::shared_ptr<ILogger> m_pLogger;
-	std::shared_ptr<CQmPerfLoggerCloseJob> m_pPreparedClose;
-	std::vector<std::shared_ptr<CQmPerfLoggerCloseJob>> m_vpClosing;
+	std::shared_ptr<CExPerfLoggerCloseJob> m_pPreparedClose;
+	std::vector<std::shared_ptr<CExPerfLoggerCloseJob>> m_vpClosing;
 	CPreparationOperations *m_pPreparationOperations;
 
-	std::shared_ptr<CQmPerfLoggerCloseJob> PrepareClose(size_t Extra)
+	std::shared_ptr<CExPerfLoggerCloseJob> PrepareClose(size_t Extra)
 	{
 		CPreparationOperations DefaultOperations;
 		CPreparationOperations &Operations = m_pPreparationOperations ? *m_pPreparationOperations : DefaultOperations;
@@ -80,13 +80,13 @@ private:
 	}
 
 public:
-	explicit CQmPerfFileSwitchLogger(CPreparationOperations *pOperations = nullptr) :
+	explicit CExPerfFileSwitchLogger(CPreparationOperations *pOperations = nullptr) :
 		m_pPreparationOperations(pOperations) {}
-	~CQmPerfFileSwitchLogger() override { FinishPending(); }
+	~CExPerfFileSwitchLogger() override { FinishPending(); }
 
 	void Set(std::shared_ptr<ILogger> pLogger)
 	{
-		std::shared_ptr<CQmPerfLoggerCloseJob> pPrepared;
+		std::shared_ptr<CExPerfLoggerCloseJob> pPrepared;
 		{
 			const CLockScope LockScope(m_SwitchLock);
 			if(pLogger)
@@ -101,7 +101,7 @@ public:
 	{
 		const CLockScope LockScope(m_SwitchLock);
 		m_vpClosing.erase(std::remove_if(m_vpClosing.begin(), m_vpClosing.end(), [](const auto &pJob) { return pJob->Done(); }), m_vpClosing.end());
-		std::shared_ptr<CQmPerfLoggerCloseJob> pNextClose;
+		std::shared_ptr<CExPerfLoggerCloseJob> pNextClose;
 		if(pLogger)
 			pNextClose = PrepareClose(m_pLogger ? 2 : 1);
 		auto pClose = m_pPreparedClose;
@@ -122,7 +122,7 @@ public:
 		const std::lock_guard<std::mutex> FinishLock(m_FinishMutex);
 		for(;;)
 		{
-			std::shared_ptr<CQmPerfLoggerCloseJob> pClose;
+			std::shared_ptr<CExPerfLoggerCloseJob> pClose;
 			{
 				const CLockScope LockScope(m_SwitchLock);
 				if(m_vpClosing.empty())

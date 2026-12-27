@@ -33,21 +33,21 @@ namespace
 
 TEST_F(PlayerNinjaMuzzle, ReplayUsesItsOwnFrames)
 {
-	const vec2 Motion = QmNinjaMuzzleMotion(m_RenderPrev, m_RenderCur, -2, false, m_aCharacters);
+	const vec2 Motion = ExNinjaMuzzleMotion(m_RenderPrev, m_RenderCur, -2, false, m_aCharacters);
 	EXPECT_FLOAT_EQ(Motion.x, 5.0f);
 	EXPECT_FLOAT_EQ(Motion.y, -2.0f);
 }
 
 TEST_F(PlayerNinjaMuzzle, RemotePlayerUsesSnapshotFrames)
 {
-	const vec2 Motion = QmNinjaMuzzleMotion(m_RenderPrev, m_RenderCur, 0, false, m_aCharacters);
+	const vec2 Motion = ExNinjaMuzzleMotion(m_RenderPrev, m_RenderCur, 0, false, m_aCharacters);
 	EXPECT_FLOAT_EQ(Motion.x, 1.0f);
 	EXPECT_FLOAT_EQ(Motion.y, 4.0f);
 }
 
 TEST_F(PlayerNinjaMuzzle, LocalWeaponPredictionUsesRenderFrames)
 {
-	const vec2 Motion = QmNinjaMuzzleMotion(m_RenderPrev, m_RenderCur, 0, true, m_aCharacters);
+	const vec2 Motion = ExNinjaMuzzleMotion(m_RenderPrev, m_RenderCur, 0, true, m_aCharacters);
 	EXPECT_FLOAT_EQ(Motion.x, 5.0f);
 	EXPECT_FLOAT_EQ(Motion.y, -2.0f);
 }

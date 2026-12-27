@@ -263,7 +263,7 @@ void EnsureBlankAssetVisible(std::vector<std::string> &vAssetNames)
 		return IsBlankAssetName(Name);
 	});
 	if(!HasBlank)
-		vAssetNames.emplace_back(QM_BLANK_ASSET_NAME);
+		vAssetNames.emplace_back(EX_BLANK_ASSET_NAME);
 
 	std::sort(vAssetNames.begin(), vAssetNames.end(), [](const std::string &LeftName, const std::string &RightName) {
 		return AssetResourceNameLess(LeftName, RightName);

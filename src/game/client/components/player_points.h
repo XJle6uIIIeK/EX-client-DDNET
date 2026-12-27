@@ -9,16 +9,16 @@
 #include <engine/sqlite.h>
 
 #include <game/client/component.h>
-#include <game/client/components/qmclient/axiom_scores_data.h>
-#include <game/client/components/qmclient/player_points_request.h>
-#include <game/client/components/qmclient/player_points_state.h>
+#include <game/client/components/exclient/axiom_scores_data.h>
+#include <game/client/components/exclient/player_points_request.h>
+#include <game/client/components/exclient/player_points_state.h>
 
 #include <limits>
 #include <map>
 #include <memory>
 #include <string>
 
-namespace qm_update
+namespace ex_update
 {
 	class CSystemProxyJob;
 }
@@ -68,7 +68,7 @@ inline SPlayerPointsParseResult ExtractPlayerPointsJson(const json_value *pRoot)
 
 // DDStats 用 404 表示没有该玩家的记录：时长查询把这当成 0 小时的成功结果，
 // 计分板显示 0；查分列以及其他状态码（超时、5xx 等）仍按查询失败处理。
-inline bool QmDdStatsPlaytimeMissingRecord(bool Playtime, int CompletedStatusCode)
+inline bool ExDdStatsPlaytimeMissingRecord(bool Playtime, int CompletedStatusCode)
 {
 	return Playtime && CompletedStatusCode == 404;
 }
@@ -77,8 +77,8 @@ inline int64_t ExtractPlayerDdStatsHours(const char *pData, size_t Size, const c
 {
 	if(!pData || Size == 0)
 		return -1;
-	std::vector<SQmDdStatsGameType> vGameTypes;
-	if(QmParseDdStatsPlayerResponse(pData, Size, pPlayerName, vGameTypes) != EQmAxiomParseResult::SUCCESS)
+	std::vector<SExDdStatsGameType> vGameTypes;
+	if(ExParseDdStatsPlayerResponse(pData, Size, pPlayerName, vGameTypes) != EExAxiomParseResult::SUCCESS)
 		return -1;
 	int64_t Seconds = 0;
 	for(const auto &GameType : vGameTypes)
@@ -93,17 +93,17 @@ inline int64_t ExtractPlayerDdStatsHours(const char *pData, size_t Size, const c
 class CPlayerPoints : public CComponent
 {
 private:
-	CQmPlayerPointsCache m_Cache;
-	CQmPlayerPointsCache m_EgoCache;
+	CExPlayerPointsCache m_Cache;
+	CExPlayerPointsCache m_EgoCache;
 	bool m_Ego = false;
-	CQmPlayerPointsCache &PointsCache() { return m_Ego ? m_EgoCache : m_Cache; }
-	CQmPlayerPointsCache m_PlaytimeCache;
+	CExPlayerPointsCache &PointsCache() { return m_Ego ? m_EgoCache : m_Cache; }
+	CExPlayerPointsCache m_PlaytimeCache;
 
 	struct SRequestSlot
 	{
-		CQmPlayerPointsRequest m_Request{nullptr, 0.0};
-		CQmPlayerPointsCache::SRequestToken m_Token;
-		std::shared_ptr<qm_update::CSystemProxyJob> m_pProxyJob;
+		CExPlayerPointsRequest m_Request{nullptr, 0.0};
+		CExPlayerPointsCache::SRequestToken m_Token;
+		std::shared_ptr<ex_update::CSystemProxyJob> m_pProxyJob;
 		std::shared_ptr<IJob> m_pParseJob;
 	};
 	using TRequests = std::map<std::string, SRequestSlot, std::less<>>;
@@ -121,13 +121,13 @@ private:
 	// Helper functions
 	void EnsureRequest(const char *pPlayerName, bool Playtime);
 	void StartRequest(const char *pPlayerName, bool Playtime);
-	void ProcessCompletedRequests(TRequests &Requests, CQmPlayerPointsCache &Cache, bool Playtime);
+	void ProcessCompletedRequests(TRequests &Requests, CExPlayerPointsCache &Cache, bool Playtime);
 	void CancelRequests(bool NewServer = false) noexcept;
 
 protected:
 	// 外部 HTTP、代理作业、时钟和持久化边界；请求状态与所有权仍归组件。
 	virtual std::shared_ptr<IHttpRequest> CreateRequest(const char *pPlayerName, bool Playtime);
-	virtual std::shared_ptr<qm_update::CSystemProxyJob> CreateProxyJob(const std::shared_ptr<IHttpRequest> &pRequest);
+	virtual std::shared_ptr<ex_update::CSystemProxyJob> CreateProxyJob(const std::shared_ptr<IHttpRequest> &pRequest);
 	virtual void SubmitRequest(const std::shared_ptr<IHttpRequest> &pRequest);
 	virtual bool SubmitParseJob(const std::shared_ptr<IJob> &pJob);
 	virtual int64_t Now() const noexcept;

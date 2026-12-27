@@ -18,5 +18,5 @@ Any control with a description in the menus pops a bubble on hover: the text use
 
 ## Related
 
-- [Key binds](qm:key_binds)
-- [EX appearance preset](qm:appearance_preset)
+- [Key binds](ex:key_binds)
+- [EX appearance preset](ex:appearance_preset)

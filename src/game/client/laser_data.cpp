@@ -7,13 +7,13 @@
 
 #include <generated/protocol.h>
 
-#include <game/client/components/qmclient/collision_position.h>
+#include <game/client/components/exclient/collision_position.h>
 #include <game/client/prediction/gameworld.h>
 #include <game/collision.h>
 
 bool CLaserData::HasValidPositions() const
 {
-	return QmCollision::CanRoundPosition(m_From) && QmCollision::CanRoundPosition(m_To);
+	return ExCollision::CanRoundPosition(m_From) && ExCollision::CanRoundPosition(m_To);
 }
 
 CLaserData ExtractLaserInfo(int NetObjType, const void *pData, CGameWorld *pGameWorld, const CNetObj_EntityEx *pEntEx)

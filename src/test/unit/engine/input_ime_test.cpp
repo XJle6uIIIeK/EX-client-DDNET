@@ -127,10 +127,10 @@ TEST(NativeImeCandidates, SuccessfulReadReleasesContextAfterSnapshotIsReady)
 	int Releases = 0;
 	const auto Result = ReadNativeImeCandidates(&Context, [&](int *pContext) noexcept {
 		EXPECT_EQ(pContext, &Context);
-		++Releases; }, [&](int *pContext) -> std::optional<SQmImeCandidateList> {
+		++Releases; }, [&](int *pContext) -> std::optional<SExImeCandidateList> {
 		EXPECT_EQ(pContext, &Context);
 		EXPECT_EQ(Releases, 0);
-		return SQmImeCandidateList{{"候选", "第二项"}, 1, 10, 5, 23}; });
+		return SExImeCandidateList{{"候选", "第二项"}, 1, 10, 5, 23}; });
 	ASSERT_TRUE(Result.has_value());
 	EXPECT_EQ(Result->m_vCandidates, (std::vector<std::string>{"候选", "第二项"}));
 	EXPECT_EQ(Result->m_SelectedIndex, 1);
@@ -143,7 +143,7 @@ TEST(NativeImeCandidates, SuccessfulReadReleasesContextAfterSnapshotIsReady)
 TEST(NativeImeCandidates, NullContextIsNotReleased)
 {
 	int Releases = 0;
-	const auto Result = ReadNativeImeCandidates(static_cast<int *>(nullptr), [&](int *) noexcept { ++Releases; }, [](int *pContext) -> std::optional<SQmImeCandidateList> {
+	const auto Result = ReadNativeImeCandidates(static_cast<int *>(nullptr), [&](int *) noexcept { ++Releases; }, [](int *pContext) -> std::optional<SExImeCandidateList> {
 		EXPECT_EQ(pContext, nullptr);
 		return std::nullopt; });
 	EXPECT_FALSE(Result.has_value());
@@ -154,7 +154,7 @@ TEST(NativeImeCandidates, UnavailableListStillReleasesTheContext)
 {
 	int Context = 7;
 	int Releases = 0;
-	EXPECT_FALSE(ReadNativeImeCandidates(&Context, [&](int *) noexcept { ++Releases; }, [](int *) -> std::optional<SQmImeCandidateList> { return std::nullopt; }).has_value());
+	EXPECT_FALSE(ReadNativeImeCandidates(&Context, [&](int *) noexcept { ++Releases; }, [](int *) -> std::optional<SExImeCandidateList> { return std::nullopt; }).has_value());
 	EXPECT_EQ(Releases, 1);
 }
 
@@ -165,9 +165,9 @@ TEST(NativeImeCandidates, ReadExceptionsReturnNoSnapshotAndReleaseTheContext)
 		SCOPED_TRACE(Kind);
 		int Context = 7;
 		int Releases = 0;
-		std::optional<SQmImeCandidateList> Result;
-		EXPECT_NO_THROW(Result = ReadNativeImeCandidates(&Context, [&](int *) noexcept { ++Releases; }, [Kind](int *) -> std::optional<SQmImeCandidateList> {
-			SQmImeCandidateList Partial;
+		std::optional<SExImeCandidateList> Result;
+		EXPECT_NO_THROW(Result = ReadNativeImeCandidates(&Context, [&](int *) noexcept { ++Releases; }, [Kind](int *) -> std::optional<SExImeCandidateList> {
+			SExImeCandidateList Partial;
 			Partial.m_vCandidates = {"已转换候选"};
 			switch(Kind)
 			{
@@ -185,8 +185,8 @@ TEST(NativeImeCandidates, FailedReadDoesNotPreventTheNextSnapshot)
 	int Context = 7;
 	int Releases = 0;
 	const auto Release = [&](int *) noexcept { ++Releases; };
-	ASSERT_FALSE(ReadNativeImeCandidates(&Context, Release, [](int *) -> std::optional<SQmImeCandidateList> { throw std::bad_alloc(); }).has_value());
-	const auto Result = ReadNativeImeCandidates(&Context, Release, [](int *) -> std::optional<SQmImeCandidateList> { return SQmImeCandidateList{{"重试"}, 0, 0, 1, 1}; });
+	ASSERT_FALSE(ReadNativeImeCandidates(&Context, Release, [](int *) -> std::optional<SExImeCandidateList> { throw std::bad_alloc(); }).has_value());
+	const auto Result = ReadNativeImeCandidates(&Context, Release, [](int *) -> std::optional<SExImeCandidateList> { return SExImeCandidateList{{"重试"}, 0, 0, 1, 1}; });
 	ASSERT_TRUE(Result.has_value());
 	EXPECT_EQ(Result->m_vCandidates, (std::vector<std::string>{"重试"}));
 	EXPECT_EQ(Releases, 2);

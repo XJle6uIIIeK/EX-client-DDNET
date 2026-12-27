@@ -2,7 +2,7 @@
 #include <engine/shared/console.h>
 
 #include <game/client/components/console.h>
-#include <game/client/components/qmclient/console_syntax.h>
+#include <game/client/components/exclient/console_syntax.h>
 
 #include <gtest/gtest.h>
 #include <test/support/heap_allocation_probe.h>
@@ -151,7 +151,7 @@ TEST(ConsoleCompletionOwnership, SavedSuggestionSurvivesReuseOfTemporaryCommandS
 {
 	CConsole Console(CFGFLAG_SERVER);
 	Console.RegisterTemp("temporary_first", "", CFGFLAG_SERVER, "");
-	using namespace QmConsoleSyntax;
+	using namespace ExConsoleSyntax;
 	SSources Sources;
 	Sources.m_RemoteReady = true;
 	Sources.m_List = [&](EDomain, ESource, auto &vValues) {
@@ -174,7 +174,7 @@ TEST(ConsoleCompletionOwnership, CandidateCollectionFailureRejectsTheWholeRefres
 	Console.RegisterTemp("argument_first", "", CFGFLAG_SERVER, "");
 	Console.RegisterTemp("argument_second", "", CFGFLAG_SERVER, "");
 
-	using namespace QmConsoleSyntax;
+	using namespace ExConsoleSyntax;
 	SSources Sources;
 	Sources.m_RemoteReady = true;
 	bool Reject = false;
@@ -207,10 +207,10 @@ TEST(ConsoleCompletionOwnership, CandidateCollectionFailureRejectsTheWholeRefres
 
 TEST(ConsoleCompletionFallback, PartialRemoteListUsesLocalCommandsOnlyWhileLoading)
 {
-	EXPECT_FALSE(QmConsoleCompletion::ShouldAppendLocalCommandFallback(false, true, true));
-	EXPECT_FALSE(QmConsoleCompletion::ShouldAppendLocalCommandFallback(true, false, true));
-	EXPECT_FALSE(QmConsoleCompletion::ShouldAppendLocalCommandFallback(true, true, false));
-	EXPECT_TRUE(QmConsoleCompletion::ShouldAppendLocalCommandFallback(true, true, true));
+	EXPECT_FALSE(ExConsoleCompletion::ShouldAppendLocalCommandFallback(false, true, true));
+	EXPECT_FALSE(ExConsoleCompletion::ShouldAppendLocalCommandFallback(true, false, true));
+	EXPECT_FALSE(ExConsoleCompletion::ShouldAppendLocalCommandFallback(true, true, false));
+	EXPECT_TRUE(ExConsoleCompletion::ShouldAppendLocalCommandFallback(true, true, true));
 }
 
 TEST(ConsoleCompletionFallback, AppendsMissingLocalSuggestionsWithoutDuplicatingRemoteOnes)
@@ -218,7 +218,7 @@ TEST(ConsoleCompletionFallback, AppendsMissingLocalSuggestionsWithoutDuplicating
 	std::vector<std::string> vSuggestions{"password", "pause_game"};
 	const std::vector<std::string> vFallback{"PASSWORD", "pause_game", "sv_map", "sv_rcon_password"};
 
-	QmConsoleCompletion::AppendMissingSuggestions(vSuggestions, vFallback);
+	ExConsoleCompletion::AppendMissingSuggestions(vSuggestions, vFallback);
 
 	ASSERT_EQ(vSuggestions.size(), 4u);
 	EXPECT_EQ(vSuggestions[0], "password");
@@ -234,12 +234,12 @@ TEST(ConsoleCompletionFallback, PartialRemoteListFallsBackToPermanentServerComma
 	Console.RegisterTemp("pause_game", "", CFGFLAG_SERVER, "Pause/unpause game");
 
 	std::vector<std::string> vSuggestions;
-	Console.PossibleCommands("pass", CFGFLAG_SERVER, true, QmConsoleCompletion::CollectSuggestion, &vSuggestions);
+	Console.PossibleCommands("pass", CFGFLAG_SERVER, true, ExConsoleCompletion::CollectSuggestion, &vSuggestions);
 	EXPECT_TRUE(vSuggestions.empty());
 
 	std::vector<std::string> vFallback;
-	Console.PossibleCommands("pass", CFGFLAG_SERVER, false, QmConsoleCompletion::CollectSuggestion, &vFallback);
-	QmConsoleCompletion::AppendMissingSuggestions(vSuggestions, vFallback);
+	Console.PossibleCommands("pass", CFGFLAG_SERVER, false, ExConsoleCompletion::CollectSuggestion, &vFallback);
+	ExConsoleCompletion::AppendMissingSuggestions(vSuggestions, vFallback);
 
 	ASSERT_EQ(vSuggestions.size(), 1u);
 	EXPECT_EQ(vSuggestions.front(), "password");

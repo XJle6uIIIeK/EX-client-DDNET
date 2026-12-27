@@ -20,4 +20,4 @@
 
 ## 相关
 
-- [Gores 模式](qm:gores)
+- [Gores 模式](ex:gores)

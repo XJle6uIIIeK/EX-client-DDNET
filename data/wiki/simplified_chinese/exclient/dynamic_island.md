@@ -24,5 +24,5 @@
 
 ## 相关
 
-- [歌词](qm:lyrics)
+- [歌词](ex:lyrics)
 - [TClient HUD](tclient:hud)

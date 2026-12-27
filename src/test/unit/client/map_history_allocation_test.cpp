@@ -8,7 +8,7 @@
 #include <string>
 #include <string_view>
 
-using namespace QmMapHistory;
+using namespace ExMapHistory;
 
 namespace
 {

@@ -1,9 +1,9 @@
 #include <game/client/components/ex_run_alerts.h>
-#include <game/client/components/bestclient/extended_input.h>
+#include <game/client/components/exclient/extended_input.h>
 #include <game/client/ex_presence.h>
 #include <game/client/animstate.h>
-#include <game/client/components/qmclient/friend_toast.h>
-#include <game/client/components/qmclient/unspec_command.h>
+#include <game/client/components/exclient/friend_toast.h>
+#include <game/client/components/exclient/unspec_command.h>
 #include <game/client/components/ex_display.h>
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
@@ -14,7 +14,7 @@
 #include "gameclient.h"
 #include <engine/shared/ex_peers.h>
 
-#include "QmUi/UiTextRenderState.h"
+#include "ExUi/UiTextRenderState.h"
 #include "components/assets_resource_registry.h"
 #include "components/background.h"
 #include "components/binds.h"
@@ -42,24 +42,24 @@
 #include "components/nameplates.h"
 #include "components/particles.h"
 #include "components/players.h"
-#include "components/qmclient/camera_network.h"
-#include "components/qmclient/collision_position.h"
-#include "components/qmclient/dummy_input.h"
-#include "components/qmclient/ime_gradient_probe.h"
-#include "components/qmclient/item_render_math.h"
-#include "components/qmclient/jelly_tee.h"
-#include "components/qmclient/modes.h"
-#include "components/qmclient/perf_logging.h"
-#include "components/qmclient/player_display_privacy.h"
-#include "components/qmclient/predicted_event_queue.h"
-#include "components/qmclient/qm_hook_coll_tuning.h"
-#include "components/qmclient/qmclient_utils.h"
-#include "components/qmclient/race_start_detection.h"
-#include "components/qmclient/race_timing.h"
-#include "components/qmclient/screenshot_manager.h"
-#include "components/qmclient/spectator_selection.h"
-#include "components/qmclient/streamer_word_filter.h"
-#include "components/qmclient/world_event_gate.h"
+#include "components/exclient/camera_network.h"
+#include "components/exclient/collision_position.h"
+#include "components/exclient/dummy_input.h"
+#include "components/exclient/ime_gradient_probe.h"
+#include "components/exclient/item_render_math.h"
+#include "components/exclient/jelly_tee.h"
+#include "components/exclient/modes.h"
+#include "components/exclient/perf_logging.h"
+#include "components/exclient/player_display_privacy.h"
+#include "components/exclient/predicted_event_queue.h"
+#include "components/exclient/ex_hook_coll_tuning.h"
+#include "components/exclient/exclient_utils.h"
+#include "components/exclient/race_start_detection.h"
+#include "components/exclient/race_timing.h"
+#include "components/exclient/screenshot_manager.h"
+#include "components/exclient/spectator_selection.h"
+#include "components/exclient/streamer_word_filter.h"
+#include "components/exclient/world_event_gate.h"
 #include "components/race_demo.h"
 #include "components/scoreboard.h"
 #include "components/settings_resource_jobs.h"
@@ -85,7 +85,7 @@
 
 #include <engine/client/checksum.h>
 #include <engine/client/enums.h>
-#include <engine/client/qm_tracy.h>
+#include <engine/client/ex_tracy.h>
 #include <engine/demo.h>
 #include <engine/discord.h>
 #include <engine/editor.h>
@@ -100,8 +100,8 @@
 #include <engine/shared/config_tags.h>
 #include <engine/shared/csv.h>
 #include <engine/shared/protocol_ex.h>
-#include <engine/shared/qm_background_refresh.h>
-#include <engine/shared/qm_loading_frame_budget.h>
+#include <engine/shared/ex_background_refresh.h>
+#include <engine/shared/ex_loading_frame_budget.h>
 #include <engine/sound.h>
 #include <engine/storage.h>
 #include <engine/textrender.h>
@@ -129,7 +129,7 @@ namespace
 
 	void LogSettingsLoadingPrewarmEvent(const IClient *pClient, const char *pEvent, int CompletedSteps, int MaxAttempts, int TeeWarmupEntries, int ConsecutiveNoProgressSteps, uint64_t UploadsCompleted, uint64_t LoadsCompleted, int MissingTextPlanItems, int TextPoolEntries, int PlanCollected, float ElapsedMs)
 	{
-		if(!g_Config.m_QmPerfEnabled)
+		if(!g_Config.m_ExPerfEnabled)
 			return;
 		char aPayload[384];
 		str_format(aPayload, sizeof(aPayload), "event=%s steps=%d max_attempts=%d tee_entries=%d stall_steps=%d uploads_completed=%" PRIu64 " loads_completed=%" PRIu64 " missing_text_items=%d text_pool_entries=%d plan_collected=%d elapsed_ms=%.2f",
@@ -144,13 +144,13 @@ namespace
 			TextPoolEntries,
 			PlanCollected,
 			ElapsedMs);
-		QmPerfLogPayload("perf/settings-warmup", aPayload, pClient, "settings:tee");
+		ExPerfLogPayload("perf/settings-warmup", aPayload, pClient, "settings:tee");
 	}
 
-	void LogQmIconDiagnostics(const IClient *pClient)
+	void LogExIconDiagnostics(const IClient *pClient)
 	{
-		const uint64_t Draws = CQmIconDrawDiagnostics::Take();
-		if(!QmPerfEnabled())
+		const uint64_t Draws = CExIconDrawDiagnostics::Take();
+		if(!ExPerfEnabled())
 			return;
 		static uint64_t s_Draws = 0;
 		static int64_t s_LastLog = 0;
@@ -159,7 +159,7 @@ namespace
 			return;
 		char aPayload[128];
 		str_format(aPayload, sizeof(aPayload), "event=icon_summary ttf_draws=%" PRIu64, s_Draws);
-		QmPerfLogPayloadForce("perf/icons", aPayload, pClient);
+		ExPerfLogPayloadForce("perf/icons", aPayload, pClient);
 		s_Draws = 0;
 		s_LastLog = time_get();
 	}
@@ -169,7 +169,7 @@ namespace
 #include <generated/protocol7.h>
 #include <generated/protocolglue.h>
 
-#include <game/client/components/qmclient/perf_logging.h>
+#include <game/client/components/exclient/perf_logging.h>
 #include <game/client/frame_scheduler.h>
 #include <game/client/projectile_data.h>
 #include <game/localization.h>
@@ -215,7 +215,7 @@ namespace
 
 	void LogPerfStage(const CGameClient *pGameClient, const char *pStage, const double DurationMs, const bool Force = false, const char *pExtra = nullptr)
 	{
-		QmPerfLogStage("perf/gameclient", pStage, DurationMs, Force, pGameClient != nullptr ? pGameClient->Client() : nullptr, nullptr, nullptr, pExtra);
+		ExPerfLogStage("perf/gameclient", pStage, DurationMs, Force, pGameClient != nullptr ? pGameClient->Client() : nullptr, nullptr, nullptr, pExtra);
 	}
 
 	void ConDiscardLegacyHudIslandEdgeMargin(IConsole::IResult *, void *)
@@ -226,7 +226,7 @@ namespace
 	{
 	}
 
-	int QmLocalReferenceClientId(const CGameClient *pGameClient)
+	int ExLocalReferenceClientId(const CGameClient *pGameClient)
 	{
 		const int LocalId = pGameClient->m_aLocalIds[g_Config.m_ClDummy];
 		if(LocalId >= 0 && LocalId < MAX_CLIENTS)
@@ -235,7 +235,7 @@ namespace
 		return MainLocalId >= 0 && MainLocalId < MAX_CLIENTS ? MainLocalId : -1;
 	}
 
-	bool QmCachedOtherTeam(const CGameClient *pGameClient, int ClientId)
+	bool ExCachedOtherTeam(const CGameClient *pGameClient, int ClientId)
 	{
 		if(ClientId < 0 || ClientId >= MAX_CLIENTS)
 			return false;
@@ -245,7 +245,7 @@ namespace
 
 		// ProcessEvents 先于角色快照解析。旁观目标从当前快照取，死亡角色的
 		// Solo 状态用上次解析的值，因为当前快照可能已经没有这个角色。
-		const int LocalId = QmLocalReferenceClientId(pGameClient);
+		const int LocalId = ExLocalReferenceClientId(pGameClient);
 		if(LocalId < 0)
 			return false;
 		int ReferenceId = LocalId;
@@ -267,14 +267,14 @@ namespace
 		return pGameClient->m_Teams.Team(ClientId) != pGameClient->m_Teams.Team(ReferenceId);
 	}
 
-	float QmKnownOwnerEventAlpha(CGameClient *pGameClient, int Owner)
+	float ExKnownOwnerEventAlpha(CGameClient *pGameClient, int Owner)
 	{
-		if(g_Config.m_ClShowOthersAlpha == 100 || !QmCachedOtherTeam(pGameClient, Owner))
+		if(g_Config.m_ClShowOthersAlpha == 100 || !ExCachedOtherTeam(pGameClient, Owner))
 			return 1.0f;
 		return g_Config.m_ClShowOthersAlpha / 100.0f;
 	}
 
-	void QmAddUniqueOwnerCandidate(int &Owner, bool &Ambiguous, int Candidate)
+	void ExAddUniqueOwnerCandidate(int &Owner, bool &Ambiguous, int Candidate)
 	{
 		if(Candidate < 0 || Candidate >= MAX_CLIENTS || Ambiguous)
 			return;
@@ -285,7 +285,7 @@ namespace
 			Ambiguous = true;
 	}
 
-	float QmDistancePointSegment(vec2 Pos, vec2 From, vec2 To)
+	float ExDistancePointSegment(vec2 Pos, vec2 From, vec2 To)
 	{
 		const vec2 Segment = To - From;
 		const float SegmentLengthSquared = length_squared(Segment);
@@ -296,7 +296,7 @@ namespace
 		return distance(Pos, From + Segment * Progress);
 	}
 
-	bool QmProjectileMotion(const CProjectileData &Projectile, const CTuningParams *pTuning, float &Curvature, float &Speed)
+	bool ExProjectileMotion(const CProjectileData &Projectile, const CTuningParams *pTuning, float &Curvature, float &Speed)
 	{
 		if(Projectile.m_Type == WEAPON_GRENADE)
 		{
@@ -319,7 +319,7 @@ namespace
 		return false;
 	}
 
-	void QmAddExplosionProjectileCandidate(CGameClient *pGameClient, int &Owner, bool &Ambiguous, const CProjectileData &Projectile, vec2 Pos)
+	void ExAddExplosionProjectileCandidate(CGameClient *pGameClient, int &Owner, bool &Ambiguous, const CProjectileData &Projectile, vec2 Pos)
 	{
 		if(!Projectile.HasValidStart() || !Projectile.m_ExtraInfo || !Projectile.m_Explosive || Projectile.m_Owner < 0 || Projectile.m_Owner >= MAX_CLIENTS)
 			return;
@@ -327,11 +327,11 @@ namespace
 		float Curvature = 0.0f;
 		float Speed = 0.0f;
 		const int TuneZone = std::clamp(Projectile.m_TuneZone, 0, NUM_TUNEZONES - 1);
-		if(!QmProjectileMotion(Projectile, pGameClient->GetTuning(TuneZone), Curvature, Speed))
+		if(!ExProjectileMotion(Projectile, pGameClient->GetTuning(TuneZone), Curvature, Speed))
 			return;
 
-		const float FromTime = std::max(0.0f, QmItemTickDelta(pGameClient->Client()->PrevGameTick(g_Config.m_ClDummy), Projectile.m_StartTick) / (float)pGameClient->Client()->GameTickSpeed());
-		const float ToTime = std::max(0.0f, QmItemTickDelta(pGameClient->Client()->GameTick(g_Config.m_ClDummy), Projectile.m_StartTick) / (float)pGameClient->Client()->GameTickSpeed());
+		const float FromTime = std::max(0.0f, ExItemTickDelta(pGameClient->Client()->PrevGameTick(g_Config.m_ClDummy), Projectile.m_StartTick) / (float)pGameClient->Client()->GameTickSpeed());
+		const float ToTime = std::max(0.0f, ExItemTickDelta(pGameClient->Client()->GameTick(g_Config.m_ClDummy), Projectile.m_StartTick) / (float)pGameClient->Client()->GameTickSpeed());
 		if(ToTime <= 0.0f && Projectile.m_StartTick > pGameClient->Client()->GameTick(g_Config.m_ClDummy))
 			return;
 
@@ -339,47 +339,47 @@ namespace
 		if(!Projectile.TryCalcPositions(Curvature, Speed, FromTime, ToTime, From, To))
 			return;
 		constexpr float MaxExplosionOwnerDistance = 96.0f;
-		if(QmDistancePointSegment(Pos, From, To) <= MaxExplosionOwnerDistance)
-			QmAddUniqueOwnerCandidate(Owner, Ambiguous, Projectile.m_Owner);
+		if(ExDistancePointSegment(Pos, From, To) <= MaxExplosionOwnerDistance)
+			ExAddUniqueOwnerCandidate(Owner, Ambiguous, Projectile.m_Owner);
 	}
 
-	void QmAddExplosionWorldCandidates(CGameClient *pGameClient, CGameWorld &World, int &Owner, bool &Ambiguous, vec2 Pos)
+	void ExAddExplosionWorldCandidates(CGameClient *pGameClient, CGameWorld &World, int &Owner, bool &Ambiguous, vec2 Pos)
 	{
 		CGameWorld::CEntityIterator ProjectileIterator(&World, CGameWorld::ENTTYPE_PROJECTILE);
 		while(CProjectile *pProj = static_cast<CProjectile *>(ProjectileIterator.Next()))
 		{
 			const CProjectileData Projectile = pProj->GetData();
-			QmAddExplosionProjectileCandidate(pGameClient, Owner, Ambiguous, Projectile, Pos);
+			ExAddExplosionProjectileCandidate(pGameClient, Owner, Ambiguous, Projectile, Pos);
 		}
 	}
 
-	bool QmIsProjectileSnapType(int Type)
+	bool ExIsProjectileSnapType(int Type)
 	{
 		return Type == NETOBJTYPE_PROJECTILE || Type == NETOBJTYPE_DDRACEPROJECTILE || Type == NETOBJTYPE_DDNETPROJECTILE;
 	}
 
-	int QmInferExplosionOwner(CGameClient *pGameClient, vec2 Pos)
+	int ExInferExplosionOwner(CGameClient *pGameClient, vec2 Pos)
 	{
 		int Owner = -1;
 		bool Ambiguous = false;
 
 		for(const CSnapEntities &Ent : pGameClient->SnapEntities())
 		{
-			if(!QmIsProjectileSnapType(Ent.m_Item.m_Type))
+			if(!ExIsProjectileSnapType(Ent.m_Item.m_Type))
 				continue;
 			const CProjectileData Projectile = ExtractProjectileInfo(Ent.m_Item.m_Type, Ent.m_Item.m_pData, &pGameClient->m_GameWorld, Ent.m_pDataEx);
-			QmAddExplosionProjectileCandidate(pGameClient, Owner, Ambiguous, Projectile, Pos);
+			ExAddExplosionProjectileCandidate(pGameClient, Owner, Ambiguous, Projectile, Pos);
 		}
 
-		QmAddExplosionWorldCandidates(pGameClient, pGameClient->m_GameWorld, Owner, Ambiguous, Pos);
-		QmAddExplosionWorldCandidates(pGameClient, pGameClient->m_PredictedWorld, Owner, Ambiguous, Pos);
-		QmAddExplosionWorldCandidates(pGameClient, pGameClient->m_PrevPredictedWorld, Owner, Ambiguous, Pos);
+		ExAddExplosionWorldCandidates(pGameClient, pGameClient->m_GameWorld, Owner, Ambiguous, Pos);
+		ExAddExplosionWorldCandidates(pGameClient, pGameClient->m_PredictedWorld, Owner, Ambiguous, Pos);
+		ExAddExplosionWorldCandidates(pGameClient, pGameClient->m_PrevPredictedWorld, Owner, Ambiguous, Pos);
 
 		return Ambiguous ? -1 : Owner;
 	}
 
-	void QmAddHammerAttackSample(
-		SQmHammerAttackSample *pSamples,
+	void ExAddHammerAttackSample(
+		SExHammerAttackSample *pSamples,
 		int &NumSamples,
 		int MaxSamples,
 		int ClientId,
@@ -392,7 +392,7 @@ namespace
 	{
 		if(pCurrent == nullptr || NumSamples >= MaxSamples)
 			return;
-		SQmHammerAttackSample &Sample = pSamples[NumSamples++];
+		SExHammerAttackSample &Sample = pSamples[NumSamples++];
 		Sample.m_ClientId = ClientId;
 		Sample.m_AttackTick = pCurrent->m_AttackTick;
 		Sample.m_Weapon = pCurrent->m_Weapon;
@@ -407,10 +407,10 @@ namespace
 		Sample.m_Super = Super;
 	}
 
-	SQmHammerHitMatch QmInferHammerHit(CGameClient *pGameClient, vec2 Pos, int EventTick)
+	SExHammerHitMatch ExInferHammerHit(CGameClient *pGameClient, vec2 Pos, int EventTick)
 	{
-		SQmHammerAttackSample aAttackSamples[MAX_CLIENTS];
-		SQmHammerTargetSample aTargetSamples[MAX_CLIENTS];
+		SExHammerAttackSample aAttackSamples[MAX_CLIENTS];
+		SExHammerTargetSample aTargetSamples[MAX_CLIENTS];
 		int NumAttackSamples = 0;
 		int NumTargetSamples = 0;
 		for(int ClientId = 0; ClientId < MAX_CLIENTS; ++ClientId)
@@ -422,11 +422,11 @@ namespace
 			const bool HammerHitEnabled = (CharacterFlags & CHARACTERFLAG_HAMMER_HIT_DISABLED) == 0;
 			const int DDTeam = pGameClient->m_Teams.Team(ClientId);
 			const bool Solo = (CharacterFlags & CHARACTERFLAG_SOLO) != 0;
-			const bool Super = (CharacterFlags & CHARACTERFLAG_SUPER) != 0 || QmIsHammerSuperTeam(DDTeam, pGameClient->m_Teams.m_NumDDRaceTeams);
-			QmAddHammerAttackSample(aAttackSamples, NumAttackSamples, std::size(aAttackSamples), ClientId, pCurrent, pPrevious, HammerHitEnabled, DDTeam, Solo, Super);
+			const bool Super = (CharacterFlags & CHARACTERFLAG_SUPER) != 0 || ExIsHammerSuperTeam(DDTeam, pGameClient->m_Teams.m_NumDDRaceTeams);
+			ExAddHammerAttackSample(aAttackSamples, NumAttackSamples, std::size(aAttackSamples), ClientId, pCurrent, pPrevious, HammerHitEnabled, DDTeam, Solo, Super);
 			if((pCurrent == nullptr && pPrevious == nullptr) || NumTargetSamples >= MAX_CLIENTS)
 				continue;
-			SQmHammerTargetSample &Target = aTargetSamples[NumTargetSamples++];
+			SExHammerTargetSample &Target = aTargetSamples[NumTargetSamples++];
 			Target.m_ClientId = ClientId;
 			Target.m_PrevPos = pPrevious != nullptr ? vec2(pPrevious->m_X, pPrevious->m_Y) : vec2(pCurrent->m_X, pCurrent->m_Y);
 			Target.m_CurPos = pCurrent != nullptr ? vec2(pCurrent->m_X, pCurrent->m_Y) : Target.m_PrevPos;
@@ -436,7 +436,7 @@ namespace
 			Target.m_Super = Super;
 		}
 
-		return QmMatchHammerHitEvent(Pos, EventTick, aAttackSamples, NumAttackSamples, aTargetSamples, NumTargetSamples);
+		return ExMatchHammerHitEvent(Pos, EventTick, aAttackSamples, NumAttackSamples, aTargetSamples, NumTargetSamples);
 	}
 
 	void SetDemoInputKeyState(unsigned char *pKeyStates, int Key, bool Pressed)
@@ -456,7 +456,7 @@ namespace
 	// 因此换成别的分辨率的材质仍然能取到对应格，而不是要求像素尺寸一致。
 	void FillBlankNamedAssetSprites(CGameClient *pGameClient, int ImageId, CImageInfo &ImgInfo)
 	{
-		if(g_Config.m_QmBlankAssetFallback == 0)
+		if(g_Config.m_ExBlankAssetFallback == 0)
 			return;
 		const char *pDefaultPath = g_pData->m_aImages[ImageId].m_pFilename;
 		if(pDefaultPath[0] == '\0')
@@ -512,9 +512,9 @@ namespace
 			CImageInfo BlankImgInfo;
 			if(pGameClient->Graphics()->LoadPng(BlankImgInfo, g_pData->m_aImages[ImageId].m_pFilename, IStorage::TYPE_ALL))
 			{
-				if(g_Config.m_QmBlankAssetFallback == 0)
+				if(g_Config.m_ExBlankAssetFallback == 0)
 					ClearImageToTransparent(BlankImgInfo);
-				IGraphics::CTextureHandle BlankTexture = pGameClient->Graphics()->LoadTextureRawMove(BlankImgInfo, 0, QM_BLANK_ASSET_NAME);
+				IGraphics::CTextureHandle BlankTexture = pGameClient->Graphics()->LoadTextureRawMove(BlankImgInfo, 0, EX_BLANK_ASSET_NAME);
 				if(BlankTexture.IsValid() && !BlankTexture.IsNullTexture())
 				{
 					pGameClient->Graphics()->UnloadTexture(&g_pData->m_aImages[ImageId].m_Id);
@@ -534,7 +534,7 @@ namespace
 			// 只有开关打开且文件可按 PNG 解码时才需要像素级判定；其余情况（开关关闭、
 			// WebP 等非 PNG 文件）都走原来的整文件加载路径，行为与以前完全一致。
 			CImageInfo ImgInfo;
-			if(g_Config.m_QmBlankAssetFallback != 0 && pGameClient->Graphics()->LoadPng(ImgInfo, Candidate.c_str(), IStorage::TYPE_ALL))
+			if(g_Config.m_ExBlankAssetFallback != 0 && pGameClient->Graphics()->LoadPng(ImgInfo, Candidate.c_str(), IStorage::TYPE_ALL))
 			{
 				FillBlankNamedAssetSprites(pGameClient, ImageId, ImgInfo);
 				NewTexture = pGameClient->Graphics()->LoadTextureRawMove(ImgInfo, 0, Candidate.c_str());
@@ -564,9 +564,9 @@ namespace
 
 using namespace std::chrono_literals;
 
-constexpr int QM_SKIN_CHANGE_TRANSITION_SCOPE_OWN = 0;
-constexpr int QM_SKIN_CHANGE_TRANSITION_SCOPE_LOCAL = 1;
-constexpr int QM_SKIN_CHANGE_TRANSITION_SCOPE_ALL = 2;
+constexpr int EX_SKIN_CHANGE_TRANSITION_SCOPE_OWN = 0;
+constexpr int EX_SKIN_CHANGE_TRANSITION_SCOPE_LOCAL = 1;
+constexpr int EX_SKIN_CHANGE_TRANSITION_SCOPE_ALL = 2;
 
 namespace
 {
@@ -577,7 +577,7 @@ namespace
 
 	int FastInputPredictionTicks(float OffsetTicks)
 	{
-		return QmFastInputPredictionTicks(OffsetTicks);
+		return ExFastInputPredictionTicks(OffsetTicks);
 	}
 
 	bool EffectiveFastInputOthers(const CGameClient *pGameClient)
@@ -595,16 +595,16 @@ const char *CGameClient::DDNetVersionStr() const { return m_aDDNetVersionStr; }
 int CGameClient::ClientVersion7() const { return CLIENT_VERSION7; }
 const char *CGameClient::GetItemName(int Type) const { return m_NetObjHandler.GetObjName(Type); }
 
-qmclient::replay::SReplaySessionStatus CGameClient::ReplaySessionStatus() const
+exclient::replay::SReplaySessionStatus CGameClient::ReplaySessionStatus() const
 {
-	qmclient::replay::SReplaySessionInputs Inputs;
+	exclient::replay::SReplaySessionInputs Inputs;
 	Inputs.m_ViewModeActive = m_RankGhost.IsViewModeActive();
 	Inputs.m_ManualActive = m_Ghost.ManualModeActive();
 	Inputs.m_ManualPlaying = m_Ghost.ManualPlaying();
 	Inputs.m_ManualTick = m_Ghost.ManualPlaybackTick();
 	Inputs.m_ManualEndTick = m_Ghost.ManualEndTick();
 	Inputs.m_ManualSpeed = m_Ghost.ManualSpeed();
-	return qmclient::replay::QmResolveReplaySessionStatus(Inputs);
+	return exclient::replay::ExResolveReplaySessionStatus(Inputs);
 }
 
 bool CGameClient::CanRunRuntimeConfigConchainEffects() const
@@ -729,7 +729,7 @@ void CGameClient::OnConsoleInit()
 				str_escape(&pEnd, ExPeers::aVoiceDevice, aCommandLine + sizeof(aCommandLine) - 1);
 				*pEnd++ = '"';
 				*pEnd = '\0';
-				pConfig->WriteLine(aCommandLine, ConfigDomain::QMCLIENT);
+				pConfig->WriteLine(aCommandLine, ConfigDomain::EXCLIENT);
 			}
 			if(ExUnspec::g_aCommand[0])
 			{
@@ -738,48 +738,48 @@ void CGameClient::OnConsoleInit()
 				str_escape(&pEnd, ExUnspec::g_aCommand, aCommandLine + sizeof(aCommandLine) - 1);
 				*pEnd++ = '"';
 				*pEnd = '\0';
-				pConfig->WriteLine(aCommandLine, ConfigDomain::QMCLIENT);
+				pConfig->WriteLine(aCommandLine, ConfigDomain::EXCLIENT);
 			}
 			const auto &V = g_ExVisuals;
 			char aLine[256];
 			str_format(aLine, sizeof(aLine), "ex_visual_settings %d %d %d %d %d %d %u %d", V.m_Flying, V.m_HideLine, V.m_Lift, V.m_Drag, V.m_Follow, V.m_Gradient, V.m_EndColor, V.m_Speed);
-			pConfig->WriteLine(aLine, ConfigDomain::QMCLIENT);
+			pConfig->WriteLine(aLine, ConfigDomain::EXCLIENT);
 			str_format(aLine, sizeof(aLine), "ex_player_below %d", ExDisplay::PlayerBelow);
-			pConfig->WriteLine(aLine, ConfigDomain::QMCLIENT);
+			pConfig->WriteLine(aLine, ConfigDomain::EXCLIENT);
 			str_format(aLine, sizeof(aLine), "ex_freeze_notify %d %d", ExRunAlerts::FreezeNotify, ExRunAlerts::FreezeSeconds);
-			pConfig->WriteLine(aLine, ConfigDomain::QMCLIENT);
+			pConfig->WriteLine(aLine, ConfigDomain::EXCLIENT);
 			str_format(aLine, sizeof(aLine), "ex_smart_save %d %d %d", ExRunAlerts::SmartSave, ExRunAlerts::AutoSave, int(ExRunAlerts::UseDefaultKey));
-			pConfig->WriteLine(aLine, ConfigDomain::QMCLIENT);
+			pConfig->WriteLine(aLine, ConfigDomain::EXCLIENT);
 			str_format(aLine, sizeof(aLine), "ex_extended_input %d %d %d %d", ExtendedInput::Ticks, ExtendedInput::Extrapolation, ExtendedInput::Interpolation, ExtendedInput::Adaptive);
-			pConfig->WriteLine(aLine, ConfigDomain::QMCLIENT);
+			pConfig->WriteLine(aLine, ConfigDomain::EXCLIENT);
 			str_format(aLine, sizeof(aLine), "ex_tee_effect %d %d %d %u %u %u", ExDisplay::Effect, ExDisplay::EffectOthers, ExDisplay::EffectRate, ExDisplay::aEffectColors[0], ExDisplay::aEffectColors[1], ExDisplay::aEffectColors[2]);
-			pConfig->WriteLine(aLine, ConfigDomain::QMCLIENT);
+			pConfig->WriteLine(aLine, ConfigDomain::EXCLIENT);
 			const auto &Fields = ExDisplay::Scheme;
 			str_format(aLine, sizeof(aLine), "ex_statusbar %d %d %d %d %d %u %u %s", ExDisplay::StatusBar, ExDisplay::Height, ExDisplay::Labels, ExDisplay::Seconds, ExDisplay::Clock12, ExDisplay::Background, ExDisplay::Foreground, Fields.empty() ? "-" : Fields.c_str());
-			pConfig->WriteLine(aLine, ConfigDomain::QMCLIENT);
+			pConfig->WriteLine(aLine, ConfigDomain::EXCLIENT);
 			str_format(aLine, sizeof(aLine), "ex_display %d %d", ExDisplay::ClassicVote, ExDisplay::Wifi);
-			pConfig->WriteLine(aLine, ConfigDomain::QMCLIENT);
-			pConfig->WriteLine(ExPeers::Enabled ? "ex_steam_p2p 1" : "ex_steam_p2p 0", ConfigDomain::QMCLIENT);
-			pConfig->WriteLine(ExPeers::VoiceEnabled ? "ex_steam_voice 1" : "ex_steam_voice 0", ConfigDomain::QMCLIENT);
-		}, this, ConfigDomain::QMCLIENT);
+			pConfig->WriteLine(aLine, ConfigDomain::EXCLIENT);
+			pConfig->WriteLine(ExPeers::Enabled ? "ex_steam_p2p 1" : "ex_steam_p2p 0", ConfigDomain::EXCLIENT);
+			pConfig->WriteLine(ExPeers::VoiceEnabled ? "ex_steam_voice 1" : "ex_steam_voice 0", ConfigDomain::EXCLIENT);
+		}, this, ConfigDomain::EXCLIENT);
 	m_pConsole->Register("ex_perf", "?i[0|1]", CFGFLAG_CLIENT, [](IConsole::IResult *pResult, void *pUserData) {
 		IConsole *pConsole = static_cast<IConsole *>(pUserData);
 		if(pResult->NumArguments() == 0)
 		{
 			// 不带参数就是查询：打印当前开关，而不是甩一条 Usage。
 			char aLine[96];
-			str_format(aLine, sizeof(aLine), "ex_perf %d", static_cast<int>(QmPerfEnabled()));
+			str_format(aLine, sizeof(aLine), "ex_perf %d", static_cast<int>(ExPerfEnabled()));
 			pConsole->Print(IConsole::OUTPUT_LEVEL_STANDARD, "ex_perf", aLine);
 			return;
 		}
 		const int Enabled = pResult->GetInteger(0);
-		if(!QmApplyPerfPreferences(Enabled, CConfig::ms_QmPerfDebugThresholdMs))
+		if(!ExApplyPerfPreferences(Enabled, CConfig::ms_ExPerfDebugThresholdMs))
 		{
 			pConsole->Print(IConsole::OUTPUT_LEVEL_STANDARD, "ex_perf", Localize("Use ex_perf <0|1>"));
 			return;
 		}
 		// 开关写进配置，下一次启动自动开始记录，不用每次手动开。
-		g_Config.m_QmPerfAutoRecord = Enabled; }, m_pConsole, "Use ex_perf <0|1>");
+		g_Config.m_ExPerfAutoRecord = Enabled; }, m_pConsole, "Use ex_perf <0|1>");
 	m_pStorage = Kernel()->RequestInterface<IStorage>();
 	m_pDemoPlayer = Kernel()->RequestInterface<IDemoPlayer>();
 	m_pServerBrowser = Kernel()->RequestInterface<IServerBrowser>();
@@ -793,7 +793,7 @@ void CGameClient::OnConsoleInit()
 	m_pUpdater = Kernel()->RequestInterface<IUpdater>();
 #endif
 	m_pHttp = Kernel()->RequestInterface<IHttp>();
-	m_QmImeManager.Init(this);
+	m_ExImeManager.Init(this);
 
 	// Keep the stable profiler ID next to its component pointer so attribution cannot drift.
 	const auto AddComponent = [&](CComponent *pComponent, const char *pPerfName) {
@@ -829,16 +829,16 @@ void CGameClient::OnConsoleInit()
 	AddComponent(&m_Trails, "trails");
 	AddComponent(&m_Translate, "translate");
 	AddComponent(&m_Ghost, "ghost");
-	AddComponent(&m_QmClient, "qmclient");
+	AddComponent(&m_ExClient, "exclient");
 	AddComponent(&m_FinishSummary, "finish_summary");
 	AddComponent(&m_IslandMessages, "island_messages");
-	AddComponent(&m_QmAxiomAutoLogin, "axiom_auto_login");
-	AddComponent(&m_QmAxiomScores, "axiom_scores");
-	AddComponent(&m_QmDdnetPlayerSearch, "ddnet_player_search");
-	AddComponent(&m_QmFriendLastSeen, "friend_last_seen");
-	AddComponent(&m_QmChatEmoji, "chat_emoji");
-	AddComponent(&m_QmMonitoring, "monitoring");
-	AddComponent(&m_QmWaterHammerIndicator, "water_hammer_indicator");
+	AddComponent(&m_ExAxiomAutoLogin, "axiom_auto_login");
+	AddComponent(&m_ExAxiomScores, "axiom_scores");
+	AddComponent(&m_ExDdnetPlayerSearch, "ddnet_player_search");
+	AddComponent(&m_ExFriendLastSeen, "friend_last_seen");
+	AddComponent(&m_ExChatEmoji, "chat_emoji");
+	AddComponent(&m_ExMonitoring, "monitoring");
+	AddComponent(&m_ExWaterHammerIndicator, "water_hammer_indicator");
 	AddComponent(&m_RankGhost, "rank_ghost");
 	AddComponent(&m_TClient, "tclient");
 	AddComponent(&m_FastPractice, "fast_practice");
@@ -857,8 +857,8 @@ void CGameClient::OnConsoleInit()
 	AddComponent(&m_Outlines, "outlines");
 	// 前景歌词覆盖实体层的墙体轮廓，景深歌词仍在角色和地图前景后方。
 	AddComponent(&m_LyricsPresentation.m_RenderWorldLyricsForeground, "lyrics_world_foreground");
-	AddComponent(&m_QmCheckpointGuide, "checkpoint_guide");
-	AddComponent(&m_QmSpeedupReverseHint, "speedup_reverse_hint");
+	AddComponent(&m_ExCheckpointGuide, "checkpoint_guide");
+	AddComponent(&m_ExSpeedupReverseHint, "speedup_reverse_hint");
 	AddComponent(&m_Pet, "pet");
 	AddComponent(&m_Particles.m_RenderExplosions, "particles_explosions");
 	AddComponent(&m_ClientBadges, "client_badges");
@@ -884,14 +884,14 @@ void CGameClient::OnConsoleInit()
 	// 旁观选择器覆盖聊天和按键显示，菜单与计分板仍保留在上层。
 	AddComponent(&m_InputOverlay, "input_overlay");
 	AddComponent(&m_Spectator, "spectator");
-	AddComponent(&m_QmHudNotifications, "hud_notifications");
+	AddComponent(&m_ExHudNotifications, "hud_notifications");
 	AddComponent(&m_Broadcast, "broadcast");
 	AddComponent(&m_ImportantAlert, "important_alert");
 	AddComponent(&m_TouchControls, "touch_controls");
 	AddComponent(&m_Scoreboard, "scoreboard");
 	// 手机观战触控层要压在计分板之上：面板打开时只留“关闭计分板”按钮，位置在右上角，
 	// 必须画在面板之上才点得到。菜单/控制台/提示仍在它上面。
-	AddComponent(&m_QmMobileSpectator, "mobile_spectator");
+	AddComponent(&m_ExMobileSpectator, "mobile_spectator");
 	AddComponent(&m_Statboard, "statboard");
 	AddComponent(&m_Motd, "motd");
 	AddComponent(&m_Menus, "menus");
@@ -921,7 +921,7 @@ void CGameClient::OnConsoleInit()
 						  &m_HudEditor,
 						  &m_TClient, // TClient repeat message
 						  &m_Controls,
-						  &m_QmMobileSpectator,
+						  &m_ExMobileSpectator,
 						  &m_TouchControls,
 						  &m_Binds});
 
@@ -940,9 +940,9 @@ void CGameClient::OnConsoleInit()
 	pConsole->Register("ex_hook_countdown_flow_style", "?i[value]", CFGFLAG_CLIENT, ConDiscardLegacyHookCountdownFlowStyle, nullptr, "");
 	pConsole->Register("team", "i[team-id]", CFGFLAG_CLIENT, ConTeam, this, "Switch team");
 	pConsole->Register("kill", "", CFGFLAG_CLIENT, ConKill, this, "Kill yourself to restart");
-	pConsole->Register("ex_self_kill_off", "", CFGFLAG_CLIENT, ConQmSelfKillOff, this, "Disable client-initiated self-kill (K key / kill command)");
-	pConsole->Register("ex_self_kill_on", "", CFGFLAG_CLIENT, ConQmSelfKillOn, this, "Enable client-initiated self-kill (K key / kill command)");
-	pConsole->Register("ex_self_kill_toggle", "", CFGFLAG_CLIENT, ConQmSelfKillToggle, this, "Toggle self-kill protection");
+	pConsole->Register("ex_self_kill_off", "", CFGFLAG_CLIENT, ConExSelfKillOff, this, "Disable client-initiated self-kill (K key / kill command)");
+	pConsole->Register("ex_self_kill_on", "", CFGFLAG_CLIENT, ConExSelfKillOn, this, "Enable client-initiated self-kill (K key / kill command)");
+	pConsole->Register("ex_self_kill_toggle", "", CFGFLAG_CLIENT, ConExSelfKillToggle, this, "Toggle self-kill protection");
 	pConsole->Register("ready_change", "", CFGFLAG_CLIENT, ConReadyChange7, this, "Change ready state (0.7 only)");
 	// 调试用：不计数、不写盘，直接预览启动赞助提醒浮层。
 
@@ -1038,10 +1038,10 @@ void CGameClient::OnConsoleInit()
 // 之后用户在设置里的选择不再被覆盖。
 static void MigrateSettingsPrewarmDefault()
 {
-	if(g_Config.m_QmSettingsPrewarmMigrated)
+	if(g_Config.m_ExSettingsPrewarmMigrated)
 		return;
-	g_Config.m_QmSettingsPrewarm = 1;
-	g_Config.m_QmSettingsPrewarmMigrated = 1;
+	g_Config.m_ExSettingsPrewarm = 1;
+	g_Config.m_ExSettingsPrewarmMigrated = 1;
 }
 
 // 昵称显示从 cl_nameplates / cl_nameplates_own 两开关改成 ex_nameplate_show_scope 六档。
@@ -1049,10 +1049,10 @@ static void MigrateSettingsPrewarmDefault()
 // 一次性映射到对应档位，之后用户在新分段控件里的选择不再被覆盖。
 static void MigrateNameplateShowScopeConfig()
 {
-	if(g_Config.m_QmNameplateShowScopeMigrated)
+	if(g_Config.m_ExNameplateShowScopeMigrated)
 		return;
-	g_Config.m_QmNameplateShowScope = QmNameplateShowScopeFromLegacyFlags(g_Config.m_ClNamePlates != 0, g_Config.m_ClNamePlatesOwn != 0);
-	g_Config.m_QmNameplateShowScopeMigrated = 1;
+	g_Config.m_ExNameplateShowScope = ExNameplateShowScopeFromLegacyFlags(g_Config.m_ClNamePlates != 0, g_Config.m_ClNamePlatesOwn != 0);
+	g_Config.m_ExNameplateShowScopeMigrated = 1;
 }
 
 static void GenerateTimeoutCode(char *pTimeoutCode)
@@ -1149,11 +1149,11 @@ void CGameClient::OnInit()
 		OnInput(Event);
 	});
 	m_UiRuntimeV2.Init(this);
-	m_UI.SetQmAnimationRuntime(&m_UiRuntimeV2.AnimRuntime());
+	m_UI.SetExAnimationRuntime(&m_UiRuntimeV2.AnimRuntime());
 	m_UI.InitTooltips(this);
 	m_RenderTools.Init(Graphics(), TextRender(), this); // TClient
 	m_RenderMap.Init(Graphics(), TextRender());
-	m_AppliedQmUiIconWeight = NormalizeQmIconWeight(g_Config.m_QmUiIconWeight);
+	m_AppliedExUiIconWeight = NormalizeExIconWeight(g_Config.m_ExUiIconWeight);
 
 	if(GIT_SHORTREV_HASH)
 	{
@@ -1193,7 +1193,7 @@ void CGameClient::OnInit()
 		LoadingTotal += g_pData->m_NumSounds;
 	m_Menus.StartLoading(LoadingTotal);
 
-	// QmClient: 组件 OnInit 按添加顺序逆序执行，m_MenuBackground 排在列表后段，
+	// ExClient: 组件 OnInit 按添加顺序逆序执行，m_MenuBackground 排在列表后段，
 	// 主题背景要等若干个组件初始化后才就绪——最前面的加载帧只能用占位背景，
 	// 与主题就绪后的帧交替就是启动阶段的背景闪动。这里提前同步加载主题背景
 	//（本地小地图，耗时很小），让第一个加载帧就能使用主题背景。
@@ -1204,10 +1204,10 @@ void CGameClient::OnInit()
 	// 或后台预算里会直接冻结动态加载背景和鼠标响应。此时第一个加载帧尚未呈现，
 	// 阻塞只增加启动绝对耗时，不会制造玩家可见的掉帧。
 	{
-		CPerfTimer VideoModeTimer(QmPerfEnabled());
+		CPerfTimer VideoModeTimer(ExPerfEnabled());
 		Graphics()->PrewarmVideoModes();
-		if(QmPerfEnabled())
-			QmPerfLogStage("perf/connect", "video_modes_prewarm", VideoModeTimer.ElapsedMs(), true, Client(), "startup");
+		if(ExPerfEnabled())
+			ExPerfLogStage("perf/connect", "video_modes_prewarm", VideoModeTimer.ElapsedMs(), true, Client(), "startup");
 	}
 
 	// init all components
@@ -1243,9 +1243,9 @@ void CGameClient::OnInit()
 	// setup load amount, load textures
 	const char *pLoadingMessageAssets = Localize("Initializing assets");
 	// 测试专用：IME 渐变圆角 SDF 的像素回归探针。玩家不可触发，避免屏幕上出现测试色块。
-	m_QmImeGradientProbeEnabled = std::getenv("QMCLIENT_TEST_IME_GRADIENT_PROBE") != nullptr;
+	m_ExImeGradientProbeEnabled = std::getenv("EXCLIENT_TEST_IME_GRADIENT_PROBE") != nullptr;
 	// 测试专用：逐项延迟可复现总加载超过看门狗阈值，以及单项真正停滞的两条路径。
-	const char *pTestAssetDelay = std::getenv("QMCLIENT_TEST_ASSET_LOAD_DELAY_MS");
+	const char *pTestAssetDelay = std::getenv("EXCLIENT_TEST_ASSET_LOAD_DELAY_MS");
 	const int TestAssetDelayMs = pTestAssetDelay != nullptr ? std::clamp(str_toint(pTestAssetDelay), 0, 20000) : 0;
 	const auto AssetLoadStart = time_get_nanoseconds();
 	if(TestAssetDelayMs > 0)
@@ -1257,12 +1257,12 @@ void CGameClient::OnInit()
 	});
 	if(TestAssetDelayMs > 0)
 		log_info("test/loading", "assets_complete elapsed_ms=%" PRId64, (int64_t)std::chrono::duration_cast<std::chrono::milliseconds>(time_get_nanoseconds() - AssetLoadStart).count());
-	m_LastBlankAssetFallback = g_Config.m_QmBlankAssetFallback;
+	m_LastBlankAssetFallback = g_Config.m_ExBlankAssetFallback;
 
 	m_GameWorld.Init(Collision(), m_aTuningList, &m_MapBugs);
 	m_GameWorld.SetQuadZones(&m_QuadZones);
 	if(!m_pJellyTee)
-		m_pJellyTee = std::make_unique<CQmJelly>(this);
+		m_pJellyTee = std::make_unique<CExJelly>(this);
 	OnReset();
 
 	// Set free binds to DDRace binds if it's active
@@ -1282,10 +1282,10 @@ void CGameClient::OnInit()
 	{
 		m_Menus.RenderLoading(pLoadingDDNetCaption, pLoadingMessageAssets, 0);
 		// worker 路径只做排队，单步可以显著放大；同步兜底仍保持 24 个/ms。
-		PrewarmQmIconGlyphs(TextRender()->QmGlyphWorkerEnabled() ? 512 : 24, time_freq() / 1000);
+		PrewarmExIconGlyphs(TextRender()->ExGlyphWorkerEnabled() ? 512 : 24, time_freq() / 1000);
 		// 没有渲染帧可借用时手动提交/发布，让队列在启动期持续排空。
-		TextRender()->QmTextFrameEnd();
-	} while(!m_QmIconPrewarm.Complete() && time_get() - IconWarmupStart < time_freq() / 4);
+		TextRender()->ExTextFrameEnd();
+	} while(!m_ExIconPrewarm.Complete() && time_get() - IconWarmupStart < time_freq() / 4);
 	// 实体纹理首次进服原本会在资源准备帧同步构建（实测单次约 219ms）。
 	// 现在这里只发起 worker 解码，下面的 loading 泵按刷新率逐层上传；
 	// 超过启动预算的部分留到正常帧继续，GetEntities 仍保留同步兜底。
@@ -1312,13 +1312,13 @@ void CGameClient::OnInit()
 
 void CGameClient::OpenSponsorPage()
 {
-	g_Config.m_UiSettingsPage = CMenus::SETTINGS_QMCLIENT;
+	g_Config.m_UiSettingsPage = CMenus::SETTINGS_EXCLIENT;
 	m_Menus.SetMenuPage(CMenus::PAGE_SETTINGS);
 }
 
 void CGameClient::PrewarmSettingsRuntimeCachesDuringLoading(const char *pLoadingCaption, const char *pLoadingMessage)
 {
-	const bool SettingsPrewarmEnabled = g_Config.m_QmSettingsPrewarm != 0;
+	const bool SettingsPrewarmEnabled = g_Config.m_ExSettingsPrewarm != 0;
 
 	// 全量计划收集和容器构建由菜单 OnUpdate 的逐帧预算继续；这里只保留一个
 	// 有上限的 worker 泵，主线程不做同步字形光栅化，loading 背景仍按刷新率呈现。
@@ -1330,7 +1330,7 @@ void CGameClient::PrewarmSettingsRuntimeCachesDuringLoading(const char *pLoading
 	// 启动阶段优先把设置页静态字形需求交给 worker，再补上次会话的最近 miss。
 	// 主线程在循环里只做提交/发布和 loading 背景呈现，不调同步光栅化；有
 	// 250ms 上限，跑不完的部分留给正常帧继续，绝不为预热阻塞首帧。
-	const bool WorkerEnabled = SettingsPrewarmEnabled && TextRender()->QmGlyphWorkerEnabled();
+	const bool WorkerEnabled = SettingsPrewarmEnabled && TextRender()->ExGlyphWorkerEnabled();
 	// 加载阶段允许 worker 使用更多并发，尽快排空首屏字形；RAII 保证无论
 	// 从哪个分支退出都恢复常规节流，不影响进入游戏后的文件/网络任务。
 	struct SStartupGlyphBurstScope
@@ -1340,12 +1340,12 @@ void CGameClient::PrewarmSettingsRuntimeCachesDuringLoading(const char *pLoading
 			m_pTextRender(pTextRender)
 		{
 			if(m_pTextRender != nullptr)
-				m_pTextRender->QmSetGlyphPrewarmBurst(true);
+				m_pTextRender->ExSetGlyphPrewarmBurst(true);
 		}
 		~SStartupGlyphBurstScope()
 		{
 			if(m_pTextRender != nullptr)
-				m_pTextRender->QmSetGlyphPrewarmBurst(false);
+				m_pTextRender->ExSetGlyphPrewarmBurst(false);
 		}
 	};
 	const SStartupGlyphBurstScope StartupGlyphBurst(WorkerEnabled ? TextRender() : nullptr);
@@ -1355,7 +1355,7 @@ void CGameClient::PrewarmSettingsRuntimeCachesDuringLoading(const char *pLoading
 	// 1024 只是 worker 单波挂起上限，不是启动静态计划的总需求；计划本身约
 	// 1083 个不同字形，按 1024 截断会把首屏标题/卡片字形留到可见帧同步光栅化。
 	// 给到两波（2048），仍远低于历史 4096 的图集风险，但足以覆盖静态计划。
-	constexpr int STARTUP_GLYPH_PREWARM_LIMIT = static_cast<int>(QM_GLYPH_WORKER_PENDING_CAPACITY) * 2;
+	constexpr int STARTUP_GLYPH_PREWARM_LIMIT = static_cast<int>(EX_GLYPH_WORKER_PENDING_CAPACITY) * 2;
 	const int StartupGlyphLimit = SettingsPrewarmEnabled ? STARTUP_GLYPH_PREWARM_LIMIT : 0;
 	int GlyphBatches = 0;
 	int GlyphRequested = 0;
@@ -1386,10 +1386,10 @@ void CGameClient::PrewarmSettingsRuntimeCachesDuringLoading(const char *pLoading
 	while(true)
 	{
 		const int64_t NowNs = time_get_nanoseconds().count();
-		const int GlyphPendingNow = TextRender()->QmGlyphWorkerPendingCount();
+		const int GlyphPendingNow = TextRender()->ExGlyphWorkerPendingCount();
 		const bool GlyphLimitExhausted = GlyphRequested >= StartupGlyphLimit;
 		const bool StaticGlyphExhausted = !WorkerEnabled || StaticGlyphSourceComplete || GlyphLimitExhausted;
-		const bool RecentGlyphExhausted = !WorkerEnabled || TextRender()->QmRecentGlyphPrewarmComplete() || GlyphLimitExhausted;
+		const bool RecentGlyphExhausted = !WorkerEnabled || TextRender()->ExRecentGlyphPrewarmComplete() || GlyphLimitExhausted;
 		const bool GlyphSourceExhausted = StaticGlyphExhausted && RecentGlyphExhausted;
 		const bool GlyphIdle = !WorkerEnabled || (GlyphPendingNow == 0 && GlyphSourceExhausted);
 		if(NowNs >= NextVisibleCheckNs)
@@ -1427,21 +1427,21 @@ void CGameClient::PrewarmSettingsRuntimeCachesDuringLoading(const char *pLoading
 				StaticGlyphSourceComplete = StaticStats.m_Complete;
 			}
 			// 静态计划已排空后再用最近 miss 补剩余容量；两者共用同一上限。
-			if(StaticGlyphSourceComplete && TextRender()->QmGlyphWorkerPendingCount() == 0 &&
-				!TextRender()->QmRecentGlyphPrewarmComplete() && GlyphRequested < StartupGlyphLimit)
+			if(StaticGlyphSourceComplete && TextRender()->ExGlyphWorkerPendingCount() == 0 &&
+				!TextRender()->ExRecentGlyphPrewarmComplete() && GlyphRequested < StartupGlyphLimit)
 			{
 				const int Request = std::min(256, StartupGlyphLimit - GlyphRequested);
-				const int PendingBefore = TextRender()->QmGlyphWorkerPendingCount();
-				const int Done = TextRender()->QmPrewarmRecentGlyphs(Request);
+				const int PendingBefore = TextRender()->ExGlyphWorkerPendingCount();
+				const int Done = TextRender()->ExPrewarmRecentGlyphs(Request);
 				GlyphProcessed += Done;
 				GlyphRequested += Done;
 				if(Done > 0)
 					++GlyphBatches;
-				const int PendingAfter = TextRender()->QmGlyphWorkerPendingCount();
+				const int PendingAfter = TextRender()->ExGlyphWorkerPendingCount();
 				GlyphQueued += std::max(0, PendingAfter - PendingBefore);
 			}
 		}
-		TextRender()->QmTextFrameEnd();
+		TextRender()->ExTextFrameEnd();
 		if(SettingsPrewarmEnabled && NowNs >= NextTextStepNs)
 		{
 			// 字形已交给 worker，主线程只做容器构建；每步给足 token，
@@ -1470,11 +1470,11 @@ void CGameClient::PrewarmSettingsRuntimeCachesDuringLoading(const char *pLoading
 		++GlyphPumps;
 		std::this_thread::sleep_for(std::chrono::microseconds(500));
 	}
-	const int GlyphPending = TextRender()->QmGlyphWorkerPendingCount();
-	const bool GlyphComplete = StaticGlyphSourceComplete && TextRender()->QmRecentGlyphPrewarmComplete() && GlyphPending == 0;
-	const size_t GlyphRemaining = TextRender()->QmRecentGlyphPrewarmRemaining();
-	const size_t AtlasDimension = TextRender()->QmGlyphAtlasDimension();
-	const int AtlasGrowths = TextRender()->QmGlyphAtlasGrowthCount();
+	const int GlyphPending = TextRender()->ExGlyphWorkerPendingCount();
+	const bool GlyphComplete = StaticGlyphSourceComplete && TextRender()->ExRecentGlyphPrewarmComplete() && GlyphPending == 0;
+	const size_t GlyphRemaining = TextRender()->ExRecentGlyphPrewarmRemaining();
+	const size_t AtlasDimension = TextRender()->ExGlyphAtlasDimension();
+	const int AtlasGrowths = TextRender()->ExGlyphAtlasGrowthCount();
 	const double GlyphElapsedMs = (double)(time_get_nanoseconds().count() - GlyphPrewarmStart) / 1000000.0;
 	char aGlyphPayload[896];
 	str_format(aGlyphPayload, sizeof(aGlyphPayload),
@@ -1484,8 +1484,8 @@ void CGameClient::PrewarmSettingsRuntimeCachesDuringLoading(const char *pLoading
 		GlyphRemaining, StartupTextSteps, StartupTextBuilt, StartupVisibleMissing, StartupVisibleMissing == 0 ? 1 : 0,
 		pStartupStopReason, GlyphPumps, GlyphPending, GlyphComplete ? 1 : 0, AtlasDimension, AtlasGrowths, GlyphElapsedMs);
 	dbg_msg("perf/settings-warmup", "%s", aGlyphPayload);
-	if(QmPerfEnabled())
-		QmPerfLogPayload("perf/settings-warmup", aGlyphPayload, Client(), "settings:tee");
+	if(ExPerfEnabled())
+		ExPerfLogPayload("perf/settings-warmup", aGlyphPayload, Client(), "settings:tee");
 	if(StartupVisibleMissing != 0)
 		m_Menus.LogSettingsStartupVisibleGaps();
 	LogSettingsLoadingPrewarmEvent(Client(), "startup_text_prewarm_deferred", 0, 1, 0, 0, 0, 0,
@@ -1521,9 +1521,9 @@ void CGameClient::OnConnectionResourceUpdate()
 		return;
 	}
 
-	const bool Trace = QmPerfEnabled();
+	const bool Trace = ExPerfEnabled();
 	CPerfTimer Timer(Trace);
-	const auto Deadline = CMapLoadTask::TClock::now() + QmLoadingFrameBudget(Graphics()->ScreenRefreshRate()).m_Resources;
+	const auto Deadline = CMapLoadTask::TClock::now() + ExLoadingFrameBudget(Graphics()->ScreenRefreshRate()).m_Resources;
 	bool DataReady = false;
 	const auto Prepare = [&] {
 		const bool ImagesWereReady = m_MapImages.ImagesReady();
@@ -1542,7 +1542,7 @@ void CGameClient::OnConnectionResourceUpdate()
 			CPerfTimer SkipTimer(Trace);
 			m_DesignTileSkips.RunUntil(Deadline);
 			if(Trace)
-				QmPerfLogStage("perf/connect", "map_design_tile_skips", SkipTimer.ElapsedMs(), true, Client());
+				ExPerfLogStage("perf/connect", "map_design_tile_skips", SkipTimer.ElapsedMs(), true, Client());
 		}
 		DataReady = m_MapImages.ImagesReady() && m_DesignTileSkips.Done() && MapSoundsReady;
 		if(DataReady && ImagesWereReady && EntitiesWereReady && CMapLoadTask::TClock::now() < Deadline)
@@ -1566,38 +1566,38 @@ void CGameClient::OnConnectionResourceUpdate()
 
 void CGameClient::OnUpdate()
 {
-	CPerfTimer UpdateTimer(QmPerfEnabled());
+	CPerfTimer UpdateTimer(ExPerfEnabled());
 	{
-		CPerfTimer Timer(QmPerfEnabled());
+		CPerfTimer Timer(ExPerfEnabled());
 		m_LocalServer.Update();
-		m_QmUpdatePhaseTimes.m_LocalServerMs = Timer.ElapsedMs();
-		LogPerfStage(this, "onupdate_local_server", m_QmUpdatePhaseTimes.m_LocalServerMs);
+		m_ExUpdatePhaseTimes.m_LocalServerMs = Timer.ElapsedMs();
+		LogPerfStage(this, "onupdate_local_server", m_ExUpdatePhaseTimes.m_LocalServerMs);
 	}
 	// 返回客户端后先交接输入，再向组件分发这一帧的事件。
-	m_QmImeManager.SetClientOwnership(true);
+	m_ExImeManager.SetClientOwnership(true);
 	// 字体配置变化通过统一窗口失效路径清理缓存。
 	{
-		CPerfTimer Timer(QmPerfEnabled());
-		SyncQmUiIconWeight();
-		SyncQmCustomFontWeight();
-		m_QmUpdatePhaseTimes.m_SyncFontMs = Timer.ElapsedMs();
-		LogPerfStage(this, "onupdate_sync_font_weight", m_QmUpdatePhaseTimes.m_SyncFontMs);
+		CPerfTimer Timer(ExPerfEnabled());
+		SyncExUiIconWeight();
+		SyncExCustomFontWeight();
+		m_ExUpdatePhaseTimes.m_SyncFontMs = Timer.ElapsedMs();
+		LogPerfStage(this, "onupdate_sync_font_weight", m_ExUpdatePhaseTimes.m_SyncFontMs);
 	}
 	{
-		CPerfTimer Timer(QmPerfEnabled());
-		PrewarmQmIconGlyphs(24, time_freq() / 1000);
-		m_QmUpdatePhaseTimes.m_PrewarmIconsMs = Timer.ElapsedMs();
-		LogPerfStage(this, "onupdate_prewarm_icon_glyphs", m_QmUpdatePhaseTimes.m_PrewarmIconsMs);
+		CPerfTimer Timer(ExPerfEnabled());
+		PrewarmExIconGlyphs(24, time_freq() / 1000);
+		m_ExUpdatePhaseTimes.m_PrewarmIconsMs = Timer.ElapsedMs();
+		LogPerfStage(this, "onupdate_prewarm_icon_glyphs", m_ExUpdatePhaseTimes.m_PrewarmIconsMs);
 	}
-	m_QmUpdatePhaseTimes.m_EntitiesPrewarmMs = 0.0;
+	m_ExUpdatePhaseTimes.m_EntitiesPrewarmMs = 0.0;
 
 	const bool TeeSettingsActive = m_Menus.IsSettingsPageActive() && g_Config.m_UiSettingsPage == CMenus::SETTINGS_TEE;
 	const bool AssetsSettingsActive = m_Menus.IsSettingsPageActive() && g_Config.m_UiSettingsPage == CMenus::SETTINGS_ASSETS;
 	{
-		CPerfTimer Timer(QmPerfEnabled());
+		CPerfTimer Timer(ExPerfEnabled());
 		m_Skins.PrepareSettingsThroughputForFrame();
-		m_QmUpdatePhaseTimes.m_SkinsPrepareMs = Timer.ElapsedMs();
-		LogPerfStage(this, "onupdate_skins_prepare", m_QmUpdatePhaseTimes.m_SkinsPrepareMs);
+		m_ExUpdatePhaseTimes.m_SkinsPrepareMs = Timer.ElapsedMs();
+		LogPerfStage(this, "onupdate_skins_prepare", m_ExUpdatePhaseTimes.m_SkinsPrepareMs);
 	}
 	const int FrameGpuUploadLimit = m_Menus.SettingsGpuUploadLimitForFrame(TeeSettingsActive, AssetsSettingsActive, m_Skins.SettingsGpuUploadLimiterUnitsForFrame());
 	const int FrameSkinUploadBudget = TeeSettingsActive ? m_Skins.SettingsGpuUploadFrameBudgetForFrame() : -1;
@@ -1605,30 +1605,30 @@ void CGameClient::OnUpdate()
 	m_Menus.ResetSettingsFrameBudgetForFrame(TeeSettingsActive, AssetsSettingsActive, FrameSkinUploadBudget);
 
 	{
-		CPerfTimer Timer(QmPerfEnabled());
+		CPerfTimer Timer(ExPerfEnabled());
 		HandleLanguageChanged();
-		m_QmUpdatePhaseTimes.m_LanguageMs = Timer.ElapsedMs();
-		LogPerfStage(this, "onupdate_language_changed", m_QmUpdatePhaseTimes.m_LanguageMs);
+		m_ExUpdatePhaseTimes.m_LanguageMs = Timer.ElapsedMs();
+		LogPerfStage(this, "onupdate_language_changed", m_ExUpdatePhaseTimes.m_LanguageMs);
 	}
 	{
-		CPerfTimer Timer(QmPerfEnabled());
+		CPerfTimer Timer(ExPerfEnabled());
 		RefreshStreamerSkinPrivacyAfterStateChange();
-		m_QmUpdatePhaseTimes.m_StreamerPrivacyMs = Timer.ElapsedMs();
-		LogPerfStage(this, "onupdate_streamer_privacy", m_QmUpdatePhaseTimes.m_StreamerPrivacyMs);
+		m_ExUpdatePhaseTimes.m_StreamerPrivacyMs = Timer.ElapsedMs();
+		LogPerfStage(this, "onupdate_streamer_privacy", m_ExUpdatePhaseTimes.m_StreamerPrivacyMs);
 	}
 	// 自杀保护的自动开启计时：按墙钟推进，与渲染帧率无关。
 	{
-		CPerfTimer Timer(QmPerfEnabled());
-		UpdateQmSelfKillProtection();
-		m_QmUpdatePhaseTimes.m_SelfKillProtectionMs = Timer.ElapsedMs();
-		LogPerfStage(this, "onupdate_selfkill_protection", m_QmUpdatePhaseTimes.m_SelfKillProtectionMs);
+		CPerfTimer Timer(ExPerfEnabled());
+		UpdateExSelfKillProtection();
+		m_ExUpdatePhaseTimes.m_SelfKillProtectionMs = Timer.ElapsedMs();
+		LogPerfStage(this, "onupdate_selfkill_protection", m_ExUpdatePhaseTimes.m_SelfKillProtectionMs);
 	}
 
 	{
-		CPerfTimer Timer(QmPerfEnabled());
+		CPerfTimer Timer(ExPerfEnabled());
 		CUIElementBase::Init(Ui()); // update static pointer because game and editor use separate UI
-		m_QmUpdatePhaseTimes.m_UiElementBaseMs = Timer.ElapsedMs();
-		LogPerfStage(this, "onupdate_ui_element_base", m_QmUpdatePhaseTimes.m_UiElementBaseMs);
+		m_ExUpdatePhaseTimes.m_UiElementBaseMs = Timer.ElapsedMs();
+		LogPerfStage(this, "onupdate_ui_element_base", m_ExUpdatePhaseTimes.m_UiElementBaseMs);
 	}
 
 	// handle mouse movement
@@ -1656,15 +1656,15 @@ void CGameClient::OnUpdate()
 	// handle key presses
 	std::fill(std::begin(m_Controls.m_aMouseOnAction), std::end(m_Controls.m_aMouseOnAction), false);
 	{
-		CPerfTimer Timer(QmPerfEnabled());
+		CPerfTimer Timer(ExPerfEnabled());
 		Input()->ConsumeEvents([&](const IInput::CEvent &Event) {
 			const bool HadCountingFocus = m_InputOverlay.HasCountingFocus();
 			OnInput(Event);
 			// 打开或关闭聊天、菜单的按键不属于游戏操作，但仍要同步按下状态。
 			m_InputOverlay.ObservePhysicalInput(Event, HadCountingFocus);
 		});
-		m_QmUpdatePhaseTimes.m_InputEventsMs = Timer.ElapsedMs();
-		LogPerfStage(this, "onupdate_input_events", m_QmUpdatePhaseTimes.m_InputEventsMs);
+		m_ExUpdatePhaseTimes.m_InputEventsMs = Timer.ElapsedMs();
+		LogPerfStage(this, "onupdate_input_events", m_ExUpdatePhaseTimes.m_InputEventsMs);
 	}
 
 	if(g_Config.m_ClSubTickAiming)
@@ -1680,16 +1680,16 @@ void CGameClient::OnUpdate()
 	const char *apTopComponentNames[3] = {};
 	double aTopComponentMs[3] = {};
 	{
-		CPerfTimer Timer(QmPerfEnabled());
-		if(g_Config.m_QmPerfEnabled)
+		CPerfTimer Timer(ExPerfEnabled());
+		if(g_Config.m_ExPerfEnabled)
 		{
-			m_QmStutterCapture.PrepareComponents(m_vpAll.size());
+			m_ExStutterCapture.PrepareComponents(m_vpAll.size());
 			for(size_t i = 0; i < m_vpAll.size(); ++i)
 			{
 				CPerfTimer ComponentTimer;
 				m_vpAll[i]->OnUpdate();
 				const double ComponentMs = ComponentTimer.ElapsedMs();
-				m_QmStutterCapture.RecordUpdate(i, ComponentMs);
+				m_ExStutterCapture.RecordUpdate(i, ComponentMs);
 				const char *pComponentName = i < m_vpAllPerfNames.size() ? m_vpAllPerfNames[i] : "unknown";
 				for(int Slot = 0; Slot < 3; ++Slot)
 				{
@@ -1708,7 +1708,7 @@ void CGameClient::OnUpdate()
 				{
 					char aPayload[256];
 					str_format(aPayload, sizeof(aPayload), "event=slow_update_component duration_ms=%.3f component=%s", ComponentMs, i < m_vpAllPerfNames.size() ? m_vpAllPerfNames[i] : "unknown");
-					QmPerfLogPayload("perf/gameclient", aPayload, Client());
+					ExPerfLogPayload("perf/gameclient", aPayload, Client());
 				}
 			}
 		}
@@ -1717,23 +1717,23 @@ void CGameClient::OnUpdate()
 			for(auto &pComponent : m_vpAll)
 				pComponent->OnUpdate();
 		}
-		m_QmUpdatePhaseTimes.m_ComponentsTotalMs = Timer.ElapsedMs();
-		LogPerfStage(this, "onupdate_components_total", m_QmUpdatePhaseTimes.m_ComponentsTotalMs);
+		m_ExUpdatePhaseTimes.m_ComponentsTotalMs = Timer.ElapsedMs();
+		LogPerfStage(this, "onupdate_components_total", m_ExUpdatePhaseTimes.m_ComponentsTotalMs);
 	}
 
 	// 皮肤组件的 OnUpdate 已处理卸载/加载通知，绘制前再修复失效句柄。
 	{
-		CPerfTimer Timer(QmPerfEnabled());
+		CPerfTimer Timer(ExPerfEnabled());
 		RepairStaleTeeRenderInfos();
-		m_QmUpdatePhaseTimes.m_RepairTeeMs = Timer.ElapsedMs();
-		LogPerfStage(this, "onupdate_repair_tee_infos", m_QmUpdatePhaseTimes.m_RepairTeeMs);
+		m_ExUpdatePhaseTimes.m_RepairTeeMs = Timer.ElapsedMs();
+		LogPerfStage(this, "onupdate_repair_tee_infos", m_ExUpdatePhaseTimes.m_RepairTeeMs);
 	}
 
 	{
-		CPerfTimer Timer(QmPerfEnabled());
+		CPerfTimer Timer(ExPerfEnabled());
 		RefreshPredictionAfterConfigChange();
-		m_QmUpdatePhaseTimes.m_PredictionRefreshMs = Timer.ElapsedMs();
-		LogPerfStage(this, "onupdate_prediction_refresh", m_QmUpdatePhaseTimes.m_PredictionRefreshMs);
+		m_ExUpdatePhaseTimes.m_PredictionRefreshMs = Timer.ElapsedMs();
+		LogPerfStage(this, "onupdate_prediction_refresh", m_ExUpdatePhaseTimes.m_PredictionRefreshMs);
 	}
 
 	RecordDemoHudState(false);
@@ -1742,25 +1742,25 @@ void CGameClient::OnUpdate()
 	RecordDemoInputWheelEvent();
 
 	const double TotalMs = UpdateTimer.ElapsedMs();
-	if(QmPerfEnabled() && TotalMs >= 8.0)
+	if(ExPerfEnabled() && TotalMs >= 8.0)
 	{
 		char aPayload[1024];
 		str_format(aPayload, sizeof(aPayload),
 			"event=gameclient_update_spike_detail total_ms=%.3f local_server_ms=%.3f sync_font_ms=%.3f prewarm_icons_ms=%.3f entities_prewarm_ms=%.3f skins_prepare_ms=%.3f language_ms=%.3f streamer_privacy_ms=%.3f selfkill_ms=%.3f ui_base_ms=%.3f input_ms=%.3f components_ms=%.3f repair_tee_ms=%.3f prediction_ms=%.3f top1_ms=%.3f top1_name=%s top2_ms=%.3f top2_name=%s top3_ms=%.3f top3_name=%s state=%d",
 			TotalMs,
-			m_QmUpdatePhaseTimes.m_LocalServerMs,
-			m_QmUpdatePhaseTimes.m_SyncFontMs,
-			m_QmUpdatePhaseTimes.m_PrewarmIconsMs,
-			m_QmUpdatePhaseTimes.m_EntitiesPrewarmMs,
-			m_QmUpdatePhaseTimes.m_SkinsPrepareMs,
-			m_QmUpdatePhaseTimes.m_LanguageMs,
-			m_QmUpdatePhaseTimes.m_StreamerPrivacyMs,
-			m_QmUpdatePhaseTimes.m_SelfKillProtectionMs,
-			m_QmUpdatePhaseTimes.m_UiElementBaseMs,
-			m_QmUpdatePhaseTimes.m_InputEventsMs,
-			m_QmUpdatePhaseTimes.m_ComponentsTotalMs,
-			m_QmUpdatePhaseTimes.m_RepairTeeMs,
-			m_QmUpdatePhaseTimes.m_PredictionRefreshMs,
+			m_ExUpdatePhaseTimes.m_LocalServerMs,
+			m_ExUpdatePhaseTimes.m_SyncFontMs,
+			m_ExUpdatePhaseTimes.m_PrewarmIconsMs,
+			m_ExUpdatePhaseTimes.m_EntitiesPrewarmMs,
+			m_ExUpdatePhaseTimes.m_SkinsPrepareMs,
+			m_ExUpdatePhaseTimes.m_LanguageMs,
+			m_ExUpdatePhaseTimes.m_StreamerPrivacyMs,
+			m_ExUpdatePhaseTimes.m_SelfKillProtectionMs,
+			m_ExUpdatePhaseTimes.m_UiElementBaseMs,
+			m_ExUpdatePhaseTimes.m_InputEventsMs,
+			m_ExUpdatePhaseTimes.m_ComponentsTotalMs,
+			m_ExUpdatePhaseTimes.m_RepairTeeMs,
+			m_ExUpdatePhaseTimes.m_PredictionRefreshMs,
 			aTopComponentMs[0],
 			apTopComponentNames[0] != nullptr ? apTopComponentNames[0] : "none",
 			aTopComponentMs[1],
@@ -1768,31 +1768,31 @@ void CGameClient::OnUpdate()
 			aTopComponentMs[2],
 			apTopComponentNames[2] != nullptr ? apTopComponentNames[2] : "none",
 			Client()->State());
-		QmPerfLogPayloadForce("perf/gameclient", aPayload, Client());
+		ExPerfLogPayloadForce("perf/gameclient", aPayload, Client());
 	}
 
-	if(QmPerfEnabled())
+	if(ExPerfEnabled())
 	{
 		const double aPhaseMs[] = {
-			m_QmUpdatePhaseTimes.m_LocalServerMs,
-			m_QmUpdatePhaseTimes.m_SyncFontMs,
-			m_QmUpdatePhaseTimes.m_PrewarmIconsMs,
-			m_QmUpdatePhaseTimes.m_EntitiesPrewarmMs,
-			m_QmUpdatePhaseTimes.m_SkinsPrepareMs,
-			m_QmUpdatePhaseTimes.m_LanguageMs,
-			m_QmUpdatePhaseTimes.m_StreamerPrivacyMs,
-			m_QmUpdatePhaseTimes.m_SelfKillProtectionMs,
-			m_QmUpdatePhaseTimes.m_UiElementBaseMs,
-			m_QmUpdatePhaseTimes.m_InputEventsMs,
-			m_QmUpdatePhaseTimes.m_ComponentsTotalMs,
-			m_QmUpdatePhaseTimes.m_RepairTeeMs,
-			m_QmUpdatePhaseTimes.m_PredictionRefreshMs,
+			m_ExUpdatePhaseTimes.m_LocalServerMs,
+			m_ExUpdatePhaseTimes.m_SyncFontMs,
+			m_ExUpdatePhaseTimes.m_PrewarmIconsMs,
+			m_ExUpdatePhaseTimes.m_EntitiesPrewarmMs,
+			m_ExUpdatePhaseTimes.m_SkinsPrepareMs,
+			m_ExUpdatePhaseTimes.m_LanguageMs,
+			m_ExUpdatePhaseTimes.m_StreamerPrivacyMs,
+			m_ExUpdatePhaseTimes.m_SelfKillProtectionMs,
+			m_ExUpdatePhaseTimes.m_UiElementBaseMs,
+			m_ExUpdatePhaseTimes.m_InputEventsMs,
+			m_ExUpdatePhaseTimes.m_ComponentsTotalMs,
+			m_ExUpdatePhaseTimes.m_RepairTeeMs,
+			m_ExUpdatePhaseTimes.m_PredictionRefreshMs,
 		};
 		double AccountedMs = 0.0;
 		for(const double PhaseMs : aPhaseMs)
 			AccountedMs += PhaseMs;
 		const double UnaccountedMs = std::max(0.0, TotalMs - AccountedMs);
-		SQmUpdatePhaseSummary &Summary = m_QmUpdatePhaseSummary;
+		SExUpdatePhaseSummary &Summary = m_ExUpdatePhaseSummary;
 		if(Summary.m_Start == 0)
 			Summary.m_Start = time_get();
 		++Summary.m_Samples;
@@ -1827,67 +1827,67 @@ void CGameClient::OnUpdate()
 				Summary.m_aSumMs[11] / Samples,
 				Summary.m_aSumMs[12] / Samples,
 				Client()->State());
-			QmPerfLogPayloadForce("perf/gameclient", aPayload, Client());
+			ExPerfLogPayloadForce("perf/gameclient", aPayload, Client());
 			Summary = {};
 		}
 	}
 }
 
-void CGameClient::PrewarmQmIconGlyphs(int MaxGlyphs, int64_t BudgetTicks)
+void CGameClient::PrewarmExIconGlyphs(int MaxGlyphs, int64_t BudgetTicks)
 {
 	if(MaxGlyphs <= 0 || BudgetTicks <= 0)
 		return;
 	const float ScreenHeight = Ui()->Screen()->h;
 	if(ScreenHeight <= 0.0f || Graphics()->ScreenHeight() <= 0)
 		return;
-	m_QmIconPrewarm.Configure(Graphics()->ScreenHeight() / ScreenHeight, g_Config.m_QmUiIconWeight);
-	if(m_QmIconPrewarm.Complete())
+	m_ExIconPrewarm.Configure(Graphics()->ScreenHeight() / ScreenHeight, g_Config.m_ExUiIconWeight);
+	if(m_ExIconPrewarm.Complete())
 		return;
 	const CUiScopedTextRenderState TextState(*TextRender());
 	TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
-	const bool Worker = TextRender()->QmGlyphWorkerEnabled();
+	const bool Worker = TextRender()->ExGlyphWorkerEnabled();
 	const int64_t Start = time_get();
 	int Count = 0;
 	int Codepoint, PixelSize;
-	while(Count < MaxGlyphs && m_QmIconPrewarm.Peek(Codepoint, PixelSize))
+	while(Count < MaxGlyphs && m_ExIconPrewarm.Peek(Codepoint, PixelSize))
 	{
 		if(Worker)
 		{
 			// 只有后台队列满（REJECTED）才保留游标；RETRY/UNSUPPORTED 必须
 			// 推进，否则单个失败字形会永久卡住后续所有图标字号。RETRY 的
 			// 字形交给可见绘制同步兜底，不会留下空白。
-			if(!QmGlyphQueueResultShouldAdvance(TextRender()->QmQueueGlyphForPrewarm(Codepoint, PixelSize)))
+			if(!ExGlyphQueueResultShouldAdvance(TextRender()->ExQueueGlyphForPrewarm(Codepoint, PixelSize)))
 				break;
 		}
 		else
 		{
-			TextRender()->QmPrewarmGlyph(Codepoint, PixelSize);
+			TextRender()->ExPrewarmGlyph(Codepoint, PixelSize);
 		}
-		m_QmIconPrewarm.Advance();
+		m_ExIconPrewarm.Advance();
 		++Count;
 		if(time_get() - Start >= BudgetTicks)
 			break;
 	}
 }
 
-void CGameClient::SyncQmUiIconWeight()
+void CGameClient::SyncExUiIconWeight()
 {
-	const int Weight = NormalizeQmIconWeight(g_Config.m_QmUiIconWeight);
-	if(m_AppliedQmUiIconWeight == Weight)
+	const int Weight = NormalizeExIconWeight(g_Config.m_ExUiIconWeight);
+	if(m_AppliedExUiIconWeight == Weight)
 		return;
 
-	m_AppliedQmUiIconWeight = Weight;
+	m_AppliedExUiIconWeight = Weight;
 	TextRender()->SetIconFontWeight(Weight);
 	OnWindowResize();
 }
 
-void CGameClient::SyncQmCustomFontWeight()
+void CGameClient::SyncExCustomFontWeight()
 {
 	// 只做安全网钳制：真实生效范围由渲染层按所选字体的 wght 轴范围钳制。
-	const int Weight = std::clamp(g_Config.m_QmCustomFontWeight, 1, 1000);
-	if(m_AppliedQmCustomFontWeight == Weight)
+	const int Weight = std::clamp(g_Config.m_ExCustomFontWeight, 1, 1000);
+	if(m_AppliedExCustomFontWeight == Weight)
 		return;
-	m_AppliedQmCustomFontWeight = Weight;
+	m_AppliedExCustomFontWeight = Weight;
 	TextRender()->SetCustomFontWeight(Weight);
 	OnWindowResize();
 }
@@ -1895,16 +1895,16 @@ void CGameClient::SyncQmCustomFontWeight()
 void CGameClient::RefreshStreamerSkinPrivacyAfterStateChange()
 {
 	const uint64_t FriendsRevision = Friends() != nullptr ? Friends()->Revision() : 0;
-	if(m_LastStreamerHideSkins == g_Config.m_QmStreamerHideSkins &&
-		m_LastWarListBlockEnemies == g_Config.m_QmWarListBlockEnemies &&
-		(!g_Config.m_QmWarListBlockEnemies || m_LastWarListPrivacyRevision == m_WarList.Revision()) &&
+	if(m_LastStreamerHideSkins == g_Config.m_ExStreamerHideSkins &&
+		m_LastWarListBlockEnemies == g_Config.m_ExWarListBlockEnemies &&
+		(!g_Config.m_ExWarListBlockEnemies || m_LastWarListPrivacyRevision == m_WarList.Revision()) &&
 		m_LastStreamerFriendsIgnoreClan == g_Config.m_ClFriendsIgnoreClan &&
 		m_aLastStreamerLocalIds[0] == m_aLocalIds[0] &&
 		m_aLastStreamerLocalIds[1] == m_aLocalIds[1] &&
 		m_LastStreamerFriendsRevision == FriendsRevision)
 		return;
-	m_LastStreamerHideSkins = g_Config.m_QmStreamerHideSkins;
-	m_LastWarListBlockEnemies = g_Config.m_QmWarListBlockEnemies;
+	m_LastStreamerHideSkins = g_Config.m_ExStreamerHideSkins;
+	m_LastWarListBlockEnemies = g_Config.m_ExWarListBlockEnemies;
 	m_LastWarListPrivacyRevision = m_WarList.Revision();
 	m_LastStreamerFriendsIgnoreClan = g_Config.m_ClFriendsIgnoreClan;
 	std::copy(std::begin(m_aLocalIds), std::end(m_aLocalIds), std::begin(m_aLastStreamerLocalIds));
@@ -1990,8 +1990,8 @@ void CGameClient::RecordDemoHudState(bool Force)
 		return;
 	m_LastDemoHudRecordTick = Tick;
 
-	CMsgPacker Msg(NETMSG_QM_DEMO_HUD_STATE, false);
-	Msg.AddInt(PackDemoHudState(g_Config.m_ClDummyResetOnSwitch, g_Config.m_QmDeepflyMode, g_Config.m_ClDummyControl != 0, g_Config.m_ClDummyCopyMoves != 0));
+	CMsgPacker Msg(NETMSG_EX_DEMO_HUD_STATE, false);
+	Msg.AddInt(PackDemoHudState(g_Config.m_ClDummyResetOnSwitch, g_Config.m_ExDeepflyMode, g_Config.m_ClDummyControl != 0, g_Config.m_ClDummyCopyMoves != 0));
 	Client()->SendMsgActive(&Msg, MSGFLAG_RECORD | MSGFLAG_NOSEND);
 }
 
@@ -2022,7 +2022,7 @@ void CGameClient::RecordDemoInputState(bool Force)
 	}
 
 	const vec2 AimPos = m_Controls.m_aMousePos[g_Config.m_ClDummy];
-	CMsgPacker Msg(NETMSG_QM_DEMO_INPUT_STATE, false);
+	CMsgPacker Msg(NETMSG_EX_DEMO_INPUT_STATE, false);
 	Msg.AddRaw(aKeyStates, sizeof(aKeyStates));
 	Msg.AddInt(round_truncate(AimPos.x));
 	Msg.AddInt(round_truncate(AimPos.y));
@@ -2057,7 +2057,7 @@ void CGameClient::RecordDemoGamepadState(bool Force)
 		PlayerIndex = std::clamp(pJoystick->GetIndex(), 0, 2);
 	}
 
-	CMsgPacker Msg(NETMSG_QM_DEMO_GAMEPAD_STATE, false);
+	CMsgPacker Msg(NETMSG_EX_DEMO_GAMEPAD_STATE, false);
 	Msg.AddInt(Valid ? 1 : 0);
 	Msg.AddInt(static_cast<int>(Buttons & 0xffffU));
 	Msg.AddInt(static_cast<int>((Buttons >> 16) & 0xffffU));
@@ -2089,15 +2089,15 @@ void CGameClient::RecordDemoInputWheelEvent() const
 	if(WheelMask == 0)
 		return;
 
-	CMsgPacker Msg(NETMSG_QM_DEMO_INPUT_WHEEL, false);
+	CMsgPacker Msg(NETMSG_EX_DEMO_INPUT_WHEEL, false);
 	Msg.AddInt(WheelMask);
 	Client()->SendMsgActive(&Msg, MSGFLAG_RECORD | MSGFLAG_NOSEND);
 }
 
 void CGameClient::OnInput(const IInput::CEvent &Event)
 {
-	const bool PreviousRepeat = m_QmInputDispatchRepeat;
-	m_QmInputDispatchRepeat = (Event.m_Flags & IInput::FLAG_REPEAT) != 0;
+	const bool PreviousRepeat = m_ExInputDispatchRepeat;
+	m_ExInputDispatchRepeat = (Event.m_Flags & IInput::FLAG_REPEAT) != 0;
 	for(auto &pComponent : m_vpInput)
 	{
 		// Events with flag `FLAG_RELEASE` must always be forwarded to all components so keys being
@@ -2105,19 +2105,19 @@ void CGameClient::OnInput(const IInput::CEvent &Event)
 		if(pComponent->OnInput(Event) && (Event.m_Flags & ~IInput::FLAG_RELEASE) != 0)
 			break;
 	}
-	m_QmInputDispatchRepeat = PreviousRepeat;
+	m_ExInputDispatchRepeat = PreviousRepeat;
 }
 
 void CGameClient::OnDummySwap()
 {
-	m_QmSelfKillProtection.ResetPresses();
-	const int ResetSlot = QmDummyResetSlot(g_Config.m_ClDummyResetOnSwitch, g_Config.m_ClDummy);
+	m_ExSelfKillProtection.ResetPresses();
+	const int ResetSlot = ExDummyResetSlot(g_Config.m_ClDummyResetOnSwitch, g_Config.m_ClDummy);
 	if(ResetSlot >= 0)
 	{
 		m_Controls.ResetInput(ResetSlot);
 		m_Controls.m_aInputData[ResetSlot].m_Hook = 0;
 	}
-	QmApplyDummySwap(m_Controls.m_aInputData[!g_Config.m_ClDummy], m_DummyInput, m_Controls.m_aInputData[g_Config.m_ClDummy]);
+	ExApplyDummySwap(m_Controls.m_aInputData[!g_Config.m_ClDummy], m_DummyInput, m_Controls.m_aInputData[g_Config.m_ClDummy]);
 	m_IsDummySwapping = 1;
 }
 
@@ -2145,7 +2145,7 @@ int CGameClient::SnapPlayerInput(int *pData, bool Dummy, bool Force)
 		m_DummyHammerResends = 0;
 		if(m_DummyFire != 0)
 		{
-			m_DummyInput.m_Fire = QmReleasedFireState(m_HammerInput.m_Fire);
+			m_DummyInput.m_Fire = ExReleasedFireState(m_HammerInput.m_Fire);
 			m_DummyFire = 0;
 		}
 
@@ -2158,7 +2158,7 @@ int CGameClient::SnapPlayerInput(int *pData, bool Dummy, bool Force)
 		return sizeof(m_DummyInput);
 	}
 
-	const SDummyHammerSnapDecision HammerSnap = QmResolveDummyHammerSnap(m_DummyFire, m_DummyHammerResends);
+	const SDummyHammerSnapDecision HammerSnap = ExResolveDummyHammerSnap(m_DummyFire, m_DummyHammerResends);
 	m_DummyFire = HammerSnap.m_DummyFire;
 	m_DummyHammerResends = HammerSnap.m_DummyHammerResends;
 	if(HammerSnap.m_Action == EDummyHammerSnapAction::NONE)
@@ -2170,7 +2170,7 @@ int CGameClient::SnapPlayerInput(int *pData, bool Dummy, bool Force)
 		return sizeof(m_HammerInput);
 	}
 
-	m_HammerInput.m_Fire = QmPressedFireState(m_HammerInput.m_Fire);
+	m_HammerInput.m_Fire = ExPressedFireState(m_HammerInput.m_Fire);
 	m_HammerInput.m_WantedWeapon = WEAPON_HAMMER + 1;
 	if(!g_Config.m_ClDummyRestoreWeapon)
 		m_DummyInput.m_WantedWeapon = WEAPON_HAMMER + 1;
@@ -2255,21 +2255,21 @@ void CGameClient::OnMapLoadStart()
 	m_Outlines.OnMapLoad();
 	m_MovingTilesBackground.OnMapLoad();
 	m_MovingTilesForeground.OnMapLoad();
-	m_QmSpeedupReverseHint.ClearMap();
+	m_ExSpeedupReverseHint.ClearMap();
 	Collision()->Unload();
 	Layers()->Unload();
 }
 
 void CGameClient::OnConnected()
 {
-	const bool PerfEnabled = QmPerfEnabled();
+	const bool PerfEnabled = ExPerfEnabled();
 	CPerfTimer ConnectTimer(PerfEnabled);
 	CPerfTimer StageTimer(PerfEnabled);
 	const auto LogConnectStage = [&](const char *pStage) {
 		if(!PerfEnabled)
 			return;
 		// 冷启动阶段独立保留，避免普通明细限流再次掩盖进服长帧的具体来源。
-		QmPerfLogStage("perf/connect", pStage, StageTimer.ElapsedMs(), true, Client());
+		ExPerfLogStage("perf/connect", pStage, StageTimer.ElapsedMs(), true, Client());
 		StageTimer.Reset();
 	};
 
@@ -2304,19 +2304,19 @@ void CGameClient::OnConnected()
 	{
 		auto *pComponent = m_vpAll[ComponentIndex];
 		// 逆向提示读取本图调参，等地图设置载入后再求解。
-		if(pComponent == &m_QmSpeedupReverseHint)
+		if(pComponent == &m_ExSpeedupReverseHint)
 			continue;
-		CPerfTimer MapLoadTimer(QmPerfEnabled());
+		CPerfTimer MapLoadTimer(ExPerfEnabled());
 		const bool PrepareLiveGraphics = Live &&
 						 (pComponent == &m_MapImages || pComponent == &m_MapLayersBackground || pComponent == &m_MapLayersForeground);
 		if(!m_ConnectionResourcePreparation.TryPrepare([&] { pComponent->OnMapLoad(); }, PrepareLiveGraphics))
 			return;
 		pComponent->OnReset();
-		if(QmPerfEnabled())
+		if(ExPerfEnabled())
 		{
 			char aPayload[128];
 			str_format(aPayload, sizeof(aPayload), "stage=component_map_load module=%s duration_ms=%.3f", m_vpAllPerfNames[ComponentIndex], MapLoadTimer.ElapsedMs());
-			QmPerfLogPayloadForce("perf/connect", aPayload, Client());
+			ExPerfLogPayloadForce("perf/connect", aPayload, Client());
 		}
 	}
 	m_UI.OnReset();
@@ -2326,18 +2326,18 @@ void CGameClient::OnConnected()
 	m_QuadZones.OnMapLoad(Map());
 	m_MapMovingTiles = m_QuadZones.HasZones();
 	LoadMapSettings();
-	m_QmSpeedupReverseHint.OnMapLoad();
+	m_ExSpeedupReverseHint.OnMapLoad();
 	LogConnectStage("map_settings");
 
 	// 新一局开始：自杀保护回到配置默认状态，自动开启延迟重新计时。
-	ResetQmSelfKillProtectionRound(true);
+	ResetExSelfKillProtectionRound(true);
 
 	if(Client()->State() != IClient::STATE_DEMOPLAYBACK)
 	{
 		m_ConnectionResourcePreparation.Begin();
 	}
 	if(PerfEnabled)
-		QmPerfLogStage("perf/connect", "connected_total", ConnectTimer.ElapsedMs(), true, Client());
+		ExPerfLogStage("perf/connect", "connected_total", ConnectTimer.ElapsedMs(), true, Client());
 }
 
 void CGameClient::FinishConnectionResourcePreparation()
@@ -2391,7 +2391,7 @@ void CGameClient::OnReset()
 	ExRunAlerts::Freeze = {};
 	m_pPreparedMapCollision.reset();
 	// 离开对局：自杀保护回到配置默认值，本局自动开启的拦截不会漏到下一局。
-	ResetQmSelfKillProtectionRound(false);
+	ResetExSelfKillProtectionRound(false);
 	CancelConnectionResourcePreparation();
 	InvalidateSnapshot();
 	ResetDemoPlaybackState();
@@ -2472,7 +2472,7 @@ void CGameClient::OnReset()
 
 	std::fill(std::begin(m_aNextChangeInfo), std::end(m_aNextChangeInfo), -1);
 	std::fill(std::begin(m_aLocalIds), std::end(m_aLocalIds), -1);
-	m_QmDummyDistanceLink = {};
+	m_ExDummyDistanceLink = {};
 	m_DummyInput = {};
 	m_HammerInput = {};
 	m_DummyFire = 0;
@@ -2505,9 +2505,9 @@ void CGameClient::OnReset()
 	std::fill(std::begin(m_aQ1menGSyncMarkUntil), std::end(m_aQ1menGSyncMarkUntil), 0);
 	std::fill(std::begin(m_aQ1menGSyncFootParticlesEnabled), std::end(m_aQ1menGSyncFootParticlesEnabled), false);
 	std::fill(std::begin(m_aQ1menGSyncRemoteParticlesEnabled), std::end(m_aQ1menGSyncRemoteParticlesEnabled), false);
-	std::fill(std::begin(m_aQmDeveloperMarkUntil), std::end(m_aQmDeveloperMarkUntil), 0);
-	std::fill(std::begin(m_aQmDeveloperRainbow), std::end(m_aQmDeveloperRainbow), false);
-	mem_zero(m_aaQmDeveloperMarkName, sizeof(m_aaQmDeveloperMarkName));
+	std::fill(std::begin(m_aExDeveloperMarkUntil), std::end(m_aExDeveloperMarkUntil), 0);
+	std::fill(std::begin(m_aExDeveloperRainbow), std::end(m_aExDeveloperRainbow), false);
+	mem_zero(m_aaExDeveloperMarkName, sizeof(m_aaExDeveloperMarkName));
 
 	m_PredictedDummyId = -1;
 	m_IsDummySwapping = false;
@@ -2533,7 +2533,7 @@ void CGameClient::OnReset()
 	m_CursorInfo.m_NumSamples = 0;
 
 	m_UiRuntimeV2.Reset();
-	m_QmImeManager.Reset();
+	m_ExImeManager.Reset();
 	if(m_pJellyTee)
 		m_pJellyTee->Reset();
 
@@ -2589,7 +2589,7 @@ void CGameClient::UpdatePositions()
 			vec2(m_Snap.m_pLocalCharacter->m_X, m_Snap.m_pLocalCharacter->m_Y), Client()->IntraGameTick(g_Config.m_ClDummy));
 	}
 
-	if(BcInputMode() == BC_INPUTS_EXTENDED && !m_FastPractice.Enabled() && Predict() &&
+	if(ExInputMode() == EX_INPUTS_EXTENDED && !m_FastPractice.Enabled() && Predict() &&
 		m_Snap.m_LocalClientId >= 0 && m_Snap.m_pLocalCharacter && !m_Snap.m_SpecInfo.m_Active)
 		m_LocalCharacterPos = m_aClients[m_Snap.m_LocalClientId].m_RenderPos;
 
@@ -2629,19 +2629,19 @@ void CGameClient::OnRender()
 	m_Menus.AdvanceDemoClipPreview();
 	// 地图库和结算卡共享封面缓存，菜单关闭时仍完成后台任务。
 	m_MapCovers.Update(Http(), Engine(), Graphics(), Storage(), Client()->LocalTime());
-	UpdateQmAxiomPrediction();
+	UpdateExAxiomPrediction();
 	m_HudEditor.BeginRenderFrame();
-	CQmIconFrameColorClock::BeginFrame(static_cast<double>(time_get()) / static_cast<double>(time_freq()));
+	CExIconFrameColorClock::BeginFrame(static_cast<double>(time_get()) / static_cast<double>(time_freq()));
 	// ex_blank_asset_fallback 兜底轮询：设置页直改 g_Config、控制台命令等任何来源改值后，
 	// 下一帧在这里触发自定义素材热重载（-1 表示初始素材尚未加载）。
-	if(m_LastBlankAssetFallback >= 0 && g_Config.m_QmBlankAssetFallback != m_LastBlankAssetFallback)
+	if(m_LastBlankAssetFallback >= 0 && g_Config.m_ExBlankAssetFallback != m_LastBlankAssetFallback)
 	{
-		m_LastBlankAssetFallback = g_Config.m_QmBlankAssetFallback;
+		m_LastBlankAssetFallback = g_Config.m_ExBlankAssetFallback;
 		ReloadCustomAssetImagery();
 	}
 	ProcessPendingCustomAssetImageryReload();
 
-	const bool PerfEnabled = QmPerfEnabled();
+	const bool PerfEnabled = ExPerfEnabled();
 	CPerfTimer FrameTimer(PerfEnabled);
 	// 仅性能日志开启时记录逐组件渲染耗时，供 render_spike_detail 使用。
 	std::vector<double> vComponentRenderMs;
@@ -2664,7 +2664,7 @@ void CGameClient::OnRender()
 	const bool BackgroundLayerActive = Ui()->BeginBackgroundLayer(ClearColor);
 
 #if defined(CONF_PLATFORM_MACOS)
-	if(g_Config.m_QmMacosGraphicsDiagnostics != 0)
+	if(g_Config.m_ExMacosGraphicsDiagnostics != 0)
 	{
 		// 仅在诊断开启后的首次及相关配置变化时记录，避免污染每帧日志。
 		static int s_LastOverlayEntities = -1;
@@ -2722,9 +2722,9 @@ void CGameClient::OnRender()
 
 	{
 		CPerfTimer StageTimer(PerfEnabled);
-		const char *pPerfPage = m_Menus.CurrentQmUiPerfPage();
+		const char *pPerfPage = m_Menus.CurrentExUiPerfPage();
 		if(pPerfPage != nullptr)
-			m_UiRuntimeV2.SetPerfContext(pPerfPage, m_Menus.CurrentQmUiPerfOperation());
+			m_UiRuntimeV2.SetPerfContext(pPerfPage, m_Menus.CurrentExUiPerfOperation());
 		else
 			m_UiRuntimeV2.ClearPerfContext();
 		m_UiRuntimeV2.OnRender();
@@ -2746,7 +2746,7 @@ void CGameClient::OnRender()
 		Ui()->BeginBackgroundFrame(AllowUnusedBackdrop);
 	};
 	// 标记会先刷新顶点批次。没有启用 Tracy 时，保留相邻组件合批的机会。
-	const bool TraceGpuZones = qm_tracy::Enabled() && g_Config.m_QmTracyGpuZones != 0;
+	const bool TraceGpuZones = ex_tracy::Enabled() && g_Config.m_ExTracyGpuZones != 0;
 	const auto RenderComponent = [&](CComponent *pComponent) {
 		const char *pGpuZone = nullptr;
 		if(TraceGpuZones)
@@ -2762,7 +2762,7 @@ void CGameClient::OnRender()
 			else if(pComponent == &m_Hud)
 				pGpuZone = "GpuZoneHud";
 			else if(pComponent == &m_Menus)
-				pGpuZone = "GpuZoneQmUiOther";
+				pGpuZone = "GpuZoneExUiOther";
 			else
 				pGpuZone = "GpuZoneOther";
 			Graphics()->TracyGpuMarker(pGpuZone, true);
@@ -2772,7 +2772,7 @@ void CGameClient::OnRender()
 		if(pComponent == &m_Hud)
 		{
 			ReachBackgroundBoundary();
-			Graphics()->m_RenderingGameHud = g_Config.m_QmAspectScope == 0 && g_Config.m_QmAspectPreset != 0 && m_Menus.IsActive() &&
+			Graphics()->m_RenderingGameHud = g_Config.m_ExAspectScope == 0 && g_Config.m_ExAspectPreset != 0 && m_Menus.IsActive() &&
 				(Client()->State() == IClient::STATE_ONLINE || Client()->State() == IClient::STATE_DEMOPLAYBACK);
 		}
 		if(pComponent == &m_Menus)
@@ -2781,7 +2781,7 @@ void CGameClient::OnRender()
 			CPerfTimer StageTimer(PerfEnabled);
 			pComponent->OnRender();
 			auto &Queue = FriendToast::g_Queue;
-			if(g_Config.m_ClStreamerMode || g_Config.m_QmStreamerHideNames)
+			if(g_Config.m_ClStreamerMode || g_Config.m_ExStreamerHideNames)
 				Queue.clear();
 			const auto Now = FriendToast::TClock::now();
 			while(!Queue.empty() && Now - Queue.front().m_Start >= std::chrono::seconds(5))
@@ -2797,7 +2797,7 @@ void CGameClient::OnRender()
 				for(auto It = Queue.rbegin(); It != Queue.rend(); ++It)
 				{
 					const auto &Toast = *It;
-					if(!(Toast.m_Kind == FriendToast::EKind::ONLINE ? g_Config.m_QmFriendOnlineNotify : g_Config.m_QmFriendEnterBroadcast))
+					if(!(Toast.m_Kind == FriendToast::EKind::ONLINE ? g_Config.m_ExFriendOnlineNotify : g_Config.m_ExFriendEnterBroadcast))
 						continue;
 					const float Age = std::chrono::duration<float>(Now - Toast.m_Start).count();
 					const float T = std::clamp(std::min(Age / 0.22f, (5.0f - Age) / 0.32f), 0.0f, 1.0f);
@@ -2846,16 +2846,16 @@ void CGameClient::OnRender()
 		if(pGpuZone != nullptr)
 			Graphics()->TracyGpuMarker(pGpuZone, false);
 	};
-	if(g_Config.m_QmPerfEnabled)
+	if(g_Config.m_ExPerfEnabled)
 	{
-		m_QmStutterCapture.PrepareComponents(m_vpAll.size());
+		m_ExStutterCapture.PrepareComponents(m_vpAll.size());
 		for(size_t i = 0; i < m_vpAll.size(); ++i)
 		{
 			CPerfTimer ComponentTimer;
 			RenderComponent(m_vpAll[i]);
 			const double ComponentMs = ComponentTimer.ElapsedMs();
 			vComponentRenderMs[i] = ComponentMs;
-			m_QmStutterCapture.RecordRender(i, ComponentMs);
+			m_ExStutterCapture.RecordRender(i, ComponentMs);
 		}
 	}
 	else
@@ -2870,7 +2870,7 @@ void CGameClient::OnRender()
 	// clear all events/input for this frame
 	{
 		CPerfTimer StageTimer(PerfEnabled);
-		m_QmImeManager.OnFrame();
+		m_ExImeManager.OnFrame();
 		Input()->Clear();
 		LogPerfStage(this, "input_clear_and_candidates", StageTimer.ElapsedMs());
 	}
@@ -2887,16 +2887,16 @@ void CGameClient::OnRender()
 
 	LogPerfStage(this, "gameclient_onrender_total", FrameTimer.ElapsedMs());
 
-	// QmClient: 结算本帧的 stutter 诊断窗口（组件级 on_update/on_render 采样）。
+	// ExClient: 结算本帧的 stutter 诊断窗口（组件级 on_update/on_render 采样）。
 	// 该函数此前只有声明和定义、没有调用点，导致卡顿诊断
 	// 开启后永远不会产生 perf/stutter 报告；这里在渲染帧末尾统一消费。
-	ProcessQmStutterFrame();
-	LogQmIconDiagnostics(Client());
+	ProcessExStutterFrame();
+	LogExIconDiagnostics(Client());
 
-	// 像素回归探针：只在测试进程里、由 QMCLIENT_TEST_IME_GRADIENT_PROBE 开启。
+	// 像素回归探针：只在测试进程里、由 EXCLIENT_TEST_IME_GRADIENT_PROBE 开启。
 	// 每帧重绘，这样它之后的任意一次 screenshot 都能拍到。
-	if(m_QmImeGradientProbeEnabled)
-		QmImeGradientProbeDraw(this);
+	if(m_ExImeGradientProbeEnabled)
+		ExImeGradientProbeDraw(this);
 
 	CPerfTimer EndFrameTimer(PerfEnabled);
 	m_pFrameScheduler->EndFrame();
@@ -2919,7 +2919,7 @@ void CGameClient::OnRender()
 				str_format(aField, sizeof(aField), " c_%s_ms=%.3f", pName, vComponentRenderMs[i]);
 				str_append(aPayload, aField, sizeof(aPayload));
 			}
-			QmPerfLogPayloadForce("perf/gameclient", aPayload, Client());
+			ExPerfLogPayloadForce("perf/gameclient", aPayload, Client());
 		}
 	}
 	// resend player and dummy info if it was filtered by server
@@ -2992,15 +2992,15 @@ void CGameClient::OnRender()
 	UpdateManagedTeeRenderInfos();
 }
 
-CQmStutterCapture::SFrame CGameClient::QmStutterFrameContext()
+CExStutterCapture::SFrame CGameClient::ExStutterFrameContext()
 {
-	CQmStutterCapture::SFrame Frame;
-	Frame.m_Enabled = g_Config.m_QmPerfEnabled;
+	CExStutterCapture::SFrame Frame;
+	Frame.m_Enabled = g_Config.m_ExPerfEnabled;
 	Frame.m_ComponentCount = m_vpAllPerfNames.size();
 	Frame.m_ppComponentNames = m_vpAllPerfNames.data();
 	Frame.m_pClient = Client();
 	Frame.m_pConfig = ConfigManager();
-	if(Frame.m_Enabled || m_QmStutterCapture.Active())
+	if(Frame.m_Enabled || m_ExStutterCapture.Active())
 	{
 		Frame.m_Frame = Client()->PerfFrame();
 		Frame.m_FrameMs = Client()->RenderFrameTime() * 1000.0;
@@ -3010,24 +3010,24 @@ CQmStutterCapture::SFrame CGameClient::QmStutterFrameContext()
 	Frame.m_pUser = this;
 	Frame.m_pfnUiContext = [](void *pUser) {
 		auto &Game = *static_cast<CGameClient *>(pUser);
-		CQmStutterCapture::SUiContext Context;
-		Context.m_pPage = Game.m_Menus.CurrentQmUiPerfPage();
-		Context.m_pOperation = Game.m_Menus.CurrentQmUiPerfOperation();
+		CExStutterCapture::SUiContext Context;
+		Context.m_pPage = Game.m_Menus.CurrentExUiPerfPage();
+		Context.m_pOperation = Game.m_Menus.CurrentExUiPerfOperation();
 		int ConfiguredLimit = g_Config.m_GfxRefreshRate > 0 ? g_Config.m_GfxRefreshRate : 0;
 		if(g_Config.m_ClRefreshRate > 0 && (ConfiguredLimit == 0 || g_Config.m_ClRefreshRate < ConfiguredLimit))
 			ConfiguredLimit = g_Config.m_ClRefreshRate;
 		IEngineGraphics *pGraphics = Game.Kernel()->RequestInterface<IEngineGraphics>();
-		const int InactiveRefreshRate = QmResolveBackgroundRefreshRate(QmBackgroundRefreshModeFromConfig(g_Config.m_QmBackgroundRefreshMode), g_Config.m_ClRefreshRateInactive, g_Config.m_GfxScreenRefreshRate, g_Config.m_ClRefreshRate);
-		Context.m_LimitCause = QmDetermineStutterLimitCause(g_Config.m_GfxVsync != 0, ConfiguredLimit,
+		const int InactiveRefreshRate = ExResolveBackgroundRefreshRate(ExBackgroundRefreshModeFromConfig(g_Config.m_ExBackgroundRefreshMode), g_Config.m_ClRefreshRateInactive, g_Config.m_GfxScreenRefreshRate, g_Config.m_ClRefreshRate);
+		Context.m_LimitCause = ExDetermineStutterLimitCause(g_Config.m_GfxVsync != 0, ConfiguredLimit,
 			InactiveRefreshRate, pGraphics == nullptr || pGraphics->WindowActive() != 0, Game.m_Menus.IdleRenderFrameRate());
 		return Context;
 	};
 	return Frame;
 }
 
-void CGameClient::ProcessQmStutterFrame()
+void CGameClient::ProcessExStutterFrame()
 {
-	m_QmStutterCapture.ProcessFrame(QmStutterFrameContext());
+	m_ExStutterCapture.ProcessFrame(ExStutterFrameContext());
 }
 
 void CGameClient::OnDummyDisconnect()
@@ -3037,10 +3037,10 @@ void CGameClient::OnDummyDisconnect()
 	m_Chat.InvalidateOutgoingConnection(IClient::CONN_DUMMY);
 	TClientComponent().CancelSoloSplit();
 	m_aLocalIds[1] = -1;
-	m_QmSelfKillProtection.ResetRace(IClient::CONN_DUMMY);
+	m_ExSelfKillProtection.ResetRace(IClient::CONN_DUMMY);
 	m_aConnectionTeams[IClient::CONN_DUMMY].Reset();
 	m_AutoTeamLock.ResetConnection(IClient::CONN_DUMMY);
-	m_QmDummyDistanceLink = {};
+	m_ExDummyDistanceLink = {};
 	m_aDDRaceMsgSent[1] = false;
 	m_aShowOthers[1] = SHOW_OTHERS_NOT_SET;
 	m_aEnableSpectatorCount[1] = -1;
@@ -3055,7 +3055,7 @@ void CGameClient::OnDummyDisconnect()
 
 void CGameClient::OnDummyManualDisconnect()
 {
-	m_QmAxiomAutoLogin.DisableDummyReconnectForServer();
+	m_ExAxiomAutoLogin.DisableDummyReconnectForServer();
 }
 
 int CGameClient::LastRaceTick() const
@@ -3067,7 +3067,7 @@ int CGameClient::CurrentRaceTime() const
 {
 	if(m_LastRaceTick < 0)
 		return 0;
-	return qm_race_timing::ElapsedSeconds(Client()->GameTick(g_Config.m_ClDummy), m_LastRaceTick, Client()->GameTickSpeed());
+	return ex_race_timing::ElapsedSeconds(Client()->GameTick(g_Config.m_ClDummy), m_LastRaceTick, Client()->GameTickSpeed());
 }
 
 bool CGameClient::IsTeamPlay() const
@@ -3135,7 +3135,7 @@ bool CGameClient::Predict() const
 ColorRGBA CGameClient::GetDDTeamColor(int DDTeam, float Lightness) const
 {
 	// TClient
-	if(g_Config.m_QmOldTeamColors)
+	if(g_Config.m_ExOldTeamColors)
 		return color_cast<ColorRGBA>(ColorHSLA(DDTeam / 64.0f, 1.0f, Lightness));
 
 	// Use golden angle to generate unique colors with distinct adjacent colors.
@@ -3182,23 +3182,23 @@ bool CGameClient::ShouldRunSkinChangeTransition(int ClientId) const
 	if(!ShouldRunLiveSkinChangeTransition(Client()->State() == IClient::STATE_DEMOPLAYBACK))
 		return false;
 
-	switch(std::clamp(g_Config.m_QmSkinChangeTransitionScope, QM_SKIN_CHANGE_TRANSITION_SCOPE_OWN, QM_SKIN_CHANGE_TRANSITION_SCOPE_ALL))
+	switch(std::clamp(g_Config.m_ExSkinChangeTransitionScope, EX_SKIN_CHANGE_TRANSITION_SCOPE_OWN, EX_SKIN_CHANGE_TRANSITION_SCOPE_ALL))
 	{
-	case QM_SKIN_CHANGE_TRANSITION_SCOPE_OWN:
+	case EX_SKIN_CHANGE_TRANSITION_SCOPE_OWN:
 		return ClientId == m_Snap.m_LocalClientId;
-	case QM_SKIN_CHANGE_TRANSITION_SCOPE_LOCAL:
+	case EX_SKIN_CHANGE_TRANSITION_SCOPE_LOCAL:
 		return IsLocalClientId(ClientId);
-	case QM_SKIN_CHANGE_TRANSITION_SCOPE_ALL:
+	case EX_SKIN_CHANGE_TRANSITION_SCOPE_ALL:
 		return true;
 	default:
 		return false;
 	}
 }
 
-static QmPlayerDisplayPrivacy::SDecisions ResolvePlayerDisplayPrivacy(const CGameClient &GameClient, int ClientId)
+static ExPlayerDisplayPrivacy::SDecisions ResolvePlayerDisplayPrivacy(const CGameClient &GameClient, int ClientId)
 {
-	const QmPlayerDisplayPrivacy::SSettings Settings{g_Config.m_QmStreamerHideNames != 0, g_Config.m_QmStreamerHideSkins != 0, g_Config.m_QmWarListBlockEnemies != 0};
-	QmPlayerDisplayPrivacy::SPlayer Player;
+	const ExPlayerDisplayPrivacy::SSettings Settings{g_Config.m_ExStreamerHideNames != 0, g_Config.m_ExStreamerHideSkins != 0, g_Config.m_ExWarListBlockEnemies != 0};
+	ExPlayerDisplayPrivacy::SPlayer Player;
 	Player.m_ClientId = ClientId;
 	if(ClientId >= 0 && ClientId < MAX_CLIENTS)
 	{
@@ -3206,7 +3206,7 @@ static QmPlayerDisplayPrivacy::SDecisions ResolvePlayerDisplayPrivacy(const CGam
 		Player.m_Friend = GameClient.m_aClients[ClientId].m_Friend;
 		Player.m_Enemy = Settings.m_BlockEnemies && !Player.m_Local && GameClient.m_WarList.IsEnemy(ClientId);
 	}
-	return QmPlayerDisplayPrivacy::Resolve(Settings, Player);
+	return ExPlayerDisplayPrivacy::Resolve(Settings, Player);
 }
 
 bool CGameClient::ShouldBlockWarListPlayer(int ClientId) const
@@ -3241,20 +3241,20 @@ void CGameClient::FormatStreamerName(int ClientId, char *pBuf, int BufSize) cons
 	{
 		pBuf[0] = '\0';
 	}
-	QmStreamerWordFilter::Filter(pBuf, g_Config.m_QmStreamerFilterWords != 0);
+	ExStreamerWordFilter::Filter(pBuf, g_Config.m_ExStreamerFilterWords != 0);
 }
 
-void CGameClient::RenderQmMonitoringHud()
+void CGameClient::RenderExMonitoringHud()
 {
 	if(!g_Config.m_ClShowPerf)
 		return;
 
 	// 地图编辑器不会运行游戏组件的 OnRender，图表绘制时补上同一采样入口。
-	m_QmMonitoring.OnRender();
-	const SQmMonitoringHudLayout Layout = QmComputeMonitoringHudLayout(
+	m_ExMonitoring.OnRender();
+	const SExMonitoringHudLayout Layout = ExComputeMonitoringHudLayout(
 		Graphics()->ScreenWidth(),
-		Graphics()->ScreenHeight(), g_Config.m_QmMonitoringHudContent);
-	m_QmMonitoring.RenderHud(Layout);
+		Graphics()->ScreenHeight(), g_Config.m_ExMonitoringHudContent);
+	m_ExMonitoring.RenderHud(Layout);
 }
 
 void CGameClient::FormatStreamerClan(int ClientId, char *pBuf, int BufSize) const
@@ -3272,7 +3272,7 @@ void CGameClient::FormatStreamerClan(int ClientId, char *pBuf, int BufSize) cons
 		str_copy(pBuf, m_aClients[ClientId].m_aClan, BufSize);
 	else
 		pBuf[0] = '\0';
-	QmStreamerWordFilter::Filter(pBuf, g_Config.m_QmStreamerFilterWords != 0);
+	ExStreamerWordFilter::Filter(pBuf, g_Config.m_ExStreamerFilterWords != 0);
 }
 
 namespace
@@ -3390,7 +3390,7 @@ void CGameClient::FormatStreamerVoteText(const char *pText, char *pBuf, int BufS
 	if(!pText)
 		return;
 
-	if(!g_Config.m_QmStreamerHideNames && !g_Config.m_QmWarListBlockEnemies)
+	if(!g_Config.m_ExStreamerHideNames && !g_Config.m_ExWarListBlockEnemies)
 	{
 		str_copy(pBuf, pText, BufSize);
 		return;
@@ -3463,8 +3463,8 @@ void CGameClient::FormatStreamerVoteText(const char *pText, char *pBuf, int BufS
 void CGameClient::PrepareInputForSend(int *pData, int Size, bool Dummy)
 {
 	m_FastPractice.PrepareInputForSend(pData, Size, Dummy);
-	if(qm_mobile_spectator::Enabled() && Size >= (int)sizeof(CNetObj_PlayerInput))
-		qm_mobile_spectator::NeutralizeGameplayInput(*reinterpret_cast<CNetObj_PlayerInput *>(pData));
+	if(ex_mobile_spectator::Enabled() && Size >= (int)sizeof(CNetObj_PlayerInput))
+		ex_mobile_spectator::NeutralizeGameplayInput(*reinterpret_cast<CNetObj_PlayerInput *>(pData));
 }
 
 void CGameClient::OnRelease()
@@ -3621,7 +3621,7 @@ void CGameClient::OnMessage(int MsgId, CUnpacker *pUnpacker, int Conn, bool Dumm
 		CNetMsg_Sv_KillMsg *pMsg = (CNetMsg_Sv_KillMsg *)pRawMsg;
 		if(pMsg->m_Victim < 0 || pMsg->m_Victim >= MAX_CLIENTS)
 			return;
-		QmHudMarkTeeDead(m_aClients[pMsg->m_Victim].m_HudFrozenTeeState, Client()->GameTick(Conn), Client()->PredGameTick(Conn));
+		ExHudMarkTeeDead(m_aClients[pMsg->m_Victim].m_HudFrozenTeeState, Client()->GameTick(Conn), Client()->PredGameTick(Conn));
 
 		// reset character prediction
 		if(!(m_GameWorld.m_WorldConfig.m_IsFNG && pMsg->m_Weapon == WEAPON_LASER))
@@ -3645,7 +3645,7 @@ void CGameClient::OnMessage(int MsgId, CUnpacker *pUnpacker, int Conn, bool Dumm
 			if(m_Teams.Team(i) == pMsg->m_Team)
 			{
 				if(m_aClients[i].m_Active)
-					QmHudMarkTeeDead(m_aClients[i].m_HudFrozenTeeState, GameTick, PredictedGameTick);
+					ExHudMarkTeeDead(m_aClients[i].m_HudFrozenTeeState, GameTick, PredictedGameTick);
 				if(CCharacter *pChar = m_GameWorld.GetCharacterById(i))
 				{
 					pChar->ResetPrediction();
@@ -3677,7 +3677,7 @@ void CGameClient::OnMessage(int MsgId, CUnpacker *pUnpacker, int Conn, bool Dumm
 		if(m_PreInputs.Store(*pMsg))
 		{
 			m_ReceivedPreInput = true;
-			m_QmWaterHammerIndicator.OnPreInput(*pMsg);
+			m_ExWaterHammerIndicator.OnPreInput(*pMsg);
 		}
 	}
 	else if(MsgId == NETMSGTYPE_SV_SAVECODE)
@@ -3753,7 +3753,7 @@ void CGameClient::OnDemoClipPoint(bool In, int Tick)
 
 bool CGameClient::OnDemoPlaybackMessage(int MsgId, CUnpacker *pUnpacker)
 {
-	if(MsgId == NETMSG_QM_DEMO_HUD_STATE)
+	if(MsgId == NETMSG_EX_DEMO_HUD_STATE)
 	{
 		const int PackedState = pUnpacker->GetInt();
 		if(!pUnpacker->Error())
@@ -3761,7 +3761,7 @@ bool CGameClient::OnDemoPlaybackMessage(int MsgId, CUnpacker *pUnpacker)
 		return true;
 	}
 
-	if(MsgId == NETMSG_QM_DEMO_INPUT_STATE)
+	if(MsgId == NETMSG_EX_DEMO_INPUT_STATE)
 	{
 		const void *pKeyStates = pUnpacker->GetRaw(DEMO_INPUT_KEY_STATE_SIZE);
 		const int TargetX = pUnpacker->GetInt();
@@ -3776,7 +3776,7 @@ bool CGameClient::OnDemoPlaybackMessage(int MsgId, CUnpacker *pUnpacker)
 		return true;
 	}
 
-	if(MsgId == NETMSG_QM_DEMO_INPUT_WHEEL)
+	if(MsgId == NETMSG_EX_DEMO_INPUT_WHEEL)
 	{
 		const int WheelMask = pUnpacker->GetInt();
 		if(!pUnpacker->Error())
@@ -3787,7 +3787,7 @@ bool CGameClient::OnDemoPlaybackMessage(int MsgId, CUnpacker *pUnpacker)
 		return true;
 	}
 
-	if(MsgId == NETMSG_QM_DEMO_GAMEPAD_STATE)
+	if(MsgId == NETMSG_EX_DEMO_GAMEPAD_STATE)
 	{
 		const int Valid = pUnpacker->GetInt();
 		const int ButtonsLow = pUnpacker->GetInt();
@@ -3842,10 +3842,10 @@ void CGameClient::OnScreenshotTaken(CImageInfo &&Image, const char *pPath)
 
 IGraphics::FScreenshotProcessor CGameClient::ScreenshotProcessor()
 {
-	const CQmScreenshotManager::SWatermarkOptions Options = CQmScreenshotManager::CurrentWatermarkOptions();
+	const CExScreenshotManager::SWatermarkOptions Options = CExScreenshotManager::CurrentWatermarkOptions();
 	const int State = Client()->State();
 	const char *pMapName = State == IClient::STATE_ONLINE || State == IClient::STATE_DEMOPLAYBACK ? Client()->GetCurrentMap() : "";
-	return CQmScreenshotManager::CaptureProcessor(Storage(), g_Config.m_QmScreenshotWatermark != 0, Options, pMapName, std::time(nullptr));
+	return CExScreenshotManager::CaptureProcessor(Storage(), g_Config.m_ExScreenshotWatermark != 0, Options, pMapName, std::time(nullptr));
 }
 
 void CGameClient::SetPoseCamera(vec2 Center, float Zoom)
@@ -3886,9 +3886,9 @@ bool CGameClient::PoseSkinsReady()
 	return false;
 }
 
-bool CGameClient::QmUiAnimationsIdle() const
+bool CGameClient::ExUiAnimationsIdle() const
 {
-	const CUiV2AnimationRuntime *pRuntime = m_UI.QmAnimationRuntime();
+	const CUiV2AnimationRuntime *pRuntime = m_UI.ExAnimationRuntime();
 	return pRuntime == nullptr || pRuntime->ActiveTrackCount() == 0;
 }
 
@@ -3896,8 +3896,8 @@ void CGameClient::OnShutdown()
 {
 	CancelConnectionResourcePreparation();
 	// 退出前结算进行中的 stutter 窗口，避免最后的诊断数据丢失
-	if(m_QmStutterCapture.Active())
-		m_QmStutterCapture.Finish(QmStutterFrameContext());
+	if(m_ExStutterCapture.Active())
+		m_ExStutterCapture.Finish(ExStutterFrameContext());
 
 	for(auto &pComponent : m_vpAll)
 		pComponent->OnShutdown();
@@ -3913,7 +3913,7 @@ void CGameClient::OnEnterGame()
 
 void CGameClient::OnGameOver()
 {
-	// 本地完成计数已迁移到 CQmClient::OnMessage：DDNet 系服务端不产生
+	// 本地完成计数已迁移到 CExClient::OnMessage：DDNet 系服务端不产生
 	// GAMEOVER，旧挂点在标准赛道服上永远不会触发；现在由 RaceFinish
 	// 事件（0.7）与「finished in」聊天广播（0.6）检测完成。
 	if(Client()->State() != IClient::STATE_DEMOPLAYBACK && g_Config.m_ClEditor == 0)
@@ -3948,7 +3948,7 @@ void CGameClient::OnFlagGrab(int TeamId)
 
 void CGameClient::OnWindowResize()
 {
-	m_QmIconPrewarm.Invalidate();
+	m_ExIconPrewarm.Invalidate();
 	for(auto &pComponent : m_vpAll)
 		pComponent->OnWindowResize();
 
@@ -4028,7 +4028,7 @@ void CGameClient::ProcessDemoSnapshot(CSnapshot *pSnap)
 			// always record local camera info as follow mode
 			CNetObj_DDNetSpectatorInfo *pDDNetSpectatorInfo = (CNetObj_DDNetSpectatorInfo *)((void *)pItem->Data());
 			pDDNetSpectatorInfo->m_HasCameraInfo = true;
-			pDDNetSpectatorInfo->m_Zoom = QmCameraEffects::EncodeZoom(m_Camera.m_Zooming ? m_Camera.m_ZoomSmoothingTarget : m_Camera.BaseZoom());
+			pDDNetSpectatorInfo->m_Zoom = ExCameraEffects::EncodeZoom(m_Camera.m_Zooming ? m_Camera.m_ZoomSmoothingTarget : m_Camera.BaseZoom());
 			pDDNetSpectatorInfo->m_Deadzone = m_Camera.Deadzone();
 			pDDNetSpectatorInfo->m_FollowFactor = m_Camera.FollowFactor();
 		}
@@ -4052,7 +4052,7 @@ void CGameClient::ProcessEvents()
 	const int EventDummy = g_Config.m_ClDummy;
 	const int EventTick = Client()->GameTick(EventDummy);
 	// 旁观、暂停或没有本地角色时不会运行预测，快照仍需清理已处理的过期记录。
-	QmPruneHandledPredictedEvents(m_PredictedWorld.m_PredictedEvents, EventTick, Client()->GameTickSpeed());
+	ExPruneHandledPredictedEvents(m_PredictedWorld.m_PredictedEvents, EventTick, Client()->GameTickSpeed());
 	if(m_SuppressEvents)
 		return;
 
@@ -4095,7 +4095,7 @@ void CGameClient::ProcessEvents()
 		case NETEVENTTYPE_MAPSOUNDWORLD:
 		{
 			const auto *pEvent = static_cast<const CNetEvent_Common *>(Item.m_pData);
-			if(!QmCollision::CanRoundPosition(vec2(pEvent->m_X, pEvent->m_Y)))
+			if(!ExCollision::CanRoundPosition(vec2(pEvent->m_X, pEvent->m_Y)))
 				continue;
 			break;
 		}
@@ -4123,7 +4123,7 @@ void CGameClient::ProcessEvents()
 			else if(UnplayedMatch)
 			{
 				// 确认先于预测播放到达：预测事件被标记但还没真正显示，快照路径代播一次。
-				m_Effects.DamageIndicator(DamageIndPos, direction(pEvent->m_Angle / 256.0f), QmKnownOwnerEventAlpha(this, Owner));
+				m_Effects.DamageIndicator(DamageIndPos, direction(pEvent->m_Angle / 256.0f), ExKnownOwnerEventAlpha(this, Owner));
 			}
 		}
 		else if(Item.m_Type == NETEVENTTYPE_EXPLOSION)
@@ -4136,14 +4136,14 @@ void CGameClient::ProcessEvents()
 			const bool PredictedHandled = m_PredictedWorld.CheckPredictedEventHandled(CGameWorld::CPredictedEvent(Item.m_Type, ExplosionPos, -1, Client()->GameTick(g_Config.m_ClDummy)), &UnplayedMatch, &Owner);
 			if(!PredictedHandled)
 			{
-				const float ExplosionAlpha = QmKnownOwnerEventAlpha(this, QmInferExplosionOwner(this, ExplosionPos));
+				const float ExplosionAlpha = ExKnownOwnerEventAlpha(this, ExInferExplosionOwner(this, ExplosionPos));
 				m_Effects.Explosion(ExplosionPos, ExplosionAlpha);
 				RememberConfirmedEvent(Item.m_Type, ExplosionPos);
 			}
 			else if(UnplayedMatch)
 			{
 				// 确认先于预测播放到达：代播一次，防止爆炸特效/声音丢失。
-				const float ExplosionAlpha = QmKnownOwnerEventAlpha(this, Owner >= 0 ? Owner : QmInferExplosionOwner(this, ExplosionPos));
+				const float ExplosionAlpha = ExKnownOwnerEventAlpha(this, Owner >= 0 ? Owner : ExInferExplosionOwner(this, ExplosionPos));
 				m_Effects.Explosion(ExplosionPos, ExplosionAlpha);
 			}
 		}
@@ -4178,7 +4178,7 @@ void CGameClient::ProcessEvents()
 		{
 			const CNetEvent_Death *pEvent = (const CNetEvent_Death *)Item.m_pData;
 			m_Players.ResetWeaponAnimation(pEvent->m_ClientId);
-			m_Effects.PlayerDeath(vec2(pEvent->m_X, pEvent->m_Y), pEvent->m_ClientId, QmKnownOwnerEventAlpha(this, pEvent->m_ClientId));
+			m_Effects.PlayerDeath(vec2(pEvent->m_X, pEvent->m_Y), pEvent->m_ClientId, ExKnownOwnerEventAlpha(this, pEvent->m_ClientId));
 		}
 		else if(Item.m_Type == NETEVENTTYPE_SOUNDWORLD)
 		{
@@ -4192,7 +4192,7 @@ void CGameClient::ProcessEvents()
 			if(!Config()->m_SndGame)
 				continue;
 
-			const SQmFocusModeDecisions Focus = GetQmFocusModeDecisions();
+			const SExFocusModeDecisions Focus = GetExFocusModeDecisions();
 			if(pEvent->m_SoundId == SOUND_PLAYER_JUMP && !Focus.m_AirJump.m_PlaySound)
 				continue;
 			if(pEvent->m_SoundId == SOUND_PLAYER_DIE && !Focus.m_PlayDeathOrSpawnSound)
@@ -4246,18 +4246,18 @@ void CGameClient::FinalizeHammerHitEvents()
 		(void)m_PredictedWorld.TryAppendPredictedEvent(Event);
 	};
 
-	for(const CQmPendingHammerHits::SEvent &Event : m_PendingHammerHits.Events())
+	for(const CExPendingHammerHits::SEvent &Event : m_PendingHammerHits.Events())
 	{
-		const SQmHammerHitMatch Match = QmInferHammerHit(this, Event.m_Pos, Event.m_SnapshotTick);
+		const SExHammerHitMatch Match = ExInferHammerHit(this, Event.m_Pos, Event.m_SnapshotTick);
 		bool TargetWoke = false;
 		if(Match.m_TargetId >= 0 && Match.m_TargetId < MAX_CLIENTS)
 		{
 			const CSnapState::CCharacterInfo &Character = m_Snap.m_aCharacters[Match.m_TargetId];
 			TargetWoke = Character.m_HasExtendedData && Character.m_pPrevExtendedData != nullptr &&
-				     QmIsHammerWakeupTransition(Character.m_pPrevExtendedData->m_FreezeEnd, Character.m_ExtendedData.m_FreezeEnd, Event.m_SnapshotTick);
+				     ExIsHammerWakeupTransition(Character.m_pPrevExtendedData->m_FreezeEnd, Character.m_ExtendedData.m_FreezeEnd, Event.m_SnapshotTick);
 		}
 
-		const SQmHammerHitRecord Hit = {
+		const SExHammerHitRecord Hit = {
 			Match.m_AttackerId,
 			Match.m_TargetId,
 			Event.m_SnapshotTick,
@@ -4268,7 +4268,7 @@ void CGameClient::FinalizeHammerHitEvents()
 		if((IsLocalClientId(Hit.m_AttackerId) || IsLocalClientId(Hit.m_TargetId)) && m_HammerHitTracker.Record(Hit))
 			HandleConfirmedHammerHit(Hit);
 
-		// QmClient: 严格匹配需要完整推断出 attacker+target；target 归属推断
+		// ExClient: 严格匹配需要完整推断出 attacker+target；target 归属推断
 		// 失败时（多目标歧义/目标已飞走/快照样本不足），特效去重退化为
 		// "本地攻击者 + 位置窗口"匹配——预测事件只可能由本地角色产生，
 		// 因此只对本地攻击者做兜底，避免吞掉别人锤击的合法特效。
@@ -4281,7 +4281,7 @@ void CGameClient::FinalizeHammerHitEvents()
 		// UnplayedMatch：确认命中"预测已创建但尚未播放"的事件 → 快照路径代播，
 		// 防止特效（含声音）因确认先于预测播放而整体丢失。
 		const int64_t Now = time_get_nanoseconds().count();
-		const bool DuplicateDelivery = QmIsDuplicateHammerHitEffect(m_LastHammerEffect, Hit, Now - m_LastHammerEffectTime);
+		const bool DuplicateDelivery = ExIsDuplicateHammerHitEffect(m_LastHammerEffect, Hit, Now - m_LastHammerEffectTime);
 		if(Event.m_RenderEffect && (!PredictedHandled || UnplayedMatch))
 		{
 			if(DuplicateDelivery)
@@ -4295,7 +4295,7 @@ void CGameClient::FinalizeHammerHitEvents()
 				m_LastHammerEffectTime = Now;
 				if(g_Config.m_DbgPredictEvents)
 					dbg_msg("pred_event", "hammerhit-effect source=snapshot snaptick=%d pos=%.1f,%.1f attacker=%d target=%d", Event.m_SnapshotTick, Event.m_Pos.x, Event.m_Pos.y, Match.m_AttackerId, Match.m_TargetId);
-				const float HammerHitAlpha = QmKnownOwnerEventAlpha(this, Match.m_AttackerId);
+				const float HammerHitAlpha = ExKnownOwnerEventAlpha(this, Match.m_AttackerId);
 				m_Effects.HammerHit(Event.m_Pos, HammerHitAlpha, 1.0f);
 				if(Match.m_AttackerId >= 0 && Match.m_TargetId >= 0)
 					RememberConfirmedEvent(Event.m_Pos, Match.m_AttackerId, Match.m_TargetId, Event.m_SnapshotTick);
@@ -4506,7 +4506,7 @@ static CGameInfo GetGameInfo(const CNetObj_GameInfoEx *pInfoEx, int InfoExSize, 
 			Info.m_NumDDRaceTeams = (Flags2 & LEGACY_SUPPORTS_128_TEAMS) ? NUM_DDRACE_TEAMS : LEGACY_MAX_CLIENTS + 1;
 		}
 	}
-	Info.m_NumDDRaceTeams = QmNormalizeNumDDRaceTeams(Info.m_NumDDRaceTeams);
+	Info.m_NumDDRaceTeams = ExNormalizeNumDDRaceTeams(Info.m_NumDDRaceTeams);
 	// TClient
 	str_copy(Info.m_aGameType, pFallbackServerInfo->m_aGameType);
 
@@ -4526,7 +4526,7 @@ void CGameClient::InvalidateSnapshot()
 
 void CGameClient::EvolveSnapshotCharacter(CNetObj_Character *pCharacter, int Tick)
 {
-	CQmAxiomQuadTimeScope EvolveQuadTime(m_Collision, pCharacter->m_Tick, Client()->GameTickSpeed());
+	CExAxiomQuadTimeScope EvolveQuadTime(m_Collision, pCharacter->m_Tick, Client()->GameTickSpeed());
 	CWorldCore TempWorld;
 	CCharacterCore TempCore = CCharacterCore();
 	CTeamsCore TempTeams = CTeamsCore();
@@ -4537,7 +4537,7 @@ void CGameClient::EvolveSnapshotCharacter(CNetObj_Character *pCharacter, int Tic
 	while(pCharacter->m_Tick < Tick)
 	{
 		pCharacter->m_Tick++;
-		m_Collision.SetQmAxiomQuadTick(pCharacter->m_Tick, Client()->GameTickSpeed());
+		m_Collision.SetExAxiomQuadTick(pCharacter->m_Tick, Client()->GameTickSpeed());
 		TempCore.Tick(false);
 		TempCore.Move();
 		TempCore.Quantize();
@@ -4548,12 +4548,12 @@ void CGameClient::EvolveSnapshotCharacter(CNetObj_Character *pCharacter, int Tic
 
 void CGameClient::OnNewSnapshot(bool DummySwapped)
 {
-	UpdateQmAxiomPrediction();
-	CQmAxiomQuadTimeScope QuadTime(m_Collision, Client()->GameTick(g_Config.m_ClDummy), Client()->GameTickSpeed());
-	CPerfTimer SnapshotStageTimer(QmPerfEnabled());
+	UpdateExAxiomPrediction();
+	CExAxiomQuadTimeScope QuadTime(m_Collision, Client()->GameTick(g_Config.m_ClDummy), Client()->GameTickSpeed());
+	CPerfTimer SnapshotStageTimer(ExPerfEnabled());
 	// 仅诊断时拆分首次快照的资源与组件耗时，不改变快照处理顺序。
 	const auto LogSnapshotStage = [&](const char *pStage) {
-		if(QmPerfEnabled())
+		if(ExPerfEnabled())
 			LogPerfStage(this, pStage, SnapshotStageTimer.ElapsedMs());
 		SnapshotStageTimer.Reset();
 	};
@@ -4629,7 +4629,7 @@ void CGameClient::OnNewSnapshot(bool DummySwapped)
 						m_Players.ResetWeaponAnimation(ClientId);
 					str_copy(pClient->m_aName, aName);
 					IntsToStr(pInfo->m_aClan, std::size(pInfo->m_aClan), pClient->m_aClan, std::size(pClient->m_aClan));
-					pClient->m_Country = QmNormalizeCountryCode(pInfo->m_Country);
+					pClient->m_Country = ExNormalizeCountryCode(pInfo->m_Country);
 
 					IntsToStr(pInfo->m_aSkin, std::size(pInfo->m_aSkin), pClient->m_aSkinName, std::size(pClient->m_aSkinName));
 					if(!CSkin::IsValidName(pClient->m_aSkinName) ||
@@ -4782,7 +4782,7 @@ void CGameClient::OnNewSnapshot(bool DummySwapped)
 					pClient->m_DeepFrozen = pCharacterData->m_FreezeEnd == -1;
 					pClient->m_LiveFrozen = (pCharacterData->m_Flags & CHARACTERFLAG_MOVEMENTS_DISABLED) != 0;
 					pClient->m_IsInFreeze = (pCharacterData->m_Flags & CHARACTERFLAG_IN_FREEZE) != 0;
-					QmHudObserveTeeCharacterSnapshot(pClient->m_HudFrozenTeeState, true, Client()->GameTick(g_Config.m_ClDummy));
+					ExHudObserveTeeCharacterSnapshot(pClient->m_HudFrozenTeeState, true, Client()->GameTick(g_Config.m_ClDummy));
 
 					// Telegun
 					pClient->m_HasTelegunGrenade = pCharacterData->m_Flags & CHARACTERFLAG_TELEGUN_GRENADE;
@@ -4984,7 +4984,7 @@ void CGameClient::OnNewSnapshot(bool DummySwapped)
 
 	LogSnapshotStage("snapshot_decode");
 	RefreshConnectionLocalIds();
-	ObserveQmSelfKillRaces();
+	ObserveExSelfKillRaces();
 	// setup local pointers
 	if(m_Snap.m_LocalClientId >= 0)
 	{
@@ -5089,14 +5089,14 @@ void CGameClient::OnNewSnapshot(bool DummySwapped)
 		auto &Score = m_Snap.m_aPlayerScores[ClientId];
 		Score = m_Snap.m_ScoreMode.Resolve(pPlayer->m_Score, UseFinishFields,
 			pDDNetPlayer ? pDDNetPlayer->m_FinishTimeSeconds : FinishTime::UNSET, pDDNetPlayer ? pDDNetPlayer->m_FinishTimeMillis : 0);
-		if(QmScoreboardEffectivePlayerTeam(pPlayer->m_Team, m_aClients[ClientId].m_Spec, IsTeamPlay()) != TEAM_SPECTATORS)
+		if(ExScoreboardEffectivePlayerTeam(pPlayer->m_Team, m_aClients[ClientId].m_Spec, IsTeamPlay()) != TEAM_SPECTATORS)
 		{
 			HasTime |= Score.IsTime();
 			HasPoints |= Score.m_Kind == scoreboard_score::EKind::POINTS;
 		}
 	}
 	m_Snap.m_ScoreColumn = m_Snap.m_ScoreMode.Column(HasTime, HasPoints);
-	const bool UsePointsSort = m_Snap.m_ScoreMode.AllowsRankSort() && g_Config.m_QmScoreboardSortMode;
+	const bool UsePointsSort = m_Snap.m_ScoreMode.AllowsRankSort() && g_Config.m_ExScoreboardSortMode;
 
 	mem_copy(m_Snap.m_apInfoByScore, m_Snap.m_apInfoByName, sizeof(m_Snap.m_apInfoByScore));
 	std::stable_sort(m_Snap.m_apInfoByScore, m_Snap.m_apInfoByScore + MAX_CLIENTS,
@@ -5264,13 +5264,13 @@ void CGameClient::OnNewSnapshot(bool DummySwapped)
 			{
 				float x, y;
 				Graphics()->CalcScreenParams(Graphics()->GameScreenAspect(), ShowDistanceZoom, &x, &y);
-				auto Msg = QmCameraNetwork::ShowDistance(x, y);
+				auto Msg = ExCameraNetwork::ShowDistance(x, y);
 				CMsgPacker Packer(&Msg);
 				Msg.Pack(&Packer);
 				Client()->SendMsg(IClient::CONN_DUMMY, &Packer, MSGFLAG_VITAL);
 			}
 			{
-				auto Msg = QmCameraNetwork::CameraInfo(Zoom, Deadzone, FollowFactor);
+				auto Msg = ExCameraNetwork::CameraInfo(Zoom, Deadzone, FollowFactor);
 				CMsgPacker Packer(&Msg);
 				Msg.Pack(&Packer);
 				Client()->SendMsg(IClient::CONN_DUMMY, &Packer, MSGFLAG_VITAL);
@@ -5282,7 +5282,7 @@ void CGameClient::OnNewSnapshot(bool DummySwapped)
 		{
 			float x, y;
 			Graphics()->CalcScreenParams(Graphics()->GameScreenAspect(), ShowDistanceZoom, &x, &y);
-			auto Msg = QmCameraNetwork::ShowDistance(x, y);
+			auto Msg = ExCameraNetwork::ShowDistance(x, y);
 			Client()->ChecksumData()->m_Zoom = ShowDistanceZoom;
 			CMsgPacker Packer(&Msg);
 			Msg.Pack(&Packer);
@@ -5295,7 +5295,7 @@ void CGameClient::OnNewSnapshot(bool DummySwapped)
 		// send camera info
 		if(Zoom != m_LastZoom || Deadzone != m_LastDeadzone || FollowFactor != m_LastFollowFactor)
 		{
-			auto Msg = QmCameraNetwork::CameraInfo(Zoom, Deadzone, FollowFactor);
+			auto Msg = ExCameraNetwork::CameraInfo(Zoom, Deadzone, FollowFactor);
 			CMsgPacker Packer(&Msg);
 			Msg.Pack(&Packer);
 
@@ -5318,9 +5318,9 @@ void CGameClient::OnNewSnapshot(bool DummySwapped)
 	for(size_t ComponentIndex = 0; ComponentIndex < m_vpAll.size(); ++ComponentIndex)
 	{
 		auto *pComponent = m_vpAll[ComponentIndex];
-		CPerfTimer ComponentTimer(QmPerfEnabled());
+		CPerfTimer ComponentTimer(ExPerfEnabled());
 		pComponent->OnNewSnapshot();
-		if(QmPerfEnabled() && ComponentTimer.ElapsedMs() >= 2.0)
+		if(ExPerfEnabled() && ComponentTimer.ElapsedMs() >= 2.0)
 			LogPerfStage(this, m_vpAllPerfNames[ComponentIndex], ComponentTimer.ElapsedMs(), true, "callback=on_new_snapshot");
 	}
 	LogSnapshotStage("snapshot_components");
@@ -5416,7 +5416,7 @@ void CGameClient::OnNewSnapshot(bool DummySwapped)
 		m_Snap.m_pLocalPrevCharacter)
 	{
 		const bool RaceFlag = m_Snap.m_pGameInfoObj->m_GameStateFlags & GAMESTATEFLAG_RACETIME;
-		m_LastRaceTick = qm_race_timing::UpdateLastTick(m_LastRaceTick, RaceFlag, m_Snap.m_pGameInfoObj->m_WarmupTimer);
+		m_LastRaceTick = ex_race_timing::UpdateLastTick(m_LastRaceTick, RaceFlag, m_Snap.m_pGameInfoObj->m_WarmupTimer);
 	}
 
 	SnapCollectEntities(); // creates a collection that associates EntityEx snap items with the entities they belong to
@@ -5443,7 +5443,7 @@ void CGameClient::UpdateAutoTeamLock()
 	std::array<int, NUM_DUMMIES> aTeams{};
 	std::array<int, NUM_DUMMIES> aTeamSupers{};
 	std::array<int64_t, NUM_DUMMIES> aGameTicks{};
-	const bool SuppressSoloTeams = g_Config.m_QmSoloSplitAutoTeamLock != 0 && m_TClient.IsSoloSplitPending();
+	const bool SuppressSoloTeams = g_Config.m_ExSoloSplitAutoTeamLock != 0 && m_TClient.IsSoloSplitPending();
 	for(int Connection = 0; Connection < NUM_DUMMIES; ++Connection)
 	{
 		const int ClientId = m_aLocalIds[Connection];
@@ -5455,9 +5455,9 @@ void CGameClient::UpdateAutoTeamLock()
 		aSuppressLock[Connection] = SuppressSoloTeams;
 	}
 
-	const SQmAutoTeamLockPlan Plan = m_AutoTeamLock.Update(
-		g_Config.m_QmAutoTeamLock != 0,
-		g_Config.m_QmAutoTeamLockDelay,
+	const SExAutoTeamLockPlan Plan = m_AutoTeamLock.Update(
+		g_Config.m_ExAutoTeamLock != 0,
+		g_Config.m_ExAutoTeamLockDelay,
 		Client()->GameTickSpeed(),
 		aTeams,
 		aTeamSupers,
@@ -5466,7 +5466,7 @@ void CGameClient::UpdateAutoTeamLock()
 		aSuppressLock);
 	for(int i = 0; i < Plan.m_RequestCount; ++i)
 	{
-		const SQmAutoTeamLockRequest &Request = Plan.m_aRequests[i];
+		const SExAutoTeamLockRequest &Request = Plan.m_aRequests[i];
 		m_Chat.SendChatOnConn(Request.m_Connection, 0, "/lock 1");
 	}
 }
@@ -5592,10 +5592,10 @@ int CGameClient::HammerHitConnectionFilter() const
 	const int OtherClientId = m_aLocalIds[ActiveConnection ^ 1];
 	const bool SharedObservationTeam = ActiveClientId >= 0 && ActiveClientId < MAX_CLIENTS &&
 					   OtherClientId >= 0 && OtherClientId < MAX_CLIENTS && m_Teams.CanCollide(ActiveClientId, OtherClientId);
-	return SharedObservationTeam ? CQmHammerHitTracker::ANY_CONNECTION : ActiveConnection;
+	return SharedObservationTeam ? CExHammerHitTracker::ANY_CONNECTION : ActiveConnection;
 }
 
-void CGameClient::HandleConfirmedHammerHit(const SQmHammerHitRecord &Hit)
+void CGameClient::HandleConfirmedHammerHit(const SExHammerHitRecord &Hit)
 {
 	const bool Online = Client()->State() == IClient::STATE_ONLINE;
 	if(Online)
@@ -5604,7 +5604,7 @@ void CGameClient::HandleConfirmedHammerHit(const SQmHammerHitRecord &Hit)
 	{
 		if(Hit.m_AttackerId == m_aLocalIds[Dummy])
 			m_aConfirmedHammerHitEvent[Dummy] = true;
-		if(!Online || !g_Config.m_QmRandomEmoteOnHit || Hit.m_TargetId != m_aLocalIds[Dummy] || Hit.m_AttackerId < 0 || Hit.m_AttackerId == Hit.m_TargetId)
+		if(!Online || !g_Config.m_ExRandomEmoteOnHit || Hit.m_TargetId != m_aLocalIds[Dummy] || Hit.m_AttackerId < 0 || Hit.m_AttackerId == Hit.m_TargetId)
 			continue;
 		if(Dummy == 1 && !Client()->DummyConnected())
 			continue;
@@ -5617,9 +5617,9 @@ void CGameClient::HandleConfirmedHammerHit(const SQmHammerHitRecord &Hit)
 	}
 }
 
-void CGameClient::HandleHammerSkinSwap(const SQmHammerHitRecord &Hit)
+void CGameClient::HandleHammerSkinSwap(const SExHammerHitRecord &Hit)
 {
-	if(!g_Config.m_QmHammerSwapSkin || Hit.m_AttackerId < 0 || Hit.m_TargetId < 0 || Hit.m_TargetId >= MAX_CLIENTS)
+	if(!g_Config.m_ExHammerSwapSkin || Hit.m_AttackerId < 0 || Hit.m_TargetId < 0 || Hit.m_TargetId >= MAX_CLIENTS)
 		return;
 
 	int TeeIndex = -1;
@@ -5749,7 +5749,7 @@ void CGameClient::HandleHammerSkinSwap(const SQmHammerHitRecord &Hit)
 
 void CGameClient::HandleRandomGrenadeEmoteOnHit(CCharacter *pLocalChar, int DummyIndex)
 {
-	if(!g_Config.m_QmRandomEmoteOnHit || !pLocalChar)
+	if(!g_Config.m_ExRandomEmoteOnHit || !pLocalChar)
 		return;
 	if(DummyIndex != 0 && !Client()->DummyConnected())
 		return;
@@ -5844,7 +5844,7 @@ float CGameClient::InputOffset(bool Others) const
 			return m_NextInput.SelfTickOffset();
 		return Hook ? MeowClientSelfTicks(true) : m_SnowInput.Amount();
 	}
-	return !Others || BcInputs::AnyOthers() ? BcInputs::EffectiveOffsetTicks() : 0.0f;
+	return !Others || ExInputs::AnyOthers() ? ExInputs::EffectiveOffsetTicks() : 0.0f;
 }
 
 void CGameClient::ApplyPreInputs(int Tick, bool Direct, CGameWorld &GameWorld)
@@ -5883,10 +5883,10 @@ void CGameClient::OnPredict()
 	if(m_PredictedTick == PREDICTION_SNAPSHOT_UNAVAILABLE && !m_GameWorld.GetCharacterById(m_Snap.m_LocalClientId))
 		return;
 
-	const bool Trace = QmPerfEnabled();
+	const bool Trace = ExPerfEnabled();
 	CPerfTimer PredictionTimer(Trace);
-	UpdateQmAxiomPrediction();
-	CQmAxiomQuadTimeScope QuadTime(m_Collision, Client()->GameTick(g_Config.m_ClDummy), Client()->GameTickSpeed());
+	UpdateExAxiomPrediction();
+	CExAxiomQuadTimeScope QuadTime(m_Collision, Client()->GameTick(g_Config.m_ClDummy), Client()->GameTickSpeed());
 	// 调试只比较协议字段，避免每次预测都复制角色核心里的挂钩集合。
 	const bool CheckPrediction = g_Config.m_Debug && g_Config.m_ClPredict;
 	CNetObj_CharacterCore Before{}, BeforePrev{};
@@ -5996,10 +5996,10 @@ void CGameClient::OnPredict()
 	double PrevCopyMs = 0.0;
 	double ApplyInputMs = 0.0;
 	double WorldTickMs = 0.0;
-	const bool SaveRegularWorld = FastInputTicks > 0 || g_Config.m_QmAntiPingImproved;
+	const bool SaveRegularWorld = FastInputTicks > 0 || g_Config.m_ExAntiPingImproved;
 	for(int Tick = FirstTick; Tick <= FinalTickSelf; Tick++)
 	{
-		m_Collision.SetQmAxiomQuadTick(Tick, Client()->GameTickSpeed());
+		m_Collision.SetExAxiomQuadTick(Tick, Client()->GameTickSpeed());
 		// fetch the previous characters
 		if(Tick == FinalTickSelf)
 		{
@@ -6040,7 +6040,7 @@ void CGameClient::OnPredict()
 		if(m_TClient.IsFastInputActive() && Tick > FinalTickRegular)
 		{
 			pInputData = IsCloudInputMode() ? &m_CloudInput.Input(LocalTee) : &FastInput(LocalTee);
-			if(BcInputMode() != BC_INPUTS_SAIKO && !m_NextInput.IsActive() && GetDummyFastInput(DummyFastInput, pDummyInputData, pDummyChar, LocalTee, DummyTee))
+			if(ExInputMode() != EX_INPUTS_SAIKO && !m_NextInput.IsActive() && GetDummyFastInput(DummyFastInput, pDummyInputData, pDummyChar, LocalTee, DummyTee))
 				pDummyInputData = &DummyFastInput;
 		}
 
@@ -6123,12 +6123,12 @@ void CGameClient::OnPredict()
 				}
 			if(g_Config.m_SndGame && !m_SuppressEvents && !m_FastPractice.Enabled())
 			{
-				// QmClient: 这些本地角色核心事件声音在预测侧立即播放，
+				// ExClient: 这些本地角色核心事件声音在预测侧立即播放，
 				// 必须同时登记已处理屏障事件，否则快照确认路径会因为
 				// 找不到匹配记录而把同一服务端声音再播一次（双重声音）。
 				if(Events & COREEVENT_GROUND_JUMP)
 				{
-					if(GetQmFocusModeDecisions().m_AirJump.m_PlaySound)
+					if(GetExFocusModeDecisions().m_AirJump.m_PlaySound)
 					{
 						m_Sounds.PlayAndRecord(CSounds::CHN_WORLD, SOUND_PLAYER_JUMP, 1.0f, Pos);
 						m_PredictedWorld.CreateHandledPredictedSound(Pos, SOUND_PLAYER_JUMP, pLocalChar->GetCid());
@@ -6165,7 +6165,7 @@ void CGameClient::OnPredict()
 				}
 		}
 
-		if(!QmFinishRegularPredictionTick(m_PredictedWorld, m_RegularPredictedWorld, FinalTickRegular, [this](int EventTick) {
+		if(!ExFinishRegularPredictionTick(m_PredictedWorld, m_RegularPredictedWorld, FinalTickRegular, [this](int EventTick) {
 				   // 练习旁观时 OverridePredict 只推进分支并返回 false，本函数继续按
 				   // 服务器世界跑预测；这些事件属于主世界，Tee 已被隐藏，特效/枪声
 				   // 不能跟着漏出来。分支自己的事件由练习循环单独消费。
@@ -6185,7 +6185,7 @@ void CGameClient::OnPredict()
 		if(!m_PredictedWorld.CopyWorld(&m_RegularPredictedWorld))
 			return;
 
-	if(g_Config.m_QmRemoveAnti)
+	if(g_Config.m_ExRemoveAnti)
 	{
 		if(!m_ExtraPredictedWorld.CopyWorldClean(&m_PredictedWorld))
 			return;
@@ -6201,7 +6201,7 @@ void CGameClient::OnPredict()
 		{
 			bool Unfrozen = false;
 			bool Frozen = false;
-			for(int i = 0; i < g_Config.m_QmUnfreezeLagDelayTicks; i++)
+			for(int i = 0; i < g_Config.m_ExUnfreezeLagDelayTicks; i++)
 			{
 				if(!pExtraChar)
 					continue;
@@ -6220,7 +6220,7 @@ void CGameClient::OnPredict()
 				else
 				{
 					pExtraChar->m_AliveAccumulation = std::max(pExtraChar->m_AliveAccumulation, 1);
-					pExtraChar->m_AliveAccumulation = std::min(pExtraChar->m_AliveAccumulation + 1, g_Config.m_QmUnfreezeLagDelayTicks);
+					pExtraChar->m_AliveAccumulation = std::min(pExtraChar->m_AliveAccumulation + 1, g_Config.m_ExUnfreezeLagDelayTicks);
 				}
 			}
 		}
@@ -6294,7 +6294,7 @@ void CGameClient::OnPredict()
 	// TClient
 	// New antiping smoothing
 	CCharacter *pSmoothLocalChar = m_PredSmoothingWorld.GetCharacterById(m_Snap.m_LocalClientId);
-	if(g_Config.m_QmAntiPingImproved &&
+	if(g_Config.m_ExAntiPingImproved &&
 		Predict() && AntiPingPlayers() &&
 		pSmoothLocalChar &&
 		RealPredTick && m_PredictedTick >= MIN_TICK)
@@ -6302,7 +6302,7 @@ void CGameClient::OnPredict()
 		int PredTime = std::clamp(Client()->GetPredictionTime(), 0, 8000); // Milliseconds for some reason?? TODO: Use more precision
 		const int PredEndTick = FinalTickRegular;
 		const int SmoothTick = PredEndTick;
-		m_Collision.SetQmAxiomQuadTick(SmoothTick, Client()->GameTickSpeed());
+		m_Collision.SetExAxiomQuadTick(SmoothTick, Client()->GameTickSpeed());
 
 		// Nightmare: in order to get 100% accurate comparison to detect mispredictions we must
 		// tick the PREVIOUS predicted world with our CURRENT predicted inputs
@@ -6464,11 +6464,11 @@ void CGameClient::OnPredict()
 			float TickDuration = (float)1000 / (float)Client()->GameTickSpeed();
 
 			// Manage uncertainty value
-			float PredTimeScale = (float)g_Config.m_QmAntiPingUncertaintyScale / 100.0f;
+			float PredTimeScale = (float)g_Config.m_ExAntiPingUncertaintyScale / 100.0f;
 			float TickSize = TickDuration / ((float)PredTime * PredTimeScale); // 20ms / PredTime
 			float PrevConfidence = 1.0f - m_aClients[i].m_Uncertainty;
 			float NewConfidence = PrevConfidence - Uncertainty + TickSize;
-			float MinConfidence = g_Config.m_QmAntiPingNegativeBuffer ? -1.0f : 0.0f;
+			float MinConfidence = g_Config.m_ExAntiPingNegativeBuffer ? -1.0f : 0.0f;
 			NewConfidence = std::clamp(NewConfidence, MinConfidence, 1.0f); // A certain about of "negative buffer" is allowed
 			m_aClients[i].m_Uncertainty = 1.0f - NewConfidence;
 			NewConfidence = std::max(0.0f, NewConfidence);
@@ -6482,7 +6482,7 @@ void CGameClient::OnPredict()
 				ConfidenceParallel = vec2(0, 0);
 			vec2 ConfidencePerp = PredVector - ConfidenceParallel;
 
-			if(!g_Config.m_QmAntiPingStableDirection)
+			if(!g_Config.m_ExAntiPingStableDirection)
 				TrustFactor = 0.0f;
 
 			vec2 ConfidenceVector = ConfidenceParallel * std::max(TrustFactor, NewConfidence) + ConfidencePerp * NewConfidence;
@@ -6507,7 +6507,7 @@ void CGameClient::OnPredict()
 		}
 	}
 	// Copy the current pred world so on the next tick we have the "previous" pred world to advance and test against
-	if(m_NewPredictedTick && g_Config.m_QmAntiPingImproved)
+	if(m_NewPredictedTick && g_Config.m_ExAntiPingImproved)
 		if(!m_PredSmoothingWorld.CopyWorldClean(&m_RegularPredictedWorld))
 			return;
 
@@ -6552,21 +6552,21 @@ void CGameClient::OnPredict()
 		m_Ghost.OnNewPredictedSnapshot();
 
 	const double TotalMs = PredictionTimer.ElapsedMs();
-	if(Trace && TotalMs >= QM_PERF_SLOW_FRAME_MS)
+	if(Trace && TotalMs >= EX_PERF_SLOW_FRAME_MS)
 	{
 		char aPayload[512];
 		str_format(aPayload, sizeof(aPayload),
 			"event=prediction_detail total_ms=%.3f conn=%d first_tick=%d pred_tick=%d ticks=%d fast_ticks=%d predict_dummy=%d base_copy_ms=%.3f prev_copy_ms=%.3f input_range_ms=%.3f apply_input_ms=%.3f world_tick_ms=%.3f saved_regular=%d",
 			TotalMs, LocalTee, FirstTick, FinalTickRegular, FinalTickSelf - FirstTick + 1, FastInputTicks, DummyInputs.has_value() ? 1 : 0,
 			BaseCopyMs, PrevCopyMs, InputRangeMs, ApplyInputMs, WorldTickMs, SaveRegularWorld ? 1 : 0);
-		QmPerfLogPayload("perf/gameclient", aPayload, Client());
+		ExPerfLogPayload("perf/gameclient", aPayload, Client());
 	}
 }
 
 void CGameClient::OnActivateEditor()
 {
 	OnRelease();
-	m_QmImeManager.SetClientOwnership(false);
+	m_ExImeManager.SetClientOwnership(false);
 }
 
 CGameClient::CClientStats::CClientStats()
@@ -7089,7 +7089,7 @@ void CGameClient::CClientData::UpdateSkinChangeTransition(const CTeeRenderInfo &
 		return;
 	}
 
-	if(!g_Config.m_QmSkinChangeTransition || g_Config.m_QmSkinChangeTransitionMs <= 0)
+	if(!g_Config.m_ExSkinChangeTransition || g_Config.m_ExSkinChangeTransitionMs <= 0)
 	{
 		m_LastSkinTransitionKey = Key;
 		m_HasSkinTransitionKey = true;
@@ -7138,16 +7138,16 @@ float CGameClient::CClientData::SkinChangeTransitionProgress(std::chrono::nanose
 	}
 
 	const float ElapsedSeconds = std::chrono::duration<float>(Now - m_SkinTransitionStart.value()).count();
-	if(!g_Config.m_QmSkinChangeTransition)
+	if(!g_Config.m_ExSkinChangeTransition)
 	{
 		return 1.0f;
 	}
-	return ResolveSkinChangeTransitionProgress(ElapsedSeconds, g_Config.m_QmSkinChangeTransitionMs);
+	return ResolveSkinChangeTransitionProgress(ElapsedSeconds, g_Config.m_ExSkinChangeTransitionMs);
 }
 
 const CTeeRenderInfo *CGameClient::CClientData::SkinChangePreviousRenderInfo(std::chrono::nanoseconds Now) const
 {
-	if(!g_Config.m_QmSkinChangeTransition || g_Config.m_QmSkinChangeTransitionMs <= 0 || !m_SkinTransitionStart.has_value() || SkinChangeTransitionProgress(Now) >= 1.0f || !m_SkinTransitionPreviousRenderInfo.Valid())
+	if(!g_Config.m_ExSkinChangeTransition || g_Config.m_ExSkinChangeTransitionMs <= 0 || !m_SkinTransitionStart.has_value() || SkinChangeTransitionProgress(Now) >= 1.0f || !m_SkinTransitionPreviousRenderInfo.Valid())
 	{
 		return nullptr;
 	}
@@ -7323,7 +7323,7 @@ void CGameClient::CClientData::CSixup::Reset()
 
 void CGameClient::SendSwitchTeam(int Team)
 {
-	if(qm_mobile_spectator::Enabled() && Team != TEAM_SPECTATORS)
+	if(ex_mobile_spectator::Enabled() && Team != TEAM_SPECTATORS)
 		return;
 	if(Team == TEAM_SPECTATORS)
 		m_FastPractice.PrepareForSpectating();
@@ -7507,28 +7507,28 @@ void CGameClient::SendKill()
 {
 	if(m_FastPractice.ConsumeKillCommand())
 	{
-		m_QmSelfKillProtection.ResetPresses();
+		m_ExSelfKillProtection.ResetPresses();
 		return;
 	}
 
-	ConfigureQmSelfKillProtection();
+	ConfigureExSelfKillProtection();
 	const bool CopyMoves = g_Config.m_ClDummyCopyMoves != 0 && Client()->DummyConnected();
 	const int64_t Now = time_get();
 	if(Client()->State() == IClient::STATE_ONLINE &&
-		m_QmSelfKillProtection.BlocksKill(g_Config.m_ClDummy, CopyMoves, std::chrono::nanoseconds(Now), m_QmInputDispatchRepeat))
+		m_ExSelfKillProtection.BlocksKill(g_Config.m_ClDummy, CopyMoves, std::chrono::nanoseconds(Now), m_ExInputDispatchRepeat))
 	{
 		// 提示每秒最多刷一次，避免连按时刷屏。
-		if(!m_QmInputDispatchRepeat && (m_QmSelfKillHintLastTime == 0 || Now - m_QmSelfKillHintLastTime >= time_freq()))
+		if(!m_ExInputDispatchRepeat && (m_ExSelfKillHintLastTime == 0 || Now - m_ExSelfKillHintLastTime >= time_freq()))
 		{
-			m_QmSelfKillHintLastTime = Now;
+			m_ExSelfKillHintLastTime = Now;
 			char aBuf[256];
-			if(g_Config.m_QmSelfKillMode)
-				str_format(aBuf, sizeof(aBuf), Localize("Press your kill key %d times quickly to confirm"), g_Config.m_QmSelfKillPressCount);
+			if(g_Config.m_ExSelfKillMode)
+				str_format(aBuf, sizeof(aBuf), Localize("Press your kill key %d times quickly to confirm"), g_Config.m_ExSelfKillPressCount);
 			else
 				str_copy(aBuf, Localize("Client self-kill is disabled (server commands are not affected)"));
 			// 优先走通知栏本地回显；回显开关关闭时退回控制台输出，保证提示不丢。
 			// 颜色与聊天客户端消息一致（cl_message_client_color），入队固化避免后续配置变化改写旧通知。
-			if(!m_QmHudNotifications.QueueEcho(aBuf, g_Config.m_ClMessageClientColor))
+			if(!m_ExHudNotifications.QueueEcho(aBuf, g_Config.m_ClMessageClientColor))
 				dbg_msg("client", "%s", aBuf);
 		}
 		return;
@@ -7570,23 +7570,23 @@ void CGameClient::ConKill(IConsole::IResult *pResult, void *pUserData)
 	((CGameClient *)pUserData)->SendKill();
 }
 
-void CGameClient::ConQmSelfKillOff(IConsole::IResult *pResult, void *pUserData)
+void CGameClient::ConExSelfKillOff(IConsole::IResult *pResult, void *pUserData)
 {
 	CGameClient *pSelf = static_cast<CGameClient *>(pUserData);
-	pSelf->SetQmSelfKillProtection(false, true);
+	pSelf->SetExSelfKillProtection(false, true);
 }
 
-void CGameClient::ConQmSelfKillOn(IConsole::IResult *pResult, void *pUserData)
+void CGameClient::ConExSelfKillOn(IConsole::IResult *pResult, void *pUserData)
 {
 	CGameClient *pSelf = static_cast<CGameClient *>(pUserData);
-	pSelf->SetQmSelfKillProtection(true, true);
+	pSelf->SetExSelfKillProtection(true, true);
 }
 
-void CGameClient::ConQmSelfKillToggle(IConsole::IResult *pResult, void *pUserData)
+void CGameClient::ConExSelfKillToggle(IConsole::IResult *pResult, void *pUserData)
 {
 	CGameClient *pSelf = static_cast<CGameClient *>(pUserData);
-	const bool Enabled = !pSelf->m_QmSelfKillProtection.Enabled();
-	pSelf->SetQmSelfKillProtection(Enabled, false);
+	const bool Enabled = !pSelf->m_ExSelfKillProtection.Enabled();
+	pSelf->SetExSelfKillProtection(Enabled, false);
 	// 与 Gores / 禅模式一致：开启用红、关闭用绿；Echo 会解析并固化颜色码。
 	char aBuf[192];
 	str_format(aBuf, sizeof(aBuf), "%s%s",
@@ -7598,20 +7598,20 @@ void CGameClient::ConQmSelfKillToggle(IConsole::IResult *pResult, void *pUserDat
 // 手动开关：同时写运行时状态与配置。配置是玩家的默认状态，
 // 让"这次关掉"在换图、重连后仍然有效；自动开启只会读配置里的延迟，
 // 不会把自动触发的结果写回配置（否则下次启动会自己开着）。
-void CGameClient::SetQmSelfKillProtection(bool Enabled, bool Announce)
+void CGameClient::SetExSelfKillProtection(bool Enabled, bool Announce)
 {
-	m_QmSelfKillProtection.SetEnabled(Enabled);
-	g_Config.m_QmSelfKillEnabled = Enabled ? 1 : 0;
+	m_ExSelfKillProtection.SetEnabled(Enabled);
+	g_Config.m_ExSelfKillEnabled = Enabled ? 1 : 0;
 	if(!Announce)
 		return;
 	// 幂等回显：重复设置同值也提示，保证按键操作有确认反馈。
 	char aBuf[256];
 	str_copy(aBuf, Enabled ? Localize("Self-kill protection enabled") : Localize("Self-kill protection disabled"));
-	if(!m_QmHudNotifications.QueueEcho(aBuf, g_Config.m_ClMessageClientColor))
+	if(!m_ExHudNotifications.QueueEcho(aBuf, g_Config.m_ClMessageClientColor))
 		dbg_msg("client", "%s", aBuf);
 }
 
-void CGameClient::ObserveQmSelfKillRaces()
+void CGameClient::ObserveExSelfKillRaces()
 {
 	if(Client()->State() != IClient::STATE_ONLINE || !m_GameInfo.m_Race)
 		return;
@@ -7625,7 +7625,7 @@ void CGameClient::ObserveQmSelfKillRaces()
 					      nullptr;
 		if(!pPlayer || pPlayer->m_Team == TEAM_SPECTATORS)
 		{
-			m_QmSelfKillProtection.ResetRace(Connection);
+			m_ExSelfKillProtection.ResetRace(Connection);
 			continue;
 		}
 
@@ -7635,65 +7635,65 @@ void CGameClient::ObserveQmSelfKillRaces()
 		const bool Paused = pPlayerEx && (pPlayerEx->m_Flags & (EXPLAYERFLAG_PAUSED | EXPLAYERFLAG_SPEC));
 		const int Tick = Client()->GameTick(Connection);
 		const int RaceStart = pGame && (pGame->m_GameStateFlags & GAMESTATEFLAG_RACETIME) ?
-					      qm_race_timing::DecodeStartTick(pGame->m_WarmupTimer).value_or(-1) :
+					      ex_race_timing::DecodeStartTick(pGame->m_WarmupTimer).value_or(-1) :
 					      -1;
 		const std::optional<vec2> Position = pCharacter ? std::optional<vec2>(vec2(pCharacter->m_X, pCharacter->m_Y)) : std::nullopt;
 		// 服务器的广播或无计时器模式不下发起跑 tick，沿用录像的起点检测作回退。
-		m_QmSelfKillProtection.ObserveRace(Connection, {ClientId, Tick, Position, Paused, RaceStart >= 0 && RaceStart <= Tick},
+		m_ExSelfKillProtection.ObserveRace(Connection, {ClientId, Tick, Position, Paused, RaceStart >= 0 && RaceStart <= Tick},
 			[this, Connection](vec2 Prev, vec2 Pos) {
 				if(Connection == g_Config.m_ClDummy && m_GameInfo.m_FlagStartsRace)
 					return RaceHelper()->IsStart(Prev, Pos);
-				return qm_race_start::IsTileStart(*Collision(), Prev, Pos);
+				return ex_race_start::IsTileStart(*Collision(), Prev, Pos);
 			});
 	}
 }
 
-void CGameClient::ConfigureQmSelfKillProtection()
+void CGameClient::ConfigureExSelfKillProtection()
 {
-	const int PressesToConfirm = g_Config.m_QmSelfKillMode ? g_Config.m_QmSelfKillPressCount : 0;
-	m_QmSelfKillProtection.Configure(g_Config.m_QmSelfKillEnabled != 0, g_Config.m_QmSelfKillAutoDelay * 60, PressesToConfirm);
+	const int PressesToConfirm = g_Config.m_ExSelfKillMode ? g_Config.m_ExSelfKillPressCount : 0;
+	m_ExSelfKillProtection.Configure(g_Config.m_ExSelfKillEnabled != 0, g_Config.m_ExSelfKillAutoDelay * 60, PressesToConfirm);
 }
 
 // 每帧推进自动开启计时：只有玩家显式设置了延迟才会到点开启，默认永不触发。
 // 用墙钟时间推进而不是渲染帧时间：帧时间被夹在 0.1s，掉帧时"进图 N 分钟"会被拉长。
-void CGameClient::UpdateQmSelfKillProtection()
+void CGameClient::UpdateExSelfKillProtection()
 {
-	ConfigureQmSelfKillProtection();
+	ConfigureExSelfKillProtection();
 	// 只在真正进入对局（在线）时计时：菜单、连接中、demo 回放都不推进，
 	// 玩家看到的"开始游戏后 N 分钟"才是他实际在玩的时间。
 	const bool InGame = Client()->State() == IClient::STATE_ONLINE;
 	if(!InGame)
 	{
-		m_QmSelfKillWallClockLastTime = 0;
+		m_ExSelfKillWallClockLastTime = 0;
 		return;
 	}
 	const int64_t Now = time_get();
 	float DeltaSeconds = 0.0f;
-	if(m_QmSelfKillWallClockLastTime != 0 && Now > m_QmSelfKillWallClockLastTime)
-		DeltaSeconds = static_cast<float>(static_cast<double>(Now - m_QmSelfKillWallClockLastTime) / static_cast<double>(time_freq()));
-	m_QmSelfKillWallClockLastTime = Now;
-	if(!m_QmSelfKillProtection.Update(DeltaSeconds))
+	if(m_ExSelfKillWallClockLastTime != 0 && Now > m_ExSelfKillWallClockLastTime)
+		DeltaSeconds = static_cast<float>(static_cast<double>(Now - m_ExSelfKillWallClockLastTime) / static_cast<double>(time_freq()));
+	m_ExSelfKillWallClockLastTime = Now;
+	if(!m_ExSelfKillProtection.Update(DeltaSeconds))
 		return;
 	// 自动开启进入拦截态，回显一次让玩家知道 K 键已被接管；
 	// 不写回 ex_self_kill_enabled，重启后不会"自己开着"。
 	char aBuf[256];
 	str_copy(aBuf, Localize("Self-kill protection enabled automatically"), sizeof(aBuf));
-	if(!m_QmHudNotifications.QueueEcho(aBuf, g_Config.m_ClMessageClientColor))
+	if(!m_ExHudNotifications.QueueEcho(aBuf, g_Config.m_ClMessageClientColor))
 		dbg_msg("client", "%s", aBuf);
 }
 
 // 进入/离开对局：进入时按配置默认值重新开始，离开时回到默认值，
 // 避免上一局自动开启的状态漏到下一局的开局瞬间。
-void CGameClient::ResetQmSelfKillProtectionRound(bool InRound)
+void CGameClient::ResetExSelfKillProtectionRound(bool InRound)
 {
-	ConfigureQmSelfKillProtection();
-	m_QmSelfKillHintLastTime = 0;
+	ConfigureExSelfKillProtection();
+	m_ExSelfKillHintLastTime = 0;
 	// 进出对局都从零开始计，避免把上一段的时间带进这一局的开头。
-	m_QmSelfKillWallClockLastTime = 0;
+	m_ExSelfKillWallClockLastTime = 0;
 	if(InRound)
-		m_QmSelfKillProtection.BeginRound();
+		m_ExSelfKillProtection.BeginRound();
 	else
-		m_QmSelfKillProtection.EndRound();
+		m_ExSelfKillProtection.EndRound();
 }
 
 void CGameClient::ConReadyChange7(IConsole::IResult *pResult, void *pUserData)
@@ -7756,7 +7756,7 @@ const CTuningParams &CGameClient::HookCollTuning(int ClientId) const
 {
 	const int Active = g_Config.m_ClDummy;
 	const bool IsPredicted = ClientId >= 0 && ClientId < MAX_CLIENTS && m_aClients[ClientId].m_IsPredicted;
-	const auto Source = QmHookCollTuningClient(IsPredicted, ClientId, m_aLocalIds[Active]);
+	const auto Source = ExHookCollTuningClient(IsPredicted, ClientId, m_aLocalIds[Active]);
 	return Source ? m_aClients[*Source].m_Predicted.m_Tuning : m_aTuning[Active];
 }
 
@@ -7817,11 +7817,11 @@ int CGameClient::IntersectCharacter(vec2 HookPos, vec2 NewPos, vec2 &NewPos2, in
 		const bool IsOneSolo = Target.m_Solo || OwnTarget.m_Solo;
 		return IsOneSuper || (m_Teams.SameTeam(Id, OwnId) && !IsOneSolo && !OwnTarget.m_HookHitDisabled);
 	});
-	const float Radius = QmHookCollTargetRadius;
+	const float Radius = ExHookCollTargetRadius;
 	const auto PositionOf = [&](int Id) { return m_aHookCollTargets[Id].m_Pos; };
-	const SQmHookCollSegment Segment(HookPos, NewPos, Radius);
+	const SExHookCollSegment Segment(HookPos, NewPos, Radius);
 	const auto &vNearby = m_HookCollSpatialIndex.GetCandidates(Segment, vCandidates, PositionOf, [&](int Id) { return m_aHookCollTargets[Id].m_Valid; });
-	return QmIntersectHookCollTargets(Segment, NewPos2, vNearby, PositionOf, Radius, pPlayerPosition);
+	return ExIntersectHookCollTargets(Segment, NewPos2, vNearby, PositionOf, Radius, pPlayerPosition);
 }
 
 ColorRGBA CalculateNameColor(ColorHSLA TextColorHSL)
@@ -7855,7 +7855,7 @@ void CGameClient::UpdateLocalTuning()
 				       m_Snap.m_aCharacters[LocalClientId].m_ExtendedData.m_TuneZoneOverride :
 				       Collision()->IsTune(Collision()->GetMapIndex(LocalPos));
 		if(!HasTuneZoneOverride && TuneZone == 0)
-			TuneZone = Collision()->GetQmAxiomQuadTuneZone(LocalPos);
+			TuneZone = Collision()->GetExAxiomQuadTuneZone(LocalPos);
 
 		if(TuneZone != m_aLocalTuneZone[Conn])
 		{
@@ -7915,7 +7915,7 @@ void CGameClient::UpdateLocalTuning()
 
 void CGameClient::UpdatePrediction()
 {
-	CQmAxiomQuadTimeScope QuadTime(m_Collision, Client()->GameTick(g_Config.m_ClDummy), Client()->GameTickSpeed());
+	CExAxiomQuadTimeScope QuadTime(m_Collision, Client()->GameTick(g_Config.m_ClDummy), Client()->GameTickSpeed());
 	m_GameWorld.m_WorldConfig.m_IsVanilla = m_GameInfo.m_PredictVanilla;
 	m_GameWorld.m_WorldConfig.m_IsDDRace = m_GameInfo.m_PredictDDRace;
 	m_GameWorld.m_WorldConfig.m_IsFNG = m_GameInfo.m_PredictFNG;
@@ -7987,7 +7987,7 @@ void CGameClient::UpdatePrediction()
 			DummyInputs.emplace(Client(), 1, FirstTick, LastTick);
 		for(int Tick = FirstTick; Tick <= LastTick; Tick++)
 		{
-			m_Collision.SetQmAxiomQuadTick(Tick, Client()->GameTickSpeed());
+			m_Collision.SetExAxiomQuadTick(Tick, Client()->GameTickSpeed());
 			const CNetObj_PlayerInput *pInput = Inputs.Get(Tick);
 			const CNetObj_PlayerInput *pDummyInput = DummyInputs ? DummyInputs->Get(Tick) : nullptr;
 			if(pInput)
@@ -8240,7 +8240,7 @@ void CGameClient::UpdateRenderedCharacters()
 	const int Local = m_Snap.m_LocalClientId;
 	const int Conn = g_Config.m_ClDummy;
 	const double Now = time_get() / static_cast<double>(time_freq());
-	const bool Extended = BcInputMode() == BC_INPUTS_EXTENDED && Client()->State() == IClient::STATE_ONLINE &&
+	const bool Extended = ExInputMode() == EX_INPUTS_EXTENDED && Client()->State() == IClient::STATE_ONLINE &&
 		Local >= 0 && m_Snap.m_pLocalCharacter && !m_Snap.m_SpecInfo.m_Active && !m_FastPractice.Enabled();
 	if(!Extended || Local != s_LastLocal)
 	{
@@ -8340,7 +8340,7 @@ void CGameClient::UpdateRenderedCharacters()
 				if(m_TClient.IsFastInputActive() && (i == m_Snap.m_LocalClientId || EffectiveFastInputOthers(this)))
 					Pos = m_FastPractice.FastInputPosition(i, Pos);
 			}
-			else if(g_Config.m_QmRemoveAnti)
+			else if(g_Config.m_ExRemoveAnti)
 			{
 				Pos = GetFreezePos(i);
 			}
@@ -8368,18 +8368,18 @@ void CGameClient::UpdateRenderedCharacters()
 				if(g_Config.m_ClAntiPingSmooth)
 					Pos = GetSmoothPos(i);
 
-				if(g_Config.m_QmAntiPingImproved && m_aClients[i].m_ValidAntipingSmooth)
+				if(g_Config.m_ExAntiPingImproved && m_aClients[i].m_ValidAntipingSmooth)
 					Pos = mix(m_aClients[i].m_PrevImprovedPredPos, m_aClients[i].m_ImprovedPredPos, Client()->PredIntraGameTick(g_Config.m_ClDummy));
 
-				if(g_Config.m_QmRemoveAnti && m_pClient->m_IsLocalFrozen)
+				if(g_Config.m_ExRemoveAnti && m_pClient->m_IsLocalFrozen)
 					Pos = GetFreezePos(i);
-				else if(m_TClient.IsFastInputActive() && (EffectiveFastInputOthers(this) || (m_SnowInput.RenderHookLogic() && m_SnowInput.IsHookLinkedClient(*this, i))) && !g_Config.m_QmAntiPingImproved)
+				else if(m_TClient.IsFastInputActive() && (EffectiveFastInputOthers(this) || (m_SnowInput.RenderHookLogic() && m_SnowInput.IsHookLinkedClient(*this, i))) && !g_Config.m_ExAntiPingImproved)
 					Pos = GetFastInputPos(i);
 
-				if(g_Config.m_QmShowOthersGhosts && g_Config.m_QmSwapGhosts && !(m_aClients[i].m_FreezeEnd > 0 && g_Config.m_QmHideFrozenGhosts))
+				if(g_Config.m_ExShowOthersGhosts && g_Config.m_ExSwapGhosts && !(m_aClients[i].m_FreezeEnd > 0 && g_Config.m_ExHideFrozenGhosts))
 					Pos = UnpredPos;
 
-				if(g_Config.m_QmUnpredOthersInFreeze && Client()->m_IsLocalFrozen)
+				if(g_Config.m_ExUnpredOthersInFreeze && Client()->m_IsLocalFrozen)
 					Pos = UnpredPos;
 			}
 		}
@@ -8401,7 +8401,7 @@ void CGameClient::UpdateRenderedCharacters()
 					pPracticeCore->Write(&m_aClients[i].m_RenderPrev);
 				m_aClients[i].m_IsPredicted = true;
 				m_aClients[i].m_IsPredictedLocal = true;
-				Pos = pPrevPracticeCore ? QmPracticeInterpolatedPosition(*pPrevPracticeCore, *pPracticeCore, m_FastPractice.PracticeIntraTick()) : pPracticeCore->m_Pos;
+				Pos = pPrevPracticeCore ? ExPracticeInterpolatedPosition(*pPrevPracticeCore, *pPracticeCore, m_FastPractice.PracticeIntraTick()) : pPracticeCore->m_Pos;
 				// 武器与挥锤相位不在核心字段里：旁观时反向预测（AntiPingGunfire）
 				// 不再接管，RenderCur 会保留服务器快照里的武器，分身会从锤子跳成手枪。
 				if(pPracticeChar)
@@ -8426,7 +8426,7 @@ void CGameClient::UpdateRenderedCharacters()
 			// 快照的 ReadDDNet 会把主世界的值写进这两处，因此渲染前统一覆盖。
 			if(pPracticeChar)
 			{
-				QmApplyPracticeRenderFreeze(m_aClients[i], QmResolvePracticeRenderFreeze(*pPracticeChar->Core()));
+				ExApplyPracticeRenderFreeze(m_aClients[i], ExResolvePracticeRenderFreeze(*pPracticeChar->Core()));
 			}
 		}
 		if(Extended && !IsDummy)
@@ -8435,59 +8435,89 @@ void CGameClient::UpdateRenderedCharacters()
 			const auto &Snap = m_Snap.m_aCharacters[i];
 			const float Rate = Client()->GameTickSpeed();
 			vec2 Velocity = vec2(Snap.m_Cur.m_VelX, Snap.m_Cur.m_VelY) / 256.0f;
-			if(HookLinked && Data.m_IsPredicted && !(i == Local && g_Config.m_QmRemoveAnti))
+			const vec2 PrevSnap(Snap.m_Prev.m_X, Snap.m_Prev.m_Y);
+			const vec2 CurSnap(Snap.m_Cur.m_X, Snap.m_Cur.m_Y);
+			const int Span = std::max(1, Client()->GameTick(Conn) - Client()->PrevGameTick(Conn));
+			const float SnapSpeed = std::max(length(Velocity), length(vec2(Snap.m_Prev.m_VelX, Snap.m_Prev.m_VelY) / 256.0f));
+			const auto Warp = [&](vec2 From, vec2 To, float Travel) {
+				const int Index = m_Collision.GetPureMapIndex(To);
+				const auto *pTele = m_Collision.TeleLayer();
+				const bool Exit = pTele && Index >= 0 && (pTele[Index].m_Type == TILE_TELEOUT || pTele[Index].m_Type == TILE_TELECHECKOUT);
+				return ExtendedInput::Discontinuous(From, To, Travel, Exit);
+			};
+			const bool SnapWarp = Warp(PrevSnap, CurSnap, SnapSpeed * Span);
+			bool Reset = SnapWarp;
+			const vec2 SnapshotPos = SnapWarp ? CurSnap : mix(PrevSnap, CurSnap, std::clamp(Client()->IntraGameTick(Conn), 0.0f, 1.0f));
+			if(!Data.m_IsPredicted)
+				Pos = SnapshotPos;
+			const auto Sample = [&](vec2 From, vec2 To, float Intra) {
+				Velocity = Data.m_Predicted.m_Vel;
+				const float Speed = std::max(length(Velocity), length(Data.m_PrevPredicted.m_Vel));
+				if(Warp(From, To, Speed))
+				{
+					Reset = true;
+					return To;
+				}
+				Velocity = To - From;
+				return From + Velocity * std::clamp(Intra, 0.0f, 1.0f);
+			};
+			if((HookLinked || i == Local) && Data.m_IsPredicted && !(i == Local && g_Config.m_ExRemoveAnti))
 			{
-				// Both tees use the tick where the hook force was simulated.
 				const int B = Client()->PredGameTick(Conn) + ExtendedInput::Ticks;
 				const int A = B - 1;
 				if(A >= 0 && Data.m_aPredTick[A % 200] == A && Data.m_aPredTick[B % 200] == B)
-				{
-					const vec2 Movement = Data.m_aPredPos[B % 200] - Data.m_aPredPos[A % 200];
-					// A teleport across a tick is not a velocity.
-					Velocity = length(Movement) < 128.0f ? Movement : Data.m_Predicted.m_Vel;
-					Pos = Data.m_aPredPos[A % 200] + Movement * Client()->PredIntraGameTick(Conn);
-				}
+					Pos = Sample(Data.m_aPredPos[A % 200], Data.m_aPredPos[B % 200], Client()->PredIntraGameTick(Conn));
 				else
-				{
-					Velocity = Data.m_Predicted.m_Vel;
-					Pos = mix(Data.m_PrevPredicted.m_Pos, Data.m_Predicted.m_Pos, Client()->PredIntraGameTick(Conn));
-				}
+					Pos = Sample(Data.m_PrevPredicted.m_Pos, Data.m_Predicted.m_Pos, Client()->PredIntraGameTick(Conn));
 			}
 			else if(i == Local)
 				Velocity = Data.m_Predicted.m_Vel;
-			else if(Data.m_IsPredicted && !(g_Config.m_QmRemoveAnti && Client()->m_IsLocalFrozen) && !(g_Config.m_QmShowOthersGhosts && g_Config.m_QmSwapGhosts) &&
-				!(g_Config.m_QmUnpredOthersInFreeze && Client()->m_IsLocalFrozen))
+			else if(Data.m_IsPredicted && !(g_Config.m_ExRemoveAnti && Client()->m_IsLocalFrozen) && !(g_Config.m_ExShowOthersGhosts && g_Config.m_ExSwapGhosts) &&
+				!(g_Config.m_ExUnpredOthersInFreeze && Client()->m_IsLocalFrozen))
 			{
 				// Sample the simulation history at a bounded lead over snapshot time.
 				const int Tick = Client()->GameTick(Conn);
-				const int Span = Tick - Client()->PrevGameTick(Conn);
 				const float Lead = ExtendedInput::Extrapolation * (1.0f - 0.35f * HighPing) * Rate / 1000.0f;
 				const float Ahead = std::min(Lead - Span * (1.0f - Client()->IntraGameTick(Conn)),
 					Client()->PredGameTick(Conn) - Tick - 1 + Client()->PredIntraGameTick(Conn));
-				Pos = UnpredPos;
-				if(Ahead <= 0 && Span > 0)
-					Pos = mix(vec2(Snap.m_Prev.m_X, Snap.m_Prev.m_Y), vec2(Snap.m_Cur.m_X, Snap.m_Cur.m_Y), std::clamp(1.0f + Ahead / Span, 0.0f, 1.0f));
+				Pos = SnapshotPos;
+				if(Ahead <= 0 && !SnapWarp)
+					Pos = mix(PrevSnap, CurSnap, std::clamp(1.0f + Ahead / Span, 0.0f, 1.0f));
 				else if(Ahead > 0 && Tick >= 0)
 				{
 					const int A = Tick + static_cast<int>(Ahead);
 					const int B = A + 1;
 					if(Data.m_aPredTick[A % 200] == A && Data.m_aPredTick[B % 200] == B)
-					{
-						Velocity = Data.m_aPredPos[B % 200] - Data.m_aPredPos[A % 200];
-						Pos = Data.m_aPredPos[A % 200] + Velocity * (Ahead - static_cast<int>(Ahead));
-					}
+						Pos = Sample(Data.m_aPredPos[A % 200], Data.m_aPredPos[B % 200], Ahead - static_cast<int>(Ahead));
 				}
 			}
 			auto &Track = s_aTracks[i];
-			if(HookLinked && distance(vec2(Snap.m_Cur.m_X, Snap.m_Cur.m_Y), vec2(Snap.m_Prev.m_X, Snap.m_Prev.m_Y)) > 128.0f)
-				Track = {};
+			// An extrapolated render clock can skip over the exact tick of the warp.
+			if(Reset || (Track.m_Last > 0 && Warp(Track.m_Target, Pos, length(Velocity) * Rate * static_cast<float>(Now - Track.m_Last) + 64.0f)))
+				Track.m_Last = 0;
+			const auto Blocked = [&](vec2 Point) { return m_Collision.TestBox(Point, CCharacterCore::PhysicalSizeVec2()); };
+			// Interpolation itself can cut a solid corner. Resolve it before using
+			// this position as the origin of the visual correction.
+			if(Track.m_Last > 0 && Blocked(Pos))
+			{
+				vec2 Safe = Track.m_Position;
+				vec2 Move = Pos - Safe;
+				if(length(Move) <= 256.0f && !Blocked(Safe))
+				{
+					m_Collision.MoveBox(&Safe, &Move, CCharacterCore::PhysicalSizeVec2(), vec2(0, 0));
+					Pos = Safe;
+					Velocity = vec2(0, 0);
+					Track.m_Last = 0;
+				}
+			}
 			const bool Correcting = HookLinked || (Track.m_HookUntil > 0 && (Now - Track.m_HookUntil < 0.1 || distance(Track.m_Position, Track.m_Target) > 0.1f || length(Track.m_CorrectionSpeed) > 2.0f));
 			if(!Correcting)
 				Track.m_HookUntil = 0;
 			const bool Pulling = HookLinked && i != Local && m_aClients[Local].m_Predicted.HookedPlayer() == i;
 			const float Factor = Pulling ? 1.0f - 0.35f * HighPing : 1.0f + (Correcting ? 1.3f : 0.6f) * HighPing;
 			const float Duration = i == Local && !Correcting ? 0.0f : ExtendedInput::Interpolation * Factor;
-			Pos = Track.Update(Pos, Velocity, Now, Rate, Duration, Correcting, Pulling);
+			Track.Update(Pos, Velocity, Now, Rate, Duration, Correcting, Pulling);
+			Pos = Track.Constrain(Blocked);
 		}
 		m_aClients[i].m_RenderPos = Pos;
 		if(i == m_Snap.m_LocalClientId && (Predict() || (IsPracticeParticipant && m_FastPractice.ForcePredictPractice())))
@@ -8499,12 +8529,12 @@ void CGameClient::HandlePredictedEvents(const int Tick)
 {
 	// 与查看模式回放、练习录制共用同一份音效门控：三处判定一致，
 	// 同一条线路才不会在游玩/练习/回放里播出不同的声音。
-	const SQmFocusModeDecisions Focus = GetQmFocusModeDecisions();
+	const SExFocusModeDecisions Focus = GetExFocusModeDecisions();
 
-	QmProcessPredictedEvents(m_PredictedWorld.m_PredictedEvents, Tick, Client()->GameTickSpeed(), [this, &Focus](const CGameWorld::CPredictedEvent &Event) {
+	ExProcessPredictedEvents(m_PredictedWorld.m_PredictedEvents, Tick, Client()->GameTickSpeed(), [this, &Focus](const CGameWorld::CPredictedEvent &Event) {
 		if(Event.m_EventId == NETEVENTTYPE_SOUNDWORLD)
 		{
-			if(!QmShouldPlayWorldSound(Event.m_ExtraInfo, g_Config.m_SndGame, Focus.m_AirJump.m_PlaySound,
+			if(!ExShouldPlayWorldSound(Event.m_ExtraInfo, g_Config.m_SndGame, Focus.m_AirJump.m_PlaySound,
 				   Focus.m_PlayDeathOrSpawnSound, m_GameInfo.m_RaceSounds, g_Config.m_SndGun, g_Config.m_SndLongPain))
 				return false;
 			if(g_Config.m_DbgPredictEvents)
@@ -8531,7 +8561,7 @@ void CGameClient::HandlePredictedEvents(const int Tick)
 
 void CGameClient::DetectStrongHook()
 {
-	CQmAxiomQuadTimeScope QuadTime(m_Collision, Client()->PrevGameTick(g_Config.m_ClDummy), Client()->GameTickSpeed());
+	CExAxiomQuadTimeScope QuadTime(m_Collision, Client()->PrevGameTick(g_Config.m_ClDummy), Client()->GameTickSpeed());
 	// attempt to detect strong/weak between players
 	for(int FromPlayer = 0; FromPlayer < MAX_CLIENTS; FromPlayer++)
 	{
@@ -8572,7 +8602,7 @@ void CGameClient::DetectStrongHook()
 
 			for(int Tick = Client()->PrevGameTick(g_Config.m_ClDummy); Tick < Client()->GameTick(g_Config.m_ClDummy); Tick++)
 			{
-				m_Collision.SetQmAxiomQuadTick(Tick + 1, Client()->GameTickSpeed());
+				m_Collision.SetExAxiomQuadTick(Tick + 1, Client()->GameTickSpeed());
 				if(Direction == 0)
 				{
 					FromChar.Tick(false);
@@ -8623,11 +8653,11 @@ vec2 CGameClient::GetSmoothPos(int ClientId)
 		return m_aClients[ClientId].m_RenderPos;
 
 	const float FastInputOffsetTicks = InputOffset(!IsFastInputLocalClient(ClientId));
-	const int FastInputTicks = QmFastInputPredictionTicks(FastInputOffsetTicks);
+	const int FastInputTicks = ExFastInputPredictionTicks(FastInputOffsetTicks);
 	const bool FastInputOthers = EffectiveFastInputOthers(this);
 	const bool IsLocal = ClientId == m_Snap.m_LocalClientId || (PredictDummy() && ClientId == m_aLocalIds[!g_Config.m_ClDummy]);
 	const int FastInputTicksClient = IsLocal || FastInputOthers ? FastInputTicks : 0;
-	if(!IsLocal && FastInputTicksClient > 0 && BcInputs::ImmediateOthers())
+	if(!IsLocal && FastInputTicksClient > 0 && ExInputs::ImmediateOthers())
 		return GetFastInputPos(ClientId);
 	vec2 Pos = mix(m_aClients[ClientId].m_PrevPredicted.m_Pos, m_aClients[ClientId].m_Predicted.m_Pos, Client()->PredIntraGameTick(g_Config.m_ClDummy));
 	int64_t Now = time_get();
@@ -8643,7 +8673,7 @@ vec2 CGameClient::GetSmoothPos(int ClientId)
 			Client()->GetSmoothTick(&SmoothTick, &SmoothIntra, MixAmount);
 
 			if(ClientId != m_Snap.m_LocalClientId && FastInputOthers && FastInputTicksClient > 0)
-				QmApplyFastInputOffset(FastInputOffsetTicks, SmoothTick, SmoothIntra);
+				ExApplyFastInputOffset(FastInputOffsetTicks, SmoothTick, SmoothIntra);
 
 			if(SmoothTick > 0 &&
 				m_aClients[ClientId].m_aPredTick[(SmoothTick - 1) % 200] >= Client()->PrevGameTick(g_Config.m_ClDummy) &&
@@ -8695,7 +8725,7 @@ vec2 CGameClient::GetFastInputPos(int ClientId)
 		return Pos;
 	}
 
-	if(BcInputMode() == BC_INPUTS_F)
+	if(ExInputMode() == EX_INPUTS_F)
 	{
 		static vec2 s_OffsetSmooth[MAX_CLIENTS];
 		static bool s_OffsetInit[MAX_CLIENTS];
@@ -8707,7 +8737,7 @@ vec2 CGameClient::GetFastInputPos(int ClientId)
 
 		vec2 Pos = mix(m_aClients[ClientId].m_PrevPredicted.m_Pos, m_aClients[ClientId].m_Predicted.m_Pos, PredIntraTick);
 
-		const float FastInputAmount = g_Config.m_BcFInputAmount / 1000.0f;
+		const float FastInputAmount = g_Config.m_ExFInputAmount / 1000.0f;
 		float FastInputIntPart;
 		(void)std::modf(FastInputAmount, &FastInputIntPart);
 		const int FastInputTicks = static_cast<int>(FastInputIntPart);
@@ -8780,19 +8810,19 @@ vec2 CGameClient::GetFastInputPos(int ClientId)
 
 	vec2 Pos = mix(m_aClients[ClientId].m_PrevPredicted.m_Pos, m_aClients[ClientId].m_Predicted.m_Pos, PredIntraTick);
 
-	const float FastInputOffsetTicks = BcInputs::EffectiveOffsetTicks();
-	const int FastInputTicks = BcInputs::PredictionTicks(FastInputOffsetTicks);
-	const bool FastInputOthers = BcInputs::AnyOthers();
-	const int FastInputTicksClient = IsFastInputLocalClient(ClientId) ? FastInputTicks : (FastInputOthers ? BcInputs::PredictionTicksOthers(FastInputOffsetTicks) : 0);
-	const bool BestInputInterpolationEnabled = BcInputMode() == BC_INPUTS_BEST && FastInputTicks > 0;
-	BcInputs::ApplyOffset(FastInputOffsetTicks, PredTick, PredIntraTick);
+	const float FastInputOffsetTicks = ExInputs::EffectiveOffsetTicks();
+	const int FastInputTicks = ExInputs::PredictionTicks(FastInputOffsetTicks);
+	const bool FastInputOthers = ExInputs::AnyOthers();
+	const int FastInputTicksClient = IsFastInputLocalClient(ClientId) ? FastInputTicks : (FastInputOthers ? ExInputs::PredictionTicksOthers(FastInputOffsetTicks) : 0);
+	const bool BestInputInterpolationEnabled = ExInputMode() == EX_INPUTS_BEST && FastInputTicks > 0;
+	ExInputs::ApplyOffset(FastInputOffsetTicks, PredTick, PredIntraTick);
 
 	const int MaxTick = Client()->PredGameTick(g_Config.m_ClDummy) + FastInputTicksClient;
 	if(PredTick > 0 && PredTick <= MaxTick &&
 		m_aClients[ClientId].m_aPredTick[(PredTick - 1) % 200] == PredTick - 1 &&
 		m_aClients[ClientId].m_aPredTick[PredTick % 200] == PredTick)
 	{
-		Pos = BcInputs::BestInterpolate(m_aClients[ClientId].m_aPredPos[(PredTick - 1) % 200], m_aClients[ClientId].m_aPredPos[PredTick % 200], PredIntraTick, BestInputInterpolationEnabled);
+		Pos = ExInputs::ExInterpolate(m_aClients[ClientId].m_aPredPos[(PredTick - 1) % 200], m_aClients[ClientId].m_aPredPos[PredTick % 200], PredIntraTick, BestInputInterpolationEnabled);
 	}
 
 	return Pos;
@@ -8815,7 +8845,7 @@ vec2 CGameClient::GetFreezePos(int ClientId)
 	float SmoothIntra;
 
 	int AdjustTicks = 0;
-	int DelayTicks = g_Config.m_QmUnfreezeLagDelayTicks;
+	int DelayTicks = g_Config.m_ExUnfreezeLagDelayTicks;
 	int64_t FreezeTime = 0;
 	if(pExtraChar && pChar)
 	{
@@ -8828,7 +8858,7 @@ vec2 CGameClient::GetFreezePos(int ClientId)
 
 		AdjustTicks = static_cast<int>(std::min<int64_t>(FreezeTime, AdjustTicks));
 	}
-	if(g_Config.m_QmRemoveAnti && pChar && AdjustTicks > 0 && FreezeTime > 0)
+	if(g_Config.m_ExRemoveAnti && pChar && AdjustTicks > 0 && FreezeTime > 0)
 		MixAmount = mix(0.0f, 1.0f, 1.0f - AdjustTicks / (float)DelayTicks);
 	// else if(AdjustTicks == 0 && ClientId != m_Snap.m_LocalClientId)
 	//	MixAmount = 1.f - std::pow(1.f - TimePassed / (float)Len, 1.2f);
@@ -8841,18 +8871,18 @@ vec2 CGameClient::GetFreezePos(int ClientId)
 	m_SmoothIntraTick = SmoothIntra;
 
 	const float FastInputOffsetTicks = InputOffset(!IsFastInputLocalClient(ClientId));
-	const int FastInputTicks = QmFastInputPredictionTicks(FastInputOffsetTicks);
+	const int FastInputTicks = ExFastInputPredictionTicks(FastInputOffsetTicks);
 	const bool FastInputOthers = EffectiveFastInputOthers(this);
 	const int FastInputTicksOthers = FastInputOthers ? FastInputTicks : 0;
 
 	const bool IsLocal = ClientId == m_Snap.m_LocalClientId || (PredictDummy() && ClientId == m_aLocalIds[!g_Config.m_ClDummy]);
 	if(IsLocal && m_TClient.IsFastInputActive())
 	{
-		QmApplyFastInputOffset(FastInputOffsetTicks, SmoothTick, SmoothIntra);
+		ExApplyFastInputOffset(FastInputOffsetTicks, SmoothTick, SmoothIntra);
 	}
 	else if(!IsLocal && FastInputOthers)
 	{
-		QmApplyFastInputOffset(FastInputOffsetTicks, SmoothTick, SmoothIntra);
+		ExApplyFastInputOffset(FastInputOffsetTicks, SmoothTick, SmoothIntra);
 	}
 
 	if(SmoothTick > 0 &&
@@ -8992,10 +9022,10 @@ void CGameClient::ReloadCustomAssetImagery()
 	// 这里只排队：单帧解码全部图集会卡死渲染线程（表现为鼠标卡顿），
 	// 实际重载由 ProcessPendingCustomAssetImageryReload 每帧分摊一个类别。
 	// 正在按同一开关值重载时忽略重复触发；进行中开关又变了才从头重跑，保证各类别一致。
-	if(m_PendingCustomAssetReloadStep >= 0 && m_PendingCustomAssetReloadFallback == g_Config.m_QmBlankAssetFallback)
+	if(m_PendingCustomAssetReloadStep >= 0 && m_PendingCustomAssetReloadFallback == g_Config.m_ExBlankAssetFallback)
 		return;
 	m_PendingCustomAssetReloadStep = 0;
-	m_PendingCustomAssetReloadFallback = g_Config.m_QmBlankAssetFallback;
+	m_PendingCustomAssetReloadFallback = g_Config.m_ExBlankAssetFallback;
 }
 
 void CGameClient::ProcessPendingCustomAssetImageryReload()
@@ -9055,7 +9085,7 @@ void CGameClient::OnGraphicsResourcesReset()
 	// 资产重载也可能触发文字绘制或容器清理，先撤销文字侧的旧 GPU 资源引用。
 	if(!TextRender()->OnGraphicsResourcesReset())
 		log_warn("gfx", "Text texture recovery is pending; retrying from the main loop.");
-	m_QmIconPrewarm.Invalidate();
+	m_ExIconPrewarm.Invalidate();
 
 	// 先让所有旧句柄显式作废，避免任何一次误用旧句柄的绘制落到新设备上。
 	for(int i = 0; i < g_pData->m_NumImages; i++)
@@ -9514,12 +9544,12 @@ void CGameClient::SnapCollectEntities()
 			m_vSnapEntities.push_back({Item, nullptr});
 	}
 
-	QmAttachSnapshotEntityExtensions(m_vSnapEntities, m_vSnapEntityExtensionsScratch);
+	ExAttachSnapshotEntityExtensions(m_vSnapEntities, m_vSnapEntityExtensionsScratch);
 }
 
 void CGameClient::OnHighlightSaved(bool Success)
 {
-	using QmIslandMessages::EKind;
+	using ExIslandMessages::EKind;
 	m_IslandMessages.Post(Success ? EKind::HIGHLIGHT_SAVED : EKind::HIGHLIGHT_FAILED);
 }
 
@@ -9532,7 +9562,7 @@ void CGameClient::OnSaveCodeNetMessage(const CNetMsg_Sv_SaveCode *pMsg)
 	int State = pMsg->m_State;
 	if(State == SAVESTATE_PENDING)
 	{
-		if(CQmIslandMessages::PrivateMode())
+		if(CExIslandMessages::PrivateMode())
 			str_copy(aBuf, Localize("Saving…"));
 		else if(pMsg->m_pCode[0] == '\0')
 		{
@@ -9551,8 +9581,8 @@ void CGameClient::OnSaveCodeNetMessage(const CNetMsg_Sv_SaveCode *pMsg)
 	}
 	else if(State == SAVESTATE_DONE)
 	{
-		m_IslandMessages.Post(QmIslandMessages::EKind::SAVED, 0, pMsg->m_pCode[0] ? pMsg->m_pCode : pMsg->m_pGeneratedCode);
-		if(CQmIslandMessages::PrivateMode())
+		m_IslandMessages.Post(ExIslandMessages::EKind::SAVED, 0, pMsg->m_pCode[0] ? pMsg->m_pCode : pMsg->m_pGeneratedCode);
+		if(CExIslandMessages::PrivateMode())
 			str_copy(aBuf, Localize("Team saved"));
 		else if(pMsg->m_pServerName[0] == '\0')
 		{
@@ -9573,8 +9603,8 @@ void CGameClient::OnSaveCodeNetMessage(const CNetMsg_Sv_SaveCode *pMsg)
 	}
 	else if(State == SAVESTATE_FALLBACKFILE)
 	{
-		m_IslandMessages.Post(QmIslandMessages::EKind::SAVED, 0, pMsg->m_pGeneratedCode);
-		if(CQmIslandMessages::PrivateMode())
+		m_IslandMessages.Post(ExIslandMessages::EKind::SAVED, 0, pMsg->m_pGeneratedCode);
+		if(CExIslandMessages::PrivateMode())
 			str_copy(aBuf, Localize("Team saved"));
 		else if(pMsg->m_pServerName[0] == '\0')
 		{
@@ -9596,7 +9626,7 @@ void CGameClient::OnSaveCodeNetMessage(const CNetMsg_Sv_SaveCode *pMsg)
 	else if(State == SAVESTATE_ERROR)
 	{
 		ExRunAlerts::Offer.m_Sent = false;
-		m_IslandMessages.Post(QmIslandMessages::EKind::SAVE_FAILED);
+		m_IslandMessages.Post(ExIslandMessages::EKind::SAVE_FAILED);
 		m_Chat.AddLine(-1, TEAM_ALL, Localize("Save failed!"));
 	}
 
@@ -9705,7 +9735,7 @@ void CGameClient::MarkQ1menGSyncClient(int ClientId, int64_t ExpireTick, bool Fo
 	m_aQ1menGSyncMarkUntil[ClientId] = std::max(m_aQ1menGSyncMarkUntil[ClientId], ExpireTick);
 	m_aQ1menGSyncFootParticlesEnabled[ClientId] = FootParticlesEnabled;
 	m_aQ1menGSyncRemoteParticlesEnabled[ClientId] = RemoteParticlesEnabled;
-	m_aQ1menGSyncClientBrands[ClientId] = ClientBrand == EClientBrand::NONE ? EClientBrand::QM : ClientBrand;
+	m_aQ1menGSyncClientBrands[ClientId] = ClientBrand == EClientBrand::NONE ? EClientBrand::EX : ClientBrand;
 	if(pQid && pQid[0] != '\0')
 		str_copy(m_aaQ1menGSyncQid[ClientId], pQid, sizeof(m_aaQ1menGSyncQid[ClientId]));
 }
@@ -9736,36 +9766,36 @@ bool CGameClient::ShouldRenderQ1menGRemoteFootParticles(int ClientId) const
 	return m_aQ1menGSyncRemoteParticlesEnabled[ClientId] && m_aQ1menGSyncFootParticlesEnabled[ClientId];
 }
 
-void CGameClient::ClearQmDeveloperMarks()
+void CGameClient::ClearExDeveloperMarks()
 {
-	std::fill(std::begin(m_aQmDeveloperMarkUntil), std::end(m_aQmDeveloperMarkUntil), 0);
-	std::fill(std::begin(m_aQmDeveloperRainbow), std::end(m_aQmDeveloperRainbow), false);
-	mem_zero(m_aaQmDeveloperMarkName, sizeof(m_aaQmDeveloperMarkName));
+	std::fill(std::begin(m_aExDeveloperMarkUntil), std::end(m_aExDeveloperMarkUntil), 0);
+	std::fill(std::begin(m_aExDeveloperRainbow), std::end(m_aExDeveloperRainbow), false);
+	mem_zero(m_aaExDeveloperMarkName, sizeof(m_aaExDeveloperMarkName));
 }
 
-void CGameClient::MarkQmDeveloperClient(int ClientId, const char *pPlayerName, int64_t ExpireTick, bool Rainbow)
+void CGameClient::MarkExDeveloperClient(int ClientId, const char *pPlayerName, int64_t ExpireTick, bool Rainbow)
 {
 	if(ClientId < 0 || ClientId >= MAX_CLIENTS || !pPlayerName || pPlayerName[0] == '\0' || ExpireTick <= 0)
 		return;
-	m_aQmDeveloperMarkUntil[ClientId] = std::max(m_aQmDeveloperMarkUntil[ClientId], ExpireTick);
-	m_aQmDeveloperRainbow[ClientId] = Rainbow;
-	str_copy(m_aaQmDeveloperMarkName[ClientId], pPlayerName);
+	m_aExDeveloperMarkUntil[ClientId] = std::max(m_aExDeveloperMarkUntil[ClientId], ExpireTick);
+	m_aExDeveloperRainbow[ClientId] = Rainbow;
+	str_copy(m_aaExDeveloperMarkName[ClientId], pPlayerName);
 }
 
-bool CGameClient::IsQmDeveloperAuthenticated(int ClientId) const
+bool CGameClient::IsExDeveloperAuthenticated(int ClientId) const
 {
 	return ClientId >= 0 && ClientId < MAX_CLIENTS &&
-	       IsQmDeveloperMarkCurrent(
+	       IsExDeveloperMarkCurrent(
 		       m_aClients[ClientId].m_Active,
-		       m_aaQmDeveloperMarkName[ClientId],
+		       m_aaExDeveloperMarkName[ClientId],
 		       m_aClients[ClientId].m_aName,
-		       m_aQmDeveloperMarkUntil[ClientId],
+		       m_aExDeveloperMarkUntil[ClientId],
 		       time_get());
 }
 
-bool CGameClient::IsQmDeveloperRainbow(int ClientId) const
+bool CGameClient::IsExDeveloperRainbow(int ClientId) const
 {
-	return IsQmDeveloperAuthenticated(ClientId) && m_aQmDeveloperRainbow[ClientId];
+	return IsExDeveloperAuthenticated(ClientId) && m_aExDeveloperRainbow[ClientId];
 }
 
 void CGameClient::ClearClientBrands()
@@ -9788,7 +9818,7 @@ EClientBrand CGameClient::ClientBrand(const char *pName) const
 	for(int ClientId = 0; ClientId < MAX_CLIENTS; ++ClientId)
 	{
 		if(ExPeers::Enabled && m_aClients[ClientId].m_Active && ExPeers::Badges<MAX_CLIENTS>.Has(ClientId, pName, Now) && str_comp(m_aClients[ClientId].m_aName, pName) == 0)
-			return EClientBrand::QM;
+			return EClientBrand::EX;
 		if(m_aQ1menGSyncMarkUntil[ClientId] > Now && m_aQ1menGSyncClientBrands[ClientId] != EClientBrand::NONE && m_aClients[ClientId].m_Active && str_comp(m_aClients[ClientId].m_aName, pName) == 0)
 			return m_aQ1menGSyncClientBrands[ClientId];
 	}
@@ -9796,7 +9826,7 @@ EClientBrand CGameClient::ClientBrand(const char *pName) const
 	{
 		const int ClientId = m_aLocalIds[Dummy];
 		if(ClientId >= 0 && ClientId < MAX_CLIENTS && m_aClients[ClientId].m_Active && str_comp(m_aClients[ClientId].m_aName, pName) == 0)
-			return EClientBrand::QM;
+			return EClientBrand::EX;
 	}
 	return EClientBrand::NONE;
 }

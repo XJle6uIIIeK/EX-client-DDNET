@@ -1,0 +1,31 @@
+#include <engine/shared/config.h>
+
+#include <game/client/gameclient.h>
+
+// 仅在线客户端启用；公共碰撞类和服务端不读取客户端配置。
+// 角色侧的 Ex 四边形钩子与地块处理属于预测实体，定义在 character.cpp。
+void CGameClient::UpdateExAxiomPrediction()
+{
+	const bool Online = Client()->State() == IClient::STATE_ONLINE;
+	const bool MovingMap = Online && m_MapMovingTiles && g_Config.m_ExPredictMovingTiles;
+	m_QuadZones.SetActive(MovingMap);
+	if(m_QuadZones.Active())
+	{
+		const auto *pGame = static_cast<const CNetObj_GameInfo *>(Client()->SnapFindItem(IClient::SNAP_CURRENT, NETOBJTYPE_GAMEINFO, 0));
+		m_QuadZones.SetQuadStartTick(pGame ? pGame->m_RoundStartTick : 0);
+	}
+	const bool Enabled = Online && !MovingMap && g_Config.m_ExAxiomQuadPrediction;
+	m_Collision.SetExAxiomQuadCollision(Enabled);
+	if(!m_Collision.ExAxiomQuadCollisionEnabled())
+		return;
+
+	const auto *pInfo = static_cast<const CNetObj_GameInfo *>(Client()->SnapFindItem(IClient::SNAP_CURRENT, NETOBJTYPE_GAMEINFO, 0));
+	const int RoundStart = pInfo ? pInfo->m_RoundStartTick : 0;
+	m_Collision.SetExAxiomQuadRoundStartTick(RoundStart);
+	const bool Predicted = g_Config.m_ClPredict &&
+			       !(m_Snap.m_SpecInfo.m_Active && m_Snap.m_SpecInfo.m_SpectatorId != SPEC_FREEVIEW);
+	const double Tick = Predicted ?
+				    Client()->PredGameTick(g_Config.m_ClDummy) - 1 + double(Client()->PredIntraGameTick(g_Config.m_ClDummy)) :
+				    mix<double>(Client()->PrevGameTick(g_Config.m_ClDummy), Client()->GameTick(g_Config.m_ClDummy), Client()->IntraGameTick(g_Config.m_ClDummy));
+	m_Collision.SetExAxiomQuadTime(pInfo ? (Tick - RoundStart) / Client()->GameTickSpeed() : 0.0);
+}

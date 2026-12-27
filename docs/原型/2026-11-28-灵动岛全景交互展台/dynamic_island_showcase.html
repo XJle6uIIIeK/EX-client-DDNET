@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>QmClient 灵动岛</title>
+  <title>ExClient 灵动岛</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     * {
@@ -183,7 +183,7 @@
       };
     }
 
-    function drawQmIconRect(ctx, name, rectX, rectY, rectW, rectH, rgbaStr, scaleX = 1, scaleY = 1) {
+    function drawExIconRect(ctx, name, rectX, rectY, rectW, rectH, rgbaStr, scaleX = 1, scaleY = 1) {
       const g = PHOSPHOR[name];
       if (!g || rectW <= 0 || rectH <= 0) return;
       const isSignal = name.startsWith('CELL_SIGNAL_');
@@ -1815,7 +1815,7 @@
       // 观战人数真实字形墨迹边界居中 + 半圆端帽曲率光学补偿（保证两位数/三位数符号与数字视觉完全居中对称）
       const specStr = String(anim.specDisplayCount);
       const specActiveVis = showSpectator || anim.specSpring.progress() > 0;
-      const specEyeInkRatio = 0.8 * (992.0 / 1024.0); // PHOSPHOR.EYE 在 drawQmIconRect 内的真实可视宽度比例 = 0.775
+      const specEyeInkRatio = 0.8 * (992.0 / 1024.0); // PHOSPHOR.EYE 在 drawExIconRect 内的真实可视宽度比例 = 0.775
       const specEyeInkW = SpecSatIconSize * specEyeInkRatio;
       const specInkGap = S(1.45);
       const specInk = specActiveVis ? measureTextInk(specStr, MetaFontSize, 500) : { advW: 0, left: 0, right: 0, inkW: 0, asc: 0, desc: 0 };
@@ -2407,12 +2407,12 @@
 
           if (1 - eased > 0.002) {
             const cs = 1 - 0.12 * eased;
-            drawQmIconRect(uiCtx, 'EYE_OFF', iconBoxX, SatCenterY - iconSz * 0.5, iconSz, iconSz, `rgba(250,252,255,${baseIconA * (1 - eased)})`, cs, cs);
+            drawExIconRect(uiCtx, 'EYE_OFF', iconBoxX, SatCenterY - iconSz * 0.5, iconSz, iconSz, `rgba(250,252,255,${baseIconA * (1 - eased)})`, cs, cs);
           }
           if (eased > 0.002) {
             const ox = 0.88 + 0.12 * eased;
             const oy = 0.44 + 0.56 * eased;
-            drawQmIconRect(uiCtx, 'EYE', iconBoxX, SatCenterY - iconSz * 0.5, iconSz, iconSz, `rgba(250,252,255,${baseIconA * eased})`, ox, oy);
+            drawExIconRect(uiCtx, 'EYE', iconBoxX, SatCenterY - iconSz * 0.5, iconSz, iconSz, `rgba(250,252,255,${baseIconA * eased})`, ox, oy);
           }
           const countA = showSpectator ? eased : 0;
           if (countA > 0.002 && fSz > 0.2) {
@@ -2444,7 +2444,7 @@
           const col = it.completed
             ? `rgba(51, 255, 107, ${0.96 * a})`
             : `rgba(250, 252, 255, ${0.94 * a})`;
-          drawQmIconRect(uiCtx, it.icon, it.cx - sz * 0.5, it.cy - sz * 0.5, sz, sz, col);
+          drawExIconRect(uiCtx, it.icon, it.cx - sz * 0.5, it.cy - sz * 0.5, sz, sz, col);
         });
 
         const swapSliceActive = swapInSliceMode && !renderFinish && unifiedWidth > S(20.0) && expandProg > 0.90;
@@ -2481,7 +2481,7 @@
             hdrCtx.beginPath();
             hdrCtx.arc(ccx, ccy, cr, 0, Math.PI * 2);
             hdrCtx.fill();
-            drawQmIconRect(hdrCtx, 'MUSIC', ccx - MetaFontSize * 0.5, ccy - MetaFontSize * 0.5, MetaFontSize, MetaFontSize, `rgba(255, 255, 255, ${0.35 * entContentAlpha})`);
+            drawExIconRect(hdrCtx, 'MUSIC', ccx - MetaFontSize * 0.5, ccy - MetaFontSize * 0.5, MetaFontSize, MetaFontSize, `rgba(255, 255, 255, ${0.35 * entContentAlpha})`);
           }
 
           const titleStartX = coverX + CoverSize + Gap + titleOffset;
@@ -2524,7 +2524,7 @@
 
         if (showTeam && hasMedia && islandW >= teamW) {
           const tc = `rgba(255, 255, 255, ${0.82 * entContentAlpha})`;
-          drawQmIconRect(hdrCtx, 'USERS', teamX, islandY + (BASE_ISLAND_H - MetaFontSize) * 0.5, MetaFontSize, MetaFontSize, tc);
+          drawExIconRect(hdrCtx, 'USERS', teamX, islandY + (BASE_ISLAND_H - MetaFontSize) * 0.5, MetaFontSize, MetaFontSize, tc);
           drawHudText(hdrCtx, teamStr, teamX + teamIconW + SpectatorGap, metaY, MetaFontSize, tc, 0.42 * entContentAlpha, 500);
         }
 
@@ -2536,7 +2536,7 @@
 
           if (showTeam) {
             const tc = `rgba(250, 252, 255, ${0.90 * entContentAlpha})`;
-            drawQmIconRect(hdrCtx, 'USERS', curX, islandY + (BASE_ISLAND_H - MetaFontSize) * 0.5, MetaFontSize, MetaFontSize, tc);
+            drawExIconRect(hdrCtx, 'USERS', curX, islandY + (BASE_ISLAND_H - MetaFontSize) * 0.5, MetaFontSize, MetaFontSize, tc);
             drawHudText(hdrCtx, teamStr, curX + teamIconW + SpectatorGap, metaY, MetaFontSize, tc, 0.42 * entContentAlpha, 500);
             curX += teamW + partGap;
           }
@@ -2614,7 +2614,7 @@
             const pingCol = lowSignal
               ? `rgba(255, 204, 112, ${0.94 * entContentAlpha})`
               : `rgba(242, 247, 255, ${0.92 * entContentAlpha})`;
-            drawQmIconRect(hdrCtx, sigGlyph, curX, sigIconY, connSlotSize, connSlotSize, sigCol);
+            drawExIconRect(hdrCtx, sigGlyph, curX, sigIconY, connSlotSize, connSlotSize, sigCol);
             drawHudText(hdrCtx, leftPingStr, curX + connSlotSize + S(1.1), metaY, MetaFontSize, pingCol, 0.42 * entContentAlpha, 500);
           }
         }
@@ -2671,7 +2671,7 @@
             const sigCol = lowSignal
               ? `rgba(255, 184, 77, ${0.92 * statusAlpha * entContentAlpha})`
               : `rgba(250, 252, 255, ${0.92 * statusAlpha * entContentAlpha})`;
-            drawQmIconRect(hdrCtx, sigGlyph, statusSectionX + rightPadL, sigIconY, connSlotSize, connSlotSize, sigCol);
+            drawExIconRect(hdrCtx, sigGlyph, statusSectionX + rightPadL, sigIconY, connSlotSize, connSlotSize, sigCol);
           }
 
           const infoInset = rightPadL + (rightShowSignal ? connSlotW : 0);
@@ -3790,7 +3790,7 @@
         const pa = Math.min(1, pPlayer * 2.0) * alpha;
         drawDefaultTee(ctx, bx(31), by(193), 30 * sc, pa);
         const nameStr = scrambleIn('QimenG', pPlayer, seed + 211, nowSec);
-        const clanStr = scrambleIn('QmTeam', pPlayer, seed + 229, nowSec);
+        const clanStr = scrambleIn('ExTeam', pPlayer, seed + 229, nowSec);
         drawHudText(ctx, nameStr, bx(52), by(177), 13.5 * sc, `rgba(250, 252, 255, ${pa})`, 0.55 * pa, 600);
         drawHudText(ctx, clanStr, bx(52), by(194), 11 * sc, `rgba(186, 199, 220, ${0.86 * pa})`, 0.42 * pa, 500);
       }

@@ -20,26 +20,26 @@
 #include <generated/protocol.h>
 
 #include <game/client/component.h>
-#include <game/client/components/qmclient/auto_reply.h>
-#include <game/client/components/qmclient/friend_enter_notify.h>
-#include <game/client/components/qmclient/friend_online_notify.h>
-#include <game/client/components/qmclient/friend_online_scan.h>
-#include <game/client/components/qmclient/hammer_hit_detection.h>
-#include <game/client/components/qmclient/keyword_reply_rules.h>
-#include <game/client/components/qmclient/local_saves.h>
-#include <game/client/components/qmclient/map_history_session.h>
-#include <game/client/components/qmclient/map_history_storage.h>
-#include <game/client/components/qmclient/map_progress.h>
-#include <game/client/components/qmclient/modes.h>
-#include <game/client/components/qmclient/practice_rescue.h>
-#include <game/client/components/qmclient/red_packet_auto_claim.h>
-#include <game/client/components/qmclient/route_render_cache.h>
-#include <game/client/components/qmclient/route_start_index.h>
-#include <game/client/components/qmclient/route_visited.h>
-#include <game/client/components/qmclient/solo_split_state.h>
-#include <game/client/components/qmclient/update_manifest.h>
-#include <game/client/components/qmclient/update_proxy.h>
-#include <game/client/components/qmclient/update_survey.h>
+#include <game/client/components/exclient/auto_reply.h>
+#include <game/client/components/exclient/friend_enter_notify.h>
+#include <game/client/components/exclient/friend_online_notify.h>
+#include <game/client/components/exclient/friend_online_scan.h>
+#include <game/client/components/exclient/hammer_hit_detection.h>
+#include <game/client/components/exclient/keyword_reply_rules.h>
+#include <game/client/components/exclient/local_saves.h>
+#include <game/client/components/exclient/map_history_session.h>
+#include <game/client/components/exclient/map_history_storage.h>
+#include <game/client/components/exclient/map_progress.h>
+#include <game/client/components/exclient/modes.h>
+#include <game/client/components/exclient/practice_rescue.h>
+#include <game/client/components/exclient/red_packet_auto_claim.h>
+#include <game/client/components/exclient/route_render_cache.h>
+#include <game/client/components/exclient/route_start_index.h>
+#include <game/client/components/exclient/route_visited.h>
+#include <game/client/components/exclient/solo_split_state.h>
+#include <game/client/components/exclient/update_manifest.h>
+#include <game/client/components/exclient/update_proxy.h>
+#include <game/client/components/exclient/update_survey.h>
 #include <game/client/components/tclient/map_history.h>
 #include <game/client/components/tclient/swap_countdown_message.h>
 
@@ -55,13 +55,13 @@
 #include <vector>
 
 class IJob;
-namespace qm_update
+namespace ex_update
 {
 	class CPackageDownload;
 }
 struct CNetMsg_Sv_Chat;
 
-namespace qm_tclient_map_data
+namespace ex_tclient_map_data
 {
 	struct SFile
 	{
@@ -69,8 +69,8 @@ namespace qm_tclient_map_data
 		const char *m_pKey;
 	};
 
-	inline constexpr SFile NOTES{qm_storage::MAP_NOTES_FILE, "notes"};
-	inline constexpr SFile CATEGORIES{qm_storage::MAP_CATEGORIES_FILE, "maps"};
+	inline constexpr SFile NOTES{ex_storage::MAP_NOTES_FILE, "notes"};
+	inline constexpr SFile CATEGORIES{ex_storage::MAP_CATEGORIES_FILE, "maps"};
 
 	inline bool FormatFavoriteCommand(const char *pMapName, char (&aLine)[IConsole::CMDLINE_LENGTH])
 	{
@@ -103,8 +103,8 @@ namespace qm_tclient_map_data
 		Storage.GetCompletePath(IStorage::TYPE_SAVE, "", aRoot, sizeof(aRoot));
 		if(str_length(aRoot) + str_length(aCandidate) >= IO_MAX_PATH_LENGTH)
 			return false;
-		qm_storage::EnsureFolder(&Storage, qm_storage::STATE_MAPS_DIR);
-		qm_map_history_storage::STemporaryFile Candidate{Storage, aCandidate};
+		ex_storage::EnsureFolder(&Storage, ex_storage::STATE_MAPS_DIR);
+		ex_map_history_storage::STemporaryFile Candidate{Storage, aCandidate};
 		std::unique_ptr<void, decltype(&io_close)> pFile(Storage.OpenFile(aCandidate, IOFLAG_WRITE | IOFLAG_EXCLUSIVE, IStorage::TYPE_SAVE), io_close);
 		if(!pFile)
 			return false;
@@ -141,7 +141,7 @@ namespace qm_tclient_map_data
 }
 
 template<typename TPickFlagCode>
-void QmApplyRandomFlag(int &CountryCode, size_t FlagCount, TPickFlagCode &&PickFlagCode)
+void ExApplyRandomFlag(int &CountryCode, size_t FlagCount, TPickFlagCode &&PickFlagCode)
 {
 	if(FlagCount != 0)
 		CountryCode = PickFlagCode(FlagCount);
@@ -176,8 +176,8 @@ class CTClient : public CComponent
 	void ResetSoloSplitLockRetries();
 	void ScheduleSoloSplitLockRetry(int Connection, int Team);
 	void UpdateSoloSplitLockRetries();
-	CQmSoloSplitState m_SoloSplit;
-	CQmSoloSplitLockHints m_SoloSplitLockHints;
+	CExSoloSplitState m_SoloSplit;
+	CExSoloSplitLockHints m_SoloSplitLockHints;
 	std::array<int64_t, NUM_DUMMIES> m_aSoloSplitLockRetryAt = {};
 	std::array<int, NUM_DUMMIES> m_aSoloSplitLockRetryAttempts = {};
 
@@ -215,12 +215,12 @@ class CTClient : public CComponent
 	void FinishUpdateDownloads();
 
 	bool ServerCommandExists(const char *pCommand);
-	qm_auto_reply::CSendState m_AutoReplySendState;
-	QmKeywordReplyRules::CRuleSet m_KeywordReplyRules;
-	CQmRedPacketAutoClaim m_RedPacketAutoClaim;
+	ex_auto_reply::CSendState m_AutoReplySendState;
+	ExKeywordReplyRules::CRuleSet m_KeywordReplyRules;
+	CExRedPacketAutoClaim m_RedPacketAutoClaim;
 	bool TryHandleRedPacketAutoClaim(const CNetMsg_Sv_Chat *pMsg);
 
-	CQmDuoPracticeRescue m_ServerDuoRescue;
+	CExDuoPracticeRescue m_ServerDuoRescue;
 	void CheckDuoPracticeRescue();
 
 	// Water Fall Detection
@@ -254,7 +254,7 @@ class CTClient : public CComponent
 	SFreezeWakeupPopup m_aFreezeWakeupPopups[FREEZE_WAKEUP_POPUP_MAX];
 	STextPopupCache m_aTextPopupCaches[TEXT_POPUP_TEXTURE_MAX];
 	char m_aTextPopupFont[256] = "";
-	CQmHammerWakeupActionTracker m_HammerWakeupActionTracker;
+	CExHammerWakeupActionTracker m_HammerWakeupActionTracker;
 	void CheckHammerWakeupActions();
 	void AddFreezeWakeupPopup(int WokenDummy);
 	bool EnsureTextPopupCache(int TextType);
@@ -277,18 +277,18 @@ class CTClient : public CComponent
 	// Kog 组队落水榜：救起后重新出钩才允许计入下一次落水。
 
 	// 地图进度：保留 Gores 距离场，DDRace 使用计时 CP 分段路径场。
-	QmMapProgress::CMap m_QmDDraceProgressMap;
+	ExMapProgress::CMap m_ExDDraceProgressMap;
 	// 最后一个槽位独立跟踪当前观战对象，不覆盖本体和分身的路径状态。
-	QmMapProgress::CPlayer m_aQmDDraceProgress[NUM_DUMMIES + 1];
-	const void *m_pQmDDraceProgressGame = nullptr;
-	const void *m_pQmDDraceProgressFront = nullptr;
-	const void *m_pQmDDraceProgressTele = nullptr;
-	int m_QmDDraceProgressWidth = 0;
-	int m_QmDDraceProgressScanCursor = 0;
+	ExMapProgress::CPlayer m_aExDDraceProgress[NUM_DUMMIES + 1];
+	const void *m_pExDDraceProgressGame = nullptr;
+	const void *m_pExDDraceProgressFront = nullptr;
+	const void *m_pExDDraceProgressTele = nullptr;
+	int m_ExDDraceProgressWidth = 0;
+	int m_ExDDraceProgressScanCursor = 0;
 	int m_aMapProgressClientId[NUM_DUMMIES + 1] = {-1, -1, -1};
-	int m_aQmDDraceTeleCheckpoint[NUM_DUMMIES + 1] = {};
-	vec2 m_aQmDDraceProgressPreviousPos[NUM_DUMMIES + 1] = {};
-	bool m_aQmDDraceProgressHasPreviousPos[NUM_DUMMIES + 1] = {};
+	int m_aExDDraceTeleCheckpoint[NUM_DUMMIES + 1] = {};
+	vec2 m_aExDDraceProgressPreviousPos[NUM_DUMMIES + 1] = {};
+	bool m_aExDDraceProgressHasPreviousPos[NUM_DUMMIES + 1] = {};
 	int GoresMapProgressSlot(int Dummy) const;
 	int GoresMapProgressClientId(int Slot) const;
 	std::optional<vec2> GoresMapProgressPosition(int ClientId) const;
@@ -315,12 +315,12 @@ class CTClient : public CComponent
 	int m_GoresStartDistanceToFinish = -1;
 	std::vector<unsigned char> m_vGoresCMap;
 	std::vector<int> m_vGoresDistanceToFinish;
-	QmMapProgress::CTerrainBuilder m_GoresTerrainBuilder;
+	ExMapProgress::CTerrainBuilder m_GoresTerrainBuilder;
 	std::vector<int> m_vGoresTerrainPenalty;
 	std::vector<int> m_vGoresRouteNext;
-	CQmRouteStartIndex m_GoresRouteStartIndex;
-	CQmRouteVisited m_GoresDebugRouteVisited;
-	CQmRouteRenderCache m_GoresDebugRouteCache;
+	CExRouteStartIndex m_GoresRouteStartIndex;
+	CExRouteVisited m_GoresDebugRouteVisited;
+	CExRouteRenderCache m_GoresDebugRouteCache;
 	uint64_t m_GoresDebugRouteRevision = 0;
 	std::vector<int> m_vDDraceDebugRouteIndices;
 	std::vector<IGraphics::CQuadItem> m_vGoresDebugRouteDots;
@@ -338,13 +338,13 @@ class CTClient : public CComponent
 	int m_GoresDistanceFieldBuildPendingTeleNumber = 0;
 	int m_GoresDistanceFieldBuildPendingTeleCursor = 0;
 	int m_GoresDistanceFieldBuildPendingTeleOut = -1;
-	QmMapProgress::SRouteCost m_GoresDistanceFieldBuildPendingTeleCost;
+	ExMapProgress::SRouteCost m_GoresDistanceFieldBuildPendingTeleCost;
 	std::array<bool, 256> m_aGoresDistanceFieldBuildHasTeleOut = {};
 	std::vector<unsigned char> m_vGoresDistanceFieldBuildRestrictions;
 	std::vector<unsigned char> m_vGoresDistanceFieldBuildWaterImages;
 	std::vector<int> m_vGoresDistanceFieldBuildFinishIndices;
 	std::vector<std::vector<int>> m_vvGoresDistanceFieldBuildDirectTeleInputs;
-	using TGoresDistanceNode = std::pair<QmMapProgress::SRouteCost, int>;
+	using TGoresDistanceNode = std::pair<ExMapProgress::SRouteCost, int>;
 	std::vector<TGoresDistanceNode> m_vGoresFrontier;
 	std::priority_queue<TGoresDistanceNode, std::vector<TGoresDistanceNode>, std::greater<TGoresDistanceNode>> m_GoresDistanceFieldBuildQueue;
 	bool m_aGoresWasOnStartLastTick[NUM_DUMMIES] = {false, false};
@@ -372,7 +372,7 @@ class CTClient : public CComponent
 	void StepGoresDistanceFieldTileScan(int Budget);
 	void StepGoresDistanceFieldVisualLayers(int Budget);
 	void StepGoresDistanceFieldTerrain(int Budget);
-	void RelaxGoresDistance(int Index, int Next, const QmMapProgress::SRouteCost &Cost);
+	void RelaxGoresDistance(int Index, int Next, const ExMapProgress::SRouteCost &Cost);
 	void StepGoresDistanceFieldQueueInit(int Budget);
 	void StepGoresDistanceFieldDijkstra(int Budget);
 	void StepGoresDistanceFieldReachableStartCheck(int Budget);
@@ -406,9 +406,9 @@ class CTClient : public CComponent
 	void MaybeSaveMapNotes();
 
 	// Map play history
-	QmMapHistory::CMapHistory m_MapHistory;
+	ExMapHistory::CMapHistory m_MapHistory;
 	bool m_MapHistoryDirty = false;
-	QmMapHistory::CSession m_MapHistorySession;
+	ExMapHistory::CSession m_MapHistorySession;
 	std::string m_MapHistorySuppressedMapId;
 	void LoadMapHistory();
 	void SaveMapHistory();
@@ -423,16 +423,16 @@ class CTClient : public CComponent
 	void HandleMapHistoryFinish(int ClientId, int FinishTimeMs);
 
 	// 本地存档列表
-	using SLocalSaveEntry = QmLocalSaves::SEntry;
+	using SLocalSaveEntry = ExLocalSaves::SEntry;
 	char m_aLastLocalSaveHintMap[128] = "";
 	std::vector<SLocalSaveEntry> m_vLocalSaveCandidates;
 	bool m_LocalSavePromptActive = false;
-	QmLocalSaves::CConfirmation m_LocalSaveConfirmation;
-	QmLocalSaves::CRestore m_LocalSaveRestore;
+	ExLocalSaves::CConfirmation m_LocalSaveConfirmation;
+	ExLocalSaves::CRestore m_LocalSaveRestore;
 	bool LoadLocalSaveEntries(std::vector<SLocalSaveEntry> &vEntries, bool *pFileExists = nullptr) const;
 	bool RemoveLocalSaveByCode(const char *pMap, const char *pCode);
 	void MaybeShowLocalSaveJoinHint();
-	QmLocalSaves::CRestore::SWorld LocalSaveWorld() const;
+	ExLocalSaves::CRestore::SWorld LocalSaveWorld() const;
 	void UpdateLocalSaveRestore();
 	void CompleteLocalSaveLoad(bool Success);
 	static void ConSaveList(IConsole::IResult *pResult, void *pUserData);
@@ -453,8 +453,8 @@ class CTClient : public CComponent
 	void ClearSwapCountdown(int Dummy = -1);
 
 	// 好友上线提醒
-	qm_friend_notify::COnlineNotifier m_FriendOnlineNotifier;
-	qm_friend_notify::COnlineScanner m_FriendOnlineScanner;
+	ex_friend_notify::COnlineNotifier m_FriendOnlineNotifier;
+	ex_friend_notify::COnlineScanner m_FriendOnlineScanner;
 	float m_FriendNotifyNextCheck = 0.0f;
 	int m_FriendNotifyPrevEnabled = -1;
 	int m_FriendNotifyPrevIgnoreClan = -1;
@@ -464,7 +464,7 @@ class CTClient : public CComponent
 	int m_FriendAutoRefreshPrevSeconds = -1;
 	void CheckFriendOnline();
 	// 本服进服通知与问候由服务端出入提示驱动，共享事务状态。
-	qm_friend_notify::CEnterNotifier m_FriendEnterNotifier;
+	ex_friend_notify::CEnterNotifier m_FriendEnterNotifier;
 	int m_FriendEnterPrevEnabled = -1;
 	int m_FriendEnterPrevDummy = -1;
 	uint64_t m_FriendEnterPrevRevision = 0;
@@ -472,7 +472,7 @@ class CTClient : public CComponent
 	bool SyncFriendEnterSettings();
 	void CheckFriendEnterGreet();
 
-	bool m_QmAspectApplyPending = false;
+	bool m_ExAspectApplyPending = false;
 	int m_VoteCallerId = -1;
 
 public:
@@ -520,28 +520,28 @@ public:
 	const char *UpdateShutdownMessage() const;
 	bool IsPreparingUpdateForShutdown() const { return m_UpdateShutdownRequested; }
 	// 用户明确点了「退出并安装」：一次性的意图，优先于 ex_update_install_on_exit 开关。
-	void RequestQmClientUpdateInstallOnExit() { m_UpdateInstallOnExitRequested = true; }
+	void RequestExClientUpdateInstallOnExit() { m_UpdateInstallOnExitRequested = true; }
 
-	std::shared_ptr<IHttpRequest> m_pQmClientUpdateInfoTask = nullptr;
-	qm_update::CDownloadTasks m_UpdateDownloadTasks;
-	std::shared_ptr<qm_update::CPackageDownload> m_pUpdatePackageDownload = nullptr;
+	std::shared_ptr<IHttpRequest> m_pExClientUpdateInfoTask = nullptr;
+	ex_update::CDownloadTasks m_UpdateDownloadTasks;
+	std::shared_ptr<ex_update::CPackageDownload> m_pUpdatePackageDownload = nullptr;
 	void TickUpdateLifecycle();
 	void ShutdownUpdateLifecycle();
 	void RegisterUpdateCommands();
 	std::shared_ptr<IHttpRequest> CreateUpdateInfoRequest(const std::string &Url, bool Direct = false);
-	void FetchQmClientUpdateInfo();
-	void FinishQmClientUpdateInfo();
+	void FetchExClientUpdateInfo();
+	void FinishExClientUpdateInfo();
 	// 更新通道：配置未指定时跟随安装包（预览包进预览通道，正式包进正式通道）。
 	bool UsePreviewUpdateChannel() const;
-	void ResetQmClientUpdateInfoTask() noexcept;
-	void RequestQmClientUpdateCheck(bool UpdateAfterCheck = false);
-	void RequestQmClientUpdateCheckAndUpdate();
-	bool CanDownloadQmClientUpdate() const;
-	EQmClientUpdateStatus QmClientUpdateStatus() const;
-	const char *QmClientUpdateStatusText() const;
-	void RequestQmClientUpdateDownload();
-	void CancelQmClientUpdate();
-	bool IsUpdateChecking() const { return m_pQmClientUpdateInfoTask != nullptr; }
+	void ResetExClientUpdateInfoTask() noexcept;
+	void RequestExClientUpdateCheck(bool UpdateAfterCheck = false);
+	void RequestExClientUpdateCheckAndUpdate();
+	bool CanDownloadExClientUpdate() const;
+	EExClientUpdateStatus ExClientUpdateStatus() const;
+	const char *ExClientUpdateStatusText() const;
+	void RequestExClientUpdateDownload();
+	void CancelExClientUpdate();
+	bool IsUpdateChecking() const { return m_pExClientUpdateInfoTask != nullptr; }
 	bool IsUpdateDownloading() const
 	{
 		return m_UpdateSurvey.Running() || m_UpdateDownloadTasks.Any();
@@ -551,9 +551,9 @@ public:
 	void RenderCtfFlag(vec2 Pos, float Alpha, float Scale = 1.0f);
 
 	bool ChatDoSpecId(const char *pInput);
-	bool InfoTaskDone() const { return m_pQmClientUpdateInfoTask && m_pQmClientUpdateInfoTask->State() == EHttpState::DONE; }
-	bool m_FetchedQmClientUpdateInfo = false;
-	bool m_QmClientUpdateCheckAttempted = false;
+	bool InfoTaskDone() const { return m_pExClientUpdateInfoTask && m_pExClientUpdateInfoTask->State() == EHttpState::DONE; }
+	bool m_FetchedExClientUpdateInfo = false;
+	bool m_ExClientUpdateCheckAttempted = false;
 	bool m_UpdateDownloadAfterCheck = false;
 	char m_aUpdatePackageTmp[IO_MAX_PATH_LENGTH] = "";
 	char m_aUpdatePackageSignatureTmp[IO_MAX_PATH_LENGTH] = "";
@@ -562,21 +562,21 @@ public:
 	char m_aUpdateInstallerTmp[IO_MAX_PATH_LENGTH] = "";
 	char m_aUpdateAssetDirectory[IO_MAX_PATH_LENGTH] = "";
 	uint64_t m_UpdateDownloadSession = 0;
-	SQmClientUpdateRelease m_UpdateRelease;
+	SExClientUpdateRelease m_UpdateRelease;
 	uint64_t m_UpdateInfoRevision = 0;
-	qm_update::CSourceRegistry m_UpdateSources;
-	qm_update::CUpdateRequest m_UpdateMetadataRequest;
-	qm_update::CSourceAttempt m_UpdateDownloadAttempt;
-	qm_update::CSourceSurvey m_UpdateSurvey;
+	ex_update::CSourceRegistry m_UpdateSources;
+	ex_update::CUpdateRequest m_UpdateMetadataRequest;
+	ex_update::CSourceAttempt m_UpdateDownloadAttempt;
+	ex_update::CSourceSurvey m_UpdateSurvey;
 	struct SPendingUpdateProxy
 	{
-		std::shared_ptr<qm_update::CSystemProxyJob> m_pJob;
+		std::shared_ptr<ex_update::CSystemProxyJob> m_pJob;
 		std::shared_ptr<IHttpRequest> m_pRequest;
 		double m_Start;
 	};
 	std::vector<SPendingUpdateProxy> m_vUpdateProxyRequests;
-	qm_update::CProgressDeadline m_UpdateDeadlines[4];
-	qm_update::CDownloadSpeedMonitor m_UpdateSpeedMonitor;
+	ex_update::CProgressDeadline m_UpdateDeadlines[4];
+	ex_update::CDownloadSpeedMonitor m_UpdateSpeedMonitor;
 	bool m_UpdateSwitchForSpeed = false;
 	bool m_UpdatePopupRequested = false;
 	bool m_UpdateShutdownRequested = false;
@@ -611,8 +611,8 @@ public:
 	void UpdateMapCategoryCache(const char *pMapName, const char *pCategoryKey);
 	const char *GetMapNote(const char *pMapName) const;
 	void SetMapNote(const char *pMapName, const char *pNote);
-	const QmMapHistory::CMapHistory &GetMapHistory() const { return m_MapHistory; }
-	std::vector<QmMapHistory::SMapHistoryRecord> GetMapHistoryRecords(QmMapHistory::EMapHistoryFilter Filter) const { return m_MapHistory.Sorted(Filter); }
+	const ExMapHistory::CMapHistory &GetMapHistory() const { return m_MapHistory; }
+	std::vector<ExMapHistory::SMapHistoryRecord> GetMapHistoryRecords(ExMapHistory::EMapHistoryFilter Filter) const { return m_MapHistory.Sorted(Filter); }
 	void RemoveMapHistoryRecord(const char *pMapId);
 	void ClearFinishedMapHistory();
 	void ClearAllMapHistory();
@@ -633,15 +633,15 @@ public:
 	// Focus Mode (Zen Mode)
 	bool m_FocusModeStateKnown = false;
 	bool m_PrevFocusModeActive = false;
-	SQmFocusConfigOverrideState m_FocusHudOverrideState;
-	SQmFocusConfigOverrideState m_FocusNamePlatesOverrideState;
-	SQmFocusConfigOverrideState m_FocusNamePlatesOwnOverrideState;
-	SQmFocusConfigOverrideState m_FocusNameplateShowScopeOverrideState;
-	SQmFocusConfigOverrideState m_FocusNameplateCoordsOverrideState;
-	SQmFocusConfigOverrideState m_FocusNameplateCoordsOwnOverrideState;
-	SQmFocusConfigOverrideState m_FocusNameplateCoordXOverrideState;
-	SQmFocusConfigOverrideState m_FocusNameplateCoordYOverrideState;
-	SQmFocusConfigOverrideState m_FocusDirectionOverrideState;
+	SExFocusConfigOverrideState m_FocusHudOverrideState;
+	SExFocusConfigOverrideState m_FocusNamePlatesOverrideState;
+	SExFocusConfigOverrideState m_FocusNamePlatesOwnOverrideState;
+	SExFocusConfigOverrideState m_FocusNameplateShowScopeOverrideState;
+	SExFocusConfigOverrideState m_FocusNameplateCoordsOverrideState;
+	SExFocusConfigOverrideState m_FocusNameplateCoordsOwnOverrideState;
+	SExFocusConfigOverrideState m_FocusNameplateCoordXOverrideState;
+	SExFocusConfigOverrideState m_FocusNameplateCoordYOverrideState;
+	SExFocusConfigOverrideState m_FocusDirectionOverrideState;
 	void ApplyFocusModeEffects();
 
 	// Gores 快速输入临时覆盖
@@ -649,10 +649,10 @@ public:
 	bool m_PrevGoresModeActive = false;
 	bool m_GoresGameModeStateKnown = false;
 	bool m_PrevGoresGameMode = false;
-	SQmFocusConfigOverrideState m_GoresAutoEnableOverride;
-	SQmFocusConfigOverrideState m_GoresFastInputOverride;
-	SQmFocusConfigOverrideState m_GoresFastInputOthersOverride;
-	SQmFocusConfigOverrideState m_GoresDummyHammerOverride;
+	SExFocusConfigOverrideState m_GoresAutoEnableOverride;
+	SExFocusConfigOverrideState m_GoresFastInputOverride;
+	SExFocusConfigOverrideState m_GoresFastInputOthersOverride;
+	SExFocusConfigOverrideState m_GoresDummyHammerOverride;
 	void ResetGoresConfigOverrides();
 	bool IsFastInputActive() const;
 	bool IsFastInputOthersActive() const;

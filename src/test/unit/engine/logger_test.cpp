@@ -130,7 +130,7 @@ namespace
 TEST(Logger, PerfSwitchRemainsWritableWhilePreviousFileCloses)
 {
 	SLoggerCloseGate Gate;
-	CQmPerfFileSwitchLogger Switch;
+	CExPerfFileSwitchLogger Switch;
 	Switch.Set(std::make_shared<CBlockingCloseLogger>(Gate));
 	auto pNext = std::make_shared<CMemoryLogger>();
 	auto pClose = Switch.SetAsync(pNext);
@@ -174,7 +174,7 @@ TEST(Logger, PerfSwitchRemainsWritableWhilePreviousFileCloses)
 TEST(Logger, PerfSwitchShutdownDrainsQueuedCloseWithoutWaitingForWorkerDispatch)
 {
 	CTestInfo Info;
-	CQmPerfFileSwitchLogger Switch;
+	CExPerfFileSwitchLogger Switch;
 	IOHANDLE File = io_open(Info.m_aFilename, IOFLAG_WRITE);
 	ASSERT_TRUE(File);
 	Switch.Set(log_logger_prefix_file(File, "perf/"));

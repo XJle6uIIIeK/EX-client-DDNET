@@ -23,5 +23,5 @@ Friend detection and alerts: it scans the player lists of the server browser for
 
 ## Related
 
-- [HUD notifications](qm:hud_notifications)
-- [Translate](qm:translate)
+- [HUD notifications](ex:hud_notifications)
+- [Translate](ex:translate)

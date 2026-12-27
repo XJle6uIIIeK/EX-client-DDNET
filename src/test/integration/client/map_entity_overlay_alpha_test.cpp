@@ -4,7 +4,7 @@
 #include <engine/storage.h>
 
 #include <game/map/map_renderer.h>
-#include <game/map/qm_entity_procedural.h>
+#include <game/map/ex_entity_procedural.h>
 #include <game/map/render_layer.h>
 
 #include <gtest/gtest.h>

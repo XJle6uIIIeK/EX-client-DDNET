@@ -1,0 +1,225 @@
+#ifndef GAME_CLIENT_COMPONENTS_EXCLIENT_SCOREBOARD_LAYOUT_H
+#define GAME_CLIENT_COMPONENTS_EXCLIENT_SCOREBOARD_LAYOUT_H
+
+#include <game/client/ExUi/UiSurface.h>
+#include <game/client/ExUi/UiTokens.h>
+#include <game/client/components/exclient/scoreboard_media_controls.h>
+#include <game/client/components/scoreboard.h>
+
+#include <algorithm>
+#include <cmath>
+
+inline constexpr float ExScoreboardSoundMuteButtonSize = 28.0f;
+inline constexpr float ExScoreboardSoundMuteButtonGap = 4.0f;
+inline constexpr float ExScoreboardSoundMutePanelGap = 6.0f;
+inline constexpr float ExScoreboardSoundMuteScreenMargin = ui_token::spacing::SM;
+inline constexpr float ExScoreboardSoundMuteActivationWidth = 70.0f;
+
+// 左侧静音按钮列挂在计分板面板左缘之外：面板间隙 + 按钮宽度 + 屏幕留白。
+inline float ExScoreboardSoundMuteReserveWidth()
+{
+	return ExScoreboardSoundMutePanelGap + ExScoreboardSoundMuteButtonSize + ExScoreboardSoundMuteScreenMargin;
+}
+
+// 面板居中时两侧按外挂控件取最大让位宽度，保证桌面端静音列与右侧媒体条都不贴边截断。
+inline float ExScoreboardMaxPanelWidth(float ScreenWidth, bool ReserveSoundMuteBar, bool ReserveMediaRail)
+{
+	const float SideReserve = std::max(
+		ReserveSoundMuteBar ? ExScoreboardSoundMuteReserveWidth() : 0.0f,
+		ReserveMediaRail ? ExScoreboardMediaReserveWidth() : 0.0f);
+	if(SideReserve > 0.0f)
+		return std::max(0.0f, ScreenWidth - 2.0f * SideReserve);
+	return std::max(200.0f, ScreenWidth - 10.0f);
+}
+
+struct SExScoreboardSoundMuteBarLayout
+{
+	float m_ColumnX = 0.0f;
+	float m_ColumnY = 0.0f;
+	float m_ActivationLeft = 0.0f;
+	CUIRect m_ClipRect{};
+	bool m_HasSpace = false;
+};
+
+// Panel 是计分板外面板矩形，不是按圆角内缩后的内容区：静音列与裁剪边界必须贴齐面板左缘。
+inline SExScoreboardSoundMuteBarLayout ExScoreboardResolveSoundMuteBarLayout(const CUIRect &Panel, const CUIRect &Screen, int NumButtons)
+{
+	SExScoreboardSoundMuteBarLayout Layout;
+	const float ColumnHeight = NumButtons > 0 ? NumButtons * ExScoreboardSoundMuteButtonSize + (NumButtons - 1) * ExScoreboardSoundMuteButtonGap : 0.0f;
+	const float ClipWidth = std::max(0.0f, Panel.x - Screen.x);
+	Layout.m_HasSpace = ClipWidth > 0.0f;
+	Layout.m_ClipRect = {Screen.x, Screen.y, ClipWidth, Screen.h};
+	Layout.m_ColumnX = std::max(Screen.x, Panel.x - ExScoreboardSoundMuteButtonSize - ExScoreboardSoundMutePanelGap);
+	Layout.m_ColumnY = Panel.y + (Panel.h - ColumnHeight) * 0.5f;
+	Layout.m_ActivationLeft = std::max(Screen.x, Panel.x - ExScoreboardSoundMuteActivationWidth);
+	return Layout;
+}
+
+inline constexpr float ExScoreboardHeaderFontSize = ui_token::font::SMALL;
+inline constexpr float ExScoreboardHeaderButtonHeight = ExScoreboardHeaderFontSize + 2.0f * ui_token::spacing::XS;
+
+inline float ExScoreboardHeaderButtonWidth(float TextWidth)
+{
+	// 文字宽度、按钮内退和按钮间距同源，避免长标签被单独缩小。
+	return std::ceil(TextWidth) + 2.0f * (ui_token::dropdown::EntryInsetX(ExScoreboardHeaderFontSize, ExScoreboardHeaderButtonHeight) + ui_token::spacing::XS) + 1.0f;
+}
+
+inline CUIRect ExScoreboardHeaderButtonRect(CUIRect Slot)
+{
+	Slot.VMargin(ui_token::spacing::XS, &Slot);
+	const float Height = std::min(Slot.h, ExScoreboardHeaderButtonHeight);
+	Slot.y += (Slot.h - Height) * 0.5f;
+	Slot.h = Height;
+	return Slot;
+}
+
+inline float ExScoreboardPlayerCountWidth(float TextWidth)
+{
+	return ui_token::control::ResolveTextMaxWidth(TextWidth) + ui_token::control::IconBox(ExScoreboardHeaderFontSize) +
+	       ui_token::control::IconTextGap(ExScoreboardHeaderFontSize) +
+	       2.0f * (ui_token::control::PadX(ExScoreboardHeaderFontSize) + ui_token::spacing::XS);
+}
+
+inline ui_token::control::SIconTextRowLayout ExScoreboardPlayerCountLayout(CUIRect Panel, float TextWidth)
+{
+	Panel.VMargin(std::min(Panel.w * 0.5f, ui_token::control::PadX(ExScoreboardHeaderFontSize)), &Panel);
+	auto Layout = ui_token::control::ResolveIconTextRow(Panel, TextWidth,
+		std::min(Panel.h, ui_token::control::IconBox(ExScoreboardHeaderFontSize)), ui_token::control::IconTextGap(ExScoreboardHeaderFontSize));
+	// VMargin 改变左右边距。图标需在行内垂直居中，保持原有的横向占位。
+	Layout.m_Icon.HMargin((Panel.h - Layout.m_Icon.w) * 0.5f, &Layout.m_Icon);
+	return Layout;
+}
+
+inline float ExScoreboardTeamBottomPadding(int LastTeam)
+{
+	return LastTeam > TEAM_FLOCK ? ui_token::spacing::SM : 0.0f;
+}
+
+// 行内容与行左右缘的内边距：左侧品牌、右侧延迟都从这里退让。
+// 选中胶囊不得侵入这段留白，否则延迟数字会压进胶囊半圆弧。
+inline constexpr float ExScoreboardRowInsetX = 10.0f;
+
+inline float ExScoreboardTimeColumnWidth(float HoursWidth, float MinutesWidth, float FractionWidth, bool TrueMilliseconds)
+{
+	// CUi::RenderTime 只在不足一小时时绘制小数，重叠量按小数点宽度计算。
+	constexpr float FractionKern = 0.35f;
+	const float DotWidth = FractionWidth / (TrueMilliseconds ? 4.0f : 3.0f);
+	const float MinutesWithFractionWidth = MinutesWidth + (FractionWidth - DotWidth * FractionKern);
+	return std::max(HoursWidth, MinutesWithFractionWidth);
+}
+
+struct SExScoreboardMiddleColumns
+{
+	float m_NameLength;
+	float m_ClanOffsetDelta;
+	float m_ClanLength;
+};
+
+inline SExScoreboardMiddleColumns ExScoreboardResolveMiddleColumns(float AvailableMiddle, float FontSize, float ClanHeaderWidth, bool ShowClan, float MiddleGap = 5.0f)
+{
+	const float Available = std::max(0.0f, AvailableMiddle);
+	if(!ShowClan)
+		return {Available, Available, 0.0f};
+
+	const float Gap = std::clamp(MiddleGap, 0.0f, Available);
+	const float Usable = Available - Gap;
+	// 战队名缓冲区只有 MAX_CLAN_LENGTH 字节，宽列按表头和常见战队名的宽度封顶。
+	const float MaxClan = std::max(ClanHeaderWidth, FontSize * 7.5f);
+	const float PreferredMinClan = std::max(ClanHeaderWidth, FontSize * 4.5f);
+	const float MinClan = std::min(Usable * 0.42f, PreferredMinClan);
+	const float PreferredClan = std::clamp(Usable * 0.36f, std::min(MinClan, MaxClan), MaxClan);
+	const float ClanLength = std::clamp(PreferredClan, 0.0f, Usable);
+	const float NameLength = std::max(0.0f, Usable - ClanLength);
+	// 战队区两侧各留半档间距。
+	return {NameLength, NameLength + Gap * 0.5f, ClanLength};
+}
+
+enum class EExScoreboardStatsColumn
+{
+	NONE,
+	POINTS,
+	PLAYTIME,
+	AXIOM,
+};
+
+inline EExScoreboardStatsColumn ExScoreboardResolveStatsColumn(bool ShowPlaytime, bool HasAxiomScoreMode, bool ShowPoints)
+{
+	if(ShowPlaytime)
+		return EExScoreboardStatsColumn::PLAYTIME;
+	if(HasAxiomScoreMode)
+		return EExScoreboardStatsColumn::AXIOM;
+	return ShowPoints ? EExScoreboardStatsColumn::POINTS : EExScoreboardStatsColumn::NONE;
+}
+
+inline float ExScoreboardPanelBaseWidth(int ScoreboardColumns, float ClientBrandExtraWidth, float StatsExtraWidth)
+{
+	const float BaseWidth = ScoreboardColumns == 1 ? 450.0f : 850.0f;
+	return BaseWidth + ScoreboardColumns * (ClientBrandExtraWidth + StatsExtraWidth);
+}
+
+inline SRoundedSurfaceParams ExScoreboardTeamBandSurface(int PreviousTeam, int NextTeam, float LineHeight)
+{
+	SRoundedSurfaceParams Surface;
+	Surface.m_Corners = IGraphics::CORNER_NONE;
+	if(PreviousTeam == TEAM_FLOCK)
+		Surface.m_Corners |= IGraphics::CORNER_T;
+	if(NextTeam == TEAM_FLOCK)
+		Surface.m_Corners |= IGraphics::CORNER_B;
+	Surface.m_Radius = Surface.m_Corners == IGraphics::CORNER_NONE ? 0.0f : ui_token::list::RowRadius(LineHeight);
+	return Surface;
+}
+
+inline CUIRect ExScoreboardSelectedRowRect(CUIRect Row, bool HasTeamBand)
+{
+	if(HasTeamBand)
+	{
+		// 队伍底色两端本来就是 RowRadius 圆角，选中胶囊同半径即可贴合；
+		// 只退半档行距留一条缝，不能按圆角半径整体内收——行右缘到延迟数字
+		// 只有 ExScoreboardRowInsetX 的内边距，内收一多数字就落到半圆弧外。
+		Row.VMargin(std::min(Row.w * 0.5f, ui_token::list::ROW_SPACING * 0.5f), &Row);
+	}
+	return Row;
+}
+
+struct SExScoreboardRowMetrics
+{
+	float m_LineHeight = 20.0f;
+	float m_FontSize = 12.0f;
+	float m_TeeSizeMod = 0.4f;
+	float m_Spacing = 0.0f;
+	float m_RoundRadius = 2.5f;
+};
+
+inline SExScoreboardRowMetrics ExScoreboardPreferredRowMetrics(int NumRows, bool Scroll)
+{
+	SExScoreboardRowMetrics Metrics;
+	if(!Scroll && NumRows <= 8)
+		Metrics = {30.0f, 12.0f, 0.5f, 8.0f, 5.0f};
+	else if(!Scroll && NumRows <= 12)
+		Metrics = {25.0f, 12.0f, 0.45f, 2.5f, 5.0f};
+	else if(!Scroll && NumRows > 16)
+		Metrics = {16.0f, 12.0f, 0.25f, 0.0f, 2.5f};
+	return Metrics;
+}
+
+inline SExScoreboardRowMetrics ExScoreboardRowMetrics(float AvailableHeight, int NumRows, int NumTeamLabels, int NumTeamModeLabels, bool Scroll)
+{
+	SExScoreboardRowMetrics Metrics = ExScoreboardPreferredRowMetrics(NumRows, Scroll);
+	const float RequiredHeight = ScoreboardRowsHeight(NumRows, NumTeamLabels, NumTeamModeLabels, Metrics.m_LineHeight, Metrics.m_Spacing, Metrics.m_FontSize / 1.5f, std::min(SCOREBOARD_TEAM_MODE_ICON_SIZE, Metrics.m_FontSize));
+	const float FitScale = RequiredHeight > 0.0f ? std::max(0.0f, AvailableHeight) / RequiredHeight : 1.0f;
+	const float Scale = Scroll ? 1.0f : std::min(NumRows > 16 ? 1.25f : 1.0f, FitScale);
+	Metrics.m_LineHeight *= Scale;
+	Metrics.m_FontSize *= Scale;
+	Metrics.m_TeeSizeMod *= Scale;
+	Metrics.m_Spacing *= Scale;
+	Metrics.m_RoundRadius *= Scale;
+	// 多人列利用新增纵向空间；字号适度放大后将剩余高度均匀分配给玩家行。
+	if(!Scroll && NumRows > 16)
+	{
+		const float UsedHeight = ScoreboardRowsHeight(NumRows, NumTeamLabels, NumTeamModeLabels, Metrics.m_LineHeight, Metrics.m_Spacing, Metrics.m_FontSize / 1.5f, std::min(SCOREBOARD_TEAM_MODE_ICON_SIZE, Metrics.m_FontSize));
+		Metrics.m_LineHeight += std::max(0.0f, AvailableHeight - UsedHeight) / NumRows;
+	}
+	return Metrics;
+}
+
+#endif

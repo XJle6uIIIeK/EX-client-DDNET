@@ -1,19 +1,19 @@
 // 请抬头享受阳光｜日子很好 我很我---------致咩子
-#include <game/client/components/qmclient/map_history_ui.h>
-#include <game/client/components/qmclient/map_vote_difficulty.h>
+#include <game/client/components/exclient/map_history_ui.h>
+#include <game/client/components/exclient/map_vote_difficulty.h>
 #include <game/client/components/tclient/map_history.h>
 
 #include <gtest/gtest.h>
 
 #include <limits>
 
-using namespace QmMapHistory;
+using namespace ExMapHistory;
 
 TEST(MapHistoryUi, WorkspaceChromeScalesWithAvailableHeightWithinReadableBounds)
 {
-	const QmMapHistoryUi::SWorkspaceMetrics Compact = QmMapHistoryUi::WorkspaceMetrics(320.0f);
-	const QmMapHistoryUi::SWorkspaceMetrics Standard = QmMapHistoryUi::WorkspaceMetrics(520.0f);
-	const QmMapHistoryUi::SWorkspaceMetrics Tall = QmMapHistoryUi::WorkspaceMetrics(900.0f);
+	const ExMapHistoryUi::SWorkspaceMetrics Compact = ExMapHistoryUi::WorkspaceMetrics(320.0f);
+	const ExMapHistoryUi::SWorkspaceMetrics Standard = ExMapHistoryUi::WorkspaceMetrics(520.0f);
+	const ExMapHistoryUi::SWorkspaceMetrics Tall = ExMapHistoryUi::WorkspaceMetrics(900.0f);
 
 	// 页签高度固定取设置页胶囊页签那一档 token：收藏地图页与统计数据页顶部同一种页签，
 	// 不随窗口高度浮出一个 22~28 之间的高度。
@@ -31,29 +31,29 @@ TEST(MapHistoryUi, WorkspaceChromeScalesWithAvailableHeightWithinReadableBounds)
 
 TEST(MapHistoryUi, CardHeightFillsHistoryPanelWithWholeRows)
 {
-	EXPECT_EQ(QmMapHistoryUi::VisibleCardRows(116.0f), 2);
-	EXPECT_FLOAT_EQ(QmMapHistoryUi::CardRowHeight(116.0f), 58.0f);
-	EXPECT_EQ(QmMapHistoryUi::VisibleCardRows(409.4f), 7);
-	EXPECT_FLOAT_EQ(QmMapHistoryUi::CardRowHeight(409.4f), 409.4f / 7.0f);
-	EXPECT_EQ(QmMapHistoryUi::VisibleCardRows(1001.0f), 14);
-	EXPECT_FLOAT_EQ(QmMapHistoryUi::CardRowHeight(1001.0f), 1001.0f / 14.0f);
+	EXPECT_EQ(ExMapHistoryUi::VisibleCardRows(116.0f), 2);
+	EXPECT_FLOAT_EQ(ExMapHistoryUi::CardRowHeight(116.0f), 58.0f);
+	EXPECT_EQ(ExMapHistoryUi::VisibleCardRows(409.4f), 7);
+	EXPECT_FLOAT_EQ(ExMapHistoryUi::CardRowHeight(409.4f), 409.4f / 7.0f);
+	EXPECT_EQ(ExMapHistoryUi::VisibleCardRows(1001.0f), 14);
+	EXPECT_FLOAT_EQ(ExMapHistoryUi::CardRowHeight(1001.0f), 1001.0f / 14.0f);
 }
 
 TEST(MapHistoryUi, ResponsiveGridPreservesCompactCardAspect)
 {
-	EXPECT_EQ(QmMapHistoryUi::GridColumns(224.0f, 60.0f), 1);
-	EXPECT_EQ(QmMapHistoryUi::GridColumns(450.0f, 60.0f), 2);
-	EXPECT_EQ(QmMapHistoryUi::GridColumns(675.0f, 60.0f), 3);
-	EXPECT_EQ(QmMapHistoryUi::GridColumns(900.0f, 60.0f), 4);
-	EXPECT_EQ(QmMapHistoryUi::GridColumns(900.0f, 72.0f), 3);
-	EXPECT_EQ(QmMapHistoryUi::GridColumns(2000.0f, 60.0f), 8);
-	EXPECT_EQ(QmMapHistoryUi::GridColumns(4050.0f, 72.0f), 15);
+	EXPECT_EQ(ExMapHistoryUi::GridColumns(224.0f, 60.0f), 1);
+	EXPECT_EQ(ExMapHistoryUi::GridColumns(450.0f, 60.0f), 2);
+	EXPECT_EQ(ExMapHistoryUi::GridColumns(675.0f, 60.0f), 3);
+	EXPECT_EQ(ExMapHistoryUi::GridColumns(900.0f, 60.0f), 4);
+	EXPECT_EQ(ExMapHistoryUi::GridColumns(900.0f, 72.0f), 3);
+	EXPECT_EQ(ExMapHistoryUi::GridColumns(2000.0f, 60.0f), 8);
+	EXPECT_EQ(ExMapHistoryUi::GridColumns(4050.0f, 72.0f), 15);
 }
 
 TEST(MapHistoryUi, NarrowControlsStackRelativeToControlHeight)
 {
-	EXPECT_TRUE(QmMapHistoryUi::StackControls(549.0f, 22.0f));
-	EXPECT_FALSE(QmMapHistoryUi::StackControls(550.0f, 22.0f));
+	EXPECT_TRUE(ExMapHistoryUi::StackControls(549.0f, 22.0f));
+	EXPECT_FALSE(ExMapHistoryUi::StackControls(550.0f, 22.0f));
 }
 
 TEST(MapHistory, RepeatedVisitsAggregateByStableMapId)
@@ -263,7 +263,7 @@ TEST(MapVoteDifficulty, KeepsFirstValidMatchAndCaseInsensitiveExactNames)
 		str_copy(aOptions[i].m_aDescription, apDescriptions[i]);
 		aOptions[i].m_pNext = i < 4 ? &aOptions[i + 1] : nullptr;
 	}
-	CQmMapVoteDifficulty Cache;
+	CExMapVoteDifficulty Cache;
 	EXPECT_EQ(Cache.Find(1, aOptions, "AlPhA"), 3);
 	EXPECT_EQ(Cache.Find(1, aOptions, "Alpha Two"), 5);
 	EXPECT_EQ(Cache.Find(1, aOptions, "beta"), 0);
@@ -275,7 +275,7 @@ TEST(MapVoteDifficulty, RevisionRebuildsAfterSameCountReplacementAndClear)
 {
 	CVoteOptionClient Option = {};
 	str_copy(Option.m_aDescription, "Map by author 2/5");
-	CQmMapVoteDifficulty Cache;
+	CExMapVoteDifficulty Cache;
 	EXPECT_EQ(Cache.Find(4, &Option, "Map"), 2);
 	str_copy(Option.m_aDescription, "Other by author 4/5");
 	EXPECT_EQ(Cache.Find(4, &Option, "Map"), 2);
@@ -286,7 +286,7 @@ TEST(MapVoteDifficulty, RevisionRebuildsAfterSameCountReplacementAndClear)
 
 TEST(MapVoteDifficulty, PreservesStarParsingAndRejectsMalformedDescriptions)
 {
-	CQmMapVoteDifficulty Cache;
+	CExMapVoteDifficulty Cache;
 	CVoteOptionClient Option = {};
 	str_copy(Option.m_aDescription, "Map BY author 00000005/5");
 	EXPECT_EQ(Cache.Find(1, &Option, "Map"), 0);
@@ -302,92 +302,92 @@ TEST(MapVoteDifficulty, PreservesStarParsingAndRejectsMalformedDescriptions)
 
 TEST(MapVoteDifficulty, BrowserFilterStarChipsToggleIndependentBits)
 {
-	EXPECT_FALSE(QmMapVotes::MapBrowserStarSelected(0, 1));
+	EXPECT_FALSE(ExMapVotes::MapBrowserStarSelected(0, 1));
 	for(int Star = 1; Star <= 5; ++Star)
 	{
-		const int Mask = QmMapVotes::ToggleMapBrowserStar(0, Star);
+		const int Mask = ExMapVotes::ToggleMapBrowserStar(0, Star);
 		EXPECT_EQ(Mask, 1 << Star);
-		EXPECT_TRUE(QmMapVotes::MapBrowserStarSelected(Mask, Star));
+		EXPECT_TRUE(ExMapVotes::MapBrowserStarSelected(Mask, Star));
 		// 再点一次同一胶囊只取消这一位，配置回到不筛选。
-		EXPECT_EQ(QmMapVotes::ToggleMapBrowserStar(Mask, Star), 0);
+		EXPECT_EQ(ExMapVotes::ToggleMapBrowserStar(Mask, Star), 0);
 	}
 
 	// 难度胶囊可任意组合：筛选命中的是掩码里的星级集合，而不是单一档位。
-	const int Combined = QmMapVotes::ToggleMapBrowserStar(QmMapVotes::ToggleMapBrowserStar(0, 2), 5);
+	const int Combined = ExMapVotes::ToggleMapBrowserStar(ExMapVotes::ToggleMapBrowserStar(0, 2), 5);
 	EXPECT_EQ(Combined, (1 << 2) | (1 << 5));
-	EXPECT_TRUE(QmMapVotes::MapBrowserStarSelected(Combined, 2));
-	EXPECT_TRUE(QmMapVotes::MapBrowserStarSelected(Combined, 5));
-	EXPECT_FALSE(QmMapVotes::MapBrowserStarSelected(Combined, 3));
-	EXPECT_TRUE(QmMapVotes::MatchesFilter(5, nullptr, 7, false, Combined, 0, false, false));
-	EXPECT_FALSE(QmMapVotes::MatchesFilter(4, nullptr, 7, false, Combined, 0, false, false));
+	EXPECT_TRUE(ExMapVotes::MapBrowserStarSelected(Combined, 2));
+	EXPECT_TRUE(ExMapVotes::MapBrowserStarSelected(Combined, 5));
+	EXPECT_FALSE(ExMapVotes::MapBrowserStarSelected(Combined, 3));
+	EXPECT_TRUE(ExMapVotes::MatchesFilter(5, nullptr, 7, false, Combined, 0, false, false));
+	EXPECT_FALSE(ExMapVotes::MatchesFilter(4, nullptr, 7, false, Combined, 0, false, false));
 
 	// 越界星级不写进掩码，非法配置不会让界面出现无效胶囊。
-	EXPECT_EQ(QmMapVotes::ToggleMapBrowserStar(1 << 3, 0), 1 << 3);
-	EXPECT_EQ(QmMapVotes::ToggleMapBrowserStar(1 << 3, 6), 1 << 3);
-	EXPECT_FALSE(QmMapVotes::MapBrowserStarSelected(1 << 3, 0));
-	EXPECT_FALSE(QmMapVotes::MapBrowserStarSelected(1 << 3, 7));
+	EXPECT_EQ(ExMapVotes::ToggleMapBrowserStar(1 << 3, 0), 1 << 3);
+	EXPECT_EQ(ExMapVotes::ToggleMapBrowserStar(1 << 3, 6), 1 << 3);
+	EXPECT_FALSE(ExMapVotes::MapBrowserStarSelected(1 << 3, 0));
+	EXPECT_FALSE(ExMapVotes::MapBrowserStarSelected(1 << 3, 7));
 }
 
 TEST(MapVoteDifficulty, BrowserFilterSliderLevelsMapSixSharedTiers)
 {
-	EXPECT_EQ(QmMapVotes::MapBrowserCategoryLevel(0), 0);
+	EXPECT_EQ(ExMapVotes::MapBrowserCategoryLevel(0), 0);
 	for(int Level = 1; Level <= 6; ++Level)
 	{
-		const int Mask = QmMapVotes::MapBrowserCategoryMaskForLevel(Level);
+		const int Mask = ExMapVotes::MapBrowserCategoryMaskForLevel(Level);
 		EXPECT_EQ(Mask, 1 << (Level - 1));
-		EXPECT_EQ(QmMapVotes::MapBrowserCategoryLevel(Mask), Level);
+		EXPECT_EQ(ExMapVotes::MapBrowserCategoryLevel(Mask), Level);
 		// 滑条档位与右侧面板胶囊共用同一份类别键与位序。
-		EXPECT_EQ(QmMapVotes::MapBrowserCategoryBit(QmMapVotes::s_apMapBrowserCategoryKeys[Level - 1]), Level - 1);
+		EXPECT_EQ(ExMapVotes::MapBrowserCategoryBit(ExMapVotes::s_apMapBrowserCategoryKeys[Level - 1]), Level - 1);
 	}
 	// 多选或侧栏专属类别都不对应单一档位，界面显示「自定义」。
-	EXPECT_EQ(QmMapVotes::MapBrowserCategoryLevel((1 << 0) | (1 << 2)), -1);
-	EXPECT_EQ(QmMapVotes::MapBrowserCategoryLevel(1 << 6), -1);
-	EXPECT_EQ(QmMapVotes::MapBrowserCategoryMaskForLevel(-1), 0);
-	EXPECT_EQ(QmMapVotes::MapBrowserCategoryMaskForLevel(7), 0);
+	EXPECT_EQ(ExMapVotes::MapBrowserCategoryLevel((1 << 0) | (1 << 2)), -1);
+	EXPECT_EQ(ExMapVotes::MapBrowserCategoryLevel(1 << 6), -1);
+	EXPECT_EQ(ExMapVotes::MapBrowserCategoryMaskForLevel(-1), 0);
+	EXPECT_EQ(ExMapVotes::MapBrowserCategoryMaskForLevel(7), 0);
 }
 
 TEST(MapVoteDifficulty, BrowserFilterFavoriteSwitchIsIndependent)
 {
-	EXPECT_TRUE(QmMapVotes::MatchesFilter(3, "Brutal", 4, false, 1 << 3, 0, true, true));
-	EXPECT_FALSE(QmMapVotes::MatchesFilter(3, "Brutal", 4, false, 1 << 3, 0, true, false));
-	EXPECT_TRUE(QmMapVotes::MatchesFilter(3, "Brutal", 4, false, 1 << 3, 0, false, false));
-	EXPECT_FALSE(QmMapVotes::MatchesFilter(2, "Brutal", 4, false, 1 << 3, 0, true, true));
+	EXPECT_TRUE(ExMapVotes::MatchesFilter(3, "Brutal", 4, false, 1 << 3, 0, true, true));
+	EXPECT_FALSE(ExMapVotes::MatchesFilter(3, "Brutal", 4, false, 1 << 3, 0, true, false));
+	EXPECT_TRUE(ExMapVotes::MatchesFilter(3, "Brutal", 4, false, 1 << 3, 0, false, false));
+	EXPECT_FALSE(ExMapVotes::MatchesFilter(2, "Brutal", 4, false, 1 << 3, 0, true, true));
 }
 
 TEST(MapVoteDifficulty, BrowserFilterKeepsEmptyServersUnlessEmptyOnlyIsOn)
 {
 	// 「不筛选」档必须保留空服务器：引擎侧只在 empty_only 打开时隐藏有人的服务器，
 	// 客户端列表层的二次过滤不能把默认档的空服一并滤掉。
-	EXPECT_TRUE(QmMapVotes::MatchesFilter(3, "Brutal", 0, false, 0, 0, false, false));
-	EXPECT_TRUE(QmMapVotes::MatchesFilter(-1, nullptr, 0, false, 0, 0, false, false));
+	EXPECT_TRUE(ExMapVotes::MatchesFilter(3, "Brutal", 0, false, 0, 0, false, false));
+	EXPECT_TRUE(ExMapVotes::MatchesFilter(-1, nullptr, 0, false, 0, 0, false, false));
 	// 打开「只看空服」后：空服保留，有人的服务器隐藏。
-	EXPECT_TRUE(QmMapVotes::MatchesFilter(3, "Brutal", 0, true, 0, 0, false, false));
-	EXPECT_FALSE(QmMapVotes::MatchesFilter(3, "Brutal", 1, true, 0, 0, false, false));
+	EXPECT_TRUE(ExMapVotes::MatchesFilter(3, "Brutal", 0, true, 0, 0, false, false));
+	EXPECT_FALSE(ExMapVotes::MatchesFilter(3, "Brutal", 1, true, 0, 0, false, false));
 	// 星级与空服条件叠加时两条都必须满足。
-	EXPECT_TRUE(QmMapVotes::MatchesFilter(3, "Brutal", 0, true, 1 << 3, 0, false, false));
-	EXPECT_FALSE(QmMapVotes::MatchesFilter(2, "Brutal", 0, true, 1 << 3, 0, false, false));
+	EXPECT_TRUE(ExMapVotes::MatchesFilter(3, "Brutal", 0, true, 1 << 3, 0, false, false));
+	EXPECT_FALSE(ExMapVotes::MatchesFilter(2, "Brutal", 0, true, 1 << 3, 0, false, false));
 }
 
 TEST(MapVoteDifficulty, BrowserFilterCategoryKeepsUnresolvableServersVisible)
 {
-	const int BrutalBit = QmMapVotes::MapBrowserCategoryBit("Brutal");
+	const int BrutalBit = ExMapVotes::MapBrowserCategoryBit("Brutal");
 	ASSERT_GE(BrutalBit, 0);
-	const int Mask = QmMapVotes::ToggleMapBrowserCategory(0, BrutalBit);
+	const int Mask = ExMapVotes::ToggleMapBrowserCategory(0, BrutalBit);
 	// 勾选类别后同类保留、异类筛掉，判不出类别（Gores 的 kog 服、无难度词的名字）保留。
-	EXPECT_TRUE(QmMapVotes::MatchesFilter(-1, "Brutal", 3, false, 0, Mask, false, false));
-	EXPECT_FALSE(QmMapVotes::MatchesFilter(-1, "Novice", 3, false, 0, Mask, false, false));
-	EXPECT_TRUE(QmMapVotes::MatchesFilter(-1, nullptr, 3, false, 0, Mask, false, false));
-	EXPECT_TRUE(QmMapVotes::MatchesFilter(-1, "", 3, false, 0, Mask, false, false));
+	EXPECT_TRUE(ExMapVotes::MatchesFilter(-1, "Brutal", 3, false, 0, Mask, false, false));
+	EXPECT_FALSE(ExMapVotes::MatchesFilter(-1, "Novice", 3, false, 0, Mask, false, false));
+	EXPECT_TRUE(ExMapVotes::MatchesFilter(-1, nullptr, 3, false, 0, Mask, false, false));
+	EXPECT_TRUE(ExMapVotes::MatchesFilter(-1, "", 3, false, 0, Mask, false, false));
 	// 目录侧的点号写法与界面键名必须落到同一位。
-	EXPECT_EQ(QmMapVotes::MapBrowserCategoryBit("DDmaX.Next"), QmMapVotes::MapBrowserCategoryBit("DDmaX Next"));
-	EXPECT_GE(QmMapVotes::MapBrowserCategoryBit("DDmaX.Next"), 0);
+	EXPECT_EQ(ExMapVotes::MapBrowserCategoryBit("DDmaX.Next"), ExMapVotes::MapBrowserCategoryBit("DDmaX Next"));
+	EXPECT_GE(ExMapVotes::MapBrowserCategoryBit("DDmaX.Next"), 0);
 	// 未收录类别名与越界位不改变掩码。
-	EXPECT_EQ(QmMapVotes::MapBrowserCategoryBit("Unknown"), -1);
-	EXPECT_EQ(QmMapVotes::ToggleMapBrowserCategory(0, -1), 0);
-	EXPECT_EQ(QmMapVotes::ToggleMapBrowserCategory(0, QmMapVotes::MAP_BROWSER_CATEGORY_COUNT), 0);
+	EXPECT_EQ(ExMapVotes::MapBrowserCategoryBit("Unknown"), -1);
+	EXPECT_EQ(ExMapVotes::ToggleMapBrowserCategory(0, -1), 0);
+	EXPECT_EQ(ExMapVotes::ToggleMapBrowserCategory(0, ExMapVotes::MAP_BROWSER_CATEGORY_COUNT), 0);
 	// 多次勾选累积成集合，再点一次只取消自身。
-	const int Combined = QmMapVotes::ToggleMapBrowserCategory(Mask, QmMapVotes::MapBrowserCategoryBit("Fun"));
-	EXPECT_TRUE(QmMapVotes::MapBrowserCategorySelected(Combined, BrutalBit));
-	EXPECT_TRUE(QmMapVotes::MapBrowserCategorySelected(Combined, QmMapVotes::MapBrowserCategoryBit("Fun")));
-	EXPECT_EQ(QmMapVotes::ToggleMapBrowserCategory(Combined, BrutalBit), 1 << QmMapVotes::MapBrowserCategoryBit("Fun"));
+	const int Combined = ExMapVotes::ToggleMapBrowserCategory(Mask, ExMapVotes::MapBrowserCategoryBit("Fun"));
+	EXPECT_TRUE(ExMapVotes::MapBrowserCategorySelected(Combined, BrutalBit));
+	EXPECT_TRUE(ExMapVotes::MapBrowserCategorySelected(Combined, ExMapVotes::MapBrowserCategoryBit("Fun")));
+	EXPECT_EQ(ExMapVotes::ToggleMapBrowserCategory(Combined, BrutalBit), 1 << ExMapVotes::MapBrowserCategoryBit("Fun"));
 }

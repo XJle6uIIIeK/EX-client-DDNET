@@ -12,7 +12,7 @@
 #include <engine/shared/jsonwriter.h>
 #include <engine/shared/localization.h>
 
-#include <game/client/QmUi/UiTextRenderState.h>
+#include <game/client/ExUi/UiTextRenderState.h>
 #include <game/client/components/camera.h>
 #include <game/client/components/chat.h>
 #include <game/client/components/console.h>
@@ -22,7 +22,7 @@
 #include <game/client/components/spectator.h>
 #include <game/client/components/voting.h>
 #include <game/client/gameclient.h>
-#include <game/client/qm_icon_label_runs.h>
+#include <game/client/ex_icon_label_runs.h>
 #include <game/localization.h>
 
 #include <algorithm>
@@ -50,7 +50,7 @@ static constexpr std::chrono::milliseconds LONG_TOUCH_DURATION = 500ms;
 static constexpr std::chrono::milliseconds BIND_REPEAT_INITIAL_DELAY = 250ms;
 static constexpr std::chrono::nanoseconds BIND_REPEAT_RATE = std::chrono::nanoseconds(1s) / 15;
 
-using qm_touch_controls::CONFIGURATION_FILENAME;
+using ex_touch_controls::CONFIGURATION_FILENAME;
 
 /* This is required for the localization script to find the labels of the default bind buttons specified in the configuration file:
 Localizable("Move left") Localizable("Move right") Localizable("Jump") Localizable("Prev. weapon") Localizable("Next weapon")
@@ -290,7 +290,7 @@ void CTouchControls::RenderButtonLabel(const CButtonLabel &Label, const CUIRect 
 	TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
 	// 两次调用无分配分段器完成测量和绘制，正文与图标共享布局尺寸。
 	float Width = 0.0f;
-	QmVisitIconLabelRuns(Label.m_pLabel, [&](const SQmIconLabelRun &Run) {
+	ExVisitIconLabelRuns(Label.m_pLabel, [&](const SExIconLabelRun &Run) {
 		Width += Run.m_IsIcon ? FontSize : TextRender()->TextWidth(FontSize, Run.m_pText, Run.m_Length);
 	});
 	if(Width > 0.0f)
@@ -307,13 +307,13 @@ void CTouchControls::RenderButtonLabel(const CButtonLabel &Label, const CUIRect 
 			Y += (Rect.h - Size) / 2.0f;
 		else if(Align & TEXTALIGN_BOTTOM)
 			Y += Rect.h - Size;
-		QmVisitIconLabelRuns(Label.m_pLabel, [&](const SQmIconLabelRun &Run) {
+		ExVisitIconLabelRuns(Label.m_pLabel, [&](const SExIconLabelRun &Run) {
 			if(Run.m_IsIcon)
 			{
 				char aGlyph[5];
 				mem_copy(aGlyph, Run.m_pText, Run.m_Length);
 				aGlyph[Run.m_Length] = '\0';
-				Ui()->DrawQmIconAt(X, Y, Size, Run.m_Icon, Run.m_pFallback != nullptr ? Run.m_pFallback : aGlyph, TextRender()->GetTextColor());
+				Ui()->DrawExIconAt(X, Y, Size, Run.m_Icon, Run.m_pFallback != nullptr ? Run.m_pFallback : aGlyph, TextRender()->GetTextColor());
 				X += Size;
 			}
 			else
@@ -890,7 +890,7 @@ void CTouchControls::RenderChatCloseButtons()
 
 bool CTouchControls::OnTouchState(std::vector<IInput::CTouchFingerState> &vTouchFingerStates)
 {
-	if(qm_mobile_spectator::Enabled() || !g_Config.m_ClTouchControls ||
+	if(ex_mobile_spectator::Enabled() || !g_Config.m_ClTouchControls ||
 		(Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK))
 	{
 		ResetButtons();
@@ -923,7 +923,7 @@ bool CTouchControls::OnTouchState(std::vector<IInput::CTouchFingerState> &vTouch
 
 void CTouchControls::OnRender()
 {
-	if(qm_mobile_spectator::Enabled())
+	if(ex_mobile_spectator::Enabled())
 		return;
 	if(!g_Config.m_ClTouchControls)
 		return;
@@ -985,7 +985,7 @@ bool CTouchControls::LoadConfigurationFromClipboard()
 
 bool CTouchControls::SaveConfigurationToFile()
 {
-	const bool Saved = qm_touch_controls::SaveConfiguration(*Storage(), [this](CJsonWriter &Writer) { WriteConfiguration(&Writer); });
+	const bool Saved = ex_touch_controls::SaveConfiguration(*Storage(), [this](CJsonWriter &Writer) { WriteConfiguration(&Writer); });
 	if(!Saved)
 		log_error("touch_controls", "Failed to save configuration to '%s'", CONFIGURATION_FILENAME);
 	return Saved;
@@ -1873,9 +1873,9 @@ void CTouchControls::UpdateButtonsEditor(const std::vector<IInput::CTouchFingerS
 	if(vTouchFingerStates.empty())
 		m_PreventSaving = false;
 
-	if(qm_touch_controls::UpdateLongPressExclusions(m_vLongPressExclusions, vTouchFingerStates))
+	if(ex_touch_controls::UpdateLongPressExclusions(m_vLongPressExclusions, vTouchFingerStates))
 	{
-		if(!m_LongPressFingerState.has_value() || !qm_touch_controls::SamePress(*m_LongPressFingerState, vTouchFingerStates[0]))
+		if(!m_LongPressFingerState.has_value() || !ex_touch_controls::SamePress(*m_LongPressFingerState, vTouchFingerStates[0]))
 			m_AccumulatedDelta = vec2(0.0f, 0.0f);
 		m_LongPressFingerState = vTouchFingerStates[0];
 	}

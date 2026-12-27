@@ -8,7 +8,7 @@
 // 覆盖只链接进独立测试程序；故障开关仅在子进程的目标操作期间启用。
 void *operator new(std::size_t Size)
 {
-	if(CQmScriptAllocationFailure::FailNextAllocation())
+	if(CExScriptAllocationFailure::FailNextAllocation())
 		throw std::bad_alloc();
 	if(void *pMemory = std::malloc(Size == 0 ? 1 : Size))
 		return pMemory;

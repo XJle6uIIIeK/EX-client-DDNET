@@ -1,5 +1,5 @@
-#include <game/client/components/qmclient/qm_chat_avatar.h>
-#include <game/client/components/qmclient/skin7_part_load_job.h>
+#include <game/client/components/exclient/ex_chat_avatar.h>
+#include <game/client/components/exclient/skin7_part_load_job.h>
 
 #include <gtest/gtest.h>
 #include <test/support/job_wait.h>
@@ -11,7 +11,7 @@
 
 namespace
 {
-	using TJob = CQmSkin7PartLoadJob;
+	using TJob = CExSkin7PartLoadJob;
 
 	// 只隔离依赖生成素材布局的准备边界；读文件、PNG、灰度和发布均走真实实现。
 	void PrepareBoundary(TJob::SResult &Result)
@@ -26,13 +26,13 @@ namespace
 
 	void FailAfterPartialPreparation(TJob::SResult &Result)
 	{
-		auto pSource = std::make_shared<QmChatAvatar::SSource>();
-		pSource->m_aSprites[QmChatAvatar::BODY].m_vRgba.resize(16, 42);
+		auto pSource = std::make_shared<ExChatAvatar::SSource>();
+		pSource->m_aSprites[ExChatAvatar::BODY].m_vRgba.resize(16, 42);
 		Result.m_pChatAvatarOriginal = std::move(pSource);
 		throw std::runtime_error("preparation failure");
 	}
 
-	class CQmSkin7PartLoadJobTest : public ::testing::Test
+	class CExSkin7PartLoadJobTest : public ::testing::Test
 	{
 	protected:
 		CTestInfo m_Info;
@@ -90,14 +90,14 @@ namespace
 			EXPECT_FALSE(Result.m_Success);
 			EXPECT_EQ(Result.m_OriginalImage.m_pData, nullptr);
 			EXPECT_EQ(Result.m_GrayscaleImage.m_pData, nullptr);
-			EXPECT_EQ(Result.m_QmSkinOutline, nullptr);
+			EXPECT_EQ(Result.m_ExSkinOutline, nullptr);
 			EXPECT_EQ(Result.m_pChatAvatarOriginal, nullptr);
 			EXPECT_EQ(Result.m_pChatAvatarColorable, nullptr);
 		}
 	};
 }
 
-TEST_F(CQmSkin7PartLoadJobTest, NativePngPublishesOwnedPixelsAndMetadata)
+TEST_F(CExSkin7PartLoadJobTest, NativePngPublishesOwnedPixelsAndMetadata)
 {
 	WritePng();
 	auto pJob = Queue();
@@ -121,7 +121,7 @@ TEST_F(CQmSkin7PartLoadJobTest, NativePngPublishesOwnedPixelsAndMetadata)
 	EXPECT_STREQ(Result.m_aName, "part");
 }
 
-TEST_F(CQmSkin7PartLoadJobTest, MissingFileCompletesWithFailedResult)
+TEST_F(CExSkin7PartLoadJobTest, MissingFileCompletesWithFailedResult)
 {
 	auto pJob = Queue();
 	ASSERT_TRUE(WaitForJobDone(*pJob));
@@ -129,7 +129,7 @@ TEST_F(CQmSkin7PartLoadJobTest, MissingFileCompletesWithFailedResult)
 	ExpectFailedResult(pJob->GetResult());
 }
 
-TEST_F(CQmSkin7PartLoadJobTest, MalformedPngCompletesWithFailedResult)
+TEST_F(CExSkin7PartLoadJobTest, MalformedPngCompletesWithFailedResult)
 {
 	IOHANDLE File = m_pStorage->OpenFile("skins7/part.png", IOFLAG_WRITE, IStorage::TYPE_SAVE);
 	ASSERT_NE(File, nullptr);
@@ -141,7 +141,7 @@ TEST_F(CQmSkin7PartLoadJobTest, MalformedPngCompletesWithFailedResult)
 	ExpectFailedResult(pJob->GetResult());
 }
 
-TEST_F(CQmSkin7PartLoadJobTest, RgbPngKeepsExistingFormatRejection)
+TEST_F(CExSkin7PartLoadJobTest, RgbPngKeepsExistingFormatRejection)
 {
 	WritePng(CImageInfo::FORMAT_RGB);
 	auto pJob = Queue();
@@ -150,7 +150,7 @@ TEST_F(CQmSkin7PartLoadJobTest, RgbPngKeepsExistingFormatRejection)
 	ExpectFailedResult(pJob->GetResult());
 }
 
-TEST_F(CQmSkin7PartLoadJobTest, PreparationAllocationExceptionCompletesInsteadOfLeavingPending)
+TEST_F(CExSkin7PartLoadJobTest, PreparationAllocationExceptionCompletesInsteadOfLeavingPending)
 {
 	WritePng();
 	auto pJob = Queue(FailAllocation);
@@ -159,7 +159,7 @@ TEST_F(CQmSkin7PartLoadJobTest, PreparationAllocationExceptionCompletesInsteadOf
 	ExpectFailedResult(pJob->GetResult());
 }
 
-TEST_F(CQmSkin7PartLoadJobTest, PartialPreparationExceptionDiscardsPixelsAndSharedPayload)
+TEST_F(CExSkin7PartLoadJobTest, PartialPreparationExceptionDiscardsPixelsAndSharedPayload)
 {
 	WritePng();
 	auto pJob = Queue(FailAfterPartialPreparation);
@@ -168,7 +168,7 @@ TEST_F(CQmSkin7PartLoadJobTest, PartialPreparationExceptionDiscardsPixelsAndShar
 	ExpectFailedResult(pJob->GetResult());
 }
 
-TEST_F(CQmSkin7PartLoadJobTest, LaterJobCanSucceedAfterPreparationException)
+TEST_F(CExSkin7PartLoadJobTest, LaterJobCanSucceedAfterPreparationException)
 {
 	WritePng();
 	auto pFailed = Queue(FailAllocation);
@@ -181,7 +181,7 @@ TEST_F(CQmSkin7PartLoadJobTest, LaterJobCanSucceedAfterPreparationException)
 	EXPECT_TRUE(pReady->GetResult().m_Success);
 }
 
-TEST_F(CQmSkin7PartLoadJobTest, TakingResultTwiceDoesNotReplayOrInvalidateFirstPixels)
+TEST_F(CExSkin7PartLoadJobTest, TakingResultTwiceDoesNotReplayOrInvalidateFirstPixels)
 {
 	WritePng();
 	auto pJob = Queue();
@@ -194,7 +194,7 @@ TEST_F(CQmSkin7PartLoadJobTest, TakingResultTwiceDoesNotReplayOrInvalidateFirstP
 	EXPECT_EQ(Result.m_OriginalImage.m_pData[0], 144);
 }
 
-TEST_F(CQmSkin7PartLoadJobTest, AbortedBeforeQueueDoesNotPublishSuccess)
+TEST_F(CExSkin7PartLoadJobTest, AbortedBeforeQueueDoesNotPublishSuccess)
 {
 	WritePng();
 	auto pJob = std::make_shared<TJob>("skins7/part.png", "part", m_pStorage.get(), IStorage::TYPE_SAVE, 2, 3, PrepareBoundary);
@@ -208,7 +208,7 @@ TEST_F(CQmSkin7PartLoadJobTest, AbortedBeforeQueueDoesNotPublishSuccess)
 	ExpectFailedResult(pJob->GetResult());
 }
 
-TEST_F(CQmSkin7PartLoadJobTest, RejectedPublicationRetainsSamePixelsUntilSuccessfulRetry)
+TEST_F(CExSkin7PartLoadJobTest, RejectedPublicationRetainsSamePixelsUntilSuccessfulRetry)
 {
 	WritePng();
 	auto pJob = Queue();
@@ -236,7 +236,7 @@ TEST_F(CQmSkin7PartLoadJobTest, RejectedPublicationRetainsSamePixelsUntilSuccess
 	ExpectFailedResult(pJob->GetResult());
 }
 
-TEST_F(CQmSkin7PartLoadJobTest, ThrowingPublicationKeepsNativeDecodedResultForRetry)
+TEST_F(CExSkin7PartLoadJobTest, ThrowingPublicationKeepsNativeDecodedResultForRetry)
 {
 	WritePng();
 	auto pJob = Queue();
@@ -250,7 +250,7 @@ TEST_F(CQmSkin7PartLoadJobTest, ThrowingPublicationKeepsNativeDecodedResultForRe
 	}));
 }
 
-TEST_F(CQmSkin7PartLoadJobTest, FailedDecodeDrainsWithoutInvokingGpuPublication)
+TEST_F(CExSkin7PartLoadJobTest, FailedDecodeDrainsWithoutInvokingGpuPublication)
 {
 	auto pJob = Queue();
 	ASSERT_TRUE(WaitForJobDone(*pJob));
@@ -262,7 +262,7 @@ TEST_F(CQmSkin7PartLoadJobTest, FailedDecodeDrainsWithoutInvokingGpuPublication)
 	EXPECT_FALSE(pJob->PublishResult(Unexpected));
 }
 
-TEST_F(CQmSkin7PartLoadJobTest, UnqueuedJobDoesNotInvokePublicationOrConsumeFutureResult)
+TEST_F(CExSkin7PartLoadJobTest, UnqueuedJobDoesNotInvokePublicationOrConsumeFutureResult)
 {
 	WritePng();
 	auto pJob = std::make_shared<TJob>("skins7/part.png", "part", m_pStorage.get(), IStorage::TYPE_SAVE, 2, 3, PrepareBoundary);

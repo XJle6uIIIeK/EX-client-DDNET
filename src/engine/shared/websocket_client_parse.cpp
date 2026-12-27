@@ -8,7 +8,7 @@
 
 namespace
 {
-	constexpr size_t QM_WS_MAX_URL_LENGTH = 2048;
+	constexpr size_t EX_WS_MAX_URL_LENGTH = 2048;
 
 	bool ParsePort(const std::string &Text, int &OutPort)
 	{
@@ -43,16 +43,16 @@ namespace
 	}
 }
 
-std::string ParseQmWebSocketUrl(const char *pUrl, SQmWebSocketConnectConfig &Out)
+std::string ParseExWebSocketUrl(const char *pUrl, SExWebSocketConnectConfig &Out)
 {
 	if(pUrl == nullptr || pUrl[0] == '\0')
 		return "Empty address";
 
 	const std::string Url(pUrl);
-	if(Url.size() > QM_WS_MAX_URL_LENGTH)
+	if(Url.size() > EX_WS_MAX_URL_LENGTH)
 		return "Address too long";
 
-	SQmWebSocketConnectConfig Config;
+	SExWebSocketConnectConfig Config;
 	size_t Pos = 0;
 	if(Url.compare(0, 5, "ws://") == 0)
 	{
@@ -115,7 +115,7 @@ std::string ParseQmWebSocketUrl(const char *pUrl, SQmWebSocketConnectConfig &Out
 	return "";
 }
 
-int QmWebSocketBackoffDelayMs(int Attempt, int BaseMs, int MaxMs)
+int ExWebSocketBackoffDelayMs(int Attempt, int BaseMs, int MaxMs)
 {
 	if(BaseMs <= 0)
 		BaseMs = 1000;

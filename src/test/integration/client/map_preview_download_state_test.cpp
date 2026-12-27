@@ -1,8 +1,8 @@
 #include <engine/http.h>
 #include <engine/storage.h>
 
-#include <game/client/components/qmclient/browser_map_preview_loader.h>
-#include <game/client/components/qmclient/map_preview_panel.h>
+#include <game/client/components/exclient/browser_map_preview_loader.h>
+#include <game/client/components/exclient/map_preview_panel.h>
 
 #include <gtest/gtest.h>
 #include <test/test.h>
@@ -106,7 +106,7 @@ namespace
 		CTestInfo m_Info;
 		std::unique_ptr<IStorage> m_pStorage;
 		CPreviewDownloadHttp m_Http;
-		CQmMapPreviewDownloadState m_State;
+		CExMapPreviewDownloadState m_State;
 		EFactoryFailure m_FactoryFailure = EFactoryFailure::NONE;
 		int m_Creations = 0;
 
@@ -280,7 +280,7 @@ TEST_F(MapPreviewDownloadState, SubmissionResourceFailureBeforeHandoffCanRetryTh
 		{
 			SCOPED_TRACE(pRetryName);
 			SCOPED_TRACE(static_cast<int>(Failure));
-			CQmMapPreviewDownloadState State;
+			CExMapPreviewDownloadState State;
 			const auto Create = [](const char *pUrl) -> std::unique_ptr<IHttpRequest> { return std::make_unique<CPreviewDownloadRequest>(pUrl); };
 			const auto EnsureMap = [&](const char *pName) { return State.Ensure(pName, "https://preview.test", m_Http, m_pStorage.get(), Create); };
 			ASSERT_TRUE(EnsureMap("A"));
@@ -331,7 +331,7 @@ TEST_F(MapPreviewDownloadState, SuccessfulHttpWithAnUnreadableMapBecomesRetryabl
 	EXPECT_TRUE(m_Http.m_vRequests[1]->SkipsByFileTime());
 	m_Http.m_vRequests[1]->Complete("not a map");
 	const auto FailedRequest = m_State.ValidationRequest("A");
-	CQmBrowserMapPreviewLoadJob Failed(m_pStorage.get(), "A", "", false);
+	CExBrowserMapPreviewLoadJob Failed(m_pStorage.get(), "A", "", false);
 	Failed.Run();
 	ASSERT_FALSE(Failed.m_Success);
 	m_State.LocalLoadResult(FailedRequest, Failed.m_Success);
@@ -344,7 +344,7 @@ TEST_F(MapPreviewDownloadState, SuccessfulHttpWithAnUnreadableMapBecomesRetryabl
 	EXPECT_FALSE(m_Http.m_vRequests[2]->UsesLocalFileTime());
 	CompleteWithValidMap(m_Http.m_vRequests[2]);
 	ASSERT_FALSE(HasFatalFailure());
-	CQmBrowserMapPreviewLoadJob Recovered(m_pStorage.get(), "A", "", false);
+	CExBrowserMapPreviewLoadJob Recovered(m_pStorage.get(), "A", "", false);
 	Recovered.Run();
 	ASSERT_TRUE(Recovered.m_Success);
 	m_State.LocalLoadResult(m_State.ValidationRequest("A"), Recovered.m_Success);

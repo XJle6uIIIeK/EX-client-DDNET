@@ -117,8 +117,8 @@ try
 	char aSuffix[32];
 	m_pStorage->GetBinaryPath("", aRoot, sizeof(aRoot));
 	IStorage::FormatTmpPath(aSuffix, sizeof(aSuffix), "");
-	QmLegacyUpdater::SRequestPaths Paths;
-	if(!QmLegacyUpdater::PrepareRequestPaths(pFile, pDestPath ? pDestPath : pFile, aRoot, str_length(aSuffix), Paths))
+	ExLegacyUpdater::SRequestPaths Paths;
+	if(!ExLegacyUpdater::PrepareRequestPaths(pFile, pDestPath ? pDestPath : pFile, aRoot, str_length(aSuffix), Paths))
 	{
 		SetCurrentState(IUpdater::FAIL);
 		return false;
@@ -126,7 +126,7 @@ try
 	auto pRequest = std::shared_ptr<IHttpRequest>(CreateHttpRequest(Paths.m_aUrl));
 	pRequest->WriteToFile(m_pStorage, Paths.m_aDestination, -2);
 	if(str_comp(Paths.m_aDestination, "update/update.json") == 0)
-		pRequest->MaxResponseSize(QmLegacyUpdater::MAX_MANIFEST_BYTES);
+		pRequest->MaxResponseSize(ExLegacyUpdater::MAX_MANIFEST_BYTES);
 	pRequest->Timeout(CTimeout{10000, 10 * 60 * 1000, 8192, 20});
 	const CLockScope LockScope(m_Lock);
 	m_pCurrentTask = std::move(pRequest);
@@ -147,9 +147,9 @@ bool CUpdater::ReplaceBinaryFile(const char *pCandidate, const char *pDestinatio
 	char aBackup[IO_MAX_PATH_LENGTH];
 	char aRoot[IO_MAX_PATH_LENGTH];
 	m_pStorage->GetBinaryPath("", aRoot, sizeof(aRoot));
-	if(!QmLegacyUpdater::ResolveBinaryPath(aRoot, pCandidate, aCandidate, sizeof(aCandidate)) ||
-		!QmLegacyUpdater::ResolveBinaryPath(aRoot, pDestination, aDestination, sizeof(aDestination)) ||
-		!QmLegacyUpdater::ResolveBinaryPath(aRoot, pBackup, aBackup, sizeof(aBackup)))
+	if(!ExLegacyUpdater::ResolveBinaryPath(aRoot, pCandidate, aCandidate, sizeof(aCandidate)) ||
+		!ExLegacyUpdater::ResolveBinaryPath(aRoot, pDestination, aDestination, sizeof(aDestination)) ||
+		!ExLegacyUpdater::ResolveBinaryPath(aRoot, pBackup, aBackup, sizeof(aBackup)))
 		return false;
 #if !defined(CONF_FAMILY_WINDOWS)
 	if(Executable && !SetExecutableBit(aCandidate))
@@ -157,8 +157,8 @@ bool CUpdater::ReplaceBinaryFile(const char *pCandidate, const char *pDestinatio
 #else
 	(void)Executable;
 #endif
-	QmLegacyUpdater::CStorageFiles Files(*m_pStorage);
-	return QmLegacyUpdater::ReplaceFile(Files, aCandidate, aDestination, aBackup);
+	ExLegacyUpdater::CStorageFiles Files(*m_pStorage);
+	return ExLegacyUpdater::ReplaceFile(Files, aCandidate, aDestination, aBackup);
 }
 
 bool CUpdater::MoveFile(const char *pFile)
@@ -229,9 +229,9 @@ bool CUpdater::ParseUpdate()
 	char aRoot[IO_MAX_PATH_LENGTH];
 	char aPath[IO_MAX_PATH_LENGTH];
 	m_pStorage->GetBinaryPath("", aRoot, sizeof(aRoot));
-	QmLegacyUpdater::SUpdatePlan Plan;
-	if(!QmLegacyUpdater::ResolveBinaryPath(aRoot, "update/update.json", aPath, sizeof(aPath)) ||
-		!QmLegacyUpdater::LoadManifest(m_pStorage, aPath, QMCLIENT_VERSION, Plan))
+	ExLegacyUpdater::SUpdatePlan Plan;
+	if(!ExLegacyUpdater::ResolveBinaryPath(aRoot, "update/update.json", aPath, sizeof(aPath)) ||
+		!ExLegacyUpdater::LoadManifest(m_pStorage, aPath, EXCLIENT_VERSION, Plan))
 		return false;
 	m_FileJobs.swap(Plan.m_FileJobs);
 	m_ClientUpdate = Plan.m_ClientUpdate;
@@ -247,7 +247,7 @@ void CUpdater::InitiateUpdate()
 		SetCurrentState(IUpdater::FAIL);
 		return;
 	}
-	if(!QmLegacyUpdater::CanInitiate(GetCurrentState(), m_pCurrentTask && !m_pCurrentTask->Done()))
+	if(!ExLegacyUpdater::CanInitiate(GetCurrentState(), m_pCurrentTask && !m_pCurrentTask->Done()))
 		return;
 	m_FileJobs.clear();
 	m_CurrentJob = m_FileJobs.end();
@@ -276,7 +276,7 @@ void CUpdater::RunningUpdate()
 {
 	if(m_pCurrentTask)
 	{
-		const auto State = QmLegacyUpdater::DownloadState(m_pCurrentTask->State());
+		const auto State = ExLegacyUpdater::DownloadState(m_pCurrentTask->State());
 		if(State != IUpdater::MOVE_FILES)
 		{
 			if(State == IUpdater::FAIL)
@@ -295,7 +295,7 @@ void CUpdater::RunningUpdate()
 			{
 #if defined(CONF_FAMILY_WINDOWS)
 				char aBuf[IO_MAX_PATH_LENGTH];
-				if(!QmLegacyUpdater::FormatPlatformLibraryName(pFile, 4, PLAT_NAME, aBuf, sizeof(aBuf)))
+				if(!ExLegacyUpdater::FormatPlatformLibraryName(pFile, 4, PLAT_NAME, aBuf, sizeof(aBuf)))
 				{
 					SetCurrentState(IUpdater::FAIL);
 					return;
@@ -308,7 +308,7 @@ void CUpdater::RunningUpdate()
 			{
 #if defined(CONF_PLATFORM_LINUX)
 				char aBuf[IO_MAX_PATH_LENGTH];
-				if(!QmLegacyUpdater::FormatPlatformLibraryName(pFile, 3, PLAT_NAME, aBuf, sizeof(aBuf)))
+				if(!ExLegacyUpdater::FormatPlatformLibraryName(pFile, 3, PLAT_NAME, aBuf, sizeof(aBuf)))
 				{
 					SetCurrentState(IUpdater::FAIL);
 					return;
@@ -348,9 +348,9 @@ void CUpdater::CommitUpdate()
 {
 	char aRoot[IO_MAX_PATH_LENGTH];
 	m_pStorage->GetBinaryPath("", aRoot, sizeof(aRoot));
-	const bool Success = QmLegacyUpdater::CommitFiles(m_FileJobs, m_ClientUpdate, m_ServerUpdate, [this](const char *pFile) { return MoveFile(pFile); }, [this]() { return ReplaceClient(); }, [this]() { return ReplaceServer(); }, [this, &aRoot](const char *pFile) {
+	const bool Success = ExLegacyUpdater::CommitFiles(m_FileJobs, m_ClientUpdate, m_ServerUpdate, [this](const char *pFile) { return MoveFile(pFile); }, [this]() { return ReplaceClient(); }, [this]() { return ReplaceServer(); }, [this, &aRoot](const char *pFile) {
 			char aPath[IO_MAX_PATH_LENGTH];
-			if(!QmLegacyUpdater::ResolveBinaryPath(aRoot, pFile, aPath, sizeof(aPath)))
+			if(!ExLegacyUpdater::ResolveBinaryPath(aRoot, pFile, aPath, sizeof(aPath)))
 				return false;
 			if(!m_pStorage->FileExists(aPath, IStorage::TYPE_ABSOLUTE))
 				return !m_pStorage->FolderExists(aPath, IStorage::TYPE_ABSOLUTE);

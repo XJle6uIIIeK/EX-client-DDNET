@@ -20,5 +20,5 @@ Pressing K does nothing, and the notification bar echoes "Client self-kill is di
 
 ## Related
 
-- [Key binds](qm:key_binds)
-- [HUD notifications](qm:hud_notifications)
+- [Key binds](ex:key_binds)
+- [HUD notifications](ex:hud_notifications)

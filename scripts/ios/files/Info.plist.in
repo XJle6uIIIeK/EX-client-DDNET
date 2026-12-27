@@ -41,7 +41,7 @@
 	<string>DDNet uses Bluetooth to connect wireless game controllers.</string>
 	<!-- Voice chat capture triggers the system microphone permission prompt -->
 	<key>NSMicrophoneUsageDescription</key>
-	<string>QmClient uses the microphone for in-game voice chat.</string>
+	<string>ExClient uses the microphone for in-game voice chat.</string>
 	<key>UIStatusBarHidden</key>
 	<true/>
 	<key>UIViewControllerBasedStatusBarAppearance</key>

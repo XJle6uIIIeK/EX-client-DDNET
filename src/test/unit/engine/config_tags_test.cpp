@@ -49,7 +49,7 @@ TEST(ConfigTags, LegacyAliasesUseTheSameCategoriesAsCanonicalNames)
 		EXPECT_EQ(Tags.GetTagsForVariable(Case.m_pLegacyName), Tags.GetTagsForVariable(Case.m_pCanonicalName)) << Case.m_pLegacyName;
 }
 
-TEST(ConfigTags, UpstreamAndExistingQmCategoriesRemainAvailable)
+TEST(ConfigTags, UpstreamAndExistingExCategoriesRemainAvailable)
 {
 	const CConfigTagsManager Tags;
 	EXPECT_TRUE(Tags.HasTag("cl_showhud", EConfigTag::HUD));

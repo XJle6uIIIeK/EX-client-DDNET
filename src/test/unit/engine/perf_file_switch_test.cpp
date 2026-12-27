@@ -14,7 +14,7 @@
 
 namespace
 {
-	class CObservedPreparation : public CQmPerfFileSwitchLogger::CPreparationOperations
+	class CObservedPreparation : public CExPerfFileSwitchLogger::CPreparationOperations
 	{
 	public:
 		bool m_FailJob = false;
@@ -22,7 +22,7 @@ namespace
 		bool m_FailReserve = false;
 		int m_Jobs = 0;
 		int m_Reserves = 0;
-		std::shared_ptr<CQmPerfLoggerCloseJob> CreateCloseJob() override
+		std::shared_ptr<CExPerfLoggerCloseJob> CreateCloseJob() override
 		{
 			++m_Jobs;
 			if(m_FailJob)
@@ -31,7 +31,7 @@ namespace
 				return nullptr;
 			return CPreparationOperations::CreateCloseJob();
 		}
-		void Reserve(std::vector<std::shared_ptr<CQmPerfLoggerCloseJob>> &vpJobs, size_t Count) override
+		void Reserve(std::vector<std::shared_ptr<CExPerfLoggerCloseJob>> &vpJobs, size_t Count) override
 		{
 			++m_Reserves;
 			if(m_FailReserve)
@@ -66,7 +66,7 @@ namespace
 	struct CState
 	{
 		CObservedPreparation m_Operations;
-		CQmPerfFileSwitchLogger m_Switch{&m_Operations};
+		CExPerfFileSwitchLogger m_Switch{&m_Operations};
 		std::shared_ptr<CProbeData> m_pOld = std::make_shared<CProbeData>();
 		std::shared_ptr<CProbeData> m_pNext = std::make_shared<CProbeData>();
 		void Start() { m_Switch.Set(std::make_shared<CProbeLogger>(m_pOld)); }
@@ -208,7 +208,7 @@ TEST(PerfFileSwitch, DrainingOldJobsKeepsTheReservedCapacityForTheActiveBackend)
 TEST(PerfFileSwitch, ClosingAnOldBackendDoesNotHoldTheSwitchLock)
 {
 	auto pState = std::make_shared<CState>();
-	CQmPerfFileSwitchLogger *pSwitch = &pState->m_Switch;
+	CExPerfFileSwitchLogger *pSwitch = &pState->m_Switch;
 	pState->m_Switch.Set(std::make_shared<CProbeLogger>(pState->m_pOld, [pSwitch] {
 		CLogMessage Msg{};
 		pSwitch->Log(&Msg);

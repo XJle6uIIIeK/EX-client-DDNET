@@ -46,7 +46,7 @@ const char *crashdump_graphics_backend_for_report();
  *
  * 报告进程会在 SDL 和图形后端之前启动，因此当前客户端发生致命错误或卡死时也可使用。
  *
- * @param report_path QmClient 致命崩溃或卡死报告的绝对路径。
+ * @param report_path ExClient 致命崩溃或卡死报告的绝对路径。
  *
  * @return 是否成功启动报告进程。
  */

@@ -1,6 +1,6 @@
 #include <base/borrowed_allocator.h>
 
-#include <game/client/components/qmclient/theme_catalog.h>
+#include <game/client/components/exclient/theme_catalog.h>
 
 #include <gtest/gtest.h>
 #include <test/support/rejectable_allocation_resource.h>

@@ -1,4 +1,4 @@
-#include <game/client/components/qmclient/map_history_session.h>
+#include <game/client/components/exclient/map_history_session.h>
 
 #include <gtest/gtest.h>
 #include <test/support/prediction_allocation_failure.h>
@@ -15,7 +15,7 @@ namespace
 		{
 			std::string Probe;
 			CPredictionAllocationFailure Count(std::numeric_limits<size_t>::max());
-			Built = QmMapHistory::TrySessionMapId(pName, pPath, Probe);
+			Built = ExMapHistory::TrySessionMapId(pName, pPath, Probe);
 			Allocations = Count.Attempts();
 		}
 		ASSERT_TRUE(Built);
@@ -30,7 +30,7 @@ namespace
 			size_t Attempts = 0;
 			{
 				CPredictionAllocationFailure Failure(BeforeFailure);
-				Built = QmMapHistory::TrySessionMapId(pName, pPath, Output);
+				Built = ExMapHistory::TrySessionMapId(pName, pPath, Output);
 				Triggered = Failure.Triggered();
 				Attempts = Failure.Attempts();
 			}
@@ -39,7 +39,7 @@ namespace
 			EXPECT_EQ(Attempts, BeforeFailure + 1);
 			EXPECT_EQ(Output, Before);
 			EXPECT_EQ(Output.data(), pOriginal);
-			EXPECT_TRUE(QmMapHistory::TrySessionMapId(pName, pPath, Output));
+			EXPECT_TRUE(ExMapHistory::TrySessionMapId(pName, pPath, Output));
 			EXPECT_NE(Output, Before);
 		}
 	}
@@ -49,12 +49,12 @@ TEST(MapHistoryIdAllocation, MatchingAnUnchangedLongPathNeedsNoAllocation)
 {
 	const char *pPath = "maps/long-map-path-that-needs-an-allocation.map";
 	std::string Id;
-	ASSERT_TRUE(QmMapHistory::TrySessionMapId("Map", pPath, Id));
+	ASSERT_TRUE(ExMapHistory::TrySessionMapId("Map", pPath, Id));
 	bool Matches;
 	size_t Attempts;
 	{
 		CPredictionAllocationFailure Count(std::numeric_limits<size_t>::max());
-		Matches = QmMapHistory::SessionMapIdView("Map", pPath).Matches(Id);
+		Matches = ExMapHistory::SessionMapIdView("Map", pPath).Matches(Id);
 		Attempts = Count.Attempts();
 	}
 	EXPECT_TRUE(Matches);

@@ -343,7 +343,7 @@ namespace
 	{
 		// 超过 ex_ping_cache_max_age_hours 的记录按"未知"处理：延迟列回落到地区估算，
 		// 不再把很久以前的测量（或时间未知的旧记录）当成当前延迟显示。
-		const int MaxAgeHours = g_Config.m_QmPingCacheMaxAgeHours;
+		const int MaxAgeHours = g_Config.m_ExPingCacheMaxAgeHours;
 		const int64_t Now = time_timestamp();
 		int Ping = -1;
 		for(int i = 0; i < NumAddrs; i++)

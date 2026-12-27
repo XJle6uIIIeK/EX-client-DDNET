@@ -1,7 +1,7 @@
 #ifndef GAME_MAP_MAP_LOAD_TASK_H
 #define GAME_MAP_MAP_LOAD_TASK_H
 
-#include <engine/shared/qm_loading_frame_budget.h>
+#include <engine/shared/ex_loading_frame_budget.h>
 
 #include <chrono>
 #include <coroutine>
@@ -133,7 +133,7 @@ public:
 		{
 			if(m_Task.Done())
 				m_Task = Start();
-			m_Ready = m_Task.RunUntil(CMapLoadTask::TClock::now() + QmLoadingFrameBudget(RefreshRate).m_Resources / 6);
+			m_Ready = m_Task.RunUntil(CMapLoadTask::TClock::now() + ExLoadingFrameBudget(RefreshRate).m_Resources / 6);
 			if(m_Ready)
 				m_Task = {};
 		}

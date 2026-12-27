@@ -145,7 +145,7 @@ bool ParseSwapCountdownMessage(const char *pText, ESwapCountdownMessageAction &A
 
 bool CSwapCountdownTracker::Start(const char *pCounterpart, bool Outgoing, int StartTick) noexcept
 {
-	if(pCounterpart == nullptr || pCounterpart[0] == '\0' || !QmSwapCountdownDisplayId(m_NextInstanceId, NUM_DUMMIES - 1))
+	if(pCounterpart == nullptr || pCounterpart[0] == '\0' || !ExSwapCountdownDisplayId(m_NextInstanceId, NUM_DUMMIES - 1))
 		return false;
 
 	try

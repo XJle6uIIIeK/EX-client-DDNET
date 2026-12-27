@@ -2,10 +2,10 @@
 
 #include <engine/shared/config.h>
 
-#include <game/client/QmUi/SettingsPageLayout.h>
-#include <game/client/QmUi/UiConfigHint.h>
-#include <game/client/QmUi/UiSwitchTipPolicy.h>
-#include <game/client/QmUi/UiTheme.h>
+#include <game/client/ExUi/SettingsPageLayout.h>
+#include <game/client/ExUi/UiConfigHint.h>
+#include <game/client/ExUi/UiSwitchTipPolicy.h>
+#include <game/client/ExUi/UiTheme.h>
 #include <game/client/gameclient.h>
 #include <game/client/ui.h>
 #include <game/localization.h>
@@ -65,7 +65,7 @@ void STooltipImage::Release()
 	m_pGraphics = nullptr;
 }
 
-std::shared_ptr<STooltipImage> QmCreateTooltipImage(IGraphics *pGraphics, const IGraphics::CTextureHandle &Texture, int Width, int Height)
+std::shared_ptr<STooltipImage> ExCreateTooltipImage(IGraphics *pGraphics, const IGraphics::CTextureHandle &Texture, int Width, int Height)
 {
 	if(pGraphics == nullptr || !Texture.IsValid() || Width <= 0 || Height <= 0)
 		return {};
@@ -79,7 +79,7 @@ std::shared_ptr<STooltipImage> QmCreateTooltipImage(IGraphics *pGraphics, const 
 
 void CTooltips::SetActiveTooltip(CTooltip &Tooltip)
 {
-	if(!m_ActiveTooltip || QmTooltipMayReplace(Tooltip, m_ActiveTooltip->get(), m_Frame, m_ActiveTooltip->get().m_OnScreen && QmTooltipHovered(m_ActiveTooltip->get(), *Ui())))
+	if(!m_ActiveTooltip || ExTooltipMayReplace(Tooltip, m_ActiveTooltip->get(), m_Frame, m_ActiveTooltip->get().m_OnScreen && ExTooltipHovered(m_ActiveTooltip->get(), *Ui())))
 		m_ActiveTooltip.emplace(Tooltip);
 }
 
@@ -87,8 +87,8 @@ void CTooltips::RecordSource(const void *pId, const CUIRect &Rect)
 {
 	// 配置入口即使不悬浮也能提供几何证据；只更新已有来源，不为未显示控件分配缓存。
 	const auto Source = m_Tooltips.find(reinterpret_cast<uintptr_t>(pId));
-	if(Source != m_Tooltips.end() && !QmTooltipSourceInvalidated(Source->second, m_Frame))
-		QmTooltipRecordSource(Source->second, m_Frame, Rect, Ui()->IsClipped() ? Ui()->ClipArea() : nullptr, Ui()->MousePos());
+	if(Source != m_Tooltips.end() && !ExTooltipSourceInvalidated(Source->second, m_Frame))
+		ExTooltipRecordSource(Source->second, m_Frame, Rect, Ui()->IsClipped() ? Ui()->ClipArea() : nullptr, Ui()->MousePos());
 }
 
 void CTooltips::ResetPresentation()
@@ -111,10 +111,10 @@ const char *CTooltips::PrepareCardLabel(const CUIRect *pRect, const char *pText,
 {
 	if(pText == nullptr || !AllowHintSplit || (str_find(pText, "(") == nullptr && str_find(pText, "（") == nullptr))
 		return pText;
-	const SQmCardLabelText &Text = m_CardLabelTexts.Get(pText);
+	const SExCardLabelText &Text = m_CardLabelTexts.Get(pText);
 	// 只刷新已显示的同一标签；本帧已悬浮登记的目标不被后续未悬浮绘制覆盖。
-	if(Render && pRect != nullptr && !Text.m_Hint.empty() && m_CardLabelHint.m_pId == &Text && !QmTooltipRegistered(m_CardLabelHint, m_Frame))
-		QmTooltipRecordSource(m_CardLabelHint, m_Frame, *pRect, Ui()->IsClipped() ? Ui()->ClipArea() : nullptr, Ui()->MousePos());
+	if(Render && pRect != nullptr && !Text.m_Hint.empty() && m_CardLabelHint.m_pId == &Text && !ExTooltipRegistered(m_CardLabelHint, m_Frame))
+		ExTooltipRecordSource(m_CardLabelHint, m_Frame, *pRect, Ui()->IsClipped() ? Ui()->ClipArea() : nullptr, Ui()->MousePos());
 	if(Render && pRect != nullptr && Ui()->MouseHovered(pRect) && !Text.m_Hint.empty())
 	{
 		m_CardLabelHint.m_pId = &Text;
@@ -124,10 +124,10 @@ const char *CTooltips::PrepareCardLabel(const CUIRect *pRect, const char *pText,
 		m_CardLabelHint.m_HoverByRect = true;
 		m_CardLabelHint.m_Immediate = true;
 		m_CardLabelHint.m_OnScreen = true;
-		m_CardLabelHint.m_FontSize = ResolveSettingsSmallFontSize(QmUiScaleFactor(g_Config.m_QmUiScale));
+		m_CardLabelHint.m_FontSize = ResolveSettingsSmallFontSize(ExUiScaleFactor(g_Config.m_ExUiScale));
 		m_CardLabelHint.m_RegisteredFrame = m_Frame;
 		m_CardLabelHint.m_RegisteredContext = TooltipContext();
-		QmTooltipRecordSource(m_CardLabelHint, m_Frame, *pRect, Ui()->IsClipped() ? Ui()->ClipArea() : nullptr, Ui()->MousePos());
+		ExTooltipRecordSource(m_CardLabelHint, m_Frame, *pRect, Ui()->IsClipped() ? Ui()->ClipArea() : nullptr, Ui()->MousePos());
 	}
 	return Text.m_Label.c_str();
 }
@@ -146,53 +146,53 @@ void CTooltips::SetFadeTime(const void *pId, float Time)
 void CTooltips::DoToolTip(const void *pId, const CUIRect *pNearRect, const char *pText, float WidthHint)
 {
 	const bool Small = SettingsPageActive();
-	DoToolTip(pId, pNearRect, pText, WidthHint, Small ? ResolveSettingsSmallFontSize(QmUiScaleFactor(g_Config.m_QmUiScale)) : ui_token::tooltip::FONT_SIZE, Small, Small);
+	DoToolTip(pId, pNearRect, pText, WidthHint, Small ? ResolveSettingsSmallFontSize(ExUiScaleFactor(g_Config.m_ExUiScale)) : ui_token::tooltip::FONT_SIZE, Small, Small);
 }
 
 void CTooltips::DoToolTipForRect(const void *pId, const CUIRect *pNearRect, const char *pText, float WidthHint)
 {
 	const bool Small = SettingsPageActive();
-	DoToolTip(pId, pNearRect, pText, WidthHint, Small ? ResolveSettingsSmallFontSize(QmUiScaleFactor(g_Config.m_QmUiScale)) : ui_token::tooltip::FONT_SIZE, Small, true);
+	DoToolTip(pId, pNearRect, pText, WidthHint, Small ? ResolveSettingsSmallFontSize(ExUiScaleFactor(g_Config.m_ExUiScale)) : ui_token::tooltip::FONT_SIZE, Small, true);
 }
 
 void CTooltips::DoToolTipDelayed(const void *pId, const CUIRect *pNearRect, const char *pText, float WidthHint)
 {
 	const bool Small = SettingsPageActive();
-	DoToolTip(pId, pNearRect, pText, WidthHint, Small ? ResolveSettingsSmallFontSize(QmUiScaleFactor(g_Config.m_QmUiScale)) : ui_token::tooltip::FONT_SIZE, false, false);
+	DoToolTip(pId, pNearRect, pText, WidthHint, Small ? ResolveSettingsSmallFontSize(ExUiScaleFactor(g_Config.m_ExUiScale)) : ui_token::tooltip::FONT_SIZE, false, false);
 }
 
 void CTooltips::DoToolTipForRectDelayed(const void *pId, const CUIRect *pNearRect, const char *pText, float WidthHint)
 {
 	const bool Small = SettingsPageActive();
-	DoToolTip(pId, pNearRect, pText, WidthHint, Small ? ResolveSettingsSmallFontSize(QmUiScaleFactor(g_Config.m_QmUiScale)) : ui_token::tooltip::FONT_SIZE, false, true);
+	DoToolTip(pId, pNearRect, pText, WidthHint, Small ? ResolveSettingsSmallFontSize(ExUiScaleFactor(g_Config.m_ExUiScale)) : ui_token::tooltip::FONT_SIZE, false, true);
 }
 
 void CTooltips::DoToolTipForRectForced(const void *pId, const CUIRect *pNearRect, const char *pText, float WidthHint)
 {
 	const bool Small = SettingsPageActive();
-	DoToolTip(pId, pNearRect, pText, WidthHint, Small ? ResolveSettingsSmallFontSize(QmUiScaleFactor(g_Config.m_QmUiScale)) : ui_token::tooltip::FONT_SIZE,
-		false, true, false, false, nullptr, EQmTooltipPlacement::AUTO, true);
+	DoToolTip(pId, pNearRect, pText, WidthHint, Small ? ResolveSettingsSmallFontSize(ExUiScaleFactor(g_Config.m_ExUiScale)) : ui_token::tooltip::FONT_SIZE,
+		false, true, false, false, nullptr, EExTooltipPlacement::AUTO, true);
 }
 
 void CTooltips::DoToolTipWithImage(const void *pId, const CUIRect *pNearRect, const char *pText, const std::shared_ptr<const STooltipImage> &pImage, float WidthHint)
 {
 	const bool Small = SettingsPageActive();
-	DoToolTip(pId, pNearRect, pText, WidthHint, Small ? ResolveSettingsSmallFontSize(QmUiScaleFactor(g_Config.m_QmUiScale)) : ui_token::tooltip::FONT_SIZE,
-		false, true, false, false, nullptr, EQmTooltipPlacement::AUTO, false, pImage);
+	DoToolTip(pId, pNearRect, pText, WidthHint, Small ? ResolveSettingsSmallFontSize(ExUiScaleFactor(g_Config.m_ExUiScale)) : ui_token::tooltip::FONT_SIZE,
+		false, true, false, false, nullptr, EExTooltipPlacement::AUTO, false, pImage);
 }
 
-void CTooltips::DoToolTipFromSide(const void *pId, const CUIRect *pNearRect, const char *pText, EQmTooltipPlacement Placement, float WidthHint)
+void CTooltips::DoToolTipFromSide(const void *pId, const CUIRect *pNearRect, const char *pText, EExTooltipPlacement Placement, float WidthHint)
 {
 	// 侧向布局只用于普通气泡；设置页的紧凑提示保持即时小字，不引入方向差异。
 	const bool Small = SettingsPageActive();
-	DoToolTip(pId, pNearRect, pText, WidthHint, Small ? ResolveSettingsSmallFontSize(QmUiScaleFactor(g_Config.m_QmUiScale)) : ui_token::tooltip::FONT_SIZE,
-		Small, Small, false, false, nullptr, Small ? EQmTooltipPlacement::AUTO : Placement);
+	DoToolTip(pId, pNearRect, pText, WidthHint, Small ? ResolveSettingsSmallFontSize(ExUiScaleFactor(g_Config.m_ExUiScale)) : ui_token::tooltip::FONT_SIZE,
+		Small, Small, false, false, nullptr, Small ? EExTooltipPlacement::AUTO : Placement);
 }
 
 void CTooltips::DoInfoToolTipForRect(const void *pId, const CUIRect *pNearRect, const char *pText, float WidthHint, float FontSize)
 {
 	const bool Small = SettingsPageActive();
-	DoToolTip(pId, pNearRect, pText, WidthHint, Small ? ResolveSettingsSmallFontSize(QmUiScaleFactor(g_Config.m_QmUiScale)) : FontSize, Small, true, true);
+	DoToolTip(pId, pNearRect, pText, WidthHint, Small ? ResolveSettingsSmallFontSize(ExUiScaleFactor(g_Config.m_ExUiScale)) : FontSize, Small, true, true);
 }
 
 void CTooltips::DoSmallToolTip(const void *pId, const CUIRect *pNearRect, const char *pText, float FontSize, float WidthHint)
@@ -200,7 +200,7 @@ void CTooltips::DoSmallToolTip(const void *pId, const CUIRect *pNearRect, const 
 	const bool Small = SettingsPageActive();
 	// 未显式给字号时与普通气泡走同一套解析：设置页取紧凑小字，页面外取 tooltip 令牌。
 	// 以前设置页里直接吃调用点的默认值 12，比同页其它气泡明显大一号。
-	const float ResolvedFontSize = FontSize > 0.0f ? FontSize : (Small ? ResolveSettingsSmallFontSize(QmUiScaleFactor(g_Config.m_QmUiScale)) : ui_token::tooltip::FONT_SIZE);
+	const float ResolvedFontSize = FontSize > 0.0f ? FontSize : (Small ? ResolveSettingsSmallFontSize(ExUiScaleFactor(g_Config.m_ExUiScale)) : ui_token::tooltip::FONT_SIZE);
 	DoToolTip(pId, pNearRect, pText, WidthHint, Small ? ResolvedFontSize : ui_token::tooltip::FONT_SIZE, Small, true, true);
 }
 
@@ -217,8 +217,8 @@ void CTooltips::DoConfigToolTip(const void *pId, const CUIRect *pNearRect, const
 	RecordSource(pId, *pNearRect);
 	if(!Ui()->MouseHovered(pNearRect))
 		return;
-	const char *pCommand = QmUiConfigCommand(g_Config, pValue);
-	const char *pSecondCommand = QmUiConfigCommand(g_Config, pSecondValue);
+	const char *pCommand = ExUiConfigCommand(g_Config, pValue);
+	const char *pSecondCommand = ExUiConfigCommand(g_Config, pSecondValue);
 	if(pCommand == nullptr && pSecondCommand == nullptr)
 		return;
 	m_ConfigHints[reinterpret_cast<uintptr_t>(pId)].SetCommands(pCommand, pSecondCommand);
@@ -255,8 +255,8 @@ void CTooltips::DoSettingsToolTipForConfig(const void *pId, const CUIRect *pRect
 			Help.emplace(pValue, pVariable); }, &m_ConfigHelp);
 		m_ConfigHelpInitialized = true;
 	}
-	const char *pCommand = QmUiConfigCommand(g_Config, pConfigValue);
-	const char *pSecondCommand = QmUiConfigCommand(g_Config, pSecondConfigValue);
+	const char *pCommand = ExUiConfigCommand(g_Config, pConfigValue);
+	const char *pSecondCommand = ExUiConfigCommand(g_Config, pSecondConfigValue);
 	if(pCommand == nullptr && pSecondCommand == nullptr)
 		return;
 	m_ConfigHints[reinterpret_cast<uintptr_t>(pId)].SetCommands(pCommand, pSecondCommand);
@@ -269,9 +269,9 @@ void CTooltips::DoSettingsToolTipForConfig(const void *pId, const CUIRect *pRect
 		const SConfigVariable &Variable = *Iter->second;
 		pKey = Variable.m_pHelpLocalizeKey != nullptr ? Variable.m_pHelpLocalizeKey : Variable.m_pHelp;
 	}
-	const float FontSize = ResolveSettingsSmallFontSize(QmUiScaleFactor(g_Config.m_QmUiScale));
+	const float FontSize = ResolveSettingsSmallFontSize(ExUiScaleFactor(g_Config.m_ExUiScale));
 	// 设置页配置说明一律「可读宽度 + 自动换行」：WidthHint 传 -1 表示随字号缩放的阅读行宽，
-	// 绝不退化成行矩形/控件宽度（长说明必须换行成多行，见 QmResolveTooltipText）。
+	// 绝不退化成行矩形/控件宽度（长说明必须换行成多行，见 ExResolveTooltipText）。
 	const char *pHelp = pKey != nullptr ? Localize(pKey) : nullptr;
 	if(pSwitchLabel != nullptr && pCommand != nullptr && Iter != m_ConfigHelp.end() && Iter->second->m_Type == SConfigVariable::VAR_INT)
 	{
@@ -282,27 +282,27 @@ void CTooltips::DoSettingsToolTipForConfig(const void *pId, const CUIRect *pRect
 	DoToolTip(pId, pRect, pHelp, -1.0f, FontSize, true, true, true, true, pAnchor);
 }
 
-void CTooltips::DoToolTip(const void *pId, const CUIRect *pNearRect, const char *pText, float WidthHint, const float FontSize, const bool SmallInstant, const bool HoverByRect, const bool Immediate, const bool Fallback, const CUIRect *pAnchor, const EQmTooltipPlacement Placement, const bool ForceHover, const std::shared_ptr<const STooltipImage> &pImage)
+void CTooltips::DoToolTip(const void *pId, const CUIRect *pNearRect, const char *pText, float WidthHint, const float FontSize, const bool SmallInstant, const bool HoverByRect, const bool Immediate, const bool Fallback, const CUIRect *pAnchor, const EExTooltipPlacement Placement, const bool ForceHover, const std::shared_ptr<const STooltipImage> &pImage)
 {
 	if(Ui()->RenderOnly())
 		return;
 	// 手机触控没有 hover，触摸点停在哪都会让“悬浮提示”变成一块常驻黑框；
 	// 触控界面的信息应直接写在控件上，不在移动端渲染 tooltip。
-	if(QmUiMobilePlatform())
+	if(ExUiMobilePlatform())
 		return;
 	const uintptr_t Id = reinterpret_cast<uintptr_t>(pId);
 	const auto [Entry, WasInserted] = m_Tooltips.try_emplace(Id);
 	CTooltip &Tooltip = Entry->second;
-	if(!WasInserted && !QmTooltipMayUpdate(Tooltip, m_Frame, Fallback, Tooltip.m_OnScreen && QmTooltipHovered(Tooltip, *Ui()), pAnchor != nullptr))
+	if(!WasInserted && !ExTooltipMayUpdate(Tooltip, m_Frame, Fallback, Tooltip.m_OnScreen && ExTooltipHovered(Tooltip, *Ui()), pAnchor != nullptr))
 		return;
 	const CUIRect *pClip = Ui()->IsClipped() ? Ui()->ClipArea() : nullptr;
-	QmTooltipRecordSource(Tooltip, m_Frame, *pNearRect, pClip, Ui()->MousePos());
+	ExTooltipRecordSource(Tooltip, m_Frame, *pNearRect, pClip, Ui()->MousePos());
 	if(pNearRect->w <= 0.0f || pNearRect->h <= 0.0f)
 		return;
 	auto Hint = m_ConfigHints.find(Id);
 	if(Hint == m_ConfigHints.end())
 	{
-		if(const char *pCommand = QmUiConfigCommand(g_Config, pId); pCommand != nullptr)
+		if(const char *pCommand = ExUiConfigCommand(g_Config, pId); pCommand != nullptr)
 		{
 			Hint = m_ConfigHints.try_emplace(Id).first;
 			Hint->second.SetCommands(pCommand);
@@ -312,7 +312,7 @@ void CTooltips::DoToolTip(const void *pId, const CUIRect *pNearRect, const char 
 	if(HasConfigHint)
 	{
 		// 专属说明只对当前帧有效，选项条件或页面改变后不沿用上一帧的文案。
-		if(!QmTooltipRegistered(Tooltip, m_Frame))
+		if(!ExTooltipRegistered(Tooltip, m_Frame))
 			Hint->second.SetDescription("");
 		if(Fallback)
 			Hint->second.SetFallbackDescription(pText);
@@ -324,7 +324,7 @@ void CTooltips::DoToolTip(const void *pId, const CUIRect *pNearRect, const char 
 	const bool HasImage = pImage != nullptr && pImage->m_Texture.IsValid();
 	if((pText == nullptr || pText[0] == '\0') && !HasImage)
 	{
-		QmTooltipRecordSource(Tooltip, m_Frame, *pNearRect, pClip, Ui()->MousePos(), false);
+		ExTooltipRecordSource(Tooltip, m_Frame, *pNearRect, pClip, Ui()->MousePos(), false);
 		return;
 	}
 
@@ -348,7 +348,7 @@ void CTooltips::DoToolTip(const void *pId, const CUIRect *pNearRect, const char 
 	Tooltip.m_RegisteredFrame = m_Frame;
 	Tooltip.m_RegisteredContext = TooltipContext();
 	Tooltip.m_FromPopup = Ui()->RenderingPopupMenus();
-	Tooltip.m_OnScreen = QmTooltipHovered(Tooltip, *Ui());
+	Tooltip.m_OnScreen = ExTooltipHovered(Tooltip, *Ui());
 
 	if(Tooltip.m_OnScreen)
 		SetActiveTooltip(Tooltip);
@@ -418,8 +418,8 @@ void CTooltips::OnRender()
 		return;
 	}
 
-	const bool LabelHintActive = QmTooltipActive(m_CardLabelHint, Frame, Context, *Ui());
-	const CTooltip *pTarget = m_ActiveTooltip && QmTooltipActive(m_ActiveTooltip->get(), Frame, Context, *Ui()) ? &m_ActiveTooltip->get() : nullptr;
+	const bool LabelHintActive = ExTooltipActive(m_CardLabelHint, Frame, Context, *Ui());
+	const CTooltip *pTarget = m_ActiveTooltip && ExTooltipActive(m_ActiveTooltip->get(), Frame, Context, *Ui()) ? &m_ActiveTooltip->get() : nullptr;
 	if(pTarget == nullptr && LabelHintActive)
 		pTarget = &m_CardLabelHint;
 	if(pTarget != nullptr)
@@ -449,9 +449,9 @@ void CTooltips::OnRender()
 
 	const CTooltip &Tooltip = m_DisplayTooltip;
 	const float VisibleSeconds = m_HoverState.VisibleSeconds(Now);
-	const bool MotionEnabled = g_Config.m_QmUiMotionLevel > 0;
-	const bool Animate = QmTooltipAnimate(Tooltip, MotionEnabled);
-	const float SecondsFadeIn = !Animate || Tooltip.m_Immediate ? 0.0f : CQmTooltipHoverState::FADE_IN_SECONDS;
+	const bool MotionEnabled = g_Config.m_ExUiMotionLevel > 0;
+	const bool Animate = ExTooltipAnimate(Tooltip, MotionEnabled);
+	const float SecondsFadeIn = !Animate || Tooltip.m_Immediate ? 0.0f : CExTooltipHoverState::FADE_IN_SECONDS;
 	const float FadeInAlpha = SecondsFadeIn > 0.0f ? std::min(VisibleSeconds / SecondsFadeIn, 1.0f) : 1.0f;
 	const float AlphaFactor = FadeInAlpha * m_HoverState.RetainAlpha(Now, Animate);
 	if(AlphaFactor <= 0.001f)
@@ -466,8 +466,8 @@ void CTooltips::OnRender()
 	const STooltipPreviewLayout Preview = ResolveTooltipPreview(Tooltip, *pScreen, BaseFontSize);
 	const float PreviewHeight = Preview.m_Visible ? Preview.m_Height + (HasText ? Preview.m_Gap : 0.0f) : 0.0f;
 	// 测量与绘制共用同一份排版事实：行宽、正文行数上限、是否画省略号都只在这里决定。
-	const SQmTooltipTextFacts Facts = QmResolveTooltipText(*TextRender(), Tooltip.m_Text.c_str(), BaseFontSize, Tooltip.m_WidthHint, *pScreen, PreviewHeight);
-	const SQmTooltipTextLayout &Layout = Facts.m_Layout;
+	const SExTooltipTextFacts Facts = ExResolveTooltipText(*TextRender(), Tooltip.m_Text.c_str(), BaseFontSize, Tooltip.m_WidthHint, *pScreen, PreviewHeight);
+	const SExTooltipTextLayout &Layout = Facts.m_Layout;
 	if((!HasText || Layout.m_VisibleLines <= 0) && !Preview.m_Visible)
 		return;
 	const float UiScale = Facts.m_UiScale;
@@ -475,28 +475,28 @@ void CTooltips::OnRender()
 	const float PreviewContentWidth = Preview.m_Visible ? Preview.m_Width + 2.0f * Facts.m_Padding : 0.0f;
 	const vec2 ContentSize(HasText ? std::max(Layout.m_Size.x, PreviewContentWidth) : PreviewContentWidth,
 		(HasText ? Layout.m_Size.y : 2.0f * Facts.m_Padding) + PreviewHeight);
-	const CUIRect FixedRect = QmTooltipRect(Tooltip.m_Anchor, *pScreen, ContentSize, Margin, Tooltip.m_Placement);
+	const CUIRect FixedRect = ExTooltipRect(Tooltip.m_Anchor, *pScreen, ContentSize, Margin, Tooltip.m_Placement);
 	if(FixedRect.w <= 0.0f || FixedRect.h <= 0.0f)
 		return;
 	const CUIRect MovingRect = m_MotionState.Update(FixedRect, Now, MotionEnabled);
 	// 贴在卡片左侧时，缩放支点落在贴卡片的一边，入场再向离开卡片的方向滑出一小段。
-	const bool SidePlaced = QmTooltipSidePlaced(Tooltip, FixedRect);
+	const bool SidePlaced = ExTooltipSidePlaced(Tooltip, FixedRect);
 	const vec2 ScalePivot = SidePlaced ? vec2(1.0f, 0.5f) : vec2(0.5f, 0.5f);
-	CUIRect Rect = QmTooltipAnimatedRect(MovingRect, *pScreen, QmTooltipScale(VisibleSeconds, Animate), ScalePivot);
+	CUIRect Rect = ExTooltipAnimatedRect(MovingRect, *pScreen, ExTooltipScale(VisibleSeconds, Animate), ScalePivot);
 	if(SidePlaced)
-		Rect.x += QmTooltipSidePopOffset(VisibleSeconds, Animate);
-	const float Scale = QmTooltipTextScale(FixedRect, Rect);
+		Rect.x += ExTooltipSidePopOffset(VisibleSeconds, Animate);
+	const float Scale = ExTooltipTextScale(FixedRect, Rect);
 	if(Scale <= 0.0f)
 		return;
 
-	const bool Subpixel = QmTooltipTextIsMoving(FixedRect, Rect);
-	const CQmTooltipTextScope TextScope(*TextRender(), Subpixel);
+	const bool Subpixel = ExTooltipTextIsMoving(FixedRect, Rect);
+	const CExTooltipTextScope TextScope(*TextRender(), Subpixel);
 	const float ImageTop = Facts.m_Padding;
 	const vec2 TextPosition(Layout.m_Padding + Layout.m_TextOffsetX, Facts.m_Padding + PreviewHeight + Layout.m_TextOffsetY);
 	int BodyGlyphCount = 1;
 	if(HasText)
 	{
-		const CTextCursor Cursor = QmTooltipTextCursor({}, Facts.m_FontSize, Facts.m_WrapWidth, Facts.m_BodyMaxLines, Facts.m_LineSpacing);
+		const CTextCursor Cursor = ExTooltipTextCursor({}, Facts.m_FontSize, Facts.m_WrapWidth, Facts.m_BodyMaxLines, Facts.m_LineSpacing);
 		m_TextCache.Update(*TextRender(), Cursor, Tooltip.m_Text);
 		BodyGlyphCount = m_TextCache.Index().Valid() ? m_TextCache.LayoutCursor().m_GlyphCount : 0;
 	}
@@ -515,8 +515,8 @@ void CTooltips::OnRender()
 	const ITextRender::CScopedDrawCache SettingsText(*TextRender(), SettingsPageActive());
 	STextContainerIndex EllipsisIndex;
 	const STextContainerIndex *pCachedEllipsis = nullptr;
-	if(HasText && QmTooltipDrawEllipsis(Facts, BodyGlyphCount))
-		QmTooltipCreateText(*TextRender(), Layout, "…", TextPosition + vec2(0.0f, (Layout.m_VisibleLines - 1) * Layout.m_LineHeight), EllipsisIndex, true, &pCachedEllipsis, Subpixel);
+	if(HasText && ExTooltipDrawEllipsis(Facts, BodyGlyphCount))
+		ExTooltipCreateText(*TextRender(), Layout, "…", TextPosition + vec2(0.0f, (Layout.m_VisibleLines - 1) * Layout.m_LineHeight), EllipsisIndex, true, &pCachedEllipsis, Subpixel);
 
 	ColorRGBA TextColor = Theme.m_TextBody;
 	TextColor.a *= AlphaFactor;
@@ -528,7 +528,7 @@ void CTooltips::OnRender()
 	const auto Screen = Graphics()->GetScreen();
 	if(Subpixel)
 	{
-		const CUIRect Projection = QmTooltipTextProjection({Screen.m_TopLeft.x, Screen.m_TopLeft.y, Screen.Width(), Screen.Height()}, FixedRect, Rect);
+		const CUIRect Projection = ExTooltipTextProjection({Screen.m_TopLeft.x, Screen.m_TopLeft.y, Screen.Width(), Screen.Height()}, FixedRect, Rect);
 		Graphics()->MapScreen(Projection.x, Projection.y, Projection.x + Projection.w, Projection.y + Projection.h);
 	}
 	if(Preview.m_Visible)

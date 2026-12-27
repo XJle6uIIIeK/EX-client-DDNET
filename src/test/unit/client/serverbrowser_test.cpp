@@ -12,9 +12,9 @@
 #include <engine/shared/json.h>
 #include <engine/shared/masterserver.h>
 
-#include <game/client/components/qmclient/browser_column_layout.h>
-#include <game/client/components/qmclient/browser_friend_list.h>
-#include <game/client/components/qmclient/browser_status_layout.h>
+#include <game/client/components/exclient/browser_column_layout.h>
+#include <game/client/components/exclient/browser_friend_list.h>
+#include <game/client/components/exclient/browser_status_layout.h>
 
 #include <gtest/gtest.h>
 #include <test/support/serverbrowser_test_access.h>
@@ -31,7 +31,7 @@
 namespace
 {
 	template<size_t NumColumns>
-	void ExpectBrowserColumnWidths(const std::array<SQmBrowserColumnSizing, NumColumns> &aColumns, const std::array<float, NumColumns> &aExpected)
+	void ExpectBrowserColumnWidths(const std::array<SExBrowserColumnSizing, NumColumns> &aColumns, const std::array<float, NumColumns> &aExpected)
 	{
 		for(size_t i = 0; i < NumColumns; ++i)
 		{
@@ -45,183 +45,183 @@ namespace
 
 TEST(ServerBrowserColumnLayout, GrowingTakesWidthFromLargestRightSpareFirst)
 {
-	const std::array<SQmBrowserColumnSizing, 3> aColumns{{{100, 40, 300, 100}, {180, 40, 300, 100}, {120, 40, 300, 100}}};
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(aColumns, 0, 40), std::array{140.0f, 140.0f, 120.0f});
+	const std::array<SExBrowserColumnSizing, 3> aColumns{{{100, 40, 300, 100}, {180, 40, 300, 100}, {120, 40, 300, 100}}};
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(aColumns, 0, 40), std::array{140.0f, 140.0f, 120.0f});
 }
 
 TEST(ServerBrowserColumnLayout, GrowingSharesAfterRightColumnsReachSameSpare)
 {
-	const std::array<SQmBrowserColumnSizing, 3> aColumns{{{100, 40, 300, 100}, {180, 40, 300, 100}, {120, 40, 300, 100}}};
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(aColumns, 0, 80), std::array{180.0f, 110.0f, 110.0f});
+	const std::array<SExBrowserColumnSizing, 3> aColumns{{{100, 40, 300, 100}, {180, 40, 300, 100}, {120, 40, 300, 100}}};
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(aColumns, 0, 80), std::array{180.0f, 110.0f, 110.0f});
 }
 
 TEST(ServerBrowserColumnLayout, EqualSpareSharesEvenWhenAbsoluteWidthsDiffer)
 {
-	const std::array<SQmBrowserColumnSizing, 3> aColumns{{{100, 40, 300, 100}, {160, 40, 300, 100}, {110, 40, 300, 50}}};
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(aColumns, 0, 20), std::array{120.0f, 150.0f, 100.0f});
+	const std::array<SExBrowserColumnSizing, 3> aColumns{{{100, 40, 300, 100}, {160, 40, 300, 100}, {110, 40, 300, 50}}};
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(aColumns, 0, 20), std::array{120.0f, 150.0f, 100.0f});
 }
 
 TEST(ServerBrowserColumnLayout, GrowingSkipsRightColumnAfterItReachesMinimum)
 {
-	const std::array<SQmBrowserColumnSizing, 3> aColumns{{{100, 40, 300, 100}, {120, 110, 300, 40}, {100, 40, 300, 80}}};
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(aColumns, 0, 50), std::array{130.0f, 110.0f, 80.0f});
+	const std::array<SExBrowserColumnSizing, 3> aColumns{{{100, 40, 300, 100}, {120, 110, 300, 40}, {100, 40, 300, 80}}};
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(aColumns, 0, 50), std::array{130.0f, 110.0f, 80.0f});
 }
 
 TEST(ServerBrowserColumnLayout, GrowingStopsAtSelectedColumnMaximum)
 {
-	const std::array<SQmBrowserColumnSizing, 3> aColumns{{{100, 40, 120, 100}, {180, 40, 300, 100}, {120, 40, 300, 100}}};
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(aColumns, 0, 100), std::array{120.0f, 160.0f, 120.0f});
+	const std::array<SExBrowserColumnSizing, 3> aColumns{{{100, 40, 120, 100}, {180, 40, 300, 100}, {120, 40, 300, 100}}};
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(aColumns, 0, 100), std::array{120.0f, 160.0f, 120.0f});
 }
 
 TEST(ServerBrowserColumnLayout, GrowingStopsWhenRightColumnsHaveNoRemainingWidth)
 {
-	const std::array<SQmBrowserColumnSizing, 3> aColumns{{{100, 40, 300, 100}, {110, 100, 300, 100}, {90, 80, 300, 100}}};
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(aColumns, 0, 100), std::array{110.0f, 100.0f, 90.0f});
+	const std::array<SExBrowserColumnSizing, 3> aColumns{{{100, 40, 300, 100}, {110, 100, 300, 100}, {90, 80, 300, 100}}};
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(aColumns, 0, 100), std::array{110.0f, 100.0f, 90.0f});
 }
 
 TEST(ServerBrowserColumnLayout, GrowingUsesOnlyBlankSpaceWithinFixedTotal)
 {
-	const std::array<SQmBrowserColumnSizing, 3> aColumns{{{4, 2, 20, 4}, {8, 2, 20, 6}, {8, 2, 20, 8}}};
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(aColumns, 0, 4), std::array{6.0f, 6.0f, 8.0f});
+	const std::array<SExBrowserColumnSizing, 3> aColumns{{{4, 2, 20, 4}, {8, 2, 20, 6}, {8, 2, 20, 8}}};
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(aColumns, 0, 4), std::array{6.0f, 6.0f, 8.0f});
 }
 
 TEST(ServerBrowserColumnLayout, GrowingStopsWhenRightColumnsOnlyFitOrAlreadyClipContent)
 {
-	const std::array<SQmBrowserColumnSizing, 3> aColumns{{{100, 40, 300, 100}, {80, 40, 300, 80}, {90, 40, 300, 120}}};
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(aColumns, 0, 50), std::array{100.0f, 80.0f, 90.0f});
+	const std::array<SExBrowserColumnSizing, 3> aColumns{{{100, 40, 300, 100}, {80, 40, 300, 80}, {90, 40, 300, 120}}};
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(aColumns, 0, 50), std::array{100.0f, 80.0f, 90.0f});
 }
 
 TEST(ServerBrowserColumnLayout, AlreadyClippedSelectedColumnCanGrowButCannotShrink)
 {
-	const std::array<SQmBrowserColumnSizing, 2> aColumns{{{80, 40, 300, 120}, {180, 40, 300, 100}}};
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(aColumns, 0, -40), std::array{80.0f, 180.0f});
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(aColumns, 0, 0), std::array{80.0f, 180.0f});
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(aColumns, 0, 40), std::array{120.0f, 140.0f});
+	const std::array<SExBrowserColumnSizing, 2> aColumns{{{80, 40, 300, 120}, {180, 40, 300, 100}}};
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(aColumns, 0, -40), std::array{80.0f, 180.0f});
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(aColumns, 0, 0), std::array{80.0f, 180.0f});
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(aColumns, 0, 40), std::array{120.0f, 140.0f});
 }
 
 TEST(ServerBrowserColumnLayout, ShrinkingFillsMostCrowdedRightColumnFirst)
 {
-	const std::array<SQmBrowserColumnSizing, 3> aColumns{{{100, 10, 300, 60}, {80, 40, 300, 140}, {100, 40, 300, 100}}};
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(aColumns, 0, -40), std::array{60.0f, 120.0f, 100.0f});
+	const std::array<SExBrowserColumnSizing, 3> aColumns{{{100, 10, 300, 60}, {80, 40, 300, 140}, {100, 40, 300, 100}}};
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(aColumns, 0, -40), std::array{60.0f, 120.0f, 100.0f});
 }
 
 TEST(ServerBrowserColumnLayout, ShrinkingFillsNegativeSpareBeforeSharingPositiveSpare)
 {
-	const std::array<SQmBrowserColumnSizing, 3> aColumns{{{100, 10, 300, 20}, {80, 40, 300, 140}, {100, 40, 300, 100}}};
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(aColumns, 0, -80), std::array{20.0f, 150.0f, 110.0f});
+	const std::array<SExBrowserColumnSizing, 3> aColumns{{{100, 10, 300, 20}, {80, 40, 300, 140}, {100, 40, 300, 100}}};
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(aColumns, 0, -80), std::array{20.0f, 150.0f, 110.0f});
 }
 
 TEST(ServerBrowserColumnLayout, EquallyCrowdedColumnsShareReleasedWidth)
 {
-	const std::array<SQmBrowserColumnSizing, 3> aColumns{{{100, 10, 300, 80}, {80, 40, 300, 120}, {50, 40, 300, 90}}};
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(aColumns, 0, -20), std::array{80.0f, 90.0f, 60.0f});
+	const std::array<SExBrowserColumnSizing, 3> aColumns{{{100, 10, 300, 80}, {80, 40, 300, 120}, {50, 40, 300, 90}}};
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(aColumns, 0, -20), std::array{80.0f, 90.0f, 60.0f});
 }
 
 TEST(ServerBrowserColumnLayout, ShrinkingContinuesAfterCrowdedColumnReachesMaximum)
 {
-	const std::array<SQmBrowserColumnSizing, 3> aColumns{{{100, 10, 300, 60}, {80, 40, 90, 140}, {100, 40, 300, 100}}};
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(aColumns, 0, -40), std::array{60.0f, 90.0f, 130.0f});
+	const std::array<SExBrowserColumnSizing, 3> aColumns{{{100, 10, 300, 60}, {80, 40, 90, 140}, {100, 40, 300, 100}}};
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(aColumns, 0, -40), std::array{60.0f, 90.0f, 130.0f});
 }
 
 TEST(ServerBrowserColumnLayout, ShrinkingStopsAtSelectedColumnMinimum)
 {
-	const std::array<SQmBrowserColumnSizing, 3> aColumns{{{100, 80, 300, 60}, {80, 40, 300, 140}, {100, 40, 300, 100}}};
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(aColumns, 0, -100), std::array{80.0f, 100.0f, 100.0f});
+	const std::array<SExBrowserColumnSizing, 3> aColumns{{{100, 80, 300, 60}, {80, 40, 300, 140}, {100, 40, 300, 100}}};
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(aColumns, 0, -100), std::array{80.0f, 100.0f, 100.0f});
 }
 
 TEST(ServerBrowserColumnLayout, ShrinkingStopsAtContentWidthAboveConfiguredMinimum)
 {
-	const std::array<SQmBrowserColumnSizing, 2> aColumns{{{100, 40, 300, 80}, {100, 40, 300, 100}}};
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(aColumns, 0, -50), std::array{80.0f, 120.0f});
+	const std::array<SExBrowserColumnSizing, 2> aColumns{{{100, 40, 300, 80}, {100, 40, 300, 100}}};
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(aColumns, 0, -50), std::array{80.0f, 120.0f});
 }
 
 TEST(ServerBrowserColumnLayout, NextPressCanUseSpaceReleasedByShorterContent)
 {
-	const std::array<SQmBrowserColumnSizing, 2> aColumns{{{100, 40, 300, 80}, {100, 40, 300, 100}}};
-	auto NextPress = QmBrowserResizeColumns(aColumns, 0, -50);
+	const std::array<SExBrowserColumnSizing, 2> aColumns{{{100, 40, 300, 80}, {100, 40, 300, 100}}};
+	auto NextPress = ExBrowserResizeColumns(aColumns, 0, -50);
 	ExpectBrowserColumnWidths(NextPress, std::array{80.0f, 120.0f});
 	EXPECT_FLOAT_EQ(NextPress[0].m_MinWidth, 40.0f);
 	EXPECT_FLOAT_EQ(NextPress[1].m_MinWidth, 40.0f);
 	NextPress[0].m_PreferredWidth = 60;
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(NextPress, 0, -50), std::array{60.0f, 140.0f});
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(NextPress, 0, -50), std::array{60.0f, 140.0f});
 }
 
 TEST(ServerBrowserColumnLayout, ShrinkingStopsWhenAllRightColumnsReachMaximum)
 {
-	const std::array<SQmBrowserColumnSizing, 3> aColumns{{{100, 10, 300, 40}, {80, 40, 90, 140}, {100, 40, 110, 100}}};
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(aColumns, 0, -100), std::array{80.0f, 90.0f, 110.0f});
+	const std::array<SExBrowserColumnSizing, 3> aColumns{{{100, 10, 300, 40}, {80, 40, 90, 140}, {100, 40, 110, 100}}};
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(aColumns, 0, -100), std::array{80.0f, 90.0f, 110.0f});
 }
 
 TEST(ServerBrowserColumnLayout, DraggingKeepsColumnsToLeftUnchanged)
 {
-	const std::array<SQmBrowserColumnSizing, 4> aColumns{{{77, 20, 300, 100}, {100, 40, 300, 100}, {180, 40, 300, 100}, {120, 40, 300, 100}}};
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(aColumns, 1, 40), std::array{77.0f, 140.0f, 140.0f, 120.0f});
+	const std::array<SExBrowserColumnSizing, 4> aColumns{{{77, 20, 300, 100}, {100, 40, 300, 100}, {180, 40, 300, 100}, {120, 40, 300, 100}}};
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(aColumns, 1, 40), std::array{77.0f, 140.0f, 140.0f, 120.0f});
 }
 
 TEST(ServerBrowserColumnLayout, FixedIconIsSkippedInBothDirections)
 {
-	const std::array<SQmBrowserColumnSizing, 3> aColumns{{{100, 40, 300, 40}, {20, 20, 20, 200}, {100, 50, 200, 50}}};
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(aColumns, 0, 40), std::array{140.0f, 20.0f, 60.0f});
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(aColumns, 0, -40), std::array{60.0f, 20.0f, 140.0f});
+	const std::array<SExBrowserColumnSizing, 3> aColumns{{{100, 40, 300, 40}, {20, 20, 20, 200}, {100, 50, 200, 50}}};
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(aColumns, 0, 40), std::array{140.0f, 20.0f, 60.0f});
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(aColumns, 0, -40), std::array{60.0f, 20.0f, 140.0f});
 }
 
 TEST(ServerBrowserColumnLayout, FixedSelectedColumnCannotBeResized)
 {
-	const std::array<SQmBrowserColumnSizing, 2> aColumns{{{20, 20, 20, 20}, {100, 40, 300, 100}}};
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(aColumns, 0, 40), std::array{20.0f, 100.0f});
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(aColumns, 0, -40), std::array{20.0f, 100.0f});
+	const std::array<SExBrowserColumnSizing, 2> aColumns{{{20, 20, 20, 20}, {100, 40, 300, 100}}};
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(aColumns, 0, 40), std::array{20.0f, 100.0f});
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(aColumns, 0, -40), std::array{20.0f, 100.0f});
 }
 
 TEST(ServerBrowserColumnLayout, FixedRightColumnsCannotCompensateADrag)
 {
-	const std::array<SQmBrowserColumnSizing, 2> aColumns{{{100, 40, 300, 40}, {20, 20, 20, 20}}};
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(aColumns, 0, 40), std::array{100.0f, 20.0f});
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(aColumns, 0, -40), std::array{100.0f, 20.0f});
+	const std::array<SExBrowserColumnSizing, 2> aColumns{{{100, 40, 300, 40}, {20, 20, 20, 20}}};
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(aColumns, 0, 40), std::array{100.0f, 20.0f});
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(aColumns, 0, -40), std::array{100.0f, 20.0f});
 }
 
 TEST(ServerBrowserColumnLayout, LastColumnHasNoResizableOuterBoundary)
 {
-	const std::array<SQmBrowserColumnSizing, 2> aColumns{{{100, 40, 300, 100}, {80, 40, 300, 100}}};
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(aColumns, 1, 40), std::array{100.0f, 80.0f});
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(aColumns, 1, -40), std::array{100.0f, 80.0f});
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(aColumns, 2, 40), std::array{100.0f, 80.0f});
+	const std::array<SExBrowserColumnSizing, 2> aColumns{{{100, 40, 300, 100}, {80, 40, 300, 100}}};
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(aColumns, 1, 40), std::array{100.0f, 80.0f});
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(aColumns, 1, -40), std::array{100.0f, 80.0f});
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(aColumns, 2, 40), std::array{100.0f, 80.0f});
 }
 
 TEST(ServerBrowserColumnLayout, FittingExactBudgetPreservesConfiguredWidths)
 {
-	const std::array<SQmBrowserColumnSizing, 3> aColumns{{{100, 40, 300, 100}, {180, 40, 300, 100}, {120, 40, 300, 100}}};
-	ExpectBrowserColumnWidths(QmBrowserFitColumns(aColumns, 400), std::array{100.0f, 180.0f, 120.0f});
+	const std::array<SExBrowserColumnSizing, 3> aColumns{{{100, 40, 300, 100}, {180, 40, 300, 100}, {120, 40, 300, 100}}};
+	ExpectBrowserColumnWidths(ExBrowserFitColumns(aColumns, 400), std::array{100.0f, 180.0f, 120.0f});
 }
 
 TEST(ServerBrowserColumnLayout, FittingNarrowerViewportTakesLargestSpareFirst)
 {
-	const std::array<SQmBrowserColumnSizing, 3> aColumns{{{100, 40, 300, 100}, {180, 40, 300, 100}, {120, 40, 300, 100}}};
-	ExpectBrowserColumnWidths(QmBrowserFitColumns(aColumns, 360), std::array{100.0f, 140.0f, 120.0f});
+	const std::array<SExBrowserColumnSizing, 3> aColumns{{{100, 40, 300, 100}, {180, 40, 300, 100}, {120, 40, 300, 100}}};
+	ExpectBrowserColumnWidths(ExBrowserFitColumns(aColumns, 360), std::array{100.0f, 140.0f, 120.0f});
 }
 
 TEST(ServerBrowserColumnLayout, FittingWiderViewportFillsMostCrowdedColumnFirst)
 {
-	const std::array<SQmBrowserColumnSizing, 2> aColumns{{{80, 40, 300, 140}, {100, 40, 300, 100}}};
-	ExpectBrowserColumnWidths(QmBrowserFitColumns(aColumns, 220), std::array{120.0f, 100.0f});
+	const std::array<SExBrowserColumnSizing, 2> aColumns{{{80, 40, 300, 140}, {100, 40, 300, 100}}};
+	ExpectBrowserColumnWidths(ExBrowserFitColumns(aColumns, 220), std::array{120.0f, 100.0f});
 }
 
 TEST(ServerBrowserColumnLayout, BelowMinimumBudgetUsesEffectiveMinimumsAndStopsDragging)
 {
-	const std::array<SQmBrowserColumnSizing, 3> aColumns{{{20, 20, 20, 20}, {100, 60, 300, 100}, {80, 40, 200, 80}}};
-	const auto Fitted = QmBrowserFitColumns(aColumns, 60);
+	const std::array<SExBrowserColumnSizing, 3> aColumns{{{20, 20, 20, 20}, {100, 60, 300, 100}, {80, 40, 200, 80}}};
+	const auto Fitted = ExBrowserFitColumns(aColumns, 60);
 	ExpectBrowserColumnWidths(Fitted, std::array{10.0f, 30.0f, 20.0f});
 	EXPECT_FLOAT_EQ(Fitted[0].m_MaxWidth, 10.0f);
 	EXPECT_FLOAT_EQ(Fitted[1].m_MinWidth, 30.0f);
 	EXPECT_FLOAT_EQ(Fitted[2].m_MinWidth, 20.0f);
 	EXPECT_FLOAT_EQ(Fitted[1].m_PreferredWidth, 100.0f);
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(Fitted, 1, 20), std::array{10.0f, 30.0f, 20.0f});
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(Fitted, 1, -20), std::array{10.0f, 30.0f, 20.0f});
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(Fitted, 1, 20), std::array{10.0f, 30.0f, 20.0f});
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(Fitted, 1, -20), std::array{10.0f, 30.0f, 20.0f});
 }
 
 TEST(ServerBrowserColumnLayout, BeyondMaximumBudgetExpandsOnlyFlexibleColumns)
 {
-	const std::array<SQmBrowserColumnSizing, 3> aColumns{{{20, 20, 20, 20}, {80, 40, 100, 140}, {80, 40, 100, 100}}};
-	const auto Fitted = QmBrowserFitColumns(aColumns, 300);
+	const std::array<SExBrowserColumnSizing, 3> aColumns{{{20, 20, 20, 20}, {80, 40, 100, 140}, {80, 40, 100, 100}}};
+	const auto Fitted = ExBrowserFitColumns(aColumns, 300);
 	ExpectBrowserColumnWidths(Fitted, std::array{20.0f, 160.0f, 120.0f});
 	EXPECT_FLOAT_EQ(Fitted[0].m_MaxWidth, 20.0f);
 	EXPECT_FLOAT_EQ(Fitted[0].m_MinWidth, 20.0f);
@@ -230,13 +230,13 @@ TEST(ServerBrowserColumnLayout, BeyondMaximumBudgetExpandsOnlyFlexibleColumns)
 
 TEST(ServerBrowserColumnLayout, AllFixedColumnsLeaveUnusedWideViewportSpace)
 {
-	const std::array<SQmBrowserColumnSizing, 2> aColumns{{{20, 20, 20, 20}, {30, 30, 30, 30}}};
-	ExpectBrowserColumnWidths(QmBrowserFitColumns(aColumns, 100), std::array{20.0f, 30.0f});
+	const std::array<SExBrowserColumnSizing, 2> aColumns{{{20, 20, 20, 20}, {30, 30, 30, 30}}};
+	ExpectBrowserColumnWidths(ExBrowserFitColumns(aColumns, 100), std::array{20.0f, 30.0f});
 }
 
 TEST(ServerBrowserColumnLayout, WideViewportKeepsDifficultyResizable)
 {
-	using namespace qm_browser_column;
+	using namespace ex_browser_column;
 	struct SDefaultColumn
 	{
 		EId m_Id;
@@ -252,7 +252,7 @@ TEST(ServerBrowserColumnLayout, WideViewportKeepsDifficultyResizable)
 		{GAMETYPE, 68.0f},
 		{FRIENDS, 14.0f},
 		{PLAYERS, 40.0f},
-		{QM_CLIENTS, 24.0f},
+		{EX_CLIENTS, 24.0f},
 		{PING, 30.0f},
 	};
 	// 生产布局数组按默认视觉序传入，列 ID 只用于取配置上下限。
@@ -260,7 +260,7 @@ TEST(ServerBrowserColumnLayout, WideViewportKeepsDifficultyResizable)
 	constexpr size_t DifficultyIndex = 5;
 	constexpr size_t GametypeIndex = 6;
 	static_assert(std::size(aDefaults) == COUNT);
-	std::array<SQmBrowserColumnSizing, COUNT> aColumns{};
+	std::array<SExBrowserColumnSizing, COUNT> aColumns{};
 	for(size_t i = 0; i < std::size(aDefaults); ++i)
 	{
 		const auto &Column = aDefaults[i];
@@ -269,7 +269,7 @@ TEST(ServerBrowserColumnLayout, WideViewportKeepsDifficultyResizable)
 	}
 
 	// 3840×2160 窗口在扣除面板、社区栏与滚动条预留后的典型列宽预算。
-	const auto Fitted = QmBrowserFitColumns(aColumns, 2400.0f);
+	const auto Fitted = ExBrowserFitColumns(aColumns, 2400.0f);
 	EXPECT_LT(Fitted[DifficultyIndex].m_Width, MaxWidth(DIFFICULTY));
 	EXPECT_GT(Fitted[DifficultyIndex].m_Width, 300.0f);
 
@@ -282,42 +282,42 @@ TEST(ServerBrowserColumnLayout, WideViewportKeepsDifficultyResizable)
 	Measured[GametypeIndex + 3].m_PreferredWidth = 60.0f;
 	Measured[GametypeIndex + 4].m_PreferredWidth = 60.0f;
 
-	const auto FromLeftBoundary = QmBrowserResizeColumns(Measured, MapIndex, -40.0f);
+	const auto FromLeftBoundary = ExBrowserResizeColumns(Measured, MapIndex, -40.0f);
 	EXPECT_GT(FromLeftBoundary[DifficultyIndex].m_Width, Measured[DifficultyIndex].m_Width);
 
-	const auto FromRightBoundary = QmBrowserResizeColumns(Measured, DifficultyIndex, 40.0f);
+	const auto FromRightBoundary = ExBrowserResizeColumns(Measured, DifficultyIndex, 40.0f);
 	EXPECT_GT(FromRightBoundary[DifficultyIndex].m_Width, Measured[DifficultyIndex].m_Width);
 }
 
 TEST(ServerBrowserColumnLayout, EmptyAndZeroWidthViewportsRemainBounded)
 {
-	const std::array<SQmBrowserColumnSizing, 2> aColumns{{{20, 20, 20, 20}, {80, 40, 300, 100}}};
-	ExpectBrowserColumnWidths(QmBrowserFitColumns(aColumns, 0), std::array{0.0f, 0.0f});
-	ExpectBrowserColumnWidths(QmBrowserFitColumns(aColumns, -20), std::array{0.0f, 0.0f});
-	const std::array<SQmBrowserColumnSizing, 0> aEmpty{};
-	EXPECT_TRUE(QmBrowserFitColumns(aEmpty, 100).empty());
-	EXPECT_TRUE(QmBrowserResizeColumns(aEmpty, 0, 20).empty());
+	const std::array<SExBrowserColumnSizing, 2> aColumns{{{20, 20, 20, 20}, {80, 40, 300, 100}}};
+	ExpectBrowserColumnWidths(ExBrowserFitColumns(aColumns, 0), std::array{0.0f, 0.0f});
+	ExpectBrowserColumnWidths(ExBrowserFitColumns(aColumns, -20), std::array{0.0f, 0.0f});
+	const std::array<SExBrowserColumnSizing, 0> aEmpty{};
+	EXPECT_TRUE(ExBrowserFitColumns(aEmpty, 100).empty());
+	EXPECT_TRUE(ExBrowserResizeColumns(aEmpty, 0, 20).empty());
 }
 
 TEST(ServerBrowserColumnLayout, PressSnapshotAllowsReversingAndRepeatingDeltaWithoutDrift)
 {
-	const std::array<SQmBrowserColumnSizing, 3> aSnapshot{{{100, 40, 300, 40}, {180, 40, 300, 100}, {120, 40, 300, 100}}};
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(aSnapshot, 0, 40), std::array{140.0f, 140.0f, 120.0f});
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(aSnapshot, 0, -20), std::array{80.0f, 180.0f, 140.0f});
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(aSnapshot, 0, 40), std::array{140.0f, 140.0f, 120.0f});
-	ExpectBrowserColumnWidths(QmBrowserResizeColumns(aSnapshot, 0, 0), std::array{100.0f, 180.0f, 120.0f});
+	const std::array<SExBrowserColumnSizing, 3> aSnapshot{{{100, 40, 300, 40}, {180, 40, 300, 100}, {120, 40, 300, 100}}};
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(aSnapshot, 0, 40), std::array{140.0f, 140.0f, 120.0f});
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(aSnapshot, 0, -20), std::array{80.0f, 180.0f, 140.0f});
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(aSnapshot, 0, 40), std::array{140.0f, 140.0f, 120.0f});
+	ExpectBrowserColumnWidths(ExBrowserResizeColumns(aSnapshot, 0, 0), std::array{100.0f, 180.0f, 120.0f});
 }
 
 TEST(ServerBrowserColumnLayout, FractionalResizePreservesTotalBudgetAndLeftColumns)
 {
-	const std::array<SQmBrowserColumnSizing, 4> aSnapshot{{{17.3f, 10, 30, 20}, {100.1f, 40, 300, 80}, {80.2f, 40, 300, 140}, {140.3f, 40, 300, 100}}};
+	const std::array<SExBrowserColumnSizing, 4> aSnapshot{{{17.3f, 10, 30, 20}, {100.1f, 40, 300, 80}, {80.2f, 40, 300, 140}, {140.3f, 40, 300, 100}}};
 	double TotalBefore = 0.0;
 	for(const auto &Column : aSnapshot)
 		TotalBefore += Column.m_Width;
 	for(float Delta : {0.1f, 5.25f, 99.0f, -20.0f, -100.0f})
 	{
 		SCOPED_TRACE(Delta);
-		const auto Result = QmBrowserResizeColumns(aSnapshot, 1, Delta);
+		const auto Result = ExBrowserResizeColumns(aSnapshot, 1, Delta);
 		double TotalAfter = 0.0;
 		for(size_t i = 0; i < Result.size(); ++i)
 		{
@@ -334,7 +334,7 @@ TEST(ServerBrowserColumnLayout, FractionalResizePreservesTotalBudgetAndLeftColum
 
 TEST(ServerBrowserHeaderGesture, ResizeEdgeWinsOverOverlappingHeaderUntilRelease)
 {
-	CQmBrowserHeaderGesture Gesture;
+	CExBrowserHeaderGesture Gesture;
 	Gesture.Begin(4, 3);
 	EXPECT_EQ(Gesture.ResizeColumn(), 3);
 	EXPECT_EQ(Gesture.ReorderColumn(), -1);
@@ -349,7 +349,7 @@ TEST(ServerBrowserHeaderGesture, ResizeEdgeWinsOverOverlappingHeaderUntilRelease
 
 TEST(ServerBrowserHeaderGesture, HeaderDragCannotBecomeResizeWhenCrossingEdge)
 {
-	CQmBrowserHeaderGesture Gesture;
+	CExBrowserHeaderGesture Gesture;
 	Gesture.Begin(4, -1);
 	Gesture.Begin(5, 4);
 	EXPECT_EQ(Gesture.ReorderColumn(), 4);
@@ -364,7 +364,7 @@ TEST(ServerBrowserHeaderGesture, HeaderDragCannotBecomeResizeWhenCrossingEdge)
 
 TEST(ServerBrowserHeaderGesture, ReorderReleaseSuppressesOnlyThatPressThenPinnedFavoriteCanSort)
 {
-	CQmBrowserHeaderGesture Gesture;
+	CExBrowserHeaderGesture Gesture;
 	Gesture.Begin(4, -1);
 	Gesture.MarkReorderDrag();
 	// 松开帧的表头仍需吞掉这次拖动产生的点击，然后统一结束手势。
@@ -378,7 +378,7 @@ TEST(ServerBrowserHeaderGesture, ReorderReleaseSuppressesOnlyThatPressThenPinned
 
 TEST(ServerBrowserHeaderGesture, NewHeaderPressDoesNotInheritCompletedReorder)
 {
-	CQmBrowserHeaderGesture Gesture;
+	CExBrowserHeaderGesture Gesture;
 	Gesture.Begin(4, -1);
 	Gesture.MarkReorderDrag();
 	Gesture.End();
@@ -389,7 +389,7 @@ TEST(ServerBrowserHeaderGesture, NewHeaderPressDoesNotInheritCompletedReorder)
 
 TEST(ServerBrowserHeaderGesture, ResizeCannotMarkReorderOrPolluteNextSort)
 {
-	CQmBrowserHeaderGesture Gesture;
+	CExBrowserHeaderGesture Gesture;
 	Gesture.Begin(4, 3);
 	Gesture.MarkReorderDrag();
 	EXPECT_FALSE(Gesture.ReorderDragged());
@@ -404,49 +404,49 @@ TEST(ServerBrowserHeaderGesture, ActiveResizeSurvivesLoopFramesBetweenRenders)
 {
 	// 异步渲染会让主循环在两个可见帧之间空转多圈；按压是否有效只取决于
 	// 这次渲染仍持有输入，不能把循环帧号差当成渲染中断。
-	SQmBrowserHeaderGestureState State;
+	SExBrowserHeaderGestureState State;
 	State.m_Interactive = true;
 	State.m_ResizeActive = true;
 	State.m_ActiveItemOwned = true;
-	EXPECT_FALSE(QmBrowserHeaderGestureShouldEnd(State));
+	EXPECT_FALSE(ExBrowserHeaderGestureShouldEnd(State));
 }
 
 TEST(ServerBrowserHeaderGesture, OwnershipLossEndsActiveResize)
 {
-	SQmBrowserHeaderGestureState State;
+	SExBrowserHeaderGestureState State;
 	State.m_Interactive = true;
 	State.m_ResizeActive = true;
 	State.m_ActiveItemOwned = false;
-	EXPECT_TRUE(QmBrowserHeaderGestureShouldEnd(State));
+	EXPECT_TRUE(ExBrowserHeaderGestureShouldEnd(State));
 
 	State.m_ActiveItemOwned = true;
 	State.m_ViewportChanged = true;
-	EXPECT_TRUE(QmBrowserHeaderGestureShouldEnd(State));
+	EXPECT_TRUE(ExBrowserHeaderGestureShouldEnd(State));
 }
 
 TEST(ServerBrowserHeaderGesture, NonInteractiveOrRestartedOrStaleRenderEndsGesture)
 {
-	SQmBrowserHeaderGestureState State;
+	SExBrowserHeaderGestureState State;
 	State.m_Interactive = false;
-	EXPECT_TRUE(QmBrowserHeaderGestureShouldEnd(State));
+	EXPECT_TRUE(ExBrowserHeaderGestureShouldEnd(State));
 
 	State.m_Interactive = true;
 	State.m_RestartChanged = true;
-	EXPECT_TRUE(QmBrowserHeaderGestureShouldEnd(State));
+	EXPECT_TRUE(ExBrowserHeaderGestureShouldEnd(State));
 
 	State.m_RestartChanged = false;
 	State.m_Stale = true;
-	EXPECT_TRUE(QmBrowserHeaderGestureShouldEnd(State));
+	EXPECT_TRUE(ExBrowserHeaderGestureShouldEnd(State));
 }
 
 TEST(ServerBrowserHeaderGesture, ReorderIsNotTiedToResizeActiveItem)
 {
-	SQmBrowserHeaderGestureState State;
+	SExBrowserHeaderGestureState State;
 	State.m_Interactive = true;
 	State.m_ResizeActive = false;
 	State.m_ActiveItemOwned = false;
 	State.m_ViewportChanged = true;
-	EXPECT_FALSE(QmBrowserHeaderGestureShouldEnd(State));
+	EXPECT_FALSE(ExBrowserHeaderGestureShouldEnd(State));
 }
 
 namespace
@@ -465,8 +465,8 @@ namespace
 TEST(ServerBrowserStatusLayout, StaleNoticeReservesItsOwnHeightAndLeavesControlsUnchanged)
 {
 	const CUIRect Area{10.0f, 20.0f, 700.0f, 64.0f};
-	const auto Normal = QmBrowserStatusLayout(Area, false);
-	const auto Stale = QmBrowserStatusLayout(Area, true);
+	const auto Normal = ExBrowserStatusLayout(Area, false);
+	const auto Stale = ExBrowserStatusLayout(Area, true);
 	EXPECT_FLOAT_EQ(Stale.m_SearchInput.h, 20.0f);
 	EXPECT_FLOAT_EQ(Stale.m_ExcludeInput.h, 20.0f);
 	EXPECT_FLOAT_EQ(Stale.m_AddressInput.h, 20.0f);
@@ -481,10 +481,10 @@ TEST(ServerBrowserStatusLayout, StaleNoticeReservesItsOwnHeightAndLeavesControls
 TEST(ServerBrowserStatusLayout, FreshListDoesNotReserveAnEmptyNoticeRow)
 {
 	const CUIRect View{20.0f, 30.0f, 800.0f, 400.0f};
-	const auto Fresh = QmBrowserPanelLayout(View, false);
-	const auto Stale = QmBrowserPanelLayout(View, true);
-	const auto FreshContent = QmBrowserStatusLayout(Fresh.m_StatusViewport, false);
-	const auto StaleContent = QmBrowserStatusLayout(Stale.m_StatusViewport, true);
+	const auto Fresh = ExBrowserPanelLayout(View, false);
+	const auto Stale = ExBrowserPanelLayout(View, true);
+	const auto FreshContent = ExBrowserStatusLayout(Fresh.m_StatusViewport, false);
+	const auto StaleContent = ExBrowserStatusLayout(Stale.m_StatusViewport, true);
 	EXPECT_FLOAT_EQ(FreshContent.m_Notice.h, 0.0f);
 	EXPECT_FLOAT_EQ(StaleContent.m_Notice.h, 12.0f);
 	const float NoticeSpace = StaleContent.m_ContentHeight - FreshContent.m_ContentHeight;
@@ -497,7 +497,7 @@ TEST(ServerBrowserStatusLayout, FreshListDoesNotReserveAnEmptyNoticeRow)
 TEST(ServerBrowserNavigationLayout, TabsAndPanelSeparatedByPanelGapToken)
 {
 	const CUIRect View{8.0f, 16.0f, 960.0f, 500.0f};
-	const auto Layout = QmBrowserNavigationLayout(View, 26.0f);
+	const auto Layout = ExBrowserNavigationLayout(View, 26.0f);
 	EXPECT_FLOAT_EQ(Layout.m_TabBar.h, 26.0f);
 	EXPECT_FLOAT_EQ(Layout.m_Gap.h, ui_token::panel::GAP);
 	EXPECT_FLOAT_EQ(Layout.m_Content.y, Layout.m_TabBar.y + Layout.m_TabBar.h + ui_token::panel::GAP);
@@ -511,7 +511,7 @@ TEST(ServerBrowserNavigationLayout, ShortViewportBoundsGapAndContentWithoutOverf
 	{
 		SCOPED_TRACE(Height);
 		const CUIRect View{8.0f, 16.0f, 960.0f, Height};
-		const auto Layout = QmBrowserNavigationLayout(View, 26.0f);
+		const auto Layout = ExBrowserNavigationLayout(View, 26.0f);
 		ExpectBrowserRectWithin(Layout.m_TabBar, View);
 		ExpectBrowserRectWithin(Layout.m_Gap, View);
 		ExpectBrowserRectWithin(Layout.m_Content, View);
@@ -523,11 +523,11 @@ TEST(ServerBrowserNavigationLayout, ShortViewportBoundsGapAndContentWithoutOverf
 
 TEST(ServerBrowserPanelLayout, DecreasingHeightShrinksListBeforeStatusContent)
 {
-	const auto Tall = QmBrowserPanelLayout({8.0f, 16.0f, 960.0f, 500.0f}, true);
-	const auto Short = QmBrowserPanelLayout({8.0f, 16.0f, 960.0f, 280.0f}, true);
+	const auto Tall = ExBrowserPanelLayout({8.0f, 16.0f, 960.0f, 500.0f}, true);
+	const auto Short = ExBrowserPanelLayout({8.0f, 16.0f, 960.0f, 280.0f}, true);
 	EXPECT_FLOAT_EQ(Tall.m_Status.h, Short.m_Status.h);
 	EXPECT_FLOAT_EQ(Tall.m_List.h - Short.m_List.h, 220.0f);
-	const auto Layout = QmBrowserStatusLayout(Short.m_StatusViewport, true);
+	const auto Layout = ExBrowserStatusLayout(Short.m_StatusViewport, true);
 	EXPECT_GE(Short.m_StatusViewport.h, Layout.m_ContentHeight);
 	EXPECT_GE(Short.m_Status.y, Short.m_List.y + Short.m_List.h);
 }
@@ -535,11 +535,11 @@ TEST(ServerBrowserPanelLayout, DecreasingHeightShrinksListBeforeStatusContent)
 TEST(ServerBrowserPanelLayout, FriendsSearchBarSharesAddressInputBottomInset)
 {
 	const CUIRect View{8.0f, 16.0f, 960.0f, 500.0f};
-	const auto Panels = QmBrowserPanelLayout(View, false);
-	const auto Status = QmBrowserStatusLayout(Panels.m_StatusViewport, false);
+	const auto Panels = ExBrowserPanelLayout(View, false);
+	const auto Status = ExBrowserStatusLayout(Panels.m_StatusViewport, false);
 	const float AddressGap = (Panels.m_Status.y + Panels.m_Status.h) - (Status.m_AddressInput.y + Status.m_AddressInput.h);
 
-	const auto Search = QmFriendsSearchLayout(Panels.m_ToolboxContent,
+	const auto Search = ExFriendsSearchLayout(Panels.m_ToolboxContent,
 		ui_token::server_browser::FRIENDS_SEARCH_RESULT_CARD_HEIGHT);
 	const float SearchGap = (Panels.m_Toolbox.y + Panels.m_Toolbox.h) - (Search.m_SearchBar.y + Search.m_SearchBar.h);
 
@@ -554,7 +554,7 @@ TEST(ServerBrowserPanelLayout, FriendsSearchBarSharesAddressInputBottomInset)
 	ExpectBrowserRectWithin(Search.m_ModeTabs, Panels.m_ToolboxContent);
 	ExpectBrowserRectWithin(Search.m_SearchBar, Panels.m_ToolboxContent);
 
-	const auto Empty = QmFriendsSearchLayout(Panels.m_ToolboxContent, 0.0f);
+	const auto Empty = ExFriendsSearchLayout(Panels.m_ToolboxContent, 0.0f);
 	EXPECT_FLOAT_EQ(Empty.m_Results.h, 0.0f);
 	EXPECT_FLOAT_EQ(Empty.m_SearchBar.y, Search.m_SearchBar.y);
 	EXPECT_FLOAT_EQ(Empty.m_SearchBar.h, Search.m_SearchBar.h);
@@ -566,12 +566,12 @@ TEST(ServerBrowserPanelLayout, ExtremelyLowViewportClipsContentWithoutCompressin
 	{
 		SCOPED_TRACE(Height);
 		const CUIRect View{8.0f, 16.0f, 800.0f, Height};
-		const auto Panels = QmBrowserPanelLayout(View, true);
+		const auto Panels = ExBrowserPanelLayout(View, true);
 		ExpectBrowserRectWithin(Panels.m_List, View);
 		ExpectBrowserRectWithin(Panels.m_Status, View);
 		ExpectBrowserRectWithin(Panels.m_StatusViewport, Panels.m_Status);
 		EXPECT_FLOAT_EQ(Panels.m_List.h, 0.0f);
-		const auto Content = QmBrowserStatusLayout(Panels.m_StatusViewport, true);
+		const auto Content = ExBrowserStatusLayout(Panels.m_StatusViewport, true);
 		EXPECT_GT(Content.m_ContentHeight, Panels.m_StatusViewport.h);
 		EXPECT_FLOAT_EQ(Content.m_SearchInput.h, 20.0f);
 		EXPECT_FLOAT_EQ(Content.m_RefreshButton.h, 24.0f);
@@ -582,7 +582,7 @@ TEST(ServerBrowserPanelLayout, ExtremelyLowViewportClipsContentWithoutCompressin
 TEST(ServerBrowserStatusLayout, NarrowContentStacksFieldsAndActionsWithoutOverlap)
 {
 	const CUIRect Area{40.0f, 50.0f, 180.0f, 40.0f};
-	const auto Layout = QmBrowserStatusLayout(Area, true);
+	const auto Layout = ExBrowserStatusLayout(Area, true);
 	EXPECT_GE(Layout.m_SearchInput.y, Layout.m_SearchLabel.y + Layout.m_SearchLabel.h);
 	EXPECT_GE(Layout.m_ExcludeLabel.y, Layout.m_SearchInput.y + Layout.m_SearchInput.h);
 	EXPECT_GE(Layout.m_AddressLabel.y, Layout.m_ExcludeInput.y + Layout.m_ExcludeInput.h);
@@ -596,7 +596,7 @@ TEST(ServerBrowserStatusLayout, WidthTransitionsKeepEveryControlWithinMeasuredCo
 	for(float Width : {0.0f, 1.0f, 16.0f, 80.0f, 219.0f, 220.0f, 429.0f, 430.0f, 549.0f, 550.0f, 630.0f, 1000.0f})
 	{
 		SCOPED_TRACE(Width);
-		const auto Layout = QmBrowserStatusLayout({11.0f, 23.0f, Width, 1.0f}, true);
+		const auto Layout = ExBrowserStatusLayout({11.0f, 23.0f, Width, 1.0f}, true);
 		const CUIRect Content{11.0f, 23.0f, Width, Layout.m_ContentHeight};
 		for(const CUIRect &Rect : {Layout.m_RefreshBar, Layout.m_SearchLabel, Layout.m_SearchInput,
 			    Layout.m_ExcludeLabel, Layout.m_ExcludeInput, Layout.m_AddressLabel, Layout.m_AddressInput,
@@ -610,7 +610,7 @@ TEST(ServerBrowserStatusLayout, WidthTransitionsKeepEveryControlWithinMeasuredCo
 
 TEST(ServerBrowserStatusLayout, WideContentCapsTheInputColumn)
 {
-	const auto Layout = QmBrowserStatusLayout({0.0f, 0.0f, 1600.0f, 100.0f}, false);
+	const auto Layout = ExBrowserStatusLayout({0.0f, 0.0f, 1600.0f, 100.0f}, false);
 	const float FieldWidth = Layout.m_AddressInput.x + Layout.m_AddressInput.w - Layout.m_AddressLabel.x;
 	EXPECT_FLOAT_EQ(FieldWidth, ui_token::server_browser::STATUS_FIELD_MAX_WIDTH);
 	// 输入列封顶后，右侧的在线人数与刷新/连接仍贴住面板右边。
@@ -620,11 +620,11 @@ TEST(ServerBrowserStatusLayout, WideContentCapsTheInputColumn)
 TEST(ServerBrowserPanelLayout, ResizeRecoveryRestoresOriginalContentAndListAllocation)
 {
 	const CUIRect View{8.0f, 16.0f, 960.0f, 500.0f};
-	const auto Original = QmBrowserPanelLayout(View, false);
-	const auto Tiny = QmBrowserPanelLayout({8.0f, 16.0f, 180.0f, 40.0f}, true);
+	const auto Original = ExBrowserPanelLayout(View, false);
+	const auto Tiny = ExBrowserPanelLayout({8.0f, 16.0f, 180.0f, 40.0f}, true);
 	EXPECT_FLOAT_EQ(Tiny.m_List.h, 0.0f);
 	EXPECT_GT(Tiny.m_StatusViewport.w, 0.0f);
-	const auto Recovered = QmBrowserPanelLayout(View, false);
+	const auto Recovered = ExBrowserPanelLayout(View, false);
 	EXPECT_FLOAT_EQ(Recovered.m_List.h, Original.m_List.h);
 	EXPECT_FLOAT_EQ(Recovered.m_StatusViewport.w, Original.m_StatusViewport.w);
 	EXPECT_FLOAT_EQ(Recovered.m_StatusViewport.h, Original.m_StatusViewport.h);
@@ -634,7 +634,7 @@ TEST(ServerBrowserPanelLayout, InvalidExtentsProduceBoundedEmptyPanels)
 {
 	for(float Value : {-1.0f, std::numeric_limits<float>::infinity(), std::numeric_limits<float>::quiet_NaN()})
 	{
-		const auto Layout = QmBrowserPanelLayout({0.0f, 0.0f, Value, Value}, true);
+		const auto Layout = ExBrowserPanelLayout({0.0f, 0.0f, Value, Value}, true);
 		EXPECT_FLOAT_EQ(Layout.m_List.w, 0.0f);
 		EXPECT_FLOAT_EQ(Layout.m_List.h, 0.0f);
 		EXPECT_FLOAT_EQ(Layout.m_Status.w, 0.0f);
@@ -784,25 +784,25 @@ TEST_F(CServerBrowserStateTest, FriendCountSortBreaksTiesByPopulationAndRefreshe
 	EXPECT_STREQ(m_Browser.SortedGet(2)->m_aName, "More friends");
 }
 
-TEST_F(CServerBrowserStateTest, QmClientCountSortFollowsPushedDistributionInBothDirections)
+TEST_F(CServerBrowserStateTest, ExClientCountSortFollowsPushedDistributionInBothDirections)
 {
 	AddServer("127.0.0.1:8303", "Alpha", 1, 1, {});
 	AddServer("127.0.0.1:8304", "Beta", 1, 1, {});
 	AddServer("127.0.0.1:8305", "Gamma", 1, 1, {});
-	g_Config.m_BrSort = IServerBrowser::SORT_QM_CLIENTS;
+	g_Config.m_BrSort = IServerBrowser::SORT_EX_CLIENTS;
 	CServerBrowserTestAccess::Sort(m_Browser);
 	ASSERT_EQ(m_Browser.NumSortedServers(), 3);
 	EXPECT_STREQ(m_Browser.SortedGet(0)->m_aName, "Alpha");
 
-	m_Browser.SetQmClientServerCounts({{"127.0.0.1:8304", 5}, {"127.0.0.1:8305", 2}});
+	m_Browser.SetExClientServerCounts({{"127.0.0.1:8304", 5}, {"127.0.0.1:8305", 2}});
 	EXPECT_TRUE(CServerBrowserTestAccess::NeedsResort(m_Browser));
 	CServerBrowserTestAccess::Sort(m_Browser);
 	EXPECT_STREQ(m_Browser.SortedGet(0)->m_aName, "Beta");
-	EXPECT_EQ(m_Browser.SortedGet(0)->m_QmClientCount, 5);
+	EXPECT_EQ(m_Browser.SortedGet(0)->m_ExClientCount, 5);
 	EXPECT_STREQ(m_Browser.SortedGet(1)->m_aName, "Gamma");
-	EXPECT_EQ(m_Browser.SortedGet(1)->m_QmClientCount, 2);
+	EXPECT_EQ(m_Browser.SortedGet(1)->m_ExClientCount, 2);
 	EXPECT_STREQ(m_Browser.SortedGet(2)->m_aName, "Alpha");
-	EXPECT_EQ(m_Browser.SortedGet(2)->m_QmClientCount, 0);
+	EXPECT_EQ(m_Browser.SortedGet(2)->m_ExClientCount, 0);
 
 	g_Config.m_BrSortOrder = 1;
 	CServerBrowserTestAccess::Sort(m_Browser);
@@ -810,13 +810,13 @@ TEST_F(CServerBrowserStateTest, QmClientCountSortFollowsPushedDistributionInBoth
 	EXPECT_STREQ(m_Browser.SortedGet(1)->m_aName, "Gamma");
 	EXPECT_STREQ(m_Browser.SortedGet(2)->m_aName, "Beta");
 
-	m_Browser.SetQmClientServerCounts({{"127.0.0.1:8303", 7}, {"127.0.0.1:8304", 1}});
+	m_Browser.SetExClientServerCounts({{"127.0.0.1:8303", 7}, {"127.0.0.1:8304", 1}});
 	EXPECT_TRUE(CServerBrowserTestAccess::NeedsResort(m_Browser));
 	CServerBrowserTestAccess::Sort(m_Browser);
 	EXPECT_STREQ(m_Browser.SortedGet(0)->m_aName, "Gamma");
 	EXPECT_STREQ(m_Browser.SortedGet(1)->m_aName, "Beta");
 	EXPECT_STREQ(m_Browser.SortedGet(2)->m_aName, "Alpha");
-	EXPECT_EQ(m_Browser.SortedGet(2)->m_QmClientCount, 7);
+	EXPECT_EQ(m_Browser.SortedGet(2)->m_ExClientCount, 7);
 }
 
 TEST_F(CServerBrowserStateTest, DifficultySortUsesPointsAndKeepsUnknownsLast)
@@ -824,7 +824,7 @@ TEST_F(CServerBrowserStateTest, DifficultySortUsesPointsAndKeepsUnknownsLast)
 	// 难度排序依赖客户端注入的排序键：全局按分数排序，娱乐图的 0 分也参与；
 	// 未收录地图始终排后。
 	CServerBrowserTestAccess::SetDifficultySortKeyFunction(m_Browser, [](const CServerInfo *pInfo) {
-		SQmMapDifficultySortKey Key;
+		SExMapDifficultySortKey Key;
 		if(str_comp(pInfo->m_aMap, "One Star") == 0)
 			Key = {1, 20};
 		else if(str_comp(pInfo->m_aMap, "Three Stars") == 0)
@@ -871,7 +871,7 @@ TEST_F(CServerBrowserStateTest, DifficultySortUsesPointsAndKeepsUnknownsLast)
 TEST_F(CServerBrowserStateTest, DifficultySortUsesPointsBeforeStars)
 {
 	CServerBrowserTestAccess::SetDifficultySortKeyFunction(m_Browser, [](const CServerInfo *pInfo) {
-		SQmMapDifficultySortKey Key;
+		SExMapDifficultySortKey Key;
 		if(str_comp(pInfo->m_aMap, "High Stars Low Points") == 0)
 			Key = {5, 50};
 		else if(str_comp(pInfo->m_aMap, "Low Stars High Points") == 0)
@@ -911,7 +911,7 @@ TEST_F(CServerBrowserStateTest, DifficultySortUsesPointsAcrossCategories)
 	// 官方分数表本身跨类别递增：简单 5 星 5 分、中阶 1 星 7 分、疯狂 1 星 18 分、
 	// 疯狂（Insane）1 星 34 分，因此按分数排序时不会出现简单图沉底。
 	CServerBrowserTestAccess::SetDifficultySortKeyFunction(m_Browser, [](const CServerInfo *pInfo) {
-		SQmMapDifficultySortKey Key;
+		SExMapDifficultySortKey Key;
 		if(str_comp(pInfo->m_aMap, "Novice") == 0)
 			Key = {5, 5};
 		else if(str_comp(pInfo->m_aMap, "Moderate") == 0)
@@ -948,39 +948,39 @@ TEST_F(CServerBrowserStateTest, DifficultySortUsesPointsAcrossCategories)
 	EXPECT_STREQ(m_Browser.SortedGet(4)->m_aMap, "Fun");
 }
 
-TEST_F(CServerBrowserStateTest, QmClientCountsStayCurrentWhileSortingByName)
+TEST_F(CServerBrowserStateTest, ExClientCountsStayCurrentWhileSortingByName)
 {
 	AddServer("127.0.0.1:8303", "Alpha", 1, 1, {});
 	AddServer("127.0.0.1:8304", "Beta", 1, 1, {});
 	CServerBrowserTestAccess::Sort(m_Browser);
 
-	m_Browser.SetQmClientServerCounts({{"127.0.0.1:8304", 7}});
+	m_Browser.SetExClientServerCounts({{"127.0.0.1:8304", 7}});
 	EXPECT_FALSE(CServerBrowserTestAccess::NeedsResort(m_Browser));
 	ASSERT_EQ(m_Browser.NumSortedServers(), 2);
 	EXPECT_STREQ(m_Browser.SortedGet(0)->m_aName, "Alpha");
-	EXPECT_EQ(m_Browser.SortedGet(0)->m_QmClientCount, 0);
-	EXPECT_EQ(m_Browser.SortedGet(1)->m_QmClientCount, 7);
+	EXPECT_EQ(m_Browser.SortedGet(0)->m_ExClientCount, 0);
+	EXPECT_EQ(m_Browser.SortedGet(1)->m_ExClientCount, 7);
 
 	// 服务器信息的计数不能覆盖游戏层推送的分布。
 	CServerInfo Updated = *m_Browser.Get(0);
-	Updated.m_QmClientCount = 99;
+	Updated.m_ExClientCount = 99;
 	CServerBrowserTestAccess::SetFirstInfo(m_Browser, Updated);
-	EXPECT_EQ(m_Browser.Get(0)->m_QmClientCount, 0);
-	m_Browser.SetQmClientServerCounts({});
-	EXPECT_EQ(m_Browser.SortedGet(1)->m_QmClientCount, 0);
+	EXPECT_EQ(m_Browser.Get(0)->m_ExClientCount, 0);
+	m_Browser.SetExClientServerCounts({});
+	EXPECT_EQ(m_Browser.SortedGet(1)->m_ExClientCount, 0);
 	EXPECT_FALSE(CServerBrowserTestAccess::NeedsResort(m_Browser));
 }
 
-TEST_F(CServerBrowserStateTest, QmClientCountsApplyBeforeFirstServerAndAfterListReload)
+TEST_F(CServerBrowserStateTest, ExClientCountsApplyBeforeFirstServerAndAfterListReload)
 {
-	m_Browser.SetQmClientServerCounts({{"127.0.0.1:8304", 3}});
+	m_Browser.SetExClientServerCounts({{"127.0.0.1:8304", 3}});
 	AddServer("127.0.0.1:8303", "Alpha", 1, 1, {});
 	AddServer("127.0.0.1:8304", "Beta", 1, 1, {});
-	g_Config.m_BrSort = IServerBrowser::SORT_QM_CLIENTS;
+	g_Config.m_BrSort = IServerBrowser::SORT_EX_CLIENTS;
 	CServerBrowserTestAccess::Sort(m_Browser);
 	ASSERT_EQ(m_Browser.NumSortedServers(), 2);
 	EXPECT_STREQ(m_Browser.SortedGet(0)->m_aName, "Beta");
-	EXPECT_EQ(m_Browser.SortedGet(0)->m_QmClientCount, 3);
+	EXPECT_EQ(m_Browser.SortedGet(0)->m_ExClientCount, 3);
 
 	CServerBrowserTestAccess::CleanUp(m_Browser);
 	EXPECT_EQ(m_Browser.NumServers(), 0);
@@ -989,60 +989,60 @@ TEST_F(CServerBrowserStateTest, QmClientCountsApplyBeforeFirstServerAndAfterList
 	CServerBrowserTestAccess::Sort(m_Browser);
 	ASSERT_EQ(m_Browser.NumSortedServers(), 2);
 	EXPECT_STREQ(m_Browser.SortedGet(0)->m_aName, "Beta");
-	EXPECT_EQ(m_Browser.SortedGet(0)->m_QmClientCount, 3);
+	EXPECT_EQ(m_Browser.SortedGet(0)->m_ExClientCount, 3);
 	EXPECT_STREQ(m_Browser.SortedGet(1)->m_aName, "Alpha");
-	EXPECT_EQ(m_Browser.SortedGet(1)->m_QmClientCount, 0);
+	EXPECT_EQ(m_Browser.SortedGet(1)->m_ExClientCount, 0);
 }
 
-TEST_F(CServerBrowserStateTest, QmClientCountFollowsReplacedServerAddress)
+TEST_F(CServerBrowserStateTest, ExClientCountFollowsReplacedServerAddress)
 {
 	AddServer("127.0.0.1:8303", "Alpha", 1, 1, {});
-	m_Browser.SetQmClientServerCounts({{"127.0.0.1:8303", 4}, {"127.0.0.1:8304", 9}});
-	ASSERT_EQ(m_Browser.Get(0)->m_QmClientCount, 4);
+	m_Browser.SetExClientServerCounts({{"127.0.0.1:8303", 4}, {"127.0.0.1:8304", 9}});
+	ASSERT_EQ(m_Browser.Get(0)->m_ExClientCount, 4);
 
 	NETADDR OriginalAddress;
 	ASSERT_FALSE(net_addr_from_str(&OriginalAddress, "127.0.0.1:8303"));
 	NETADDR Address;
 	ASSERT_FALSE(net_addr_from_str(&Address, "127.0.0.1:8304"));
 	CServerBrowserTestAccess::ReplaceFirstAddress(m_Browser, Address);
-	EXPECT_EQ(m_Browser.Get(0)->m_QmClientCount, 9);
+	EXPECT_EQ(m_Browser.Get(0)->m_ExClientCount, 9);
 	EXPECT_EQ(m_Browser.Find(OriginalAddress), nullptr);
 	EXPECT_NE(m_Browser.Find(Address), nullptr);
 
 	ASSERT_FALSE(net_addr_from_str(&Address, "127.0.0.1:8305"));
 	CServerBrowserTestAccess::ReplaceFirstAddress(m_Browser, Address);
-	EXPECT_EQ(m_Browser.Get(0)->m_QmClientCount, 0);
+	EXPECT_EQ(m_Browser.Get(0)->m_ExClientCount, 0);
 	EXPECT_NE(m_Browser.Find(Address), nullptr);
 }
 
-TEST_F(CServerBrowserStateTest, AcceptedQmCountsOwnSnapshotForServersAddedLater)
+TEST_F(CServerBrowserStateTest, AcceptedExCountsOwnSnapshotForServersAddedLater)
 {
 	std::unordered_map<std::string, int> Counts{{"127.0.0.1:8303", 4}, {"127.0.0.1:8304", 9}};
-	ASSERT_TRUE(m_Browser.SetQmClientServerCounts(Counts));
+	ASSERT_TRUE(m_Browser.SetExClientServerCounts(Counts));
 	Counts.clear();
 	AddServer("127.0.0.1:8303", "Alpha", 1, 1, {});
 	AddServer("127.0.0.1:8304", "Beta", 1, 1, {});
 	ASSERT_EQ(m_Browser.NumServers(), 2);
-	EXPECT_EQ(m_Browser.Get(0)->m_QmClientCount, 4);
-	EXPECT_EQ(m_Browser.Get(1)->m_QmClientCount, 9);
+	EXPECT_EQ(m_Browser.Get(0)->m_ExClientCount, 4);
+	EXPECT_EQ(m_Browser.Get(1)->m_ExClientCount, 9);
 }
 
-TEST_F(CServerBrowserStateTest, EqualQmCountsAreAcceptedWithoutRequestingAnotherResort)
+TEST_F(CServerBrowserStateTest, EqualExCountsAreAcceptedWithoutRequestingAnotherResort)
 {
 	AddServer("127.0.0.1:8303", "Alpha", 1, 1, {});
-	g_Config.m_BrSort = IServerBrowser::SORT_QM_CLIENTS;
-	ASSERT_TRUE(m_Browser.SetQmClientServerCounts({{"127.0.0.1:8303", 4}}));
+	g_Config.m_BrSort = IServerBrowser::SORT_EX_CLIENTS;
+	ASSERT_TRUE(m_Browser.SetExClientServerCounts({{"127.0.0.1:8303", 4}}));
 	CServerBrowserTestAccess::Sort(m_Browser);
 	ASSERT_FALSE(CServerBrowserTestAccess::NeedsResort(m_Browser));
-	EXPECT_TRUE(m_Browser.SetQmClientServerCounts({{"127.0.0.1:8303", 4}}));
+	EXPECT_TRUE(m_Browser.SetExClientServerCounts({{"127.0.0.1:8303", 4}}));
 	EXPECT_FALSE(CServerBrowserTestAccess::NeedsResort(m_Browser));
-	EXPECT_EQ(m_Browser.Get(0)->m_QmClientCount, 4);
-	EXPECT_TRUE(m_Browser.SetQmClientServerCounts({}));
+	EXPECT_EQ(m_Browser.Get(0)->m_ExClientCount, 4);
+	EXPECT_TRUE(m_Browser.SetExClientServerCounts({}));
 	EXPECT_TRUE(CServerBrowserTestAccess::NeedsResort(m_Browser));
-	EXPECT_EQ(m_Browser.Get(0)->m_QmClientCount, 0);
+	EXPECT_EQ(m_Browser.Get(0)->m_ExClientCount, 0);
 }
 
-TEST_F(CServerBrowserStateTest, QmCountsReplaceIPv6AndUnmatchedRowsInSamePublication)
+TEST_F(CServerBrowserStateTest, ExCountsReplaceIPv6AndUnmatchedRowsInSamePublication)
 {
 	const char *pAddress = "[2001:db8:abcd:1234::1]:8303";
 	NETADDR Address;
@@ -1051,13 +1051,13 @@ TEST_F(CServerBrowserStateTest, QmCountsReplaceIPv6AndUnmatchedRowsInSamePublica
 	net_addr_str(&Address, aCanonical, sizeof(aCanonical), true);
 	AddServer(pAddress, "IPv6", 1, 1, {});
 	AddServer("127.0.0.1:8303", "IPv4", 1, 1, {});
-	ASSERT_TRUE(m_Browser.SetQmClientServerCounts({{aCanonical, 2}, {"127.0.0.1:8303", 8}}));
+	ASSERT_TRUE(m_Browser.SetExClientServerCounts({{aCanonical, 2}, {"127.0.0.1:8303", 8}}));
 	ASSERT_EQ(m_Browser.NumServers(), 2);
-	EXPECT_EQ(m_Browser.Get(0)->m_QmClientCount, 2);
-	EXPECT_EQ(m_Browser.Get(1)->m_QmClientCount, 8);
-	ASSERT_TRUE(m_Browser.SetQmClientServerCounts({{aCanonical, 5}}));
-	EXPECT_EQ(m_Browser.Get(0)->m_QmClientCount, 5);
-	EXPECT_EQ(m_Browser.Get(1)->m_QmClientCount, 0);
+	EXPECT_EQ(m_Browser.Get(0)->m_ExClientCount, 2);
+	EXPECT_EQ(m_Browser.Get(1)->m_ExClientCount, 8);
+	ASSERT_TRUE(m_Browser.SetExClientServerCounts({{aCanonical, 5}}));
+	EXPECT_EQ(m_Browser.Get(0)->m_ExClientCount, 5);
+	EXPECT_EQ(m_Browser.Get(1)->m_ExClientCount, 0);
 }
 
 TEST_F(CServerBrowserStateTest, FriendListMovesOnlineEntriesAndKeepsServerSnapshots)
@@ -1066,7 +1066,7 @@ TEST_F(CServerBrowserStateTest, FriendListMovesOnlineEntriesAndKeepsServerSnapsh
 	m_Friends.AddFriend("Alice", "Clan", "Team");
 	m_Friends.AddFriend("Bob", "Clan");
 	m_Friends.AddFriend("", "Guild");
-	CQmBrowserFriendList List;
+	CExBrowserFriendList List;
 	List.Update(m_Friends, m_Browser, false);
 	const int Offline = m_Friends.FindCategory(IFriends::OFFLINE_CATEGORY);
 	ASSERT_EQ(List.Groups()[Offline].size(), 2u);
@@ -1112,7 +1112,7 @@ TEST_F(CServerBrowserStateTest, FollowedClansAreSortedByOnlineCountAndKeepEmptyC
 	AddServer("127.0.0.1:8303", "First", 4, 4, {
 		Client("FirstMember", "Crowded"), Client("Lowercase", "crowded"), Client("AlphaTee", "alpha"), Client("BetaTee", "Beta")});
 	AddServer("127.0.0.1:8304", "Second", 1, 1, {Client("SecondMember", "Crowded")});
-	CQmBrowserFriendList List;
+	CExBrowserFriendList List;
 	ASSERT_TRUE(List.Update(m_Friends, m_Browser, false));
 	const auto &Clans = List.FollowedClans();
 	ASSERT_EQ(Clans.size(), 4u);
@@ -1131,7 +1131,7 @@ TEST_F(CServerBrowserStateTest, IndividuallyFollowedPlayerAlsoAppearsInTheirClan
 	m_Friends.AddFriend("", "Guild");
 	m_Friends.AddFriend("Alice", "Guild");
 	AddServer("127.0.0.1:8303", "Server", 2, 2, {Client("Alice", "Guild"), Client("Bob", "Guild")});
-	CQmBrowserFriendList List;
+	CExBrowserFriendList List;
 	ASSERT_TRUE(List.Update(m_Friends, m_Browser, false));
 	const int Default = m_Friends.FindCategory(IFriends::DEFAULT_CATEGORY);
 	const int ClanCategory = m_Friends.FindCategory(IFriends::CLAN_MEMBERS_CATEGORY);
@@ -1157,7 +1157,7 @@ TEST_F(CServerBrowserStateTest, IndividuallyFollowedPlayerAlsoAppearsInTheirClan
 TEST_F(CServerBrowserStateTest, ClanPreviewLocallyCountsOnlyTheExactTag)
 {
 	AddServer("127.0.0.1:8303", "Server", 3, 3, {Client("Alice", "Guild"), Client("Bob", "Guild"), Client("Other", "guild")});
-	CQmBrowserFollowSearch Search;
+	CExBrowserFollowSearch Search;
 	Search.Update(m_Browser, "Guild", true);
 	EXPECT_EQ(Search.ClanPreview().m_Online, 2);
 	EXPECT_EQ(Search.ClanPreview().m_aNames[0], "Alice");
@@ -1172,7 +1172,7 @@ TEST_F(CServerBrowserStateTest, ClanPreviewLocallyCountsOnlyTheExactTag)
 TEST_F(CServerBrowserStateTest, PlayerPreviewFindsAnUnfollowedPlayerInTheLocalBrowser)
 {
 	AddServer("127.0.0.1:8303", "Server", 1, 1, {Client("NewbieZero", "Guild")});
-	CQmBrowserFollowSearch Search;
+	CExBrowserFollowSearch Search;
 	Search.Update(m_Browser, "NewbieZero", false);
 	const auto Match = Search.OnlinePlayer();
 	ASSERT_NE(Match.m_pClient, nullptr);
@@ -1187,7 +1187,7 @@ TEST_F(CServerBrowserStateTest, FriendListRefreshesLatencyAfterPingUpdate)
 	m_Friends.AddFriend("Alice", "Clan");
 	AddServer("127.0.0.1:8303", "Server", 1, 1, {Client("Alice", "Clan")});
 	CServerBrowserTestAccess::Sort(m_Browser);
-	CQmBrowserFriendList List;
+	CExBrowserFriendList List;
 	List.Update(m_Friends, m_Browser, false);
 	const int Default = m_Friends.FindCategory(IFriends::DEFAULT_CATEGORY);
 	ASSERT_EQ(List.Groups()[Default].size(), 1u);
@@ -1436,7 +1436,7 @@ TEST_F(CServerBrowserStateTest, FriendListIgnoreClanMovesMatchedNameOutOfOffline
 {
 	m_Friends.AddFriend("Alice", "OldClan");
 	AddServer("127.0.0.1:8303", "Server", 1, 1, {Client("Alice", "NewClan")});
-	CQmBrowserFriendList List;
+	CExBrowserFriendList List;
 	CServerBrowserTestAccess::Sort(m_Browser);
 	List.Update(m_Friends, m_Browser, false);
 	const int Offline = m_Friends.FindCategory(IFriends::OFFLINE_CATEGORY);

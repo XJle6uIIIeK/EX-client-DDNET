@@ -88,7 +88,7 @@ namespace
 			if(IsClient)
 			{
 				// 显式存储配置优先；普通版和便携版只在未配置时使用各自默认目录。
-				const char *pTestRoot = std::getenv("QMCLIENT_TEST_STORAGE_ROOT");
+				const char *pTestRoot = std::getenv("EXCLIENT_TEST_STORAGE_ROOT");
 				if(InitializationType == EInitializationType::CLIENT_TEST)
 				{
 					if(!pTestRoot || !AddPath(pTestRoot))
@@ -100,7 +100,7 @@ namespace
 					// 防止回归 runner 误用生产构建而污染真实用户存档。
 					if(InitializationType == EInitializationType::CLIENT && pTestRoot)
 					{
-						log_error("storage", "isolated process tests require a QMCLIENT_TEST_STORAGE build");
+						log_error("storage", "isolated process tests require a EXCLIENT_TEST_STORAGE build");
 						return false;
 					}
 					if(!LoadPathsFromFile(pExecutablePath))

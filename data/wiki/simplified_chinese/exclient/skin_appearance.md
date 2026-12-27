@@ -26,5 +26,5 @@ Tee 的画面外观：皮肤描边、自定义色调循环、表情阴影和表�
 
 ## 相关
 
-- [皮肤切换动画](qm:skin_transition)
+- [皮肤切换动画](ex:skin_transition)
 - [彩虹 Tee](tclient:rainbow)

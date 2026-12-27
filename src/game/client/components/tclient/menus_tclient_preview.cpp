@@ -22,7 +22,7 @@ namespace
 	bool s_StartedTime = false;
 }
 
-void qm_tclient_menu::AdvancePreviewTime(float FrameTime)
+void ex_tclient_menu::AdvancePreviewTime(float FrameTime)
 {
 	s_Time += FrameTime * (1.0f / 100.0f);
 	if(!s_StartedTime)
@@ -32,7 +32,7 @@ void qm_tclient_menu::AdvancePreviewTime(float FrameTime)
 	}
 }
 
-void CMenus::RenderDevSkin(vec2 RenderPos, float Size, const char *pSkinName, const char *pBackupSkin, bool CustomColors, int FeetColor, int BodyColor, int Emote, bool Rainbow, bool Cute, ColorRGBA ColorFeet, ColorRGBA ColorBody, const QmSponsorAuthors::STeePresentation *pGlitch)
+void CMenus::RenderDevSkin(vec2 RenderPos, float Size, const char *pSkinName, const char *pBackupSkin, bool CustomColors, int FeetColor, int BodyColor, int Emote, bool Rainbow, bool Cute, ColorRGBA ColorFeet, ColorRGBA ColorBody, const ExSponsorAuthors::STeePresentation *pGlitch)
 {
 	const CSkin *pSkin;
 	try
@@ -89,7 +89,7 @@ void CMenus::RenderDevSkin(vec2 RenderPos, float Size, const char *pSkinName, co
 	if(pGlitch != nullptr)
 	{
 		const CUIRect Bounds{RenderPos.x - Size * 0.75f, RenderPos.y - Size * 0.5f, Size * 1.5f, Size};
-		QmAuthorTee::Render(Ui(), RenderTools(), pIdleState, SkinInfo, Emote, Cute, TeeRenderPos, Bounds, *pGlitch);
+		ExAuthorTee::Render(Ui(), RenderTools(), pIdleState, SkinInfo, Emote, Cute, TeeRenderPos, Bounds, *pGlitch);
 	}
 	else if(Cute)
 		RenderTeeCute(pIdleState, &SkinInfo, Emote, vec2(1.0f, 0.0f), TeeRenderPos, true);

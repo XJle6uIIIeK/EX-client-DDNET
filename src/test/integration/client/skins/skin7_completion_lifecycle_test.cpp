@@ -1,4 +1,4 @@
-#include <game/client/components/qmclient/skin7_load_completion.h>
+#include <game/client/components/exclient/skin7_load_completion.h>
 
 #include <gtest/gtest.h>
 
@@ -6,11 +6,11 @@
 
 namespace
 {
-	class CQmSkin7CompletionLifecycleTest : public ::testing::Test
+	class CExSkin7CompletionLifecycleTest : public ::testing::Test
 	{
 	protected:
-		CQmSkin7ResourceLifecycle m_Lifecycle;
-		CQmSkin7LoadCompletion m_Completion;
+		CExSkin7ResourceLifecycle m_Lifecycle;
+		CExSkin7LoadCompletion m_Completion;
 		bool m_Loading = true;
 		std::chrono::nanoseconds m_LastRefresh{0};
 		int m_Callbacks = 0;
@@ -29,28 +29,28 @@ namespace
 	};
 }
 
-TEST_F(CQmSkin7CompletionLifecycleTest, CompletionCommitsReadyAndTimeBeforeDispatch)
+TEST_F(CExSkin7CompletionLifecycleTest, CompletionCommitsReadyAndTimeBeforeDispatch)
 {
 	ASSERT_TRUE(Complete());
 	EXPECT_FALSE(m_Loading);
 	EXPECT_EQ(m_LastRefresh, std::chrono::nanoseconds(100));
-	EXPECT_EQ(m_Lifecycle.Update(IClient::STATE_OFFLINE, false), CQmSkin7ResourceLifecycle::EAction::NONE);
+	EXPECT_EQ(m_Lifecycle.Update(IClient::STATE_OFFLINE, false), CExSkin7ResourceLifecycle::EAction::NONE);
 	EXPECT_EQ(m_Callbacks, 0);
 	EXPECT_TRUE(m_Completion.Dispatch(m_Loading));
 	EXPECT_EQ(m_Callbacks, 1);
 }
 
-TEST_F(CQmSkin7CompletionLifecycleTest, DiagnosticFailureDoesNotLoseReadyStateTimeOrCallback)
+TEST_F(CExSkin7CompletionLifecycleTest, DiagnosticFailureDoesNotLoseReadyStateTimeOrCallback)
 {
 	EXPECT_TRUE(m_Completion.Complete(m_Loading, m_Lifecycle, m_LastRefresh, std::chrono::nanoseconds(100), [] { throw std::bad_alloc(); }));
 	EXPECT_FALSE(m_Loading);
 	EXPECT_EQ(m_LastRefresh, std::chrono::nanoseconds(100));
 	EXPECT_TRUE(m_Completion.Dispatch(m_Loading));
 	EXPECT_EQ(m_Callbacks, 1);
-	EXPECT_EQ(m_Lifecycle.Update(IClient::STATE_OFFLINE, false), CQmSkin7ResourceLifecycle::EAction::NONE);
+	EXPECT_EQ(m_Lifecycle.Update(IClient::STATE_OFFLINE, false), CExSkin7ResourceLifecycle::EAction::NONE);
 }
 
-TEST_F(CQmSkin7CompletionLifecycleTest, RepeatedCompletionDoesNotRepeatDiagnosticOrChangeTimestamp)
+TEST_F(CExSkin7CompletionLifecycleTest, RepeatedCompletionDoesNotRepeatDiagnosticOrChangeTimestamp)
 {
 	ASSERT_TRUE(Complete());
 	EXPECT_FALSE(m_Completion.Complete(m_Loading, m_Lifecycle, m_LastRefresh, std::chrono::nanoseconds(200), [&] { ++m_Diagnostics; }));
@@ -60,7 +60,7 @@ TEST_F(CQmSkin7CompletionLifecycleTest, RepeatedCompletionDoesNotRepeatDiagnosti
 	EXPECT_EQ(m_Callbacks, 1);
 }
 
-TEST_F(CQmSkin7CompletionLifecycleTest, FailedNotificationCanRetryWithoutRecommittingResources)
+TEST_F(CExSkin7CompletionLifecycleTest, FailedNotificationCanRetryWithoutRecommittingResources)
 {
 	int Attempts = 0;
 	m_Completion.Set([&] {
@@ -77,7 +77,7 @@ TEST_F(CQmSkin7CompletionLifecycleTest, FailedNotificationCanRetryWithoutRecommi
 	EXPECT_EQ(m_Diagnostics, 1);
 }
 
-TEST_F(CQmSkin7CompletionLifecycleTest, CallbackStartingNewLoadKeepsNewStateAndDefersNewNotification)
+TEST_F(CExSkin7CompletionLifecycleTest, CallbackStartingNewLoadKeepsNewStateAndDefersNewNotification)
 {
 	int NewCallbacks = 0;
 	m_Completion.Set([&] {
@@ -98,7 +98,7 @@ TEST_F(CQmSkin7CompletionLifecycleTest, CallbackStartingNewLoadKeepsNewStateAndD
 	EXPECT_EQ(m_LastRefresh, std::chrono::nanoseconds(200));
 }
 
-TEST_F(CQmSkin7CompletionLifecycleTest, DiagnosticReentryCannotBeOverwrittenByOldCompletion)
+TEST_F(CExSkin7CompletionLifecycleTest, DiagnosticReentryCannotBeOverwrittenByOldCompletion)
 {
 	EXPECT_TRUE(m_Completion.Complete(m_Loading, m_Lifecycle, m_LastRefresh, std::chrono::nanoseconds(100), [&] {
 		EXPECT_TRUE(m_Lifecycle.BeginRefresh(IClient::STATE_ONLINE, true));
@@ -108,10 +108,10 @@ TEST_F(CQmSkin7CompletionLifecycleTest, DiagnosticReentryCannotBeOverwrittenByOl
 	EXPECT_TRUE(m_Loading);
 	EXPECT_FALSE(m_Completion.Dispatch(m_Loading));
 	EXPECT_EQ(m_Callbacks, 0);
-	EXPECT_EQ(m_Lifecycle.Update(IClient::STATE_OFFLINE, false), CQmSkin7ResourceLifecycle::EAction::CANCEL);
+	EXPECT_EQ(m_Lifecycle.Update(IClient::STATE_OFFLINE, false), CExSkin7ResourceLifecycle::EAction::CANCEL);
 }
 
-TEST_F(CQmSkin7CompletionLifecycleTest, CancelledResourcesDoNotAcceptLateCompletionOrNotify)
+TEST_F(CExSkin7CompletionLifecycleTest, CancelledResourcesDoNotAcceptLateCompletionOrNotify)
 {
 	m_Lifecycle.Reset();
 	m_Loading = false;
@@ -123,7 +123,7 @@ TEST_F(CQmSkin7CompletionLifecycleTest, CancelledResourcesDoNotAcceptLateComplet
 	EXPECT_EQ(m_Callbacks, 0);
 }
 
-TEST_F(CQmSkin7CompletionLifecycleTest, LeavingReadyCacheCancelsFailedNotificationWithoutDroppingResources)
+TEST_F(CExSkin7CompletionLifecycleTest, LeavingReadyCacheCancelsFailedNotificationWithoutDroppingResources)
 {
 	int Attempts = 0;
 	m_Completion.Set([&] {
@@ -132,10 +132,10 @@ TEST_F(CQmSkin7CompletionLifecycleTest, LeavingReadyCacheCancelsFailedNotificati
 	});
 	ASSERT_TRUE(Complete());
 	EXPECT_FALSE(m_Completion.Dispatch(m_Loading));
-	EXPECT_EQ(m_Lifecycle.Update(IClient::STATE_OFFLINE, false), CQmSkin7ResourceLifecycle::EAction::NONE);
+	EXPECT_EQ(m_Lifecycle.Update(IClient::STATE_OFFLINE, false), CExSkin7ResourceLifecycle::EAction::NONE);
 	m_Completion.Cancel();
 	EXPECT_FALSE(m_Completion.HasPending());
-	EXPECT_EQ(m_Lifecycle.Update(IClient::STATE_ONLINE, true), CQmSkin7ResourceLifecycle::EAction::NONE);
+	EXPECT_EQ(m_Lifecycle.Update(IClient::STATE_ONLINE, true), CExSkin7ResourceLifecycle::EAction::NONE);
 	EXPECT_TRUE(m_Completion.Dispatch(m_Loading));
 	EXPECT_EQ(Attempts, 1);
 	EXPECT_EQ(m_LastRefresh, std::chrono::nanoseconds(100));

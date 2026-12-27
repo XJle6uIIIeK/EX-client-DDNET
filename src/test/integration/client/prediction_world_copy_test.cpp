@@ -1,6 +1,6 @@
 #include <generated/protocol.h>
 
-#include <game/client/components/qmclient/predicted_event_queue.h>
+#include <game/client/components/exclient/predicted_event_queue.h>
 #include <game/client/pickup_data.h>
 #include <game/client/prediction/entities/character.h>
 #include <game/client/prediction/entities/pickup.h>
@@ -206,7 +206,7 @@ TEST(PredictionWorldCopy, RegularPredictionProcessesEventsWithoutAllocatingAnUnu
 	bool Allocated;
 	{
 		CPredictionAllocationFailure Failure;
-		Success = QmFinishRegularPredictionTick(Predicted, Regular, Predicted.GameTick(), [&](int Tick) { HandledTick = Tick; }, false);
+		Success = ExFinishRegularPredictionTick(Predicted, Regular, Predicted.GameTick(), [&](int Tick) { HandledTick = Tick; }, false);
 		Allocated = Failure.Triggered();
 	}
 	EXPECT_TRUE(Success);
@@ -230,29 +230,29 @@ TEST(PredictionWorldCopy, FastInputRepredictionPlaysEachHammerSwingAndHitOnce)
 	};
 	std::vector<int> vPlayed;
 	auto PlayEvents = [&](int Tick) {
-		QmProcessPredictedEvents(Predicted.m_PredictedEvents, Tick, SERVER_TICK_SPEED, [&](const CGameWorld::CPredictedEvent &Event) {
+		ExProcessPredictedEvents(Predicted.m_PredictedEvents, Tick, SERVER_TICK_SPEED, [&](const CGameWorld::CPredictedEvent &Event) {
 			vPlayed.push_back(Event.m_EventId);
 			return true;
 		});
 	};
 
 	Swing();
-	ASSERT_TRUE(QmFinishRegularPredictionTick(Predicted, Regular, SwingTick, PlayEvents));
+	ASSERT_TRUE(ExFinishRegularPredictionTick(Predicted, Regular, SwingTick, PlayEvents));
 	ASSERT_EQ(vPlayed, vSwingEvents);
 	vPlayed.clear();
 	Predicted.m_GameTick++;
-	ASSERT_TRUE(QmFinishRegularPredictionTick(Predicted, Regular, SwingTick, PlayEvents));
+	ASSERT_TRUE(ExFinishRegularPredictionTick(Predicted, Regular, SwingTick, PlayEvents));
 	ASSERT_TRUE(Predicted.CopyWorld(&Regular));
 	ASSERT_EQ(Predicted.GameTick(), SwingTick);
 
 	Swing();
-	ASSERT_TRUE(QmFinishRegularPredictionTick(Predicted, Regular, SwingTick, PlayEvents));
+	ASSERT_TRUE(ExFinishRegularPredictionTick(Predicted, Regular, SwingTick, PlayEvents));
 	EXPECT_TRUE(vPlayed.empty());
 
 	// 同一位置的下一次挥锤仍要触发挥锤声和命中特效。
 	Predicted.m_GameTick += SERVER_TICK_SPEED;
 	Swing();
-	ASSERT_TRUE(QmFinishRegularPredictionTick(Predicted, Regular, Predicted.GameTick(), PlayEvents));
+	ASSERT_TRUE(ExFinishRegularPredictionTick(Predicted, Regular, Predicted.GameTick(), PlayEvents));
 	EXPECT_EQ(vPlayed, vSwingEvents);
 }
 
@@ -264,8 +264,8 @@ TEST(PredictionWorldCopy, SnapshotAfterFastInputRestoreRecognizesPlayedGunfire)
 	const vec2 Pos(64, 32);
 	Predicted.CreatePredictedEvent({NETEVENTTYPE_SOUNDWORLD, Pos, 2, FireTick, SOUND_GUN_FIRE});
 	int Played = 0;
-	ASSERT_TRUE(QmFinishRegularPredictionTick(Predicted, Regular, FireTick, [&](int Tick) {
-		QmProcessPredictedEvents(Predicted.m_PredictedEvents, Tick, SERVER_TICK_SPEED, [&](const CGameWorld::CPredictedEvent &) {
+	ASSERT_TRUE(ExFinishRegularPredictionTick(Predicted, Regular, FireTick, [&](int Tick) {
+		ExProcessPredictedEvents(Predicted.m_PredictedEvents, Tick, SERVER_TICK_SPEED, [&](const CGameWorld::CPredictedEvent &) {
 			++Played;
 			return true;
 		});

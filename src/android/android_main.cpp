@@ -46,7 +46,7 @@ static bool UnpackAsset(const char *pFilename) noexcept
 		char aCandidate[IO_MAX_PATH_LENGTH + 16];
 		const char *pLastSlash = str_rchr(pFilename, '/');
 		const int ParentLength = pLastSlash ? static_cast<int>(pLastSlash - pFilename + 1) : 0;
-		str_format(aCandidate, sizeof(aCandidate), "%.*s.qm-asset-XXXXXX", ParentLength, pFilename);
+		str_format(aCandidate, sizeof(aCandidate), "%.*s.ex-asset-XXXXXX", ParentLength, pFilename);
 		const int CandidateDescriptor = mkstemp(aCandidate);
 		if(CandidateDescriptor < 0)
 			return false;

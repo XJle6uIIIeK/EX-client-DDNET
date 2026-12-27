@@ -90,7 +90,7 @@ CGameWorld::~CGameWorld()
 {
 	Clear();
 	OnModified();
-	QmCopyLinks::Unlink(*this);
+	ExCopyLinks::Unlink(*this);
 }
 
 void CGameWorld::Init(CCollision *pCollision, CTuningParams *pTuningList, const CMapBugs *pMapBugs)
@@ -198,7 +198,7 @@ void CGameWorld::RemoveEntity(CEntity *pEnt)
 
 	if(pEnt->m_pParent && pEnt->m_pParent->m_pChild == pEnt && m_IsValidCopy && m_pParent && m_pParent->m_pChild == this)
 		pEnt->m_pParent->m_DestroyTick = GameTick();
-	QmCopyLinks::Unlink(*pEnt);
+	ExCopyLinks::Unlink(*pEnt);
 }
 
 void CGameWorld::RemoveCharacter(CCharacter *pChar)
@@ -261,7 +261,7 @@ void CGameWorld::Tick()
 {
 	if(m_pQuadZones)
 		m_pQuadZones->UpdateTo(GameTick());
-	CQmAxiomQuadTimeScope QuadTime(m_pCollision, GameTick(), GameTickSpeed());
+	CExAxiomQuadTimeScope QuadTime(m_pCollision, GameTick(), GameTickSpeed());
 	// update all objects
 	for(int i = 0; i < NUM_ENTTYPES; i++)
 	{
@@ -742,8 +742,8 @@ void CGameWorld::ResetDoorCollision()
 		*ppTail = nullptr;
 	}
 	const auto Less = [this](const CDoor *pLeft, const CDoor *pRight) {
-		const int LeftIndex = QmCollision::CanRoundPosition(pLeft->m_Pos) ? Collision()->GetPureMapIndex(pLeft->m_Pos) : -1;
-		const int RightIndex = QmCollision::CanRoundPosition(pRight->m_Pos) ? Collision()->GetPureMapIndex(pRight->m_Pos) : -1;
+		const int LeftIndex = ExCollision::CanRoundPosition(pLeft->m_Pos) ? Collision()->GetPureMapIndex(pLeft->m_Pos) : -1;
+		const int RightIndex = ExCollision::CanRoundPosition(pRight->m_Pos) ? Collision()->GetPureMapIndex(pRight->m_Pos) : -1;
 		if(LeftIndex != RightIndex)
 			return LeftIndex < RightIndex;
 		return (pLeft->m_Number > 0) < (pRight->m_Number > 0);
@@ -898,13 +898,13 @@ bool CGameWorld::TryCopyWorld(CGameWorld *pFrom, bool LinkCopy) noexcept
 		{
 			if(pFrom->m_pChild)
 				pFrom->m_pChild->m_IsValidCopy = false;
-			QmCopyLinks::Attach(*pFrom, *this);
+			ExCopyLinks::Attach(*pFrom, *this);
 		}
 		if(LinkCopy)
 			for(int Type = 0; Type < NUM_ENTTYPES; Type++)
 				for(CEntity *pEnt = m_apFirstEntityTypes[Type]; pEnt; pEnt = pEnt->m_pNextTypeEntity)
 					if(pEnt->m_pParent)
-						QmCopyLinks::Attach(*pEnt->m_pParent, *pEnt);
+						ExCopyLinks::Attach(*pEnt->m_pParent, *pEnt);
 		m_IsValidCopy = LinkCopy;
 		return true;
 	}
@@ -920,7 +920,7 @@ void CGameWorld::AdoptCleanWorld(CGameWorld &Candidate) noexcept
 		return;
 	m_IsValidCopy = false;
 	OnModified();
-	QmCopyLinks::Unlink(*this);
+	ExCopyLinks::Unlink(*this);
 	Clear();
 	m_GameTick = Candidate.m_GameTick;
 	m_pCollision = Candidate.m_pCollision;
@@ -1089,7 +1089,7 @@ void CGameWorld::CreatePredictedEvent(const CPredictedEvent &NewEvent)
 	const auto It = std::find_if(
 		m_PredictedEvents.begin(),
 		m_PredictedEvents.end(),
-		[NewEvent](const CPredictedEvent &Event) { return QmPredictedEventMatchesForCreation(Event, NewEvent); });
+		[NewEvent](const CPredictedEvent &Event) { return ExPredictedEventMatchesForCreation(Event, NewEvent); });
 
 	if(It == m_PredictedEvents.end())
 	{
@@ -1106,17 +1106,17 @@ void CGameWorld::CreatePredictedEvent(const CPredictedEvent &NewEvent)
 bool CGameWorld::CheckPredictedEventHandled(const CPredictedEvent &CheckEvent, bool *pUnplayedMatch, int *pVisualOwner)
 {
 	// 网络确认事件没有实体 Id，只能在有限 tick 窗口内按类型、附加信息和位置匹配。
-	return QmCheckPredictedEventHandled(m_PredictedEvents, CheckEvent, pUnplayedMatch, pVisualOwner);
+	return ExCheckPredictedEventHandled(m_PredictedEvents, CheckEvent, pUnplayedMatch, pVisualOwner);
 }
 
 bool CGameWorld::CheckPredictedHammerHitHandled(const CPredictedEvent &CheckEvent, bool *pUnplayedMatch)
 {
-	return QmCheckPredictedHammerHitHandled(m_PredictedEvents, CheckEvent, pUnplayedMatch);
+	return ExCheckPredictedHammerHitHandled(m_PredictedEvents, CheckEvent, pUnplayedMatch);
 }
 
 bool CGameWorld::CheckPredictedHammerHitHandledLoose(int AttackerId, vec2 Pos, int Tick)
 {
-	return QmCheckPredictedHammerHitHandledLoose(m_PredictedEvents, AttackerId, Pos, Tick);
+	return ExCheckPredictedHammerHitHandledLoose(m_PredictedEvents, AttackerId, Pos, Tick);
 }
 
 void CGameWorld::CreatePredictedSound(vec2 Pos, int SoundId, int Id)
@@ -1131,8 +1131,8 @@ void CGameWorld::CreatePredictedSound(vec2 Pos, int SoundId, int Id)
 	CreatePredictedEvent(Event);
 }
 
-// QmClient: 见 gameworld.h 声明处注释。屏障事件带实体 Id（本地角色），
-// 因此在 QmCheckPredictedEventHandled 中不受"无 Id 事件只屏蔽 1 tick"的
+// ExClient: 见 gameworld.h 声明处注释。屏障事件带实体 Id（本地角色），
+// 因此在 ExCheckPredictedEventHandled 中不受"无 Id 事件只屏蔽 1 tick"的
 // 限制，能覆盖服务端确认晚到数 tick 的情况；同位置 3 秒内的同声快照
 // 事件至多被吞一次，属可接受的权衡（与预测钩子声音的既有行为一致）。
 void CGameWorld::CreateHandledPredictedSound(vec2 Pos, int SoundId, int Id)
@@ -1147,7 +1147,7 @@ void CGameWorld::CreateHandledPredictedSound(vec2 Pos, int SoundId, int Id)
 	const auto It = std::find_if(
 		m_PredictedEvents.begin(),
 		m_PredictedEvents.end(),
-		[Event](const CPredictedEvent &Existing) { return QmPredictedEventMatchesForCreation(Existing, Event); });
+		[Event](const CPredictedEvent &Existing) { return ExPredictedEventMatchesForCreation(Existing, Event); });
 	if(It == m_PredictedEvents.end())
 		(void)TryAppendPredictedEvent(Event);
 }
@@ -1173,7 +1173,7 @@ void CGameWorld::CreatePredictedHammerHitEvent(vec2 Pos, int Id, int TargetId)
 	const auto It = std::find_if(
 		m_PredictedEvents.begin(),
 		m_PredictedEvents.end(),
-		[Event](const CPredictedEvent &Existing) { return QmPredictedHammerHitMatchesForCreation(Existing, Event); });
+		[Event](const CPredictedEvent &Existing) { return ExPredictedHammerHitMatchesForCreation(Existing, Event); });
 	if(It != m_PredictedEvents.end())
 	{
 		// 命中身份由攻击者、目标和 tick 决定；仅在粒子尚未播放时

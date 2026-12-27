@@ -4,7 +4,7 @@
 #define GAME_CLIENT_COMPONENTS_RACE_DEMO_H
 
 #include <game/client/component.h>
-#include <game/client/components/qmclient/race_demo_storage.h>
+#include <game/client/components/exclient/race_demo_storage.h>
 
 class IDemoRecorder;
 
@@ -30,11 +30,11 @@ class CRaceDemo : public CComponent
 	int m_RecordStopTick;
 	int m_Time;
 
-	qm_race_demo::CFinalizer m_Finalizer;
+	ex_race_demo::CFinalizer m_Finalizer;
 
 	void GetPath(char *pBuf, int Size) const;
 	bool StartRecord() noexcept;
-	using EAttempt = qm_race_demo::CFinalizer::EAttempt;
+	using EAttempt = ex_race_demo::CFinalizer::EAttempt;
 	void StopRecord(int Time = -1, EAttempt Attempt = EAttempt::NORMAL) noexcept;
 	void FinishPending(EAttempt Attempt = EAttempt::NORMAL) noexcept;
 	void ResetRaceState() noexcept;

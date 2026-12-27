@@ -6,7 +6,7 @@
 #include <base/vmath.h>
 
 #include <game/client/component.h>
-#include <game/client/components/qmclient/collision_position.h>
+#include <game/client/components/exclient/collision_position.h>
 
 #include <cmath>
 
@@ -15,7 +15,7 @@ struct CParticle
 {
 	static bool CanCollideAt(vec2 Pos)
 	{
-		return QmCollision::CanRoundPosition(Pos);
+		return ExCollision::CanRoundPosition(Pos);
 	}
 
 	bool CanMove(vec2 Displacement) const

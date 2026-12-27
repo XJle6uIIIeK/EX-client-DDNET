@@ -71,5 +71,5 @@ bind x "bind y \"+jump; bind z \\\"echo deep\\\"\""
 
 ## 相关
 
-- [绑定一览](qm:bind_overview)
-- [按键绑定](qm:key_binds)
+- [绑定一览](ex:bind_overview)
+- [按键绑定](ex:key_binds)

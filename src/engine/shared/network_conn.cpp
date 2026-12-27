@@ -78,7 +78,7 @@ void CNetConnection::Reset()
 	m_Buffer.Init();
 
 	mem_zero(&m_Construct, sizeof(m_Construct));
-	m_QmUpstreamCopies = 1;
+	m_ExUpstreamCopies = 1;
 }
 
 const char *CNetConnection::ErrorString()
@@ -163,7 +163,7 @@ int CNetConnection::Flush()
 	// 否则重传时会重复追加 token。
 	CNetPacketConstruct Packet = m_Construct;
 	Packet.m_Ack = m_Ack;
-	CNetBase::SendPacket(m_Socket, &m_PeerAddr, &Packet, m_SecurityToken, m_Sixup, m_QmUpstreamCopies);
+	CNetBase::SendPacket(m_Socket, &m_PeerAddr, &Packet, m_SecurityToken, m_Sixup, m_ExUpstreamCopies);
 
 	// update send times
 	m_LastSendTime = time_get();
@@ -173,9 +173,9 @@ int CNetConnection::Flush()
 	return NumChunks;
 }
 
-void CNetConnection::SetQmUpstreamCopies(int Copies)
+void CNetConnection::SetExUpstreamCopies(int Copies)
 {
-	m_QmUpstreamCopies = std::clamp(Copies, 1, 3);
+	m_ExUpstreamCopies = std::clamp(Copies, 1, 3);
 }
 
 int CNetConnection::QueueChunkEx(int Flags, int DataSize, const void *pData, int Sequence)

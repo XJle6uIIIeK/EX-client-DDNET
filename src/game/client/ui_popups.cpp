@@ -1,22 +1,22 @@
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
-#include "QmUi/ColorPickerPalette.h"
-#include "QmUi/QmAnimResolve.h"
-#include "QmUi/QmDialogLayout.h"
-#include "QmUi/QmDropdown.h"
-#include "QmUi/QmPopupPointer.h"
-#include "QmUi/QmPopupSource.h"
-#include "QmUi/QmUiPerf.h"
-#include "QmUi/SecondaryPanel.h"
-#include "QmUi/UiButtons.h"
-#include "QmUi/UiContainers.h"
-#include "QmUi/UiForms.h"
-#include "QmUi/UiSurface.h"
-#include "QmUi/UiSurfaceText.h"
-#include "QmUi/UiTag.h"
-#include "QmUi/UiTheme.h"
-#include "QmUi/UiTokens.h"
-#include "components/qmclient/perf_logging.h"
+#include "ExUi/ColorPickerPalette.h"
+#include "ExUi/ExAnimResolve.h"
+#include "ExUi/ExDialogLayout.h"
+#include "ExUi/ExDropdown.h"
+#include "ExUi/ExPopupPointer.h"
+#include "ExUi/ExPopupSource.h"
+#include "ExUi/ExUiPerf.h"
+#include "ExUi/SecondaryPanel.h"
+#include "ExUi/UiButtons.h"
+#include "ExUi/UiContainers.h"
+#include "ExUi/UiForms.h"
+#include "ExUi/UiSurface.h"
+#include "ExUi/UiSurfaceText.h"
+#include "ExUi/UiTag.h"
+#include "ExUi/UiTheme.h"
+#include "ExUi/UiTokens.h"
+#include "components/exclient/perf_logging.h"
 #include "ui.h"
 #include "ui_scrollregion.h"
 
@@ -32,7 +32,7 @@
 #include <engine/shared/config.h>
 #include <engine/shared/localization.h>
 
-#include <game/client/qm_icon.h>
+#include <game/client/ex_icon.h>
 #include <game/localization.h>
 
 #include <algorithm>
@@ -197,7 +197,7 @@ void CUi::DoPopupMenu(const SPopupMenuId *pId, float X, float Y, float Width, fl
 		//    各封装弹窗的局部门控同义，统一收口到此裁决）；
 		// 2. 无动画运行时的环境（部分 UI 单测）没有轨道时钟，静默退化为硬切
 		//    （转场已由引擎 ALPHA 轨道驱动，依赖运行时而非 IClient 时钟）。
-		if(g_Config.m_QmUiMotionLevel <= 0 || QmAnimationRuntime() == nullptr)
+		if(g_Config.m_ExUiMotionLevel <= 0 || ExAnimationRuntime() == nullptr)
 			ResolvedProps.m_Animate = false;
 		if(ResolvedProps.m_CenterInViewport)
 		{
@@ -278,11 +278,11 @@ void CUi::DoPopupMenu(const SPopupMenuId *pId, float X, float Y, float Width, fl
 			Candidate.m_pContext = pContext;
 			Candidate.m_pfnFunc = pfnFunc;
 			const bool BlockPointer = Candidate.m_Props.m_BlockUnderlyingPointerInput;
-			if(Candidate.m_Props.m_Animate && QmAnimationRuntime() != nullptr)
+			if(Candidate.m_Props.m_Animate && ExAnimationRuntime() != nullptr)
 			{
 				const uint64_t NodeKey = PopupAnimKey(pId);
-				QmAnimationRuntime()->SetValue(NodeKey, EUiAnimProperty::ALPHA, 0.0f);
-				QmAnimationRuntime()->SetValue(NodeKey, EUiAnimProperty::SCALE, 0.0f);
+				ExAnimationRuntime()->SetValue(NodeKey, EUiAnimProperty::ALPHA, 0.0f);
+				ExAnimationRuntime()->SetValue(NodeKey, EUiAnimProperty::SCALE, 0.0f);
 			}
 			m_vPopupMenus.push_back(std::move(Candidate));
 			SuspendPopupFocus = BlockPointer;
@@ -307,7 +307,7 @@ void CUi::RenderPopupMenus()
 	// 公共入口自行接入模糊链，聊天和编辑器无需逐个补接线。
 	CUiScopedGaussianBlur PopupBlurScope(this);
 	// 禁用弹层模糊时，背景和分隔线的半透明绘制也不能触发自动背板模糊。
-	CUiScopedGaussianBlurSuppression PopupBlurSuppression(this, g_Config.m_QmGaussianBlur == 0);
+	CUiScopedGaussianBlurSuppression PopupBlurSuppression(this, g_Config.m_ExGaussianBlur == 0);
 	// 页面已经绘制完毕。整个弹层栈共用遮罩绘制前的页面快照。
 	if(!m_vPopupMenus.empty() && GaussianBlurScopeActive())
 		RefreshGaussianBlurFromCurrentBackbuffer();
@@ -321,10 +321,10 @@ void CUi::RenderPopupMenus()
 		// 动画结束后由本循环移除（不触发关闭回调，逻辑关闭时已触发过）。
 		if(PopupMenu.m_Closing)
 		{
-			const float SpatialScale = g_Config.m_QmUiMotionLevel == 1 ? 0.35f : 1.0f;
+			const float SpatialScale = g_Config.m_ExUiMotionLevel == 1 ? 0.35f : 1.0f;
 			float Alpha = 0.0f;
 			float CloseProgress = 0.0f;
-			if(CUiV2AnimationRuntime *pAnim = QmAnimationRuntime())
+			if(CUiV2AnimationRuntime *pAnim = ExAnimationRuntime())
 			{
 				const uint64_t NodeKey = PopupAnimKey(pId);
 				Alpha = std::clamp(ResolveUiAnimSpringValue(*pAnim, NodeKey, EUiAnimProperty::ALPHA, 0.0f, ui_token::motion::POPUP_CLOSE_SPRING, 2), 0.0f, 1.0f);
@@ -381,7 +381,7 @@ void CUi::RenderPopupMenus()
 					const CUIRect &Anchor = PopupMenu.m_Props.m_AnchorSurface;
 					const bool Below = ShrinkRect.y > Anchor.y;
 					const int ListCorners = Below ? IGraphics::CORNER_B : IGraphics::CORNER_T;
-					if(g_Config.m_QmGaussianBlur != 0 && GaussianBlurScopeActive())
+					if(g_Config.m_ExGaussianBlur != 0 && GaussianBlurScopeActive())
 					{
 						RenderGaussianBlur(ShrinkRect, Alpha, ListCorners, ui_token::radius::BASE);
 					}
@@ -389,7 +389,7 @@ void CUi::RenderPopupMenus()
 				}
 				else
 				{
-					if(g_Config.m_QmGaussianBlur != 0 && GaussianBlurScopeActive())
+					if(g_Config.m_ExGaussianBlur != 0 && GaussianBlurScopeActive())
 					{
 						RenderGaussianBlur(ShrinkRect, Alpha, PopupMenu.m_Props.m_Corners, CornerRadius);
 					}
@@ -424,7 +424,7 @@ void CUi::RenderPopupMenus()
 		// 来源弹窗通常在同一渲染循环中刷新下拉层，但嵌套弹窗的父层回调
 		// 可能在下一次 UI 更新才运行。允许一个 UI 帧差，避免下拉刚打开就
 		// 被来源新鲜度检查收掉；CUi::Update 的兜底清扫仍会关闭真正失联的弹窗。
-		if(PopupMenu.m_Props.m_RequireSourceRefresh && !QmDropdownSourceAlive(PopupSourceFrame(), PopupMenu.m_Props.m_SourceFrame, true))
+		if(PopupMenu.m_Props.m_RequireSourceRefresh && !ExDropdownSourceAlive(PopupSourceFrame(), PopupMenu.m_Props.m_SourceFrame, true))
 		{
 			ClosePopupMenu(pId, false, false);
 			--i;
@@ -445,7 +445,7 @@ void CUi::RenderPopupMenus()
 		const bool ClipToViewport = PopupMenu.m_Props.m_ClipToViewport;
 		// 任意活动弹层都能读取自己的鼠标；嵌套非模态子层不能被父层屏蔽。
 		const bool AllowPopupPointerInput = Active;
-		CQmPopupInputScope PopupInputScope(m_PopupInputDepth, AllowPopupPointerInput);
+		CExPopupInputScope PopupInputScope(m_PopupInputDepth, AllowPopupPointerInput);
 
 		// 非阻断弹窗沿用上游机制：栈顶弹窗每帧接管热项，既阻止弹窗打开期间
 		// 底层 UI 被悬停/激活，也保证「弹窗外按下 → 成为活动项 → 弹窗外
@@ -459,12 +459,12 @@ void CUi::RenderPopupMenus()
 			return !Menu.m_Closing && MouseInside(&Menu.m_Rect) && (!Menu.m_Props.m_ClipToViewport || MouseInside(&Menu.m_Props.m_Viewport));
 		});
 		const bool OpeningFrame = PopupMenu.m_Props.m_IgnoreOpeningClick && PopupMenu.m_OpenedFrame == PopupSourceFrame();
-		const SQmPopupPointerInput PointerInput{Active, PopupMenu.m_Props.m_BlockUnderlyingPointerInput, Inside, !OpeningFrame && MouseButtonClicked(0) != 0, !OpeningFrame && MouseButton(0) != 0, CheckActiveItem(pId), HotItem() == pId, InsideGroup, PopupMenu.m_Props.m_PressInsideGoesToContent};
-		const EQmPopupPointerAction PointerAction = QmResolvePopupPointerAction(PointerInput);
-		const bool CloseBeforeRender = PointerAction == EQmPopupPointerAction::CLOSE || PointerAction == EQmPopupPointerAction::CLOSE_GROUP;
-		if(PointerAction == EQmPopupPointerAction::CAPTURE)
+		const SExPopupPointerInput PointerInput{Active, PopupMenu.m_Props.m_BlockUnderlyingPointerInput, Inside, !OpeningFrame && MouseButtonClicked(0) != 0, !OpeningFrame && MouseButton(0) != 0, CheckActiveItem(pId), HotItem() == pId, InsideGroup, PopupMenu.m_Props.m_PressInsideGoesToContent};
+		const EExPopupPointerAction PointerAction = ExResolvePopupPointerAction(PointerInput);
+		const bool CloseBeforeRender = PointerAction == EExPopupPointerAction::CLOSE || PointerAction == EExPopupPointerAction::CLOSE_GROUP;
+		if(PointerAction == EExPopupPointerAction::CAPTURE)
 			SetActiveItem(pId);
-		else if(PointerAction == EQmPopupPointerAction::RELEASE)
+		else if(PointerAction == EExPopupPointerAction::RELEASE)
 			SetActiveItem(nullptr);
 
 		EPopupMenuFunctionResult Result = POPUP_KEEP_OPEN;
@@ -492,10 +492,10 @@ void CUi::RenderPopupMenus()
 			float AnimAlphaMul = 1.0f;
 			if(PopupProps.m_Animate)
 			{
-				const float SpatialScale = g_Config.m_QmUiMotionLevel == 1 ? 0.35f : 1.0f;
+				const float SpatialScale = g_Config.m_ExUiMotionLevel == 1 ? 0.35f : 1.0f;
 				float OpenAlpha = 1.0f;
 				float OpenProgress = 1.0f;
-				if(CUiV2AnimationRuntime *pAnim = QmAnimationRuntime())
+				if(CUiV2AnimationRuntime *pAnim = ExAnimationRuntime())
 				{
 					const uint64_t NodeKey = PopupAnimKey(pId);
 					OpenAlpha = std::clamp(ResolveUiAnimSpringValue(*pAnim, NodeKey, EUiAnimProperty::ALPHA, 1.0f, ui_token::motion::POPUP_OPEN_SPRING, 2), 0.0f, 1.0f);
@@ -552,7 +552,7 @@ void CUi::RenderPopupMenus()
 						BorderColor = ui_token::color::BORDER_SUBTLE;
 					ForegroundSurface = BgColor;
 					const int ListCorners = Below ? IGraphics::CORNER_B : IGraphics::CORNER_T;
-					if(g_Config.m_QmGaussianBlur != 0 && GaussianBlurScopeActive())
+					if(g_Config.m_ExGaussianBlur != 0 && GaussianBlurScopeActive())
 					{
 						RenderGaussianBlur(PopupRect, AnimAlphaMul, ListCorners, ui_token::radius::BASE);
 					}
@@ -569,7 +569,7 @@ void CUi::RenderPopupMenus()
 						EffectiveBg = Theme.m_Surface;
 						EffectiveBorder = Theme.m_Border;
 					}
-					if(g_Config.m_QmGaussianBlur != 0 && GaussianBlurScopeActive())
+					if(g_Config.m_ExGaussianBlur != 0 && GaussianBlurScopeActive())
 					{
 						RenderGaussianBlur(PopupRect, AnimAlphaMul, PopupProps.m_Corners, CornerRadius);
 					}
@@ -623,7 +623,7 @@ void CUi::RenderPopupMenus()
 		if(CloseBeforeRender)
 		{
 			// 点击父层只收起子层；点击整组外部则一起关闭，避免留下遮挡页面的父层。
-			if(PointerAction == EQmPopupPointerAction::CLOSE_GROUP)
+			if(PointerAction == EExPopupPointerAction::CLOSE_GROUP)
 			{
 				ClosePopupMenus(true, true);
 				break;
@@ -710,9 +710,9 @@ void CUi::RefreshInteractionSource(const void *pContext, const char *pCardId)
 			pCommit->m_Source.Refresh(pContext, pCardId, Frame);
 }
 
-bool CUi::RegisterSelectionCommit(std::shared_ptr<SQmUiSelectionCommit> &pCommit)
+bool CUi::RegisterSelectionCommit(std::shared_ptr<SExUiSelectionCommit> &pCommit)
 {
-	return QmTryRegisterSelectionCommit(m_pInteractionContext, m_pInteractionCardId, PopupSourceFrame(), m_vPendingSelections, pCommit);
+	return ExTryRegisterSelectionCommit(m_pInteractionContext, m_pInteractionCardId, PopupSourceFrame(), m_vPendingSelections, pCommit);
 }
 
 bool CUi::HasPendingInteractionSelection() const
@@ -773,7 +773,7 @@ void CUi::PruneInteractionSources(bool AllowPreviousFrame)
 void CUi::RefreshPopupMenuSource(const SPopupMenuId *pId, bool RequireRefresh, uint64_t Frame)
 {
 	if(!RenderOnly())
-		QmRefreshPopupSource(m_vPopupMenus, pId, RequireRefresh, Frame);
+		ExRefreshPopupSource(m_vPopupMenus, pId, RequireRefresh, Frame);
 }
 
 bool CUi::CloseTopPopupMenu()
@@ -854,15 +854,15 @@ CUi::EPopupMenuFunctionResult CUi::PopupMessage(void *pContext, CUIRect View, bo
 	SMessagePopupContext *pMessagePopup = static_cast<SMessagePopupContext *>(pContext);
 	CUi *pUI = pMessagePopup->m_pUI;
 
-	qm_dialog::DrawContent(*pUI, View, qm_dialog::ConfirmMetrics(), pMessagePopup->m_aMessage, false, "", pMessagePopup->m_TextColor);
+	ex_dialog::DrawContent(*pUI, View, ex_dialog::ConfirmMetrics(), pMessagePopup->m_aMessage, false, "", pMessagePopup->m_TextColor);
 
 	return (Active && pUI->ConsumeHotkey(HOTKEY_ENTER)) ? CUi::POPUP_CLOSE_CURRENT : CUi::POPUP_KEEP_OPEN;
 }
 
 void CUi::ShowPopupMessage(float X, float Y, SMessagePopupContext *pContext)
 {
-	const CUIRect Available = qm_dialog::InsetBounds(*Screen(), ui_token::confirm_dialog::VIEWPORT_MARGIN);
-	const auto Size = qm_dialog::Measure(*TextRender(), Available, qm_dialog::ConfirmMetrics(), pContext->m_aMessage);
+	const CUIRect Available = ex_dialog::InsetBounds(*Screen(), ui_token::confirm_dialog::VIEWPORT_MARGIN);
+	const auto Size = ex_dialog::Measure(*TextRender(), Available, ex_dialog::ConfirmMetrics(), pContext->m_aMessage);
 	pContext->m_pUI = this;
 	SPopupMenuProperties Props;
 	Props.m_CenterInViewport = true;
@@ -898,8 +898,8 @@ void CUi::SConfirmPopupContext::DefaultButtons()
 
 void CUi::ShowPopupConfirm(float X, float Y, SConfirmPopupContext *pContext, bool CenterInViewport)
 {
-	const CUIRect Available = qm_dialog::InsetBounds(*Screen(), ui_token::confirm_dialog::VIEWPORT_MARGIN);
-	const auto Size = qm_dialog::Measure(*TextRender(), Available, qm_dialog::ConfirmMetrics(), pContext->m_aMessage,
+	const CUIRect Available = ex_dialog::InsetBounds(*Screen(), ui_token::confirm_dialog::VIEWPORT_MARGIN);
+	const auto Size = ex_dialog::Measure(*TextRender(), Available, ex_dialog::ConfirmMetrics(), pContext->m_aMessage,
 		{pContext->m_aNegativeButtonLabel, pContext->m_aPositiveButtonLabel}, pContext->m_aTitle);
 	if(!CenterInViewport)
 	{
@@ -925,16 +925,16 @@ CUi::EPopupMenuFunctionResult CUi::PopupConfirm(void *pContext, CUIRect View, bo
 	SConfirmPopupContext *pConfirmPopup = static_cast<SConfirmPopupContext *>(pContext);
 	CUi *pUI = pConfirmPopup->m_pUI;
 
-	const auto Metrics = qm_dialog::ConfirmMetrics();
-	const CUIRect Buttons = qm_dialog::DrawContent(*pUI, View, Metrics, pConfirmPopup->m_aMessage, true, pConfirmPopup->m_aTitle);
+	const auto Metrics = ex_dialog::ConfirmMetrics();
+	const CUIRect Buttons = ex_dialog::DrawContent(*pUI, View, Metrics, pConfirmPopup->m_aMessage, true, pConfirmPopup->m_aTitle);
 	using ETone = SConfirmPopupContext::ETone;
-	if(qm_dialog::DrawButton(*pUI, pConfirmPopup->m_CancelButton, Buttons, Metrics, pConfirmPopup->m_aNegativeButtonLabel, 0, 2, pConfirmPopup->m_CancelTone == ETone::DANGER) && Active)
+	if(ex_dialog::DrawButton(*pUI, pConfirmPopup->m_CancelButton, Buttons, Metrics, pConfirmPopup->m_aNegativeButtonLabel, 0, 2, pConfirmPopup->m_CancelTone == ETone::DANGER) && Active)
 	{
 		pConfirmPopup->m_Result = SConfirmPopupContext::CANCELED;
 		return CUi::POPUP_CLOSE_CURRENT;
 	}
 
-	if(qm_dialog::DrawButton(*pUI, pConfirmPopup->m_ConfirmButton, Buttons, Metrics, pConfirmPopup->m_aPositiveButtonLabel, 1, 2, pConfirmPopup->m_Tone == ETone::DANGER) && Active)
+	if(ex_dialog::DrawButton(*pUI, pConfirmPopup->m_ConfirmButton, Buttons, Metrics, pConfirmPopup->m_aPositiveButtonLabel, 1, 2, pConfirmPopup->m_Tone == ETone::DANGER) && Active)
 	{
 		pConfirmPopup->m_Result = SConfirmPopupContext::CONFIRMED;
 		return CUi::POPUP_CLOSE_CURRENT;
@@ -973,9 +973,9 @@ void CUi::SSelectionPopupContext::Reset()
 	m_MinimumFontSize = -1.0f;
 	m_Width = 300.0f + (SPopupMenu::POPUP_BORDER + SPopupMenu::POPUP_MARGIN) * 2;
 	m_AlignmentHeight = -1.0f;
-	// 活动条目的选中叠加色与列表行、下拉框弹层条目同源（QmDropdown.h 的
-	// QmSettingsDropdownVisualStyle 也是取 Theme.m_Selected）。Reset() 里没有 CUi 实例，
-	// 但 CUi::QmControlTheme() 内部调的就是这个函数，所以这里不需要第二份颜色推导，
+	// 活动条目的选中叠加色与列表行、下拉框弹层条目同源（ExDropdown.h 的
+	// ExSettingsDropdownVisualStyle 也是取 Theme.m_Selected）。Reset() 里没有 CUi 实例，
+	// 但 CUi::ExControlTheme() 内部调的就是这个函数，所以这里不需要第二份颜色推导，
 	// 也不再回落硬编码的白 22%。
 	m_ActiveEntryColor = ResolveInputFallbackTheme().m_Selected;
 	// 悬浮与选中同一份底色：弹层条目的悬浮不再叠一层白（实机反馈「下拉框弹层的悬浮态
@@ -1001,7 +1001,7 @@ void CUi::SSelectionPopupContext::Reset()
 
 CUi::EPopupMenuFunctionResult CUi::PopupSelection(void *pContext, CUIRect View, bool Active)
 {
-	const bool MenuUiPerfEnabled = QmPerfEnabled();
+	const bool MenuUiPerfEnabled = ExPerfEnabled();
 	const auto MenuUiStartTime = MenuUiPerfEnabled ? time_get_nanoseconds() : std::chrono::nanoseconds::zero();
 	SSelectionPopupContext *pSelectionPopup = static_cast<SSelectionPopupContext *>(pContext);
 	CUi *pUI = pSelectionPopup->m_pUI;
@@ -1033,9 +1033,9 @@ CUi::EPopupMenuFunctionResult CUi::PopupSelection(void *pContext, CUIRect View, 
 		}
 	}
 	const auto SearchResult = pSelectionPopup->m_Search.TryUpdate(pSelectionPopup->m_vEntries, pSelectionPopup->m_Searchable ? pSelectionPopup->m_SearchInput.GetString() : "");
-	if(SearchResult == CQmDropdownSearch::EUpdateResult::FAILED)
+	if(SearchResult == CExDropdownSearch::EUpdateResult::FAILED)
 		return CUi::POPUP_CLOSE_CURRENT;
-	if(SearchResult == CQmDropdownSearch::EUpdateResult::UPDATED && pSelectionPopup->m_Searchable)
+	if(SearchResult == CExDropdownSearch::EUpdateResult::UPDATED && pSelectionPopup->m_Searchable)
 	{
 		pSelectionPopup->m_ActiveIndex = pSelectionPopup->m_Search.Indices().empty() ? -1 : 0;
 		pSelectionPopup->m_ScrollToActiveItem = true;
@@ -1043,7 +1043,7 @@ CUi::EPopupMenuFunctionResult CUi::PopupSelection(void *pContext, CUIRect View, 
 	const auto &vVisible = pSelectionPopup->m_Search.Indices();
 
 	// 键盘输入属于栈顶子层，父菜单失活时不能停止导航或让父层抢走按键。
-	SQmDropdownInput KeyboardInput;
+	SExDropdownInput KeyboardInput;
 	KeyboardInput.m_KeepOpenWhenEmpty = pSelectionPopup->m_Searchable;
 	if(Active)
 	{
@@ -1057,7 +1057,7 @@ CUi::EPopupMenuFunctionResult CUi::PopupSelection(void *pContext, CUIRect View, 
 		KeyboardInput.m_KeyEscape = pUI->ConsumeHotkey(HOTKEY_ESCAPE);
 	}
 	const int PreviousActiveIndex = pSelectionPopup->m_ActiveIndex;
-	const SQmDropdownUpdateResult KeyboardResult = QmUpdateDropdownPopupSelection(KeyboardInput, vVisible.size(), Active, pSelectionPopup->m_ActiveIndex);
+	const SExDropdownUpdateResult KeyboardResult = ExUpdateDropdownPopupSelection(KeyboardInput, vVisible.size(), Active, pSelectionPopup->m_ActiveIndex);
 	if(KeyboardResult.m_Selected)
 	{
 		if(!pUI->RegisterSelectionCommit(pSelectionPopup->m_pCommit))
@@ -1070,21 +1070,21 @@ CUi::EPopupMenuFunctionResult CUi::PopupSelection(void *pContext, CUIRect View, 
 	// 已打开的列表也可能换源。先准备按钮，再开启滚动区域的裁剪。
 	if(!TryResizePopupSelectionButtons(*pSelectionPopup))
 		return CUi::POPUP_CLOSE_CURRENT;
-	if(QmDropdownShouldRequestActiveScroll(true, PreviousActiveIndex, pSelectionPopup->m_ActiveIndex))
+	if(ExDropdownShouldRequestActiveScroll(true, PreviousActiveIndex, pSelectionPopup->m_ActiveIndex))
 		pSelectionPopup->m_ScrollToActiveItem = true;
 
-	SQmScrollRequest ScrollRequest;
-	ScrollRequest.m_Profile = EQmScrollProfile::POPUP_LIST;
+	SExScrollRequest ScrollRequest;
+	ScrollRequest.m_Profile = EExScrollProfile::POPUP_LIST;
 	ScrollRequest.m_RowExtent = pSelectionPopup->m_EntryHeight + pSelectionPopup->m_EntrySpacing;
-	const SQmResolvedScrollPolicy ScrollPolicy = QmResolveScrollPolicy(ScrollRequest);
-	CScrollRegionParams ScrollParams = QmScrollRegionParamsFromPolicy(ScrollPolicy);
+	const SExResolvedScrollPolicy ScrollPolicy = ExResolveScrollPolicy(ScrollRequest);
+	CScrollRegionParams ScrollParams = ExScrollRegionParamsFromPolicy(ScrollPolicy);
 	ScrollParams.m_HideScrollbar = !pSelectionPopup->m_Scrollable;
 	ScrollParams.m_ScrollbarNoOuterMargin = true;
 	ScrollParams.m_pWheelOwnerId = pSelectionPopup;
 	ScrollParams.m_WheelOwnerPreRegistered = true;
 	const float PopupOuterHeight = (SPopupMenu::POPUP_BORDER + SPopupMenu::POPUP_MARGIN) * 2.0f;
 	const float MessageHeight = pUI->TextRender()->TextBoundingBox(pSelectionPopup->m_FontSize, pSelectionPopup->m_aMessage, -1, pSelectionPopup->m_Width).m_H;
-	const auto ListPolicy = QmResolveDropdownPopupPolicy(vVisible.size(), pSelectionPopup->m_EntryHeight, pSelectionPopup->m_EntrySpacing, pSelectionPopup->m_aMessage[0] != '\0', MessageHeight, PopupOuterHeight);
+	const auto ListPolicy = ExResolveDropdownPopupPolicy(vVisible.size(), pSelectionPopup->m_EntryHeight, pSelectionPopup->m_EntrySpacing, pSelectionPopup->m_aMessage[0] != '\0', MessageHeight, PopupOuterHeight);
 	pScrollRegion->SetContentHeightForNextFrame(std::max(0.0f, ListPolicy.m_ContentHeight - PopupOuterHeight));
 	const auto ExitPopup = std::find_if(pUI->m_vPopupMenus.begin(), pUI->m_vPopupMenus.end(), [pSelectionPopup](const SPopupMenu &Popup) {
 		return Popup.m_pId == pSelectionPopup && Popup.m_Props.m_Animate && Popup.m_Props.m_HasAnchorSurface;
@@ -1116,16 +1116,16 @@ CUi::EPopupMenuFunctionResult CUi::PopupSelection(void *pContext, CUIRect View, 
 			View.HSplitTop(pSelectionPopup->m_EntrySpacing, nullptr, &View);
 		View.HSplitTop(pSelectionPopup->m_EntryHeight, &Slot, &View);
 		const bool ActiveEntry = pSelectionPopup->m_ActiveIndex == static_cast<int>(Index);
-		if(pScrollRegion->AddRect(Slot, QmDropdownActiveItemShouldScrollIntoView(pSelectionPopup->m_ScrollToActiveItem, ActiveEntry)))
+		if(pScrollRegion->AddRect(Slot, ExDropdownActiveItemShouldScrollIntoView(pSelectionPopup->m_ScrollToActiveItem, ActiveEntry)))
 		{
 			++VisibleEntries;
 			// 字体预览只选择可见条目的临时面，不修改默认字体角色或清空共享图集。
-			// QmClient: m_FontFaceAvailabilityCheck 供商店搜索弹层使用——条目是
+			// ExClient: m_FontFaceAvailabilityCheck 供商店搜索弹层使用——条目是
 			// 未安装的在线字体，只有预览面已加载的条目才切换，避免逐帧失败日志。
 			if(pSelectionPopup->m_SpecialFontRenderMode)
 			{
 				std::string PreviewName = Entry;
-				const bool FaceAvailable = pSelectionPopup->m_FontFamilySelection ? pUI->TextRender()->QmFontFamilyDefaultConfig(Entry.c_str(), PreviewName) : !pSelectionPopup->m_FontFaceAvailabilityCheck || pUI->TextRender()->QmHasCustomFace(Entry.c_str());
+				const bool FaceAvailable = pSelectionPopup->m_FontFamilySelection ? pUI->TextRender()->ExFontFamilyDefaultConfig(Entry.c_str(), PreviewName) : !pSelectionPopup->m_FontFaceAvailabilityCheck || pUI->TextRender()->ExHasCustomFace(Entry.c_str());
 				pUI->TextRender()->SetFontPreviewFace(FaceAvailable ? PreviewName.c_str() : nullptr);
 			}
 			// 活动项与悬浮项使用同一种整行背景，避免左侧竖条与条目背景重叠。
@@ -1157,7 +1157,7 @@ CUi::EPopupMenuFunctionResult CUi::PopupSelection(void *pContext, CUIRect View, 
 	if(!pSelectionPopup->m_MenuUiFirstWheelLogged && pScrollRegion->WheelConsumedThisFrame())
 	{
 		pUI->m_MenuUiFirstWheelPerf = MenuUiPerfEnabled;
-		SQmMenuUiFramePerf MenuUiPerf;
+		SExMenuUiFramePerf MenuUiPerf;
 		MenuUiPerf.m_pPage = "dropdown";
 		MenuUiPerf.m_pOperation = "dropdown_first_wheel";
 		MenuUiPerf.m_ItemsTotal = (int)pSelectionPopup->m_vEntries.size();
@@ -1165,7 +1165,7 @@ CUi::EPopupMenuFunctionResult CUi::PopupSelection(void *pContext, CUIRect View, 
 		MenuUiPerf.m_ItemsProcessed = VisibleEntries;
 		MenuUiPerf.m_ItemsSkipped = std::max(0, MenuUiPerf.m_ItemsTotal - VisibleEntries);
 		MenuUiPerf.m_UiMs = MenuUiPerfEnabled ? std::chrono::duration<double, std::milli>(time_get_nanoseconds() - MenuUiStartTime).count() : -1.0;
-		QmLogMenuUiFramePerf(MenuUiPerf, pUI->Client());
+		ExLogMenuUiFramePerf(MenuUiPerf, pUI->Client());
 		pSelectionPopup->m_MenuUiFirstWheelLogged = true;
 	}
 
@@ -1183,7 +1183,7 @@ void CUi::ShowPopupSelection(float X, float Y, SSelectionPopupContext *pContext)
 	const float OuterHeight = (SPopupMenu::POPUP_BORDER + SPopupMenu::POPUP_MARGIN) * 2;
 	const float SearchHeight = pContext->m_Searchable ? pContext->m_EntryHeight + pContext->m_EntrySpacing : 0.0f;
 	const size_t ItemCount = pContext->m_Searchable ? std::max<size_t>(1, pContext->m_Search.Indices().size()) : pContext->m_vEntries.size();
-	pContext->m_PopupPolicy = QmResolveDropdownPopupPolicy(ItemCount, pContext->m_EntryHeight, pContext->m_EntrySpacing, HasMessage, TextBoundingBox.m_H, OuterHeight + SearchHeight);
+	pContext->m_PopupPolicy = ExResolveDropdownPopupPolicy(ItemCount, pContext->m_EntryHeight, pContext->m_EntrySpacing, HasMessage, TextBoundingBox.m_H, OuterHeight + SearchHeight);
 	const float PopupHeight = pContext->m_PopupPolicy.m_PreferredHeight;
 	if(pContext->m_Viewport.w <= 0.0f || pContext->m_Viewport.h <= 0.0f)
 		pContext->m_Viewport = *Screen();
@@ -1210,18 +1210,18 @@ void CUi::ShowPopupSelection(float X, float Y, SSelectionPopupContext *pContext)
 		AnchorRect.y = Y;
 		AnchorRect.w = pContext->m_Width;
 		AnchorRect.h = pContext->m_AlignmentHeight;
-		SQmDropdownGeometryConfig GeometryConfig;
+		SExDropdownGeometryConfig GeometryConfig;
 		GeometryConfig.m_Width = pContext->m_Width;
 		GeometryConfig.m_Height = PopupHeight;
 		GeometryConfig.m_Margin = Margin;
 		GeometryConfig.m_RowHeight = pContext->m_EntryHeight;
 		GeometryConfig.m_RowSpacing = pContext->m_EntrySpacing;
-		GeometryConfig.m_FixedHeight = QmDropdownFixedHeight(HasMessage, TextBoundingBox.m_H, OuterHeight + SearchHeight);
+		GeometryConfig.m_FixedHeight = ExDropdownFixedHeight(HasMessage, TextBoundingBox.m_H, OuterHeight + SearchHeight);
 		GeometryConfig.m_LeadingRowSpacing = HasMessage ? pContext->m_EntrySpacing : 0.0f;
 		// 外框包裹模式：弹层与锚点按钮严格对齐（宽度/左缘），渲染端的
 		// HasAlignedAnchor 判定才能稳定成立，边框连成一个整体。
 		GeometryConfig.m_AlignToAnchor = true;
-		const SQmDropdownGeometryResult Geometry = QmComputeDropdownPopupGeometry(AnchorRect, Viewport, GeometryConfig);
+		const SExDropdownGeometryResult Geometry = ExComputeDropdownPopupGeometry(AnchorRect, Viewport, GeometryConfig);
 		pContext->m_AnchorVisible = Geometry.m_AnchorVisible;
 		pContext->m_PopupVisible = Geometry.m_PopupVisible;
 		if(!pContext->m_AnchorVisible || !pContext->m_PopupVisible)
@@ -1237,8 +1237,8 @@ void CUi::ShowPopupSelection(float X, float Y, SSelectionPopupContext *pContext)
 		pContext->m_Props.m_Corners = Geometry.m_PlacedBelow ? IGraphics::CORNER_B : IGraphics::CORNER_T;
 	}
 	const CUIRect PopupRect{X, Y, PopupWidth, PopupHeightResolved};
-	const bool Scrollable = pContext->m_PopupVisible && QmDropdownPopupScrollable(pContext->m_PopupPolicy, PopupHeightResolved);
-	const bool BlockUnderlying = QmDropdownPopupBlocksUnderlying(pContext->m_PopupVisible);
+	const bool Scrollable = pContext->m_PopupVisible && ExDropdownPopupScrollable(pContext->m_PopupPolicy, PopupHeightResolved);
+	const bool BlockUnderlying = ExDropdownPopupBlocksUnderlying(pContext->m_PopupVisible);
 	const bool CanRegisterWheel = BlockUnderlying && !WheelInputBlocked(pContext);
 	pContext->m_Scrollable = Scrollable;
 	pContext->m_BlockUnderlyingScroll = BlockUnderlying;
@@ -1279,7 +1279,7 @@ int CUi::DoDropDown(CUIRect *pRect, int CurSelection, const char *const *pStrs, 
 		if(Popup == m_vPopupMenus.end())
 			return FullRadius;
 		float Progress = Popup->m_Closing ? 0.0f : 1.0f;
-		if(const CUiV2AnimationRuntime *pAnim = QmAnimationRuntime(); pAnim && Popup->m_Props.m_Animate && g_Config.m_QmUiMotionLevel != 0)
+		if(const CUiV2AnimationRuntime *pAnim = ExAnimationRuntime(); pAnim && Popup->m_Props.m_Animate && g_Config.m_ExUiMotionLevel != 0)
 			Progress = pAnim->GetValue(PopupAnimKey(Popup->m_pId), EUiAnimProperty::ALPHA, Progress);
 		return FullRadius - ResolveRoundedSurfaceCornerRadii(std::clamp(Progress, 0.0f, 1.0f), Popup->m_Props.m_Corners);
 	};
@@ -1299,7 +1299,7 @@ int CUi::DoDropDown(CUIRect *pRect, int CurSelection, const char *const *pStrs, 
 			Props.m_CornerRadiusScale = TriggerCornerRadiusScale();
 			Props.m_ShowDropDownIcon = true;
 			// 触发器与弹层条目同一条胶囊派生：展开前后圆角不跳档。
-			Props.m_Rounding = QmDropdownEntryRadius(pRect->h);
+			Props.m_Rounding = ExDropdownEntryRadius(pRect->h);
 			Props.m_HintRequiresStringCheck = true;
 			Props.m_HintCanChangePositionOrSize = true;
 			Props.m_FontSize = ResolvedFontSize;
@@ -1339,7 +1339,7 @@ int CUi::DoDropDown(CUIRect *pRect, int CurSelection, const char *const *pStrs, 
 
 	bool PopupOpen = IsPopupOpen(&State.m_SelectionPopupContext);
 	if((PopupOpen || State.m_SelectionPopupContext.m_SelectionIndex >= 0) &&
-		!QmDropdownEntriesMatch(State.m_SelectionPopupContext.m_vEntries, pStrs, Num))
+		!ExDropdownEntriesMatch(State.m_SelectionPopupContext.m_vEntries, pStrs, Num))
 	{
 		ClosePopupMenu(&State.m_SelectionPopupContext);
 		State.m_DropDownState.Reset();
@@ -1356,7 +1356,7 @@ int CUi::DoDropDown(CUIRect *pRect, int CurSelection, const char *const *pStrs, 
 	const CUIRect AnchorViewport = DropDownProps.m_pAnchorViewport != nullptr ? *DropDownProps.m_pAnchorViewport : IsClipped() ? *ClipArea() :
 																     Viewport;
 	const uint64_t SourceFrame = PopupSourceFrame();
-	if(PopupOpen && !QmDropdownAnchorVisible(*pRect, AnchorViewport))
+	if(PopupOpen && !ExDropdownAnchorVisible(*pRect, AnchorViewport))
 	{
 		ClosePopupMenu(&State.m_SelectionPopupContext);
 		State.m_DropDownState.Reset();
@@ -1366,7 +1366,7 @@ int CUi::DoDropDown(CUIRect *pRect, int CurSelection, const char *const *pStrs, 
 	if(State.m_DropDownState.IsOpen() && !PopupOpen)
 		State.m_DropDownState.Reset();
 
-	const SQmDropdownVisualStyle &VisualStyle = DropDownProps.m_VisualStyle;
+	const SExDropdownVisualStyle &VisualStyle = DropDownProps.m_VisualStyle;
 	const ColorRGBA TriggerColor = VisualStyle.m_TriggerColor;
 	const auto LabelFunc = [CurSelection, pStrs]() {
 		return CurSelection > -1 ? pStrs[CurSelection] : "";
@@ -1380,7 +1380,7 @@ int CUi::DoDropDown(CUIRect *pRect, int CurSelection, const char *const *pStrs, 
 			State.m_SelectionPopupContext.m_SelectionIndex = -1;
 			State.m_SelectionPopupContext.m_ActiveIndex = -1;
 		}
-		else if(QmDropdownShouldKeepPopupAliveWhenDisabled(PopupOpen, false))
+		else if(ExDropdownShouldKeepPopupAliveWhenDisabled(PopupOpen, false))
 		{
 			State.m_SelectionPopupContext.m_Props.m_RequireSourceRefresh = DropDownProps.m_RequireSourceRefresh;
 			State.m_SelectionPopupContext.m_Props.m_SourceFrame = SourceFrame;
@@ -1396,7 +1396,7 @@ int CUi::DoDropDown(CUIRect *pRect, int CurSelection, const char *const *pStrs, 
 		ButtonProps.m_HintCanChangePositionOrSize = true;
 		ButtonProps.m_ShowDropDownIcon = true;
 		// 禁用态沿用同一档胶囊，禁用只衰减不换形。
-		ButtonProps.m_Rounding = QmDropdownEntryRadius(pRect->h);
+		ButtonProps.m_Rounding = ExDropdownEntryRadius(pRect->h);
 		ButtonProps.m_CornerRadiusScale = TriggerCornerRadiusScale();
 		ButtonProps.m_FontSize = ResolvedFontSize;
 		ButtonProps.m_Color = TriggerColor;
@@ -1409,7 +1409,7 @@ int CUi::DoDropDown(CUIRect *pRect, int CurSelection, const char *const *pStrs, 
 	Props.m_HintCanChangePositionOrSize = true;
 	Props.m_ShowDropDownIcon = true;
 	// 触发器按行高取胶囊：与弹层条目（DoButton_PopupMenu 的 RowRadius）逐位同源。
-	Props.m_Rounding = QmDropdownEntryRadius(pRect->h);
+	Props.m_Rounding = ExDropdownEntryRadius(pRect->h);
 	Props.m_Checked = PopupOpen ? 1 : 0;
 	Props.m_CornerRadiusScale = TriggerCornerRadiusScale();
 	Props.m_Flags |= BUTTONFLAG_CURRENT_HIT;
@@ -1422,17 +1422,17 @@ int CUi::DoDropDown(CUIRect *pRect, int CurSelection, const char *const *pStrs, 
 	}
 	const bool TogglePressed = DoButton_Menu(State.m_UiElement, &State.m_ButtonContainer, LabelFunc, pRect, Props);
 
-	SQmDropdownInput DropDownInput;
+	SExDropdownInput DropDownInput;
 	DropDownInput.m_TogglePressed = TogglePressed;
 	DropDownInput.m_InitialIndex = CurSelection;
 	// 子弹层在自身回调中更新选择，父层只同步活动条目并处理触发按钮。
 	if(PopupOpen)
 		DropDownInput.m_HoveredIndex = State.m_SelectionPopupContext.m_ActiveIndex;
 	const int PreviousActiveIndex = State.m_DropDownState.ActiveIndex();
-	const SQmDropdownUpdateResult DropDownResult = State.m_DropDownState.Update(DropDownInput, Num);
+	const SExDropdownUpdateResult DropDownResult = State.m_DropDownState.Update(DropDownInput, Num);
 	if(!DropDownResult.m_Opened || PopupOpen)
 		State.m_SelectionPopupContext.m_ActiveIndex = State.m_DropDownState.ActiveIndex();
-	if(QmDropdownShouldRequestActiveScroll(PopupOpen, PreviousActiveIndex, State.m_DropDownState.ActiveIndex()))
+	if(ExDropdownShouldRequestActiveScroll(PopupOpen, PreviousActiveIndex, State.m_DropDownState.ActiveIndex()))
 		State.m_SelectionPopupContext.m_ScrollToActiveItem = true;
 	if(PopupOpen)
 	{
@@ -1496,7 +1496,7 @@ int CUi::DoDropDown(CUIRect *pRect, int CurSelection, const char *const *pStrs, 
 		Context.m_Props.m_SourceFrame = SourceFrame;
 		Context.m_ScrollToActiveItem = true;
 		Context.m_Viewport = Viewport;
-		if(Context.m_Search.TryUpdate(Context.m_vEntries, Context.m_SearchInput.GetString()) != CQmDropdownSearch::EUpdateResult::FAILED)
+		if(Context.m_Search.TryUpdate(Context.m_vEntries, Context.m_SearchInput.GetString()) != CExDropdownSearch::EUpdateResult::FAILED)
 			ShowPopupSelection(pRect->x, pRect->y, &Context);
 		if(!IsPopupOpen(&Context))
 		{
@@ -1508,7 +1508,7 @@ int CUi::DoDropDown(CUIRect *pRect, int CurSelection, const char *const *pStrs, 
 	}
 	if(DropDownResult.m_Selected)
 	{
-		const int NewSelection = QmResolveDropdownSelection(CurSelection, DropDownResult.m_SelectedIndex, State.m_SelectionPopupContext.m_vEntries, pStrs, Num);
+		const int NewSelection = ExResolveDropdownSelection(CurSelection, DropDownResult.m_SelectedIndex, State.m_SelectionPopupContext.m_vEntries, pStrs, Num);
 		ClosePopupMenu(&State.m_SelectionPopupContext);
 		State.m_SelectionPopupContext.Reset();
 		return NewSelection;
@@ -1520,7 +1520,7 @@ int CUi::DoDropDown(CUIRect *pRect, int CurSelection, const char *const *pStrs, 
 	}
 	else if(State.m_SelectionPopupContext.m_SelectionIndex >= 0)
 	{
-		const int NewSelection = QmResolveDropdownSelection(CurSelection, State.m_SelectionPopupContext.m_SelectionIndex, State.m_SelectionPopupContext.m_vEntries, pStrs, Num);
+		const int NewSelection = ExResolveDropdownSelection(CurSelection, State.m_SelectionPopupContext.m_SelectionIndex, State.m_SelectionPopupContext.m_vEntries, pStrs, Num);
 		State.m_DropDownState.Reset();
 		State.m_SelectionPopupContext.Reset();
 		return NewSelection;
@@ -1566,9 +1566,9 @@ namespace
 		Area.Draw4(TL, TR, BL, BR, IGraphics::CORNER_NONE, 0.0f);
 	}
 
-	// 统一绘制通道轨道。轨道颜色由 qm_picker_color::ResolveChannelTrack 计算，
+	// 统一绘制通道轨道。轨道颜色由 ex_picker_color::ResolveChannelTrack 计算，
 	// 这里只负责把离散色标连成可读的条纹；水平/垂直方向共用同一套端点。
-	void PickerDrawTrack(const CUIRect &Area, const qm_picker_color::SChannelTrack &Track, bool Vertical, float Radius)
+	void PickerDrawTrack(const CUIRect &Area, const ex_picker_color::SChannelTrack &Track, bool Vertical, float Radius)
 	{
 		if(Track.m_NumStops < 2)
 			return;
@@ -1626,8 +1626,8 @@ namespace
 			const float Lightness = 1.0f - Y / (float)Steps;
 			for(int X = 0; X <= Steps; X++)
 			{
-				const float Chroma = qm_picker_color::OKLCH_MAX_CHROMA * X / (float)Steps;
-				aColors[Y][X] = qm_picker_color::ToRgba({Lightness, Chroma, Hue, 1.0f});
+				const float Chroma = ex_picker_color::OKLCH_MAX_CHROMA * X / (float)Steps;
+				aColors[Y][X] = ex_picker_color::ToRgba({Lightness, Chroma, Hue, 1.0f});
 			}
 		}
 
@@ -1692,7 +1692,7 @@ namespace
 					Angle += 2.0f * (float)pi;
 				const float Hue = Angle / (2.0f * (float)pi);
 				ColorRGBA Color = Oklch ?
-							  qm_picker_color::ToRgba({qm_picker_color::OKLCH_HUE_REFERENCE_LIGHTNESS, qm_picker_color::OKLCH_HUE_REFERENCE_CHROMA, Hue, 1.0f}) :
+							  ex_picker_color::ToRgba({ex_picker_color::OKLCH_HUE_REFERENCE_LIGHTNESS, ex_picker_color::OKLCH_HUE_REFERENCE_CHROMA, Hue, 1.0f}) :
 							  color_cast<ColorRGBA>(ColorHSVA(Hue, 1.0f, 1.0f, 1.0f));
 				// 内外缘抗锯齿。
 				const float AlphaOuter = std::clamp((Outer - Dist) / AaWidth + 0.5f, 0.0f, 1.0f);
@@ -1710,7 +1710,7 @@ namespace
 			}
 		}
 
-		WheelTexture = pUI->Graphics()->LoadTextureRawMove(Info, 0, Oklch ? "qm-picker-oklch-wheel" : "qm-picker-wheel");
+		WheelTexture = pUI->Graphics()->LoadTextureRawMove(Info, 0, Oklch ? "ex-picker-oklch-wheel" : "ex-picker-wheel");
 		return WheelTexture;
 	}
 
@@ -1739,7 +1739,7 @@ namespace
 		ColorHSVA Hsv = pPicker->m_HsvaColor;
 		ColorRGBA Rgb = pPicker->m_RgbaColor;
 		ColorHSLA Hsl = pPicker->m_HslaColor;
-		qm_picker_color::SColorOKLCH Oklch = pPicker->m_OklchColor;
+		ex_picker_color::SColorOKLCH Oklch = pPicker->m_OklchColor;
 		bool Changed = false;
 		bool FromHex = false;
 		for(int Channel = 0; Channel < 4; Channel++)
@@ -1799,7 +1799,7 @@ namespace
 				if(Channel == 0)
 					Oklch.m_L = Value;
 				else if(Channel == 1)
-					Oklch.m_C = Value * qm_picker_color::OKLCH_MAX_CHROMA;
+					Oklch.m_C = Value * ex_picker_color::OKLCH_MAX_CHROMA;
 				else if(Channel == 2)
 					Oklch.m_H = Value;
 				else
@@ -1811,7 +1811,7 @@ namespace
 		if(Hex.IsActive() || &Hex == pPicker->m_pLastActiveInput)
 		{
 			ColorRGBA Parsed;
-			if(qm_picker_palette::ParseHexColor(Hex.GetString(), Parsed))
+			if(ex_picker_palette::ParseHexColor(Hex.GetString(), Parsed))
 			{
 				if(!pPicker->m_Alpha)
 					Parsed.a = Rgb.a;
@@ -1826,11 +1826,11 @@ namespace
 		{
 			Hsl = color_cast<ColorHSLA>(Rgb);
 			Hsv = color_cast<ColorHSVA>(Hsl);
-			Oklch = qm_picker_color::FromRgba(Rgb);
+			Oklch = ex_picker_color::FromRgba(Rgb);
 		}
 		else if(pPicker->m_ColorMode == CUi::SColorPickerPopupContext::MODE_OKLCH)
 		{
-			Rgb = qm_picker_color::ToRgba(Oklch);
+			Rgb = ex_picker_color::ToRgba(Oklch);
 			Hsl = color_cast<ColorHSLA>(Rgb);
 			Hsv = color_cast<ColorHSVA>(Hsl);
 		}
@@ -1838,13 +1838,13 @@ namespace
 		{
 			Hsl = color_cast<ColorHSLA>(Hsv);
 			Rgb = color_cast<ColorRGBA>(Hsl);
-			Oklch = qm_picker_color::FromRgba(Rgb);
+			Oklch = ex_picker_color::FromRgba(Rgb);
 		}
 		else
 		{
 			Hsl = color_cast<ColorHSLA>(Rgb);
 			Hsv = color_cast<ColorHSVA>(Hsl);
-			Oklch = qm_picker_color::FromRgba(Rgb);
+			Oklch = ex_picker_color::FromRgba(Rgb);
 		}
 		pPicker->m_HsvaColor = Hsv;
 		pPicker->m_RgbaColor = Rgb;
@@ -1884,31 +1884,31 @@ CUi::EPopupMenuFunctionResult CUi::PopupColorPicker(void *pContext, CUIRect View
 	// 此处不再叠加自绘底色。
 
 	// 与设置页按钮、滚动条共用控件主题，让弹窗跟随用户配色。
-	const SUiTheme &Theme = pUI->QmControlTheme();
-	// 弹窗内的输入框、滚动区、按钮全部走 QmUi 公共组件，上下文与设置页同源。
+	const SUiTheme &Theme = pUI->ExControlTheme();
+	// 弹窗内的输入框、滚动区、按钮全部走 ExUi 公共组件，上下文与设置页同源。
 	const IUiContext PickerCtx = ui_widget::ControlContext(pUI);
 
 	ColorHSVA PickerColorHSV = pColorPicker->m_HsvaColor;
 	ColorRGBA PickerColorRGB = pColorPicker->m_RgbaColor;
 	ColorHSLA PickerColorHSL = pColorPicker->m_HslaColor;
-	qm_picker_color::SColorOKLCH PickerColorOKLCH = pColorPicker->m_OklchColor;
+	ex_picker_color::SColorOKLCH PickerColorOKLCH = pColorPicker->m_OklchColor;
 	const auto SyncFromHsv = [&]() {
 		PickerColorHSL = color_cast<ColorHSLA>(PickerColorHSV);
 		PickerColorRGB = color_cast<ColorRGBA>(PickerColorHSL);
-		PickerColorOKLCH = qm_picker_color::FromRgba(PickerColorRGB);
+		PickerColorOKLCH = ex_picker_color::FromRgba(PickerColorRGB);
 	};
 	const auto SyncFromRgb = [&]() {
 		PickerColorHSL = color_cast<ColorHSLA>(PickerColorRGB);
 		PickerColorHSV = color_cast<ColorHSVA>(PickerColorHSL);
-		PickerColorOKLCH = qm_picker_color::FromRgba(PickerColorRGB);
+		PickerColorOKLCH = ex_picker_color::FromRgba(PickerColorRGB);
 	};
 	const auto SyncFromHsl = [&]() {
 		PickerColorHSV = color_cast<ColorHSVA>(PickerColorHSL);
 		PickerColorRGB = color_cast<ColorRGBA>(PickerColorHSL);
-		PickerColorOKLCH = qm_picker_color::FromRgba(PickerColorRGB);
+		PickerColorOKLCH = ex_picker_color::FromRgba(PickerColorRGB);
 	};
 	const auto SyncFromOklch = [&]() {
-		PickerColorRGB = qm_picker_color::ToRgba(PickerColorOKLCH);
+		PickerColorRGB = ex_picker_color::ToRgba(PickerColorOKLCH);
 		PickerColorHSL = color_cast<ColorHSLA>(PickerColorRGB);
 		PickerColorHSV = color_cast<ColorHSVA>(PickerColorHSL);
 	};
@@ -1916,7 +1916,7 @@ CUi::EPopupMenuFunctionResult CUi::PopupColorPicker(void *pContext, CUIRect View
 	View.HSplitTop(PICKER_TITLE_HEIGHT, &TitleRow, &Body);
 	CUIRect CloseButtonRect;
 	TitleRow.VSplitRight(PICKER_TITLE_HEIGHT, &TitleRow, &CloseButtonRect);
-	const bool CloseClicked = pUI->DoButton_QmIcon(&pColorPicker->m_CloseButton, EQmIcon::CLOSE, FontIcons::FONT_ICON_XMARK, 0, &CloseButtonRect, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL);
+	const bool CloseClicked = pUI->DoButton_ExIcon(&pColorPicker->m_CloseButton, EExIcon::CLOSE, FontIcons::FONT_ICON_XMARK, 0, &CloseButtonRect, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL);
 
 	// 标题图标用 Phosphor 吸管，取代原先容易被读成“暂停”的双色竖条徽标。
 	CUIRect TitleIconRect, TitleRect;
@@ -1926,7 +1926,7 @@ CUi::EPopupMenuFunctionResult CUi::PopupColorPicker(void *pContext, CUIRect View
 	Sample.Draw(PickerColorRGB.WithAlpha(1.0f), IGraphics::CORNER_ALL, 3.0f);
 	TitleRow.VSplitLeft(TitleRow.h, &TitleIconRect, &TitleRect);
 	TitleRect.VSplitLeft(ui_token::spacing::XS, nullptr, &TitleRect);
-	pUI->DrawQmIcon(TitleIconRect, EQmIcon::EYE_DROPPER, FontIcons::FONT_ICON_EYE_DROPPER, pUI->TextRender()->GetTextColor());
+	pUI->DrawExIcon(TitleIconRect, EExIcon::EYE_DROPPER, FontIcons::FONT_ICON_EYE_DROPPER, pUI->TextRender()->GetTextColor());
 	pUI->DoLabel(&TitleRect, Localize("Color picker"), 8.0f, TEXTALIGN_ML);
 
 	// ===== 分割线 =====
@@ -2001,11 +2001,11 @@ CUi::EPopupMenuFunctionResult CUi::PopupColorPicker(void *pContext, CUIRect View
 		const auto TrackSpace = [&]() {
 			switch(pColorPicker->m_ColorMode)
 			{
-			case SColorPickerPopupContext::MODE_HSVA: return qm_picker_color::ETrackSpace::HSVA;
-			case SColorPickerPopupContext::MODE_RGBA: return qm_picker_color::ETrackSpace::RGBA;
-			case SColorPickerPopupContext::MODE_HSLA: return qm_picker_color::ETrackSpace::HSLA;
-			case SColorPickerPopupContext::MODE_OKLCH: return qm_picker_color::ETrackSpace::OKLCH;
-			default: return qm_picker_color::ETrackSpace::HSVA;
+			case SColorPickerPopupContext::MODE_HSVA: return ex_picker_color::ETrackSpace::HSVA;
+			case SColorPickerPopupContext::MODE_RGBA: return ex_picker_color::ETrackSpace::RGBA;
+			case SColorPickerPopupContext::MODE_HSLA: return ex_picker_color::ETrackSpace::HSLA;
+			case SColorPickerPopupContext::MODE_OKLCH: return ex_picker_color::ETrackSpace::OKLCH;
+			default: return ex_picker_color::ETrackSpace::HSVA;
 			}
 		};
 
@@ -2059,7 +2059,7 @@ CUi::EPopupMenuFunctionResult CUi::PopupColorPicker(void *pContext, CUIRect View
 				const float ColorY = std::clamp(PickerY - (SvArea.y - SvHitArea.y), 0.0f, SvArea.h);
 				if(OklchMode)
 				{
-					PickerColorOKLCH.m_C = qm_picker_color::OKLCH_MAX_CHROMA * ColorX / std::max(SvArea.w, 1.0f);
+					PickerColorOKLCH.m_C = ex_picker_color::OKLCH_MAX_CHROMA * ColorX / std::max(SvArea.w, 1.0f);
 					PickerColorOKLCH.m_L = 1.0f - ColorY / std::max(SvArea.h, 1.0f);
 					SyncFromOklch();
 				}
@@ -2079,7 +2079,7 @@ CUi::EPopupMenuFunctionResult CUi::PopupColorPicker(void *pContext, CUIRect View
 			{
 				if(OklchMode)
 				{
-					PickerColorOKLCH.m_C = qm_picker_color::OKLCH_MAX_CHROMA * PickerX / std::max(SvArea.w, 1.0f);
+					PickerColorOKLCH.m_C = ex_picker_color::OKLCH_MAX_CHROMA * PickerX / std::max(SvArea.w, 1.0f);
 					PickerColorOKLCH.m_L = 1.0f - PickerY / std::max(SvArea.h, 1.0f);
 					SyncFromOklch();
 				}
@@ -2184,7 +2184,7 @@ CUi::EPopupMenuFunctionResult CUi::PopupColorPicker(void *pContext, CUIRect View
 
 			// 渐变轨道按滑块的圆心行程内缩，滑块在 0 / 255 时也完整落在轨道内。
 			CUIRect TrackBar{SliderLayout.m_Track.x, SliderRect.y + (SliderRect.h - PICKER_SLIDER_TRACK_HEIGHT) * 0.5f, SliderLayout.m_Track.w, PICKER_SLIDER_TRACK_HEIGHT};
-			const qm_picker_color::SChannelTrack Track = qm_picker_color::ResolveChannelTrack(
+			const ex_picker_color::SChannelTrack Track = ex_picker_color::ResolveChannelTrack(
 				TrackSpace(), ChannelIndex, PickerColorHSV, PickerColorRGB, PickerColorHSL, PickerColorOKLCH);
 			const auto DrawTrack = [&](const CUIRect &Rect, float Radius) {
 				PickerDrawTrack(Rect, Track, false, Radius);
@@ -2342,7 +2342,7 @@ CUi::EPopupMenuFunctionResult CUi::PopupColorPicker(void *pContext, CUIRect View
 		else if(pColorPicker->m_ColorMode == SColorPickerPopupContext::MODE_OKLCH)
 		{
 			const unsigned OldL = round_to_int(PickerColorOKLCH.m_L * 100.0f);
-			const unsigned OldC = round_to_int(PickerColorOKLCH.m_C / qm_picker_color::OKLCH_MAX_CHROMA * 100.0f);
+			const unsigned OldC = round_to_int(PickerColorOKLCH.m_C / ex_picker_color::OKLCH_MAX_CHROMA * 100.0f);
 			const unsigned OldH = round_to_int(PickerColorOKLCH.m_H * 360.0f);
 
 			const auto [StateL, L] = DoChannelSliderRow(0, "L", OldL, 100u);
@@ -2360,7 +2360,7 @@ CUi::EPopupMenuFunctionResult CUi::PopupColorPicker(void *pContext, CUIRect View
 			if(OldL != (unsigned)L || OldC != (unsigned)C || OldH != (unsigned)H || OldA != (unsigned)A)
 			{
 				PickerColorOKLCH.m_L = L / 100.0f;
-				PickerColorOKLCH.m_C = C / 100.0f * qm_picker_color::OKLCH_MAX_CHROMA;
+				PickerColorOKLCH.m_C = C / 100.0f * ex_picker_color::OKLCH_MAX_CHROMA;
 				PickerColorOKLCH.m_H = H / 360.0f;
 				PickerColorOKLCH.m_A = A / (float)AlphaMax;
 				SyncFromOklch();
@@ -2409,7 +2409,7 @@ CUi::EPopupMenuFunctionResult CUi::PopupColorPicker(void *pContext, CUIRect View
 			if(HexChanged)
 			{
 				ColorRGBA ParsedColor;
-				if(qm_picker_palette::ParseHexColor(pColorPicker->m_aHexBuffer, ParsedColor))
+				if(ex_picker_palette::ParseHexColor(pColorPicker->m_aHexBuffer, ParsedColor))
 				{
 					const float OldAlphaFloat = PickerColorRGB.a;
 					PickerColorRGB = ParsedColor;
@@ -2422,7 +2422,7 @@ CUi::EPopupMenuFunctionResult CUi::PopupColorPicker(void *pContext, CUIRect View
 		}
 
 		// 标记点：与色环、通道滑条共用同一套取色标记（当前色 + 深/白双环）。
-		const float PlaneX = OklchMode ? PickerColorOKLCH.m_C / qm_picker_color::OKLCH_MAX_CHROMA : PickerColorHSV.y;
+		const float PlaneX = OklchMode ? PickerColorOKLCH.m_C / ex_picker_color::OKLCH_MAX_CHROMA : PickerColorHSV.y;
 		const float PlaneY = OklchMode ? PickerColorOKLCH.m_L : PickerColorHSV.z;
 		const float MarkerX = SvArea.x + SvArea.w * PlaneX;
 		const float MarkerY = SvArea.y + SvArea.h * (1.0f - PlaneY);
@@ -2463,7 +2463,7 @@ void CUi::ShowPopupColorPicker(float X, float Y, SColorPickerPopupContext *pCont
 	pContext->m_pUI = this;
 	if(pContext->m_ColorMode == SColorPickerPopupContext::MODE_UNSET)
 		pContext->m_ColorMode = SColorPickerPopupContext::MODE_HSVA;
-	pContext->m_OklchColor = qm_picker_color::FromRgba(pContext->m_RgbaColor);
+	pContext->m_OklchColor = ex_picker_color::FromRgba(pContext->m_RgbaColor);
 	pContext->m_Shape = SColorPickerPopupContext::SHAPE_SQUARE;
 	for(int i = 0; i < 4; i++)
 	{

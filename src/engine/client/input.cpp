@@ -17,9 +17,9 @@
 #include <engine/input.h>
 #include <engine/keys.h>
 #include <engine/shared/config.h>
-#include <engine/shared/qm_ime_policy.h>
+#include <engine/shared/ex_ime_policy.h>
 
-#include <game/client/components/qmclient/perf_logging.h>
+#include <game/client/components/exclient/perf_logging.h>
 
 #include <SDL3/SDL.h>
 
@@ -39,7 +39,7 @@ namespace
 {
 	void LogPerfStage(IClient *pClient, const char *pStage, const double DurationMs, const bool Force = false, const char *pExtra = nullptr)
 	{
-		QmPerfLogStage("perf/input", pStage, DurationMs, Force, pClient, nullptr, nullptr, pExtra);
+		ExPerfLogStage("perf/input", pStage, DurationMs, Force, pClient, nullptr, nullptr, pExtra);
 	}
 }
 
@@ -93,7 +93,7 @@ void CInput::Init()
 	// Windows 在建窗时已缓存 hint；后续接管和绘制沿用有效值，保留环境变量覆盖。
 	const char *pImeUi = SDL_GetHint(SDL_HINT_IME_IMPLEMENTED_UI);
 	const bool ImplementsCandidates = pImeUi != nullptr && str_find(pImeUi, "candidates") != nullptr;
-	m_UsesNativeImeUi = QmImeShouldUseSystemCandidateUi(!ImplementsCandidates);
+	m_UsesNativeImeUi = ExImeShouldUseSystemCandidateUi(!ImplementsCandidates);
 #if defined(CONF_FAMILY_WINDOWS)
 	// 只记录已知的 UI 能力，避免输出环境变量的原始内容。
 	const char *pLoggedHint = "unset";
@@ -705,7 +705,7 @@ void CInput::HandleTextEditingEvent(const char *pText, int Start, int Length)
 		}
 		// 搜狗等 IME 在页边界/高亮第 5 个候选时可能短暂发送空 TEXTEDITING；
 		// 仅清组合串，保留候选列表，避免弹窗隐现闪烁
-		if(!QmImeEmptyTextEditingShouldClearCandidates())
+		if(!ExImeEmptyTextEditingShouldClearCandidates())
 		{
 			m_CompositionString = "";
 			m_CompositionCursor = 0;
@@ -842,10 +842,10 @@ int CInput::Update()
 	bool IgnoreKeys = false;
 	CPerfTimer EventPumpTimer;
 	int EventCount = 0;
-	const bool TrackPerf = QmPerfEnabled();
+	const bool TrackPerf = ExPerfEnabled();
 
 	const auto &&AddKeyEventChecked = [&](int Key, int Flags) {
-		if(Key != KEY_UNKNOWN && !IgnoreKeys && (!(Flags & IInput::FLAG_PRESS) || !QmImeShouldSuppressPress(Key, HasComposition())))
+		if(Key != KEY_UNKNOWN && !IgnoreKeys && (!(Flags & IInput::FLAG_PRESS) || !ExImeShouldSuppressPress(Key, HasComposition())))
 		{
 			// SDL3 合并了两个静音扫描码，两个旧键名必须成组提交。
 			const SSdlKeyEvent aKeys[] = {{Key, Flags}, {KEY_AUDIOMUTE, Flags}};
@@ -867,7 +867,7 @@ int CInput::Update()
 		if(TrackPerf)
 		{
 			const double PollEventDurationMs = (time_get_nanoseconds().count() - PollEventStartNs) / 1000000.0;
-			if(QmPerfShouldLogDuration(PollEventDurationMs))
+			if(ExPerfShouldLogDuration(PollEventDurationMs))
 			{
 				char aPollExtra[192];
 				str_format(aPollExtra, sizeof(aPollExtra), "result=%d event_type=%d", PollResult, PollResult != 0 ? (int)Event.type : -1);
@@ -915,7 +915,7 @@ int CInput::Update()
 
 		case SDL_EVENT_TEXT_EDITING_CANDIDATES:
 		{
-			std::optional<SQmImeCandidateList> NativeCandidates;
+			std::optional<SExImeCandidateList> NativeCandidates;
 			bool HasActiveComposition = false;
 #if defined(CONF_FAMILY_WINDOWS)
 			// SDL 的窗口过程也能收到同步 IME 通知，消息循环钩子可能收不到。
@@ -957,7 +957,7 @@ int CInput::Update()
 			break;
 
 		case SDL_EVENT_KEY_UP:
-			if(g_Config.m_QmGraphicsTrace > 0 && !Graphics()->WindowActive())
+			if(g_Config.m_ExGraphicsTrace > 0 && !Graphics()->WindowActive())
 			{
 				// 截图工具抢焦点时记录 SDL 松键事件，区分修饰键冲突与失焦重置。
 				dbg_msg("input/focus", "event=unfocused_key_release key=%d scancode=%d", TranslateKeyEventKey(Event.key), Event.key.scancode);
@@ -1042,7 +1042,7 @@ int CInput::Update()
 			IgnoreKeys = true;
 			break;
 		case SDL_EVENT_WINDOW_FOCUS_LOST:
-			if(g_Config.m_QmGraphicsTrace > 0)
+			if(g_Config.m_ExGraphicsTrace > 0)
 				dbg_msg("input/focus", "event=focus_lost tab=%d left_shift=%d right_shift=%d left_ctrl=%d right_ctrl=%d queued_events=%zu", m_aCurrentKeyStates[KEY_TAB], m_aCurrentKeyStates[KEY_LSHIFT], m_aCurrentKeyStates[KEY_RSHIFT], m_aCurrentKeyStates[KEY_LCTRL], m_aCurrentKeyStates[KEY_RCTRL], m_vInputEvents.size());
 			std::fill(std::begin(m_aCurrentKeyStates), std::end(m_aCurrentKeyStates), false);
 			m_MouseFocus = false;
@@ -1156,14 +1156,14 @@ bool SDLCALL CInput::WindowsMessageHook(void *pUser, MSG *pMsg)
 	return true;
 }
 
-std::optional<SQmImeCandidateList> CInput::ReadWindowsImeCandidates(void *pWindow, unsigned CandidateListFlags, bool *pHasActiveComposition)
+std::optional<SExImeCandidateList> CInput::ReadWindowsImeCandidates(void *pWindow, unsigned CandidateListFlags, bool *pHasActiveComposition)
 {
 	if(pHasActiveComposition != nullptr)
 		*pHasActiveComposition = false;
 	if(pWindow == nullptr)
 		return std::nullopt;
 	HWND WindowHandle = static_cast<HWND>(pWindow);
-	const bool TrackPerf = QmPerfEnabled();
+	const bool TrackPerf = ExPerfEnabled();
 	const int64_t GetContextStartNs = TrackPerf ? time_get_nanoseconds().count() : 0;
 	const auto ReleaseContext = [&](HIMC ImeContext) noexcept {
 		const int64_t ReleaseContextStartNs = TrackPerf ? time_get_nanoseconds().count() : 0;
@@ -1173,7 +1173,7 @@ std::optional<SQmImeCandidateList> CInput::ReadWindowsImeCandidates(void *pWindo
 			if(TrackPerf)
 			{
 				const double ReleaseContextDurationMs = (time_get_nanoseconds().count() - ReleaseContextStartNs) / 1000000.0;
-				if(QmPerfShouldLogDuration(ReleaseContextDurationMs))
+				if(ExPerfShouldLogDuration(ReleaseContextDurationMs))
 				{
 					char aExtra[192];
 					str_format(aExtra, sizeof(aExtra), "result=%d", ReleaseContextResult != FALSE ? 1 : 0);
@@ -1186,11 +1186,11 @@ std::optional<SQmImeCandidateList> CInput::ReadWindowsImeCandidates(void *pWindo
 			// 诊断失败不能中断上下文释放或覆盖读取结果。
 		}
 	};
-	return ReadNativeImeCandidates(ImmGetContext(WindowHandle), ReleaseContext, [&](HIMC ImeContext) -> std::optional<SQmImeCandidateList> {
+	return ReadNativeImeCandidates(ImmGetContext(WindowHandle), ReleaseContext, [&](HIMC ImeContext) -> std::optional<SExImeCandidateList> {
 		if(TrackPerf)
 		{
 			const double GetContextDurationMs = (time_get_nanoseconds().count() - GetContextStartNs) / 1000000.0;
-			if(QmPerfShouldLogDuration(GetContextDurationMs))
+			if(ExPerfShouldLogDuration(GetContextDurationMs))
 			{
 				char aExtra[192];
 				str_format(aExtra, sizeof(aExtra), "has_context=%d", ImeContext != nullptr ? 1 : 0);
@@ -1216,7 +1216,7 @@ std::optional<SQmImeCandidateList> CInput::ReadWindowsImeCandidates(void *pWindo
 			if(TrackPerf)
 			{
 				const double SizeQueryDurationMs = (time_get_nanoseconds().count() - SizeQueryStartNs) / 1000000.0;
-				if(QmPerfShouldLogDuration(SizeQueryDurationMs))
+				if(ExPerfShouldLogDuration(SizeQueryDurationMs))
 				{
 					char aExtra[256];
 					str_format(aExtra, sizeof(aExtra), "candidate_flags=%u candidate_index=%u returned_size=%u", (unsigned)CandidateListFlags, (unsigned)CandidateListIndex, (unsigned)CandidateListSize);
@@ -1236,7 +1236,7 @@ std::optional<SQmImeCandidateList> CInput::ReadWindowsImeCandidates(void *pWindo
 			if(TrackPerf)
 			{
 				const double DataQueryDurationMs = (time_get_nanoseconds().count() - DataQueryStartNs) / 1000000.0;
-				if(QmPerfShouldLogDuration(DataQueryDurationMs))
+				if(ExPerfShouldLogDuration(DataQueryDurationMs))
 				{
 					char aExtra[256];
 					str_format(aExtra, sizeof(aExtra), "candidate_flags=%u candidate_index=%u requested_size=%u returned_size=%u", (unsigned)CandidateListFlags, (unsigned)CandidateListIndex, (unsigned)RequestedSize, (unsigned)CandidateListSize);
@@ -1252,24 +1252,24 @@ std::optional<SQmImeCandidateList> CInput::ReadWindowsImeCandidates(void *pWindo
 		};
 		for(DWORD CandidateListIndex = 0; CandidateListIndex < 32; ++CandidateListIndex)
 		{
-			if(!QmImeNotifyFlagsIncludeCandidateList(CandidateListFlags, CandidateListIndex))
+			if(!ExImeNotifyFlagsIncludeCandidateList(CandidateListFlags, CandidateListIndex))
 				continue;
 			if(LoadCandidateList(CandidateListIndex))
 				break;
 		}
-		if(pCandidateList == nullptr && CandidateListFlags != 0 && !QmImeNotifyFlagsIncludeCandidateList(CandidateListFlags, 0))
+		if(pCandidateList == nullptr && CandidateListFlags != 0 && !ExImeNotifyFlagsIncludeCandidateList(CandidateListFlags, 0))
 			LoadCandidateList(0);
 
-		SQmImeCandidateList LoadedCandidates;
+		SExImeCandidateList LoadedCandidates;
 		bool LoadSucceeded = false;
 		if(pCandidateList && Size >= offsetof(CANDIDATELIST, dwOffset))
 		{
 			const size_t BufferSize = Size;
 			const size_t HeaderSize = offsetof(CANDIDATELIST, dwOffset);
-			const size_t AvailableOffsets = QmImeCandidateOffsetCapacity(BufferSize, HeaderSize);
+			const size_t AvailableOffsets = ExImeCandidateOffsetCapacity(BufferSize, HeaderSize);
 			const DWORD CandidateCount = std::min<DWORD>(pCandidateList->dwCount, (DWORD)AvailableOffsets);
 			const DWORD PageStart = std::min(pCandidateList->dwPageStart, CandidateCount);
-			const DWORD PageSize = (DWORD)QmImeCandidatePageSizeOrCount(pCandidateList->dwPageSize, CandidateCount);
+			const DWORD PageSize = (DWORD)ExImeCandidatePageSizeOrCount(pCandidateList->dwPageSize, CandidateCount);
 			const DWORD PageEnd = PageStart + std::min(PageSize, CandidateCount - PageStart);
 			const auto *pBufferBegin = reinterpret_cast<const unsigned char *>(pCandidateList.get());
 			LoadedCandidates.m_PageStart = (int)PageStart;
@@ -1279,7 +1279,7 @@ std::optional<SQmImeCandidateList> CInput::ReadWindowsImeCandidates(void *pWindo
 			for(DWORD i = PageStart; i < PageEnd; i++)
 			{
 				const size_t Offset = pCandidateList->dwOffset[i];
-				const std::optional<size_t> CandidateLength = QmImeBoundedUtf16Length(pBufferBegin, BufferSize, Offset);
+				const std::optional<size_t> CandidateLength = ExImeBoundedUtf16Length(pBufferBegin, BufferSize, Offset);
 				if(!CandidateLength.has_value())
 					continue;
 				const auto *pCandidate = reinterpret_cast<const wchar_t *>(pBufferBegin + Offset);

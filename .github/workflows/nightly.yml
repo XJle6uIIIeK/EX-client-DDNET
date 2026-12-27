@@ -30,12 +30,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          BASE="$(python3 qmclient_scripts/bump_version.py --field base)"
+          BASE="$(python3 exclient_scripts/bump_version.py --field base)"
           TAG_ARGS=(--ci-preview-tag "$GITHUB_RUN_NUMBER")
           if [ "$(gh release view "v$BASE" --json isPrerelease --jq .isPrerelease 2>/dev/null)" = true ]; then
             TAG_ARGS+=(--base-tag-is-prerelease)
           fi
-          TAG="$(python3 qmclient_scripts/bump_version.py "${TAG_ARGS[@]}")"
+          TAG="$(python3 exclient_scripts/bump_version.py "${TAG_ARGS[@]}")"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null)" = false ]; then
             echo "publish=false" >> "$GITHUB_OUTPUT"

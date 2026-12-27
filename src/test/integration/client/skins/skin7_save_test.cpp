@@ -1,5 +1,5 @@
-#include <game/client/components/qmclient/skin7_info_job.h>
-#include <game/client/components/qmclient/skin7_save.h>
+#include <game/client/components/exclient/skin7_info_job.h>
+#include <game/client/components/exclient/skin7_save.h>
 #include <game/client/components/skins7.h>
 
 #include <gtest/gtest.h>
@@ -10,7 +10,7 @@
 
 namespace
 {
-	class CSaveFaults : public qm_skin7_save::CFileOperations
+	class CSaveFaults : public ex_skin7_save::CFileOperations
 	{
 	public:
 		enum class EFailure
@@ -67,14 +67,14 @@ namespace
 		}
 	};
 
-	class CQmSkin7SaveTest : public ::testing::Test
+	class CExSkin7SaveTest : public ::testing::Test
 	{
 	protected:
 		CTestInfo m_Info;
 		std::unique_ptr<IStorage> m_pStorage;
 		std::vector<CSkins7::CSkin> m_Skins;
 		CSaveFaults m_Operations;
-		qm_skin7_save::TParts m_Parts{};
+		ex_skin7_save::TParts m_Parts{};
 		const std::string m_Old = "{\"skin\":{\"body\":{\"filename\":\"old\"}}}\n";
 
 		void SetUp() override
@@ -108,7 +108,7 @@ namespace
 		}
 		bool Save(const char *pName = "saved")
 		{
-			return qm_skin7_save::SaveAndPublish(m_pStorage.get(), pName, m_Parts, m_Skins, [](auto &Candidate) {
+			return ex_skin7_save::SaveAndPublish(m_pStorage.get(), pName, m_Parts, m_Skins, [](auto &Candidate) {
 				Candidate.front().m_Flags = 7;
 				CSkins7::CSkin Skin{};
 				str_copy(Skin.m_aName, "new");
@@ -121,16 +121,16 @@ namespace
 			EXPECT_STREQ(m_Skins.front().m_aName, "old");
 			EXPECT_EQ(m_Skins.front().m_Flags, 0);
 			if(CandidateAbsent)
-				EXPECT_FALSE(m_pStorage->FileExists(qm_skin7_save::TemporaryPath("skins7/saved.json").c_str(), IStorage::TYPE_SAVE));
+				EXPECT_FALSE(m_pStorage->FileExists(ex_skin7_save::TemporaryPath("skins7/saved.json").c_str(), IStorage::TYPE_SAVE));
 		}
 	};
 }
 
-TEST_F(CQmSkin7SaveTest, NativeJsonKeepsColorFieldsEscapingAndEmptyPartOmission)
+TEST_F(CExSkin7SaveTest, NativeJsonKeepsColorFieldsEscapingAndEmptyPartOmission)
 {
 	ASSERT_TRUE(Save());
 	const std::string Json = Read("skins7/saved.json");
-	auto Info = QmParseSkin7Info(Json.data(), Json.size());
+	auto Info = ExParseSkin7Info(Json.data(), Json.size());
 	ASSERT_NE(Info, nullptr);
 	const auto &Skin = (*Info)["skin"];
 	EXPECT_STREQ(Skin["body"]["filename"], "body\"name");
@@ -145,7 +145,7 @@ TEST_F(CQmSkin7SaveTest, NativeJsonKeepsColorFieldsEscapingAndEmptyPartOmission)
 	EXPECT_EQ(Json.back(), '\n');
 }
 
-TEST_F(CQmSkin7SaveTest, FileReplacementSeesOldCacheAndOnlyThenPublishesPreparedList)
+TEST_F(CExSkin7SaveTest, FileReplacementSeesOldCacheAndOnlyThenPublishesPreparedList)
 {
 	ASSERT_TRUE(Save());
 	EXPECT_TRUE(m_Operations.m_SawOldCache);
@@ -156,7 +156,7 @@ TEST_F(CQmSkin7SaveTest, FileReplacementSeesOldCacheAndOnlyThenPublishesPrepared
 	EXPECT_STREQ(m_Skins.back().m_aName, "new");
 }
 
-TEST_F(CQmSkin7SaveTest, RefreshInProgressDoesNotBindPartsOrReplaceFile)
+TEST_F(CExSkin7SaveTest, RefreshInProgressDoesNotBindPartsOrReplaceFile)
 {
 	CSkins7::CSkinPart aParts[protocol7::NUM_SKINPARTS]{};
 	int Lookups = 0;
@@ -176,15 +176,15 @@ TEST_F(CQmSkin7SaveTest, RefreshInProgressDoesNotBindPartsOrReplaceFile)
 	EXPECT_NE(Read("skins7/saved.json"), m_Old);
 }
 
-TEST_F(CQmSkin7SaveTest, MissingTargetIsCreatedFromCompleteJson)
+TEST_F(CExSkin7SaveTest, MissingTargetIsCreatedFromCompleteJson)
 {
 	ASSERT_TRUE(Save("created"));
 	const std::string Json = Read("skins7/created.json");
-	EXPECT_NE(QmParseSkin7Info(Json.data(), Json.size()), nullptr);
+	EXPECT_NE(ExParseSkin7Info(Json.data(), Json.size()), nullptr);
 	EXPECT_EQ(Read("skins7/saved.json"), m_Old);
 }
 
-TEST_F(CQmSkin7SaveTest, ShortWritePreservesOldFileAndListThenRetrySucceeds)
+TEST_F(CExSkin7SaveTest, ShortWritePreservesOldFileAndListThenRetrySucceeds)
 {
 	m_Operations.m_Failure = CSaveFaults::EFailure::WRITE;
 	EXPECT_FALSE(Save());
@@ -194,7 +194,7 @@ TEST_F(CQmSkin7SaveTest, ShortWritePreservesOldFileAndListThenRetrySucceeds)
 	ASSERT_TRUE(Save());
 }
 
-TEST_F(CQmSkin7SaveTest, SyncFailurePreservesOldFileAndList)
+TEST_F(CExSkin7SaveTest, SyncFailurePreservesOldFileAndList)
 {
 	m_Operations.m_Failure = CSaveFaults::EFailure::SYNC;
 	EXPECT_FALSE(Save());
@@ -202,7 +202,7 @@ TEST_F(CQmSkin7SaveTest, SyncFailurePreservesOldFileAndList)
 	EXPECT_EQ(m_Operations.m_Publishes, 0);
 }
 
-TEST_F(CQmSkin7SaveTest, StreamErrorPreservesOldFileAndList)
+TEST_F(CExSkin7SaveTest, StreamErrorPreservesOldFileAndList)
 {
 	m_Operations.m_Failure = CSaveFaults::EFailure::ERROR_FLAG;
 	EXPECT_FALSE(Save());
@@ -210,7 +210,7 @@ TEST_F(CQmSkin7SaveTest, StreamErrorPreservesOldFileAndList)
 	EXPECT_EQ(m_Operations.m_Publishes, 0);
 }
 
-TEST_F(CQmSkin7SaveTest, CloseFailurePreservesOldFileAndListWithoutDoubleClose)
+TEST_F(CExSkin7SaveTest, CloseFailurePreservesOldFileAndListWithoutDoubleClose)
 {
 	m_Operations.m_Failure = CSaveFaults::EFailure::CLOSE;
 	EXPECT_FALSE(Save());
@@ -219,7 +219,7 @@ TEST_F(CQmSkin7SaveTest, CloseFailurePreservesOldFileAndListWithoutDoubleClose)
 	EXPECT_EQ(m_Operations.m_Publishes, 0);
 }
 
-TEST_F(CQmSkin7SaveTest, ExceptionDuringPartialWriteClosesCandidateAndKeepsOldState)
+TEST_F(CExSkin7SaveTest, ExceptionDuringPartialWriteClosesCandidateAndKeepsOldState)
 {
 	m_Operations.m_Failure = CSaveFaults::EFailure::WRITE_THROW;
 	EXPECT_FALSE(Save());
@@ -227,7 +227,7 @@ TEST_F(CQmSkin7SaveTest, ExceptionDuringPartialWriteClosesCandidateAndKeepsOldSt
 	EXPECT_EQ(m_Operations.m_Closes, 1);
 }
 
-TEST_F(CQmSkin7SaveTest, RenameRejectionPreservesOldFileAndList)
+TEST_F(CExSkin7SaveTest, RenameRejectionPreservesOldFileAndList)
 {
 	m_Operations.m_Failure = CSaveFaults::EFailure::PUBLISH;
 	EXPECT_FALSE(Save());
@@ -235,16 +235,16 @@ TEST_F(CQmSkin7SaveTest, RenameRejectionPreservesOldFileAndList)
 	EXPECT_TRUE(m_Operations.m_SawOldCache);
 }
 
-TEST_F(CQmSkin7SaveTest, ExceptionBeforeRenamePreservesOldFileAndList)
+TEST_F(CExSkin7SaveTest, ExceptionBeforeRenamePreservesOldFileAndList)
 {
 	m_Operations.m_Failure = CSaveFaults::EFailure::PUBLISH_THROW;
 	EXPECT_FALSE(Save());
 	ExpectOldState();
 }
 
-TEST_F(CQmSkin7SaveTest, PreexistingCandidateFileIsNotOverwrittenOrRemoved)
+TEST_F(CExSkin7SaveTest, PreexistingCandidateFileIsNotOverwrittenOrRemoved)
 {
-	const std::string Temporary = qm_skin7_save::TemporaryPath("skins7/saved.json");
+	const std::string Temporary = ex_skin7_save::TemporaryPath("skins7/saved.json");
 	Store(Temporary.c_str(), "unrelated candidate");
 	EXPECT_FALSE(Save());
 	ExpectOldState(false);
@@ -252,9 +252,9 @@ TEST_F(CQmSkin7SaveTest, PreexistingCandidateFileIsNotOverwrittenOrRemoved)
 	EXPECT_EQ(m_Operations.m_Writes, 0);
 }
 
-TEST_F(CQmSkin7SaveTest, PreexistingCandidateDirectoryIsPreserved)
+TEST_F(CExSkin7SaveTest, PreexistingCandidateDirectoryIsPreserved)
 {
-	const std::string Temporary = qm_skin7_save::TemporaryPath("skins7/saved.json");
+	const std::string Temporary = ex_skin7_save::TemporaryPath("skins7/saved.json");
 	ASSERT_TRUE(m_pStorage->CreateFolder(Temporary.c_str(), IStorage::TYPE_SAVE));
 	EXPECT_FALSE(Save());
 	ExpectOldState();
@@ -262,14 +262,14 @@ TEST_F(CQmSkin7SaveTest, PreexistingCandidateDirectoryIsPreserved)
 	EXPECT_EQ(m_Operations.m_Writes, 0);
 }
 
-TEST_F(CQmSkin7SaveTest, InvalidNameDoesNotWriteOrPublishCache)
+TEST_F(CExSkin7SaveTest, InvalidNameDoesNotWriteOrPublishCache)
 {
 	EXPECT_FALSE(Save("../escape"));
 	ExpectOldState();
 	EXPECT_EQ(m_Operations.m_Writes, 0);
 }
 
-TEST_F(CQmSkin7SaveTest, UnrepresentablePhysicalPathDoesNotWriteOrPublishCache)
+TEST_F(CExSkin7SaveTest, UnrepresentablePhysicalPathDoesNotWriteOrPublishCache)
 {
 	const std::string Name(IO_MAX_PATH_LENGTH, 'a');
 	EXPECT_FALSE(Save(Name.c_str()));
@@ -277,9 +277,9 @@ TEST_F(CQmSkin7SaveTest, UnrepresentablePhysicalPathDoesNotWriteOrPublishCache)
 	EXPECT_EQ(m_Operations.m_Writes, 0);
 }
 
-TEST_F(CQmSkin7SaveTest, CachePreparationExceptionHappensBeforeFileWrite)
+TEST_F(CExSkin7SaveTest, CachePreparationExceptionHappensBeforeFileWrite)
 {
-	EXPECT_FALSE(qm_skin7_save::SaveAndPublish(m_pStorage.get(), "saved", m_Parts, m_Skins, [](auto &Candidate) {
+	EXPECT_FALSE(ex_skin7_save::SaveAndPublish(m_pStorage.get(), "saved", m_Parts, m_Skins, [](auto &Candidate) {
 		Candidate.clear();
 		throw std::bad_alloc(); }, &m_Operations));
 	ExpectOldState();
@@ -287,15 +287,15 @@ TEST_F(CQmSkin7SaveTest, CachePreparationExceptionHappensBeforeFileWrite)
 	EXPECT_EQ(m_Operations.m_Publishes, 0);
 }
 
-TEST_F(CQmSkin7SaveTest, NonCustomPartsKeepExistingExportSchema)
+TEST_F(CExSkin7SaveTest, NonCustomPartsKeepExistingExportSchema)
 {
-	qm_skin7_save::TParts Parts{};
+	ex_skin7_save::TParts Parts{};
 	Parts[protocol7::SKINPART_BODY] = {"export"};
 	Parts[protocol7::SKINPART_FEET] = {"export"};
 	Parts[protocol7::SKINPART_EYES] = {"standard"};
-	ASSERT_TRUE(qm_skin7_save::Save(m_pStorage.get(), "export", Parts));
+	ASSERT_TRUE(ex_skin7_save::Save(m_pStorage.get(), "export", Parts));
 	const std::string Json = Read("skins7/export.json");
-	auto Info = QmParseSkin7Info(Json.data(), Json.size());
+	auto Info = ExParseSkin7Info(Json.data(), Json.size());
 	ASSERT_NE(Info, nullptr);
 	EXPECT_STREQ((*Info)["skin"]["feet"]["filename"], "export");
 	EXPECT_FALSE((*Info)["skin"]["body"]["custom_colors"].u.boolean);

@@ -6,9 +6,9 @@
 #include <engine/image.h>
 #include <engine/shared/config.h>
 
-#include <game/client/QmUi/UiSurface.h>
-#include <game/client/components/qmclient/media_paths.h>
-#include <game/client/components/qmclient/screenshot_viewer.h>
+#include <game/client/ExUi/UiSurface.h>
+#include <game/client/components/exclient/media_paths.h>
+#include <game/client/components/exclient/screenshot_viewer.h>
 #include <game/client/gameclient.h>
 
 #include <algorithm>
@@ -158,7 +158,7 @@ void CUiEffects::StartScreenshotAnimation(CImageInfo &&Image, const char *pPath)
 	// 否则子进程按自己的 cwd 找文件，会直接报「无法打开截图文件」。
 	if(pPath != nullptr && pPath[0] != '\0')
 	{
-		const std::string CompletePath = qmclient::media_paths::CompletePath(Storage(), pPath);
+		const std::string CompletePath = exclient::media_paths::CompletePath(Storage(), pPath);
 		str_copy(m_ScreenshotAnimation.m_aPath, CompletePath.c_str());
 		// CompletePath 对不存在的文件也会拼出一个看起来合法的路径：这里核对一次。
 		// 1 倍抓帧的回调早于落盘，文件这时通常还没写完——只记录不报警；
@@ -220,7 +220,7 @@ void CUiEffects::RenderScreenshotAnimation()
 	// 视口固定取目标卡片大小：卡片展开动画每帧改变显示尺寸，缩放/平移状态不能跟着抖。
 	const int ViewWidth = std::max(1, (int)std::round(TargetWidth));
 	const int ViewHeight = std::max(1, (int)std::round(TargetHeight));
-	CQmImageView &View = m_ScreenshotAnimation.m_View;
+	CExImageView &View = m_ScreenshotAnimation.m_View;
 	// 卡片以贴合为 1x，滚轮范围 1-8 倍；窗口缩放导致视口变化时保持相对缩放。
 	const float RelativeZoom = View.RelativeZoom();
 	View.SetViewportSize(ViewWidth, ViewHeight);
@@ -275,7 +275,7 @@ void CUiEffects::RenderScreenshotAnimation()
 				m_ScreenshotAnimation.m_Timing.Dismiss(Now);
 			else if(m_ScreenshotAnimation.m_PressedControl == 2 && HasPath && Inside(ViewRect))
 			{
-				OpenQmScreenshotViewer(Client(), m_ScreenshotAnimation.m_aPath, Localize("Error opening screenshot"), Localize("Unable to open the screenshot file"));
+				OpenExScreenshotViewer(Client(), m_ScreenshotAnimation.m_aPath, Localize("Error opening screenshot"), Localize("Unable to open the screenshot file"));
 				m_ScreenshotAnimation.m_Timing.Dismiss(Now);
 			}
 			m_ScreenshotAnimation.m_PressedControl = 0;
@@ -301,7 +301,7 @@ void CUiEffects::RenderScreenshotAnimation()
 	// 多了一层底板；照片本身已经铺满圆角，不需要靠投影找体积。
 
 	// 视口按整数像素取整，再换算回卡片当前大小：1x 正好铺满卡片，展开动画按比例缩。
-	const CQmImageView::SRect ImageRect = View.ImageRect();
+	const CExImageView::SRect ImageRect = View.ImageRect();
 	const float RectScaleX = View.ViewportWidth() > 0 ? CardW / (float)View.ViewportWidth() : 1.0f;
 	const float RectScaleY = View.ViewportHeight() > 0 ? CardH / (float)View.ViewportHeight() : 1.0f;
 	// 图片在卡片内的位置与大小（缩放/平移后的可见区）。

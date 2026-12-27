@@ -7,7 +7,7 @@
 
 #include <generated/data_types.h>
 
-#include <game/client/components/qmclient/tee_trail_render.h>
+#include <game/client/components/exclient/tee_trail_render.h>
 
 #include <gtest/gtest.h>
 #include <test/support/prediction_allocation_failure.h>
@@ -167,9 +167,9 @@ namespace
 			m_pKernel->RegisterInterface(m_pStorage.get(), false);
 			m_pKernel->RegisterInterface<IEngine>(&m_Engine, false);
 			m_pKernel->RegisterInterface<IEngineGraphics>(m_pGraphics.get(), false);
-			g_Config.m_QmGraphicsMode = graphics_backend::GRAPHICS_MODE_COMPATIBILITY;
-			g_Config.m_QmGraphicsTrace = 0;
-			g_Config.m_QmScreenshotDirectory[0] = '\0';
+			g_Config.m_ExGraphicsMode = graphics_backend::GRAPHICS_MODE_COMPATIBILITY;
+			g_Config.m_ExGraphicsTrace = 0;
+			g_Config.m_ExScreenshotDirectory[0] = '\0';
 			gs_pFrameProbe = &m_Probe;
 		}
 
@@ -376,8 +376,8 @@ TEST_F(CGraphicsFrontendTest, ZeroRadiusRectanglesSubmitOnlyTheirVisibleQuads)
 
 TEST_F(CGraphicsFrontendTest, DisabledTracyKeepsMapAndHudVerticesInOneBatch)
 {
-	g_Config.m_QmTracy = 0;
-	g_Config.m_QmTracyGpuZones = 1;
+	g_Config.m_ExTracy = 0;
+	g_Config.m_ExTracyGpuZones = 1;
 	g_Config.m_GfxQuadAsTriangle = 0;
 	ASSERT_EQ(m_pGraphics->Init(), 0);
 	m_pGraphics->Swap();
@@ -694,9 +694,9 @@ TEST_F(CGraphicsFrontendTest, PackedQuadsMatchFreeformCornersAndLeaveFollowingDr
 	}
 }
 
-TEST(QmTeeTrailColors, MatchesGraphicsAtEveryByteRoundingBoundary)
+TEST(ExTeeTrailColors, MatchesGraphicsAtEveryByteRoundingBoundary)
 {
-	qm_tee_trail::SQuad Quad{};
+	ex_tee_trail::SQuad Quad{};
 	for(int i = 0; i < 255; ++i)
 	{
 		const float Mid = (static_cast<float>(i) + 0.5f) / 255.0f;
@@ -706,7 +706,7 @@ TEST(QmTeeTrailColors, MatchesGraphicsAtEveryByteRoundingBoundary)
 		Quad.m_aColor[1] = ColorRGBA(Mid, Above, -1.0f, Below);
 		Quad.m_aColor[2] = ColorRGBA(Above, 0.0f, Below, Mid);
 		Quad.m_aColor[3] = ColorRGBA(2.0f, Below, Mid, Above);
-		const auto aColors = qm_tee_trail::NormalizeQuadColors(Quad);
+		const auto aColors = ex_tee_trail::NormalizeQuadColors(Quad);
 		for(size_t j = 0; j < aColors.size(); ++j)
 			EXPECT_EQ(aColors[j], IGraphics::NormalizeColor(Quad.m_aColor[j])) << i << " / " << j;
 	}
@@ -716,7 +716,7 @@ TEST_F(CGraphicsFrontendTest, TeeTrailsPreserveCornersAndBlendOrderAcrossPackedB
 {
 	ASSERT_EQ(m_pGraphics->Init(), 0);
 	m_pGraphics->Swap();
-	std::vector<qm_tee_trail::SQuad> vFrame(103);
+	std::vector<ex_tee_trail::SQuad> vFrame(103);
 	for(size_t i = 0; i < vFrame.size(); ++i)
 	{
 		const float X = static_cast<float>(i) * 10;
@@ -731,7 +731,7 @@ TEST_F(CGraphicsFrontendTest, TeeTrailsPreserveCornersAndBlendOrderAcrossPackedB
 	for(const int Triangles : {0, 1})
 	{
 		g_Config.m_GfxQuadAsTriangle = Triangles;
-		qm_tee_trail::DrawFrame(*m_pGraphics, vFrame);
+		ex_tee_trail::DrawFrame(*m_pGraphics, vFrame);
 		// 最后一层使用加法混合，后续普通绘制必须恢复默认状态。
 		m_pGraphics->QuadsBegin();
 		const IGraphics::CQuadItem Next(0, 0, 2, 2);

@@ -13,17 +13,17 @@
 
 #include <generated/client_data.h>
 
-#include <game/client/QmUi/QmAnimationBackend.h>
-#include <game/client/QmUi/QmLayout.h>
-#include <game/client/QmUi/QmLegacy.h>
-#include <game/client/QmUi/UiButtons.h>
-#include <game/client/QmUi/UiContext.h>
-#include <game/client/QmUi/UiSurface.h>
-#include <game/client/QmUi/UiTokens.h>
-#include <game/client/components/qmclient/perf_logging.h>
-#include <game/client/components/qmclient/update_request.h>
+#include <game/client/ExUi/ExAnimationBackend.h>
+#include <game/client/ExUi/ExLayout.h>
+#include <game/client/ExUi/ExLegacy.h>
+#include <game/client/ExUi/UiButtons.h>
+#include <game/client/ExUi/UiContext.h>
+#include <game/client/ExUi/UiSurface.h>
+#include <game/client/ExUi/UiTokens.h>
+#include <game/client/components/exclient/perf_logging.h>
+#include <game/client/components/exclient/update_request.h>
 #include <game/client/gameclient.h>
-#include <game/client/qm_icon.h>
+#include <game/client/ex_icon.h>
 #include <game/client/ui.h>
 #include <game/localization.h>
 #include <game/version.h>
@@ -62,7 +62,7 @@ namespace
 			str_format(aExtra, sizeof(aExtra), "operation=start_menu page=start layout=%s %s", UseV2Layout ? "v2" : "legacy", pExtra);
 		else
 			str_format(aExtra, sizeof(aExtra), "operation=start_menu page=start layout=%s", UseV2Layout ? "v2" : "legacy");
-		QmPerfLogStage("perf/menu", pStage, StartMenuPerfElapsedMs(StartTime), false, pClient, "start", nullptr, aExtra);
+		ExPerfLogStage("perf/menu", pStage, StartMenuPerfElapsedMs(StartTime), false, pClient, "start", nullptr, aExtra);
 	}
 
 	void ComputeExternalButtons(const CUIRect &MainView, bool UseV2Layout, CUIRect &DiscordButton, CUIRect &LearnButton, CUIRect &TutorialButton, CUIRect &WebsiteButton, CUIRect &StatisticsButton, CUIRect &NewsButton)
@@ -186,7 +186,7 @@ void CMenusStart::RenderStartMenuV2(CUIRect MainView)
 void CMenusStart::RenderStartMenuImpl(CUIRect MainView, bool UseV2Layout)
 {
 	CUiScopedGaussianBlurSuppression GaussianBlurSuppression(Ui());
-	const bool TrackPerf = QmPerfEnabled();
+	const bool TrackPerf = ExPerfEnabled();
 	const std::chrono::nanoseconds TotalStart = StartMenuPerfNow(TrackPerf);
 	GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_START);
 
@@ -273,7 +273,7 @@ void CMenusStart::RenderStartMenuImpl(CUIRect MainView, bool UseV2Layout)
 	// 本地服务器格：0 = 单按钮「运行服务器」，1 = 已分成「进入 / 停止服务器」两段。
 	// 欠阻尼弹簧（固有响应约 0.34s、阻尼比 0.62）让右段冲过头一点再回稳，切换不是生硬的瞬变。
 	static float s_LocalServerSplit = 0.0f, s_LocalServerSplitVel = 0.0f;
-	QmSpringAdvance(s_LocalServerSplit, s_LocalServerSplitVel, LocalServerRunning ? 1.0f : 0.0f, SUiSpringConfig::FromResponse(0.34f, 0.62f), GameClient()->UiRuntimeV2()->FrameClock().m_RenderDt);
+	ExSpringAdvance(s_LocalServerSplit, s_LocalServerSplitVel, LocalServerRunning ? 1.0f : 0.0f, SUiSpringConfig::FromResponse(0.34f, 0.62f), GameClient()->UiRuntimeV2()->FrameClock().m_RenderDt);
 	// 两段的底色沿用语义色，浓度跟着进度长：整条还是单按钮时不着色。
 	const ColorRGBA ControlSurface = ResolveConfiguredControlSurface();
 	const float SplitTint = std::clamp(s_LocalServerSplit, 0.0f, 1.0f);
@@ -312,12 +312,12 @@ void CMenusStart::RenderStartMenuImpl(CUIRect MainView, bool UseV2Layout)
 		CUIRect NewFeaturesButton;
 		// 有更新可下载 / 下载中 / 已就绪时，新功能右侧多出一颗绿色更新按钮；
 		// 常态不占位，主按钮组位置保持不变。
-		const EQmClientUpdateStatus QmUpdateStatus = GameClient()->m_TClient.QmClientUpdateStatus();
+		const EExClientUpdateStatus ExUpdateStatus = GameClient()->m_TClient.ExClientUpdateStatus();
 		// 缺包的版本不给入口：点开只会看到「无兼容安装包」，不如不出现。
-		const bool ShowUpdateButton = QmUpdateStatus == EQmClientUpdateStatus::READY ||
-					      QmUpdateStatus == EQmClientUpdateStatus::DOWNLOADING ||
-					      (QmUpdateStatus == EQmClientUpdateStatus::AVAILABLE && GameClient()->m_TClient.CanDownloadQmClientUpdate());
-		ComputeMainButtons(Menu, UseV2Layout, QmUiMobilePlatform(), aMenuButtons, NewFeaturesButton);
+		const bool ShowUpdateButton = ExUpdateStatus == EExClientUpdateStatus::READY ||
+					      ExUpdateStatus == EExClientUpdateStatus::DOWNLOADING ||
+					      (ExUpdateStatus == EExClientUpdateStatus::AVAILABLE && GameClient()->m_TClient.CanDownloadExClientUpdate());
+		ComputeMainButtons(Menu, UseV2Layout, ExUiMobilePlatform(), aMenuButtons, NewFeaturesButton);
 
 		// render logo
 		{
@@ -330,7 +330,7 @@ void CMenusStart::RenderStartMenuImpl(CUIRect MainView, bool UseV2Layout)
 			float LogoX = LogoCenterX - LogoW / 2.0f;
 			float LogoY = 60.0f;
 			const float PlayTop = aMenuButtons[5].y;
-			if(QmUiMobilePlatform() && aMenuButtons[5].h > 0.0f)
+			if(ExUiMobilePlatform() && aMenuButtons[5].h > 0.0f)
 			{
 				const float AvailableTop = MainView.y + 4.0f;
 				const float AvailableBottom = PlayTop - 4.0f;
@@ -411,7 +411,7 @@ void CMenusStart::RenderStartMenuImpl(CUIRect MainView, bool UseV2Layout)
 			}
 			else if(LocalServerAction == 1)
 				GameClient()->m_LocalServer.KillServer();
-			if(!QmUiMobilePlatform())
+			if(!ExUiMobilePlatform())
 			{
 				static CButtonContainer s_MapEditorButton;
 				if(ui_widget::SecondaryButton(Ctx, &s_MapEditorButton, Localize("Editor"), aMenuButtons[3]) || CheckHotKey(KEY_E))
@@ -501,7 +501,7 @@ void CMenusStart::RenderStartMenuImpl(CUIRect MainView, bool UseV2Layout)
 				}
 
 				// 描边模式不缩放：按钮几何保持不动，反馈只走边框。
-				if(g_Config.m_QmUiHoverStyle != 0)
+				if(g_Config.m_ExUiHoverStyle != 0)
 					Target = 1.0f;
 				s_aMenuButtonScale[i] += (Target - s_aMenuButtonScale[i]) * Blend;
 				s_aMenuButtonTargetScale[i] = s_aMenuButtonScale[i];
@@ -565,7 +565,7 @@ void CMenusStart::RenderStartMenuImpl(CUIRect MainView, bool UseV2Layout)
 			}
 			else if(LocalServerAction == 1)
 				GameClient()->m_LocalServer.KillServer();
-			if(!QmUiMobilePlatform())
+			if(!ExUiMobilePlatform())
 			{
 				ScaledButton = ScaleButtonRect(aMenuButtons[3], s_aMenuButtonScale[3]);
 				static CButtonContainer s_MapEditorButton;
@@ -595,12 +595,12 @@ void CMenusStart::RenderStartMenuImpl(CUIRect MainView, bool UseV2Layout)
 		if(ShowUpdateButton && NewFeaturesButton.w > 0.0f)
 		{
 			auto &Update = GameClient()->m_TClient;
-			const bool Ready = QmUpdateStatus == EQmClientUpdateStatus::READY;
-			const bool Downloading = QmUpdateStatus == EQmClientUpdateStatus::DOWNLOADING;
+			const bool Ready = ExUpdateStatus == EExClientUpdateStatus::READY;
+			const bool Downloading = ExUpdateStatus == EExClientUpdateStatus::DOWNLOADING;
 			int Percent = 0;
 			if(Downloading)
 			{
-				const auto &pTask = Update.m_UpdateDownloadTasks.Get(qm_update::CDownloadTasks::PACKAGE);
+				const auto &pTask = Update.m_UpdateDownloadTasks.Get(ex_update::CDownloadTasks::PACKAGE);
 				if(pTask && pTask->Size() > 0)
 					Percent = std::clamp(pTask->Progress(), 0, 100);
 			}
@@ -613,12 +613,12 @@ void CMenusStart::RenderStartMenuImpl(CUIRect MainView, bool UseV2Layout)
 			if(GameClient()->m_Menus.DoButton_Menu(&s_Update, aUpdateLabel, 0, &NewFeaturesButton))
 			{
 				if(Downloading)
-					GameClient()->m_Menus.ShowQmUpdatePopup();
+					GameClient()->m_Menus.ShowExUpdatePopup();
 				else if(Ready)
 					// 就绪后这一段就是「退出并安装」：照常过确认框，未保存地图/触控编辑都得拦。
 					GameClient()->m_Menus.ShowQuitPopup(true);
 				else
-					Update.RequestQmClientUpdateDownload();
+					Update.RequestExClientUpdateDownload();
 			}
 		}
 		char aButtonExtra[64];
@@ -645,7 +645,7 @@ void CMenusStart::RenderStartMenuImpl(CUIRect MainView, bool UseV2Layout)
 		Ui()->DoLabel(&TClientVersion, aTBuf, 14.0f, TEXTALIGN_MR);
 #if defined(CONF_FAMILY_WINDOWS) && defined(CONF_ARCH_AMD64)
 		auto &Update = GameClient()->m_TClient;
-		if(Update.CanDownloadQmClientUpdate())
+		if(Update.CanDownloadExClientUpdate())
 		{
 			char aLabel[256];
 			str_format(aLabel, sizeof(aLabel), "%s...", Localize("Looks like an update is available"));
@@ -657,22 +657,22 @@ void CMenusStart::RenderStartMenuImpl(CUIRect MainView, bool UseV2Layout)
 			static CButtonContainer s_UpdateLink;
 			if(Ui()->DoButtonLogic(&s_UpdateLink, 0, &UpdateLink, BUTTONFLAG_LEFT))
 			{
-				Update.RequestQmClientUpdateDownload();
-				GameClient()->m_Menus.ShowQmUpdatePopup();
+				Update.RequestExClientUpdateDownload();
+				GameClient()->m_Menus.ShowExUpdatePopup();
 			}
 			Ui()->DoLabel(&UpdateLink, aLabel, LabelSize, TEXTALIGN_MR, {.m_MaxWidth = UpdateLink.w, .m_DisallowNewline = true, .m_EllipsisAtEnd = true});
 		}
 #endif
 		static CButtonContainer s_ConsoleButton, s_ConsoleGestureButton;
 		// 控制台用独立 ID 处理折返手势，关闭后主页按钮不会继承这次按下。
-		const CUIRect ConsoleHitRect = QmUiSquareIconButtonRect(ConsoleButton);
+		const CUIRect ConsoleHitRect = ExUiSquareIconButtonRect(ConsoleButton);
 		GameClient()->m_GameConsole.RegisterStartMenuToggle(&s_ConsoleGestureButton, ConsoleHitRect);
 		const bool ConsoleActive = GameClient()->m_GameConsole.IsActive();
 		CButtonContainer *pConsoleButton = ConsoleActive ? &s_ConsoleGestureButton : &s_ConsoleButton;
 		const std::optional<bool> ConsoleToggleHover = ConsoleActive ? std::optional<bool>(GameClient()->m_GameConsole.StartMenuToggleHovered()) : std::nullopt;
 		TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
 		TextRender()->SetRenderFlags(ETextRenderFlags::TEXT_RENDER_FLAG_ONLY_ADVANCE_WIDTH | ETextRenderFlags::TEXT_RENDER_FLAG_NO_X_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_Y_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_PIXEL_ALIGNMENT | ETextRenderFlags::TEXT_RENDER_FLAG_NO_OVERSIZE);
-		if(GameClient()->m_Menus.DoButton_Menu_QmIcon(pConsoleButton, EQmIcon::TERMINAL, FONT_ICON_TERMINAL, 0, &ConsoleButton, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, ui_token::radius::SMALL_MENU, 0.0f, ColorRGBA(0.0f, 0.0f, 0.0f, 0.1f), nullptr, -1.0f, ConsoleToggleHover))
+		if(GameClient()->m_Menus.DoButton_Menu_ExIcon(pConsoleButton, EExIcon::TERMINAL, FONT_ICON_TERMINAL, 0, &ConsoleButton, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, ui_token::radius::SMALL_MENU, 0.0f, ColorRGBA(0.0f, 0.0f, 0.0f, 0.1f), nullptr, -1.0f, ConsoleToggleHover))
 		{
 			GameClient()->m_GameConsole.Toggle(CGameConsole::CONSOLETYPE_LOCAL);
 		}

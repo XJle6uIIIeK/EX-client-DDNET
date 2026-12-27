@@ -12,10 +12,10 @@
 
 #include <generated/protocol.h>
 
-#include <game/client/QmUi/QmAnimResolve.h>
-#include <game/client/QmUi/UiTokens.h>
+#include <game/client/ExUi/ExAnimResolve.h>
+#include <game/client/ExUi/UiTokens.h>
 #include <game/client/animstate.h>
-#include <game/client/components/qmclient/emoticon_commands.h>
+#include <game/client/components/exclient/emoticon_commands.h>
 #include <game/client/gameclient.h>
 #include <game/client/ui.h>
 #include <game/collision.h>
@@ -27,7 +27,7 @@
 
 static uint64_t EmoticonPresentationNodeKey(const char *pScope)
 {
-	static const uint64_t s_BaseKey = static_cast<uint64_t>(str_quickhash("qm_extra_emoticon_presentation"));
+	static const uint64_t s_BaseKey = static_cast<uint64_t>(str_quickhash("ex_extra_emoticon_presentation"));
 	return BuildUiAnimNodeKey(s_BaseKey, static_cast<uint64_t>(str_quickhash(pScope)));
 }
 
@@ -107,8 +107,8 @@ void CEmoticon::ConLocalBlink(IConsole::IResult *, void *pUserData)
 void CEmoticon::OnConsoleInit()
 {
 	Console()->Register("+emote", "", CFGFLAG_CLIENT, ConKeyEmoticon, this, "Open emote selector");
-	// emote 与 shot_emote 共用同一套参数解析与 Emote 入口（远程 qm_emoticon_commands 的结构）。
-	QmEmoticon::RegisterCommands(Console(), this);
+	// emote 与 shot_emote 共用同一套参数解析与 Emote 入口（远程 ex_emoticon_commands 的结构）。
+	ExEmoticon::RegisterCommands(Console(), this);
 	Console()->Register("super_emote", "i[emote-id]", CFGFLAG_CLIENT, ConSuperEmote, this, "Use large emote");
 	Console()->Register("ex_blink", "", CFGFLAG_CLIENT, ConLocalBlink, this, "Blink the active local tee");
 	Console()->Register("toggle_emote_launcher", "", CFGFLAG_CLIENT, ConToggleLaunchMode, this, "Toggle emote launcher");
@@ -290,7 +290,7 @@ void CEmoticon::OnRender()
 		}
 	}
 
-	const bool ExtraAnimations = g_Config.m_QmUiMotionLevel > 0 && GameClient()->UiRuntimeV2()->Enabled();
+	const bool ExtraAnimations = g_Config.m_ExUiMotionLevel > 0 && GameClient()->UiRuntimeV2()->Enabled();
 	float PresentationAlpha = m_Active ? 1.0f : 0.0f;
 	float PresentationScale = m_Active ? 1.0f : 0.88f;
 	if(ExtraAnimations)
@@ -346,9 +346,9 @@ void CEmoticon::OnRender()
 		const float ItemAlpha = PresentationAlpha * Reveal;
 		const float ItemScale = PresentationScale * (0.70f + 0.30f * Reveal);
 		const vec2 Nudge = direction(Angle) * s_OuterItemRadius * ItemScale;
-		const float Scale = Emote == m_SelectedEmote ? QmEmoticon::ChargeScale(m_SuperChargeProgress) : 1.0f;
+		const float Scale = Emote == m_SelectedEmote ? ExEmoticon::ChargeScale(m_SuperChargeProgress) : 1.0f;
 		const float Size = 50.0f * Scale * ItemScale;
-		if(g_Config.m_QmEmoticonShadow)
+		if(g_Config.m_ExEmoticonShadow)
 		{
 			// 阴影 = 循环开头绑定的表情贴图染黑后的轮廓剪影（黑色顶点色 × 贴图
 			// alpha，与 players.cpp 头顶表情阴影一致）。不能用无纹理实心方块：
@@ -392,7 +392,7 @@ void CEmoticon::OnRender()
 	}
 
 	// 手机是手指直接点，不画鼠标箭头。
-	if(!QmUiMobilePlatform())
+	if(!ExUiMobilePlatform())
 		RenderTools()->RenderCursor(ScreenCenter + m_SelectorMouse * PresentationScale, 24.0f * PresentationScale, PresentationAlpha);
 }
 
@@ -403,10 +403,10 @@ void CEmoticon::RenderProjectiles()
 
 	if(Client()->State() == IClient::STATE_ONLINE)
 	{
-		SQmRealtimeMessage Message;
-		while(GameClient()->m_QmClient.PopQmRealtimeEmoticon(Message))
+		SExRealtimeMessage Message;
+		while(GameClient()->m_ExClient.PopExRealtimeEmoticon(Message))
 		{
-			if(Message.m_Event != EQmRealtimeEvent::EMOTICON || !Message.m_HasEmoticon ||
+			if(Message.m_Event != EExRealtimeEvent::EMOTICON || !Message.m_HasEmoticon ||
 				Message.m_PlayerId < 0 || Message.m_PlayerId >= MAX_CLIENTS ||
 				Message.m_Emoticon < 0 || Message.m_Emoticon >= NUM_EMOTICONS ||
 				!GameClient()->m_aClients[Message.m_PlayerId].m_Active)
@@ -415,24 +415,24 @@ void CEmoticon::RenderProjectiles()
 			// 与远程同一套判定：先按事件算出「该有什么效果」，特殊效果再过总开关、忽略名单
 			// 与两个「显示他人表情」开关。每条事件都重置该玩家的头顶大表情，只有本次判定为
 			// SUPER_HEAD 才重新点亮。
-			const QmEmoticon::EEffect Effect = QmEmoticon::ResolveEffect(Message.m_Emoticon, Message.m_LaunchMode, Message.m_SuperLaunch);
+			const ExEmoticon::EEffect Effect = ExEmoticon::ResolveEffect(Message.m_Emoticon, Message.m_LaunchMode, Message.m_SuperLaunch);
 			m_aRemoteSuperHeadEmoticons[PlayerId] = -1;
 			m_aRemoteSuperHeadExpireTicks[PlayerId] = -1;
-			if(Effect == QmEmoticon::EEffect::SUPER_HEAD || Effect == QmEmoticon::EEffect::PROJECTILE || Effect == QmEmoticon::EEffect::SUPER_PROJECTILE)
+			if(Effect == ExEmoticon::EEffect::SUPER_HEAD || Effect == ExEmoticon::EEffect::PROJECTILE || Effect == ExEmoticon::EEffect::SUPER_PROJECTILE)
 			{
-				if(QmEmoticon::ResolveRemoteEffect(Message.m_Emoticon, Message.m_LaunchMode, Message.m_SuperLaunch,
+				if(ExEmoticon::ResolveRemoteEffect(Message.m_Emoticon, Message.m_LaunchMode, Message.m_SuperLaunch,
 					   g_Config.m_ClShowEmotes, GameClient()->m_aClients[PlayerId].m_EmoticonIgnore,
-					   g_Config.m_QmShowOtherSuperEmotes, g_Config.m_QmShowOtherLaunchEmotes) == QmEmoticon::EEffect::NONE)
+					   g_Config.m_ExShowOtherSuperEmotes, g_Config.m_ExShowOtherLaunchEmotes) == ExEmoticon::EEffect::NONE)
 					continue;
-				if(Effect == QmEmoticon::EEffect::SUPER_HEAD)
+				if(Effect == ExEmoticon::EEffect::SUPER_HEAD)
 				{
 					m_aRemoteSuperHeadEmoticons[PlayerId] = Message.m_Emoticon;
-					m_aRemoteSuperHeadExpireTicks[PlayerId] = QmEmoticon::SuperHeadExpireTick(Client()->GameTick(g_Config.m_ClDummy), Client()->GameTickSpeed());
+					m_aRemoteSuperHeadExpireTicks[PlayerId] = ExEmoticon::SuperHeadExpireTick(Client()->GameTick(g_Config.m_ClDummy), Client()->GameTickSpeed());
 					continue;
 				}
 				const vec2 Position = GameClient()->m_aClients[PlayerId].m_RenderPos - vec2(0.0f, 20.0f);
 				const vec2 Direction = direction(GameClient()->m_aClients[PlayerId].m_RenderCur.m_Angle / 256.0f);
-				SpawnProjectile(Position, Direction, Message.m_Emoticon, Effect == QmEmoticon::EEffect::SUPER_PROJECTILE, PlayerId);
+				SpawnProjectile(Position, Direction, Message.m_Emoticon, Effect == ExEmoticon::EEffect::SUPER_PROJECTILE, PlayerId);
 				continue;
 			}
 			// 普通表情（没有特殊效果）：沿用本地既有行为，写到该玩家的头顶表情状态；
@@ -456,7 +456,7 @@ void CEmoticon::RenderProjectiles()
 	Graphics()->MapScreen(ScreenMin.x, ScreenMin.y, ScreenMax.x, ScreenMax.y);
 	Graphics()->BlendNormal();
 	const auto Solid = [this](int X, int Y) { return Collision()->CheckPoint(X * 32.0f + 16.0f, Y * 32.0f + 16.0f); };
-	QmEmoticon::SPlayerBox aPlayerBoxes[MAX_CLIENTS];
+	ExEmoticon::SPlayerBox aPlayerBoxes[MAX_CLIENTS];
 	int NumPlayerBoxes = 0;
 	for(int ClientId = 0; ClientId < MAX_CLIENTS; ++ClientId)
 		if(GameClient()->m_aClients[ClientId].m_Active)
@@ -473,7 +473,7 @@ void CEmoticon::RenderProjectiles()
 	{
 		if(!Projectile.m_Active || Projectile.m_Emoticon < 0 || Projectile.m_Emoticon >= NUM_EMOTICONS)
 			continue;
-		const QmEmoticon::CAlphaMask &Mask = m_aCollisionMasks[Projectile.m_Emoticon];
+		const ExEmoticon::CAlphaMask &Mask = m_aCollisionMasks[Projectile.m_Emoticon];
 		Projectile.Update(FrameTime, Mask, Solid, aPlayerBoxes, NumPlayerBoxes, &GameClient()->m_Teams);
 		if(!Projectile.m_Active)
 			continue;
@@ -521,7 +521,7 @@ float CEmoticon::ProjectileOwnerAlpha(int OwnerClientId) const
 {
 	if(OwnerClientId < 0 || OwnerClientId >= MAX_CLIENTS)
 		return 0.0f;
-	return QmEmoticon::ProjectileOwnerAlpha(
+	return ExEmoticon::ProjectileOwnerAlpha(
 		GameClient()->m_aClients[OwnerClientId].m_Active,
 		GameClient()->m_Players.IsPlayerInfoAvailable(OwnerClientId),
 		GameClient()->m_Players.PlayerRenderAlpha(OwnerClientId));
@@ -544,7 +544,7 @@ void CEmoticon::SpawnProjectile(vec2 Position, vec2 Direction, int Emoticon, boo
 		if(Projectile.m_LifeTime < pProjectile->m_LifeTime)
 			pProjectile = &Projectile;
 	}
-	pProjectile->Init(Position, Direction * 1200.0f + vec2(0.0f, -400.0f), Emoticon, Super ? 2.35f : Scale, OwnerClientId, g_Config.m_QmEmoticonProjectileDuration);
+	pProjectile->Init(Position, Direction * 1200.0f + vec2(0.0f, -400.0f), Emoticon, Super ? 2.35f : Scale, OwnerClientId, g_Config.m_ExEmoticonProjectileDuration);
 	pProjectile->m_Active = pProjectile->PlaceOutside(m_aCollisionMasks[Emoticon], [this](int X, int Y) { return Collision()->CheckPoint(X * 32.0f + 16.0f, Y * 32.0f + 16.0f); }, Position + vec2(0.0f, 20.0f), [this](vec2 From, vec2 To) { return Collision()->IntersectLine(From, To, nullptr, nullptr) == 0; });
 	if(Super)
 		GameClient()->m_Effects.Explosion(Position, 0.9f * OwnerAlpha);
@@ -554,18 +554,18 @@ void CEmoticon::SpawnProjectile(vec2 Position, vec2 Direction, int Emoticon, boo
 
 void CEmoticon::Emote(int Emoticon, bool ForceLaunch, float Charge)
 {
-	const QmEmoticon::EEffect Effect = QmEmoticon::ConsumeEffect(Emoticon, m_LaunchModeActive, m_SuperLaunchPending, ForceLaunch);
-	if(Effect == QmEmoticon::EEffect::INVALID)
+	const ExEmoticon::EEffect Effect = ExEmoticon::ConsumeEffect(Emoticon, m_LaunchModeActive, m_SuperLaunchPending, ForceLaunch);
+	if(Effect == ExEmoticon::EEffect::INVALID)
 		return;
-	const bool Launch = Effect == QmEmoticon::EEffect::PROJECTILE || Effect == QmEmoticon::EEffect::SUPER_PROJECTILE;
-	const bool Super = Effect == QmEmoticon::EEffect::SUPER_HEAD || Effect == QmEmoticon::EEffect::SUPER_PROJECTILE;
+	const bool Launch = Effect == ExEmoticon::EEffect::PROJECTILE || Effect == ExEmoticon::EEffect::SUPER_PROJECTILE;
+	const bool Super = Effect == ExEmoticon::EEffect::SUPER_HEAD || Effect == ExEmoticon::EEffect::SUPER_PROJECTILE;
 	// 头顶大表情：本机自己也要记一份，供 players.cpp 放大绘制。
-	const float Scale = Super ? 2.35f : QmEmoticon::ChargeScale(Charge);
+	const float Scale = Super ? 2.35f : ExEmoticon::ChargeScale(Charge);
 	if(!Launch && Scale > 1.0f)
 	{
 		m_LocalHeadScale = Scale;
 		m_LocalSuperHeadEmoticon = Emoticon;
-		m_LocalSuperHeadExpireTick = QmEmoticon::SuperHeadExpireTick(Client()->GameTick(g_Config.m_ClDummy), Client()->GameTickSpeed());
+		m_LocalSuperHeadExpireTick = ExEmoticon::SuperHeadExpireTick(Client()->GameTick(g_Config.m_ClDummy), Client()->GameTickSpeed());
 	}
 	else
 	{
@@ -587,8 +587,8 @@ void CEmoticon::Emote(int Emoticon, bool ForceLaunch, float Charge)
 		Client()->SendMsg(!g_Config.m_ClDummy, &MsgDummy, MSGFLAG_VITAL);
 	}
 	// 发射与头顶大表情都要广播（前者生成投射物，后者让别人的头顶表情放大）。
-	if(LocalClientId >= 0 && Effect != QmEmoticon::EEffect::NONE)
-		GameClient()->m_QmClient.SendQmAnonymousEmoticon(Emoticon, LocalClientId, Launch, Super);
+	if(LocalClientId >= 0 && Effect != ExEmoticon::EEffect::NONE)
+		GameClient()->m_ExClient.SendExAnonymousEmoticon(Emoticon, LocalClientId, Launch, Super);
 }
 
 void CEmoticon::SuperEmote(int Emoticon)
@@ -603,7 +603,7 @@ float CEmoticon::HeadEmoticonScale(int ClientId, int Emoticon) const
 	if(LocalClientId >= 0 && ClientId == LocalClientId && Emoticon == m_LocalSuperHeadEmoticon &&
 		m_LocalSuperHeadExpireTick >= 0 && Client()->GameTick(g_Config.m_ClDummy) <= m_LocalSuperHeadExpireTick)
 		return m_LocalHeadScale;
-	if(!g_Config.m_QmShowOtherSuperEmotes || ClientId < 0 || ClientId >= MAX_CLIENTS)
+	if(!g_Config.m_ExShowOtherSuperEmotes || ClientId < 0 || ClientId >= MAX_CLIENTS)
 		return 1.0f;
 	return Emoticon == m_aRemoteSuperHeadEmoticons[ClientId] &&
 	       m_aRemoteSuperHeadExpireTicks[ClientId] >= 0 &&

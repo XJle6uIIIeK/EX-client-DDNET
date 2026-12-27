@@ -1410,8 +1410,8 @@ class CGraphics_Threaded : public IEngineGraphics, public IOptionalBackdrop
 	ivec2 m_DesktopSize = ivec2(0, 0);
 	// SDL 首次枚举全屏模式会同步初始化显示后端，实测可达 300ms 以上。
 	// 设置页只读这份缓存，预热入口固定在启动阶段调用。
-	static constexpr int QM_MAX_CACHED_VIDEO_MODES = 256;
-	CVideoMode m_aCachedVideoModes[QM_MAX_CACHED_VIDEO_MODES] = {};
+	static constexpr int EX_MAX_CACHED_VIDEO_MODES = 256;
+	CVideoMode m_aCachedVideoModes[EX_MAX_CACHED_VIDEO_MODES] = {};
 	int m_NumCachedVideoModes = 0;
 	int m_CachedVideoModeScreen = -1;
 	bool m_CachedVideoModeAll = false;
@@ -1422,9 +1422,9 @@ class CGraphics_Threaded : public IEngineGraphics, public IOptionalBackdrop
 	void InvalidateVideoModeCache();
 
 	float m_Rotation;
-	CQmQuadRotationCache m_QuadRotationCache;
-	// QmClient：圆角每段方向按档位预计算并复用，避免每个圆角逐段重算 cos/sin。
-	CQmRoundedRectDirections m_RoundedRectDirections;
+	CExQuadRotationCache m_QuadRotationCache;
+	// ExClient：圆角每段方向按档位预计算并复用，避免每个圆角逐段重算 cos/sin。
+	CExRoundedRectDirections m_RoundedRectDirections;
 	// 仅复用四角齐全、无投影和渐变的面板几何，不保留纹理句柄或命令缓冲地址。
 	struct SMaskKey
 	{
@@ -1438,7 +1438,7 @@ class CGraphics_Threaded : public IEngineGraphics, public IOptionalBackdrop
 	struct SMaskEntry
 	{
 		// 四个角各占一半采样段数的四边形，另有中心和四条边。
-		static constexpr size_t NUM_VERTICES = (CQmRoundedRectDirections::MAX_SEGMENTS * 2 + 5) * 4;
+		static constexpr size_t NUM_VERTICES = (CExRoundedRectDirections::MAX_SEGMENTS * 2 + 5) * 4;
 		using TVertices = std::array<CCommandBuffer::SVertex, NUM_VERTICES>;
 		SMaskKey m_Key{};
 		std::unique_ptr<TVertices> m_pVertices;
@@ -2050,7 +2050,7 @@ public:
 	void Swap(uint64_t ClientFrame = 0) override;
 	bool SetVSync(bool State) override;
 	// 垂直同步命令的后端回执：不在界面线程等待，避免重建交换链时卡住动画。
-	bool m_QmVSyncAck = false;
+	bool m_ExVSyncAck = false;
 	bool SetMultiSampling(uint32_t ReqMultiSamplingCount, uint32_t &MultiSamplingCountBackend) override;
 
 	int GetVideoModes(CVideoMode *pModes, int MaxModes, int Index) override;

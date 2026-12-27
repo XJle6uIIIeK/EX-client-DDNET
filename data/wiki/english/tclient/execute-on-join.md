@@ -23,5 +23,5 @@ Two text fields of commands that run automatically when connecting: "Execute bef
 
 ## Related
 
-- [Console](qm:console)
-- [Key binds](qm:key_binds)
+- [Console](ex:console)
+- [Key binds](ex:key_binds)

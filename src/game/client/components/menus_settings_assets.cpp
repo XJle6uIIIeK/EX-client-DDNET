@@ -3,19 +3,19 @@
 #include "assets_resource_registry.h"
 #include "background.h"
 #include "menus.h"
-#include "qmclient/assets_footer_layout.h"
-#include "qmclient/assets_library_sort.h"
-#include "qmclient/assets_preview_layout.h"
-#include "qmclient/bounded_file_reader.h"
-#include "qmclient/entity_bg_map_preview.h"
-#include "qmclient/perf_logging.h"
-#include "qmclient/settings_asset_hierarchy.h"
-#include "qmclient/settings_asset_image_job.h"
-#include "qmclient/settings_asset_list_job.h"
-#include "qmclient/settings_asset_list_merge.h"
-#include "qmclient/settings_asset_queue.h"
-#include "qmclient/settings_asset_search_view.h"
-#include "qmclient/workshop_texture_catalog.h"
+#include "exclient/assets_footer_layout.h"
+#include "exclient/assets_library_sort.h"
+#include "exclient/assets_preview_layout.h"
+#include "exclient/bounded_file_reader.h"
+#include "exclient/entity_bg_map_preview.h"
+#include "exclient/perf_logging.h"
+#include "exclient/settings_asset_hierarchy.h"
+#include "exclient/settings_asset_image_job.h"
+#include "exclient/settings_asset_list_job.h"
+#include "exclient/settings_asset_list_merge.h"
+#include "exclient/settings_asset_queue.h"
+#include "exclient/settings_asset_search_view.h"
+#include "exclient/workshop_texture_catalog.h"
 #include "settings_resource_jobs.h"
 
 #include <base/lock.h>
@@ -33,32 +33,32 @@
 #include <engine/shared/jobs.h>
 #include <engine/shared/json.h>
 #include <engine/shared/jsonwriter.h>
-#include <engine/shared/qm_storage_layout.h>
+#include <engine/shared/ex_storage_layout.h>
 #include <engine/storage.h>
 #include <engine/textrender.h>
 
 #include <generated/client_data.h>
 
-#include <game/client/QmUi/QmAnimResolve.h>
-#include <game/client/QmUi/QmListCard.h>
-#include <game/client/QmUi/QmLocalizedLabels.h>
-#include <game/client/QmUi/QmPopconfirm.h>
-#include <game/client/QmUi/QmSlotReflow.h>
-#include <game/client/QmUi/QmTextSwap.h>
-#include <game/client/QmUi/QmToast.h>
-#include <game/client/QmUi/QmUiPerf.h>
-#include <game/client/QmUi/SettingsPageLayout.h>
-#include <game/client/QmUi/UiButtons.h>
-#include <game/client/QmUi/UiForms.h>
-#include <game/client/QmUi/UiIconActionStrip.h>
-#include <game/client/QmUi/UiNavigation.h>
-#include <game/client/QmUi/UiProgressRing.h>
-#include <game/client/QmUi/UiSurface.h>
-#include <game/client/QmUi/UiTag.h>
-#include <game/client/QmUi/UiTokens.h>
-#include <game/client/components/qmclient/settings_resource_preview.h>
+#include <game/client/ExUi/ExAnimResolve.h>
+#include <game/client/ExUi/ExListCard.h>
+#include <game/client/ExUi/ExLocalizedLabels.h>
+#include <game/client/ExUi/ExPopconfirm.h>
+#include <game/client/ExUi/ExSlotReflow.h>
+#include <game/client/ExUi/ExTextSwap.h>
+#include <game/client/ExUi/ExToast.h>
+#include <game/client/ExUi/ExUiPerf.h>
+#include <game/client/ExUi/SettingsPageLayout.h>
+#include <game/client/ExUi/UiButtons.h>
+#include <game/client/ExUi/UiForms.h>
+#include <game/client/ExUi/UiIconActionStrip.h>
+#include <game/client/ExUi/UiNavigation.h>
+#include <game/client/ExUi/UiProgressRing.h>
+#include <game/client/ExUi/UiSurface.h>
+#include <game/client/ExUi/UiTag.h>
+#include <game/client/ExUi/UiTokens.h>
+#include <game/client/components/exclient/settings_resource_preview.h>
 #include <game/client/gameclient.h>
-#include <game/client/qm_icon.h>
+#include <game/client/ex_icon.h>
 #include <game/client/ui_listbox.h>
 #include <game/localization.h>
 #include <game/mapitems.h>
@@ -115,21 +115,21 @@ namespace
 
 	bool AssetsPerfDebugEnabled()
 	{
-		return g_Config.m_QmPerfEnabled;
+		return g_Config.m_ExPerfEnabled;
 	}
 
 	void LogAssetsPerfStage(const IClient *pClient, const char *pStage, double DurationMs, bool Force = false, const char *pExtra = nullptr)
 	{
 		if(!AssetsPerfDebugEnabled())
 			return;
-		QmPerfLogStage("perf/assets", pStage, DurationMs, Force, pClient, "assets", nullptr, pExtra);
+		ExPerfLogStage("perf/assets", pStage, DurationMs, Force, pClient, "assets", nullptr, pExtra);
 	}
 
 	void LogAssetsPerfStageForClient(const IClient *pClient, const char *pStage, double DurationMs, bool Force = false, const char *pExtra = nullptr)
 	{
 		if(!AssetsPerfDebugEnabled())
 			return;
-		QmPerfLogStage("perf/assets", pStage, DurationMs, Force, pClient, "assets", nullptr, pExtra);
+		ExPerfLogStage("perf/assets", pStage, DurationMs, Force, pClient, "assets", nullptr, pExtra);
 	}
 
 	const char *AssetsResourcePriorityName(ESettingsResourcePriority Priority)
@@ -284,7 +284,7 @@ namespace
 		// 预览贴图首次可绘制时刻（time_get() 刻度，0=尚未出场）。
 		int64_t m_PreviewAppearStart = 0;
 		// 状态标签（网络 / 已下载 / 本地）切换轨道：旧词上滚、新词下进。
-		qm_text_swap::SState m_TagSwap;
+		ex_text_swap::SState m_TagSwap;
 		bool m_TagPositive = false;
 		bool m_TagPositiveInitialized = false;
 		// 下载完成到本地重扫落地之间，商店卡片先留在原槽位，避免整卡消失一帧；
@@ -383,7 +383,7 @@ namespace
 	static CSettingsResourcePreviewCache gs_SettingsAssetsResourcePreviewCache;
 	static CSettingsResourcePreviewUploadScheduler gs_SettingsAssetsResourcePreviewUploadScheduler;
 	static std::unordered_map<SResourcePreviewKey, std::shared_ptr<CSettingsResourcePreviewJob>, SResourcePreviewKeyHash> m_vEntityBgPreviewJobs;
-	static std::unordered_map<SResourcePreviewKey, std::shared_ptr<CQmEntityBgMapPreviewJob>, SResourcePreviewKeyHash> gs_vEntityBgMapPreviewJobs;
+	static std::unordered_map<SResourcePreviewKey, std::shared_ptr<CExEntityBgMapPreviewJob>, SResourcePreviewKeyHash> gs_vEntityBgMapPreviewJobs;
 	static std::unordered_map<SResourcePreviewKey, std::string, SResourcePreviewKeyHash> gs_vEntityBgCachedPreviewPaths;
 	static std::unordered_map<SResourcePreviewKey, double, SResourcePreviewKeyHash> gs_vEntityBgMapPreviewRetryAt;
 	// 内容硬失效独立于层级/筛选的本地 epoch；每个类别分别跟踪本地和商店。
@@ -515,7 +515,7 @@ namespace
 
 	static void TrimAssetsCardMetadataCacheForInsert(const SSettingsAssetsCardCacheKey &Key)
 	{
-		if(gs_SettingsAssetsCardMetadataCache.size() < QM_ASSET_METADATA_CACHE_CAPACITY)
+		if(gs_SettingsAssetsCardMetadataCache.size() < EX_ASSET_METADATA_CACHE_CAPACITY)
 			return;
 		if(gs_SettingsAssetsCardMetadataCache.contains(Key))
 			return;
@@ -723,7 +723,7 @@ namespace
 
 		float Progress = pState->m_Closing ? 0.0f : 1.0f;
 		bool AnimationSettled = true;
-		if(CUiV2AnimationRuntime *pAnim = pUi->QmAnimationRuntime())
+		if(CUiV2AnimationRuntime *pAnim = pUi->ExAnimationRuntime())
 		{
 			Progress = ResolveUiAnimValue(*pAnim, AssetsPreviewOverlayAnimKey(), EUiAnimProperty::ALPHA, pState->m_Closing ? 0.0f : 1.0f,
 				ui_token::motion::MODAL_IN.m_DurationSec, ui_token::motion::MODAL_IN.m_Easing);
@@ -796,7 +796,7 @@ namespace
 			CUiScopedControlAlphaScale ContentAlpha(pUi, Reveal);
 			const float CloseSize = ui_token::assets_card::PREVIEW_CLOSE_SIZE;
 			const CUIRect CloseRect{ScreenRect.x + ScreenRect.w - ui_token::spacing::LG - CloseSize, ScreenRect.y + ui_token::spacing::LG, CloseSize, CloseSize};
-			const int CloseClicked = pUi->DoButton_QmIcon(&pState->m_CloseButton, EQmIcon::CLOSE, FONT_ICON_XMARK, 0, &CloseRect, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, true,
+			const int CloseClicked = pUi->DoButton_ExIcon(&pState->m_CloseButton, EExIcon::CLOSE, FONT_ICON_XMARK, 0, &CloseRect, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, true,
 				std::optional<ColorRGBA>(ui_token::color::SURFACE_ELEVATED));
 			if(Interactive && CloseClicked && !pState->m_Closing)
 				pState->m_Closing = true;
@@ -1007,7 +1007,7 @@ namespace
 			ResolveEntityBgLocalMapPath(pStorage, pAssetName, IStorage::TYPE_ALL, aMapPath, sizeof(aMapPath));
 			if(aMapPath[0] != '\0')
 			{
-				if(QmPreviewMapFileHasDataHeader(pStorage, aMapPath, QM_ENTITY_BG_PREVIEW_MAX_MAP_BYTES))
+				if(ExPreviewMapFileHasDataHeader(pStorage, aMapPath, EX_ENTITY_BG_PREVIEW_MAX_MAP_BYTES))
 				{
 					Path = aMapPath;
 					return true;
@@ -1015,7 +1015,7 @@ namespace
 				// maps/<名>.map 可能是下载失败留下的 404 页面；按客户端加载
 				// 顺序继续找 maps 子目录和 downloadedmaps 里的有效哈希地图。
 				char aResolved[IO_MAX_PATH_LENGTH];
-				if(ResolveLocalPreviewMapPath(pStorage, aMapPath, pAssetName, aResolved, sizeof(aResolved), QM_ENTITY_BG_PREVIEW_MAX_MAP_BYTES))
+				if(ResolveLocalPreviewMapPath(pStorage, aMapPath, pAssetName, aResolved, sizeof(aResolved), EX_ENTITY_BG_PREVIEW_MAX_MAP_BYTES))
 				{
 					Path = aResolved;
 					return true;
@@ -1029,7 +1029,7 @@ namespace
 		{
 			if(!pStorage->FileExists(Candidate.c_str(), IStorage::TYPE_ALL))
 				continue;
-			if(str_endswith_nocase(Candidate.c_str(), ".map") && !QmPreviewMapFileHasDataHeader(pStorage, Candidate.c_str(), QM_ENTITY_BG_PREVIEW_MAX_MAP_BYTES))
+			if(str_endswith_nocase(Candidate.c_str(), ".map") && !ExPreviewMapFileHasDataHeader(pStorage, Candidate.c_str(), EX_ENTITY_BG_PREVIEW_MAX_MAP_BYTES))
 				continue;
 			Path = Candidate;
 			return true;
@@ -1135,7 +1135,7 @@ namespace
 
 		char aCachePath[IO_MAX_PATH_LENGTH];
 		std::string CachePath;
-		if(QmBuildEntityBgPreviewCachePath(pStorage, SourcePath.c_str(), aCachePath, sizeof(aCachePath)))
+		if(ExBuildEntityBgPreviewCachePath(pStorage, SourcePath.c_str(), aCachePath, sizeof(aCachePath)))
 			CachePath = aCachePath;
 
 		// 已经生成过：走普通图片解码，后续完全不再加载/渲染地图。
@@ -1175,7 +1175,7 @@ namespace
 
 		try
 		{
-			auto pJob = std::make_shared<CQmEntityBgMapPreviewJob>(PreviewKey, SourcePath, std::move(CachePath), pStorage, pEngine, pGameClient->Graphics(), pGameClient, pUi);
+			auto pJob = std::make_shared<CExEntityBgMapPreviewJob>(PreviewKey, SourcePath, std::move(CachePath), pStorage, pEngine, pGameClient->Graphics(), pGameClient, pUi);
 			gs_vEntityBgMapPreviewJobs.emplace(PreviewKey, std::move(pJob));
 			PreviewState.m_PreviewJobPending = true;
 			PreviewState.m_Failed = false;
@@ -1194,10 +1194,10 @@ namespace
 	static void ProcessAssetsResourcePreviewJobs(CGameClient *pGameClient, CUi *pUi, IStorage *pStorage, IGraphics *pGraphics,
 		SResourcePreviewTelemetry &ResourcePreviewTelemetry, SResourcePreviewUploadBudget &UploadBudget)
 	{
-		static uint64_t s_Settings = QmEntityBgPreviewSettings();
-		if(s_Settings != QmEntityBgPreviewSettings())
+		static uint64_t s_Settings = ExEntityBgPreviewSettings();
+		if(s_Settings != ExEntityBgPreviewSettings())
 		{
-			s_Settings = QmEntityBgPreviewSettings();
+			s_Settings = ExEntityBgPreviewSettings();
 			InvalidateAssetsResourcePreviewScope(ASSETS_TAB_ENTITY_BG, pGraphics);
 		}
 		for(auto It = m_vEntityBgPreviewJobs.begin(); It != m_vEntityBgPreviewJobs.end();)
@@ -1244,7 +1244,7 @@ namespace
 		const double Now = pGameClient != nullptr && pGameClient->Client() != nullptr ? pGameClient->Client()->GlobalTime() : 0.0;
 		for(auto It = gs_vEntityBgMapPreviewJobs.begin(); It != gs_vEntityBgMapPreviewJobs.end();)
 		{
-			const std::shared_ptr<CQmEntityBgMapPreviewJob> &pJob = It->second;
+			const std::shared_ptr<CExEntityBgMapPreviewJob> &pJob = It->second;
 			const uint64_t CurrentGeneration = gs_aAssetsPreviewGenerations[ASSETS_TAB_ENTITY_BG * 2 + (It->first.m_Workshop ? 1 : 0)];
 			if(It->first.m_ResourceGeneration != CurrentGeneration)
 			{
@@ -1393,7 +1393,7 @@ try
 	}
 
 	// 创建全异步 Job，在后台线程完成文件读取和解码
-	return QmTryQueueSettingsAssetImage(std::move(vPossiblePaths), pStorage, *pEngine, pEntitiesItem->m_aName, IStorage::TYPE_ALL, MaxTextureSize, ASSET_PREVIEW_MAX_DECODED_BYTES, nullptr, pAdmission);
+	return ExTryQueueSettingsAssetImage(std::move(vPossiblePaths), pStorage, *pEngine, pEntitiesItem->m_aName, IStorage::TYPE_ALL, MaxTextureSize, ASSET_PREVIEW_MAX_DECODED_BYTES, nullptr, pAdmission);
 }
 catch(const std::bad_alloc &)
 {
@@ -1480,7 +1480,7 @@ try
 	}
 
 	// 创建全异步 Job，在后台线程完成文件读取和解码
-	return QmTryQueueSettingsAssetImage(std::move(vPossiblePaths), pStorage, *pEngine, pAssetItem->m_aName, IStorage::TYPE_ALL, MaxTextureSize, ASSET_PREVIEW_MAX_DECODED_BYTES, nullptr, pAdmission);
+	return ExTryQueueSettingsAssetImage(std::move(vPossiblePaths), pStorage, *pEngine, pAssetItem->m_aName, IStorage::TYPE_ALL, MaxTextureSize, ASSET_PREVIEW_MAX_DECODED_BYTES, nullptr, pAdmission);
 }
 catch(const std::bad_alloc &)
 {
@@ -1648,7 +1648,7 @@ try
 		return nullptr;
 	}
 
-	return QmTryQueueSettingsAssetImage(std::move(vPossiblePaths), pStorage, *pEngine, pAssetItem->m_aName, IStorage::TYPE_ALL, MaxTextureSize, ASSET_PREVIEW_MAX_DECODED_BYTES, nullptr, pAdmission);
+	return ExTryQueueSettingsAssetImage(std::move(vPossiblePaths), pStorage, *pEngine, pAssetItem->m_aName, IStorage::TYPE_ALL, MaxTextureSize, ASSET_PREVIEW_MAX_DECODED_BYTES, nullptr, pAdmission);
 }
 catch(const std::bad_alloc &)
 {
@@ -2189,7 +2189,7 @@ namespace
 			return io_close(pFile.release()) == 0;
 
 		std::string Json;
-		if(!QmReadFileBounded(pFile.release(), MAX_LOCAL_ASSET_AUTHOR_CACHE_BYTES, Json))
+		if(!ExReadFileBounded(pFile.release(), MAX_LOCAL_ASSET_AUTHOR_CACHE_BYTES, Json))
 			return false;
 
 		bool AllocationFailed = false;
@@ -2312,7 +2312,7 @@ namespace
 
 		if(pStorage == nullptr)
 			return false;
-		if(!qm_storage::EnsureFolder(pStorage, qm_storage::STATE_WORKSHOP_DIR))
+		if(!ex_storage::EnsureFolder(pStorage, ex_storage::STATE_WORKSHOP_DIR))
 			return false;
 		std::vector<std::pair<std::string, SPersistedLocalAssetAuthor>> vSortedAuthors(Cache.m_vAuthorsByKey.begin(), Cache.m_vAuthorsByKey.end());
 		std::sort(vSortedAuthors.begin(), vSortedAuthors.end(), [](const auto &Left, const auto &Right) {
@@ -2542,7 +2542,7 @@ namespace
 		if(Asset.m_PreviewUrl.empty() || Asset.m_ThumbRemoteFailed || pHttp == nullptr || pStorage == nullptr)
 			return false;
 
-		qm_storage::EnsureFolder(pStorage, qm_storage::CACHE_WORKSHOP_THUMBS_DIR);
+		ex_storage::EnsureFolder(pStorage, ex_storage::CACHE_WORKSHOP_THUMBS_DIR);
 		auto pThumbTask = HttpGetFile(Asset.m_PreviewUrl.c_str(), pStorage, Asset.m_ThumbCachePath.c_str(), IStorage::TYPE_SAVE);
 		pThumbTask->Timeout(CTimeout{8000, 20000, 100, 10});
 		pThumbTask->LogProgress(HTTPLOG::FAILURE);
@@ -2619,7 +2619,7 @@ namespace
 		if(!vPossiblePaths.empty())
 		{
 			// 创建全异步 Job，在后台线程完成文件读取和解码
-			return QmTryQueueSettingsAssetImage(std::move(vPossiblePaths), pStorage, *pEngine, Asset.m_Name.c_str(), IStorage::TYPE_SAVE, MaxTextureSize, ASSET_PREVIEW_MAX_DECODED_BYTES, nullptr, pAdmission);
+			return ExTryQueueSettingsAssetImage(std::move(vPossiblePaths), pStorage, *pEngine, Asset.m_Name.c_str(), IStorage::TYPE_SAVE, MaxTextureSize, ASSET_PREVIEW_MAX_DECODED_BYTES, nullptr, pAdmission);
 		}
 		if(pAdmission)
 			*pAdmission = ESettingsAssetImageAdmission::FAILED;
@@ -3072,7 +3072,7 @@ namespace
 			if(NeedsBlank)
 			{
 				CMenus::SSettingsAssetMergeEntry Entry;
-				str_copy(Entry.m_aName, QM_BLANK_ASSET_NAME);
+				str_copy(Entry.m_aName, EX_BLANK_ASSET_NAME);
 				vEntries.push_back(Entry);
 			}
 			return TryMergeSettingsAssetEntries(vAssetList, vEntries, [](auto &, const auto &) {}, [Tab]() noexcept { InvalidateSettingsAssetSearchView(Tab); });
@@ -3373,7 +3373,7 @@ namespace
 
 		char aTargetPath[IO_MAX_PATH_LENGTH];
 		str_format(aTargetPath, sizeof(aTargetPath), "%s/%s.png", Category.m_pInstallFolder, ImportedAssetName.c_str());
-		CQmCheckedFileData Data;
+		CExCheckedFileData Data;
 		if(!Data.Read(*pStorage, pLegacySourcePath, IStorage::TYPE_SAVE, LOCAL_ASSET_PREVIEW_MAX_FILE_SIZE) ||
 			!WriteLegacyAssetImportFile(pStorage, aTargetPath, Data.Data(), Data.Size()))
 			return;
@@ -3415,7 +3415,7 @@ namespace
 			str_copy(aSafeId, "asset", sizeof(aSafeId));
 		char aThumbPath[IO_MAX_PATH_LENGTH];
 		// Always use webp for thumbnail cache to save space
-		str_format(aThumbPath, sizeof(aThumbPath), "%s/%s.webp", qm_storage::CACHE_WORKSHOP_THUMBS_DIR, aSafeId);
+		str_format(aThumbPath, sizeof(aThumbPath), "%s/%s.webp", ex_storage::CACHE_WORKSHOP_THUMBS_DIR, aSafeId);
 		Asset.m_ThumbCachePath = aThumbPath;
 		return WorkshopAssetHasRequiredDownloadUrl(Category.m_pId, !Asset.m_DownloadUrl.empty());
 	}
@@ -3467,9 +3467,9 @@ namespace
 	// Serialize Workshop assets to JSON file for local cache
 	static bool SaveWorkshopCache(SWorkshopHudState &WorkshopState, IStorage *pStorage, const char *pCachePath)
 	{
-		qm_storage::EnsureFolder(pStorage, qm_storage::CACHE_WORKSHOP_CATALOG_DIR);
+		ex_storage::EnsureFolder(pStorage, ex_storage::CACHE_WORKSHOP_CATALOG_DIR);
 		char aFullPath[IO_MAX_PATH_LENGTH];
-		str_format(aFullPath, sizeof(aFullPath), "%s/%s", qm_storage::CACHE_WORKSHOP_CATALOG_DIR, pCachePath);
+		str_format(aFullPath, sizeof(aFullPath), "%s/%s", ex_storage::CACHE_WORKSHOP_CATALOG_DIR, pCachePath);
 
 		char aTempPath[IO_MAX_PATH_LENGTH];
 		IStorage::FormatTmpPath(aTempPath, sizeof(aTempPath), aFullPath);
@@ -3495,14 +3495,14 @@ namespace
 		if(pCategory == nullptr)
 			return false;
 		char aFullPath[IO_MAX_PATH_LENGTH];
-		str_format(aFullPath, sizeof(aFullPath), "%s/%s", qm_storage::CACHE_WORKSHOP_CATALOG_DIR, pCachePath);
+		str_format(aFullPath, sizeof(aFullPath), "%s/%s", ex_storage::CACHE_WORKSHOP_CATALOG_DIR, pCachePath);
 
 		IOHANDLE File = pStorage->OpenFile(aFullPath, IOFLAG_READ, IStorage::TYPE_SAVE);
 		if(!File)
 			return false;
 
 		std::string Buffer;
-		if(!QmReadFileBounded(File, 1024 * 1024, Buffer))
+		if(!ExReadFileBounded(File, 1024 * 1024, Buffer))
 			return false;
 		const std::unique_ptr<json_value, decltype(&json_value_free)> pJson(JsonParse(Buffer.data(), Buffer.size()), json_value_free);
 		if(!pJson || pJson->type != json_array)
@@ -3532,7 +3532,7 @@ namespace
 				if(aSafeId[0] == '\0')
 					str_copy(aSafeId, "asset", sizeof(aSafeId));
 				char aThumbPath[IO_MAX_PATH_LENGTH];
-				str_format(aThumbPath, sizeof(aThumbPath), "%s/%s.webp", qm_storage::CACHE_WORKSHOP_THUMBS_DIR, aSafeId);
+				str_format(aThumbPath, sizeof(aThumbPath), "%s/%s.webp", ex_storage::CACHE_WORKSHOP_THUMBS_DIR, aSafeId);
 				Asset.m_ThumbCachePath = aThumbPath;
 			}
 			if(Asset.m_DownloadUrl.empty())
@@ -4602,10 +4602,10 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 
 	// 卡片换位追随：下载完成/删除后整列让位时滑过去，而不是瞬移。
 	// 按槽位序号算差值（不是屏幕矩形），切页换列直接对齐。
-	static CQmSlotReflow s_LocalCardReflow;
+	static CExSlotReflow s_LocalCardReflow;
 	static double s_LocalReflowLastSec = -1.0;
 	// 资源商店页（本地 + 商店合并在同一个列表里）用的是另一套网格，单独一条轨道。
-	static CQmSlotReflow s_CombinedCardReflow;
+	static CExSlotReflow s_CombinedCardReflow;
 	static double s_CombinedReflowLastSec = -1.0;
 
 	if(m_AssetsEditorState.m_Open)
@@ -4630,7 +4630,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 	// 子 tab 切换序号：本地/商店两个卡片网格比对重启入场动画。
 	// 网格静态存活、帧帧连续渲染，间隙启发永不触发，须显式序号制（同浏览器/设置页列表）。
 	static int s_AssetsListEntryRestartSeq = 0;
-	const bool MenuUiPerfEnabled = QmPerfEnabled();
+	const bool MenuUiPerfEnabled = ExPerfEnabled();
 	const auto AssetsUiBudgetStartTime = MenuUiPerfEnabled ? time_get_nanoseconds() : std::chrono::nanoseconds::zero();
 	gs_SettingsAssetsCardMetadataCacheHits = 0;
 	gs_SettingsAssetsCardMetadataCacheMisses = 0;
@@ -4640,7 +4640,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 	};
 
 	static CButtonContainer s_aPageTabs[NUMBER_OF_ASSETS_TABS] = {};
-	static CQmLocalizedLabelCache s_AssetsTabNames;
+	static CExLocalizedLabelCache s_AssetsTabNames;
 	s_AssetsTabNames.Refresh(g_Config.m_ClLanguagefile,
 		{
 			Localizable("Entities"),
@@ -4731,7 +4731,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 		++s_AssetsListEntryRestartSeq;
 		char aAssetsPerfTab[16];
 		str_format(aAssetsPerfTab, sizeof(aAssetsPerfTab), "%d", s_CurCustomTab);
-		StartSettingsPerfFixedWindow("settings_assets_tab_switch", SettingsPerfContextName(), CurrentQmUiPerfPage(), aAssetsPerfTab, 30);
+		StartSettingsPerfFixedWindow("settings_assets_tab_switch", SettingsPerfContextName(), CurrentExUiPerfPage(), aAssetsPerfTab, 30);
 	}
 
 	RecoverSettingsAssetCpuPressure(s_CurCustomTab);
@@ -5327,7 +5327,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 	const SSettingsResourceFrameContext ResourceFrameContext = SettingsBuildFrameContext(
 		s_AssetsScrollCooldownFrames > 0, m_SettingsScrollActive, false, s_AssetsPostScrollRecoveryFrames);
 	int RemainingHeavyResourceBatches = SettingsResourceSharedHeavyBudget(ResourceFrameContext, 4, 1);
-	const SQmPerformanceMetrics &PerfSnapshot = GameClient()->m_QmMonitoring.Snapshot().m_Performance;
+	const SExPerformanceMetrics &PerfSnapshot = GameClient()->m_ExMonitoring.Snapshot().m_Performance;
 	const bool AssetsPageSwitchActive = m_SettingsPageSwitchActive;
 	const bool AssetsTabSwitchFirstFrame = s_AssetsTabSwitchFirstFrame > 0;
 	const bool AssetsTabSwitchCooldownActive = s_AssetsTabSwitchCooldownFrames > 0;
@@ -5344,9 +5344,9 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 	str_copy(AdaptiveBudgetInput.m_aPage, "settings:assets", sizeof(AdaptiveBudgetInput.m_aPage));
 	str_copy(AdaptiveBudgetInput.m_aTab, AssetsSettingsTabName(s_CurCustomTab), sizeof(AdaptiveBudgetInput.m_aTab));
 	str_copy(AdaptiveBudgetInput.m_aContext, SettingsPerfContextName(), sizeof(AdaptiveBudgetInput.m_aContext));
-	AdaptiveBudgetInput.m_FrameMsAverage = QmUiCpuMsAverage();
-	AdaptiveBudgetInput.m_FrameMsP95 = QmUiCpuMsP95();
-	AdaptiveBudgetInput.m_TargetFrameMs = QmUiTargetFrameMs();
+	AdaptiveBudgetInput.m_FrameMsAverage = ExUiCpuMsAverage();
+	AdaptiveBudgetInput.m_FrameMsP95 = ExUiCpuMsP95();
+	AdaptiveBudgetInput.m_TargetFrameMs = ExUiTargetFrameMs();
 	AdaptiveBudgetInput.m_ScrollActive = ResourceFrameContext.m_ScrollActive;
 	AdaptiveBudgetInput.m_JumpScrollActive = ResourceFrameContext.m_JumpScrollActive;
 	AdaptiveBudgetInput.m_TabSwitchFirstFrame = AssetsTabSwitchFirstFrame || AssetsPageSwitchActive;
@@ -5451,8 +5451,8 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 	const uint64_t ResidentPreviewBytes = ShouldCollectFocusResidentStats ? CountResidentPreviewBytes() : 0;
 	const uint64_t WorkshopResidentPreviewBytes = ShouldCollectFocusResidentStats ? CountWorkshopResidentPreviewBytes() : 0;
 	const uint64_t PreviewBudgetBytes = SettingsAssetPreviewResidentBudgetBytes(
-		(size_t)g_Config.m_QmAssetsPreviewBudgetMbOverride,
-		g_Config.m_QmAssetsPreviewBudgetPercent,
+		(size_t)g_Config.m_ExAssetsPreviewBudgetMbOverride,
+		g_Config.m_ExAssetsPreviewBudgetPercent,
 		PerfSnapshot.m_GpuDedicatedVramBudgetMb);
 
 	auto LogAssetsFocusState = [&](const char *pEvent) {
@@ -5757,14 +5757,14 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 	};
 
 	auto RenderAssetsCardShell = [&](const SSettingsAssetsCardShell &Shell) {
-		// 卡片几何与圆角统一走列表卡片组件（qm_list_card）：资源贴图、工坊资源、
+		// 卡片几何与圆角统一走列表卡片组件（ex_list_card）：资源贴图、工坊资源、
 		// 指令工坊预设是同一个视觉件。这里只画静态壳——命中与悬浮白边由外层
 		// CListBox 负责，不能再登记一次交互。
-		qm_list_card::SMetrics CardFrame;
+		ex_list_card::SMetrics CardFrame;
 		CardFrame.m_UiScale = 1.0f;
 		CardFrame.m_Radius = AssetCardRadius;
 		const ColorRGBA ShellFill = Ui()->ScaleControlAlpha(ColorRGBA(0.03f, 0.04f, 0.06f, 0.16f));
-		qm_list_card::DrawStaticShell(Ui(), qm_list_card::ResolveLayout(Shell.m_CardRect, CardFrame.Scaled(), {}), ShellFill);
+		ex_list_card::DrawStaticShell(Ui(), ex_list_card::ResolveLayout(Shell.m_CardRect, CardFrame.Scaled(), {}), ShellFill);
 	};
 
 	constexpr float AssetCardFooterSpacing = 8.0f;
@@ -5847,7 +5847,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 		SAssetsCardActionLayout Layout;
 		const int64_t Now = time_get();
 		const int64_t Freq = std::max<int64_t>(1, time_freq());
-		const bool Motion = g_Config.m_QmUiMotionLevel > 0;
+		const bool Motion = g_Config.m_ExUiMotionLevel > 0;
 		const bool Interactive = !Ui()->MeasurementOnly() && !Ui()->RenderOnly();
 		const uint32_t Present = Hovered ? ((ShowPreview ? 1u : 0u) | (ShowPrimary ? 1u << 1 : 0u)) : 0u;
 		const float EaseSeconds = ui_token::motion::HOVER_FADE.m_DurationSec;
@@ -5878,7 +5878,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 	// 卡片正文右上角的悬浮动作按钮：外观、悬浮/按下反馈与点击逻辑统一复用公共图标按钮
 	// （ui_widget::DoIconButton），这里只负责出场淡入与 tooltip。图标盒 18、图形 10；
 	// 常态保留深色哑光底，保证亮贴图上的图标可读。
-	auto DrawAssetsCardHoverAction = [&](CButtonContainer *pButton, const CUIRect &Rect, float Presence, EQmIcon Icon, const char *pFallbackIcon, const char *pTooltip, bool Enabled) -> bool {
+	auto DrawAssetsCardHoverAction = [&](CButtonContainer *pButton, const CUIRect &Rect, float Presence, EExIcon Icon, const char *pFallbackIcon, const char *pTooltip, bool Enabled) -> bool {
 		if(Presence <= 0.001f || Rect.w <= 0.5f || Rect.h <= 0.5f)
 			return false;
 		const float Alpha = std::clamp(Presence, 0.0f, 1.0f);
@@ -5907,14 +5907,14 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 		s_AssetsPreviewOverlay.m_Status = pStatus != nullptr ? pStatus : "";
 		s_AssetsPreviewOverlay.m_OpenedFrame = Ui()->PopupSourceFrame();
 		s_AssetsPreviewOverlay.m_pUi = Ui();
-		if(CUiV2AnimationRuntime *pAnim = Ui()->QmAnimationRuntime())
+		if(CUiV2AnimationRuntime *pAnim = Ui()->ExAnimationRuntime())
 			pAnim->SetValue(AssetsPreviewOverlayAnimKey(), EUiAnimProperty::ALPHA, 0.0f);
 	};
 
 	auto DrawEditAction = [&](CButtonContainer &Button, const SAssetsCardActionLayout &Layout) {
 		CUIRect Edit = Layout.m_PreviewRect;
 		Edit.x -= AssetCardHoverActionSize + AssetCardHoverActionGap;
-		return DrawAssetsCardHoverAction(&Button, Edit, Layout.m_PreviewPresence, EQmIcon::PEN_TO_SQUARE, FONT_ICON_PEN_TO_SQUARE, Localize("Edit asset"), true);
+		return DrawAssetsCardHoverAction(&Button, Edit, Layout.m_PreviewPresence, EExIcon::PEN_TO_SQUARE, FONT_ICON_PEN_TO_SQUARE, Localize("Edit asset"), true);
 	};
 	auto AssetsCardHovered = [&](const void *pCardId, const void *pPreviewButton, const void *pPrimaryButton) {
 		if(Ui()->PointerInputBlocked())
@@ -5958,9 +5958,9 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 	// 时间戳挂在稳定身份上而不是按宽度分桶的预览缓存：拖宽窗口、滚动条让位
 	// 或缓存重建时不会把已经出现过的贴图重新从 0 淡入。关动效直接就位。
 	auto ResolveAssetsCardPreviewFade = [&](const char *pCardKey) -> float {
-		if(pCardKey == nullptr || pCardKey[0] == '\0' || g_Config.m_QmUiMotionLevel <= 0)
+		if(pCardKey == nullptr || pCardKey[0] == '\0' || g_Config.m_ExUiMotionLevel <= 0)
 			return 1.0f;
-		const float AppearDuration = g_Config.m_QmUiMotionLevel == 1 ? ui_token::motion::ASSETS_CARD_APPEAR_FADE_REDUCED.m_DurationSec : ui_token::motion::ASSETS_CARD_APPEAR_FADE.m_DurationSec;
+		const float AppearDuration = g_Config.m_ExUiMotionLevel == 1 ? ui_token::motion::ASSETS_CARD_APPEAR_FADE_REDUCED.m_DurationSec : ui_token::motion::ASSETS_CARD_APPEAR_FADE.m_DurationSec;
 		const int64_t Now = time_get();
 		int64_t &AppearStart = GetAssetsCardVisualState(s_CurCustomTab, pCardKey).m_PreviewAppearStart;
 		if(AppearStart == 0)
@@ -6012,7 +6012,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 			const ColorRGBA PreviousTextColor = TextRender()->GetTextColor();
 			if(PreviewState.m_FolderIsWorkshopRoot)
 				TextRender()->TextColor(Ui()->ScaleControlAlpha(ColorRGBA(1.0f, 0.78f, 0.78f, 1.0f)));
-			Ui()->DoLabel_QmIcon(&IconRect, PreviewState.m_FolderIsParent ? EQmIcon::FOLDER_OPEN : EQmIcon::FOLDER, PreviewState.m_FolderIsParent ? FONT_ICON_FOLDER_OPEN : FONT_ICON_FOLDER, 36.0f, TEXTALIGN_MC);
+			Ui()->DoLabel_ExIcon(&IconRect, PreviewState.m_FolderIsParent ? EExIcon::FOLDER_OPEN : EExIcon::FOLDER, PreviewState.m_FolderIsParent ? FONT_ICON_FOLDER_OPEN : FONT_ICON_FOLDER, 36.0f, TEXTALIGN_MC);
 			TextRender()->TextColor(PreviousTextColor);
 			TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
 			return;
@@ -6075,7 +6075,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 	// 透明度连续。返回叠在当前父层显隐上的附加系数，使最终透明度取父层与文字
 	// 出场的较小值，而不是两层 ease-out 相乘。只在文字真正绘制时盖章；关动效直接就位。
 	auto ResolveAssetsCardTextFadeScale = [&](const char *pCardKey, bool TextWillRender) -> float {
-		const int MotionLevel = g_Config.m_QmUiMotionLevel;
+		const int MotionLevel = g_Config.m_ExUiMotionLevel;
 		if(MotionLevel <= 0 || !TextWillRender || pCardKey == nullptr || pCardKey[0] == '\0')
 			return 1.0f;
 		const float ParentAlpha = std::clamp(Ui()->ControlAlphaScale(), 0.0f, 1.0f);
@@ -6086,7 +6086,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 		if(State.m_TextAppearStart == 0)
 			State.m_TextAppearStart = Now;
 		const float Elapsed = static_cast<float>(Now - State.m_TextAppearStart) / static_cast<float>(std::max<int64_t>(1, time_freq()));
-		const float ContentFade = QmListEntryFade(Elapsed, MotionLevel);
+		const float ContentFade = ExListEntryFade(Elapsed, MotionLevel);
 		return std::clamp(std::min(ParentAlpha, ContentFade) / ParentAlpha, 0.0f, 1.0f);
 	};
 
@@ -6130,7 +6130,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 			const bool FromPositive = CardState.m_TagPositiveInitialized ? CardState.m_TagPositive : Positive;
 			const uint64_t TagContentId = static_cast<uint64_t>(str_quickhash(Metadata.m_StatusLabel.c_str())) + 1;
 			const uint64_t TagNodeKey = BuildUiAnimNodeKey(AssetsCardCtx.m_ScopeHash ^ 0x54414753ULL, static_cast<uint64_t>(str_quickhash(pCardKey)));
-			const qm_text_swap::SBinding TagBinding = qm_text_swap::Resolve(AssetsCardCtx, CardState.m_TagSwap, TagNodeKey, TagContentId, Metadata.m_StatusLabel.c_str());
+			const ex_text_swap::SBinding TagBinding = ex_text_swap::Resolve(AssetsCardCtx, CardState.m_TagSwap, TagNodeKey, TagContentId, Metadata.m_StatusLabel.c_str());
 			CardState.m_TagPositive = Positive;
 			CardState.m_TagPositiveInitialized = true;
 			const ColorRGBA FromColor = FromPositive ? AssetsCardStatusReadyColor : AssetsCardStatusNetworkColor;
@@ -6180,7 +6180,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 		CUIRect IconRect, LabelRect;
 		FallbackRect.HSplitTop(FallbackRect.h * 0.58f, &IconRect, &LabelRect);
 		TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
-		Ui()->DoLabel_QmIcon(&IconRect, EQmIcon::PLAY, FONT_ICON_PLAY, 30.0f, TEXTALIGN_MC);
+		Ui()->DoLabel_ExIcon(&IconRect, EExIcon::PLAY, FONT_ICON_PLAY, 30.0f, TEXTALIGN_MC);
 		TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
 		LabelRect.Margin(6.0f, &LabelRect);
 		Ui()->DoLabel(&LabelRect, Localize("Video Background"), ContentMetrics.m_SmallSize, TEXTALIGN_MC);
@@ -6570,7 +6570,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 	if(!UsesCombinedAssetList(pCurrentCategory))
 	{
 		static CListBox s_ListBox;
-		s_ListBox.SetScrollProfile(EQmScrollProfile::SETTINGS_OUTER);
+		s_ListBox.SetScrollProfile(EExScrollProfile::SETTINGS_OUTER);
 		// 大面积卡片网格：入场整列同步淡入，不位移（整卡上下浮读作"晃"）。
 		// 胶囊行：选中/悬浮走主题轨道（选中 = Theme.m_Selected 填充、无描边），
 		// 滚动条回到覆盖式细轨。行距必须保持 0——行高里已经含 Margin 档作为卡片
@@ -6580,7 +6580,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 		s_ListBox.DoAutoSpacing(0.0f);
 		// 选中与悬浮反馈统一取主题强调色（ex_ui_accent_color）：白 8%/14%
 		// 的旧 token 不再参与行反馈，两种反馈同一份颜色、强度由组件统一补偿。
-		const ColorRGBA LocalRowFeedbackColor = Ui()->QmControlTheme().m_Selected;
+		const ColorRGBA LocalRowFeedbackColor = Ui()->ExControlTheme().m_Selected;
 		s_ListBox.SetItemColors(LocalRowFeedbackColor, LocalRowFeedbackColor, LocalRowFeedbackColor);
 		// 整数行：列表高度停在整行边界，底部不再裁出半张卡。
 		s_ListBox.SetVisibleRowRange(1, std::max(1, (int)std::floor(std::max(0.0f, CustomList.h) / LocalRowHeight)));
@@ -6610,7 +6610,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 		s_vLocalEditButtons.resize(SearchListSize);
 		s_vLocalPreviewButtons.resize(SearchListSize);
 		static char s_aPendingDeleteName[IO_MAX_PATH_LENGTH] = "";
-		static SQmPopconfirmContext s_DeleteConfirmPopup;
+		static SExPopconfirmContext s_DeleteConfirmPopup;
 		static CUIRect s_DeleteConfirmAnchor;
 		// 目标行本帧是否仍在列表里：滚出视口就自动取消确认。
 		static bool s_DeleteConfirmAnchorVisible = false;
@@ -6625,7 +6625,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 			const double ReflowNow = time_get();
 			const float ReflowDt = s_LocalReflowLastSec > 0.0 ? (float)((ReflowNow - s_LocalReflowLastSec) / time_freq()) : 0.0f;
 			s_LocalReflowLastSec = ReflowNow;
-			s_LocalCardReflow.BeginFrame(ReflowDt, LocalColumns, g_Config.m_QmUiMotionLevel == 0 || AssetsTabSwitchCooldownActive);
+			s_LocalCardReflow.BeginFrame(ReflowDt, LocalColumns, g_Config.m_ExUiMotionLevel == 0 || AssetsTabSwitchCooldownActive);
 		}
 		const SSettingsSkinListVisibleRange LocalVisibleRange = SettingsSkinListVisibleRangeForScroll(
 			s_ListBox.ScrollOffsetY(), s_ListBox.ViewHeight(), LocalRowHeight, LocalColumns, (int)SearchListSize, 1);
@@ -6834,7 +6834,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 					s_DeleteConfirmAnchor = ActionLayout.m_PrimaryAnchorRect;
 					s_DeleteConfirmAnchorVisible = true;
 				}
-				if(DrawAssetsCardHoverAction(&s_vLocalDeleteButtons[i], ActionLayout.m_PrimaryRect, ActionLayout.m_PrimaryPresence, EQmIcon::TRASH, FONT_ICON_TRASH, Localize("Delete"), true))
+				if(DrawAssetsCardHoverAction(&s_vLocalDeleteButtons[i], ActionLayout.m_PrimaryRect, ActionLayout.m_PrimaryPresence, EExIcon::TRASH, FONT_ICON_TRASH, Localize("Delete"), true))
 				{
 					DeleteLocalRequested = true;
 					str_copy(aDeleteLocalName, pItem->m_aName, sizeof(aDeleteLocalName));
@@ -6844,7 +6844,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 			}
 			if(CanEdit && DrawEditAction(s_vLocalEditButtons[i], ActionLayout))
 				EditAssetName = pItem->m_aName;
-			if(HasPreviewButton && DrawAssetsCardHoverAction(&s_vLocalPreviewButtons[i], ActionLayout.m_PreviewRect, ActionLayout.m_PreviewPresence, EQmIcon::SEARCH, AssetCardPreviewFallbackIcon, Localize("Preview"), true))
+			if(HasPreviewButton && DrawAssetsCardHoverAction(&s_vLocalPreviewButtons[i], ActionLayout.m_PreviewRect, ActionLayout.m_PreviewPresence, EExIcon::SEARCH, AssetCardPreviewFallbackIcon, Localize("Preview"), true))
 			{
 				const auto [PreviewContentWidth, PreviewContentHeight] = ComputeAssetPreviewContentSize(false, PreviewState.m_EntityBgMapPreview);
 				OpenAssetsPreviewOverlay(ActionLayout.m_PreviewAnchorRect, PreviewState.m_Texture, PreviewContentWidth, PreviewContentHeight,
@@ -6858,11 +6858,11 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 			LocalVisibleRange.m_TotalRows, LocalVisibleRange.m_VisibleRows, LocalVisibleRange.m_FirstItem, LocalVisibleRange.m_EndItem);
 		LogAssetsFramePerfStage("assets_local_list_frame", 0.0, true, aLocalListFrameExtra);
 		const int NewSelected = s_ListBox.DoEnd();
-		const bool ListScrollActive = QmMenuUiScrollPerfActive(s_ListBox.WheelConsumedThisFrame(), s_ListBox.ScrollbarActive(), s_ListBox.ScrollbarAnimating());
+		const bool ListScrollActive = ExMenuUiScrollPerfActive(s_ListBox.WheelConsumedThisFrame(), s_ListBox.ScrollbarActive(), s_ListBox.ScrollbarAnimating());
 		if(ListScrollActive)
 		{
 			StartSettingsPerfScrollWindow("assets_grid_scroll", SettingsPerfContextName(), "settings:assets", "none");
-			SQmMenuUiFramePerf MenuUiPerf;
+			SExMenuUiFramePerf MenuUiPerf;
 			MenuUiPerf.m_pPage = "settings:assets";
 			MenuUiPerf.m_pOperation = "assets_grid_scroll";
 			MenuUiPerf.m_ItemsTotal = LocalVisibleRange.m_TotalItems;
@@ -6873,7 +6873,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 			MenuUiPerf.m_CacheHits = gs_SettingsAssetsCardMetadataCacheHits;
 			MenuUiPerf.m_CacheMisses = gs_SettingsAssetsCardMetadataCacheMisses;
 			MenuUiPerf.m_CacheEvictions = gs_SettingsAssetsCardMetadataCacheEvictions;
-			QmLogMenuUiFramePerf(MenuUiPerf, Client());
+			ExLogMenuUiFramePerf(MenuUiPerf, Client());
 		}
 		const int PreviousFirstVisibleIndex = s_AssetsLastFirstVisibleIndex[s_CurCustomTab];
 		const int PreviousLastVisibleIndex = s_AssetsLastLastVisibleIndex[s_CurCustomTab];
@@ -6975,7 +6975,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 		if(s_aPendingDeleteName[0] != '\0' && !s_DeleteConfirmPopup.m_Confirmed && !s_DeleteConfirmPopup.m_Canceled)
 		{
 			if(s_DeleteConfirmAnchorVisible)
-				QmShowPopconfirm(Ui(), &s_DeleteConfirmPopup, s_DeleteConfirmAnchor, &s_ListBox.ClipRect());
+				ExShowPopconfirm(Ui(), &s_DeleteConfirmPopup, s_DeleteConfirmAnchor, &s_ListBox.ClipRect());
 			else if(Ui()->IsPopupVisible(&s_DeleteConfirmPopup))
 				Ui()->ClosePopupMenu(&s_DeleteConfirmPopup);
 		}
@@ -7008,7 +7008,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 				}
 				char aToastText[IO_MAX_PATH_LENGTH + 64];
 				str_format(aToastText, sizeof(aToastText), Localize("Deleted \"%s\""), s_aPendingDeleteName);
-				qm_ui::Toast(EQmToastKind::SUCCESS, aToastText);
+				ex_ui::Toast(EExToastKind::SUCCESS, aToastText);
 				ResetSelectedAssetToDefault(s_aPendingDeleteName);
 				// 本地 PNG 删除后，商店条目必须回到可下载区；缩略图 webp
 				// 属于商店缓存，保留在 exclient/cache/workshop/thumbs 下供回迁后的卡片继续预览。
@@ -7058,7 +7058,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 			{
 				char aToastText[IO_MAX_PATH_LENGTH + 64];
 				str_format(aToastText, sizeof(aToastText), Localize("Could not delete \"%s\""), s_aPendingDeleteName);
-				qm_ui::Toast(EQmToastKind::FAILED, aToastText);
+				ex_ui::Toast(EExToastKind::FAILED, aToastText);
 				dbg_msg("assets", "failed to delete local asset '%s' in tab %d", s_aPendingDeleteName, s_CurCustomTab);
 			}
 			s_DeleteConfirmPopup.Reset();
@@ -7514,12 +7514,12 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 					FlushPersistedLocalAssetAuthorsIfDirty(Storage(), s_CurCustomTab);
 					RefreshLocalList = true;
 					str_format(aToastText, sizeof(aToastText), Localize("Downloaded \"%s\""), Asset.m_Name.c_str());
-					qm_ui::Toast(EQmToastKind::SUCCESS, aToastText);
+					ex_ui::Toast(EExToastKind::SUCCESS, aToastText);
 				}
 				else
 				{
 					str_format(aToastText, sizeof(aToastText), Localize("Could not download \"%s\""), Asset.m_Name.c_str());
-					qm_ui::Toast(EQmToastKind::FAILED, aToastText);
+					ex_ui::Toast(EExToastKind::FAILED, aToastText);
 				}
 			}
 		}
@@ -7933,7 +7933,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 		const size_t CombinedCount = LocalAssetCount + vVisibleDownloadableAssetIndices.size();
 		// 卡片网格的统一外观：本地+商店混合列表与空/加载态共用同一份列宽估算。
 		static CListBox s_WorkshopAssetsListBox;
-		s_WorkshopAssetsListBox.SetScrollProfile(EQmScrollProfile::SETTINGS_OUTER);
+		s_WorkshopAssetsListBox.SetScrollProfile(EExScrollProfile::SETTINGS_OUTER);
 		// 大面积卡片网格：入场整列同步淡入，不位移。
 		// 胶囊行：选中/悬浮走主题轨道（选中 = Theme.m_Selected 填充、无描边），
 		// 滚动条回到覆盖式细轨；行高已含 Margin 卡片间距，行距保持 0，
@@ -7942,7 +7942,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 		s_WorkshopAssetsListBox.SetCapsuleRows(ContentMetrics.m_BodySize);
 		s_WorkshopAssetsListBox.DoAutoSpacing(0.0f);
 		// 选中与悬浮反馈统一取主题强调色，与本地资源网格、语言/主题列表同一口径。
-		const ColorRGBA WorkshopRowFeedbackColor = Ui()->QmControlTheme().m_Selected;
+		const ColorRGBA WorkshopRowFeedbackColor = Ui()->ExControlTheme().m_Selected;
 		s_WorkshopAssetsListBox.SetItemColors(WorkshopRowFeedbackColor, WorkshopRowFeedbackColor, WorkshopRowFeedbackColor);
 		// 反馈矩形贴合卡片（卡片与格子之间有半格间隙），悬浮勾白边，与本地资源网格一致。
 		s_WorkshopAssetsListBox.SetItemSelectionInset(Margin / 2.0f);
@@ -8000,7 +8000,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 				// 下载/删除会让卡片跨「本地/商店」分区换槽（可能跨好几行）：
 				// 用可视高度作夹取半径，保留方向与连续滑动，不直接瞬移或飞成一条长线。
 				s_CombinedCardReflow.SetMaxOffsetPixels(std::max(WorkshopRowHeight, WorkshopHudView.h));
-				s_CombinedCardReflow.BeginFrame(ReflowDt, Columns, g_Config.m_QmUiMotionLevel == 0 || AssetsTabSwitchCooldownActive);
+				s_CombinedCardReflow.BeginFrame(ReflowDt, Columns, g_Config.m_ExUiMotionLevel == 0 || AssetsTabSwitchCooldownActive);
 			}
 
 			static std::vector<CButtonContainer> s_vWorkshopLocalDeleteButtons;
@@ -8010,10 +8010,10 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 			s_vWorkshopLocalPreviewButtons.resize(LocalAssetTotalCount);
 
 			static char s_aWorkshopPendingDeleteName[IO_MAX_PATH_LENGTH] = "";
-			static SQmPopconfirmContext s_WorkshopDeleteConfirmPopup;
+			static SExPopconfirmContext s_WorkshopDeleteConfirmPopup;
 			static CUIRect s_WorkshopDeleteConfirmAnchor;
 			static size_t s_PendingDownloadAssetIndex = SIZE_MAX;
-			static SQmPopconfirmContext s_WorkshopDownloadConfirmPopup;
+			static SExPopconfirmContext s_WorkshopDownloadConfirmPopup;
 			static CUIRect s_WorkshopDownloadConfirmAnchor;
 			static bool s_WorkshopDeleteAnchorVisible = false;
 			static bool s_WorkshopDownloadAnchorVisible = false;
@@ -8459,7 +8459,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 							s_WorkshopDeleteConfirmAnchor = ActionLayout.m_PrimaryAnchorRect;
 							s_WorkshopDeleteAnchorVisible = true;
 						}
-						if(DrawAssetsCardHoverAction(&s_vWorkshopLocalDeleteButtons[LocalIndex], ActionLayout.m_PrimaryRect, ActionLayout.m_PrimaryPresence, EQmIcon::TRASH, FONT_ICON_TRASH, Localize("Delete"), true))
+						if(DrawAssetsCardHoverAction(&s_vWorkshopLocalDeleteButtons[LocalIndex], ActionLayout.m_PrimaryRect, ActionLayout.m_PrimaryPresence, EExIcon::TRASH, FONT_ICON_TRASH, Localize("Delete"), true))
 						{
 							DeleteLocalRequested = true;
 							str_copy(aDeleteLocalName, pItem->m_aName, sizeof(aDeleteLocalName));
@@ -8471,7 +8471,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 						EditAssetName = pItem->m_aName;
 						WorkshopActionTriggered = true;
 					}
-					if(HasPreviewButton && DrawAssetsCardHoverAction(&s_vWorkshopLocalPreviewButtons[LocalIndex], ActionLayout.m_PreviewRect, ActionLayout.m_PreviewPresence, EQmIcon::SEARCH, AssetCardPreviewFallbackIcon, Localize("Preview"), true))
+					if(HasPreviewButton && DrawAssetsCardHoverAction(&s_vWorkshopLocalPreviewButtons[LocalIndex], ActionLayout.m_PreviewRect, ActionLayout.m_PreviewPresence, EExIcon::SEARCH, AssetCardPreviewFallbackIcon, Localize("Preview"), true))
 					{
 						const auto [PreviewContentWidth, PreviewContentHeight] = ComputeAssetPreviewContentSize(true, PreviewState.m_EntityBgMapPreview);
 						OpenAssetsPreviewOverlay(ActionLayout.m_PreviewAnchorRect, PreviewState.m_Texture, PreviewContentWidth, PreviewContentHeight,
@@ -8567,7 +8567,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 					const bool HasPreviewButton = PreviewReady && PreviewState.m_Texture.IsValid();
 					const bool CardHovered = AssetsCardHovered(&Asset, HasPreviewButton ? &vWorkshopPreviewButtons[AssetIndex] : nullptr, &vWorkshopActionButtons[AssetIndex]);
 					const SAssetsCardActionLayout ActionLayout = LayoutAssetsCardActions(CardState, Shell.m_TextureRect, CardHovered, HasPreviewButton, true);
-					if(HasPreviewButton && DrawAssetsCardHoverAction(&vWorkshopPreviewButtons[AssetIndex], ActionLayout.m_PreviewRect, ActionLayout.m_PreviewPresence, EQmIcon::SEARCH, AssetCardPreviewFallbackIcon, Localize("Preview"), true))
+					if(HasPreviewButton && DrawAssetsCardHoverAction(&vWorkshopPreviewButtons[AssetIndex], ActionLayout.m_PreviewRect, ActionLayout.m_PreviewPresence, EExIcon::SEARCH, AssetCardPreviewFallbackIcon, Localize("Preview"), true))
 					{
 						const auto [PreviewContentWidth, PreviewContentHeight] = ComputeAssetPreviewContentSize(true, PreviewState.m_EntityBgMapPreview);
 						OpenAssetsPreviewOverlay(ActionLayout.m_PreviewAnchorRect, PreviewState.m_Texture, PreviewContentWidth, PreviewContentHeight,
@@ -8579,7 +8579,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 						s_WorkshopDownloadAnchorVisible = true;
 					}
 
-					const EQmIcon ActionIconEnum = Downloading ? EQmIcon::ARROW_ROTATE_RIGHT : EQmIcon::DOWNLOAD_SIMPLE;
+					const EExIcon ActionIconEnum = Downloading ? EExIcon::ARROW_ROTATE_RIGHT : EExIcon::DOWNLOAD_SIMPLE;
 					const char *pActionIcon = Downloading ? FONT_ICON_ARROW_ROTATE_RIGHT : FONT_ICON_DOWNLOAD_SIMPLE;
 					if(DrawAssetsCardHoverAction(&vWorkshopActionButtons[AssetIndex], ActionLayout.m_PrimaryRect, ActionLayout.m_PrimaryPresence, ActionIconEnum, pActionIcon,
 						   Downloading ? Localize("Downloading…") : Localize("Download"), !Downloading && !Asset.m_Installed && !PendingPromotion))
@@ -8625,11 +8625,11 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 				WorkshopVisibleRange.m_TotalRows, WorkshopVisibleRange.m_VisibleRows, WorkshopVisibleRange.m_FirstItem, WorkshopVisibleRange.m_EndItem);
 			LogAssetsFramePerfStage("assets_workshop_list_frame", 0.0, true, aWorkshopListFrameExtra);
 			const int NewCombinedSelected = s_WorkshopAssetsListBox.DoEnd();
-			const bool WorkshopListScrollActive = QmMenuUiScrollPerfActive(s_WorkshopAssetsListBox.WheelConsumedThisFrame(), s_WorkshopAssetsListBox.ScrollbarActive(), s_WorkshopAssetsListBox.ScrollbarAnimating());
+			const bool WorkshopListScrollActive = ExMenuUiScrollPerfActive(s_WorkshopAssetsListBox.WheelConsumedThisFrame(), s_WorkshopAssetsListBox.ScrollbarActive(), s_WorkshopAssetsListBox.ScrollbarAnimating());
 			if(WorkshopListScrollActive)
 			{
 				StartSettingsPerfScrollWindow("assets_grid_scroll", SettingsPerfContextName(), "settings:assets", "none");
-				SQmMenuUiFramePerf MenuUiPerf;
+				SExMenuUiFramePerf MenuUiPerf;
 				MenuUiPerf.m_pPage = "settings:assets";
 				MenuUiPerf.m_pOperation = "assets_grid_scroll";
 				MenuUiPerf.m_ItemsTotal = WorkshopVisibleRange.m_TotalItems;
@@ -8640,7 +8640,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 				MenuUiPerf.m_CacheHits = gs_SettingsAssetsCardMetadataCacheHits;
 				MenuUiPerf.m_CacheMisses = gs_SettingsAssetsCardMetadataCacheMisses;
 				MenuUiPerf.m_CacheEvictions = gs_SettingsAssetsCardMetadataCacheEvictions;
-				QmLogMenuUiFramePerf(MenuUiPerf, Client());
+				ExLogMenuUiFramePerf(MenuUiPerf, Client());
 			}
 			RefreshAssetsScrollUploadCooldownForOffset(WorkshopListScrollActive, s_WorkshopAssetsListBox.ScrollOffsetY(), s_aAssetsLastWorkshopScrollOffsetY[s_CurCustomTab], WorkshopRowHeight, WorkshopListJumpScrollActive);
 			RefreshWorkshopAssetsUploadBudget();
@@ -8682,14 +8682,14 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 			if(s_aWorkshopPendingDeleteName[0] != '\0' && !s_WorkshopDeleteConfirmPopup.m_Confirmed && !s_WorkshopDeleteConfirmPopup.m_Canceled)
 			{
 				if(s_WorkshopDeleteAnchorVisible)
-					QmShowPopconfirm(Ui(), &s_WorkshopDeleteConfirmPopup, s_WorkshopDeleteConfirmAnchor, &s_WorkshopAssetsListBox.ClipRect());
+					ExShowPopconfirm(Ui(), &s_WorkshopDeleteConfirmPopup, s_WorkshopDeleteConfirmAnchor, &s_WorkshopAssetsListBox.ClipRect());
 				else if(Ui()->IsPopupVisible(&s_WorkshopDeleteConfirmPopup))
 					Ui()->ClosePopupMenu(&s_WorkshopDeleteConfirmPopup);
 			}
 			if(s_PendingDownloadAssetIndex != SIZE_MAX && !s_WorkshopDownloadConfirmPopup.m_Confirmed && !s_WorkshopDownloadConfirmPopup.m_Canceled)
 			{
 				if(s_WorkshopDownloadAnchorVisible)
-					QmShowPopconfirm(Ui(), &s_WorkshopDownloadConfirmPopup, s_WorkshopDownloadConfirmAnchor, &s_WorkshopAssetsListBox.ClipRect());
+					ExShowPopconfirm(Ui(), &s_WorkshopDownloadConfirmPopup, s_WorkshopDownloadConfirmAnchor, &s_WorkshopAssetsListBox.ClipRect());
 				else if(Ui()->IsPopupVisible(&s_WorkshopDownloadConfirmPopup))
 					Ui()->ClosePopupMenu(&s_WorkshopDownloadConfirmPopup);
 			}
@@ -8721,7 +8721,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 					}
 					char aToastText[IO_MAX_PATH_LENGTH + 64];
 					str_format(aToastText, sizeof(aToastText), Localize("Deleted \"%s\""), s_aWorkshopPendingDeleteName);
-					qm_ui::Toast(EQmToastKind::SUCCESS, aToastText);
+					ex_ui::Toast(EExToastKind::SUCCESS, aToastText);
 					if(IsLocalAssetSelected(s_aWorkshopPendingDeleteName))
 						ApplyLocalAssetSelection("default");
 					for(SWorkshopHudAsset &Asset : WorkshopState.m_vAssets)
@@ -8753,7 +8753,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 				{
 					char aToastText[IO_MAX_PATH_LENGTH + 64];
 					str_format(aToastText, sizeof(aToastText), Localize("Could not delete \"%s\""), s_aWorkshopPendingDeleteName);
-					qm_ui::Toast(EQmToastKind::FAILED, aToastText);
+					ex_ui::Toast(EExToastKind::FAILED, aToastText);
 					dbg_msg("assets", "failed to delete local asset '%s' in tab %d", s_aWorkshopPendingDeleteName, s_CurCustomTab);
 				}
 				s_WorkshopDeleteConfirmPopup.Reset();
@@ -8867,9 +8867,9 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 	GameClient()->m_Tooltips.DoToolTip(&s_AssetsSortDropDownState.m_ButtonContainer, &SortFieldRect, Localize("Sort"));
 	static CButtonContainer s_AssetsSortDirectionId;
 	const bool SortAscending = s_AssetsSortState.m_Ascending;
-	const EQmIcon SortIcon = SortAscending ? EQmIcon::SORT_UP : EQmIcon::SORT_DOWN;
+	const EExIcon SortIcon = SortAscending ? EExIcon::SORT_UP : EExIcon::SORT_DOWN;
 	const char *pSortFallbackIcon = SortAscending ? FONT_ICON_SORT_UP : FONT_ICON_SORT_DOWN;
-	if(DoButton_Menu_QmIcon(&s_AssetsSortDirectionId, SortIcon, pSortFallbackIcon, 0, &SortDirectionRect, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, ui_token::radius::BASE))
+	if(DoButton_Menu_ExIcon(&s_AssetsSortDirectionId, SortIcon, pSortFallbackIcon, 0, &SortDirectionRect, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, ui_token::radius::BASE))
 	{
 		s_AssetsSortState.m_Ascending = !s_AssetsSortState.m_Ascending;
 		SortChanged = true;
@@ -8968,7 +8968,7 @@ void CMenus::RenderSettingsCustom(CUIRect MainView)
 	TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
 	TextRender()->SetRenderFlags(ETextRenderFlags::TEXT_RENDER_FLAG_ONLY_ADVANCE_WIDTH | ETextRenderFlags::TEXT_RENDER_FLAG_NO_X_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_Y_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_PIXEL_ALIGNMENT | ETextRenderFlags::TEXT_RENDER_FLAG_NO_OVERSIZE);
 	static CButtonContainer s_AssetsReloadBtnId;
-	if(DoButton_Menu_QmIcon(&s_AssetsReloadBtnId, EQmIcon::ARROW_ROTATE_RIGHT, FONT_ICON_ARROW_ROTATE_RIGHT, 0, &ReloadButton) || (!s_AssetsPreviewOverlay.m_Open && (Input()->KeyPress(KEY_F5) || (Input()->KeyPress(KEY_R) && Input()->ModifierIsPressed()))))
+	if(DoButton_Menu_ExIcon(&s_AssetsReloadBtnId, EExIcon::ARROW_ROTATE_RIGHT, FONT_ICON_ARROW_ROTATE_RIGHT, 0, &ReloadButton) || (!s_AssetsPreviewOverlay.m_Open && (Input()->KeyPress(KEY_F5) || (Input()->KeyPress(KEY_R) && Input()->ModifierIsPressed()))))
 	{
 		FlushPersistedLocalAssetAuthorsIfDirty(Storage(), s_CurCustomTab);
 		// 刷新只重新扫描和同步，保留当前卡片、预览贴图和滚动几何；

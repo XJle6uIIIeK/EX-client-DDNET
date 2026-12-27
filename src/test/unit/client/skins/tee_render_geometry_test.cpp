@@ -55,7 +55,7 @@ namespace
 
 TEST(TeeRenderOverride, UnchangedAppearanceBorrowsOnlyTheCurrentPlayersSkin)
 {
-	CQmTeeRenderOverride Tee;
+	CExTeeRenderOverride Tee;
 	EXPECT_EQ(Tee.Get(), nullptr);
 	const CTeeRenderInfo Original = MakeInfo();
 	Tee.SetSource(&Original);
@@ -72,15 +72,15 @@ TEST(TeeRenderOverride, UnchangedAppearanceBorrowsOnlyTheCurrentPlayersSkin)
 TEST(TeeRenderOverride, SameSlotDropsLastFramesEffectsWhenTheSkinSourceIsReused)
 {
 	CTeeRenderInfo Original = MakeInfo();
-	CQmTeeRenderOverride Tee(&Original);
+	CExTeeRenderOverride Tee(&Original);
 	Tee.SetFlags(TEE_EFFECT_FROZEN | TEE_NO_WEAPON);
-	Tee.Edit().m_QmSkinOutlineWidth = 2;
+	Tee.Edit().m_ExSkinOutlineWidth = 2;
 
 	Original.m_ColorBody = ColorRGBA(0, 0, 1, 1);
 	Tee.SetSource(&Original);
 	EXPECT_EQ(Tee.Get(), &Original);
 	EXPECT_EQ(Tee.Get()->m_TeeRenderFlags, 0);
-	EXPECT_EQ(Tee.Get()->m_QmSkinOutlineWidth, 0);
+	EXPECT_EQ(Tee.Get()->m_ExSkinOutlineWidth, 0);
 	EXPECT_EQ(Tee.Get()->m_ColorBody, ColorRGBA(0, 0, 1, 1));
 }
 
@@ -88,24 +88,24 @@ TEST(TeeRenderOverride, SuccessiveEffectsShareOneCopyAndLeaveTheSourceUntouched)
 {
 	CTeeRenderInfo Original = MakeInfo();
 	Original.m_TeeRenderFlags = TEE_EFFECT_SPARKLE;
-	CQmTeeRenderOverride Tee(&Original);
+	CExTeeRenderOverride Tee(&Original);
 	Tee.SetFlags(0);
 	const auto *pCopy = Tee.Get();
 	ASSERT_NE(pCopy, &Original);
 	Tee.Edit().m_ColorBody = ColorRGBA(1, 0, 0, 1);
-	Tee.Edit().m_QmSkinOutlineWidth = 2;
+	Tee.Edit().m_ExSkinOutlineWidth = 2;
 	EXPECT_EQ(Tee.Get(), pCopy);
 	EXPECT_EQ(Tee.Get()->m_ColorBody, ColorRGBA(1, 0, 0, 1));
-	EXPECT_EQ(Tee.Get()->m_QmSkinOutlineWidth, 2);
+	EXPECT_EQ(Tee.Get()->m_ExSkinOutlineWidth, 2);
 	EXPECT_EQ(Tee.Get()->m_TeeRenderFlags, 0);
 	EXPECT_EQ(Original.m_TeeRenderFlags, TEE_EFFECT_SPARKLE);
 	EXPECT_EQ(Original.m_ColorBody, ColorRGBA(1, 1, 1, 1));
-	EXPECT_EQ(Original.m_QmSkinOutlineWidth, 0);
+	EXPECT_EQ(Original.m_ExSkinOutlineWidth, 0);
 
 	const CTeeRenderInfo Other;
 	Tee.SetSource(&Other);
 	EXPECT_EQ(Tee.Get(), &Other);
-	EXPECT_EQ(Tee.Get()->m_QmSkinOutlineWidth, 0);
+	EXPECT_EQ(Tee.Get()->m_ExSkinOutlineWidth, 0);
 }
 
 TEST(TeeNinjaAppearance, DisabledColorFreezeUsesTheOriginalNinjaTextureColors)

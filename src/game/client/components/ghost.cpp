@@ -17,14 +17,14 @@
 
 #include <game/client/components/menus.h>
 #include <game/client/components/players.h>
-#include <game/client/components/qmclient/demo_display.h>
-#include <game/client/components/qmclient/ghost_start_detection.h>
-#include <game/client/components/qmclient/ghost_team_metadata.h>
-#include <game/client/components/qmclient/ghost_timeline.h>
-#include <game/client/components/qmclient/media_paths.h>
-#include <game/client/components/qmclient/practice_timeline.h>
-#include <game/client/components/qmclient/race_timing.h>
-#include <game/client/components/qmclient/rank_view_timeline.h>
+#include <game/client/components/exclient/demo_display.h>
+#include <game/client/components/exclient/ghost_start_detection.h>
+#include <game/client/components/exclient/ghost_team_metadata.h>
+#include <game/client/components/exclient/ghost_timeline.h>
+#include <game/client/components/exclient/media_paths.h>
+#include <game/client/components/exclient/practice_timeline.h>
+#include <game/client/components/exclient/race_timing.h>
+#include <game/client/components/exclient/rank_view_timeline.h>
 #include <game/client/components/skins.h>
 #include <game/client/components/tclient/fast_practice.h>
 #include <game/client/gameclient.h>
@@ -50,9 +50,9 @@ void CGhost::GetGhostCharacter(CGhostCharacter *pGhostChar, const CNetObj_Charac
 	pGhostChar->m_VelX = pChar->m_VelX;
 	// m_VelY 不参与回放插值，改作显式冻结标记（见 ghost_freeze_bar.h）：
 	// 旧版文件没有标记位，播放侧才回退到“武器=忍者”的历史判定。
-	pGhostChar->m_VelY = QmEncodeGhostFreezeMarker(pDDnetChar != nullptr ? QmGhostFreezeTicksFromEnd(pDDnetChar->m_FreezeEnd, pChar->m_Tick) : 0);
+	pGhostChar->m_VelY = ExEncodeGhostFreezeMarker(pDDnetChar != nullptr ? ExGhostFreezeTicksFromEnd(pDDnetChar->m_FreezeEnd, pChar->m_Tick) : 0);
 	pGhostChar->m_Angle = pChar->m_Angle;
-	pGhostChar->m_Direction = QmEncodeGhostDirection(pChar->m_Direction, pDDnetChar != nullptr ? pDDnetChar->m_StrongWeakId : 0);
+	pGhostChar->m_Direction = ExEncodeGhostDirection(pChar->m_Direction, pDDnetChar != nullptr ? pDDnetChar->m_StrongWeakId : 0);
 	pGhostChar->m_Weapon = pChar->m_Weapon;
 	pGhostChar->m_HookState = pChar->m_HookState;
 	pGhostChar->m_HookX = pChar->m_HookX;
@@ -69,7 +69,7 @@ void CGhost::GetNetObjCharacter(CNetObj_Character *pChar, const CGhostCharacter 
 	pChar->m_VelX = pGhostChar->m_VelX;
 	pChar->m_VelY = 0;
 	pChar->m_Angle = pGhostChar->m_Angle;
-	pChar->m_Direction = QmDecodeGhostDirection(pGhostChar->m_Direction);
+	pChar->m_Direction = ExDecodeGhostDirection(pGhostChar->m_Direction);
 	pChar->m_Weapon = pGhostChar->m_Weapon;
 	pChar->m_HookState = pGhostChar->m_HookState;
 	pChar->m_HookX = pGhostChar->m_HookX;
@@ -98,7 +98,7 @@ void CGhost::GetPath(char *pBuf, int Size, const char *pPlayerName, int Time) co
 		str_format(aLogical, sizeof(aLogical), "ghosts/%s_%s_%s_tmp_%d.gho", pMap, aPlayerName, aSha256, pid());
 	else
 		str_format(aLogical, sizeof(aLogical), "ghosts/%s_%s_%d.%03d_%s_%s.gho", pMap, aPlayerName, Time / 1000, Time % 1000, aTimestamp, aSha256);
-	const std::string Path = qmclient::media_paths::Resolve(Storage(), g_Config, aLogical);
+	const std::string Path = exclient::media_paths::Resolve(Storage(), g_Config, aLogical);
 	if(Path.empty())
 	{
 		if(Size > 0)
@@ -110,7 +110,7 @@ void CGhost::GetPath(char *pBuf, int Size, const char *pPlayerName, int Time) co
 
 std::string CGhost::GetGhostDir() const
 {
-	return qmclient::media_paths::Directory(Storage(), g_Config, qmclient::media_paths::EKind::GHOSTS);
+	return exclient::media_paths::Directory(Storage(), g_Config, exclient::media_paths::EKind::GHOSTS);
 }
 
 int CGhost::GetGhostDirStorageType() const
@@ -180,10 +180,10 @@ bool CGhost::IsSlotLoadedWith(int Slot, const char *pFilename) const
 
 void CGhost::CheckStart()
 {
-	const auto RaceTick = qm_race_timing::DecodeStartTick(GameClient()->m_Snap.m_pGameInfoObj->m_WarmupTimer);
+	const auto RaceTick = ex_race_timing::DecodeStartTick(GameClient()->m_Snap.m_pGameInfoObj->m_WarmupTimer);
 	int RenderTick = m_NewRenderTick;
 
-	if(qm_race_timing::IsNewServerStart(GameClient()->LastRaceTick(), RaceTick, Client()->GameTick(g_Config.m_ClDummy), Client()->GameTickSpeed()))
+	if(ex_race_timing::IsNewServerStart(GameClient()->LastRaceTick(), RaceTick, Client()->GameTick(g_Config.m_ClDummy), Client()->GameTickSpeed()))
 	{
 		if(m_Rendering && m_RenderingStartedByServer) // race restarted: stop rendering
 			StopRender();
@@ -228,9 +228,9 @@ void CGhost::CheckStartLocal(bool Predicted)
 		{
 			const auto *pPrev = GameClient()->m_Snap.m_pLocalPrevCharacter;
 			const auto *pCur = GameClient()->m_Snap.m_pLocalCharacter;
-			const qm_ghost_start::SSample Prev{pPrev->m_Tick, Client()->PrevGameTick(g_Config.m_ClDummy), vec2(pPrev->m_X, pPrev->m_Y)};
-			const qm_ghost_start::SSample Cur{pCur->m_Tick, Client()->GameTick(g_Config.m_ClDummy), vec2(pCur->m_X, pCur->m_Y)};
-			const int RecordTick = qm_ghost_start::FindStartTick(Prev, Cur, m_LastDeathTick, m_AllowRestart,
+			const ex_ghost_start::SSample Prev{pPrev->m_Tick, Client()->PrevGameTick(g_Config.m_ClDummy), vec2(pPrev->m_X, pPrev->m_Y)};
+			const ex_ghost_start::SSample Cur{pCur->m_Tick, Client()->GameTick(g_Config.m_ClDummy), vec2(pCur->m_X, pCur->m_Y)};
+			const int RecordTick = ex_ghost_start::FindStartTick(Prev, Cur, m_LastDeathTick, m_AllowRestart,
 				[this](vec2 PrevPos, vec2 Pos) { return GameClient()->RaceHelper()->IsStart(PrevPos, Pos); });
 			if(RecordTick != -1)
 			{
@@ -256,7 +256,7 @@ void CGhost::TryRenderStart(int Tick, bool ServerControl)
 
 void CGhost::OnNewSnapshot()
 {
-	// QmClient: 查看模式由手动时间线驱动，跑图起跑检测不参与
+	// ExClient: 查看模式由手动时间线驱动，跑图起跑检测不参与
 	if(m_ManualMode)
 		return;
 	if(!g_Config.m_ClRaceGhost || Client()->State() != IClient::STATE_ONLINE ||
@@ -294,24 +294,24 @@ void CGhost::OnNewPredictedSnapshot()
 		CheckStartLocal(true);
 }
 
-// 练习组里的交互时间线：与 Rank 1 查看模式读取的 .qmevt 完全同格式
+// 练习组里的交互时间线：与 Rank 1 查看模式读取的 .exevt 完全同格式
 // （事件 / 开关状态 / 消息 三段）。消息段练习里没有，写 0 条。
 static bool WritePracticeViewTimeline(IStorage *pStorage, const char *pGroupDir,
 	const std::vector<SLocalActorEvent> &vEvents, const std::vector<SLocalSwitchState> &vSwitchStates)
 {
 	char aPath[IO_MAX_PATH_LENGTH];
-	str_format(aPath, sizeof(aPath), "%s/events.qmevt", pGroupDir);
+	str_format(aPath, sizeof(aPath), "%s/events.exevt", pGroupDir);
 	char aTmpPath[IO_MAX_PATH_LENGTH];
 	str_format(aTmpPath, sizeof(aTmpPath), "%s.tmp_%d", aPath, pid());
-	const int StorageType = qmclient::media_paths::StorageType(aPath);
+	const int StorageType = exclient::media_paths::StorageType(aPath);
 	pStorage->RemoveFile(aTmpPath, StorageType);
 	IOHANDLE File = pStorage->OpenFile(aTmpPath, IOFLAG_WRITE, StorageType);
 	if(File == nullptr)
 		return false;
 
 	// 写出逻辑统一在 rank_view_timeline：练习只负责把中性轨迹适配成查看格式。
-	const qmclient::rank_ghost::SViewTimeline Timeline = QmBuildPracticeViewTimeline(vEvents, vSwitchStates);
-	const bool Written = qmclient::rank_ghost::WriteViewTimeline(File, Timeline);
+	const exclient::rank_ghost::SViewTimeline Timeline = ExBuildPracticeViewTimeline(vEvents, vSwitchStates);
+	const bool Written = exclient::rank_ghost::WriteViewTimeline(File, Timeline);
 	const bool Closed = io_close(File) == 0;
 	if(!Written || !Closed)
 	{
@@ -357,7 +357,7 @@ bool CGhost::SavePracticeTrack(const char *pName, const SLocalSegment &Segment)
 	if(Len <= 4 || !str_endswith(aGroupDir, ".gho"))
 		return false;
 	aGroupDir[Len - 4] = '\0';
-	const int GroupStorageType = qmclient::media_paths::StorageType(aGroupDir);
+	const int GroupStorageType = exclient::media_paths::StorageType(aGroupDir);
 	if(!Storage()->CreateFolder(aGroupDir, GroupStorageType) && !Storage()->FolderExists(aGroupDir, GroupStorageType))
 		return false;
 
@@ -398,11 +398,11 @@ bool CGhost::SavePracticeTrack(const char *pName, const SLocalSegment &Segment)
 		GhostRecorder()->WriteData(GHOSTDATA_TYPE_SKIN, &Skin, sizeof(CGhostSkin));
 		for(const SLocalActorFrame &LocalFrame : Track.m_vFrames)
 		{
-			CNetObj_Character Obj = QmLocalWorldFrameToNetObj(LocalFrame);
+			CNetObj_Character Obj = ExLocalWorldFrameToNetObj(LocalFrame);
 			CGhostCharacter GhostChar;
 			GetGhostCharacter(&GhostChar, &Obj, nullptr);
 			// 练习轨没有 DDNetCharacter，冻结信息直接取录制帧里的剩余 tick。
-			GhostChar.m_VelY = QmEncodeGhostFreezeMarker(LocalFrame.m_FreezeTicks);
+			GhostChar.m_VelY = ExEncodeGhostFreezeMarker(LocalFrame.m_FreezeTicks);
 			GhostRecorder()->WriteData(GHOSTDATA_TYPE_CHARACTER, &GhostChar, sizeof(CGhostCharacter));
 		}
 		if(!GhostRecorder()->Stop((int)Track.m_vFrames.size(), TimeMs))
@@ -419,8 +419,8 @@ bool CGhost::SavePracticeTrack(const char *pName, const SLocalSegment &Segment)
 	}
 
 	char aTeamPath[IO_MAX_PATH_LENGTH];
-	str_format(aTeamPath, sizeof(aTeamPath), "%s/%s", aGroupDir, QmGhostTeamMetadataName());
-	if(!QmWriteGhostTeamMetadata(Storage(), aTeamPath, vTeamEntries))
+	str_format(aTeamPath, sizeof(aTeamPath), "%s/%s", aGroupDir, ExGhostTeamMetadataName());
+	if(!ExWriteGhostTeamMetadata(Storage(), aTeamPath, vTeamEntries))
 		log_error("ghost", "failed to write practice ghost team metadata '%s'", aTeamPath);
 	return WritePracticeViewTimeline(Storage(), aGroupDir, Segment.m_vEvents, Segment.m_vSwitchStates);
 }
@@ -451,7 +451,7 @@ namespace
 		char aEvents[IO_MAX_PATH_LENGTH];
 		char aMain[IO_MAX_PATH_LENGTH];
 		str_format(aDir, sizeof(aDir), "%s/%s", pCtx->m_pGhostDir, pInfo->m_pName);
-		str_format(aEvents, sizeof(aEvents), "%s/events.qmevt", aDir);
+		str_format(aEvents, sizeof(aEvents), "%s/events.exevt", aDir);
 		str_format(aMain, sizeof(aMain), "%s/track0.gho", aDir);
 		if(!pCtx->m_pStorage->FileExists(aEvents, pCtx->m_StorageType))
 			return 0;
@@ -551,7 +551,7 @@ void CGhost::OnRender()
 	// 玩家周围 200x200 的盒子
 	ScreenRect.Expand(100.0f);
 
-	// QmClient: 先算出本帧每个可见虚影的插值数据再统一绘制。
+	// ExClient: 先算出本帧每个可见虚影的插值数据再统一绘制。
 	// 查看模式必须先把所有 hook 画完再画所有 Tee——与 demo 播放的玩家渲染
 	// 顺序（CPlayers::OnRender：先全部 hook，再全部 Tee）一致；否则多轨回放里
 	// 靠后虚影的 hook 会压在前一个虚影的 Tee 上，出现“hook 盖住 Tee”。
@@ -565,8 +565,8 @@ void CGhost::OnRender()
 		if(Ghost.Empty() || !Ghost.m_pManagedTeeRenderInfo || (m_ManualMode && !m_ManualPlan.m_aSlots[Slot]))
 			continue;
 
-		int64_t GhostTick = qm_ghost_timeline::OffsetTick(Ghost.m_StartTick, PlaybackTick, PlaybackOrigin);
-		// QmClient：查看模式把播放头钳在轨迹首尾采样内——播到尽头时虚影停在最后一帧，
+		int64_t GhostTick = ex_ghost_timeline::OffsetTick(Ghost.m_StartTick, PlaybackTick, PlaybackOrigin);
+		// ExClient：查看模式把播放头钳在轨迹首尾采样内——播到尽头时虚影停在最后一帧，
 		// 而不是让只前进的快照游标越界置 -1 后整只虚影消失（跑图模式保持原语义）
 		if(m_ManualMode)
 			GhostTick = std::clamp<int64_t>(GhostTick, Ghost.m_Path.Get(0)->m_Tick, Ghost.m_Path.Get(Ghost.m_Path.Size() - 1)->m_Tick);
@@ -590,13 +590,13 @@ void CGhost::OnRender()
 		Draw.m_Slot = Slot;
 		GetNetObjCharacter(&Draw.m_Player, Ghost.m_Path.Get(CurPos));
 		GetNetObjCharacter(&Draw.m_Prev, Ghost.m_Path.Get(PrevPos));
-		Draw.m_StrongWeakId = QmDecodeGhostStrongWeak(Ghost.m_Path.Get(CurPos)->m_Direction);
+		Draw.m_StrongWeakId = ExDecodeGhostStrongWeak(Ghost.m_Path.Get(CurPos)->m_Direction);
 		Draw.m_HasStrongWeak = Draw.m_StrongWeakId >= 0;
 
 		const int64_t TickDiff = static_cast<int64_t>(Draw.m_Player.m_Tick) - Draw.m_Prev.m_Tick;
 		if(TickDiff > 0)
 		{
-			// QmClient：查看模式使用手动时间线的插值相位；本地预测相位会持续波动，
+			// ExClient：查看模式使用手动时间线的插值相位；本地预测相位会持续波动，
 			// 暂停/播完时直接沿用会让虚影在末段两点间抖动
 			const auto &Practice = GameClient()->m_FastPractice;
 			float IntraPhase = Client()->PredIntraGameTick(g_Config.m_ClDummy);
@@ -618,21 +618,21 @@ void CGhost::OnRender()
 		else
 		{
 			int AttackTick;
-			if(!qm_ghost_timeline::MapAttack(Draw.m_Player.m_AttackTick, GhostTick,
+			if(!ex_ghost_timeline::MapAttack(Draw.m_Player.m_AttackTick, GhostTick,
 				   Client()->GameTick(g_Config.m_ClDummy), Client()->PrevGameTick(g_Config.m_ClDummy), AttackTick))
 				continue;
 			Draw.m_Player.m_AttackTick = AttackTick;
 		}
-		if(!qm_ghost_render::Position(Draw.m_Prev, Draw.m_Player, Draw.m_IntraTick, Draw.m_Pos))
+		if(!ex_ghost_render::Position(Draw.m_Prev, Draw.m_Player, Draw.m_IntraTick, Draw.m_Pos))
 			continue;
 
-		// QmClient：新格式在 m_VelY 写显式冻结标记；旧格式没有标记位时才回退到
+		// ExClient：新格式在 m_VelY 写显式冻结标记；旧格式没有标记位时才回退到
 		// WEAPON_NINJA 判定（兼容旧幽灵文件，代价是旧文件里的真实忍者帧仍会被
 		// 当作冻结）。冻结表现完全复刻 demo 播放的玩家渲染（players.cpp）：
 		// 冰冻着色 + 隐藏武器、旧版卡塔纳手随 TClient 的 ex_frozen_katana、
 		// 忍者皮肤随 cl_show_ninja
 		const CGhostCharacter *pCurFrame = Ghost.m_Path.Get(CurPos);
-		const bool GhostFrozen = QmGhostFrameFrozen(pCurFrame->m_VelY, pCurFrame->m_Weapon == WEAPON_NINJA);
+		const bool GhostFrozen = ExGhostFrameFrozen(pCurFrame->m_VelY, pCurFrame->m_Weapon == WEAPON_NINJA);
 		unsigned FrozenFlags = 0;
 		int RenderWeapon = Draw.m_Player.m_Weapon;
 		if(GhostFrozen)
@@ -641,7 +641,7 @@ void CGhost::OnRender()
 			// 数据中武器被用作冻结标记，还原为原始武器（DDRace 默认为锤）；
 			// 开启 ex_frozen_katana 时保留忍者武器以复现旧版卡塔纳手
 			RenderWeapon = WEAPON_HAMMER;
-			if(g_Config.m_QmFreezeKatana > 0)
+			if(g_Config.m_ExFreezeKatana > 0)
 			{
 				RenderWeapon = WEAPON_NINJA;
 				FrozenFlags &= ~TEE_NO_WEAPON;
@@ -667,12 +667,12 @@ void CGhost::OnRender()
 					Draw.m_OwnRenderInfo.m_ColorFeet = ColorRGBA(1, 1, 1);
 
 					// 与玩家侧 TClient 的彩色冻结皮肤一致（ex_color_freeze）
-					if(g_Config.m_QmColorFreeze)
+					if(g_Config.m_ExColorFreeze)
 					{
 						const CTeeRenderInfo &OwnInfo = *Draw.m_pSharedRenderInfo;
 						Draw.m_OwnRenderInfo.m_CustomColoredSkin = OwnInfo.m_CustomColoredSkin;
-						Draw.m_OwnRenderInfo.m_ColorFeet = g_Config.m_QmColorFreezeFeet ? OwnInfo.m_ColorFeet : ColorRGBA(1, 1, 1);
-						const float Darken = (g_Config.m_QmColorFreezeDarken / 100.0f) * 0.5f + 0.5f;
+						Draw.m_OwnRenderInfo.m_ColorFeet = g_Config.m_ExColorFreezeFeet ? OwnInfo.m_ColorFeet : ColorRGBA(1, 1, 1);
+						const float Darken = (g_Config.m_ExColorFreezeDarken / 100.0f) * 0.5f + 0.5f;
 						const ColorRGBA Body = OwnInfo.m_CustomColoredSkin ? OwnInfo.m_ColorBody : ColorRGBA(1, 1, 1);
 						Draw.m_OwnRenderInfo.m_ColorBody = ColorRGBA(Body.r * Darken, Body.g * Darken, Body.b * Darken, 1.0f);
 					}
@@ -680,7 +680,7 @@ void CGhost::OnRender()
 			}
 		}
 
-		// QmClient: 查看模式记录每个槽位虚影的插值位置（镜头跟随用）
+		// ExClient: 查看模式记录每个槽位虚影的插值位置（镜头跟随用）
 		if(m_ManualMode)
 		{
 			m_aManualRenderPos[Slot] = Draw.m_Pos;
@@ -702,7 +702,7 @@ void CGhost::OnRender()
 		for(size_t i = 0; i < m_GhostDraws.Size(); ++i)
 		{
 			const SGhostDrawData &Draw = *m_GhostDraws.Get(i);
-			CQmTeeRenderOverride Tee(ResolveRenderInfo(Draw));
+			CExTeeRenderOverride Tee(ResolveRenderInfo(Draw));
 			GameClient()->m_Players.RenderHook(ScreenRect, &Draw.m_Prev, &Draw.m_Player, Tee.Get(), -2, Draw.m_IntraTick);
 			GameClient()->m_Players.RenderPlayer(ScreenRect, &Draw.m_Prev, &Draw.m_Player, Tee, -2, Draw.m_IntraTick);
 		}
@@ -718,7 +718,7 @@ void CGhost::OnRender()
 	for(size_t i = 0; i < m_GhostDraws.Size(); ++i)
 	{
 		const SGhostDrawData &Draw = *m_GhostDraws.Get(i);
-		CQmTeeRenderOverride Tee(ResolveRenderInfo(Draw));
+		CExTeeRenderOverride Tee(ResolveRenderInfo(Draw));
 		GameClient()->m_Players.RenderPlayer(ScreenRect, &Draw.m_Prev, &Draw.m_Player, Tee, -2, Draw.m_IntraTick, Draw.m_AttackTimeOverride);
 	}
 	int PrimaryStrongWeakId = -1;
@@ -732,7 +732,7 @@ void CGhost::OnRender()
 		}
 	}
 
-	// QmClient: 查看模式下为每个虚影标注名字（多轨回放的信息可读性，对齐 demo 播放器）
+	// ExClient: 查看模式下为每个虚影标注名字（多轨回放的信息可读性，对齐 demo 播放器）
 	// 名字尺寸跟随客户端名字牌大小设置；方向键指示与名字牌共用 cl_show_direction 数据
 	for(size_t i = 0; i < m_GhostDraws.Size(); ++i)
 	{
@@ -750,7 +750,7 @@ void CGhost::OnRender()
 		}
 
 		// 强弱钩与官方 demo 名字牌同语义：主选手作为参照，其它成员显示强/弱钩。
-		const auto DisplaySettings = qm_demo_display::Resolve(g_Config, true, false);
+		const auto DisplaySettings = ex_demo_display::Resolve(g_Config, true, false);
 		if(Draw.m_HasStrongWeak && PrimaryStrongWeakId >= 0 && DisplaySettings.StrongWeakEnabled())
 		{
 			const bool Own = Draw.m_Slot == m_ManualPlan.m_PrimarySlot;
@@ -766,8 +766,8 @@ void CGhost::OnRender()
 					TeePos.x - (NameWidth > 0.0f ? NameWidth * 0.5f + StrongSize * 0.75f + 4.0f : 0.0f),
 					TeePos.y - 56.0f);
 				const ColorRGBA StrongColor = State > 0 ?
-								      color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmNameplateStrongHookColor)) :
-							      State < 0 ? color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmNameplateWeakHookColor)) :
+								      color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ExNameplateStrongHookColor)) :
+							      State < 0 ? color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ExNameplateWeakHookColor)) :
 									  ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f);
 				Graphics()->TextureSet(g_pData->m_aImages[IMAGE_STRONGWEAK].m_Id);
 				Graphics()->QuadsBegin();
@@ -788,9 +788,9 @@ void CGhost::OnRender()
 		}
 
 		// 查看模式使用共用 demo 的方向显示配置，主选手作为回放的自身成员。
-		const int Direction = qm_demo_display::Resolve(g_Config, true, false).m_Direction;
+		const int Direction = ex_demo_display::Resolve(g_Config, true, false).m_Direction;
 		const bool Own = Draw.m_Slot == m_ManualPlan.m_PrimarySlot;
-		if(!g_Config.m_QmRankGhostShowDirection || Direction == 0 || (Direction == 1 && Own) || (Direction == 3 && !Own))
+		if(!g_Config.m_ExRankGhostShowDirection || Direction == 0 || (Direction == 1 && Own) || (Direction == 3 && !Own))
 			continue;
 		const float DirSize = 18.0f + 20.0f * g_Config.m_ClNamePlatesSize / 100.0f;
 		const bool DirLeft = Draw.m_Player.m_Direction == -1;
@@ -984,12 +984,12 @@ try
 		{
 			const CGhostCharacter *pFrame = Ghost.m_Path.Get(Index);
 			const int64_t RelativeTick = static_cast<int64_t>(pFrame->m_Tick) - Ghost.m_StartTick;
-			if(!qm_ghost_timeline::FitsInt(RelativeTick))
+			if(!ex_ghost_timeline::FitsInt(RelativeTick))
 				return false;
 			vRelativeTicks.push_back(static_cast<int>(RelativeTick));
-			vFrozen.push_back(QmGhostFrameFrozen(pFrame->m_VelY, pFrame->m_Weapon == WEAPON_NINJA) ? 1 : 0);
+			vFrozen.push_back(ExGhostFrameFrozen(pFrame->m_VelY, pFrame->m_Weapon == WEAPON_NINJA) ? 1 : 0);
 		}
-		QmCollectGhostFreezeSpans(vRelativeTicks, vFrozen, aFreezeSpans[Slot]);
+		ExCollectGhostFreezeSpans(vRelativeTicks, vFrozen, aFreezeSpans[Slot]);
 	}
 	return true;
 }
@@ -1023,7 +1023,7 @@ void CGhost::RenderManualFreezeBars()
 	{
 		if(!m_ManualPlan.m_aSlots[Slot] || !m_aManualRenderPosValid[Slot])
 			continue;
-		const float FreezeProgress = QmGhostFreezeProgress(m_aManualFreezeSpans[Slot], PlaybackTick);
+		const float FreezeProgress = ExGhostFreezeProgress(m_aManualFreezeSpans[Slot], PlaybackTick);
 		if(FreezeProgress <= 0.0f)
 			continue;
 		GameClient()->m_FreezeBars.RenderBarAt(m_aManualRenderPos[Slot], FreezeProgress);
@@ -1032,7 +1032,7 @@ void CGhost::RenderManualFreezeBars()
 
 bool CGhost::StartRenderManual(const std::vector<int> &vSlots, int FirstTick)
 {
-	qm_ghost_manual::CPlan<MAX_ACTIVE_GHOSTS> Candidate;
+	ex_ghost_manual::CPlan<MAX_ACTIVE_GHOSTS> Candidate;
 	if(!Candidate.Prepare(vSlots, [this](int Slot) { return &m_aActiveGhosts[Slot]; }, FirstTick))
 		return false;
 	TManualFreezeSpans aFreezeSpans;
@@ -1076,7 +1076,7 @@ bool CGhost::GetManualRenderPosAtTick(int Slot, int Tick, vec2 *pOut) const
 	if(Size <= 0)
 		return false;
 
-	const int64_t TargetTick = qm_ghost_timeline::OffsetTick(Ghost.m_StartTick, std::clamp(Tick, 0, ManualEndTick()), 0);
+	const int64_t TargetTick = ex_ghost_timeline::OffsetTick(Ghost.m_StartTick, std::clamp(Tick, 0, ManualEndTick()), 0);
 	int Lo = 0;
 	int Hi = Size - 1;
 	while(Lo < Hi)
@@ -1137,7 +1137,7 @@ void CGhost::ManualSeek(int RelativeTick)
 	{
 		if(Ghost.Empty())
 			continue;
-		const int64_t TargetTick = qm_ghost_timeline::OffsetTick(Ghost.m_StartTick, PlaybackTick, 0);
+		const int64_t TargetTick = ex_ghost_timeline::OffsetTick(Ghost.m_StartTick, PlaybackTick, 0);
 		const int Size = Ghost.m_Path.Size();
 		int Pos = 0;
 		int Last = 0;
@@ -1255,7 +1255,7 @@ bool CGhost::ReadTrack(IGhostLoader &Loader, const char *pFilename, const char *
 	if(Error)
 		return false;
 
-	if(!qm_ghost_timeline::Prepare(Candidate.m_Path, FoundCharacterTick, Candidate.m_StartTick))
+	if(!ex_ghost_timeline::Prepare(Candidate.m_Path, FoundCharacterTick, Candidate.m_StartTick))
 	{
 		log_error_color(LOG_COLOR_GHOST, "ghost", "Failed to read ghost data: invalid timeline");
 		return false;
@@ -1403,7 +1403,7 @@ void CGhost::OnMessage(int MsgType, void *pRawMsg)
 		{
 			if(m_Recording)
 				StopRecord();
-			// QmClient: 查看模式与玩家生死无关，继续播放
+			// ExClient: 查看模式与玩家生死无关，继续播放
 			if(!m_ManualMode)
 				StopRender();
 			m_LastDeathTick = Client()->GameTick(g_Config.m_ClDummy);
@@ -1435,7 +1435,7 @@ void CGhost::OnMessage(int MsgType, void *pRawMsg)
 			{
 				if(m_Recording)
 					StopRecord(Time);
-				// QmClient: 查看模式不受本人完赛影响，继续独立时间线播放
+				// ExClient: 查看模式不受本人完赛影响，继续独立时间线播放
 				if(!m_ManualMode)
 					StopRender();
 			}

@@ -29,4 +29,4 @@ HUD 右上角的一块分身小窗：把你没在操作的那只 Tee 所在场�
 ## 相关
 
 - [分身控制](deck:controls-dummy)
-- [HUD 通知](qm:hud_notifications)
+- [HUD 通知](ex:hud_notifications)

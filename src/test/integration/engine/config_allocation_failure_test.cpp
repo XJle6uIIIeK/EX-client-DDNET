@@ -39,7 +39,7 @@ namespace
 		// 客户端加载配置时会挂上未知命令回调把旧键原样写回，测试同样要建立这条链。
 		static bool StoreUnknownCommand(const char *pCommand, void *pUser)
 		{
-			static_cast<CAllocationConfigSession *>(pUser)->m_Config.StoreUnknownCommand(pCommand, ConfigDomain::QMCLIENT);
+			static_cast<CAllocationConfigSession *>(pUser)->m_Config.StoreUnknownCommand(pCommand, ConfigDomain::EXCLIENT);
 			return true;
 		}
 		bool Load()

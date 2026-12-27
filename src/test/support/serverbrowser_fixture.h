@@ -124,10 +124,10 @@ namespace ServerBrowserTests
 			g_Config.m_BrFilterEmpty = g_Config.m_BrFilterFull = g_Config.m_BrFilterPw = 0;
 			g_Config.m_BrFilterCountry = g_Config.m_BrFilterFriends = g_Config.m_BrFilterSpectators = 0;
 			g_Config.m_BrFilterUnfinishedMap = g_Config.m_BrFilterLogin = g_Config.m_BrFilterConnectingPlayers = 0;
-			g_Config.m_QmMapBrowserEmptyOnly = 0;
+			g_Config.m_ExMapBrowserEmptyOnly = 0;
 			g_Config.m_BrFilterServerAddress[0] = g_Config.m_BrFilterGametype[0] = '\0';
 			g_Config.m_BrFilterString[0] = g_Config.m_BrExcludeString[0] = '\0';
-			g_Config.m_QmCustomCommunitiesUrl[0] = '\0';
+			g_Config.m_ExCustomCommunitiesUrl[0] = '\0';
 			g_Config.m_BrSort = IServerBrowser::SORT_NAME;
 			g_Config.m_BrSortOrder = 0;
 			g_Config.m_BrMaxRequests = 8;

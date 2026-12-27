@@ -1,4 +1,4 @@
-#include <engine/client/backend/vulkan/backend_vulkan_qm_ext.h>
+#include <engine/client/backend/vulkan/backend_vulkan_ex_ext.h>
 #include <engine/client/backend/vulkan/vulkan_render_workers.h>
 #include <engine/client/backend_sdl.h>
 
@@ -27,11 +27,11 @@ TEST(VulkanDeferredDeviceLossIntegration, WorkerReportsStayDeferredUntilRecorder
 		int m_ModeReadsBefore = -1;
 		int m_ModeReads = 0;
 		int m_Disables = 0;
-		qm_vulkan_ext::EDisableReason m_Reason = qm_vulkan_ext::EDisableReason::NONE;
+		ex_vulkan_ext::EDisableReason m_Reason = ex_vulkan_ext::EDisableReason::NONE;
 	};
 	auto pResult = std::make_shared<SResult>();
 	ASSERT_TRUE(WaitForAsyncIo([pResult] {
-		qm_vulkan_ext::CDeferredDeviceLoss Pending;
+		ex_vulkan_ext::CDeferredDeviceLoss Pending;
 		SBackendCapabilities Capabilities;
 		Capabilities.m_MediaIslandSdf = true;
 		Capabilities.m_RoundedRectSdf = true;
@@ -64,9 +64,9 @@ TEST(VulkanDeferredDeviceLossIntegration, WorkerReportsStayDeferredUntilRecorder
 		pResult->m_ModeReadsBefore = pResult->m_ModeReads;
 		auto ReadMode = [&]() noexcept {
 			++pResult->m_ModeReads;
-			return qm_vulkan_ext::EEnhancedMode::AUTO;
+			return ex_vulkan_ext::EEnhancedMode::AUTO;
 		};
-		auto Disable = [&](qm_vulkan_ext::EDisableReason Reason) noexcept {
+		auto Disable = [&](ex_vulkan_ext::EDisableReason Reason) noexcept {
 			++pResult->m_Disables;
 			pResult->m_Reason = Reason;
 			Capabilities.m_MediaIslandSdf.store(false, std::memory_order_release);
@@ -87,7 +87,7 @@ TEST(VulkanDeferredDeviceLossIntegration, WorkerReportsStayDeferredUntilRecorder
 	EXPECT_TRUE(pResult->m_CapabilitiesDisabled);
 	EXPECT_EQ(pResult->m_ModeReads, 1);
 	EXPECT_EQ(pResult->m_Disables, 1);
-	EXPECT_EQ(pResult->m_Reason, qm_vulkan_ext::EDisableReason::DEVICE_LOST);
+	EXPECT_EQ(pResult->m_Reason, ex_vulkan_ext::EDisableReason::DEVICE_LOST);
 }
 
 TEST(VulkanDeferredDeviceLossIntegration, ReportsAcrossWorkerRestartApplyOncePerQuiescentBatch)
@@ -103,14 +103,14 @@ TEST(VulkanDeferredDeviceLossIntegration, ReportsAcrossWorkerRestartApplyOncePer
 	};
 	auto pResult = std::make_shared<SResult>();
 	ASSERT_TRUE(WaitForAsyncIo([pResult] {
-		qm_vulkan_ext::CDeferredDeviceLoss Pending;
+		ex_vulkan_ext::CDeferredDeviceLoss Pending;
 		std::atomic<int> Reports{0};
 		CVulkanRenderWorkers Workers;
 		auto ReadMode = [&]() noexcept {
 			++pResult->m_ModeReads;
-			return qm_vulkan_ext::EEnhancedMode::AUTO;
+			return ex_vulkan_ext::EEnhancedMode::AUTO;
 		};
-		auto Disable = [&](qm_vulkan_ext::EDisableReason) noexcept { ++pResult->m_Disables; };
+		auto Disable = [&](ex_vulkan_ext::EDisableReason) noexcept { ++pResult->m_Disables; };
 		for(int Batch = 0; Batch < 2; ++Batch)
 		{
 			if(!Workers.Start(2, [&](size_t) {

@@ -71,5 +71,5 @@ The reliable check: close settings and press the key, or type `binds <key>` in t
 
 ## Related
 
-- [Bind overview](qm:bind_overview)
-- [Key Bindings](qm:key_binds)
+- [Bind overview](ex:bind_overview)
+- [Key Bindings](ex:key_binds)

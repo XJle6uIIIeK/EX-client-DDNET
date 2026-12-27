@@ -37,7 +37,7 @@ TEST(ConfigMigrationBackup, FinalizePreservesLinkedBackupAndExternalContents)
 	if(Error)
 		GTEST_SKIP() << "directory links unavailable: " << Error.message();
 	SRemoveLink RemoveLink{Link};
-	ASSERT_TRUE(QmFinalizeConfigMigration(pStorage.get()));
+	ASSERT_TRUE(ExFinalizeConfigMigration(pStorage.get()));
 	EXPECT_TRUE(std::filesystem::is_symlink(Link));
 	std::string Contents;
 	std::ifstream Input(Root / "external/keep.txt");
@@ -45,7 +45,7 @@ TEST(ConfigMigrationBackup, FinalizePreservesLinkedBackupAndExternalContents)
 	EXPECT_EQ(Contents, "user data");
 	EXPECT_EQ(std::filesystem::file_size(Root / "external/keep.txt"), 9u);
 	// 重复收尾也不能遍历或删除历史备份。
-	EXPECT_TRUE(QmFinalizeConfigMigration(pStorage.get()));
+	EXPECT_TRUE(ExFinalizeConfigMigration(pStorage.get()));
 	EXPECT_TRUE(std::filesystem::exists(Root / "external/keep.txt"));
 }
 
@@ -64,11 +64,11 @@ TEST(ConfigMigrationBackup, FinalizeKeepsCurrentProfilesWhenLegacyDirectoryIsAnA
 		GTEST_SKIP() << "directory alias unavailable: " << Error.message();
 	SRemoveLink RemoveLink{Current};
 	std::ofstream(Current / "settings.cfg") << "ex_fast_input 1\n";
-	std::ofstream(Current / "qmclient_profiles.cfg") << "# current profile\n";
+	std::ofstream(Current / "exclient_profiles.cfg") << "# current profile\n";
 
-	ASSERT_TRUE(QmFinalizeConfigMigration(pStorage.get()));
+	ASSERT_TRUE(ExFinalizeConfigMigration(pStorage.get()));
 	std::string Contents;
-	std::ifstream Input(Current / "qmclient_profiles.cfg");
+	std::ifstream Input(Current / "exclient_profiles.cfg");
 	ASSERT_TRUE(std::getline(Input, Contents));
 	EXPECT_EQ(Contents, "# current profile");
 }

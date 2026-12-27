@@ -92,9 +92,9 @@ std::string VideoExportConfigParams(const CConfig &Config, const SVideoDisplaySn
 	// 像素格式与 ProRes profile 都改变产物编码参数，必须计入指纹：否则换采样格式
 	// 续渲时会跳过已完成段，把两种色度采样的段拼进同一个成片。
 	str_format(aParams, sizeof(aParams), "%s|%d|%d|%s|%dx%d|%d|pixfmt:%d|prores:%d|display-v2:%d,%d,%d,%d,%d,%d,%d",
-		Config.m_QmVideoEncoder, Config.m_QmVideoQuality, Config.m_QmVideoGop,
-		Config.m_QmVideoContainer, Config.m_QmVideoWidth, Config.m_QmVideoHeight,
-		Config.m_QmVideoPixelFormat, Config.m_QmVideoProresProfile,
+		Config.m_ExVideoEncoder, Config.m_ExVideoQuality, Config.m_ExVideoGop,
+		Config.m_ExVideoContainer, Config.m_ExVideoWidth, Config.m_ExVideoHeight,
+		Config.m_ExVideoPixelFormat, Config.m_ExVideoProresProfile,
 		Config.m_ClVideoSndEnable, Display.m_Hud, Display.m_Chat,
 		Display.m_Direction, Display.m_StrongWeak, Display.m_StrongWeakScope,
 		Display.m_StrongWeakSize, Display.m_RenderDemoOnly);
@@ -211,7 +211,7 @@ bool CVideoExportTask::ConfigureClips(const SClipVideoExport &Request)
 
 std::string CVideoExportTask::WorkName() const
 {
-	return ExplicitOutputs() ? std::string(".qm-clip-export/") + m_aFingerprint : m_aName;
+	return ExplicitOutputs() ? std::string(".ex-clip-export/") + m_aFingerprint : m_aName;
 }
 
 int CVideoExportTask::ProgressPercent(int Tick) const
@@ -320,7 +320,7 @@ try
 			char aKey[64];
 			str_truncate(aKey, sizeof(aKey), pLine, pEq - pLine);
 			const char *pValue = pEq + 1;
-			if(str_comp(aKey, "qmexport_version") == 0)
+			if(str_comp(aKey, "exexport_version") == 0)
 			{
 				VersionOk = str_toint(pValue) == 1;
 			}
@@ -434,7 +434,7 @@ bool CVideoExportTask::SaveProgress(const char *pProgressPath, const SVideoExpor
 	};
 
 	char aLine[256];
-	str_copy(aLine, "qmexport_version=1\n");
+	str_copy(aLine, "exexport_version=1\n");
 	WriteLine(aLine);
 	str_format(aLine, sizeof(aLine), "fingerprint=%s\n", m_aFingerprint);
 	WriteLine(aLine);

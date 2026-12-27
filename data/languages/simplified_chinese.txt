@@ -1085,8 +1085,8 @@ AntiPing: predict other players
 AntiPing: predict weapons
 == 延迟补偿：预测武器
 
-Any console command works, e.g. +fire, say gg or exec qm_bind/x.cfg
-== 任意控制台命令都可以，例如 +fire、say gg 或 exec qm_bind/x.cfg
+Any console command works, e.g. +fire, say gg or exec ex_bind/x.cfg
+== 任意控制台命令都可以，例如 +fire、say gg 或 exec ex_bind/x.cfg
 
 Anything smaller than the window supersamples: the frame is drawn at window size and scaled down, so 1080p to 720p gives smoother edges. Sizes above the window are ignored.
 == 比窗口小的尺寸相当于超采样：画面先按窗口分辨率画出来再缩小，所以 1080p 导出 720p 会得到更平滑的边缘。比窗口更大的尺寸会被忽略。
@@ -2264,8 +2264,8 @@ Candidate files
 Candy gradient
 == 糖果渐变
 
-Cannot create the qm_bind folder in the config directory
-== 无法在配置目录里创建 qm_bind 文件夹。
+Cannot create the ex_bind folder in the config directory
+== 无法在配置目录里创建 ex_bind 文件夹。
 
 Cannot delete cfg file
 == 无法删除 cfg 文件
@@ -2375,11 +2375,11 @@ Censor replacement character
 Censor word list (comma-separated)
 == 屏蔽词列表（用 , 分隔）
 
-Center line color (requires qm_show_center)
-== 中心线颜色（需启用 qm_show_center）
+Center line color (requires ex_show_center)
+== 中心线颜色（需启用 ex_show_center）
 
-Center line width (requires qm_show_center)
-== 中心线宽度（需启用 qm_show_center）
+Center line width (requires ex_show_center)
+== 中心线宽度（需启用 ex_show_center）
 
 CFG
 == CFG
@@ -3074,8 +3074,8 @@ Command
 Command completion
 == 指令补全
 
-Command executed by qm_mod_weapon, target id appended at end
-== qm_mod_weapon 执行的命令，目标 id 会附加在命令末尾
+Command executed by ex_mod_weapon, target id appended at end
+== ex_mod_weapon 执行的命令，目标 id 会附加在命令末尾
 
 Command executed when pointing at someone and shooting (default kill, only works when remote console is authenticated)
 == 指向某人并射击时执行命令（默认 kill，仅在远程控制台已鉴权时生效）
@@ -3608,8 +3608,8 @@ Copied bind command
 Copy
 == 复制
 
-Copy a .qmconfig file into the package folder, then refresh.
-== 将 .qmconfig 文件放入配置包文件夹后刷新。
+Copy a .exconfig file into the package folder, then refresh.
+== 将 .exconfig 文件放入配置包文件夹后刷新。
 
 Copy all
 == 复制全部
@@ -4409,8 +4409,8 @@ Demos store raw network data, so long sessions produce large files.
 Depending on the number of supplied arguments, teleport yourself to; (0.) where you are spectating or aiming; (1.) the specified player name
 == 根据参数数量，将自己传送到：(0) 当前旁观或瞄准的位置；(1) 指定玩家
 
-Deprecated compatibility alias for qm_graphics_trace (macOS signposts)
-== qm_graphics_trace 的已弃用兼容别名（macOS signpost）
+Deprecated compatibility alias for ex_graphics_trace (macOS signposts)
+== ex_graphics_trace 的已弃用兼容别名（macOS signpost）
 
 Deprecated. Use either 'muteid <client_id> <seconds> <reason>' or 'muteip <ip> <seconds> <reason>'
 == 已弃用。使用“muteid <client_id> <秒数> <原因>”或“muteip <ip> <秒数> <原因>”
@@ -5750,8 +5750,8 @@ Enable thinking mode (slower)
 Enable tile outlines
 == 启用图块轮廓
 
-Enable Tracy profiler markers (requires QMCLIENT_ENABLE_TRACY build)
-== Enable Tracy profiler markers (requires QMCLIENT_ENABLE_TRACY build)
+Enable Tracy profiler markers (requires EXCLIENT_ENABLE_TRACY build)
+== Enable Tracy profiler markers (requires EXCLIENT_ENABLE_TRACY build)
 
 Enable trails, choose length and fade, then turn off other players' trails if the screen gets crowded.
 == 拖尾记录 Tee 最近的位置并按长度、宽度、淡出和透明度绘制；颜色可固定或按队伍/彩虹，锥形收尾让轨迹更自然。「显示他人拖尾」控制是否绘制其他玩家。
@@ -8891,8 +8891,8 @@ Legacy keys found, but their cfg files could not be imported.
 Legacy option: connections that skip TLS verification are rejected
 == 旧版选项：跳过 TLS 校验的连接会被拒绝
 
-Legacy realtime WebSocket URL (migrated to qm_websocket_url)
-== 旧实时 WebSocket 地址（已迁移至 qm_websocket_url）
+Legacy realtime WebSocket URL (migrated to ex_websocket_url)
+== 旧实时 WebSocket 地址（已迁移至 ex_websocket_url）
 
 Legacy settings card collapse states migrated
 == 旧版设置卡片折叠状态已迁移
@@ -9884,8 +9884,8 @@ Mix rate
 Mixed
 == 混合
 
-Mobile only: copy the crash report to Downloads/QmClient on the next launch (0 = keep it inside the app sandbox)
-== 仅移动端：下次启动时把崩溃报告复制到 Downloads/QmClient（0 = 保留在应用沙箱内）
+Mobile only: copy the crash report to Downloads/ExClient on the next launch (0 = keep it inside the app sandbox)
+== 仅移动端：下次启动时把崩溃报告复制到 Downloads/ExClient（0 = 保留在应用沙箱内）
 
 Mobile only: treat this device as a spectator client (auto-join spectators, ignore gameplay input, enable mobile spectator controls). Applies immediately.
 == 仅移动端：将此设备用作观战客户端，自动进入观战、忽略游戏操作并启用移动端观战控件。立即生效。
@@ -10217,8 +10217,8 @@ Name plates size
 Name shown in this list
 == 此列表中显示的名称
 
-Name to change to near finish (when qm_change_name_near_finish enabled)
-== 接近终点时要改成的名字（启用 qm_change_name_near_finish 时生效）
+Name to change to near finish (when ex_change_name_near_finish enabled)
+== 接近终点时要改成的名字（启用 ex_change_name_near_finish 时生效）
 
 Nameplate count that still keeps full text effect quality; beyond it effect layers scale down by count (higher=keep more)
 == 仍保持完整文字特效质量的名牌数量上限；超过后特效层数按人数递减（越大保留越多）
@@ -11465,8 +11465,8 @@ Paste a friend code first.
 Paste friend code
 == 粘贴好友码
 
-Path must stay inside qm_bind/
-== 路径必须位于 qm_bind/ 之内
+Path must stay inside ex_bind/
+== 路径必须位于 ex_bind/ 之内
 
 Path to CA certificate for verifying the MySQL/MariaDB server certificate
 == 用于验证 MySQL/MariaDB 服务器证书的 CA 证书路径
@@ -12695,11 +12695,11 @@ EXclient sidebar module order
 EXclient Website
 == EXclient 官网
 
-QmUi animation intensity: 0=Off, 1=Reduced, 2=Full
-== QmUi 动效强度：0=关闭，1=降低，2=完整
+ExUi animation intensity: 0=Off, 1=Reduced, 2=Full
+== ExUi 动效强度：0=关闭，1=降低，2=完整
 
-QmUi color animation interpolation: 0=sRGB linear, 1=OKLAB perceptually uniform
-== QmUi 颜色动画插值：0=sRGB 线性，1=OKLAB 感知均匀
+ExUi color animation interpolation: 0=sRGB linear, 1=OKLAB perceptually uniform
+== ExUi 颜色动画插值：0=sRGB 线性，1=OKLAB 感知均匀
 
 QQ group: 1076765929 (click to copy)
 == QQ 群：1076765929（点击复制）
@@ -13553,8 +13553,8 @@ Requesting to join the game
 Require matching X coordinates rounded to hundredths of a tile for the whole interval. Normal mode allows a difference of 0.03 tiles.
 == 在整个判定时段内，双方 X 坐标四舍五入到百分之一格后必须相同。普通模式允许相差 0.03 格。
 
-Rescan fonts and query resolved Unicode face and glyph when qm_graphics_trace is enabled
-== 启用 qm_graphics_trace 时，重新扫描字体并查询解析后的 Unicode 字体面和字形
+Rescan fonts and query resolved Unicode face and glyph when ex_graphics_trace is enabled
+== 启用 ex_graphics_trace 时，重新扫描字体并查询解析后的 Unicode 字体面和字形
 
 Rescue
 == 自救
@@ -13694,8 +13694,8 @@ Restarting. Please wait…
 Restore a recently used Tee skin
 == 恢复最近使用的 Tee 皮肤
 
-Restore a two-player save? /qm Yes uses the newest; /qm Yes number selects another. /qm No dismisses.
-== 是否恢复双人存档？/qm Yes 读取最新一条，/qm Yes 序号 选择其他存档，/qm No 忽略本次提示。
+Restore a two-player save? /ex Yes uses the newest; /ex Yes number selects another. /ex No dismisses.
+== 是否恢复双人存档？/ex Yes 读取最新一条，/ex Yes 序号 选择其他存档，/ex No 忽略本次提示。
 
 Restore Kugou files
 == 恢复酷狗原始文件
@@ -14066,8 +14066,8 @@ Saves file
 Saves on this map · %d
 == 本图有 %d 个存档
 
-Saves on this map · %d · /qm yes to restore
-== 本图有 %d 个存档 · 输入 /qm yes 读取
+Saves on this map · %d · /ex yes to restore
+== 本图有 %d 个存档 · 输入 /ex yes 读取
 
 Saving draft
 == 正在保存草稿
@@ -14264,8 +14264,8 @@ Search maps or mappers
 Search mascot poke
 == 搜索吉祥物互动
 
-Search matches config names too, so qm_ queries find raw options.
-== 不确定控件名时直接输入配置变量名，例如 qm_ 开头的项；结果太多时再加一个关键词缩小范围。
+Search matches config names too, so ex_ queries find raw options.
+== 不确定控件名时直接输入配置变量名，例如 ex_ 开头的项；结果太多时再加一个关键词缩小范围。
 
 Search online fonts…
 == 搜索在线字体…
@@ -14516,8 +14516,8 @@ Server alert
 Server best:
 == 服务器最佳：
 
-Server browser content column order (comma separated ids: community,name,map,difficulty,gametype,friends,players,qm,ping; empty = default)
-== 服务器浏览器内容列顺序（逗号分隔的标识：community,name,map,difficulty,gametype,friends,players,qm,ping；留空使用默认顺序）
+Server browser content column order (comma separated ids: community,name,map,difficulty,gametype,friends,players,ex,ping; empty = default)
+== 服务器浏览器内容列顺序（逗号分隔的标识：community,name,map,difficulty,gametype,friends,players,ex,ping；留空使用默认顺序）
 
 Server browser exclude string
 == 服务器浏览器排除字符串
@@ -17813,8 +17813,8 @@ Tick "Show others" to draw other teams translucently, set their shadow opacity i
 Tick any of "Show key stuck status", "Show hammer status", "Show dummy control status" or "Show dummy copy status".
 == 四条 HUD 分别读取不同状态：「卡键」显示被系统或输入层卡住的键，「锤子」显示当前锤子状态，「分身控制」显示当前受控 Tee，「分身复制」显示复制开关。每行独立排版，不改变输入。
 
-Tick delay before executing qm_execute_on_join
-== 执行 qm_execute_on_join 前的延迟（tick）
+Tick delay before executing ex_execute_on_join
+== 执行 ex_execute_on_join 前的延迟（tick）
 
 Tick the actions you want, such as "Auto unspec on unfreeze" or "Auto team lock"; "Lock delay" and "Spectator opacity" appear below.
 == 被其他玩家锤醒时，按开关执行：取消旁观、在两个 Tee 都冻结时切到先醒的那个、关闭聊天、自动锁队；锁队延迟控制等待时间。「唤醒提示」在另一个本地 Tee 上方显示左右随机的箭头，「暂停旁观透明度」缩放水域或冻结中 Tee 的淡化程度。
@@ -18005,8 +18005,8 @@ to check a server setting say /settings and setting's name, setting names are:
 To save all players in your team have to be alive and not in '/spec'
 == 要保存队伍，队内所有玩家都必须存活且不能处于 '/spec'
 
-Toast uses UiTokens + QmMotion slide
-== Toast 使用 UiTokens + QmMotion 滑动效果
+Toast uses UiTokens + ExMotion slide
+== Toast 使用 UiTokens + ExMotion 滑动效果
 
 Together
 == 一起
@@ -18947,8 +18947,8 @@ Usage: /%s %s
 Use /pause first then you can kill
 == 请先使用 /pause，然后才能自杀
 
-Use /qm Yes [number] to restore a save, or /qm No to dismiss.
-== 输入 /qm Yes [序号] 恢复存档，或 /qm No 忽略本次提示。
+Use /ex Yes [number] to restore a save, or /ex No to dismiss.
+== 输入 /ex Yes [序号] 恢复存档，或 /ex No 忽略本次提示。
 
 Use /r once for both tees after more than 100 ticks frozen together in local fast practice or in a practice team with only you and your dummy.
 == 仅在本地双人快速练习，或服务器练习队只有自己和分身时生效。两人连续同时冻结超过 100 tick 后，各执行一次 /r。
@@ -18968,8 +18968,8 @@ Use alternative antiping smoothing, incompatible with cl_antiping_smooth
 Use alternative world tick calculation making hooks behave as if all players have Strong.
 == 使用替代的世界 tick 计算，使钩子表现得像所有玩家都拥有强钩。
 
-Use animated title style (overrides qm_title_color_mode)
-== 使用头衔动态风格（覆盖 qm_title_color_mode）
+Use animated title style (overrides ex_title_color_mode)
+== 使用头衔动态风格（覆盖 ex_title_color_mode）
 
 Use compact list view for config variables
 == 对配置变量使用紧凑列表视图
@@ -20421,7 +20421,7 @@ Menu
 
 [card-wiki]
 Choose off, reduced or full; this single switch drives every animation. Then pick a caret shape for the settings, console and chat input fields.
-== 「动画强度」是全局开关：关闭后过渡、卡片入场和重排立即完成，降低后缩短时长并减少位移，完整保留全部动效；它作用于所有 QmUi 动画，不逐个组件配置。「光标样式」在竖线、下划线和方块之间切换，三种样式占用同一个字符格，不改变输入逻辑。
+== 「动画强度」是全局开关：关闭后过渡、卡片入场和重排立即完成，降低后缩短时长并减少位移，完整保留全部动效；它作用于所有 ExUi 动画，不逐个组件配置。「光标样式」在竖线、下划线和方块之间切换，三种样式占用同一个字符格，不改变输入逻辑。
 
 [card-wiki]
 Client-side prediction and latency compensation: prediction margin, AntiPing and its predicted entities, predicted events, upstream packet redundancy and DSCP traffic marking.
@@ -24680,8 +24680,8 @@ Could not initialize the given graphics backend, this is probably because you di
 == 无法初始化当前配置的图形后端，请检查此电脑是否已安装集成显卡的驱动程序。
 
 [Graphics error]
-Failed during initialization. Try to change gfx_backend to OpenGL or Vulkan in qmclient/settings.cfg in the config directory and try again.
-== 初始化失败。请尝试打开配置目录中的设置文件（qmclient/settings.cfg）并将 “gfx_backend” 设置为 “gfx_backend OpenGL” 或 “gfx_backend Vulkan” 再重试。
+Failed during initialization. Try to change gfx_backend to OpenGL or Vulkan in exclient/settings.cfg in the config directory and try again.
+== 初始化失败。请尝试打开配置目录中的设置文件（exclient/settings.cfg）并将 “gfx_backend” 设置为 “gfx_backend OpenGL” 或 “gfx_backend Vulkan” 再重试。
 
 [Graphics error]
 Failed to swap framebuffers. Try to update your GPU drivers.
@@ -24696,8 +24696,8 @@ Submitting the render commands failed. Try to update your GPU drivers.
 == 渲染指令提交失败。请尝试更新显卡驱动程序。
 
 [Graphics error]
-Unknown error. Try to change gfx_backend to OpenGL or Vulkan in qmclient/settings.cfg in the config directory and try again.
-== 未知错误。请尝试打开配置目录中的设置文件（qmclient/settings.cfg）并将 “gfx_backend” 设置为 “gfx_backend OpenGL” 或 “gfx_backend Vulkan” 再重试。
+Unknown error. Try to change gfx_backend to OpenGL or Vulkan in exclient/settings.cfg in the config directory and try again.
+== 未知错误。请尝试打开配置目录中的设置文件（exclient/settings.cfg）并将 “gfx_backend” 设置为 “gfx_backend OpenGL” 或 “gfx_backend Vulkan” 再重试。
 
 [Hammer Mode]
 Normal
@@ -25086,7 +25086,7 @@ Team invites
 == 怎么自动接受组队邀请？
 
 Adjust automatic acceptance of team invitations.
-== 在 F1 输入 qm_auto_accept_team_invite 1。收到能识别的服务器组队邀请后，客户端会用邀请中的队号发送 /team 加入队伍。把值改为 0 即可关闭。
+== 在 F1 输入 ex_auto_accept_team_invite 1。收到能识别的服务器组队邀请后，客户端会用邀请中的队号发送 /team 加入队伍。把值改为 0 即可关闭。
 
 Enable automatic locking after joining a team.
 == 在“HJ 辅助”开启“加入可锁定队伍后自动锁定”，并设置延迟秒数。进入可锁定的队伍后，客户端会在延迟结束时发送 /lock 1。
@@ -25185,7 +25185,7 @@ Hide snow effects
 == 怎么用空白材质隐藏雪花特效？
 
 Use a transparent texture for the effect in the asset editor.
-== 雪花在额外资源（extras）图集里。无论选内置空白材质还是用自制全透明贴图，都要在“梦的百宝箱”关闭“空白资源自动回退”（qm_blank_asset_fallback 0）。给整类额外资源选空白也会隐藏同图集的其他特效。只想隐藏雪花时，用材质编辑器把雪花部件替换为透明贴图。
+== 雪花在额外资源（extras）图集里。无论选内置空白材质还是用自制全透明贴图，都要在“梦的百宝箱”关闭“空白资源自动回退”（ex_blank_asset_fallback 0）。给整类额外资源选空白也会隐藏同图集的其他特效。只想隐藏雪花时，用材质编辑器把雪花部件替换为透明贴图。
 
 Combine asset packs
 == 怎么把两个材质包的部件拼在一起？
@@ -25353,13 +25353,13 @@ Hide player portraits
 == 顶部一排皮肤头像怎么关掉？
 
 Disable the tee status bar to hide the row of portraits.
-== 在“设置 → TClient”的“Tee 状态栏”卡片中，关闭“显示 Tee 状态栏”。也可以在 F1 输入 qm_frozen_tees_hud 0。
+== 在“设置 → TClient”的“Tee 状态栏”卡片中，关闭“显示 Tee 状态栏”。也可以在 F1 输入 ex_frozen_tees_hud 0。
 
 Exported chat logs
 == 导出的聊天记录在哪里？
 
-Open qmclient/content/chat_logs in the data directory.
-== 在客户端数据目录的 qmclient/content/chat_logs 文件夹中。可以点击下方“打开目录”直接查看，也可以点 F1 控制台的“配置目录”打开数据目录，再进入该文件夹。手动导出会生成 TXT、HTML 和 PNG 文件。
+Open exclient/content/chat_logs in the data directory.
+== 在客户端数据目录的 exclient/content/chat_logs 文件夹中。可以点击下方“打开目录”直接查看，也可以点 F1 控制台的“配置目录”打开数据目录，再进入该文件夹。手动导出会生成 TXT、HTML 和 PNG 文件。
 
 Sound packs
 == 音效有什么用、怎么使用、在哪里下载？
@@ -25400,8 +25400,8 @@ Enable automatic startup in Steam integration and restart the client.
 Game crash
 == 游戏崩溃了怎么办？
 
-Record the version, map and last actions. Check dumps/QmClient_Crash for reports.
-== 记录客户端版本、崩溃时间、所在地图和崩溃前的操作。打开数据目录 dumps/QmClient_Crash，保留同一时间生成的报告并交给维护者；Windows 上可能包含 .RTP、.dmp 和文本报告。没有生成报告时也可以反馈现象。若客户端无法启动，可通过系统文件管理器进入数据目录取文件。
+Record the version, map and last actions. Check dumps/ExClient_Crash for reports.
+== 记录客户端版本、崩溃时间、所在地图和崩溃前的操作。打开数据目录 dumps/ExClient_Crash，保留同一时间生成的报告并交给维护者；Windows 上可能包含 .RTP、.dmp 和文本报告。没有生成报告时也可以反馈现象。若客户端无法启动，可通过系统文件管理器进入数据目录取文件。
 
 Stuck keys
 == 卡键是什么？
@@ -25472,8 +25472,8 @@ Hide individual indicators in DDRace HUD Pro.
 Game stutters
 == 客户端卡顿应该怎么排查？
 
-Enable ex_perf 1 in F1, reproduce the stutter and check dumps/QmClient_Perf.
-== 在 F1 控制台输入 ex_perf 1 启用性能日志，开关会保存，下次启动自动开始记录。重现卡顿后，收集数据目录 dumps/QmClient_Perf 下新生成的日志，并附上客户端版本和触发操作。收集完成后输入 ex_perf 0 关闭。
+Enable ex_perf 1 in F1, reproduce the stutter and check dumps/ExClient_Perf.
+== 在 F1 控制台输入 ex_perf 1 启用性能日志，开关会保存，下次启动自动开始记录。重现卡顿后，收集数据目录 dumps/ExClient_Perf 下新生成的日志，并附上客户端版本和触发操作。收集完成后输入 ex_perf 0 关闭。
 
 Where are screenshots saved?
 == 截图保存在哪里？
@@ -25712,8 +25712,8 @@ Connected, waiting for lyrics
 Waiting for playback
 == 等待音乐应用播放歌曲
 
-Could not start the Kugou helper. Check qm-music-helper.exe.
-== 无法启动酷狗接入程序，请检查 qm-music-helper.exe
+Could not start the Kugou helper. Check ex-music-helper.exe.
+== 无法启动酷狗接入程序，请检查 ex-music-helper.exe
 
 Enable Open API in LX Music settings
 == LX Music 未开启开放 API（设置 → 开放 API）

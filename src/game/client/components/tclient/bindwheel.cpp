@@ -7,16 +7,16 @@
 
 #include <generated/protocol.h>
 
-#include <game/client/QmUi/SettingsPageLayout.h>
+#include <game/client/ExUi/SettingsPageLayout.h>
 #include <game/client/components/binds.h>
 #include <game/client/components/ghost.h>
-#include <game/client/components/qmclient/bind_editor.h>
-#include <game/client/components/qmclient/bind_menu.h>
-#include <game/client/components/qmclient/bind_menu_preview.h>
-#include <game/client/components/qmclient/bounded_file_reader.h>
-#include <game/client/components/qmclient/chat_wheel_shortcuts.h>
-#include <game/client/components/qmclient/practice_menu.h>
-#include <game/client/components/qmclient/wheel_presets.h>
+#include <game/client/components/exclient/bind_editor.h>
+#include <game/client/components/exclient/bind_menu.h>
+#include <game/client/components/exclient/bind_menu_preview.h>
+#include <game/client/components/exclient/bounded_file_reader.h>
+#include <game/client/components/exclient/chat_wheel_shortcuts.h>
+#include <game/client/components/exclient/practice_menu.h>
+#include <game/client/components/exclient/wheel_presets.h>
 #include <game/client/components/tclient/fast_practice.h>
 #include <game/client/gameclient.h>
 #include <game/client/render.h>
@@ -91,7 +91,7 @@ void CBindWheel::ConOpenBindMenu(IConsole::IResult *pResult, void *pUserData)
 	if(!pThis->IsActive())
 		pThis->GameClient()->m_Emoticon.m_TouchPressedOutside = false;
 	if(Practice)
-		pThis->OpenMenu(qm_bind_menu::EMenu::PRACTICE);
+		pThis->OpenMenu(ex_bind_menu::EMenu::PRACTICE);
 	else
 		pThis->OpenWheel(Wheel);
 }
@@ -145,10 +145,10 @@ void CBindWheel::ConAddBindwheelMenu(IConsole::IResult *pResult, void *pUserData
 	CBindWheel *pThis = static_cast<CBindWheel *>(pUserData);
 	const char *pId = pResult->GetString(0);
 	const char *pName = pResult->GetString(1);
-	const auto Type = qm_bind_menu::Parse(pResult->GetString(2));
-	if(!ValidWheelId(pId) || !Type || *Type == qm_bind_menu::EMenu::PRACTICE)
+	const auto Type = ex_bind_menu::Parse(pResult->GetString(2));
+	if(!ValidWheelId(pId) || !Type || *Type == ex_bind_menu::EMenu::PRACTICE)
 		return;
-	const auto Layout = static_cast<EQmBindWheelLayout>(std::clamp(pResult->GetInteger(3), 0, 1));
+	const auto Layout = static_cast<EExBindWheelLayout>(std::clamp(pResult->GetInteger(3), 0, 1));
 
 	int Index = pThis->FindWheel(pId);
 	if(Index < 0)
@@ -328,26 +328,26 @@ bool CBindWheel::ValidWheelId(const char *pWheelId)
 	return true;
 }
 
-const char *CBindWheel::DefaultWheelId(qm_bind_menu::EMenu Type) const
+const char *CBindWheel::DefaultWheelId(ex_bind_menu::EMenu Type) const
 {
 	switch(Type)
 	{
-	case qm_bind_menu::EMenu::IDENTITY: return "identity";
-	case qm_bind_menu::EMenu::CHAT: return "chat";
-	case qm_bind_menu::EMenu::ASSETS: return "assets";
-	case qm_bind_menu::EMenu::CUSTOM: return "custom";
+	case ex_bind_menu::EMenu::IDENTITY: return "identity";
+	case ex_bind_menu::EMenu::CHAT: return "chat";
+	case ex_bind_menu::EMenu::ASSETS: return "assets";
+	case ex_bind_menu::EMenu::CUSTOM: return "custom";
 	default: return "";
 	}
 }
 
-const char *CBindWheel::DefaultWheelName(qm_bind_menu::EMenu Type) const
+const char *CBindWheel::DefaultWheelName(ex_bind_menu::EMenu Type) const
 {
 	switch(Type)
 	{
-	case qm_bind_menu::EMenu::IDENTITY: return "Identity";
-	case qm_bind_menu::EMenu::CHAT: return "Chat";
-	case qm_bind_menu::EMenu::ASSETS: return "Assets";
-	case qm_bind_menu::EMenu::CUSTOM: return "Custom";
+	case ex_bind_menu::EMenu::IDENTITY: return "Identity";
+	case ex_bind_menu::EMenu::CHAT: return "Chat";
+	case ex_bind_menu::EMenu::ASSETS: return "Assets";
+	case ex_bind_menu::EMenu::CUSTOM: return "Custom";
 	default: return "Wheel";
 	}
 }
@@ -356,7 +356,7 @@ void CBindWheel::EnsureDefaultWheels()
 {
 	// Identity, Chat and Assets are protected factory wheels. Custom is the
 	// editable factory wheel, so it follows the same deletion rules as user wheels.
-	for(const qm_bind_menu::EMenu Type : {qm_bind_menu::EMenu::IDENTITY, qm_bind_menu::EMenu::CHAT, qm_bind_menu::EMenu::ASSETS})
+	for(const ex_bind_menu::EMenu Type : {ex_bind_menu::EMenu::IDENTITY, ex_bind_menu::EMenu::CHAT, ex_bind_menu::EMenu::ASSETS})
 	{
 		if(FindWheel(DefaultWheelId(Type)) >= 0)
 			continue;
@@ -364,7 +364,7 @@ void CBindWheel::EnsureDefaultWheels()
 		str_copy(Wheel.m_aId, DefaultWheelId(Type));
 		str_copy(Wheel.m_aName, DefaultWheelName(Type));
 		Wheel.m_Type = Type;
-		Wheel.m_Layout = EQmBindWheelLayout::LIST;
+		Wheel.m_Layout = EExBindWheelLayout::LIST;
 		m_vWheels.push_back(Wheel);
 	}
 }
@@ -381,12 +381,12 @@ int CBindWheel::FindWheel(const char *pWheelId) const
 	return -1;
 }
 
-int CBindWheel::FindDefaultWheel(qm_bind_menu::EMenu Type) const
+int CBindWheel::FindDefaultWheel(ex_bind_menu::EMenu Type) const
 {
 	return FindWheel(DefaultWheelId(Type));
 }
 
-int CBindWheel::AddWheel(const char *pName, qm_bind_menu::EMenu Type, EQmBindWheelLayout Layout)
+int CBindWheel::AddWheel(const char *pName, ex_bind_menu::EMenu Type, EExBindWheelLayout Layout)
 {
 	if(m_vWheels.size() >= BINDWHEEL_MAX_MENUS)
 		return -1;
@@ -413,10 +413,10 @@ int CBindWheel::AddWheel(const char *pName, qm_bind_menu::EMenu Type, EQmBindWhe
 	return static_cast<int>(m_vWheels.size()) - 1;
 }
 
-bool CBindWheel::SetWheel(int Index, const char *pName, qm_bind_menu::EMenu Type, EQmBindWheelLayout Layout)
+bool CBindWheel::SetWheel(int Index, const char *pName, ex_bind_menu::EMenu Type, EExBindWheelLayout Layout)
 {
 	if(Index < 0 || Index >= static_cast<int>(m_vWheels.size()) || pName[0] == '\0' ||
-		Type == qm_bind_menu::EMenu::PRACTICE)
+		Type == ex_bind_menu::EMenu::PRACTICE)
 		return false;
 	return m_State.TryChangeBinds([&] {
 		str_copy(m_vWheels[Index].m_aName, pName);
@@ -430,7 +430,7 @@ bool CBindWheel::IsBuiltinWheel(int Index) const
 {
 	if(Index < 0 || Index >= static_cast<int>(m_vWheels.size()))
 		return false;
-	for(const qm_bind_menu::EMenu Type : {qm_bind_menu::EMenu::IDENTITY, qm_bind_menu::EMenu::CHAT, qm_bind_menu::EMenu::ASSETS, qm_bind_menu::EMenu::CUSTOM})
+	for(const ex_bind_menu::EMenu Type : {ex_bind_menu::EMenu::IDENTITY, ex_bind_menu::EMenu::CHAT, ex_bind_menu::EMenu::ASSETS, ex_bind_menu::EMenu::CUSTOM})
 	{
 		if(str_comp(m_vWheels[Index].m_aId, DefaultWheelId(Type)) == 0)
 			return true;
@@ -443,9 +443,9 @@ bool CBindWheel::CanDeleteWheel(int Index) const
 	if(Index < 0 || Index >= static_cast<int>(m_vWheels.size()))
 		return false;
 	// 身份、聊天和资源预设受保护；自定义预设允许删除。
-	return str_comp(m_vWheels[Index].m_aId, DefaultWheelId(qm_bind_menu::EMenu::IDENTITY)) != 0 &&
-	       str_comp(m_vWheels[Index].m_aId, DefaultWheelId(qm_bind_menu::EMenu::CHAT)) != 0 &&
-	       str_comp(m_vWheels[Index].m_aId, DefaultWheelId(qm_bind_menu::EMenu::ASSETS)) != 0;
+	return str_comp(m_vWheels[Index].m_aId, DefaultWheelId(ex_bind_menu::EMenu::IDENTITY)) != 0 &&
+	       str_comp(m_vWheels[Index].m_aId, DefaultWheelId(ex_bind_menu::EMenu::CHAT)) != 0 &&
+	       str_comp(m_vWheels[Index].m_aId, DefaultWheelId(ex_bind_menu::EMenu::ASSETS)) != 0;
 }
 
 const char *CBindWheel::WheelDisplayName(int Index) const
@@ -525,12 +525,12 @@ std::vector<int> CBindWheel::VisibleBindIndices(int Wheel)
 	return vIndices;
 }
 
-const qm_wheel_presets::SPreset *CBindWheel::FindChatShortcut(const char *pTitle, int IgnoreIndex)
+const ex_wheel_presets::SPreset *CBindWheel::FindChatShortcut(const char *pTitle, int IgnoreIndex)
 {
-	return qm_chat_wheel_shortcuts::FindFirst(pTitle, IgnoreIndex, [&](const auto &Match) {
+	return ex_chat_wheel_shortcuts::FindFirst(pTitle, IgnoreIndex, [&](const auto &Match) {
 		for(int Wheel = 0; Wheel < static_cast<int>(m_vWheels.size()); ++Wheel)
 		{
-			if(m_vWheels[Wheel].m_Type != qm_bind_menu::EMenu::CHAT)
+			if(m_vWheels[Wheel].m_Type != ex_bind_menu::EMenu::CHAT)
 				continue;
 			for(int Index : VisibleBindIndices(Wheel))
 				if(Match(Index, m_vBinds[Index].m_aName, [&] { return PresetForBind(Index); }))
@@ -541,7 +541,7 @@ const qm_wheel_presets::SPreset *CBindWheel::FindChatShortcut(const char *pTitle
 
 bool CBindWheel::HasDuplicateChatShortcut(const char *pTitle, int IgnoreIndex)
 {
-	return FindChatShortcut(qm_chat_wheel_shortcuts::NormalizeTitle(pTitle).c_str(), IgnoreIndex) != nullptr;
+	return FindChatShortcut(ex_chat_wheel_shortcuts::NormalizeTitle(pTitle).c_str(), IgnoreIndex) != nullptr;
 }
 
 void CBindWheel::UnbindWheelTrigger(const char *pWheelId)
@@ -559,7 +559,7 @@ void CBindWheel::UnbindWheelTrigger(const char *pWheelId)
 			const char *pCommand = Binds.Get(Key, Modifier);
 			if(pCommand[0] == '\0')
 				continue;
-			const auto Commands = qm_bind_editor::SplitCommands(pCommand);
+			const auto Commands = ex_bind_editor::SplitCommands(pCommand);
 			if(!Commands.m_Complete)
 				continue;
 			std::vector<std::string> vRemaining;
@@ -585,7 +585,7 @@ void CBindWheel::UnbindWheelTrigger(const char *pWheelId)
 				Binds.Rebind(Old, CBindSlot(KEY_UNKNOWN, KeyModifier::NONE), "");
 			else
 			{
-				const std::string Joined = qm_bind_editor::JoinCommands(vRemaining);
+				const std::string Joined = ex_bind_editor::JoinCommands(vRemaining);
 				Binds.Rebind(Old, Old, Joined.c_str());
 			}
 		}
@@ -596,7 +596,7 @@ void CBindWheel::OnConsoleInit()
 {
 	IConfigManager *pConfigManager = Kernel()->RequestInterface<IConfigManager>();
 	if(pConfigManager)
-		pConfigManager->RegisterCallback(ConfigSaveCallback, this, ConfigDomain::QMCLIENT);
+		pConfigManager->RegisterCallback(ConfigSaveCallback, this, ConfigDomain::EXCLIENT);
 
 	Console()->Register("+bindwheel", "", CFGFLAG_CLIENT, ConOpenBindwheel, this, "Open the legacy bind wheel containing all entries");
 	Console()->Register("+bindmenu", "s[menu]", CFGFLAG_CLIENT, ConOpenBindMenu, this, "Open a bind wheel by id");
@@ -629,7 +629,7 @@ void CBindWheel::OnRelease()
 	m_State.Cancel();
 	m_RevealProgress = 0.0f;
 	m_RevealVelocity = 0.0f;
-	if(g_Config.m_QmResetBindWheelMouse && !GameClient()->m_Emoticon.IsActive())
+	if(g_Config.m_ExResetBindWheelMouse && !GameClient()->m_Emoticon.IsActive())
 		GameClient()->m_Emoticon.m_SelectorMouse = vec2(0.0f, 0.0f);
 }
 
@@ -643,7 +643,7 @@ bool CBindWheel::OnCursorMove(float x, float y, IInput::ECursorType CursorType)
 								     g_Config.m_InpMousesens / 100.0f;
 	x *= Factor;
 	y *= Factor;
-	GameClient()->m_Emoticon.m_SelectorMouse = CQmBindWheelState::AdvanceCursor(GameClient()->m_Emoticon.m_SelectorMouse, vec2(x, y));
+	GameClient()->m_Emoticon.m_SelectorMouse = CExBindWheelState::AdvanceCursor(GameClient()->m_Emoticon.m_SelectorMouse, vec2(x, y));
 	return true;
 }
 
@@ -652,7 +652,7 @@ bool CBindWheel::OnInput(const IInput::CEvent &Event)
 	if(!m_State.CapturesMousePress(Event))
 		return false;
 
-	if((Event.m_Key == KEY_MOUSE_WHEEL_UP || Event.m_Key == KEY_MOUSE_WHEEL_DOWN) && ActiveLayout() == EQmBindWheelLayout::LIST)
+	if((Event.m_Key == KEY_MOUSE_WHEEL_UP || Event.m_Key == KEY_MOUSE_WHEEL_DOWN) && ActiveLayout() == EExBindWheelLayout::LIST)
 	{
 		const int Direction = Event.m_Key == KEY_MOUSE_WHEEL_UP ? -1 : 1;
 		m_ListScroll = std::max(0, m_ListScroll + Direction * ui_token::bind_menu::PANEL_SCROLL_ROWS_PER_STEP);
@@ -661,9 +661,9 @@ bool CBindWheel::OnInput(const IInput::CEvent &Event)
 	return true;
 }
 
-void CBindWheel::OpenMenu(qm_bind_menu::EMenu Menu)
+void CBindWheel::OpenMenu(ex_bind_menu::EMenu Menu)
 {
-	if(Menu != qm_bind_menu::EMenu::PRACTICE)
+	if(Menu != ex_bind_menu::EMenu::PRACTICE)
 	{
 		const int Wheel = FindDefaultWheel(Menu);
 		if(Wheel >= 0)
@@ -677,7 +677,7 @@ void CBindWheel::OpenMenu(qm_bind_menu::EMenu Menu)
 		return;
 	m_State.Open(-1, Menu);
 	m_LastLayout = {};
-	if(Menu == qm_bind_menu::EMenu::PRACTICE)
+	if(Menu == ex_bind_menu::EMenu::PRACTICE)
 		RebuildPracticeBinds();
 	RebuildVisibleBinds();
 	m_ListScroll = 0;
@@ -688,7 +688,7 @@ void CBindWheel::OpenWheel(int Wheel)
 {
 	if(Wheel < -1 || Wheel >= static_cast<int>(m_vWheels.size()))
 		return;
-	const qm_bind_menu::EMenu Menu = Wheel < 0 ? qm_bind_menu::EMenu::CUSTOM : m_vWheels[Wheel].m_Type;
+	const ex_bind_menu::EMenu Menu = Wheel < 0 ? ex_bind_menu::EMenu::CUSTOM : m_vWheels[Wheel].m_Type;
 	const bool WasOpen = IsActive() && m_State.Menu() == Menu && m_State.Wheel() == Wheel;
 	m_State.Open(Wheel, Menu);
 	m_LastLayout = {};
@@ -718,20 +718,20 @@ const CBindWheel::SResolvedBind &CBindWheel::ResolveCommand(const char *pCommand
 		return Cached->second;
 
 	SResolvedBind Resolved;
-	if(const auto Preset = qm_wheel_presets::ParseCommand(Command))
+	if(const auto Preset = ex_wheel_presets::ParseCommand(Command))
 	{
-		Resolved.m_Menu = qm_wheel_presets::MenuForType(Preset->m_Type);
+		Resolved.m_Menu = ex_wheel_presets::MenuForType(Preset->m_Type);
 		Resolved.m_Preset = Preset;
 		Resolved.m_KnownType = true;
 	}
-	else if(const auto Path = qm_wheel_presets::ExecPath(Command))
+	else if(const auto Path = ex_wheel_presets::ExecPath(Command))
 	{
 		Resolved.m_LegacyScript = true;
 		if(const auto Text = ReadExecConfig(Path->c_str()))
 		{
-			if(const auto Legacy = qm_wheel_presets::ParseLegacyConfig(*Text))
+			if(const auto Legacy = ex_wheel_presets::ParseLegacyConfig(*Text))
 			{
-				Resolved.m_Menu = qm_wheel_presets::MenuForType(Legacy->m_Type);
+				Resolved.m_Menu = ex_wheel_presets::MenuForType(Legacy->m_Type);
 				Resolved.m_Preset = Legacy;
 				Resolved.m_KnownType = true;
 			}
@@ -762,17 +762,17 @@ std::optional<std::string> CBindWheel::ReadExecConfig(const char *pPath)
 	for(const std::string &Candidate : vCandidates)
 	{
 		std::string Text;
-		if(QmReadFileBounded(Storage()->OpenFile(Candidate.c_str(), IOFLAG_READ, IStorage::TYPE_ALL_OR_ABSOLUTE), 256 * 1024, Text))
+		if(ExReadFileBounded(Storage()->OpenFile(Candidate.c_str(), IOFLAG_READ, IStorage::TYPE_ALL_OR_ABSOLUTE), 256 * 1024, Text))
 			return Text;
 	}
 	return std::nullopt;
 }
 
-qm_bind_menu::EMenu CBindWheel::MenuForBind(int Index)
+ex_bind_menu::EMenu CBindWheel::MenuForBind(int Index)
 {
 	const std::vector<CBind> &Binds = m_vBinds;
 	if(Index < 0 || Index >= (int)Binds.size())
-		return qm_bind_menu::EMenu::CUSTOM;
+		return ex_bind_menu::EMenu::CUSTOM;
 	if(Binds[Index].m_aWheel[0] != '\0')
 	{
 		const int Wheel = FindWheel(Binds[Index].m_aWheel);
@@ -782,7 +782,7 @@ qm_bind_menu::EMenu CBindWheel::MenuForBind(int Index)
 	return ResolveBind(Index).m_Menu;
 }
 
-std::optional<qm_bind_menu::EMenu> CBindWheel::ClassifyCommand(const char *pCommand)
+std::optional<ex_bind_menu::EMenu> CBindWheel::ClassifyCommand(const char *pCommand)
 {
 	const SResolvedBind &Resolved = ResolveCommand(pCommand);
 	if(!Resolved.m_KnownType)
@@ -790,13 +790,13 @@ std::optional<qm_bind_menu::EMenu> CBindWheel::ClassifyCommand(const char *pComm
 	return Resolved.m_Menu;
 }
 
-const qm_wheel_presets::SPreset *CBindWheel::PresetForBind(int Index)
+const ex_wheel_presets::SPreset *CBindWheel::PresetForBind(int Index)
 {
 	const auto &Resolved = ResolveBind(Index);
 	return Resolved.m_Preset ? &*Resolved.m_Preset : nullptr;
 }
 
-const qm_wheel_presets::SPreset *CBindWheel::PresetForCommand(const char *pCommand)
+const ex_wheel_presets::SPreset *CBindWheel::PresetForCommand(const char *pCommand)
 {
 	const auto &Resolved = ResolveCommand(pCommand);
 	return Resolved.m_Preset ? &*Resolved.m_Preset : nullptr;
@@ -805,7 +805,7 @@ const qm_wheel_presets::SPreset *CBindWheel::PresetForCommand(const char *pComma
 void CBindWheel::RebuildVisibleBinds()
 {
 	m_vVisibleBindIndices.clear();
-	if(m_State.Menu() == qm_bind_menu::EMenu::PRACTICE)
+	if(m_State.Menu() == ex_bind_menu::EMenu::PRACTICE)
 	{
 		for(int Index = 0; Index < static_cast<int>(m_vPracticeBinds.size()); ++Index)
 			m_vVisibleBindIndices.push_back(Index);
@@ -816,22 +816,22 @@ void CBindWheel::RebuildVisibleBinds()
 
 const std::vector<CBindWheel::CBind> &CBindWheel::ActiveBinds() const
 {
-	return m_State.Menu() == qm_bind_menu::EMenu::PRACTICE ? m_vPracticeBinds : m_vBinds;
+	return m_State.Menu() == ex_bind_menu::EMenu::PRACTICE ? m_vPracticeBinds : m_vBinds;
 }
 
-qm_bind_menu::EMenu CBindWheel::ActiveMenu() const
+ex_bind_menu::EMenu CBindWheel::ActiveMenu() const
 {
 	if(m_State.Wheel() < 0 || m_State.Wheel() >= static_cast<int>(m_vWheels.size()))
 		return m_State.Menu();
 	return m_vWheels[m_State.Wheel()].m_Type;
 }
 
-EQmBindWheelLayout CBindWheel::ActiveLayout() const
+EExBindWheelLayout CBindWheel::ActiveLayout() const
 {
-	if(m_State.Wheel() == -1 && m_State.Menu() == qm_bind_menu::EMenu::CUSTOM)
-		return EQmBindWheelLayout::WHEEL;
+	if(m_State.Wheel() == -1 && m_State.Menu() == ex_bind_menu::EMenu::CUSTOM)
+		return EExBindWheelLayout::WHEEL;
 	if(m_State.Wheel() < 0 || m_State.Wheel() >= static_cast<int>(m_vWheels.size()))
-		return static_cast<EQmBindWheelLayout>(std::clamp(g_Config.m_QmBindWheelLayout, 0, 1));
+		return static_cast<EExBindWheelLayout>(std::clamp(g_Config.m_ExBindWheelLayout, 0, 1));
 	return m_vWheels[m_State.Wheel()].m_Layout;
 }
 
@@ -848,17 +848,17 @@ void CBindWheel::RebuildPracticeBinds()
 {
 	// 按当前上下文生成只读条目：快速练习优先，其次是服务器练习队伍。
 	m_vPracticeBinds.clear();
-	const qm_practice_menu::SEntry *pEntries = nullptr;
+	const ex_practice_menu::SEntry *pEntries = nullptr;
 	size_t NumEntries = 0;
 	if(GameClient()->m_FastPractice.Enabled())
 	{
-		pEntries = qm_practice_menu::s_aFastPracticeEntries;
-		NumEntries = std::size(qm_practice_menu::s_aFastPracticeEntries);
+		pEntries = ex_practice_menu::s_aFastPracticeEntries;
+		NumEntries = std::size(ex_practice_menu::s_aFastPracticeEntries);
 	}
 	else if(InNormalPractice())
 	{
-		pEntries = qm_practice_menu::s_aPracticeEntries;
-		NumEntries = std::size(qm_practice_menu::s_aPracticeEntries);
+		pEntries = ex_practice_menu::s_aPracticeEntries;
+		NumEntries = std::size(ex_practice_menu::s_aPracticeEntries);
 	}
 	m_vPracticeBinds.reserve(NumEntries);
 	for(size_t Index = 0; Index < NumEntries; ++Index)
@@ -874,7 +874,7 @@ void CBindWheel::RebuildPracticeBinds()
 	{
 		if(m_vPracticeBinds.size() >= BINDWHEEL_MAX_BINDS)
 			break;
-		const std::string Command = "practice_view_ghost " + qm_bind_editor::QuoteArgument(Group.m_aDir);
+		const std::string Command = "practice_view_ghost " + ex_bind_editor::QuoteArgument(Group.m_aDir);
 		if(Command.size() >= BINDWHEEL_MAX_CMD)
 			continue;
 		char aTime[32];
@@ -904,9 +904,9 @@ int CBindWheel::CurrentSelection() const
 		return -1;
 	const CUIRect Screen = *Ui()->Screen();
 	const vec2 Mouse = Screen.Center() + GameClient()->m_Emoticon.m_SelectorMouse;
-	if(m_State.Wheel() == -1 && m_State.Menu() == qm_bind_menu::EMenu::CUSTOM)
-		return CQmBindWheelState::SelectedWheel(Mouse - Screen.Center(), (int)m_vVisibleBindIndices.size(), 110.0f * BindWheelScale(Screen));
-	return qm_bind_menu_preview::HitTest(m_LastLayout, Mouse, (int)m_vVisibleBindIndices.size(), m_ListScroll);
+	if(m_State.Wheel() == -1 && m_State.Menu() == ex_bind_menu::EMenu::CUSTOM)
+		return CExBindWheelState::SelectedWheel(Mouse - Screen.Center(), (int)m_vVisibleBindIndices.size(), 110.0f * BindWheelScale(Screen));
+	return ex_bind_menu_preview::HitTest(m_LastLayout, Mouse, (int)m_vVisibleBindIndices.size(), m_ListScroll);
 }
 
 int CBindWheel::CurrentSourceIndex() const
@@ -947,14 +947,14 @@ void CBindWheel::OnRender()
 	const auto PendingBind = m_State.TakePendingBind();
 	if(PendingBind.has_value())
 	{
-		if(g_Config.m_QmResetBindWheelMouse)
+		if(g_Config.m_ExResetBindWheelMouse)
 			GameClient()->m_Emoticon.m_SelectorMouse = vec2(0.0f, 0.0f);
 		if(*PendingBind >= 0)
 			ExecuteBind(*PendingBind);
 	}
 
 	const float Dt = GameClient()->UiRuntimeV2()->FrameClock().m_RenderDt;
-	qm_bind_menu_preview::AdvanceBindWheelReveal(m_RevealProgress, m_RevealVelocity, IsActive(), g_Config.m_QmAnimateWheelTime, g_Config.m_QmUiMotionLevel, Dt);
+	ex_bind_menu_preview::AdvanceBindWheelReveal(m_RevealProgress, m_RevealVelocity, IsActive(), g_Config.m_ExAnimateWheelTime, g_Config.m_ExUiMotionLevel, Dt);
 	if(!IsActive() && m_RevealProgress <= 0.0f)
 		return;
 
@@ -962,12 +962,12 @@ void CBindWheel::OnRender()
 	float X0, Y0, X1, Y1;
 	Graphics()->GetScreen(&X0, &Y0, &X1, &Y1);
 	Graphics()->MapScreen(Screen.x, Screen.y, Screen.x + Screen.w, Screen.y + Screen.h);
-	const EQmBindWheelLayout WheelLayout = ActiveLayout();
-	const qm_bind_menu::EMenu Menu = ActiveMenu();
-	const qm_bind_menu::ELayout LayoutKind = WheelLayout == EQmBindWheelLayout::LIST ? qm_bind_menu::ELayout::PANEL : qm_bind_menu::ELayout::WHEEL;
+	const EExBindWheelLayout WheelLayout = ActiveLayout();
+	const ex_bind_menu::EMenu Menu = ActiveMenu();
+	const ex_bind_menu::ELayout LayoutKind = WheelLayout == EExBindWheelLayout::LIST ? ex_bind_menu::ELayout::PANEL : ex_bind_menu::ELayout::WHEEL;
 	const float UiScale = std::max(0.75f, ResolveSettingsUiScale(Screen.w));
 	const int OptionCount = (int)m_vVisibleBindIndices.size();
-	const bool Classic = m_State.Wheel() == -1 && Menu == qm_bind_menu::EMenu::CUSTOM;
+	const bool Classic = m_State.Wheel() == -1 && Menu == ex_bind_menu::EMenu::CUSTOM;
 	const float Scale = BindWheelScale(Screen);
 
 	const bool WasTouchPressed = GameClient()->m_Emoticon.m_TouchState.m_AnyPressed;
@@ -986,7 +986,7 @@ void CBindWheel::OnRender()
 
 	if(!std::isfinite(GameClient()->m_Emoticon.m_SelectorMouse.x) || !std::isfinite(GameClient()->m_Emoticon.m_SelectorMouse.y))
 		GameClient()->m_Emoticon.m_SelectorMouse = vec2(0, 0);
-	if(WheelLayout == EQmBindWheelLayout::WHEEL)
+	if(WheelLayout == EExBindWheelLayout::WHEEL)
 	{
 		const float MouseLimit = Classic ? 170.0f * Scale : std::max(1.0f, std::min(Screen.w, Screen.h) * 0.48f);
 		if(length(GameClient()->m_Emoticon.m_SelectorMouse) > MouseLimit)
@@ -1003,11 +1003,11 @@ void CBindWheel::OnRender()
 
 	if(!Classic)
 	{
-		m_LastLayout = qm_bind_menu_preview::BuildLayout(Screen, LayoutKind, OptionCount, m_ListScroll, UiScale, true, Menu);
+		m_LastLayout = ex_bind_menu_preview::BuildLayout(Screen, LayoutKind, OptionCount, m_ListScroll, UiScale, true, Menu);
 		ClampListScroll();
-		m_LastLayout = qm_bind_menu_preview::BuildLayout(Screen, LayoutKind, OptionCount, m_ListScroll, UiScale, true, Menu);
+		m_LastLayout = ex_bind_menu_preview::BuildLayout(Screen, LayoutKind, OptionCount, m_ListScroll, UiScale, true, Menu);
 	}
-	if(IsActive() && m_JustOpened && LayoutKind == qm_bind_menu::ELayout::PANEL)
+	if(IsActive() && m_JustOpened && LayoutKind == ex_bind_menu::ELayout::PANEL)
 		// 打开瞬间把光标放在标题区而不是条目区：直接点按触发键松开只关闭，不会误应用中间条目。
 		GameClient()->m_Emoticon.m_SelectorMouse = m_LastLayout.m_Title.Center() - Screen.Center();
 
@@ -1052,7 +1052,7 @@ void CBindWheel::OnRender()
 		return;
 	}
 
-	std::vector<qm_bind_menu_preview::SOption> vOptions;
+	std::vector<ex_bind_menu_preview::SOption> vOptions;
 	vOptions.reserve(m_vVisibleBindIndices.size());
 	const std::vector<CBind> &Binds = ActiveBinds();
 	for(const int SourceIndex : m_vVisibleBindIndices)
@@ -1067,7 +1067,7 @@ void CBindWheel::OnRender()
 						 WheelDisplayName(m_State.Wheel()) :
 						 nullptr;
 		const CUiScopedGaussianBlur BlurScope(Ui(), Alpha);
-		qm_bind_menu_preview::Render(Ui(), GameClient(), m_LastLayout, Menu, vOptions.data(), (int)vOptions.size(),
+		ex_bind_menu_preview::Render(Ui(), GameClient(), m_LastLayout, Menu, vOptions.data(), (int)vOptions.size(),
 			m_SelectedBind, m_ListScroll, UiScale, Alpha, pWheelName, m_RevealProgress);
 	}
 
@@ -1099,14 +1099,14 @@ void CBindWheel::ConfigSaveCallback(IConfigManager *pConfigManager, void *pUserD
 	for(const CWheel &Wheel : pThis->m_vWheels)
 	{
 		std::string Line = "add_bindwheel_menu ";
-		Line += qm_bind_editor::QuoteArgument(Wheel.m_aId);
+		Line += ex_bind_editor::QuoteArgument(Wheel.m_aId);
 		Line += " ";
-		Line += qm_bind_editor::QuoteArgument(Wheel.m_aName);
+		Line += ex_bind_editor::QuoteArgument(Wheel.m_aName);
 		Line += " ";
-		Line += qm_bind_editor::QuoteArgument(qm_bind_menu::Name(Wheel.m_Type));
+		Line += ex_bind_editor::QuoteArgument(ex_bind_menu::Name(Wheel.m_Type));
 		Line += " ";
 		Line += std::to_string(static_cast<int>(Wheel.m_Layout));
-		pConfigManager->WriteLine(Line.c_str(), ConfigDomain::QMCLIENT);
+		pConfigManager->WriteLine(Line.c_str(), ConfigDomain::EXCLIENT);
 	}
 	for(const CBind &Bind : pThis->m_vBinds)
 	{
@@ -1114,16 +1114,16 @@ void CBindWheel::ConfigSaveCallback(IConfigManager *pConfigManager, void *pUserD
 		if(Bind.m_aWheel[0] != '\0')
 		{
 			Line = "add_bindwheel_for ";
-			Line += qm_bind_editor::QuoteArgument(Bind.m_aWheel);
+			Line += ex_bind_editor::QuoteArgument(Bind.m_aWheel);
 			Line += " ";
-			Line += qm_bind_editor::QuoteArgument(Bind.m_aName);
+			Line += ex_bind_editor::QuoteArgument(Bind.m_aName);
 			Line += " ";
-			Line += qm_bind_editor::QuoteArgument(Bind.m_aCommand);
+			Line += ex_bind_editor::QuoteArgument(Bind.m_aCommand);
 		}
 		else
 		{
-			Line = qm_bind_editor::WheelConfigLine(Bind.m_aName, Bind.m_aCommand);
+			Line = ex_bind_editor::WheelConfigLine(Bind.m_aName, Bind.m_aCommand);
 		}
-		pConfigManager->WriteLine(Line.c_str(), ConfigDomain::QMCLIENT);
+		pConfigManager->WriteLine(Line.c_str(), ConfigDomain::EXCLIENT);
 	}
 }

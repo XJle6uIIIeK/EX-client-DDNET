@@ -29,4 +29,4 @@ Axiom 自动登录是独立开关：填了「Axiom 主号密码」「Axiom 分�
 
 ## 相关
 
-- [演员模式](qm:gores_actor)
+- [演员模式](ex:gores_actor)

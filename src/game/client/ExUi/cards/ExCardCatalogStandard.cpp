@@ -1,0 +1,176 @@
+#include "ExCardCatalog.h"
+#include "ExCardCatalogTClientInternal.h"
+#include "ExCardMeasureRevision.h"
+
+#include <base/perf_timer.h>
+#include <base/str.h>
+
+#include <engine/shared/config.h>
+
+#include <game/client/ExUi/ExCardRegistry.h>
+#include <game/client/ExUi/ExModuleLayoutAdapter.h>
+#include <game/client/ExUi/ExScroll.h>
+#include <game/client/components/menus.h>
+#include <game/client/components/exclient/menus_exclient_internal.h>
+#include <game/client/gameclient.h>
+#include <game/client/ui_scrollregion.h>
+
+#include <array>
+#include <map>
+#include <optional>
+#include <string>
+#include <utility>
+
+namespace ex_card_catalog
+{
+
+	uint64_t ExCardRenderHook::PrepareStandardCardFamily(const SExCardBuildContext &Ctx, int Family, std::vector<SSettingsCardDefinition> *pCards)
+	{
+		if(Ctx.m_pMenus == nullptr)
+			return 0;
+		switch(Family)
+		{
+		case 0: return Ctx.m_pMenus->BuildPlayerSettingsCards(Ctx, pCards);
+		case 1:
+		// 图像页「视觉效果」子页签与显示类卡片共用同一个构建器。
+		case 12: return Ctx.m_pMenus->BuildGraphicsSettingsCards(Ctx, pCards);
+		case 2: return Ctx.m_pMenus->BuildSoundSettingsCards(Ctx, pCards);
+		case 3: return Ctx.m_pMenus->BuildDDNetSettingsCards(Ctx, pCards);
+		case 10: return Ctx.m_pMenus->BuildTee7SettingsCards(Ctx, pCards);
+		// DDNet 页「网络补偿」子页签与常规子页签共用同一个 DDNet 卡片构建器，
+		// 由 BuildStandardCard 按 stableId 取走本卡。
+		case 11: return Ctx.m_pMenus->BuildDDNetSettingsCards(Ctx, pCards);
+		default:
+			if(Family >= 4 && Family < (int)10)
+				return Ctx.m_pMenus->BuildAppearanceSettingsCards(Ctx, pCards, Family - 4);
+			return 0;
+		}
+	}
+
+	uint64_t ExCardRenderHook::PrepareStandardCards(const SExCardBuildContext &Ctx, const std::vector<const char *> &vStableIds)
+	{
+		std::array<bool, 13> aPrepared{};
+		uint64_t Revision = 0;
+		for(const char *pStableId : vStableIds)
+		{
+			const int Family = StandardCardFamily(pStableId);
+			if(Family < 0 || aPrepared[Family])
+				continue;
+			aPrepared[Family] = true;
+			Revision = Revision * 1099511628211ULL ^ PrepareStandardCardFamily(Ctx, Family, nullptr);
+		}
+		return Revision;
+	}
+
+	bool ExCardRenderHook::BuildStandardCard(const SExCardBuildContext &Ctx, const char *pStableId, SSettingsCardDefinition &Out)
+	{
+		const int Family = StandardCardFamily(pStableId);
+		if(Family < 0)
+			return false;
+		std::vector<SSettingsCardDefinition> vCards;
+		const uint64_t Revision = PrepareStandardCardFamily(Ctx, Family, &vCards);
+		for(auto &Card : vCards)
+		{
+			if(str_comp(Card.m_Spec.m_pStableId, pStableId) != 0)
+				continue;
+			Out = std::move(Card);
+			if(!Out.m_ResolveContentLayout)
+				Out.m_MeasureRevision = Out.m_MeasureRevision * 1099511628211ULL ^ Revision;
+			return true;
+		}
+		return false;
+	}
+}
+
+void CMenus::RenderSettingsCatalogPage(CUIRect MainView, const char *pTab, bool PrewarmOnly)
+{
+	// 页面内部耗时拆分：入口、卡片准备、卡片渲染三段，打开页面慢时能指出具体哪段。
+	const auto ExPageMs = [] { return time_get() * 1000.0 / (double)time_freq(); };
+	const double ExEntryMs = ExPageMs();
+	const bool ReadOnly = PrewarmOnly || Ui()->RenderOnly();
+	if(m_SettingsTextContextPage >= 0)
+	{
+		m_SettingsTextContextTab = SettingsTextPlanVisibleContext(false)[2];
+		m_SettingsTextContextSubtab = m_SettingsTextContextTab;
+	}
+	std::optional<ex_tclient_cards::CUiRenderOnlyGuard> ReadOnlyGuard;
+	if(ReadOnly && !Ui()->RenderOnly())
+		ReadOnlyGuard.emplace(Ui());
+	static std::map<std::string, CScrollRegion> s_ScrollRegions;
+	CScrollRegion *pScroll = Ui()->MeasurementOnly() ? nullptr : &s_ScrollRegions[pTab];
+	ex_card_catalog::SExCardBuildContext Ctx;
+	Ctx.m_pMenus = this;
+	Ctx.m_ReadOnly = ReadOnly;
+	Ctx.m_Metrics = ResolveSettingsContentMetrics(MainView.w);
+	Ctx.m_Page = SettingsPageLayout(MainView, Ctx.m_Metrics.m_UiScale);
+	m_SettingsPopupViewport = Ctx.m_Page.m_ScrollViewport;
+	Ctx.m_LabelWidth = ResolveSettingsCardLabelWidth(Ctx.m_Page.m_TwoColumns ? Ctx.m_Page.m_aColumns[0].w : Ctx.m_Page.m_ContentViewport.w, Ctx.m_Metrics);
+	Ctx.m_UiContext = SettingsUiContext(pTab, Ctx.m_Metrics.m_UiScale);
+	if(ReadOnly)
+	{
+		Ctx.m_UiContext.m_pAnim = nullptr;
+		Ctx.m_UiContext.m_pTree = nullptr;
+	}
+	Ctx.m_pScrollRegion = pScroll;
+	const auto &vIds = ex_card_catalog::CatalogPageStableIds(pTab);
+	const double ExPrepareStartMs = ExPageMs();
+	const auto CardStyle = ExSettingsCardStyle(Ctx.m_Metrics.m_UiScale);
+	Ctx.m_Padding = CardStyle.m_Padding;
+	Ctx.m_CornerRadius = CardStyle.m_CornerRadius;
+	auto FunctionLayout = str_comp(pTab, "hud") == 0 ?
+		ex_settings_menu::ResolveFunctionCardLayoutState(GameClient()->m_CrossServerFollow.IsActive()) :
+		ex_card_catalog::SExFunctionCardLayoutState{};
+	ex_card_catalog::FillLyricsLayoutState(FunctionLayout, *GameClient());
+	uint64_t ContentRevision = ex_card_catalog::ExCardRenderHook::PrepareStandardCards(Ctx, vIds);
+	ContentRevision = ContentRevision * 1099511628211ULL ^ ex_card_catalog::ExCardRenderHook::PrepareTClientCards(Ctx, vIds);
+	for(const char *pId : vIds)
+	{
+		ex_module::EExModuleId ModuleId;
+		if(str_startswith(pId, "ex:") != nullptr && ex_module::ExModuleIdFromStableId(pId, &ModuleId))
+			ContentRevision = ContentRevision * 1099511628211ULL ^ ex_card_catalog::MeasureModuleCardRevision(ModuleId, FunctionLayout);
+	}
+	const double ExPrepareMs = ExPageMs() - ExPrepareStartMs;
+	const double DefinitionsStart = ExPageMs();
+	const uint64_t Revision = ResolveSettingsCardDefinitionsRevision(m_SettingsCardDeckDisplayCycle, m_MenuTextPoolGeneration, MainView.w, ContentRevision);
+	const auto BuildDefinitions = [Ctx, &vIds](std::vector<SSettingsCardDefinition> &vCards) {
+		ex_card_catalog::BuildCards(Ctx, vIds, vCards);
+	};
+	if(!ReadOnly && !m_SettingsCardFocusStableId.empty())
+	{
+		m_SettingsCardDeck.RequestReveal(m_SettingsCardFocusStableId.c_str());
+		m_SettingsCardFocusStableId.clear();
+	}
+	const auto ScrollPolicy = ExResolveScrollPolicy({EExScrollProfile::SETTINGS_OUTER}, Ctx.m_Metrics.m_UiScale, 0.0f);
+	const CScrollRegionParams ScrollParams = ExScrollRegionParamsFromPolicy(ScrollPolicy);
+	SSettingsCardDeckInput InputState;
+	InputState.m_AllowHeaderDrag = !ReadOnly;
+	InputState.m_pScrollParams = Ui()->MeasurementOnly() ? nullptr : &ScrollParams;
+	if(!ReadOnly)
+	{
+		InputState.m_MouseX = Ui()->MouseX();
+		InputState.m_MouseY = Ui()->MouseY();
+		InputState.m_MousePressed = Ui()->MouseButtonClicked(0);
+		InputState.m_MouseDown = Ui()->MouseButton(0);
+		InputState.m_MouseReleased = !InputState.m_MouseDown && Ui()->LastMouseButton(0);
+		InputState.m_CtrlPressed = Input()->ModifierIsPressed();
+		InputState.m_FrameDt = GameClient()->UiRuntimeV2()->FrameDt();
+		InputState.m_pScrollParams = &ScrollParams;
+	}
+	const uint64_t MeasurementEnvironmentRevision = ResolveSettingsCardDefinitionsRevision(m_SettingsCardDeckDisplayCycle, m_MenuTextPoolGeneration, MainView.w, 0);
+	ex_card_catalog::ResetCardBuildTimings();
+	const double CatalogRenderStart = time_get() * 1000.0 / (double)time_freq();
+	SSettingsCardDeckVisualOptions VisualOptions = SettingsCardDeckVisualOptions();
+	if(str_comp(pTab, "graphics-visual") == 0)
+		VisualOptions.m_LeadingFullWidthCards = 1;
+	const auto Result = SettingsCardDeckForRenderPass().RenderCached(Ctx.m_UiContext, Ctx.m_Page, pTab, Revision, BuildDefinitions, SettingsCardOrderModelForRenderPass(), pScroll, InputState, SettingsCardMotionSpec(), VisualOptions, MeasurementEnvironmentRevision);
+	ex_card_catalog::LogCardBuildTimings(pTab);
+	{
+		const double Now = ExPageMs();
+		const double Total = Now - ExEntryMs;
+		if(Total > 30.0 || PrewarmOnly || str_comp(pTab, "graphics") == 0 || str_comp(pTab, "graphics-visual") == 0)
+			dbg_msg("perf/page", "page=%s prewarm=%d total=%.1fms prepare=%.1fms deck=%.1fms renderonly=%d measure=%d", pTab, PrewarmOnly ? 1 : 0,
+				Total, ExPrepareMs, Now - CatalogRenderStart, Ui()->RenderOnly() ? 1 : 0, Ui()->MeasurementOnly() ? 1 : 0);
+	}
+	if(!ReadOnly && Result.m_OrderChanged)
+		SaveSettingsCardOrderModel();
+}

@@ -41,9 +41,9 @@ public:
 	const int &GetOwner() const { return m_Owner; }
 	const int &GetStartTick() const { return m_StartTick; }
 	int64_t GetLifeSpan() const { return m_LifeSpan; }
-	[[nodiscard]] bool ShiftStartTick(int64_t TickDelta, QmTickShift::EMode Mode = QmTickShift::EMode::COMMIT)
+	[[nodiscard]] bool ShiftStartTick(int64_t TickDelta, ExTickShift::EMode Mode = ExTickShift::EMode::COMMIT)
 	{
-		return QmTickShift::TryShiftFields(TickDelta, Mode, {&m_StartTick});
+		return ExTickShift::TryShiftFields(TickDelta, Mode, {&m_StartTick});
 	}
 	CProjectile(CGameWorld *pGameWorld, int Id, const CProjectileData *pProj);
 

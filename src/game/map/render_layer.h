@@ -17,8 +17,8 @@ using offset_ptr32 = unsigned int;
 #include <game/map/rounded_tiles.h>
 #include <unordered_map>
 #include <game/map/map_load_task.h>
-#include <game/map/qm_entity_procedural.h>
-#include <game/map/qm_outline_gradient.h>
+#include <game/map/ex_entity_procedural.h>
+#include <game/map/ex_outline_gradient.h>
 #include <game/map/render_component.h>
 #include <game/map/render_map.h>
 #include <game/mapitems.h>
@@ -40,7 +40,7 @@ struct STileLayerDrawRange
 // 把可见行区间折算成提交段：整层左右边界都在可见区时所有可见行连续，只有一段；
 // 否则逐行合并相邻行。与渲染后端无关，可单独测量。
 template<typename TOffsetAt, typename TQuadCountAt>
-void QmBuildTileLayerDrawRanges(int Width, int X0, int X1, int Y0, int Y1, TOffsetAt OffsetAt, TQuadCountAt QuadCountAt, std::vector<STileLayerDrawRange> &vRanges)
+void ExBuildTileLayerDrawRanges(int Width, int X0, int X1, int Y0, int Y1, TOffsetAt OffsetAt, TQuadCountAt QuadCountAt, std::vector<STileLayerDrawRange> &vRanges)
 {
 	vRanges.clear();
 	if(Width <= 0 || X0 < 0 || X0 >= X1 || X1 > Width || Y0 < 0 || Y0 >= Y1)
@@ -440,7 +440,7 @@ protected:
 private:
 	std::optional<CRenderLayerTile::CTileLayerVisuals> m_VisualTeleNumbers;
 	const CTeleTile *m_pTeleTiles = nullptr;
-	qm_outline::CRegions m_TeleGradientRegions;
+	ex_outline::CRegions m_TeleGradientRegions;
 };
 
 class CRenderLayerEntitySpeedup final : public CRenderLayerEntityBase

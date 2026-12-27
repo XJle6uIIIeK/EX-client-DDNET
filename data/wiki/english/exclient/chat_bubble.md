@@ -23,4 +23,4 @@ Text entering a bubble passes through the word filter and the streamer sensitive
 
 ## Related
 
-- [Word filter](qm:block_words)
+- [Word filter](ex:block_words)

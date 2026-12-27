@@ -10,12 +10,12 @@
 #include <engine/keys.h>
 #include <engine/shared/config.h>
 
-#include <game/client/QmUi/QmAnimResolve.h>
-#include <game/client/QmUi/QmUiPerf.h>
-#include <game/client/QmUi/UiButtons.h>
-#include <game/client/QmUi/UiForms.h>
-#include <game/client/QmUi/UiSurface.h>
-#include <game/client/QmUi/UiTokens.h>
+#include <game/client/ExUi/ExAnimResolve.h>
+#include <game/client/ExUi/ExUiPerf.h>
+#include <game/client/ExUi/UiButtons.h>
+#include <game/client/ExUi/UiForms.h>
+#include <game/client/ExUi/UiSurface.h>
+#include <game/client/ExUi/UiTokens.h>
 
 #include <algorithm>
 #include <cmath>
@@ -41,17 +41,17 @@ void CScrollRegion::Reset()
 	m_Params = CScrollRegionParams();
 }
 
-SQmScrollMetrics CScrollRegion::ScrollMetrics() const
+SExScrollMetrics CScrollRegion::ScrollMetrics() const
 {
-	SQmScrollMetrics Metrics;
+	SExScrollMetrics Metrics;
 	Metrics.m_ViewportSize = ContentAreaSize();
 	Metrics.m_ContentSize = m_ContentSize;
 	return Metrics;
 }
 
-SQmScrollConfig CScrollRegion::ScrollConfig() const
+SExScrollConfig CScrollRegion::ScrollConfig() const
 {
-	SQmScrollConfig Config = QmNativeWheelScrollConfig(1.0f, g_Config.m_UiSmoothScrollTime / 1000.0f);
+	SExScrollConfig Config = ExNativeWheelScrollConfig(1.0f, g_Config.m_UiSmoothScrollTime / 1000.0f);
 	Config.m_WheelScale = m_Params.m_ScrollUnit;
 	return Config;
 }
@@ -117,12 +117,12 @@ void CScrollRegion::Begin(CUIRect *pClipRect, const CScrollRegionParams *pParams
 		const float MaxOffset = ContentOverflows() ? MaxScroll() : 0.0f;
 		const bool AnimateContentShrink = m_DisplayOffset > MaxOffset && TargetOffset == MaxOffset &&
 						  !m_ScrollState.Animating() && !m_ScrollState.ThumbDragActive() && !m_ScrollState.ContentDragState().m_Active &&
-						  TouchAxis == 0.0f && g_Config.m_QmUiMotionLevel > 0 && g_Config.m_UiSmoothScrollTime > 0;
+						  TouchAxis == 0.0f && g_Config.m_ExUiMotionLevel > 0 && g_Config.m_UiSmoothScrollTime > 0;
 		if(!AnimateContentShrink)
 			m_DisplayOffset = TargetOffset;
 		else if(!Ui()->RenderOnly())
 		{
-			const float Dt = QmUiRenderDeltaSeconds(Client()->RenderFrameTime());
+			const float Dt = ExUiRenderDeltaSeconds(Client()->RenderFrameTime());
 			m_DisplayOffset += (TargetOffset - m_DisplayOffset) * (1.0f - std::exp(-Dt * 16.0f));
 			if(std::abs(TargetOffset - m_DisplayOffset) <= Ui()->PixelSize() * 0.25f)
 				m_DisplayOffset = TargetOffset;
@@ -143,7 +143,7 @@ void CScrollRegion::End()
 	{
 		// 当前帧测量也可能改变内容尺寸；修正越界位置但不消费输入或推进动画。
 		ClampBackgroundScrollOffset();
-		if(ContentOverflows() || QmScrollRegionOverlayFadingOut(m_Params.m_ScrollbarOverlay, m_OverlayReveal))
+		if(ContentOverflows() || ExScrollRegionOverlayFadingOut(m_Params.m_ScrollbarOverlay, m_OverlayReveal))
 			DoSlider();
 		return;
 	}
@@ -160,7 +160,7 @@ void CScrollRegion::End()
 	{
 		MaintainNoScrollSliderActive();
 		// 覆盖式滚动条淡出期间内容已经不溢出，但渐隐还要画完：消失不该是硬切。
-		if(QmScrollRegionOverlayFadingOut(m_Params.m_ScrollbarOverlay, m_OverlayReveal))
+		if(ExScrollRegionOverlayFadingOut(m_Params.m_ScrollbarOverlay, m_OverlayReveal))
 			DoSlider();
 		return;
 	}
@@ -178,7 +178,7 @@ void CScrollRegion::End()
 bool CScrollRegion::AddRect(const CUIRect &Rect, bool ShouldScrollHere, bool IsSelection)
 {
 	// 重新出现的那一帧，选中项自动滚进视野，调用方不必自己记录「第一次渲染」。
-	const bool ScrollToThisRect = ShouldScrollHere || QmScrollRegionShouldRevealSelection(m_ReScrollSelection, IsSelection);
+	const bool ScrollToThisRect = ShouldScrollHere || ExScrollRegionShouldRevealSelection(m_ReScrollSelection, IsSelection);
 	m_LastAddedRect = Rect;
 	// 测量必须与调用方布局同源：调用方拿到的偏移就是显示偏移，两者都用它，
 	// 缓动窗口内才能精确抵消。这里不要为橡皮筋做任何夹取——Rect 是随偏移移动的
@@ -279,7 +279,7 @@ bool CScrollRegion::RectClipped(const CUIRect &Rect) const
 
 bool CScrollRegion::ContentOverflows() const
 {
-	return m_Params.m_ScrollHorizontal ? QmScrollRegionContentOverflows(m_ContentSize, m_ClipRect.w, Ui()->PixelSize()) : QmScrollRegionContentOverflows(m_ContentSize, m_ClipRect.h, Ui()->PixelSize());
+	return m_Params.m_ScrollHorizontal ? ExScrollRegionContentOverflows(m_ContentSize, m_ClipRect.w, Ui()->PixelSize()) : ExScrollRegionContentOverflows(m_ContentSize, m_ClipRect.h, Ui()->PixelSize());
 }
 
 bool CScrollRegion::ScrollbarShown() const
@@ -348,7 +348,7 @@ CUIRect CScrollRegion::SplitContentArea()
 {
 	CUIRect ScrollbarBg;
 	const bool Overlay = m_Params.m_ScrollbarOverlay && !m_Params.m_HideScrollbar;
-	const bool ReserveScrollbarSpace = QmScrollRegionReservesScrollbarSpace(Overlay, m_Params.m_ScrollbarAlwaysReserved, ScrollbarShown());
+	const bool ReserveScrollbarSpace = ExScrollRegionReservesScrollbarSpace(Overlay, m_Params.m_ScrollbarAlwaysReserved, ScrollbarShown());
 	float ReserveWidth = ReserveScrollbarSpace ? m_Params.m_ScrollbarThickness : 0.0f;
 	// 覆盖式轨道完全不参与内容裁剪：占位宽度恒为 0，轨道留到内容画完再压上去。
 	if(Overlay)
@@ -359,9 +359,9 @@ CUIRect CScrollRegion::SplitContentArea()
 	// 占位宽度和内容裁剪使用同一条动画轨道，滚动条出现/消失时卡片宽度连续变化。
 	if(m_Params.m_AnimateScrollbarReserve)
 	{
-		auto *pAnimRuntime = Ui()->QmAnimationRuntime();
+		auto *pAnimRuntime = Ui()->ExAnimationRuntime();
 		const uint64_t NodeKey = BuildUiAnimNodeKey(MakeUiScopeHash("scroll_region_reserve"), reinterpret_cast<uint64_t>(this));
-		if(pAnimRuntime == nullptr || g_Config.m_QmUiMotionLevel == 0 || Ui()->AnimationsBlocked())
+		if(pAnimRuntime == nullptr || g_Config.m_ExUiMotionLevel == 0 || Ui()->AnimationsBlocked())
 		{
 			if(pAnimRuntime != nullptr)
 				pAnimRuntime->SetValue(NodeKey, EUiAnimProperty::WIDTH, ReserveWidth);
@@ -455,10 +455,10 @@ void CScrollRegion::DrawBackground(const CUIRect &ScrollbarBg)
 
 float CScrollRegion::ResolveOverlayReveal(const float Target)
 {
-	auto *pAnimRuntime = Ui()->QmAnimationRuntime();
+	auto *pAnimRuntime = Ui()->ExAnimationRuntime();
 	const float Duration = m_Params.m_ScrollbarRevealSec;
 	const uint64_t NodeKey = BuildUiAnimNodeKey(MakeUiScopeHash("scroll_region_overlay_reveal"), reinterpret_cast<uint64_t>(this));
-	const bool Snap = pAnimRuntime == nullptr || Duration <= 0.0f || g_Config.m_QmUiMotionLevel == 0 || Ui()->AnimationsBlocked();
+	const bool Snap = pAnimRuntime == nullptr || Duration <= 0.0f || g_Config.m_ExUiMotionLevel == 0 || Ui()->AnimationsBlocked();
 	if(Snap)
 	{
 		if(pAnimRuntime != nullptr)
@@ -495,7 +495,7 @@ static const CScrollRegion *s_pContentDragOwner = nullptr;
 
 void CScrollRegion::DoContentDrag()
 {
-	SQmScrollContentDragState &Drag = m_ScrollState.ContentDragState();
+	SExScrollContentDragState &Drag = m_ScrollState.ContentDragState();
 	if(s_pContentDragOwner != nullptr && s_pContentDragOwner != this)
 	{
 		Drag = {};
@@ -504,7 +504,7 @@ void CScrollRegion::DoContentDrag()
 		return;
 	}
 	// 手机以外的平台没有内容拖动语义：这里必须清空，避免旧候选状态在新一帧继续生效。
-	if(!QmScrollRegionContentDragEnabled())
+	if(!ExScrollRegionContentDragEnabled())
 	{
 		Drag = {};
 		m_ContentDragVelocity = 0.0f;
@@ -517,7 +517,7 @@ void CScrollRegion::DoContentDrag()
 			s_pContentDragOwner = nullptr;
 		// 松手：刚拖过且速度够快就交给滚动状态做惯性衰减。
 		const bool MovedRecently = m_ContentDragLastMoveTime != 0 && (time_get() - m_ContentDragLastMoveTime) <= time_freq() / 10;
-		if(Drag.m_Active && MovedRecently && std::abs(m_ContentDragVelocity) >= QM_SCROLL_FLING_MIN_VELOCITY)
+		if(Drag.m_Active && MovedRecently && std::abs(m_ContentDragVelocity) >= EX_SCROLL_FLING_MIN_VELOCITY)
 			m_ScrollState.Fling(m_ContentDragVelocity, ScrollMetrics());
 		Drag = {};
 		m_ContentDragVelocity = 0.0f;
@@ -548,8 +548,8 @@ void CScrollRegion::DoContentDrag()
 	}
 
 	const float DragDistance = MousePos - Drag.m_PressMousePos;
-	const float Threshold = QmScrollRegionContentDragThreshold(Ui()->PixelSize());
-	if(!QmScrollRegionContentDragBecomesActive(Drag.m_Active, DragDistance, Threshold))
+	const float Threshold = ExScrollRegionContentDragThreshold(Ui()->PixelSize());
+	if(!ExScrollRegionContentDragBecomesActive(Drag.m_Active, DragDistance, Threshold))
 	{
 		Drag.m_LastMousePos = MousePos;
 		return;
@@ -563,7 +563,7 @@ void CScrollRegion::DoContentDrag()
 		s_pContentDragOwner = this;
 	}
 	// 内容跟手：向上滑动内容即增大滚动偏移，允许越界以便松手后回弹。
-	m_ScrollState.SetOffset(Drag.m_PressOffset - DragDistance * QM_SCROLL_TOUCH_DRAG_GAIN, ScrollMetrics(), ScrollConfig(), true);
+	m_ScrollState.SetOffset(Drag.m_PressOffset - DragDistance * EX_SCROLL_TOUCH_DRAG_GAIN, ScrollMetrics(), ScrollConfig(), true);
 	// 用相邻两次移动的时间差估计速度，再做一阶低通，避免单帧抖动决定甩动幅度。
 	const int64_t Now = time_get();
 	if(m_ContentDragLastMoveTime != 0)
@@ -573,7 +573,7 @@ void CScrollRegion::DoContentDrag()
 		{
 			const float FingerVelocity = (MousePos - Drag.m_LastMousePos) / Dt;
 			const float Blend = std::clamp(Dt / 0.05f, 0.0f, 1.0f);
-			m_ContentDragVelocity += (-FingerVelocity * QM_SCROLL_TOUCH_DRAG_GAIN - m_ContentDragVelocity) * Blend;
+			m_ContentDragVelocity += (-FingerVelocity * EX_SCROLL_TOUCH_DRAG_GAIN - m_ContentDragVelocity) * Blend;
 		}
 	}
 	m_ContentDragLastMoveTime = Now;
@@ -584,7 +584,7 @@ void CScrollRegion::DoScrollInput()
 {
 	if(m_ScrollDirection != SCROLLRELATIVE_NONE)
 	{
-		SQmScrollConfig Config = ScrollConfig();
+		SExScrollConfig Config = ScrollConfig();
 		Config.m_WheelScale *= m_ScrollSpeedMultiplier;
 		m_ScrollState.ScrollTo(m_ScrollState.Offset() + (int)m_ScrollDirection * Config.m_WheelScale, ScrollMetrics(), Config);
 		m_ScrollDirection = SCROLLRELATIVE_NONE;
@@ -593,7 +593,7 @@ void CScrollRegion::DoScrollInput()
 
 	const bool HotFromPreviousFrame = Ui()->HotScrollRegion() == this;
 	const bool HotThisFrame = Ui()->NextHotScrollRegion() == this;
-	const bool WheelEligible = QmScrollRegionCanConsumeWheel(HotFromPreviousFrame, HotThisFrame, Ui()->UnderlyingScrollBlocked(), Ui()->RenderingPopupMenus());
+	const bool WheelEligible = ExScrollRegionCanConsumeWheel(HotFromPreviousFrame, HotThisFrame, Ui()->UnderlyingScrollBlocked(), Ui()->RenderingPopupMenus());
 	const void *pWheelOwnerId = m_Params.m_pWheelOwnerId != nullptr ? m_Params.m_pWheelOwnerId : this;
 	if(!m_Params.m_WheelOwnerPreRegistered)
 		Ui()->RegisterWheelOwner(pWheelOwnerId, m_Params.m_WheelOwnerPriority, WheelHotRect(), ContentOverflows() && WheelEligible);
@@ -630,7 +630,7 @@ void CScrollRegion::UpdateHotScrollRegion()
 
 void CScrollRegion::AdvanceAnimation()
 {
-	m_ScrollState.Advance(QmUiRenderDeltaSeconds(Client()->RenderFrameTime()), ScrollMetrics(), ScrollConfig());
+	m_ScrollState.Advance(ExUiRenderDeltaSeconds(Client()->RenderFrameTime()), ScrollMetrics(), ScrollConfig());
 }
 
 void CScrollRegion::MaintainNoScrollSliderActive()
@@ -660,8 +660,8 @@ void CScrollRegion::DoSlider()
 		return;
 	}
 
-	const SQmScrollMetrics Metrics = ScrollMetrics();
-	const SQmScrollConfig Config = ScrollConfig();
+	const SExScrollMetrics Metrics = ScrollMetrics();
+	const SExScrollConfig Config = ScrollConfig();
 	const float ScrollMax = Metrics.MaxOffset();
 
 	// 滑块与占位宽度走同一拍：轨道还在展开时滑块淡入，不会「硬切」冒出来。
@@ -687,7 +687,7 @@ void CScrollRegion::DoSlider()
 	const bool CanScroll = ContentOverflows() && ScrollMax > 0.0f && RailSize > 0.0f;
 	const float SliderMaxSize = std::max(0.0f, RailSize);
 	const float SliderMinSize = std::min(m_Params.m_SliderMinSize, SliderMaxSize);
-	const float SliderSize = CanScroll ? QmResolveScrollThumbSize(ClipSize, m_ContentSize, RailSize, SliderMinSize, m_Params.m_SliderSizeExponent) : SliderMaxSize;
+	const float SliderSize = CanScroll ? ExResolveScrollThumbSize(ClipSize, m_ContentSize, RailSize, SliderMinSize, m_Params.m_SliderSizeExponent) : SliderMaxSize;
 
 	CUIRect Slider = m_RailRect;
 	float &SliderPos = m_Params.m_ScrollHorizontal ? Slider.x : Slider.y;
@@ -704,7 +704,7 @@ void CScrollRegion::DoSlider()
 	const float MaxSlider = RailSize - SliderSize;
 	const void *pId = &m_SliderId;
 	// 滑块用主题强调色：此前取中性前景色，和设置页开关/滑条的红强调色脱节。
-	const ColorRGBA AccentHandle = Ui()->QmControlTheme().m_Accent;
+	const ColorRGBA AccentHandle = Ui()->ExControlTheme().m_Accent;
 	const ColorRGBA *pHandleColor = m_Params.m_pSliderThemeColor != nullptr ? m_Params.m_pSliderThemeColor : &AccentHandle;
 
 	if(!CanScroll || MaxSlider <= 0.0f)
@@ -713,7 +713,7 @@ void CScrollRegion::DoSlider()
 			MaintainNoScrollSliderActive();
 		const bool Active = Ui()->IsActiveItem(pId);
 		const float Rounding = m_Params.m_ScrollHorizontal ? Slider.h / 2.0f : Slider.w / 2.0f;
-		if(Ui()->QmAnimationRuntime() != nullptr)
+		if(Ui()->ExAnimationRuntime() != nullptr)
 		{
 			CUiScopedControlAlphaScale SliderAlpha(Ui(), m_Params.m_SliderAlpha * RevealAlpha);
 			ui_widget::DrawScrollbarHandle(ui_widget::ControlContext(Ui()), pId, Slider, HandleInteractive, nullptr, pHandleColor);
@@ -749,7 +749,7 @@ void CScrollRegion::DoSlider()
 	}
 
 	const float Rounding = m_Params.m_ScrollHorizontal ? Slider.h / 2.0f : Slider.w / 2.0f;
-	if(Ui()->QmAnimationRuntime() != nullptr)
+	if(Ui()->ExAnimationRuntime() != nullptr)
 	{
 		CUiScopedControlAlphaScale SliderAlpha(Ui(), m_Params.m_SliderAlpha * RevealAlpha);
 		ui_widget::DrawScrollbarHandle(ui_widget::ControlContext(Ui()), pId, Slider, HandleInteractive, nullptr, pHandleColor);

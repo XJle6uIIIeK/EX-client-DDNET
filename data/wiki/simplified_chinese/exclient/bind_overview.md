@@ -33,5 +33,5 @@
 
 ## 相关
 
-- [绑定](qm:bind_editor)
-- [按键绑定](qm:key_binds)
+- [绑定](ex:bind_editor)
+- [按键绑定](ex:key_binds)

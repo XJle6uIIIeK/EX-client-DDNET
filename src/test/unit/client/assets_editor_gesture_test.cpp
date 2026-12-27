@@ -1,11 +1,11 @@
-#include <game/client/QmUi/AssetsEditorInput.h>
-#include <game/client/QmUi/UiTokens.h>
+#include <game/client/ExUi/AssetsEditorInput.h>
+#include <game/client/ExUi/UiTokens.h>
 
 #include <gtest/gtest.h>
 
 namespace
 {
-	using namespace qmclient::assets_editor;
+	using namespace exclient::assets_editor;
 	constexpr float Threshold = ui_token::spacing::XS;
 
 	struct SGestureFixture

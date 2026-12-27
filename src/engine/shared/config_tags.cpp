@@ -1,6 +1,6 @@
 #include "config_tags.h"
 
-#include "qm_legacy_config.h"
+#include "ex_legacy_config.h"
 
 #include <base/str.h>
 #include <base/system.h>
@@ -330,7 +330,7 @@ std::vector<EConfigTag> CConfigTagsManager::InferTagsFromName(const char *pScrip
 
 std::vector<EConfigTag> CConfigTagsManager::GetTagsForVariable(const char *pScriptName) const
 {
-	pScriptName = QmLegacyConfig::CanonicalName(pScriptName);
+	pScriptName = ExLegacyConfig::CanonicalName(pScriptName);
 
 	// 首先检查是否有显式注册的 Tags
 	auto Iter = m_VariableTags.find(pScriptName);

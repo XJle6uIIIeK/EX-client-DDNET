@@ -3,15 +3,15 @@
 #ifndef GAME_CLIENT_UI_H
 #define GAME_CLIENT_UI_H
 
-#include "QmUi/ColorPickerColor.h"
-#include "QmUi/QmAnimationBackend.h"
-#include "QmUi/QmCardLabelHints.h"
-#include "QmUi/QmDropdown.h"
-#include "QmUi/QmPopupPointer.h"
-#include "QmUi/QmPopupSource.h"
-#include "QmUi/QmUiFormFactor.h"
-#include "QmUi/QmUiLifetime.h"
-#include "QmUi/UiTokens.h"
+#include "ExUi/ColorPickerColor.h"
+#include "ExUi/ExAnimationBackend.h"
+#include "ExUi/ExCardLabelHints.h"
+#include "ExUi/ExDropdown.h"
+#include "ExUi/ExPopupPointer.h"
+#include "ExUi/ExPopupSource.h"
+#include "ExUi/ExUiFormFactor.h"
+#include "ExUi/ExUiLifetime.h"
+#include "ExUi/UiTokens.h"
 #include "components/tooltips.h"
 #include "lineinput.h"
 #include "ui_rect.h"
@@ -33,7 +33,7 @@
 class CScrollRegion;
 class CTooltips;
 class CGameClient;
-enum class EQmIcon;
+enum class EExIcon;
 class IClient;
 class IGraphics;
 class IKernel;
@@ -47,24 +47,24 @@ namespace ui_widget
 	struct SIconButtonIconDraw;
 }
 
-inline float QmUiScaleFactor(int ScalePercent)
+inline float ExUiScaleFactor(int ScalePercent)
 {
-	return std::clamp(ScalePercent, 50, 200) / 100.0f * QmUiMobileScaleBoost();
+	return std::clamp(ScalePercent, 50, 200) / 100.0f * ExUiMobileScaleBoost();
 }
 
-inline float QmUiVirtualScreenHeight(int ScalePercent)
+inline float ExUiVirtualScreenHeight(int ScalePercent)
 {
-	return 600.0f / QmUiScaleFactor(ScalePercent);
+	return 600.0f / ExUiScaleFactor(ScalePercent);
 }
 
-inline float QmUiCenteredMargin(const CUIRect &Rect, float PreferredMargin, float MinimumWidth, float MinimumHeight)
+inline float ExUiCenteredMargin(const CUIRect &Rect, float PreferredMargin, float MinimumWidth, float MinimumHeight)
 {
 	const float WidthMargin = (Rect.w - MinimumWidth) * 0.5f;
 	const float HeightMargin = (Rect.h - MinimumHeight) * 0.5f;
 	return std::clamp(std::min(WidthMargin, HeightMargin), 0.0f, PreferredMargin);
 }
 
-inline int QmUiVisibleRows(float AvailableHeight, float ReservedHeight, float RowHeight, int ItemCount, int MaxRows)
+inline int ExUiVisibleRows(float AvailableHeight, float ReservedHeight, float RowHeight, int ItemCount, int MaxRows)
 {
 	if(RowHeight <= 0.0f || ItemCount <= 0 || MaxRows <= 0)
 		return 0;
@@ -73,13 +73,13 @@ inline int QmUiVisibleRows(float AvailableHeight, float ReservedHeight, float Ro
 }
 
 // 输入框只能在当前帧于命中区内按下左键时接管，避免拖动其他控件时跨入输入框抢占焦点。
-inline bool QmEditBoxShouldStartActivation(bool Inside, bool MouseButtonClicked)
+inline bool ExEditBoxShouldStartActivation(bool Inside, bool MouseButtonClicked)
 {
 	return Inside && MouseButtonClicked;
 }
 
 // 纯图标按钮共用正方形绘制和命中区域，保留调用方分配区域的中心。
-inline CUIRect QmUiSquareIconButtonRect(const CUIRect &Rect)
+inline CUIRect ExUiSquareIconButtonRect(const CUIRect &Rect)
 {
 	const float Side = std::max(0.0f, std::min(Rect.w, Rect.h));
 	return CUIRect{Rect.x + (Rect.w - Side) * 0.5f, Rect.y + (Rect.h - Side) * 0.5f, Side, Side};
@@ -346,14 +346,14 @@ inline SUiQuadBatchSubmissionPlan UiPlanQuadBatchSubmission(bool BatchActive, in
 
 // 逐字色段是否逐项相同：条数、起点、长度与两端色全部一致才算相同。
 // 只比较 hash 会在碰撞时静默沿用旧颜色，所以重建判定必须精确比较。
-inline bool QmColorSplitsEqual(const std::vector<STextColorSplit> &Left, const std::vector<STextColorSplit> &Right)
+inline bool ExColorSplitsEqual(const std::vector<STextColorSplit> &Left, const std::vector<STextColorSplit> &Right)
 {
 	return Left == Right;
 }
 
 // 单条「从首字符到末尾」的色段覆盖全文，此时容器底色不会被任何字符看到。
 // 多段色段是否拼满全文依赖文本长度，缓存判定不为此引入逐帧文本扫描。
-inline bool QmColorSplitsCoverAllText(const std::vector<STextColorSplit> &Splits)
+inline bool ExColorSplitsCoverAllText(const std::vector<STextColorSplit> &Splits)
 {
 	return !Splits.empty() && Splits.front().m_CharIndex == 0 && Splits.front().m_Length == -1;
 }
@@ -363,7 +363,7 @@ class CUIElement
 	friend class CUi;
 
 	CUi *m_pUI = nullptr;
-	CQmUiLifetime m_Lifetime;
+	CExUiLifetime m_Lifetime;
 
 	CUIElement(CUi *pUI, int RequestedRectCount) { Init(pUI, RequestedRectCount); }
 
@@ -386,8 +386,8 @@ public:
 
 		std::string m_Text;
 		int m_ReadCursorGlyphCount;
-		std::array<EQmIcon, 8> m_aQmIcons;
-		int m_NumQmIcons;
+		std::array<EExIcon, 8> m_aExIcons;
+		int m_NumExIcons;
 		STextContainerLayout m_TextLayout;
 		float m_FontSize;
 		int m_TextAlign;
@@ -417,9 +417,9 @@ public:
 		// 调用方换色不需要重建。缓存判定与重建判定都只走这一处，避免两边失配。
 		bool BakedColorMatches(const std::vector<STextColorSplit> &Splits, const ColorRGBA &CurrentTextColor) const
 		{
-			if(m_TextColorBaked != !Splits.empty() || !QmColorSplitsEqual(m_Cursor.m_vColorSplits, Splits))
+			if(m_TextColorBaked != !Splits.empty() || !ExColorSplitsEqual(m_Cursor.m_vColorSplits, Splits))
 				return false;
-			return !m_TextColorBaked || QmColorSplitsCoverAllText(Splits) || m_TextColorBakedBase == CurrentTextColor;
+			return !m_TextColorBaked || ExColorSplitsCoverAllText(Splits) || m_TextColorBakedBase == CurrentTextColor;
 		}
 
 		// 绘制容器时乘在顶点上的底色。色段已经烘进顶点，烘色后再乘调用方颜色
@@ -460,7 +460,7 @@ public:
 	}
 
 	bool IsRegistered() const { return m_pUI != nullptr; }
-	CQmUiLifetime::CWeakRef WeakRef() { return m_Lifetime.WeakRef(); }
+	CExUiLifetime::CWeakRef WeakRef() { return m_Lifetime.WeakRef(); }
 
 	void InitRects(int RequestedRectCount);
 };
@@ -560,7 +560,7 @@ struct SValueSelectorProperties
 	FValueSelectorParseCallback m_pfnParseValue = nullptr;
 };
 
-inline float QmFitSingleLineFontSize(float PreferredSize, float MinimumSize, float TextWidth, float AvailableWidth)
+inline float ExFitSingleLineFontSize(float PreferredSize, float MinimumSize, float TextWidth, float AvailableWidth)
 {
 	if(PreferredSize <= 0.0f || MinimumSize <= 0.0f || TextWidth <= 0.0f || AvailableWidth <= 0.0f || TextWidth <= AvailableWidth)
 		return PreferredSize;
@@ -662,7 +662,7 @@ enum class EUiWheelOwnerPriority
 	POPUP = 2,
 };
 
-constexpr bool QmHotScrollRegionPriorityWins(EUiWheelOwnerPriority Current, EUiWheelOwnerPriority Candidate)
+constexpr bool ExHotScrollRegionPriorityWins(EUiWheelOwnerPriority Current, EUiWheelOwnerPriority Candidate)
 {
 	return static_cast<int>(Candidate) >= static_cast<int>(Current);
 }
@@ -737,7 +737,7 @@ private:
 	bool m_Consumed = false;
 };
 
-struct SQmWheelOwnerCandidate
+struct SExWheelOwnerCandidate
 {
 	const void *m_pOwnerId = nullptr;
 	EUiWheelOwnerPriority m_Priority = EUiWheelOwnerPriority::PAGE;
@@ -745,7 +745,7 @@ struct SQmWheelOwnerCandidate
 	bool m_Eligible = false;
 };
 
-inline void QmRegisterWheelOwnerCandidate(CScrollWheelOwnership &Ownership, const SQmWheelOwnerCandidate &Candidate, const vec2 &PointerPosition, bool UiEnabled)
+inline void ExRegisterWheelOwnerCandidate(CScrollWheelOwnership &Ownership, const SExWheelOwnerCandidate &Candidate, const vec2 &PointerPosition, bool UiEnabled)
 {
 	const bool PointerInside =
 		PointerPosition.x >= Candidate.m_HotRect.x &&
@@ -755,7 +755,7 @@ inline void QmRegisterWheelOwnerCandidate(CScrollWheelOwnership &Ownership, cons
 	Ownership.Register(Candidate.m_pOwnerId, Candidate.m_Priority, Candidate.m_Eligible && UiEnabled && PointerInside);
 }
 
-inline bool QmTryConsumeWheel(CScrollWheelOwnership &Ownership, const void *pOwnerId, float *pDelta)
+inline bool ExTryConsumeWheel(CScrollWheelOwnership &Ownership, const void *pOwnerId, float *pDelta)
 {
 	return Ownership.TryConsume(pOwnerId, pDelta);
 }
@@ -873,14 +873,14 @@ private:
 	int m_PreLayoutInputDepth = 0;
 	float m_DropDownFontSize = -1.0f;
 	// 仅客户端绑定；地图编辑器保留自己的控件样式。
-	CUiV2AnimationRuntime *m_pQmAnimationRuntime = nullptr;
+	CUiV2AnimationRuntime *m_pExAnimationRuntime = nullptr;
 	// 气泡由 CUi 持有，生命周期与 UI 一致；配置页、服务器列表与通用控件共用同一实例。
 	mutable CTooltips m_Tooltips;
 	bool m_TooltipsInitialized = false;
 	bool m_CardLabelHintsEnabled = false;
-	SUiTheme m_QmControlTheme{};
-	std::array<unsigned, 6> m_aQmControlThemeConfig{};
-	bool m_HasQmControlTheme = false;
+	SUiTheme m_ExControlTheme{};
+	std::array<unsigned, 6> m_aExControlThemeConfig{};
+	bool m_HasExControlTheme = false;
 	mutable int m_QuadBatchDepth = 0;
 	mutable int m_QuadBatchContainerIndex = -1;
 	mutable ColorRGBA m_QuadBatchColor = ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f);
@@ -922,13 +922,13 @@ private:
 	const SPopupMenuId *m_pRenderingPopupId = nullptr;
 	CLineInput *m_pTrackedTextInput = nullptr;
 	const SPopupMenuId *m_pTrackedTextPopupId = nullptr;
-	CQmUiInteractionSource m_TextInputSource;
+	CExUiInteractionSource m_TextInputSource;
 	struct SPopupFocus
 	{
 		const void *m_pItem = nullptr;
 		CLineInput *m_pTextInput = nullptr;
 		const SPopupMenuId *m_pPopupId = nullptr;
-		CQmUiInteractionSource m_Source;
+		CExUiInteractionSource m_Source;
 		uint64_t m_Frame = 0;
 		// 只有 Tab/方向键导航设置的焦点才画焦点环；鼠标点击与弹层关闭的焦点恢复不画。
 		bool m_FromKeyboard = false;
@@ -1036,7 +1036,7 @@ private:
 		const SPopupMenuId *m_pId;
 		SPopupMenuProperties m_Props;
 		std::shared_ptr<FPopupMenuClosedCallback> m_pOnClosed;
-		CQmUiInteractionSource m_Source;
+		CExUiInteractionSource m_Source;
 		SPopupFocus m_ReturnFocus;
 		uint64_t m_OpenedFrame = 0;
 		CUIRect m_Rect;
@@ -1068,9 +1068,9 @@ private:
 	void ReservePopupCloseCallbacks(size_t PopupCount);
 	size_t QueuePopupCloseCallbacks(size_t FirstPopup) noexcept;
 	void InvokePopupCloseCallbacks(size_t FirstCallback) noexcept;
-	std::vector<std::weak_ptr<SQmUiSelectionCommit>> m_vPendingSelections;
-	bool RegisterSelectionCommit(std::shared_ptr<SQmUiSelectionCommit> &pCommit);
-	CQmPopupSourceClock m_PopupSourceClock;
+	std::vector<std::weak_ptr<SExUiSelectionCommit>> m_vPendingSelections;
+	bool RegisterSelectionCommit(std::shared_ptr<SExUiSelectionCommit> &pCommit);
+	CExPopupSourceClock m_PopupSourceClock;
 	std::shared_ptr<FPopupMenuClosedCallback> m_pPopupMenuClosedCallback;
 	int m_PopupInputDepth = 0;
 	bool UnderlyingPointerInputBlocked() const;
@@ -1094,7 +1094,7 @@ private:
 	ITextRender *m_pTextRender;
 	float m_BackgroundAlphaScale = 1.0f;
 	float m_ControlAlphaScale = 1.0f;
-	struct SQmCachedIconLabel
+	struct SExCachedIconLabel
 	{
 		std::string m_Text;
 		float m_FontSize;
@@ -1107,8 +1107,8 @@ private:
 		vec2 m_Size;
 		float m_BiggestCharacterHeight;
 	};
-	mutable std::vector<SQmCachedIconLabel> m_vQmCachedIconLabels;
-	bool DrawCachedQmIconLabel(const CUIRect &Rect, const char *pText, float Size, int Align, int Count) const;
+	mutable std::vector<SExCachedIconLabel> m_vExCachedIconLabels;
+	bool DrawCachedExIconLabel(const CUIRect &Rect, const char *pText, float Size, int Align, int Count) const;
 
 	std::vector<CUIElement *> m_vpOwnUIElements; // ui elements maintained by CUi class
 	std::vector<CUIElement *> m_vpUIElements;
@@ -1319,8 +1319,8 @@ public:
 	}
 	bool PreLayoutInput() const { return m_PreLayoutInputDepth > 0; }
 	void SetDropDownFontSize(float FontSize) { m_DropDownFontSize = FontSize; }
-	void SetQmAnimationRuntime(CUiV2AnimationRuntime *pRuntime) { m_pQmAnimationRuntime = pRuntime; }
-	CUiV2AnimationRuntime *QmAnimationRuntime() const { return m_pQmAnimationRuntime; }
+	void SetExAnimationRuntime(CUiV2AnimationRuntime *pRuntime) { m_pExAnimationRuntime = pRuntime; }
+	CUiV2AnimationRuntime *ExAnimationRuntime() const { return m_pExAnimationRuntime; }
 	void InitTooltips(CGameClient *pClient = nullptr)
 	{
 		m_Tooltips.Init(this, pClient);
@@ -1341,8 +1341,8 @@ public:
 	// FontSize <= 0 表示按提示令牌取字号：设置页用紧凑小字，页面外用 tooltip 令牌，
 	// 与普通气泡同源，避免调用点自带一个和全局不一致的魔数。
 	void DoSmallTooltip(const void *pId, const CUIRect *pNearRect, const char *pText, float FontSize = -1.0f, float WidthHint = -1.0f);
-	CTooltips *QmTooltips() const { return m_TooltipsInitialized ? const_cast<CTooltips *>(&m_Tooltips) : nullptr; }
-	const SUiTheme &QmControlTheme();
+	CTooltips *ExTooltips() const { return m_TooltipsInitialized ? const_cast<CTooltips *>(&m_Tooltips) : nullptr; }
+	const SUiTheme &ExControlTheme();
 	float DropDownFontSize() const { return m_DropDownFontSize; }
 	void Update();
 	void DebugRender(float X, float Y);
@@ -1364,9 +1364,9 @@ public:
 	// 强制悬浮用于虚拟屏幕等没有真实指针的场景；弹层接管指针时仍必须被遮挡，
 	// 不能因为 ForceHover 绕过弹层判定。
 	bool TooltipSourceHoveredForced(const CUIRect *pRect, bool FromPopup) const;
-	int LastMouseButton(int Index) const { return QmResolvePointerButtons(m_MouseButtons, m_LastMouseButtons, UnderlyingPointerInputBlocked()).Previous(Index); }
-	int MouseButton(int Index) const { return QmResolvePointerButtons(m_MouseButtons, m_LastMouseButtons, UnderlyingPointerInputBlocked()).Held(Index); }
-	int MouseButtonClicked(int Index) const { return QmResolvePointerButtons(m_MouseButtons, m_LastMouseButtons, UnderlyingPointerInputBlocked()).Pressed(Index); }
+	int LastMouseButton(int Index) const { return ExResolvePointerButtons(m_MouseButtons, m_LastMouseButtons, UnderlyingPointerInputBlocked()).Previous(Index); }
+	int MouseButton(int Index) const { return ExResolvePointerButtons(m_MouseButtons, m_LastMouseButtons, UnderlyingPointerInputBlocked()).Held(Index); }
+	int MouseButtonClicked(int Index) const { return ExResolvePointerButtons(m_MouseButtons, m_LastMouseButtons, UnderlyingPointerInputBlocked()).Pressed(Index); }
 	bool CheckMouseLock()
 	{
 		if(m_MouseLock && ActiveItem() != m_pMouseLockId)
@@ -1434,7 +1434,7 @@ public:
 			m_pBecomingHotScrollRegion = nullptr;
 			m_BecomingHotScrollRegionPriority = EUiWheelOwnerPriority::PAGE;
 		}
-		else if(m_pBecomingHotScrollRegion == nullptr || QmHotScrollRegionPriorityWins(m_BecomingHotScrollRegionPriority, Priority))
+		else if(m_pBecomingHotScrollRegion == nullptr || ExHotScrollRegionPriorityWins(m_BecomingHotScrollRegionPriority, Priority))
 		{
 			m_pBecomingHotScrollRegion = pId;
 			m_BecomingHotScrollRegionPriority = Priority;
@@ -1614,18 +1614,18 @@ public:
 	// 图集优先、字形回退的图标绘制：pFallbackIcon 为 FontIcons::FONT_ICON_* 字形。
 	// ForceOutlineStyle 强制描边字面（忽略实心态配置）——图标交换的 A 端静止态必须
 	// 与帧条第 0 帧同形，实心配置开着时也要画描边星。
-	bool DrawQmIcon(const CUIRect &Rect, EQmIcon Icon, const char *pFallbackIcon, const ColorRGBA &Color = ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f), bool ForceOutlineStyle = false) const;
-	bool DrawQmIconAt(float x, float y, float Size, EQmIcon Icon, const char *pFallbackIcon, const ColorRGBA &Color = ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f)) const
+	bool DrawExIcon(const CUIRect &Rect, EExIcon Icon, const char *pFallbackIcon, const ColorRGBA &Color = ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f), bool ForceOutlineStyle = false) const;
+	bool DrawExIconAt(float x, float y, float Size, EExIcon Icon, const char *pFallbackIcon, const ColorRGBA &Color = ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f)) const
 	{
 		CUIRect Rect;
 		Rect.x = x;
 		Rect.y = y;
 		Rect.w = Size;
 		Rect.h = Size;
-		return DrawQmIcon(Rect, Icon, pFallbackIcon, Color);
+		return DrawExIcon(Rect, Icon, pFallbackIcon, Color);
 	}
-	CLabelResult DoLabel_QmIcon(const CUIRect *pRect, EQmIcon Icon, const char *pFallbackIcon, float Size, int Align, const SLabelProperties &LabelProps = {}) const;
-	int DoButton_QmIcon(CButtonContainer *pButtonContainer, EQmIcon Icon, const char *pFallbackIcon, int Checked, const CUIRect *pRect, unsigned Flags, int Corners = IGraphics::CORNER_ALL, bool Enabled = true, std::optional<ColorRGBA> ButtonColor = std::nullopt, bool TransparentInactive = false, const ui_widget::SIconButtonIconDraw *pIconDraw = nullptr, float Radius = -1.0f, float IconSize = -1.0f);
+	CLabelResult DoLabel_ExIcon(const CUIRect *pRect, EExIcon Icon, const char *pFallbackIcon, float Size, int Align, const SLabelProperties &LabelProps = {}) const;
+	int DoButton_ExIcon(CButtonContainer *pButtonContainer, EExIcon Icon, const char *pFallbackIcon, int Checked, const CUIRect *pRect, unsigned Flags, int Corners = IGraphics::CORNER_ALL, bool Enabled = true, std::optional<ColorRGBA> ButtonColor = std::nullopt, bool TransparentInactive = false, const ui_widget::SIconButtonIconDraw *pIconDraw = nullptr, float Radius = -1.0f, float IconSize = -1.0f);
 	// only used for popup menus
 	int DoButton_PopupMenu(CButtonContainer *pButtonContainer, const char *pText, const CUIRect *pRect, float Size, int Align, float Padding = 0.0f, bool TransparentInactive = false, bool Enabled = true, std::optional<ColorRGBA> ButtonColor = std::nullopt, float MinimumFontSize = -1.0f, float TextInsetX = 0.0f, bool CenterTextInk = false, float MinimumTextContrast = 0.0f);
 
@@ -1735,7 +1735,7 @@ public:
 
 	struct SSelectionPopupContext : public SPopupMenuId
 	{
-		std::shared_ptr<SQmUiSelectionCommit> m_pCommit;
+		std::shared_ptr<SExUiSelectionCommit> m_pCommit;
 		CUi *m_pUI; // set by CUi when popup is shown
 		CScrollRegion *m_pScrollRegion;
 		SPopupMenuProperties m_Props;
@@ -1762,10 +1762,10 @@ public:
 		bool m_ScrollToActiveItem = false;
 		bool m_MenuUiFirstWheelLogged = false;
 		CUIRect m_Viewport{};
-		SQmDropdownPopupPolicy m_PopupPolicy;
+		SExDropdownPopupPolicy m_PopupPolicy;
 
 		bool m_SpecialFontRenderMode = false; // TClient
-		// QmClient: 按条目渲染字体前先检查该名字能否解析为已加载的 face（商店
+		// ExClient: 按条目渲染字体前先检查该名字能否解析为已加载的 face（商店
 		// 搜索弹层的条目是未安装的在线字体，缺字时静默跳过切换，避免逐帧失败日志）。
 		bool m_FontFaceAvailabilityCheck = false;
 		// 字体族列表以默认面预览；样式与商店 face 列表保持完整配置名语义。
@@ -1773,7 +1773,7 @@ public:
 		bool m_Searchable = false;
 		bool m_FocusSearch = false;
 		CLineInputBuffered<256> m_SearchInput;
-		CQmDropdownSearch m_Search;
+		CExDropdownSearch m_Search;
 
 		SSelectionPopupContext();
 		// 源快照内存域由调用者持有，须存活到本上下文及存储销毁。
@@ -1810,7 +1810,7 @@ public:
 		ColorHSVA m_HsvaColor;
 		ColorRGBA m_RgbaColor;
 		ColorHSLA m_HslaColor;
-		qm_picker_color::SColorOKLCH m_OklchColor;
+		ex_picker_color::SColorOKLCH m_OklchColor;
 		// 关闭前最后一帧仍在编辑的通道/Hex 输入框。弹层关闭会先释放活动项再跑
 		// OnClosed，届时 IsActive() 已为 false，只能靠这份记录补提交文本。
 		CLineInput *m_pLastActiveInput = nullptr;
@@ -1838,7 +1838,7 @@ public:
 		SDropDownState &operator=(const SDropDownState &) = delete;
 
 		SSelectionPopupContext m_SelectionPopupContext;
-		CQmDropdownState m_DropDownState;
+		CExDropdownState m_DropDownState;
 		std::shared_ptr<CScrollRegion> m_pOwnedScrollRegion;
 		CScrollRegion *m_pScrollRegion = nullptr;
 		CUIElement m_UiElement;
@@ -1866,7 +1866,7 @@ public:
 		// 当前 clip stack，旧调用方因此保持兼容。
 		const CUIRect *m_pAnchorViewport;
 		const CUIRect *m_pPopupViewport;
-		SQmDropdownVisualStyle m_VisualStyle;
+		SExDropdownVisualStyle m_VisualStyle;
 		bool m_Searchable = false;
 		const void *m_pConfigValue = nullptr;
 		const void *m_pSecondConfigValue = nullptr;
@@ -1998,7 +1998,7 @@ public:
 		m_pTextRender(Enabled ? pTextRender : nullptr), m_PreviousFlags(m_pTextRender != nullptr ? m_pTextRender->GetRenderFlags() : 0)
 	{
 		if(m_pTextRender != nullptr)
-			m_pTextRender->SetRenderFlags(m_PreviousFlags | TEXT_RENDER_FLAG_QM_FLOAT_FONT_SIZE);
+			m_pTextRender->SetRenderFlags(m_PreviousFlags | TEXT_RENDER_FLAG_EX_FLOAT_FONT_SIZE);
 	}
 	~CUiScopedFloatFontSize()
 	{

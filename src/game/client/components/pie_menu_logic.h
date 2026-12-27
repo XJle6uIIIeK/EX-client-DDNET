@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace qm_pie_menu
+namespace ex_pie_menu
 {
 	// 显示生命周期独立于业务交互；提交前先封闭输入，避免回调重入重复执行。
 	class CMenuLifecycle
@@ -189,6 +189,6 @@ namespace qm_pie_menu
 		return ETeamActionStatus::READY;
 	}
 
-} // namespace qm_pie_menu
+} // namespace ex_pie_menu
 
 #endif

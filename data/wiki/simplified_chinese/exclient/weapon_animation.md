@@ -24,5 +24,5 @@
 
 ## 相关
 
-- [武器弹道辅助线](qm:weapon_trajectory)
+- [武器弹道辅助线](ex:weapon_trajectory)
 - [武器](deck:controls-weapon)

@@ -21,34 +21,34 @@
 
 #include <generated/client_data.h>
 
-#include <game/client/QmUi/AssetsEditorInput.h>
-#include <game/client/QmUi/AudioPackEditorInput.h>
-#include <game/client/QmUi/MapTagsPanel.h>
-#include <game/client/QmUi/QmAuthorName.h>
-#include <game/client/QmUi/QmAuthorTee.h>
-#include <game/client/QmUi/QmCardRegistry.h>
-#include <game/client/QmUi/QmDemoExport.h>
-#include <game/client/QmUi/QmDemoWorkbench.h>
-#include <game/client/QmUi/QmIslandNotice.h>
-#include <game/client/QmUi/QmListEntryAnimation.h>
-#include <game/client/QmUi/QmLocalizedLabels.h>
-#include <game/client/QmUi/QmPlayersMenu.h>
-#include <game/client/QmUi/QmScreenshotEditor.h>
-#include <game/client/QmUi/QmScroll.h>
-#include <game/client/QmUi/QmSearchHeader.h>
-#include <game/client/QmUi/QmSearchMascot.h>
-#include <game/client/QmUi/QmSeasonalSidebar.h>
-#include <game/client/QmUi/QmUiPerf.h>
-#include <game/client/QmUi/QmVoteMenu.h>
-#include <game/client/QmUi/SettingsCardDeck.h>
-#include <game/client/QmUi/SettingsChoice.h>
-#include <game/client/QmUi/SettingsColorPicker.h>
-#include <game/client/QmUi/SettingsTextPlanUnits.h>
-#include <game/client/QmUi/SettingsTextPrewarm.h>
-#include <game/client/QmUi/SettingsToggleGrid.h>
-#include <game/client/QmUi/UiForms.h>
-#include <game/client/QmUi/UiNavigation.h>
-#include <game/client/QmUi/UiTheme.h>
+#include <game/client/ExUi/AssetsEditorInput.h>
+#include <game/client/ExUi/AudioPackEditorInput.h>
+#include <game/client/ExUi/MapTagsPanel.h>
+#include <game/client/ExUi/ExAuthorName.h>
+#include <game/client/ExUi/ExAuthorTee.h>
+#include <game/client/ExUi/ExCardRegistry.h>
+#include <game/client/ExUi/ExDemoExport.h>
+#include <game/client/ExUi/ExDemoWorkbench.h>
+#include <game/client/ExUi/ExIslandNotice.h>
+#include <game/client/ExUi/ExListEntryAnimation.h>
+#include <game/client/ExUi/ExLocalizedLabels.h>
+#include <game/client/ExUi/ExPlayersMenu.h>
+#include <game/client/ExUi/ExScreenshotEditor.h>
+#include <game/client/ExUi/ExScroll.h>
+#include <game/client/ExUi/ExSearchHeader.h>
+#include <game/client/ExUi/ExSearchMascot.h>
+#include <game/client/ExUi/ExSeasonalSidebar.h>
+#include <game/client/ExUi/ExUiPerf.h>
+#include <game/client/ExUi/ExVoteMenu.h>
+#include <game/client/ExUi/SettingsCardDeck.h>
+#include <game/client/ExUi/SettingsChoice.h>
+#include <game/client/ExUi/SettingsColorPicker.h>
+#include <game/client/ExUi/SettingsTextPlanUnits.h>
+#include <game/client/ExUi/SettingsTextPrewarm.h>
+#include <game/client/ExUi/SettingsToggleGrid.h>
+#include <game/client/ExUi/UiForms.h>
+#include <game/client/ExUi/UiNavigation.h>
+#include <game/client/ExUi/UiTheme.h>
 #include <game/client/component.h>
 #include <game/client/components/assets_resource_registry.h>
 #include <game/client/components/community_icons.h>
@@ -57,31 +57,31 @@
 #include <game/client/components/menus_ingame_touch_controls.h>
 #include <game/client/components/menus_settings_controls.h>
 #include <game/client/components/menus_start.h>
-#include <game/client/components/qmclient/audio_pack_candidates.h>
-#include <game/client/components/qmclient/audio_pack_catalog.h>
-#include <game/client/components/qmclient/browser_friend_list.h>
-#include <game/client/components/qmclient/browser_map_preview.h>
-#include <game/client/components/qmclient/demo_list_job.h>
-#include <game/client/components/qmclient/local_save_display.h>
-#include <game/client/components/qmclient/map_difficulty_catalog.h>
-#include <game/client/components/qmclient/map_preview_panel.h>
-#include <game/client/components/qmclient/map_vote_difficulty.h>
-#include <game/client/components/qmclient/media_paths.h>
-#include <game/client/components/qmclient/menu_hit_regions.h>
-#include <game/client/components/qmclient/online_replay_player.h>
-#include <game/client/components/qmclient/pose_map.h>
-#include <game/client/components/qmclient/qm_file_search.h>
-#include <game/client/components/qmclient/screenshot_manager.h>
-#include <game/client/components/qmclient/settings_asset_memory.h>
-#include <game/client/components/qmclient/settings_perf_windows.h>
-#include <game/client/components/qmclient/translate/translate_probe.h>
+#include <game/client/components/exclient/audio_pack_candidates.h>
+#include <game/client/components/exclient/audio_pack_catalog.h>
+#include <game/client/components/exclient/browser_friend_list.h>
+#include <game/client/components/exclient/browser_map_preview.h>
+#include <game/client/components/exclient/demo_list_job.h>
+#include <game/client/components/exclient/local_save_display.h>
+#include <game/client/components/exclient/map_difficulty_catalog.h>
+#include <game/client/components/exclient/map_preview_panel.h>
+#include <game/client/components/exclient/map_vote_difficulty.h>
+#include <game/client/components/exclient/media_paths.h>
+#include <game/client/components/exclient/menu_hit_regions.h>
+#include <game/client/components/exclient/online_replay_player.h>
+#include <game/client/components/exclient/pose_map.h>
+#include <game/client/components/exclient/ex_file_search.h>
+#include <game/client/components/exclient/screenshot_manager.h>
+#include <game/client/components/exclient/settings_asset_memory.h>
+#include <game/client/components/exclient/settings_perf_windows.h>
+#include <game/client/components/exclient/translate/translate_probe.h>
 #include <game/client/components/section_loader.h>
 #include <game/client/components/settings_resource_jobs.h>
 #include <game/client/components/skins7.h>
 #include <game/client/components/tclient/warlist.h>
 #include <game/client/frame_scheduler.h>
 #include <game/client/lineinput.h>
-#include <game/client/qm_icon.h>
+#include <game/client/ex_icon.h>
 #include <game/client/ui.h>
 #include <game/client/ui_listbox.h>
 #include <game/voting.h>
@@ -107,21 +107,21 @@ struct CDataSprite;
 class IHttpRequest;
 class CChat;
 struct SSettingsTextPlanProgressView;
-namespace qm_card_registry
+namespace ex_card_registry
 {
 	struct SCardNavigationTarget;
 }
 // 卡片目录的受控渲染入口：卡片模块是独立文件，不能触达 CMenus 私有内容函数，
-// 故在此前向声明并授予友元，只开放 QmCardRenderHook 显式列出的那组助手。
-namespace qm_card_catalog
+// 故在此前向声明并授予友元，只开放 ExCardRenderHook 显式列出的那组助手。
+namespace ex_card_catalog
 {
-	struct QmCardRenderHook;
-	struct SQmCardBuildContext;
+	struct ExCardRenderHook;
+	struct SExCardBuildContext;
 	struct STClientCardResult;
 	enum class ETClientCardPass;
 }
 
-inline bool QmTextMatchesIncludeExcludeFilter(const char *pText, const char *pInclude, const char *pExclude)
+inline bool ExTextMatchesIncludeExcludeFilter(const char *pText, const char *pInclude, const char *pExclude)
 {
 	if(pText == nullptr)
 		return false;
@@ -153,15 +153,15 @@ inline constexpr float MENU_MENUBAR_CAPSULE_ROW_HEIGHT_NEW = 26.0f;
 inline constexpr float MENU_MENUBAR_CONTENT_SCALE_NEW = 1.10f;
 
 class CUIRect;
-enum class EQmIcon;
+enum class EExIcon;
 struct IUiContext;
 struct SCardMotionSpec;
 struct SSettingsCardDeckVisualOptions;
-enum class EQmChatGradientRole;
-struct SQmGradientGeometryBinding;
-struct SQmGradientGeometryState;
-struct SQmGradientPaletteStops;
-struct SQmGradientPaletteRowLayout;
+enum class EExChatGradientRole;
+struct SExGradientGeometryBinding;
+struct SExGradientGeometryState;
+struct SExGradientPaletteStops;
+struct SExGradientPaletteRowLayout;
 
 class CMenus;
 class CSettingsContentLayoutFlow;
@@ -170,7 +170,7 @@ class CMenusSettingsControls;
 class CMenus : public CComponent
 {
 	friend class CMenusSettingsControls;
-	friend class CQmScreenshotEditor;
+	friend class CExScreenshotEditor;
 	static ColorRGBA ms_GuiColor;
 	static ColorRGBA ms_ColorTabbarInactiveOutgame;
 	static ColorRGBA ms_ColorTabbarActiveOutgame;
@@ -183,7 +183,7 @@ class CMenus : public CComponent
 	static ColorRGBA ms_ColorTabbarHover;
 
 public:
-	// QmUi 卡片辅助代码不是 CMenus 的友元；把基类的组件访问器提升为 public，
+	// ExUi 卡片辅助代码不是 CMenus 的友元；把基类的组件访问器提升为 public，
 	// 避免目录选择器为了读取 Storage/Ui 而复制一份设置页上下文。
 	using CComponentInterfaces::Client;
 	using CComponentInterfaces::ConfigManager;
@@ -191,22 +191,22 @@ public:
 	using CComponentInterfaces::Storage;
 	using CComponentInterfaces::TextRender;
 	using CComponentInterfaces::Ui;
-	IUiContext QmSettingsUiContext(const char *pScope, float UiScale = 1.0f) { return SettingsUiContext(pScope, UiScale); }
-	SSettingsContentMetrics QmCurrentSettingsContentMetrics() const { return CurrentSettingsContentMetrics(); }
+	IUiContext ExSettingsUiContext(const char *pScope, float UiScale = 1.0f) { return SettingsUiContext(pScope, UiScale); }
+	SSettingsContentMetrics ExCurrentSettingsContentMetrics() const { return CurrentSettingsContentMetrics(); }
 
 	int DoButton_Toggle(const void *pId, int Checked, const CUIRect *pRect, bool Active, unsigned Flags = BUTTONFLAG_LEFT) const;
 	int DoButton_Menu(CButtonContainer *pButtonContainer, const char *pText, int Checked, const CUIRect *pRect, unsigned Flags = BUTTONFLAG_LEFT, const char *pImageName = nullptr, int Corners = IGraphics::CORNER_ALL, float Rounding = ui_token::radius::BASE, float FontFactor = 0.0f, ColorRGBA Color = ColorRGBA(1.0f, 1.0f, 1.0f, 0.5f), CUIElement *pTextUiElement = nullptr, float TextFontSize = -1.0f, const CUIRect *pUnscaledRect = nullptr, const ColorRGBA *pSurfaceColor = nullptr);
 	// 主菜单插画的两张纹理：未悬浮（灰版）/ 悬浮（彩版）。找不到同名插画时返回无效句柄。
-	// 给 QmUi 组件用——它们拿不到 CMenuImage，只认纹理句柄。
+	// 给 ExUi 组件用——它们拿不到 CMenuImage，只认纹理句柄。
 	void MenuImageTextures(const char *pName, IGraphics::CTextureHandle *pIdle, IGraphics::CTextureHandle *pHover);
 	// 带图菜单按钮的文字字号（MenuButtonTextRect + 字体高度系数）。分段按钮要跟同一排的
 	// 单按钮同字号时用它，不要各自抄公式。
 	float MenuButtonLabelSize(const CUIRect &Rect, float FontFactor = 0.5f) const;
-	int DoButton_Menu_QmIcon(CButtonContainer *pButtonContainer, EQmIcon Icon, const char *pFallbackIcon, int Checked, const CUIRect *pRect, unsigned Flags = BUTTONFLAG_LEFT, const char *pImageName = nullptr, int Corners = IGraphics::CORNER_ALL, float Rounding = ui_token::radius::BASE, float FontFactor = 0.0f, ColorRGBA Color = ColorRGBA(1.0f, 1.0f, 1.0f, 0.5f), CUIElement *pTextUiElement = nullptr, float TextFontSize = -1.0f, std::optional<bool> HoveredOverride = std::nullopt);
+	int DoButton_Menu_ExIcon(CButtonContainer *pButtonContainer, EExIcon Icon, const char *pFallbackIcon, int Checked, const CUIRect *pRect, unsigned Flags = BUTTONFLAG_LEFT, const char *pImageName = nullptr, int Corners = IGraphics::CORNER_ALL, float Rounding = ui_token::radius::BASE, float FontFactor = 0.0f, ColorRGBA Color = ColorRGBA(1.0f, 1.0f, 1.0f, 0.5f), CUIElement *pTextUiElement = nullptr, float TextFontSize = -1.0f, std::optional<bool> HoveredOverride = std::nullopt);
 	int DoButton_MenuTab(CButtonContainer *pButtonContainer, const char *pText, int Checked, const CUIRect *pRect, int Corners, SUIAnimator *pAnimator = nullptr, const ColorRGBA *pDefaultColor = nullptr, const ColorRGBA *pActiveColor = nullptr, const ColorRGBA *pHoverColor = nullptr, float EdgeRounding = 10.0f, const CCommunityIcon *pCommunityIcon = nullptr, CUIElement *pTextUiElement = nullptr, float FontSize = -1.0f, bool CapsuleTab = false);
-	int DoButton_MenuTab_QmIcon(CButtonContainer *pButtonContainer, EQmIcon Icon, const char *pFallbackIcon, int Checked, const CUIRect *pRect, int Corners, SUIAnimator *pAnimator = nullptr, const ColorRGBA *pDefaultColor = nullptr, const ColorRGBA *pActiveColor = nullptr, const ColorRGBA *pHoverColor = nullptr, float EdgeRounding = 10.0f, const CCommunityIcon *pCommunityIcon = nullptr, CUIElement *pTextUiElement = nullptr, float FontSize = -1.0f, bool CapsuleTab = false);
+	int DoButton_MenuTab_ExIcon(CButtonContainer *pButtonContainer, EExIcon Icon, const char *pFallbackIcon, int Checked, const CUIRect *pRect, int Corners, SUIAnimator *pAnimator = nullptr, const ColorRGBA *pDefaultColor = nullptr, const ColorRGBA *pActiveColor = nullptr, const ColorRGBA *pHoverColor = nullptr, float EdgeRounding = 10.0f, const CCommunityIcon *pCommunityIcon = nullptr, CUIElement *pTextUiElement = nullptr, float FontSize = -1.0f, bool CapsuleTab = false);
 	int DoMenuTabV2(CButtonContainer *pButtonContainer, const char *pText, bool Active, const CUIRect *pRect, int Corners = IGraphics::CORNER_T, const ColorRGBA *pCustomDefault = nullptr, const ColorRGBA *pCustomActive = nullptr, const ColorRGBA *pCustomHover = nullptr, const CCommunityIcon *pCommunityIcon = nullptr, CUIElement *pTextUiElement = nullptr, float ContentScale = 1.0f, bool CapsuleTab = false);
-	int DoMenuTabV2_QmIcon(CButtonContainer *pButtonContainer, EQmIcon Icon, const char *pFallbackIcon, bool Active, const CUIRect *pRect, int Corners = IGraphics::CORNER_T, const ColorRGBA *pCustomDefault = nullptr, const ColorRGBA *pCustomActive = nullptr, const ColorRGBA *pCustomHover = nullptr, const CCommunityIcon *pCommunityIcon = nullptr, CUIElement *pTextUiElement = nullptr, float ContentScale = 1.0f, bool CapsuleTab = false);
+	int DoMenuTabV2_ExIcon(CButtonContainer *pButtonContainer, EExIcon Icon, const char *pFallbackIcon, bool Active, const CUIRect *pRect, int Corners = IGraphics::CORNER_T, const ColorRGBA *pCustomDefault = nullptr, const ColorRGBA *pCustomActive = nullptr, const ColorRGBA *pCustomHover = nullptr, const CCommunityIcon *pCommunityIcon = nullptr, CUIElement *pTextUiElement = nullptr, float ContentScale = 1.0f, bool CapsuleTab = false);
 	// 胶囊 Tabbar 的公共零件：绘制上下文（只要 Ui 与动画运行时）与配色。
 	// 页面调用点用 TabBarUiContext + ui_widget::CapsuleTabBarChrome 画容器与滑块。
 	IUiContext TabBarUiContext() const;
@@ -235,9 +235,9 @@ public:
 	ColorRGBA BrowserPanelColor(float AlphaScale = 1.0f) const;
 	ColorRGBA BrowserPanelElevatedColor(float AlphaScale = 1.0f) const;
 	ColorRGBA SettingsTabbarColor(float AlphaScale = 1.0f) const;
-	ColorRGBA QmMenuTabDefaultColor() const;
-	ColorRGBA QmMenuTabActiveColor() const;
-	ColorRGBA QmMenuMenubarHoverColor() const;
+	ColorRGBA ExMenuTabDefaultColor() const;
+	ColorRGBA ExMenuTabActiveColor() const;
+	ColorRGBA ExMenuMenubarHoverColor() const;
 	// 菜单页签是悬浮胶囊，内容面板使用四角圆角。
 	int MenuShellCorners() const;
 
@@ -250,17 +250,17 @@ public:
 	bool DoLine_KeyReader(CUIRect &View, CButtonContainer &ReaderButton, CButtonContainer &ClearButton, const char *pName, const char *pCommand, float BodySize = -1.0f);
 
 private:
-	int DoButton_MenuInternal(CButtonContainer *pButtonContainer, const char *pText, EQmIcon Icon, const char *pFallbackIcon, int Checked, const CUIRect *pRect, unsigned Flags, const char *pImageName, int Corners, float Rounding, float FontFactor, ColorRGBA Color, CUIElement *pTextUiElement, float TextFontSize, const IGraphics::CTextureHandle *pIconTexture = nullptr, const CUIRect *pUnscaledRect = nullptr, const ColorRGBA *pSurfaceColor = nullptr, std::optional<bool> HoveredOverride = std::nullopt);
-	int DoMenuTabV2Internal(CButtonContainer *pButtonContainer, const char *pText, EQmIcon Icon, const char *pFallbackIcon, bool Active, const CUIRect *pRect, int Corners, const ColorRGBA *pCustomDefault, const ColorRGBA *pCustomActive, const ColorRGBA *pCustomHover, const CCommunityIcon *pCommunityIcon, CUIElement *pTextUiElement, float ContentScale, bool CapsuleTab = false);
+	int DoButton_MenuInternal(CButtonContainer *pButtonContainer, const char *pText, EExIcon Icon, const char *pFallbackIcon, int Checked, const CUIRect *pRect, unsigned Flags, const char *pImageName, int Corners, float Rounding, float FontFactor, ColorRGBA Color, CUIElement *pTextUiElement, float TextFontSize, const IGraphics::CTextureHandle *pIconTexture = nullptr, const CUIRect *pUnscaledRect = nullptr, const ColorRGBA *pSurfaceColor = nullptr, std::optional<bool> HoveredOverride = std::nullopt);
+	int DoMenuTabV2Internal(CButtonContainer *pButtonContainer, const char *pText, EExIcon Icon, const char *pFallbackIcon, bool Active, const CUIRect *pRect, int Corners, const ColorRGBA *pCustomDefault, const ColorRGBA *pCustomActive, const ColorRGBA *pCustomHover, const CCommunityIcon *pCommunityIcon, CUIElement *pTextUiElement, float ContentScale, bool CapsuleTab = false);
 
-	int DoButton_MenuTabInternal(CButtonContainer *pButtonContainer, const char *pText, EQmIcon Icon, const char *pFallbackIcon, int Checked, const CUIRect *pRect, int Corners, SUIAnimator *pAnimator, const ColorRGBA *pDefaultColor, const ColorRGBA *pActiveColor, const ColorRGBA *pHoverColor, float EdgeRounding, const CCommunityIcon *pCommunityIcon, CUIElement *pTextUiElement, float FontSize, bool CapsuleTab = false);
+	int DoButton_MenuTabInternal(CButtonContainer *pButtonContainer, const char *pText, EExIcon Icon, const char *pFallbackIcon, int Checked, const CUIRect *pRect, int Corners, SUIAnimator *pAnimator, const ColorRGBA *pDefaultColor, const ColorRGBA *pActiveColor, const ColorRGBA *pHoverColor, float EdgeRounding, const CCommunityIcon *pCommunityIcon, CUIElement *pTextUiElement, float FontSize, bool CapsuleTab = false);
 
 	IUiContext SettingsUiContext(const char *pScope, float UiScale = 1.0f);
 	int DoSettingsDropDown(CUIRect *pRect, int CurSelection, const char *const *ppStrs, int Num, CUi::SDropDownState &State, CUi::SDropDownProperties Properties = {}, const void *pConfigValue = nullptr, const void *pSecondConfigValue = nullptr, const CUIRect *pHelpRect = nullptr);
 	SCardMotionSpec SettingsCardMotionSpec() const;
 	SSettingsCardDeckVisualOptions SettingsCardDeckVisualOptions() const;
-	qm_card_order::CModel &SettingsCardOrderModel();
-	qm_card_order::CModel &SettingsCardOrderModelForRenderPass();
+	ex_card_order::CModel &SettingsCardOrderModel();
+	ex_card_order::CModel &SettingsCardOrderModelForRenderPass();
 	CSettingsCardDeck &SettingsCardDeckForRenderPass();
 	void LoadSettingsCardOrderModel();
 	bool SaveSettingsCardOrderModel();
@@ -292,12 +292,12 @@ private:
 	ColorHSLA DoLine_ColorPicker(CButtonContainer *pResetId, float LineSize, float LabelSize, float BottomMargin, CUIRect *pMainRect, const char *pText, unsigned int *pColorValue, ColorRGBA DefaultColor, bool CheckBoxSpacing = true, int *pCheckBoxValue = nullptr, bool Alpha = false, bool AlphaPercent = false);
 	ColorHSLA DoButton_ColorPicker(const CUIRect *pRect, unsigned int *pHslaColor, bool Alpha, bool AlphaPercent = false);
 	ColorHSLA DoButton_ColorPickerLogic(const CUIRect *pRect, unsigned int *pHslaColor, bool Alpha, bool AlphaPercent = false);
-	bool DoColorGradientPaletteRow(const CUIRect &Row, const SQmGradientPaletteStops &Stops, CButtonContainer *pAddButton, CButtonContainer *pRemoveButton, const SSettingsContentMetrics &Metrics, bool HasAlpha, bool ReadOnly, CUIRect *pPreview = nullptr);
-	bool DoColorGradientPaletteRowInLayout(const SQmGradientPaletteRowLayout &Layout, const SQmGradientPaletteStops &Stops, CButtonContainer *pAddButton, CButtonContainer *pRemoveButton, const SSettingsContentMetrics &Metrics, bool HasAlpha, bool ReadOnly);
+	bool DoColorGradientPaletteRow(const CUIRect &Row, const SExGradientPaletteStops &Stops, CButtonContainer *pAddButton, CButtonContainer *pRemoveButton, const SSettingsContentMetrics &Metrics, bool HasAlpha, bool ReadOnly, CUIRect *pPreview = nullptr);
+	bool DoColorGradientPaletteRowInLayout(const SExGradientPaletteRowLayout &Layout, const SExGradientPaletteStops &Stops, CButtonContainer *pAddButton, CButtonContainer *pRemoveButton, const SSettingsContentMetrics &Metrics, bool HasAlpha, bool ReadOnly);
 	bool DoColorGradientPalette(CUIRect *pView, unsigned *pBaseColor, char *pGradient, int GradientSize, CButtonContainer *pAddButton, CButtonContainer *pRemoveButton, unsigned *pColorValues, const SSettingsContentMetrics &Metrics, bool CheckBoxSpacing = false, bool BaseHasAlpha = false, CUIRect *pPreview = nullptr);
-	bool DoMessageGradientLine(CUIRect *pView, int Tab, const char *pLabelTextId, const char *pLabel, unsigned *pBaseColor, char *pGradient, int GradientSize, ColorRGBA DefaultColor, CButtonContainer *pResetButton, CButtonContainer *pAddButton, CButtonContainer *pRemoveButton, unsigned *pColorValues, EQmChatGradientRole Role, float LineHeight = ui_token::settings::ROW_HEIGHT, float LineSpacing = ui_token::settings::ROW_GAP, float BodySize = ui_token::font::BODY, float ButtonHeight = -1.0f);
-	bool DoColorGradientGeometry(CUIRect &Content, const SQmGradientGeometryBinding &Binding, SQmGradientGeometryState &State, const SSettingsContentMetrics &Metrics, float LabelWidth);
-	void RenderQmChatGradientSettings(CUIRect &Content, const SSettingsContentMetrics &Metrics);
+	bool DoMessageGradientLine(CUIRect *pView, int Tab, const char *pLabelTextId, const char *pLabel, unsigned *pBaseColor, char *pGradient, int GradientSize, ColorRGBA DefaultColor, CButtonContainer *pResetButton, CButtonContainer *pAddButton, CButtonContainer *pRemoveButton, unsigned *pColorValues, EExChatGradientRole Role, float LineHeight = ui_token::settings::ROW_HEIGHT, float LineSpacing = ui_token::settings::ROW_GAP, float BodySize = ui_token::font::BODY, float ButtonHeight = -1.0f);
+	bool DoColorGradientGeometry(CUIRect &Content, const SExGradientGeometryBinding &Binding, SExGradientGeometryState &State, const SSettingsContentMetrics &Metrics, float LabelWidth);
+	void RenderExChatGradientSettings(CUIRect &Content, const SSettingsContentMetrics &Metrics);
 
 	void DoLaserPreview(const CUIRect *pRect, ColorHSLA OutlineColor, ColorHSLA InnerColor, int LaserType);
 	int DoButton_GridHeader(const void *pId, const char *pText, int Checked, const CUIRect *pRect, bool Descending = false, int Align = TEXTALIGN_ML, const SLabelProperties &Props = {}) const;
@@ -314,7 +314,7 @@ private:
 	SUiTheme m_SettingsUiTheme;
 
 	int m_DirectionQuadContainerIndex;
-	int m_QmCardBgQuadContainerIndex = -1; // 栖梦侧栏卡片背景合批容器（DrawCall 合批：每帧 Reset+AddQuaps+Upload+RenderQuadContainer）
+	int m_ExCardBgQuadContainerIndex = -1; // 栖梦侧栏卡片背景合批容器（DrawCall 合批：每帧 Reset+AddQuaps+Upload+RenderQuadContainer）
 
 	// menus_settings_assets.cpp
 public:
@@ -599,6 +599,7 @@ public:
 		unsigned int m_Color = color_cast<ColorHSLA>(ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f)).Pack(true);
 		int m_ColorBlendMode = ASSETS_EDITOR_COLOR_BLEND_MULTIPLY;
 		int m_BlendStrength = 100;
+		int m_RotationDegrees = 0;
 		char m_aFamilyKey[64] = {0};
 		char m_aSourceAsset[64] = {0};
 
@@ -610,7 +611,7 @@ public:
 		bool IsResetTo(const char *pName) const
 		{
 			const SAssetsEditorPartSlot Defaults;
-			return UsesAssetRect(pName) && m_SourceSpriteId == m_SpriteId && m_Color == Defaults.m_Color &&
+			return m_RotationDegrees == 0 && UsesAssetRect(pName) && m_SourceSpriteId == m_SpriteId && m_Color == Defaults.m_Color &&
 			       m_ColorBlendMode == Defaults.m_ColorBlendMode && m_BlendStrength == Defaults.m_BlendStrength;
 		}
 
@@ -628,13 +629,14 @@ public:
 			m_Color = Defaults.m_Color;
 			m_ColorBlendMode = Defaults.m_ColorBlendMode;
 			m_BlendStrength = Defaults.m_BlendStrength;
+			m_RotationDegrees = 0;
 			return true;
 		}
 	};
 
-	using SAudioPackSlot = qm_audio_pack::SSlot;
+	using SAudioPackSlot = ex_audio_pack::SSlot;
 
-	using SAudioPackCandidateEntry = qm_audio_pack::SCandidateEntry;
+	using SAudioPackCandidateEntry = ex_audio_pack::SCandidateEntry;
 
 	static void GetStrongWeakEditorGridSize(int &OutGridX, int &OutGridY)
 	{
@@ -777,26 +779,26 @@ public:
 		return std::string("audio/") + pResolvedRelativePath;
 	}
 
-	using SAudioPackCandidateScanRoot = qm_audio_pack::SScanRoot;
+	using SAudioPackCandidateScanRoot = ex_audio_pack::SScanRoot;
 
 	static constexpr std::array<SAudioPackCandidateScanRoot, 2> BuildAudioPackCandidateScanRoots()
 	{
-		return qm_audio_pack::CandidateScanRoots();
+		return ex_audio_pack::CandidateScanRoots();
 	}
 
 	static bool TryBuildAudioPackCandidatePathFromScan(const char *pOutputPrefix, const char *pRelativePath, std::string &OutPath)
 	{
-		return qm_audio_pack::TryBuildCandidatePath(pOutputPrefix, pRelativePath, OutPath);
+		return ex_audio_pack::TryBuildCandidatePath(pOutputPrefix, pRelativePath, OutPath);
 	}
 
 	static std::vector<SAudioPackCandidateEntry> BuildAudioPackCandidateEntries(const std::vector<std::string> &vPaths, const char *pPackName, const char *pCurrentPath)
 	{
-		return qm_audio_pack::BuildCandidateEntries(vPaths, pPackName, pCurrentPath);
+		return ex_audio_pack::BuildCandidateEntries(vPaths, pPackName, pCurrentPath);
 	}
 
 	static int FindAudioPackCandidateEntryIndex(const std::vector<SAudioPackCandidateEntry> &vEntries, const char *pPath)
 	{
-		return qm_audio_pack::FindCandidateEntryIndex(vEntries, pPath);
+		return ex_audio_pack::FindCandidateEntryIndex(vEntries, pPath);
 	}
 
 	static std::string ResolveAudioPackExportSourcePath(const char *pSelectedCandidatePath, const char *pManualSourcePath)
@@ -997,7 +999,7 @@ public:
 	static bool AssetsEditorSlotNeedsProcessing(const SAssetsEditorPartSlot &Slot, const char *pMainAssetName)
 	{
 		const char *pResolvedMainAssetName = pMainAssetName != nullptr ? pMainAssetName : "";
-		return (Slot.m_Color >> 24) != 255 || !Slot.UsesAssetRect(pResolvedMainAssetName) || AssetsEditorHasColorOverride(AssetsEditorSlotTint(Slot), Slot.m_ColorBlendMode);
+		return Slot.m_RotationDegrees != 0 || (Slot.m_Color >> 24) != 255 || !Slot.UsesAssetRect(pResolvedMainAssetName) || AssetsEditorHasColorOverride(AssetsEditorSlotTint(Slot), Slot.m_ColorBlendMode);
 	}
 
 	static void AssetsEditorApplyColorOverrideToImageRect(CImageInfo &Image, int X, int Y, int W, int H, const ColorRGBA &Tint, int BlendMode, unsigned Opacity = 255)
@@ -1534,13 +1536,13 @@ protected:
 	void AssetsEditorOpen(int Type);
 
 private:
-	struct SAudioPackEditorState : public qm_audio_pack::SEditorCandidates
+	struct SAudioPackEditorState : public ex_audio_pack::SEditorCandidates
 	{
 		bool m_Open = false;
 		bool m_Initialized = false;
 		int m_SelectedSlotIndex = 0;
 		int m_Category = 0;
-		qm_audio_pack::CEditorListFocus m_ListFocus;
+		ex_audio_pack::CEditorListFocus m_ListFocus;
 		CLineInputBuffered<64> m_FilterInput;
 		CLineInputBuffered<64> m_CandidateFilterInput;
 		CLineInputBuffered<64> m_PackNameInput;
@@ -1574,7 +1576,7 @@ private:
 		bool m_ShowGrid = true;
 		bool m_ApplySameSize = false;
 		int m_SelectedTargetSlotIndex = -1;
-		qmclient::assets_editor::CCanvasGesture m_Gesture;
+		exclient::assets_editor::CCanvasGesture m_Gesture;
 		int m_DragSourceIndex = -1;
 		char m_aDraggedSourceAsset[64] = {};
 		int m_ColorPickerSlotIndex = -1;
@@ -1633,6 +1635,7 @@ private:
 	void AssetsEditorReloadAssetType(int Type);
 	void AssetsEditorReloadAssets();
 	void AssetsEditorReloadAssetsImagesOnly();
+	void AssetsEditorSelectExport();
 	void AssetsEditorResetPartSlots();
 	void AssetsEditorEnsureDefaultExportNames();
 	void AssetsEditorSyncExportNameFromType();
@@ -1651,7 +1654,7 @@ private:
 	void AssetsEditorCloseNow();
 	void AssetsEditorRenderExitConfirm(const CUIRect &Rect);
 	void AssetsEditorBuildFamilyKey(int Type, const CDataSprite *pSprite, char *pOut, int OutSize);
-	bool AssetsEditorCopyRectScaledNearest(CImageInfo &Dst, const CImageInfo &Src, int DstX, int DstY, int DstW, int DstH, int SrcX, int SrcY, int SrcW, int SrcH);
+	bool AssetsEditorCopyRectScaledNearest(CImageInfo &Dst, const CImageInfo &Src, int DstX, int DstY, int DstW, int DstH, int SrcX, int SrcY, int SrcW, int SrcH, int RotationDegrees);
 
 protected:
 	int m_MenuPage;
@@ -1676,7 +1679,7 @@ protected:
 	// 按下瞬间是否已有弹层：弹层可能在同帧绘制时先关闭，不能再用关闭后的状态判断。
 	bool m_MenuOutsideClickHadPopup = false;
 	// 本帧实际绘制出的菜单面板（已含滑动/切页偏移）：落在里面不算点外部。
-	SQmMenuHitRegions m_MenuHitRegions;
+	SExMenuHitRegions m_MenuHitRegions;
 	bool m_BrowserRefreshPending = false;
 	bool m_BrowserRefreshPendingForce = false;
 	// 浏览器换页时结束旧表头的拖拽或列宽调整。
@@ -1796,8 +1799,8 @@ protected:
 	// 稳定行标识持有下拉状态，窗口缩放不改变当前选择或弹层 owner。
 	using SSettingsRadioState = SSettingsChoiceState;
 	std::unordered_map<const void *, SSettingsRadioState> m_SettingsRadioStates;
-	SQmVoteMenuState m_QmVoteMenu;
-	SQmPlayersMenuState m_QmPlayersMenu;
+	SExVoteMenuState m_ExVoteMenu;
+	SExPlayersMenuState m_ExPlayersMenu;
 	CLineInputBuffered<VOTE_REASON_LENGTH> m_CallvoteReasonInput;
 	CLineInputBuffered<64> m_FilterInput;
 	CLineInputBuffered<64> m_ExcludeInput;
@@ -1929,8 +1932,8 @@ protected:
 	char m_aDemoBrowserDirectorySetting[IO_MAX_PATH_LENGTH] = "";
 	char m_aCurrentDemoSelectionName[IO_MAX_PATH_LENGTH];
 	CLineInputBuffered<IO_MAX_PATH_LENGTH> m_DemoRenameInput;
-	SQmDemoWorkbench m_DemoWorkbench;
-	SQmDemoExport m_DemoExport;
+	SExDemoWorkbench m_DemoWorkbench;
+	SExDemoExport m_DemoExport;
 	bool m_DemoDisplayExpanded = false;
 	CButtonContainer m_DemoDisplayButton;
 	CButtonContainer m_DemoCameraButton;
@@ -1971,7 +1974,7 @@ protected:
 	std::vector<SDemoSelectionEntry> m_vDemoSelection;
 	std::vector<SDemoDeleteTarget> m_vDemoDeleteTargets;
 	int m_DemoSelectionAnchorIndex = -1;
-	CQmScreenshotEditor m_ScreenshotEditor;
+	CExScreenshotEditor m_ScreenshotEditor;
 	bool m_DemoScreenshotPreviewLoadFailed = false;
 	char m_aDemoScreenshotPreviewFolder[IO_MAX_PATH_LENGTH] = "";
 	SDemoSelectionEntry m_DemoScreenshotPreviewSelection{};
@@ -1983,19 +1986,19 @@ protected:
 	// 合影地图选择：.poses 不带地图字段，打开与渲染共用同一份选择。
 	// 已加载地图时直接沿用；没有地图时弹窗让玩家输入或从列表挑选。
 	// 选择状态只属于当前这次请求，确认或取消后清空，不会带给下一次打开。
-	struct SQmPoseMapState
+	struct SExPoseMapState
 	{
-		qm_pose_map::CSelection m_Selection;
+		ex_pose_map::CSelection m_Selection;
 		CLineInputBuffered<IO_MAX_PATH_LENGTH> m_Input;
 		// 复用地图上传卡片已有的索引：逐帧扫一遍 maps/ 与 downloadedmaps/。
-		QmFileSearch::CSearchIndex m_Index;
-		std::vector<QmFileSearch::SMapFile> m_vMatches;
+		ExFileSearch::CSearchIndex m_Index;
+		std::vector<ExFileSearch::SMapFile> m_vMatches;
 		std::vector<std::string> m_vKnownPaths;
 		CListBox m_ListBox;
 		// 目录浏览：根列表是 maps/ 与 downloadedmaps/，点文件夹继续下钻。
 		char m_aFolder[IO_MAX_PATH_LENGTH] = "";
 		int m_StorageType = IStorage::TYPE_ALL;
-		std::vector<QmFileSearch::SMapFile> m_vEntries;
+		std::vector<ExFileSearch::SMapFile> m_vEntries;
 		// 输入框里有玩家自己敲的内容时切到跨目录搜索；点文件夹回到浏览。
 		bool m_SearchMode = false;
 		// 我们写进输入框的值：用来区分「程序回填」和「玩家输入」。
@@ -2017,10 +2020,10 @@ protected:
 		bool m_RenderEntityLayer = true;
 		// 成片锐化强度 0-100。0 = 不处理；过高会在渐变背景上产生等值线。
 		int m_RenderSharpen = 0;
-	} m_QmPoseMap;
+	} m_ExPoseMap;
 	// 合影预览 HUD：照回放播放 HUD 的样子做一张浮动卡片，但只放合影用得上的东西。
 	// 预览没有时间轴，需要的是取景（缩放/适配）、实体层、拍一张、渲染和退出。
-	struct SQmPoseHudState
+	struct SExPoseHudState
 	{
 		bool m_Open = false;
 		// 卡片拖动：一次拖动跨多帧，操作码与起始鼠标位置必须留在成员里。
@@ -2029,31 +2032,31 @@ protected:
 		vec2 m_PositionOffset = vec2(0.0f, 0.0f);
 		// 上一帧的卡片矩形：输入处理早于渲染，判断「鼠标在卡片外」只能用上一帧的位置。
 		CUIRect m_CardRect = {0.0f, 0.0f, 0.0f, 0.0f};
-	} m_QmPoseHud;
+	} m_ExPoseHud;
 	// 弹窗自己吃鼠标和键盘：在回放播放态下也必须有光标，否则玩家点不到列表。
-	bool QmPoseMapPopupOpen() const { return m_Popup == POPUP_QM_POSE_MAP; }
+	bool ExPoseMapPopupOpen() const { return m_Popup == POPUP_EX_POSE_MAP; }
 	// 预览 HUD 开着且会话还在：鼠标、输入和光标按「菜单活跃」对待，但不铺菜单页。
-	bool QmPoseHudActive();
+	bool ExPoseHudActive();
 	// 由界面或引擎（Windows 双击 .poses）发起：没有地图时切到回放列表并弹出选择框。
-	void QmRequestPoseMap(const char *pPosesPath, qm_pose_map::EAction Action, const char *pOutputName = nullptr);
+	void ExRequestPoseMap(const char *pPosesPath, ex_pose_map::EAction Action, const char *pOutputName = nullptr);
 	// 打开/渲染按钮的统一入口：有地图就立刻执行，没有就先让玩家选。
-	void QmStartPoseAction(const char *pPosesPath, qm_pose_map::EAction Action, const char *pOutputName);
+	void ExStartPoseAction(const char *pPosesPath, ex_pose_map::EAction Action, const char *pOutputName);
 	// 预览与渲染是同一个弹窗里的两个按钮：动作由按钮传入，不再共用一条会变名的确认键。
-	void QmConfirmPoseMap(qm_pose_map::EAction Action);
-	void QmCancelPoseMap();
-	void PopulateQmPoseMapBrowser();
-	static int QmPoseMapScan(const CFsFileInfo *pInfo, int IsDir, int StorageType, void *pUser);
+	void ExConfirmPoseMap(ex_pose_map::EAction Action);
+	void ExCancelPoseMap();
+	void PopulateExPoseMapBrowser();
+	static int ExPoseMapScan(const CFsFileInfo *pInfo, int IsDir, int StorageType, void *pUser);
 	// 列表行数：只有输入框里真的有字才算搜索结果，空输入始终回到目录浏览。
-	int QmPoseMapRowCount();
-	void RenderQmPoseMapPopup(CUIRect View);
+	int ExPoseMapRowCount();
+	void RenderExPoseMapPopup(CUIRect View);
 	// 预览 HUD：回放 HUD 的卡片样式 + 合影自己的控件。
-	void RenderQmPoseHud(CUIRect MainView);
+	void RenderExPoseHud(CUIRect MainView);
 	size_t m_DemoDateFetchCursor = 0;
 	bool m_DemoHeaderFetchComplete = true;
 	bool m_DemoDateFetchComplete = true;
 	bool m_DemoBrowserMetadataBackgroundAllowed = true;
-	std::shared_ptr<qm_demo_list::CListJob> m_pDemoListJob;
-	std::shared_ptr<qm_demo_list::CMetadataJob> m_pDemoMetadataJob;
+	std::shared_ptr<ex_demo_list::CListJob> m_pDemoListJob;
+	std::shared_ptr<ex_demo_list::CMetadataJob> m_pDemoMetadataJob;
 	bool m_DemoListLoading = false;
 	bool m_DemoListPendingReset = false;
 	bool m_DemoListLoaded = false;
@@ -2111,7 +2114,7 @@ protected:
 	void DemolistSelectNeighbor();
 	void DemolistPopulate(bool UpdateSelection = false);
 	void DemolistPopulateSync();
-	void DemolistApplyEntries(std::vector<qm_demo_list::SEntry> &&vEntries, bool UpdateSelection);
+	void DemolistApplyEntries(std::vector<ex_demo_list::SEntry> &&vEntries, bool UpdateSelection);
 	void DemolistFinish(bool UpdateSelection);
 	void DemolistPoll();
 	void DemolistCancelJob();
@@ -2217,8 +2220,8 @@ protected:
 			return Result < 0 || (Result == 0 && str_comp_nocase(m_aClan, Other.m_aClan) < 0);
 		}
 	};
-	CQmBrowserFriendList m_BrowserFriendList;
-	CQmBrowserFollowSearch m_BrowserFollowSearch;
+	CExBrowserFriendList m_BrowserFriendList;
+	CExBrowserFollowSearch m_BrowserFollowSearch;
 	CLineInputBuffered<MAX_NAME_LENGTH> m_BrowserPlayerFollowInput;
 	CLineInputBuffered<MAX_CLAN_LENGTH> m_BrowserClanFollowInput;
 	bool m_BrowserClanSearchMode = false;
@@ -2321,8 +2324,8 @@ protected:
 		CButtonContainer m_CancelButton;
 	} m_FriendNotePopupContext;
 	// 服务器列表与投票页共用的地图预览弹窗与缓存。
-	CQmMapPreviewPanel m_MapPreviewPanel;
-	CQmMapPreviewPanel::SContext m_MapPreviewPopupContext;
+	CExMapPreviewPanel m_MapPreviewPanel;
+	CExMapPreviewPanel::SContext m_MapPreviewPopupContext;
 	bool m_HasRemoveFriend = false;
 	char m_aRemoveFriendName[MAX_NAME_LENGTH] = {0};
 	char m_aRemoveFriendClan[MAX_CLAN_LENGTH] = {0};
@@ -2341,7 +2344,7 @@ protected:
 	int DoSegmentedChoiceInternal(CButtonContainer *pButtons, const char *const *ppLabels, int Count, int Current, const CUIRect &Segments, float Rounding, const ui_widget::SCapsuleTabBarStyle *pCapsuleStyle, float FontSize, const void *pConfigValue, const void *pSecondConfigValue, bool Navigation, bool AllowDropdown = true);
 	void RenderNews(CUIRect MainView) const;
 	void RenderStatistics(CUIRect MainView);
-	// 启动赞助提醒浮层（实现见 components/qmclient/menus_qmclient.cpp）。
+	// 启动赞助提醒浮层（实现见 components/exclient/menus_exclient.cpp）。
 	static void ConchainBackgroundEntities(IConsole::IResult *pResult, void *pUserData, IConsole::FCommandCallback pfnCallback, void *pCallbackUserData);
 	static void ConchainUpdateMusicState(IConsole::IResult *pResult, void *pUserData, IConsole::FCommandCallback pfnCallback, void *pCallbackUserData);
 	void UpdateMusicState() const;
@@ -2361,7 +2364,7 @@ protected:
 	bool FetchHeader(CDemoItem &Item);
 	void FetchAllHeaders();
 	void StartDemoMetadataJob();
-	void ApplyDemoMetadataResults(std::vector<qm_demo_list::SMetadataResult> &&vResults);
+	void ApplyDemoMetadataResults(std::vector<ex_demo_list::SMetadataResult> &&vResults);
 	IDemoPlayer *PlaybackPlayer() const;
 	uint64_t m_OnlineReplayControlsGeneration = 0;
 	bool m_DemoControlsWereOnline = false;
@@ -2383,7 +2386,7 @@ protected:
 	void OpenPlayerDemoExport();
 	void OpenBrowserDemoExport();
 	int NumSelectedExportableDemos() const;
-	void OpenDemoExport(std::vector<qm_demo_export::SSource> vSources, bool FromPlayer);
+	void OpenDemoExport(std::vector<ex_demo_export::SSource> vSources, bool FromPlayer);
 	void CloseDemoExport(bool RestorePlayback = true);
 	void RebuildDemoExportPlan();
 	void StartDemoExportQueue();
@@ -2512,7 +2515,7 @@ protected:
 	{
 		bool m_IngameScope = false;
 		CUIElement *m_pElement = nullptr;
-		CQmUiLifetime::CWeakRef m_ElementLifetime;
+		CExUiLifetime::CWeakRef m_ElementLifetime;
 		std::string m_Text;
 		CUIRect m_Rect;
 		float m_Size = 0.0f;
@@ -2540,7 +2543,7 @@ protected:
 	void RenderPlayers(CUIRect MainView);
 	void RenderServerInfo(CUIRect MainView);
 	void RenderServerInfoMotd(CUIRect Motd);
-	CQmMapTagsPanel m_MapTagsPanel;
+	CExMapTagsPanel m_MapTagsPanel;
 	void PrepareIngameServerInfoTextRuntime(const CUIRect *pMainView = nullptr);
 	void RenderIngameServerInfoValueCached(const char *pTextId, unsigned &TextHash, const CUIRect *pRect, const char *pText, float Size, int Align, const SLabelProperties &LabelProps = {});
 	void RenderSnapshotTextContainer(CUIElement &Element, const CUIRect *pRect) const;
@@ -2593,7 +2596,7 @@ private:
 		CLineInputBuffered<64> m_FilterInput;
 	};
 	static CUi::EPopupMenuFunctionResult PopupCountrySelection(void *pContext, CUIRect View, bool Active);
-	// QmClient: 字体商店弹层（可搜索的在线字体卡片网格）。
+	// ExClient: 字体商店弹层（可搜索的在线字体卡片网格）。
 	static CUi::EPopupMenuFunctionResult PopupFontStore(void *pContext, CUIRect View, bool Active);
 	struct SPopupSettingsCountrySelectionContext
 	{
@@ -2618,11 +2621,11 @@ private:
 	void LocateBrowserFollowedPlayer(const char *pName, const char *pClan);
 	void LocateBrowserFollowedClan(const char *pTag);
 	void ShowBrowserUnfollowConfirmation(const char *pName, const char *pClan);
-	CQmMapDifficultyCatalog m_MapDifficultyCatalog;
+	CExMapDifficultyCatalog m_MapDifficultyCatalog;
 	// 难度缓存合批落盘：多次请求结果在同一窗口内只写一次磁盘。
 	int64_t m_NextDifficultySave = 0;
-	CQmScreenshotManager m_ScreenshotManager;
-	CQmLocalSaveDisplayCache m_LocalSaveDisplay;
+	CExScreenshotManager m_ScreenshotManager;
+	CExLocalSaveDisplayCache m_LocalSaveDisplay;
 	void RenderServerbrowserFavoriteMaps(CUIRect View);
 	static CUi::EPopupMenuFunctionResult PopupFriendsCategory(void *pContext, CUIRect View, bool Active);
 	static CUi::EPopupMenuFunctionResult PopupFriendNote(void *pContext, CUIRect View, bool Active);
@@ -2729,7 +2732,7 @@ private:
 
 public:
 	void RenderBackground();
-	CQmMapDifficultyCatalog &MapDifficultyCatalog() { return m_MapDifficultyCatalog; }
+	CExMapDifficultyCatalog &MapDifficultyCatalog() { return m_MapDifficultyCatalog; }
 	// 在 HUD/文字之前绘制世界之外的菜单背景，并冻结背景绘制阶段。
 	// 由 CGameClient::OnRender 在背景层目标内调用；直接调用 Render 的测试也可作为回退入口。
 	void RenderBackgroundLayer();
@@ -2764,10 +2767,10 @@ public:
 	std::array<int, 9> TooltipContext() const
 	{
 		return {m_MenuActive, m_MenuPage, m_GamePage, m_Popup, g_Config.m_UiSettingsPage,
-			m_QmClientSettingsTab, m_TClientSettingsTab, m_AppearanceSettingsTab, m_CreditsSettingsTab};
+			m_ExClientSettingsTab, m_TClientSettingsTab, m_AppearanceSettingsTab, m_CreditsSettingsTab};
 	}
-	const char *CurrentQmUiPerfPage() const;
-	const char *CurrentQmUiPerfOperation() const;
+	const char *CurrentExUiPerfPage() const;
+	const char *CurrentExUiPerfOperation() const;
 	int IdleRenderFrameRate() const;
 	SSettingsResourceFrameContext SettingsResourceFrameContext() const { return {m_SettingsScrollActive, false, m_SettingsPostScrollRecoveryFrames, m_SettingsHighPrioritySettled}; }
 	const SSettingsAdaptiveBudgetOutput &CurrentSettingsUiFrameBudget() const { return m_CurrentSettingsUiFrameBudget; }
@@ -2829,7 +2832,7 @@ public:
 		SETTINGS_DDNET,
 		SETTINGS_ASSETS,
 		SETTINGS_TCLIENT,
-		SETTINGS_QMCLIENT,
+		SETTINGS_EXCLIENT,
 		SETTINGS_SEARCH,
 		SETTINGS_PROFILES,
 		SETTINGS_CONFIGS,
@@ -2839,13 +2842,13 @@ public:
 	};
 	enum
 	{
-		QMCLIENT_SETTINGS_TAB_VISUAL = 0,
-		QMCLIENT_SETTINGS_TAB_GAMEPLAY,
-		QMCLIENT_SETTINGS_TAB_HUD,
-		NUMBER_OF_QMCLIENT_SETTINGS_TABS,
+		EXCLIENT_SETTINGS_TAB_VISUAL = 0,
+		EXCLIENT_SETTINGS_TAB_GAMEPLAY,
+		EXCLIENT_SETTINGS_TAB_HUD,
+		NUMBER_OF_EXCLIENT_SETTINGS_TABS,
 	};
-	static constexpr const char *ms_apQmClientSettingsTabKeys[] = {"visual", "qm-gameplay", "hud"};
-	static_assert(std::size(ms_apQmClientSettingsTabKeys) == NUMBER_OF_QMCLIENT_SETTINGS_TABS);
+	static constexpr const char *ms_apExClientSettingsTabKeys[] = {"visual", "ex-gameplay", "hud"};
+	static_assert(std::size(ms_apExClientSettingsTabKeys) == NUMBER_OF_EXCLIENT_SETTINGS_TABS);
 
 	enum
 	{
@@ -2858,7 +2861,7 @@ public:
 	// 顶层「贡献者」页的子页签（其他子页签已并入友链）。
 	enum
 	{
-		CREDITS_SETTINGS_TAB_QMCLIENT = 0,
+		CREDITS_SETTINGS_TAB_EXCLIENT = 0,
 		CREDITS_SETTINGS_TAB_LINKS,
 		CREDITS_SETTINGS_TAB_NUM,
 	};
@@ -2929,23 +2932,23 @@ public:
 	SUIAnimator m_aAnimatorsSettingsTab[SETTINGS_LENGTH];
 	std::array<CButtonContainer, SETTINGS_LENGTH> m_aSettingsTabButtons;
 	std::array<CUIElement, SETTINGS_LENGTH> m_aSettingsTabLabelElements;
-	CQmLocalizedLabelCache m_SettingsTabLabels;
-	int m_QmClientSettingsTab = QMCLIENT_SETTINGS_TAB_VISUAL;
-	int m_CreditsSettingsTab = CREDITS_SETTINGS_TAB_QMCLIENT;
+	CExLocalizedLabelCache m_SettingsTabLabels;
+	int m_ExClientSettingsTab = EXCLIENT_SETTINGS_TAB_VISUAL;
+	int m_CreditsSettingsTab = CREDITS_SETTINGS_TAB_EXCLIENT;
 	// 启动赞助提醒（灵动岛）的两段式状态（掉落/展开进度 + 停留倒计时）。
-	bool m_QmNewFeaturesScrollReset = true;
+	bool m_ExNewFeaturesScrollReset = true;
 	bool m_ShowBrowserGuide = false;
-	bool m_QmUpdateScrollReset = true;
-	int m_QmUpdatePopupState = -1;
+	bool m_ExUpdateScrollReset = true;
+	int m_ExUpdatePopupState = -1;
 	int m_TClientSettingsTab = 0;
 	int m_AppearanceSettingsTab = APPEARANCE_TAB_HUD;
 	CLineInputBuffered<128> m_GlobalCardSearchInput;
-	qm_search_header::CSession m_GlobalSearchHeaderSession;
-	qm_search_mascot::SState m_GlobalSearchMascot;
+	ex_search_header::CSession m_GlobalSearchHeaderSession;
+	ex_search_mascot::SState m_GlobalSearchMascot;
 	int m_GlobalSearchTipIndex = 0;
 	// 进入「搜索」页时自动聚焦输入框的一次性请求，由搜索页渲染侧消费。
 	bool m_FocusSettingsSearchOnEntry = false;
-	void ReleaseQmClientSettingsSearchInput();
+	void ReleaseExClientSettingsSearchInput();
 
 	// DDRace
 	int DoButton_CheckBox_Tristate(const void *pId, const char *pText, TRISTATE Checked, const CUIRect *pRect);
@@ -2969,7 +2972,7 @@ public:
 		int m_Slot;
 		bool m_Own;
 		bool m_RankGhost;
-		// 快速练习线路组：m_aFilename 指向组目录（内含多轨 .gho + events.qmevt），
+		// 快速练习线路组：m_aFilename 指向组目录（内含多轨 .gho + events.exevt），
 		// 只能走 View 进入 demo 式回放，不能当单文件 Activate。
 		bool m_PracticeGroup = false;
 		bool m_InMemoryBest = false;
@@ -3023,14 +3026,14 @@ public:
 		POPUP_RENAME_DEMO,
 		POPUP_DEMO_EXPORT,
 		POPUP_DEMO_EXPORT_DONE,
-		POPUP_QM_POSE_MAP, // .poses 没有地图：让玩家选择用于打开/渲染的地图
+		POPUP_EX_POSE_MAP, // .poses 没有地图：让玩家选择用于打开/渲染的地图
 		POPUP_PASSWORD,
 		POPUP_QUIT,
 		POPUP_RESTART,
 		POPUP_WARNING,
 		POPUP_SAVE_SKIN,
-		POPUP_QM_NEW_FEATURES,
-		POPUP_QM_UPDATE,
+		POPUP_EX_NEW_FEATURES,
+		POPUP_EX_UPDATE,
 	};
 
 	void SetMenuPage(int NewPage);
@@ -3039,10 +3042,10 @@ public:
 	void ForceRefreshLanPage();
 	void SetShowStart(bool ShowStart);
 	void ShowQuitPopup(bool InstallUpdate = false);
-	void ShowQmNewFeaturesPopup();
-	void RenderQmNewFeaturesPopup(CUIRect Screen);
-	void RenderQmUpdatePopup(CUIRect Screen);
-	void ShowQmUpdatePopup();
+	void ShowExNewFeaturesPopup();
+	void RenderExNewFeaturesPopup(CUIRect Screen);
+	void RenderExUpdatePopup(CUIRect Screen);
+	void ShowExUpdatePopup();
 	void LoadSettingsRuntimeCacheMetadata();
 	void SaveSettingsRuntimeCacheMetadata();
 	void PrewarmVisibleSettingsResources(CUIRect MainView);
@@ -3113,8 +3116,8 @@ public:
 	bool DoSettingsToggleButtonGroup(int Page, int Tab, int Subtab, CUIRect &Content, std::initializer_list<SSettingsToggleEntry> Entries, const SSettingsContentMetrics &Metrics, bool ProcessInput = true, ESettingsToggleGroupPass Pass = ESettingsToggleGroupPass::RENDER);
 	bool DoSettingsToggleButton(int Page, int Tab, int Subtab, const CUIRect &Button, const SSettingsToggleEntry &Entry, const SSettingsContentMetrics &Metrics, bool ProcessInput = true, ESettingsToggleGroupPass Pass = ESettingsToggleGroupPass::RENDER, bool HoverEmphasis = false);
 	const char *DoSettingsMenuLabel(int Page, int Tab, int Subtab, const char *pTextId, const CUIRect *pRect, const char *pText, float Size, int Align, const SLabelProperties &Props = {}, int MaxWidth = -1, bool DrawSearchBackground = true, bool AllowHintSplit = true, bool ShowMetadataTip = true);
-	int DoSettingsButton_Menu(int Page, int Tab, int Subtab, CButtonContainer *pBC, const char *pTextId, const char *pText, int Checked, const CUIRect *pRect, int Flags = BUTTONFLAG_LEFT, int Corners = IGraphics::CORNER_ALL, float Rounding = ui_token::radius::BASE, const ColorRGBA &Color = ColorRGBA(1.0f, 1.0f, 1.0f, 0.5f), float FontFactor = 0.0f, float BodySize = -1.0f, EQmIcon Icon = EQmIcon::COUNT, const char *pFallbackIcon = nullptr, const IGraphics::CTextureHandle *pIconTexture = nullptr);
-	int DoSettingsButton_Menu(int Page, int Tab, int Subtab, CButtonContainer *pBC, const char *pTextId, const char *pText, int Checked, const CUIRect *pRect, const SSettingsContentMetrics &Metrics, int Flags = BUTTONFLAG_LEFT, int Corners = IGraphics::CORNER_ALL, float Rounding = ui_token::radius::BASE, const ColorRGBA &Color = ColorRGBA(1.0f, 1.0f, 1.0f, 0.5f), float FontFactor = 0.0f, EQmIcon Icon = EQmIcon::COUNT, const char *pFallbackIcon = nullptr, const IGraphics::CTextureHandle *pIconTexture = nullptr);
+	int DoSettingsButton_Menu(int Page, int Tab, int Subtab, CButtonContainer *pBC, const char *pTextId, const char *pText, int Checked, const CUIRect *pRect, int Flags = BUTTONFLAG_LEFT, int Corners = IGraphics::CORNER_ALL, float Rounding = ui_token::radius::BASE, const ColorRGBA &Color = ColorRGBA(1.0f, 1.0f, 1.0f, 0.5f), float FontFactor = 0.0f, float BodySize = -1.0f, EExIcon Icon = EExIcon::COUNT, const char *pFallbackIcon = nullptr, const IGraphics::CTextureHandle *pIconTexture = nullptr);
+	int DoSettingsButton_Menu(int Page, int Tab, int Subtab, CButtonContainer *pBC, const char *pTextId, const char *pText, int Checked, const CUIRect *pRect, const SSettingsContentMetrics &Metrics, int Flags = BUTTONFLAG_LEFT, int Corners = IGraphics::CORNER_ALL, float Rounding = ui_token::radius::BASE, const ColorRGBA &Color = ColorRGBA(1.0f, 1.0f, 1.0f, 0.5f), float FontFactor = 0.0f, EExIcon Icon = EExIcon::COUNT, const char *pFallbackIcon = nullptr, const IGraphics::CTextureHandle *pIconTexture = nullptr);
 	int DoSettingsButton_CapsuleSegment(int Page, int Tab, int Subtab, CButtonContainer *pBC, const char *pTextId, const char *pText, int Checked, const CUIRect *pRect, float BodySize, const ColorRGBA *pLabelColor = nullptr, const ColorRGBA *pHoverColor = nullptr);
 	int DoSettingsButton_CheckBox(int Page, int Tab, int Subtab, const void *pId, const char *pTextId, const char *pText, int Checked, const CUIRect *pRect);
 	int DoSettingsButton_CheckBox(int Page, int Tab, int Subtab, const void *pId, const char *pTextId, const char *pText, int Checked, const CUIRect *pRect, const SLabelProperties &LabelProps);
@@ -3168,7 +3171,7 @@ public:
 	void PrebuildIngameEscTextPoolBeforeOpen(int Budget);
 	void PrewarmSettingsTextPlanBeforeFirstFrame();
 	void LogSettingsAdaptiveBudget(const char *pSource, const SSettingsAdaptiveBudgetInput &Input, const SSettingsAdaptiveBudgetOutput &Output) const;
-	void RecordQmTextPrewarmSample(int64_t StartNs, double BudgetMs, int Built);
+	void RecordExTextPrewarmSample(int64_t StartNs, double BudgetMs, int Built);
 	// 页面/页签切换后，记录从切换到所有可见标签都命中当前代际文本池的耗时。
 	// 背景趟、纯测量趟和预建趟不参与，避免把不可见工作算进首屏文字延迟。
 	void BeginSettingsTextVisibleLatencyProbe(const char *pSource, int64_t StartNs = 0);
@@ -3199,7 +3202,7 @@ public:
 	void StartSettingsPerfFixedWindow(const char *pOperation, const char *pContext, const char *pPage, const char *pTab, int MaxFrames);
 	void StartSettingsPerfScrollWindow(const char *pOperation, const char *pContext, const char *pPage, const char *pTab);
 	void RecordSettingsPerfWindowFrame(double MenuDurationMs);
-	void LogSettingsPerfWindowSummary(const SQmSettingsPerfWindowSummary &Summary) const;
+	void LogSettingsPerfWindowSummary(const SExSettingsPerfWindowSummary &Summary) const;
 	const char *SettingsPerfContextName() const;
 	const char *SettingsPerfActiveOperation() const;
 	const char *SettingsPerfStableTextScope(int Page) const;
@@ -3282,10 +3285,10 @@ private:
 		bool m_Dirty = true;
 	};
 
-	CQmSettingsPerfWindowTracker m_SettingsPerfWindowTracker;
+	CExSettingsPerfWindowTracker m_SettingsPerfWindowTracker;
 	int m_SettingsPerfLastPage = -1;
 	int m_SettingsPerfLastTClientTab = -1;
-	int m_SettingsPerfLastQmClientTab = -1;
+	int m_SettingsPerfLastExClientTab = -1;
 	uint64_t m_IngameEscOpenFrame = 0;
 	bool m_IngameServerInfoBackgroundPrepareRequested = false;
 	bool m_IngameServerInfoRenderActive = false;
@@ -3350,7 +3353,7 @@ private:
 	{
 		int m_LastPage = -1;
 		int m_LastTClientTab = -1;
-		int m_LastQmTab = -1;
+		int m_LastExTab = -1;
 		int m_LastScrollPage = -1;
 		float m_LastScrollY = 0.0f;
 		SSettingsRuntimeCacheKey m_RuntimeKey;
@@ -3364,7 +3367,7 @@ private:
 		float m_FinalOffsetY = 0.0f;
 	};
 
-	struct SQmSettingsCardStyle
+	struct SExSettingsCardStyle
 	{
 		float m_Padding = 14.0f;
 		float m_Spacing = 16.0f;
@@ -3394,23 +3397,23 @@ private:
 
 	SSettingsScrollRegionFrame BeginSettingsScrollRegion(CScrollRegion &ScrollRegion, CUIRect *pView, const CScrollRegionParams &Params, float PreviousOffsetY);
 	void FinishSettingsScrollRegion(CScrollRegion &ScrollRegion, SSettingsScrollRegionFrame &Frame, const CUIRect *pEndRect = nullptr, int Page = -1, bool TrackScrollActive = true);
-	SQmSettingsCardStyle QmSettingsCardStyle(float UiScale) const;
-	CScrollRegionParams QmSettingsScrollRegionParams(float UiScale) const;
+	SExSettingsCardStyle ExSettingsCardStyle(float UiScale) const;
+	CScrollRegionParams ExSettingsScrollRegionParams(float UiScale) const;
 	float SettingsPageUiScale(float ContentWidth) const;
 	SSettingsContentMetrics CurrentSettingsContentMetrics() const;
 	SSettingsPageLayoutFrame SettingsPageLayout(const CUIRect &ContentView, float UiScale) const;
 	uint64_t CurrentSettingsCardDisplayViewKey() const;
 	bool SetSettingsPageFromCardTab(const char *pTab);
-	bool NavigateToSettingsCard(const qm_card_registry::SCardNavigationTarget &Target, const char *pHighlightStableId = nullptr, const std::vector<std::string> &vHighlightKeys = {});
+	bool NavigateToSettingsCard(const ex_card_registry::SCardNavigationTarget &Target, const char *pHighlightStableId = nullptr, const std::vector<std::string> &vHighlightKeys = {});
 	void RequestSettingsCardFocus(const char *pStableId);
 	void ResolveSettingsCardTextContext(EMenuTextScope Scope, int &Page, int &Tab, int &Subtab) const;
 	void PrepareSettingsAdaptiveBudgetInput(SSettingsAdaptiveBudgetInput &Input);
 	CUIRect MenuTextOuterScreen() const;
 	// 所有 UI 自适应预算共用同一口径：目标帧取当前显示器刷新率，
 	// 已用时间取主线程 CPU 忙时，不能把 vsync 休眠算成预算消耗。
-	float QmUiTargetFrameMs();
-	float QmUiCpuMsAverage() const;
-	float QmUiCpuMsP95() const;
+	float ExUiTargetFrameMs();
+	float ExUiCpuMsAverage() const;
+	float ExUiCpuMsP95() const;
 	SSettingsAdaptiveBudgetOutput BeginSettingsUiFrameScheduler(EFrameSchedulerConsumer Consumer, const char *pSource, SSettingsAdaptiveBudgetInput Input);
 	bool MenuTextContainerNeedsBuild(CUIElement &Element, const CUIRect *pRect, const char *pText, float Size, int Align, const SLabelProperties &LabelProps, int StrLen, const CTextCursor *pReadCursor) const;
 	void QueueMenuTextContainerBuild(EMenuTextScope Scope, CUIElement &Element, const CUIRect *pRect, const char *pText, float Size, int Align, const SLabelProperties &LabelProps, int StrLen, const CTextCursor *pReadCursor);
@@ -3447,14 +3450,14 @@ private:
 	bool m_MenuTextStartupPrewarm = false;
 	uint64_t m_MenuTextBackgroundBudgetFrame = 0;
 	int64_t m_MenuTextBackgroundBudgetDeadline = 0;
-	int64_t m_QmTextPrewarmWindowStartNs = 0;
-	int m_QmTextPrewarmWindowFrames = 0;
-	int m_QmTextPrewarmWindowAttempts = 0;
-	int m_QmTextPrewarmWindowSkippedNotIdle = 0;
-	int m_QmTextPrewarmWindowSkippedNoHeadroom = 0;
-	double m_QmTextPrewarmWindowBudgetMs = 0.0;
-	double m_QmTextPrewarmWindowUsedMs = 0.0;
-	int m_QmTextPrewarmWindowBuilt = 0;
+	int64_t m_ExTextPrewarmWindowStartNs = 0;
+	int m_ExTextPrewarmWindowFrames = 0;
+	int m_ExTextPrewarmWindowAttempts = 0;
+	int m_ExTextPrewarmWindowSkippedNotIdle = 0;
+	int m_ExTextPrewarmWindowSkippedNoHeadroom = 0;
+	double m_ExTextPrewarmWindowBudgetMs = 0.0;
+	double m_ExTextPrewarmWindowUsedMs = 0.0;
+	int m_ExTextPrewarmWindowBuilt = 0;
 	CUIElement m_MenuTextFallbackElement;
 	uint64_t m_MenuTextPoolGeneration = 1;
 	uint64_t m_MenuTextPoolLanguageHash = 0;
@@ -3545,12 +3548,12 @@ private:
 	int64_t m_SettingsMenuTextPoolMissingSampleTime = 0;
 	uint64_t m_SettingsMenuTextPlanLayoutSignature = 0;
 	std::string m_SettingsCardFocusStableId;
-	qm_card_order::CModel m_SettingsCardOrderModel;
+	ex_card_order::CModel m_SettingsCardOrderModel;
 	bool m_SettingsCardOrderLoaded = false;
-	CQmAuthorName m_QmAuthorName;
-	CQmSeasonalSidebar m_QmSeasonalSidebar;
+	CExAuthorName m_ExAuthorName;
+	CExSeasonalSidebar m_ExSeasonalSidebar;
 	CSettingsCardDeck m_SettingsCardDeck;
-	qm_card_order::CModel m_SettingsCardRenderOnlyOrderModel;
+	ex_card_order::CModel m_SettingsCardRenderOnlyOrderModel;
 	std::string m_SettingsCardRenderOnlyOrderSource;
 	bool m_SettingsCardRenderOnlyOrderInitialized = false;
 	CSettingsCardDeck m_SettingsCardRenderOnlyDeck;
@@ -3570,8 +3573,8 @@ private:
 	friend CMenusIngameTouchControls;
 	CMenusSettingsControls m_MenusSettingsControls;
 	friend CMenusSettingsControls;
-	// 卡片目录分类模块经该桥接取用下面的私有内容渲染/输入助手（见 QmCardCatalog.h）。
-	friend struct qm_card_catalog::QmCardRenderHook;
+	// 卡片目录分类模块经该桥接取用下面的私有内容渲染/输入助手（见 ExCardCatalog.h）。
+	friend struct ex_card_catalog::ExCardRenderHook;
 	friend class SettingsDependentRows;
 	CMenusStart m_MenusStart;
 
@@ -3585,37 +3588,37 @@ private:
 	// found in menus_settings.cpp
 	void RenderSettingsDDNet(CUIRect MainView);
 	FSettingsCardPreLayoutInput BuildTClientCardPreLayoutInput(const char *pStableId);
-	float LayoutTClientVisualEffectsCard(const qm_card_catalog::SQmCardBuildContext &Ctx, CUIRect &Content, bool Render);
-	float LayoutTClientInputCard(const qm_card_catalog::SQmCardBuildContext &Ctx, CUIRect &Content, bool Render);
-	float LayoutTClientAntiLatencyToolsCard(const qm_card_catalog::SQmCardBuildContext &Ctx, CUIRect &Content, bool Render);
-	float LayoutTClientAntiPingSmoothingCard(const qm_card_catalog::SQmCardBuildContext &Ctx, CUIRect &Content, bool Render);
+	float LayoutTClientVisualEffectsCard(const ex_card_catalog::SExCardBuildContext &Ctx, CUIRect &Content, bool Render);
+	float LayoutTClientInputCard(const ex_card_catalog::SExCardBuildContext &Ctx, CUIRect &Content, bool Render);
+	float LayoutTClientAntiLatencyToolsCard(const ex_card_catalog::SExCardBuildContext &Ctx, CUIRect &Content, bool Render);
+	float LayoutTClientAntiPingSmoothingCard(const ex_card_catalog::SExCardBuildContext &Ctx, CUIRect &Content, bool Render);
 	void RenderDDNetJoinCommands(CSettingsContentLayoutFlow &Flow, const SSettingsContentMetrics &Metrics);
-	float LayoutTClientVotingCard(const qm_card_catalog::SQmCardBuildContext &Ctx, CUIRect &Content, bool Render);
-	float LayoutTClientPlayerIndicatorCard(const qm_card_catalog::SQmCardBuildContext &Ctx, CUIRect &Content, bool Render);
-	float LayoutTClientTeeStatusBarCard(const qm_card_catalog::SQmCardBuildContext &Ctx, CUIRect &Content, bool Render);
-	float LayoutTClientTileOutlinesCard(const qm_card_catalog::SQmCardBuildContext &Ctx, CUIRect &Content, bool Render);
-	float LayoutTClientGhostToolsCard(const qm_card_catalog::SQmCardBuildContext &Ctx, CUIRect &Content, bool Render);
-	float LayoutTClientRainbowCard(const qm_card_catalog::SQmCardBuildContext &Ctx, CUIRect &Content, bool Render);
-	float LayoutTClientTeeTrailsCard(const qm_card_catalog::SQmCardBuildContext &Ctx, CUIRect &Content, bool Render);
-	float LayoutTClientBackgroundDrawCard(const qm_card_catalog::SQmCardBuildContext &Ctx, CUIRect &Content, bool Render);
-	float LayoutTClientFinishNameCard(const qm_card_catalog::SQmCardBuildContext &Ctx, CUIRect &Content, bool Render);
+	float LayoutTClientVotingCard(const ex_card_catalog::SExCardBuildContext &Ctx, CUIRect &Content, bool Render);
+	float LayoutTClientPlayerIndicatorCard(const ex_card_catalog::SExCardBuildContext &Ctx, CUIRect &Content, bool Render);
+	float LayoutTClientTeeStatusBarCard(const ex_card_catalog::SExCardBuildContext &Ctx, CUIRect &Content, bool Render);
+	float LayoutTClientTileOutlinesCard(const ex_card_catalog::SExCardBuildContext &Ctx, CUIRect &Content, bool Render);
+	float LayoutTClientGhostToolsCard(const ex_card_catalog::SExCardBuildContext &Ctx, CUIRect &Content, bool Render);
+	float LayoutTClientRainbowCard(const ex_card_catalog::SExCardBuildContext &Ctx, CUIRect &Content, bool Render);
+	float LayoutTClientTeeTrailsCard(const ex_card_catalog::SExCardBuildContext &Ctx, CUIRect &Content, bool Render);
+	float LayoutTClientBackgroundDrawCard(const ex_card_catalog::SExCardBuildContext &Ctx, CUIRect &Content, bool Render);
+	float LayoutTClientFinishNameCard(const ex_card_catalog::SExCardBuildContext &Ctx, CUIRect &Content, bool Render);
 
-	qm_card_catalog::STClientCardResult RunTClientBindWheelCard(const qm_card_catalog::SQmCardBuildContext &Ctx, const char *pStableId, CUIRect &Content, qm_card_catalog::ETClientCardPass Pass);
-	qm_card_catalog::STClientCardResult RunTClientWarListCard(const qm_card_catalog::SQmCardBuildContext &Ctx, const char *pStableId, CUIRect &Content, qm_card_catalog::ETClientCardPass Pass);
-	qm_card_catalog::STClientCardResult RunTClientProfilesCard(const qm_card_catalog::SQmCardBuildContext &Ctx, const char *pStableId, CUIRect &Content, qm_card_catalog::ETClientCardPass Pass);
-	qm_card_catalog::STClientCardResult RunTClientConfigsCard(const qm_card_catalog::SQmCardBuildContext &Ctx, const char *pStableId, CUIRect &Content, qm_card_catalog::ETClientCardPass Pass);
-	qm_card_catalog::STClientCardResult RunTClientMainCard(const qm_card_catalog::SQmCardBuildContext &Ctx, const char *pStableId, CUIRect &Content, qm_card_catalog::ETClientCardPass Pass);
+	ex_card_catalog::STClientCardResult RunTClientBindWheelCard(const ex_card_catalog::SExCardBuildContext &Ctx, const char *pStableId, CUIRect &Content, ex_card_catalog::ETClientCardPass Pass);
+	ex_card_catalog::STClientCardResult RunTClientWarListCard(const ex_card_catalog::SExCardBuildContext &Ctx, const char *pStableId, CUIRect &Content, ex_card_catalog::ETClientCardPass Pass);
+	ex_card_catalog::STClientCardResult RunTClientProfilesCard(const ex_card_catalog::SExCardBuildContext &Ctx, const char *pStableId, CUIRect &Content, ex_card_catalog::ETClientCardPass Pass);
+	ex_card_catalog::STClientCardResult RunTClientConfigsCard(const ex_card_catalog::SExCardBuildContext &Ctx, const char *pStableId, CUIRect &Content, ex_card_catalog::ETClientCardPass Pass);
+	ex_card_catalog::STClientCardResult RunTClientMainCard(const ex_card_catalog::SExCardBuildContext &Ctx, const char *pStableId, CUIRect &Content, ex_card_catalog::ETClientCardPass Pass);
 	void RenderSettingsCatalogPage(CUIRect MainView, const char *pTab, bool PrewarmOnly = false);
-	uint64_t BuildTee7SettingsCards(const qm_card_catalog::SQmCardBuildContext &Ctx, std::vector<SSettingsCardDefinition> *pCards);
-	uint64_t BuildPlayerSettingsCards(const qm_card_catalog::SQmCardBuildContext &Ctx, std::vector<SSettingsCardDefinition> *pCards);
-	uint64_t BuildGraphicsSettingsCards(const qm_card_catalog::SQmCardBuildContext &Ctx, std::vector<SSettingsCardDefinition> *pCards);
-	uint64_t BuildSoundSettingsCards(const qm_card_catalog::SQmCardBuildContext &Ctx, std::vector<SSettingsCardDefinition> *pCards);
-	uint64_t BuildAppearanceSettingsCards(const qm_card_catalog::SQmCardBuildContext &Ctx, std::vector<SSettingsCardDefinition> *pCards, int AppearanceTab);
-	uint64_t BuildDDNetSettingsCards(const qm_card_catalog::SQmCardBuildContext &Ctx, std::vector<SSettingsCardDefinition> *pCards);
+	uint64_t BuildTee7SettingsCards(const ex_card_catalog::SExCardBuildContext &Ctx, std::vector<SSettingsCardDefinition> *pCards);
+	uint64_t BuildPlayerSettingsCards(const ex_card_catalog::SExCardBuildContext &Ctx, std::vector<SSettingsCardDefinition> *pCards);
+	uint64_t BuildGraphicsSettingsCards(const ex_card_catalog::SExCardBuildContext &Ctx, std::vector<SSettingsCardDefinition> *pCards);
+	uint64_t BuildSoundSettingsCards(const ex_card_catalog::SExCardBuildContext &Ctx, std::vector<SSettingsCardDefinition> *pCards);
+	uint64_t BuildAppearanceSettingsCards(const ex_card_catalog::SExCardBuildContext &Ctx, std::vector<SSettingsCardDefinition> *pCards, int AppearanceTab);
+	uint64_t BuildDDNetSettingsCards(const ex_card_catalog::SExCardBuildContext &Ctx, std::vector<SSettingsCardDefinition> *pCards);
 
 	void RenderSettingsAppearance(CUIRect MainView);
 
-	// found in menus_qmclient.cpp
+	// found in menus_exclient.cpp
 	void RenderSettingsTClient(CUIRect MainView, bool PrewarmOnly = false);
 	SSettingsSection BuildTClientThemeCacheSection();
 	SSettingsSection BuildTClientPetCacheSection();
@@ -3625,7 +3628,7 @@ private:
 	float RenderTClientCacheSectionFallback(CUIRect &CurrentColumn, float TopMargin, float (CMenus::*pLayoutSection)(CUIRect &, bool));
 	void ConfigureSplitCachedStaticLayer(SSettingsSection &Section, const char *pTitle, std::function<float(CUIRect &)> MeasureSection, std::function<float(CUIRect &)> RenderInteractiveSection, float TopMargin);
 	void BuildTClientSettingsMenuTextPlan(std::vector<SMenuTextPlanItem> &vItems, CUIRect MainView, int Tab);
-	void BuildQmClientSettingsMenuTextPlan(std::vector<SMenuTextPlanItem> &vItems, CUIRect MainView, int Tab);
+	void BuildExClientSettingsMenuTextPlan(std::vector<SMenuTextPlanItem> &vItems, CUIRect MainView, int Tab);
 	void BuildContributorsSettingsMenuTextPlan(std::vector<SMenuTextPlanItem> &vItems, CUIRect MainView, int Tab);
 	float LayoutTClientThemeCacheSection(CUIRect &CurrentColumn, bool Render);
 	float LayoutTClientPetCacheSection(CUIRect &CurrentColumn, bool Render);
@@ -3644,15 +3647,15 @@ private:
 	void AppendFriendLinkCards(std::vector<SSettingsCardDefinition> &vCards, const SSettingsContentMetrics &Metrics, bool ReadOnly);
 	void RenderSettingsTClientProfiles(CUIRect MainView, bool PrewarmOnly = false);
 	void RenderSettingsTClientSidebar(CUIRect MainView);
-	void RenderSettingsQmClient(CUIRect MainView, bool PrewarmOnly = false);
+	void RenderSettingsExClient(CUIRect MainView, bool PrewarmOnly = false);
 	void RenderSettingsGlobalSearch(CUIRect MainView, bool PrewarmOnly = false);
 	void RenderSettingsGlobalSearchContent(CUIRect MainView, bool PrewarmOnly = false);
 	void RenderSettingsContributors(CUIRect MainView, bool PrewarmOnly = false);
-	void RenderSettingsQmClientContent(CUIRect MainView, bool PrewarmOnly);
-	void AppendQmClientContributorCards(std::vector<SSettingsCardDefinition> &vCards, const SSettingsContentMetrics &Metrics, bool ReadOnly, int SponsorsRevision, bool HasSponsorDeveloper);
-	void RenderSettingsQmClientBindDeck(CUIRect MainView, bool PrewarmOnly);
+	void RenderSettingsExClientContent(CUIRect MainView, bool PrewarmOnly);
+	void AppendExClientContributorCards(std::vector<SSettingsCardDefinition> &vCards, const SSettingsContentMetrics &Metrics, bool ReadOnly, int SponsorsRevision, bool HasSponsorDeveloper);
+	void RenderSettingsExClientBindDeck(CUIRect MainView, bool PrewarmOnly);
 	void RenderSettingsBindWorkshop(CUIRect MainView, bool PrewarmOnly = false);
-	// CFG 文本编辑器：编辑 qm_bind/ 下的 cfg 脚本并落盘（cfg 之间可 exec 嵌套）。
+	// CFG 文本编辑器：编辑 ex_bind/ 下的 cfg 脚本并落盘（cfg 之间可 exec 嵌套）。
 	// BlurBackdrop 为 true 时先对背后做高斯模糊（工作室里压在主题地图上），
 	// 设置页里背后是卡片，不能二次模糊。
 	void RenderSettingsBindCfgEditor(CUIRect MainView, const CBindSlot &BindTarget = EMPTY_BIND_SLOT,
@@ -3673,89 +3676,89 @@ private:
 	bool HandleBindEditorWorkspaceInput(const IInput::CEvent &Event);
 	// 在绑定一览中选择一行时，聚焦对应的键和修饰键。
 	void FocusBindKey(int Key, int Modifier);
-	void RenderSettingsQmClientBindCard(CUIRect &Content, bool ReadOnly);
-	void RenderQmBindKeyInspectorColumn(CUIRect &Right, const SSettingsContentMetrics &Metrics, bool ReadOnly, bool Studio = false);
+	void RenderSettingsExClientBindCard(CUIRect &Content, bool ReadOnly);
+	void RenderExBindKeyInspectorColumn(CUIRect &Right, const SSettingsContentMetrics &Metrics, bool ReadOnly, bool Studio = false);
 	void ReleaseBindKeyboardPreview();
-	void RenderQmBindOverviewContent(CUIRect &Content, bool ReadOnly, const SSettingsContentMetrics *pStudioMetrics = nullptr);
-	void RenderQmBindCommandEditor(CUIRect &Content, CBindSlot Slot, bool ReadOnly, const SSettingsContentMetrics &Metrics, bool Studio);
-	static CUi::EPopupMenuFunctionResult PopupQmBindCommands(void *pContext, CUIRect View, bool Active);
-	static CUi::EPopupMenuFunctionResult PopupQmMigrateLegacyWheels(void *pContext, CUIRect View, bool Active);
-	void RenderQmSettingsSliderWithValueInput(const void *pId, const CUIRect &ControlColumn, int *pValue, int MinValue, int MaxValue, const char *pSuffix, bool PrewarmOnly, unsigned Flags = 0u);
-	bool RenderQmFunctionCheckbox(const void *pId, const char *pTextId, const char *pText, int *pValue, CUIRect *pRect, bool PrewarmOnly, const char *pTooltip = nullptr);
-	bool RenderQmFunctionCheckboxRow(CUIRect &Content, float LineHeight, float LineSpacing, const void *pId, const char *pTextId, const char *pText, int *pValue, bool PrewarmOnly, const char *pTooltip = nullptr);
-	bool RenderQmVisualCheckbox(CUIRect &Content, float LineHeight, float LineSpacing, const void *pId, const char *pTextId, const char *pText, int *pValue, const char *pTooltip = nullptr);
-	void RenderQmVisualLabel(const char *pTextId, CUIRect *pRect, const char *pText, float FontSize, int TextAlign = TEXTALIGN_ML, const SLabelProperties &LabelProps = {});
-	void RenderQmVisualStreamerContent(CUIRect &Content, float LineHeight, float LineSpacing);
-	void RenderQmWordFilterFileContent(CUIRect &Content, bool Streamer, float LineHeight, float LineSpacing, float BodySize);
-	void RenderQmVisualWeaponAnimationContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, float ContentGap, bool PrewarmOnly);
-	void RenderQmVisualChatBubbleContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
-	void RenderQmVisualSkinAppearanceContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
-	void RenderQmVisualSkinTransitionContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
-	void RenderQmVisualFocusModeContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float ColumnGap, float LabelWidth);
-	void RenderQmVisualSpectatorModeContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
-	void RenderQmVisualCameraViewContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
-	bool RenderQmHudCheckbox(CUIRect &Content, float LineHeight, float LineSpacing, const void *pId, const char *pTextId, const char *pText, int *pValue);
-	bool HandleQmHudCheckboxInput(CUIRect &Content, float LineHeight, float LineSpacing, const void *pId, int *pValue) const;
-	void RenderQmHudLabel(const char *pTextId, CUIRect *pRect, const char *pText, float FontSize, int TextAlign = TEXTALIGN_ML, const SLabelProperties &LabelProps = {});
-	void RenderQmHudKeyBindRow(CUIRect &Content, CButtonContainer &ReaderButton, CButtonContainer &ClearButton, const char *pLabel, const char *pCommand, float LineHeight, float BodySize, float LineSpacing, float LabelWidth) const;
-	void RenderQmFunctionGoresActorContent(CUIRect &Content, float LineHeight, float LineSpacing, bool PrewarmOnly);
-	void RenderQmFunctionGoresContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
-	void RenderQmFunctionAxiomGoresContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
-	void RenderQmFunctionSoloSplitContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
-	// 表情卡的内容渲染（R3：自 MiniFeatures 列表迁出，独立成 qm:emoticons 卡）。
-	void RenderQmFunctionEmoticonsContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth);
-	// 自杀保护卡的内容渲染：自 MiniFeatures 杂烩卡迁出，独立成 qm:self_kill_protection 卡。
-	void RenderQmSelfKillProtectionContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
+	void RenderExBindOverviewContent(CUIRect &Content, bool ReadOnly, const SSettingsContentMetrics *pStudioMetrics = nullptr);
+	void RenderExBindCommandEditor(CUIRect &Content, CBindSlot Slot, bool ReadOnly, const SSettingsContentMetrics &Metrics, bool Studio);
+	static CUi::EPopupMenuFunctionResult PopupExBindCommands(void *pContext, CUIRect View, bool Active);
+	static CUi::EPopupMenuFunctionResult PopupExMigrateLegacyWheels(void *pContext, CUIRect View, bool Active);
+	void RenderExSettingsSliderWithValueInput(const void *pId, const CUIRect &ControlColumn, int *pValue, int MinValue, int MaxValue, const char *pSuffix, bool PrewarmOnly, unsigned Flags = 0u);
+	bool RenderExFunctionCheckbox(const void *pId, const char *pTextId, const char *pText, int *pValue, CUIRect *pRect, bool PrewarmOnly, const char *pTooltip = nullptr);
+	bool RenderExFunctionCheckboxRow(CUIRect &Content, float LineHeight, float LineSpacing, const void *pId, const char *pTextId, const char *pText, int *pValue, bool PrewarmOnly, const char *pTooltip = nullptr);
+	bool RenderExVisualCheckbox(CUIRect &Content, float LineHeight, float LineSpacing, const void *pId, const char *pTextId, const char *pText, int *pValue, const char *pTooltip = nullptr);
+	void RenderExVisualLabel(const char *pTextId, CUIRect *pRect, const char *pText, float FontSize, int TextAlign = TEXTALIGN_ML, const SLabelProperties &LabelProps = {});
+	void RenderExVisualStreamerContent(CUIRect &Content, float LineHeight, float LineSpacing);
+	void RenderExWordFilterFileContent(CUIRect &Content, bool Streamer, float LineHeight, float LineSpacing, float BodySize);
+	void RenderExVisualWeaponAnimationContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, float ContentGap, bool PrewarmOnly);
+	void RenderExVisualChatBubbleContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
+	void RenderExVisualSkinAppearanceContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
+	void RenderExVisualSkinTransitionContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
+	void RenderExVisualFocusModeContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float ColumnGap, float LabelWidth);
+	void RenderExVisualSpectatorModeContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
+	void RenderExVisualCameraViewContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
+	bool RenderExHudCheckbox(CUIRect &Content, float LineHeight, float LineSpacing, const void *pId, const char *pTextId, const char *pText, int *pValue);
+	bool HandleExHudCheckboxInput(CUIRect &Content, float LineHeight, float LineSpacing, const void *pId, int *pValue) const;
+	void RenderExHudLabel(const char *pTextId, CUIRect *pRect, const char *pText, float FontSize, int TextAlign = TEXTALIGN_ML, const SLabelProperties &LabelProps = {});
+	void RenderExHudKeyBindRow(CUIRect &Content, CButtonContainer &ReaderButton, CButtonContainer &ClearButton, const char *pLabel, const char *pCommand, float LineHeight, float BodySize, float LineSpacing, float LabelWidth) const;
+	void RenderExFunctionGoresActorContent(CUIRect &Content, float LineHeight, float LineSpacing, bool PrewarmOnly);
+	void RenderExFunctionGoresContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
+	void RenderExFunctionAxiomGoresContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
+	void RenderExFunctionSoloSplitContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
+	// 表情卡的内容渲染（R3：自 MiniFeatures 列表迁出，独立成 ex:emoticons 卡）。
+	void RenderExFunctionEmoticonsContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth);
+	// 自杀保护卡的内容渲染：自 MiniFeatures 杂烩卡迁出，独立成 ex:self_kill_protection 卡。
+	void RenderExSelfKillProtectionContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
 	// 灵动岛倒计时位置开关（卡片目录的桥接入口按本地签名调用）。
-	bool ToggleQmHudCountdownLocation(CUIRect &Content, float LineHeight, float LineSpacing, const void *pId, int *pValue);
+	bool ToggleExHudCountdownLocation(CUIRect &Content, float LineHeight, float LineSpacing, const void *pId, int *pValue);
 	// 歌词卡按当前播放器显示对应的设置。
-	void RenderQmHudLyricsContent(CUIRect &Content, float LineHeight, float LineSpacing, bool PrewarmOnly);
-	void RenderQmFunctionFriendNotifyContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
-	void RenderQmFunctionMiniFeaturesContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
-	void RenderQmSteamSettings(CSettingsContentLayoutFlow &Flow, const SSettingsContentMetrics &Metrics);
-	void RenderQmAppearancePresetContent(CUIRect &Content, const SSettingsContentMetrics &Metrics, bool PrewarmOnly);
-	void RenderQmConsoleContent(CUIRect &Content, const SSettingsContentMetrics &Metrics, bool PrewarmOnly);
-	void RenderQmFunctionImeContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
-	void RenderQmFunctionBetterScoreboardContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
-	void RenderQmFunctionBlockWordsContent(CUIRect &Content, float UiScale, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
-	void RenderQmFunctionKeywordReplyContent(CUIRect &Content, float UiScale, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
+	void RenderExHudLyricsContent(CUIRect &Content, float LineHeight, float LineSpacing, bool PrewarmOnly);
+	void RenderExFunctionFriendNotifyContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
+	void RenderExFunctionMiniFeaturesContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
+	void RenderExSteamSettings(CSettingsContentLayoutFlow &Flow, const SSettingsContentMetrics &Metrics);
+	void RenderExAppearancePresetContent(CUIRect &Content, const SSettingsContentMetrics &Metrics, bool PrewarmOnly);
+	void RenderExConsoleContent(CUIRect &Content, const SSettingsContentMetrics &Metrics, bool PrewarmOnly);
+	void RenderExFunctionImeContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
+	void RenderExFunctionBetterScoreboardContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
+	void RenderExFunctionBlockWordsContent(CUIRect &Content, float UiScale, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
+	void RenderExFunctionKeywordReplyContent(CUIRect &Content, float UiScale, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
 	CTranslateProbe m_TranslateProbe;
-	void RenderQmFunctionTranslateContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
-	void RenderQmFunctionPieMenuContent(CUIRect &Content, float UiScale, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, float ButtonHeight, float CardPadding, float CornerRadius, bool PrewarmOnly);
+	void RenderExFunctionTranslateContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
+	void RenderExFunctionPieMenuContent(CUIRect &Content, float UiScale, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, float ButtonHeight, float CardPadding, float CornerRadius, bool PrewarmOnly);
 	void RenderExPeerSettings(CUIRect &Content, bool Voice, bool ReadOnly);
-	void RenderQmFunctionHJAssistContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
-	void RenderQmHudInputOverlayContent(CUIRect &Content, const SSettingsContentMetrics &Metrics, float LabelWidth, bool PrewarmOnly);
-	void RenderQmHudDummyMiniViewContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool Expanded, bool PrewarmOnly);
-	void RenderQmHudDynamicIslandContent(CUIRect &Content, float LineHeight, float LineSpacing);
-	void RenderQmHudTimersContent(CUIRect &Content);
-	void RenderQmHudNotificationsBasicContent(CUIRect &Content, const SSettingsContentMetrics &Metrics, float LabelWidth, bool PrewarmOnly);
-	void RenderQmHudNotificationsAdvancedContent(CUIRect &Content, const SSettingsContentMetrics &Metrics, float LabelWidth, bool PrewarmOnly);
-	void RenderQmHudPlayerStatsContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
-	void RenderQmHudCoordsContent(CUIRect &Content, const SSettingsContentMetrics &Metrics, float LabelWidth, bool PrewarmOnly);
-	void ClearQmTitlePreviewContainers() const;
+	void RenderExFunctionHJAssistContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
+	void RenderExHudInputOverlayContent(CUIRect &Content, const SSettingsContentMetrics &Metrics, float LabelWidth, bool PrewarmOnly);
+	void RenderExHudDummyMiniViewContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool Expanded, bool PrewarmOnly);
+	void RenderExHudDynamicIslandContent(CUIRect &Content, float LineHeight, float LineSpacing);
+	void RenderExHudTimersContent(CUIRect &Content);
+	void RenderExHudNotificationsBasicContent(CUIRect &Content, const SSettingsContentMetrics &Metrics, float LabelWidth, bool PrewarmOnly);
+	void RenderExHudNotificationsAdvancedContent(CUIRect &Content, const SSettingsContentMetrics &Metrics, float LabelWidth, bool PrewarmOnly);
+	void RenderExHudPlayerStatsContent(CUIRect &Content, float LineHeight, float BodySize, float LineSpacing, float LabelWidth, bool PrewarmOnly);
+	void RenderExHudCoordsContent(CUIRect &Content, const SSettingsContentMetrics &Metrics, float LabelWidth, bool PrewarmOnly);
+	void ClearExTitlePreviewContainers() const;
 	void RenderTeeCute(const CAnimState *pAnim, const CTeeRenderInfo *pInfo, int Emote, vec2 Dir, vec2 Pos, bool CuteEyes, float Alpha = 1.0f);
 
 	void RenderDevSkin(vec2 RenderPos, float Size, const char *pSkinName, const char *pBackupSkin, bool CustomColors, int FeetColor, int BodyColor, int Emote, bool Rainbow, bool Cute,
-		ColorRGBA ColorFeet = ColorRGBA(0, 0, 0, 0), ColorRGBA ColorBody = ColorRGBA(0, 0, 0, 0), const QmSponsorAuthors::STeePresentation *pGlitch = nullptr);
+		ColorRGBA ColorFeet = ColorRGBA(0, 0, 0, 0), ColorRGBA ColorBody = ColorRGBA(0, 0, 0, 0), const ExSponsorAuthors::STeePresentation *pGlitch = nullptr);
 	void RenderFontIcon(CUIRect Rect, const char *pText, float Size, int Align) const;
 	// 图集优先、字形回退（pFallbackIcon 为 FontIcons::FONT_ICON_* 字形）。
-	void RenderFontIcon_QmIcon(CUIRect Rect, EQmIcon Icon, const char *pFallbackIcon, float Size, int Align) const;
+	void RenderFontIcon_ExIcon(CUIRect Rect, EExIcon Icon, const char *pFallbackIcon, float Size, int Align) const;
 	int DoButtonNoRect_FontIcon(CButtonContainer *pButtonContainer, const char *pText, int Checked, const CUIRect *pRect, int Corners = IGraphics::CORNER_ALL) const;
-	int DoButtonNoRect_QmIcon(CButtonContainer *pButtonContainer, EQmIcon Icon, const char *pFallbackIcon, int Checked, const CUIRect *pRect, int Corners = IGraphics::CORNER_ALL) const;
+	int DoButtonNoRect_ExIcon(CButtonContainer *pButtonContainer, EExIcon Icon, const char *pFallbackIcon, int Checked, const CUIRect *pRect, int Corners = IGraphics::CORNER_ALL) const;
 
 	ColorHSLA RenderHSLColorPicker(const CUIRect *pRect, unsigned int *pColor, bool Alpha);
 	bool RenderHslaScrollbars(CUIRect *pRect, unsigned int *pColor, bool Alpha, float DarkestLight, const SSettingsContentMetrics &Metrics);
 	int DoButtonLineSize_Menu(CButtonContainer *pButtonContainer, const char *pText, int Checked, const CUIRect *pRect, float ButtonLineSize, bool Fake = false, const char *pImageName = nullptr, int Corners = IGraphics::CORNER_ALL, float Rounding = ui_token::radius::BASE, float FontFactor = 0.0f, ColorRGBA Color = ColorRGBA(1.0f, 1.0f, 1.0f, 0.5f), float FontSize = -1.0f);
 };
 
-namespace qmclient::settings_card_order
+namespace exclient::settings_card_order
 {
 	template<size_t Size>
-	bool TryMigrateTClientMainCardsLayout(qm_card_order::CModel &Model, char (&aStoredOrder)[Size], int &Version)
+	bool TryMigrateTClientMainCardsLayout(ex_card_order::CModel &Model, char (&aStoredOrder)[Size], int &Version)
 	{
 		char aSerialized[Size];
-		const auto Result = qm_card_registry::MigrateTClientMainCardsToAlternatingColumns(Model, aSerialized, sizeof(aSerialized));
-		const auto CommitPlan = qm_card_registry::TClientMainCardsMigrationCommitPlan(Result);
+		const auto Result = ex_card_registry::MigrateTClientMainCardsToAlternatingColumns(Model, aSerialized, sizeof(aSerialized));
+		const auto CommitPlan = ex_card_registry::TClientMainCardsMigrationCommitPlan(Result);
 		if(!CommitPlan.m_AdvanceVersion)
 			return false;
 		if(CommitPlan.m_PersistSerialized)
@@ -3768,7 +3771,7 @@ namespace qmclient::settings_card_order
 	}
 }
 
-namespace qmclient::demo_browser
+namespace exclient::demo_browser
 {
 	inline std::string DemoCutOutputDirectory(IStorage &Storage, const CConfig &Config, const char *pBrowserFolder, bool BrowsingScreenshots)
 	{
@@ -3791,7 +3794,7 @@ namespace qmclient::demo_browser
 	}
 }
 
-namespace qmclient::assets_editor
+namespace exclient::assets_editor
 {
 	inline bool KeepCompleteExportImage(CImageInfo &Image, int SkippedSlots)
 	{

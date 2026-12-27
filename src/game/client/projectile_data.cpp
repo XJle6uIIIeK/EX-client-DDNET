@@ -7,14 +7,14 @@
 
 #include <generated/protocol.h>
 
-#include <game/client/components/qmclient/collision_position.h>
+#include <game/client/components/exclient/collision_position.h>
 #include <game/client/prediction/gameworld.h>
 #include <game/collision.h>
 #include <game/gamecore.h>
 
 bool CProjectileData::HasValidStart() const
 {
-	return QmCollision::CanRoundPosition(m_StartPos) && std::isfinite(m_StartVel.x) && std::isfinite(m_StartVel.y);
+	return ExCollision::CanRoundPosition(m_StartPos) && std::isfinite(m_StartVel.x) && std::isfinite(m_StartVel.y);
 }
 
 bool CProjectileData::TryCalcPositions(float Curvature, float Speed, float FromTime, float ToTime, vec2 &From, vec2 &To) const
@@ -23,7 +23,7 @@ bool CProjectileData::TryCalcPositions(float Curvature, float Speed, float FromT
 		return false;
 	const vec2 CandidateFrom = CalcPos(m_StartPos, m_StartVel, Curvature, Speed, FromTime);
 	const vec2 CandidateTo = CalcPos(m_StartPos, m_StartVel, Curvature, Speed, ToTime);
-	if(!QmCollision::CanRoundPosition(CandidateFrom) || !QmCollision::CanRoundPosition(CandidateTo))
+	if(!ExCollision::CanRoundPosition(CandidateFrom) || !ExCollision::CanRoundPosition(CandidateTo))
 		return false;
 	From = CandidateFrom;
 	To = CandidateTo;

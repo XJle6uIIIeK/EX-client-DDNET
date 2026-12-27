@@ -23,7 +23,7 @@ cxx.workspace = true
 tungstenite = { version = "0.21", default-features = false, features = ["handshake", "rustls-tls-webpki-roots"] }
 
 [target.'cfg(windows)'.dependencies]
-qm-update = { path = "../../qm/update" }
+ex-update = { path = "../../ex/update" }
 
 [dev-dependencies]
 ddnet-test = { path = "../../rust-bridge/test", features = ["link-test-libraries"] }

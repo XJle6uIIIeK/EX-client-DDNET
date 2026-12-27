@@ -1,4 +1,4 @@
-#include <game/client/QmUi/AssetsEditorLayout.h>
+#include <game/client/ExUi/AssetsEditorLayout.h>
 #include <game/client/components/menus.h>
 
 #include <gtest/gtest.h>
@@ -347,7 +347,7 @@ TEST(AssetsEditorCompose, PartsHaveIndependentModesAndStrengths)
 
 TEST(AssetsEditorLayout, WideWorkbenchKeepsSelectorsAboveEqualCanvases)
 {
-	const auto Layout = qmclient::assets_editor::ResolveWorkbench({20, 30, 1200, 700}, 1, 24);
+	const auto Layout = exclient::assets_editor::ResolveWorkbench({20, 30, 1200, 700}, 1, 24);
 	EXPECT_EQ(Layout.m_ContentHeight, 700);
 	EXPECT_EQ(Layout.m_Tools.y, Layout.m_Export.y);
 	EXPECT_FALSE(Layout.m_WrapInspector);
@@ -364,7 +364,7 @@ TEST(AssetsEditorLayout, NarrowWorkbenchAlwaysReservesBothInspectorRows)
 	for(const float Scale : {1.0f, 1.5f})
 	{
 		const float Line = 24 * Scale;
-		const auto Layout = qmclient::assets_editor::ResolveWorkbench({0, 0, 600 * Scale, 800 * Scale}, Scale, Line);
+		const auto Layout = exclient::assets_editor::ResolveWorkbench({0, 0, 600 * Scale, 800 * Scale}, Scale, Line);
 		ASSERT_TRUE(Layout.m_WrapInspector);
 		EXPECT_FLOAT_EQ(Layout.m_ContentHeight, 800 * Scale);
 		EXPECT_FLOAT_EQ(Layout.m_Inspector.h, 2 * Line + (2 * ui_token::settings::CARD_PADDING + ui_token::panel::GAP) * Scale);
@@ -407,7 +407,7 @@ TEST(AssetsEditorLayout, NarrowAndScaledWorkbenchesStackWithoutClippingTheirTool
 {
 	for(const float Scale : {1.0f, 2.0f})
 	{
-		const auto Layout = qmclient::assets_editor::ResolveWorkbench({0, 0, 360 * Scale, 270}, Scale, 24 * Scale);
+		const auto Layout = exclient::assets_editor::ResolveWorkbench({0, 0, 360 * Scale, 270}, Scale, 24 * Scale);
 		EXPECT_TRUE(Layout.m_WrapInspector);
 		EXPECT_GT(Layout.m_Export.y, Layout.m_Tools.y);
 		EXPECT_GT(Layout.m_Target.m_Panel.y, Layout.m_Donor.m_Panel.y + Layout.m_Donor.m_Panel.h);
@@ -420,7 +420,7 @@ TEST(AssetsEditorLayout, NarrowAndScaledWorkbenchesStackWithoutClippingTheirTool
 
 TEST(AssetsEditorLayout, ShortWideWindowScrollsToInspectorWithoutShrinkingCanvases)
 {
-	const auto Layout = qmclient::assets_editor::ResolveWorkbench({0, 0, 1000, 180}, 1, 24);
+	const auto Layout = exclient::assets_editor::ResolveWorkbench({0, 0, 1000, 180}, 1, 24);
 	EXPECT_GT(Layout.m_ContentHeight, 180);
 	EXPECT_GE(Layout.m_Target.m_Canvas.h, 96);
 	EXPECT_EQ(Layout.m_Donor.m_Canvas.y, Layout.m_Target.m_Canvas.y);
@@ -430,8 +430,8 @@ TEST(AssetsEditorLayout, ShortWideWindowScrollsToInspectorWithoutShrinkingCanvas
 TEST(AssetsEditorLayout, IncreasingScaleAtFixedWidthStacksTheCanvases)
 {
 	const CUIRect Window{0, 0, 800, 600};
-	const auto Normal = qmclient::assets_editor::ResolveWorkbench(Window, 1, 24);
-	const auto Large = qmclient::assets_editor::ResolveWorkbench(Window, 2, 48);
+	const auto Normal = exclient::assets_editor::ResolveWorkbench(Window, 1, 24);
+	const auto Large = exclient::assets_editor::ResolveWorkbench(Window, 2, 48);
 	EXPECT_EQ(Normal.m_Donor.m_Panel.y, Normal.m_Target.m_Panel.y);
 	EXPECT_GT(Large.m_Target.m_Panel.y, Large.m_Donor.m_Panel.y + Large.m_Donor.m_Panel.h);
 	EXPECT_GT(Large.m_ContentHeight, Window.h);

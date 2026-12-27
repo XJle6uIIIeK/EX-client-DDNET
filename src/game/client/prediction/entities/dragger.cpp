@@ -8,14 +8,14 @@
 
 #include <generated/protocol.h>
 
-#include <game/client/components/qmclient/collision_position.h>
+#include <game/client/components/exclient/collision_position.h>
 #include <game/client/laser_data.h>
 #include <game/collision.h>
 #include <game/mapitems.h>
 
 void CDragger::Tick()
 {
-	if(!QmCollision::CanRoundPosition(m_Pos))
+	if(!ExCollision::CanRoundPosition(m_Pos))
 	{
 		DraggerBeamReset();
 		return;
@@ -24,7 +24,7 @@ void CDragger::Tick()
 	{
 		Collision()->MoverSpeed(m_Pos.x, m_Pos.y, &m_Core);
 		const vec2 NextPos = m_Pos + m_Core;
-		if(!QmCollision::CanRoundPosition(NextPos))
+		if(!ExCollision::CanRoundPosition(NextPos))
 		{
 			DraggerBeamReset();
 			return;
@@ -72,7 +72,7 @@ void CDragger::LookForPlayersToDrag()
 		}
 
 		// Dragger beams can be created only for reachable, alive players
-		if(!QmCollision::CanQueryLine(m_Pos, pTarget->m_Pos))
+		if(!ExCollision::CanQueryLine(m_Pos, pTarget->m_Pos))
 			continue;
 		int IsReachable =
 			m_IgnoreWalls ?
@@ -129,7 +129,7 @@ void CDragger::DraggerBeamTick()
 
 	// When the dragger can no longer reach the target player, the dragger beam dissolves
 	if(distance(pTarget->m_Pos, m_Pos) >= g_Config.m_SvDraggerRange ||
-		!QmCollision::CanQueryLine(m_Pos, pTarget->m_Pos) ||
+		!ExCollision::CanQueryLine(m_Pos, pTarget->m_Pos) ||
 		(m_IgnoreWalls ?
 				Collision()->IntersectNoLaserNoWalls(m_Pos, pTarget->m_Pos, nullptr, nullptr) :
 				Collision()->IntersectNoLaser(m_Pos, pTarget->m_Pos, nullptr, nullptr)))
@@ -202,7 +202,7 @@ std::optional<CLaserData> CDragger::RenderData(int Team)
 	const bool IsSwitchLayer = m_Layer == LAYER_SWITCH;
 	const bool SwitchStatus = IsSwitchLayer && m_Number > 0 && m_Number < (int)vSwitchers.size() &&
 				  Team >= 0 && Team < NUM_DDRACE_TEAMS && vSwitchers[m_Number].m_aStatus[Team];
-	if(!QmPracticeSwitchActive(IsSwitchLayer, m_Number, Team, (int)vSwitchers.size(), SwitchStatus))
+	if(!ExPracticeSwitchActive(IsSwitchLayer, m_Number, Team, (int)vSwitchers.size(), SwitchStatus))
 		return std::nullopt;
 
 	CCharacter *pTarget = m_TargetId >= 0 ? GameWorld()->GetCharacterById(m_TargetId) : nullptr;
@@ -214,7 +214,7 @@ std::optional<CLaserData> CDragger::RenderData(int Team)
 	Data.m_Owner = pTarget != nullptr ? pTarget->GetCid() : -1;
 	Data.m_Type = LASERTYPE_DRAGGER;
 	Data.m_SwitchNumber = m_Number;
-	Data.m_Subtype = QmPracticeDraggerSubtype(m_Strength, m_IgnoreWalls);
+	Data.m_Subtype = ExPracticeDraggerSubtype(m_Strength, m_IgnoreWalls);
 	Data.m_Predict = false;
 	Data.m_TuneZone = GameWorld()->m_WorldConfig.m_UseTuneZones ? Collision()->IsTune(Collision()->GetMapIndex(m_Pos)) : 0;
 	return Data;

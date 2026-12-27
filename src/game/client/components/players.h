@@ -9,9 +9,9 @@
 #include <generated/protocol.h>
 
 #include <game/client/component.h>
-#include <game/client/components/qmclient/qm_hook_coll_geometry.h>
-#include <game/client/components/qmclient/qm_hook_coll_visibility.h>
-#include <game/client/components/qmclient/weapon_animation.h>
+#include <game/client/components/exclient/ex_hook_coll_geometry.h>
+#include <game/client/components/exclient/ex_hook_coll_visibility.h>
+#include <game/client/components/exclient/weapon_animation.h>
 #include <game/client/render.h>
 
 #include <cstddef>
@@ -20,7 +20,7 @@
 #include <vector>
 
 template<typename TResolveTargetPosition>
-std::optional<vec2> QmRenderedHookPosition(const CNetObj_Character &Prev, const CNetObj_Character &Cur, float Intra, const TResolveTargetPosition &ResolveTargetPosition)
+std::optional<vec2> ExRenderedHookPosition(const CNetObj_Character &Prev, const CNetObj_Character &Cur, float Intra, const TResolveTargetPosition &ResolveTargetPosition)
 {
 	if(Cur.m_HookState <= 0)
 		return std::nullopt;
@@ -30,7 +30,7 @@ std::optional<vec2> QmRenderedHookPosition(const CNetObj_Character &Prev, const 
 }
 
 template<typename TCharacterInfo, std::size_t N>
-vec2 QmNinjaMuzzleMotion(const CNetObj_Character &RenderPrev, const CNetObj_Character &RenderCur, int ClientId, bool PredictLocalWeapons, const TCharacterInfo (&aCharacters)[N])
+vec2 ExNinjaMuzzleMotion(const CNetObj_Character &RenderPrev, const CNetObj_Character &RenderCur, int ClientId, bool PredictLocalWeapons, const TCharacterInfo (&aCharacters)[N])
 {
 	const CNetObj_Character *pPrev = &RenderPrev;
 	const CNetObj_Character *pCur = &RenderCur;
@@ -45,13 +45,13 @@ vec2 QmNinjaMuzzleMotion(const CNetObj_Character &RenderPrev, const CNetObj_Char
 
 // 每帧重新绑定借用的皮肤。冻结、换色和描边首次需要修改时再复制，
 // 同一角色叠加多种效果时沿用这份副本，不回写玩家或换肤前的皮肤。
-class CQmTeeRenderOverride
+class CExTeeRenderOverride
 {
 	const CTeeRenderInfo *m_pSource;
 	std::optional<CTeeRenderInfo> m_Override;
 
 public:
-	explicit CQmTeeRenderOverride(const CTeeRenderInfo *pSource = nullptr) :
+	explicit CExTeeRenderOverride(const CTeeRenderInfo *pSource = nullptr) :
 		m_pSource(pSource) {}
 
 	void SetSource(const CTeeRenderInfo *pSource)
@@ -80,7 +80,7 @@ class CPlayers : public CComponent
 {
 	friend class CGhost;
 
-	CQmTeeRenderOverride m_aRenderInfo[MAX_CLIENTS];
+	CExTeeRenderOverride m_aRenderInfo[MAX_CLIENTS];
 
 	void RenderHand6(const CTeeRenderInfo *pInfo, vec2 HandPos, float HandAngle, float Alpha);
 	void RenderHand7(const CTeeRenderInfo *pInfo, vec2 HandPos, float HandAngle, float Alpha);
@@ -94,7 +94,7 @@ class CPlayers : public CComponent
 		const CScreenRect &ScreenRect,
 		const CNetObj_Character *pPrevChar,
 		const CNetObj_Character *pPlayerChar,
-		CQmTeeRenderOverride &Tee,
+		CExTeeRenderOverride &Tee,
 		int ClientId,
 		float Intra = 0.f,
 		std::optional<float> AttackTimeOverride = std::nullopt,
@@ -128,11 +128,11 @@ class CPlayers : public CComponent
 	};
 	SWeaponAnimationPose ResolveWeaponAnimation(int ClientId, const CNetObj_Character &Prev, const CNetObj_Character &Player, vec2 Direction, float AttackElapsed, bool Predicted);
 
-	SQmHookCollLineScratch m_HookCollLineScratch;
-	CQmHookCollVisibility m_HookCollVisibility;
+	SExHookCollLineScratch m_HookCollLineScratch;
+	CExHookCollVisibility m_HookCollVisibility;
 	int m_WeaponEmoteQuadContainerIndex;
 	int m_aWeaponSpriteMuzzleQuadContainerIndex[NUM_WEAPONS];
-	SQmWeaponAnimationState m_aWeaponAnimationStates[MAX_CLIENTS];
+	SExWeaponAnimationState m_aWeaponAnimationStates[MAX_CLIENTS];
 
 	void CreateNinjaTeeRenderInfo();
 	void CreateSpectatorTeeRenderInfo();

@@ -86,7 +86,7 @@ jobs:
         id: matrix
         shell: bash
         # 便携包与常规 Windows 同源同编译器，只差「默认用户目录」开关
-        # （QMCLIENT_PORTABLE）：PR 上重复构建既多占一个并发 runner，也只是把
+        # （EXCLIENT_PORTABLE）：PR 上重复构建既多占一个并发 runner，也只是把
         # 同一个「Windows 能否编译」的信号再报一遍，所以在 PR 事件下不排这一格。
         # 发布（tag 推送、预览日构建走的 workflow_call）与手动派发仍需便携包产物。
         #
@@ -94,7 +94,7 @@ jobs:
         # （windows/libarm64），x64 编译通过不代表它通过，所以所有事件都排。
         # 它在 x64 runner 上交叉编译（VsDevCmd -arch=arm64 -host_arch=x64），
         # 与常规 Windows 共用 runner 镜像，省掉一台 arm64 机器的排队时间。
-        # ARM64 只出安装器（QmClient-Setup-arm64.exe），不出 zip/7z。
+        # ARM64 只出安装器（ExClient-Setup-arm64.exe），不出 zip/7z。
         #
         # 为什么不在 build 作业上用 `if: !matrix.release_only` 跳过：按文档
         # jobs.<job_id>.if 只能看到 github/needs/vars/inputs，matrix 不在其中，
@@ -107,20 +107,20 @@ jobs:
 
           legs = [
               {"name": "Linux", "os": "ubuntu-24.04", "package_ext": "tar.xz",
-               "output_name": "QmClient-ubuntu-24.04.tar.xz", "artifact_name": "packaged-linux"},
+               "output_name": "ExClient-ubuntu-24.04.tar.xz", "artifact_name": "packaged-linux"},
               {"name": "Windows", "os": "windows-2022", "package_ext": "zip",
-               "output_name": "QmClient-windows.zip", "artifact_name": "packaged-windows"},
+               "output_name": "ExClient-windows.zip", "artifact_name": "packaged-windows"},
               {"name": "macOS", "os": "macos-26", "package_ext": "dmg",
-               "output_name": "QmClient-macOS.dmg", "artifact_name": "packaged-macos"},
+               "output_name": "ExClient-macOS.dmg", "artifact_name": "packaged-macos"},
               {"name": "Windows ARM64", "os": "windows-2022", "package_ext": "zip",
                "arch": "arm64",
-               "output_name": "QmClient-windows-arm64.zip",
+               "output_name": "ExClient-windows-arm64.zip",
                "artifact_name": "packaged-windows-arm64"},
           ]
           if os.environ["GITHUB_EVENT_NAME"] != "pull_request":
               legs.insert(2, {"name": "Windows Portable", "os": "windows-2022",
                               "portable": True, "package_ext": "zip",
-                              "output_name": "QmClient-windows-portable.zip",
+                              "output_name": "ExClient-windows-portable.zip",
                               "artifact_name": "packaged-windows-portable"})
           print("matrix=" + json.dumps({"include": legs}, separators=(",", ":")))
           PY
@@ -136,7 +136,7 @@ jobs:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
       # cmake-windows.cmd 默认加载 -arch=x64，交叉编译 ARM64 时由这里改写；
       # 非 Windows 腿不使用该变量。
-      QM_MSVC_ARCH: ${{ matrix.arch == 'arm64' && 'arm64' || 'x64' }}
+      EX_MSVC_ARCH: ${{ matrix.arch == 'arm64' && 'arm64' || 'x64' }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
@@ -173,9 +173,9 @@ jobs:
         if: env.RELEASE_TAG != ''
         shell: bash
         run: |
-          python3 qmclient_scripts/bump_version.py --tag "$RELEASE_TAG"
+          python3 exclient_scripts/bump_version.py --tag "$RELEASE_TAG"
           echo "Updated version files:"
-          grep -E "QMCLIENT_(BASE_VERSION|PREVIEW_NUMBER)" src/game/version.h
+          grep -E "EXCLIENT_(BASE_VERSION|PREVIEW_NUMBER)" src/game/version.h
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8  # stable
@@ -296,7 +296,7 @@ jobs:
         run: |
           ARGS=(-G Ninja -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} -DDOWNLOAD_GTEST=ON -DPython3_EXECUTABLE="${PYTHON_EXECUTABLE}")
           if [[ "$PRERELEASE" == "true" && "$RELEASE_TAG" != *-preview.* ]]; then
-            ARGS+=(-DQMCLIENT_CANDIDATE_BUILD=ON)
+            ARGS+=(-DEXCLIENT_CANDIDATE_BUILD=ON)
           fi
           # ccache 只是加速件：只有确实能跑起来才挂到 CMake launcher 上。
           # 少了这个判断，macOS 上 brew 装 ccache 失败会让 Configure 因为
@@ -332,8 +332,8 @@ jobs:
               ARGS+=(
                 -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache
                 -DPREFER_BUNDLED_LIBS=ON -DCMAKE_OBJECT_PATH_MAX=1024
-                -DQM_MSVC_USE_EMBEDDED_DEBUG_INFO=ON
-                -DQMCLIENT_PORTABLE=${{ matrix.portable && 'ON' || 'OFF' }}
+                -DEX_MSVC_USE_EMBEDDED_DEBUG_INFO=ON
+                -DEXCLIENT_PORTABLE=${{ matrix.portable && 'ON' || 'OFF' }}
                 -DTOOLS=ON
               )
               # PR 验证不需要 LTO：/GL 让每个 TU 都带上中间表示，链接期再做全程序
@@ -350,7 +350,7 @@ jobs:
               ;;
           esac
           if [ "$RUNNER_OS" = "Windows" ]; then
-            MSYS_NO_PATHCONV=1 cmd.exe /c "qmclient_scripts\cmake-windows.cmd" -S . -B build "${ARGS[@]}"
+            MSYS_NO_PATHCONV=1 cmd.exe /c "exclient_scripts\cmake-windows.cmd" -S . -B build "${ARGS[@]}"
           else
             cmake -S . -B build "${ARGS[@]}"
           fi
@@ -359,7 +359,7 @@ jobs:
         shell: bash
         run: |
           if [ "$RUNNER_OS" = "Windows" ]; then
-            MSYS_NO_PATHCONV=1 cmd.exe /c "qmclient_scripts\cmake-windows.cmd" --build build --target game-client --parallel
+            MSYS_NO_PATHCONV=1 cmd.exe /c "exclient_scripts\cmake-windows.cmd" --build build --target game-client --parallel
           else
             cmake --build build --target game-client --parallel
           fi
@@ -371,8 +371,8 @@ jobs:
         env:
           PYTHONUNBUFFERED: "1"
         run: |
-          python3 -m unittest qmclient_scripts.tests.test_process_harness
-          python3 qmclient_scripts/integration/startup_presentation_smoke.py build metal_window_presentation
+          python3 -m unittest exclient_scripts.tests.test_process_harness
+          python3 exclient_scripts/integration/startup_presentation_smoke.py build metal_window_presentation
 
       - name: Upload Metal startup diagnostics
         if: failure() && runner.os == 'macOS'
@@ -392,12 +392,12 @@ jobs:
         shell: bash
         run: |
           if [ "$RUNNER_OS" = "Windows" ]; then
-            MSYS_NO_PATHCONV=1 cmd.exe /c "qmclient_scripts\cmake-windows.cmd" --build build --target build_cxx_test_binaries --parallel
+            MSYS_NO_PATHCONV=1 cmd.exe /c "exclient_scripts\cmake-windows.cmd" --build build --target build_cxx_test_binaries --parallel
           else
             cmake --build build --target build_cxx_test_binaries --parallel
           fi
           if [ "$RUNNER_OS" = "macOS" ]; then
-            test -s build/data/shader/metal/qmclient.metallib
+            test -s build/data/shader/metal/exclient.metallib
           fi
 
       - name: Upload test binaries for sharded jobs
@@ -408,12 +408,12 @@ jobs:
           # 分片从源码复制 data，另带构建生成的 Metal 库、测试程序及运行时动态库。
           path: |
             build/testrunner*
-            build/qm-*-tests*
+            build/ex-*-tests*
             build/*.dll
             build/*.so
             build/*.so.*
             build/*.dylib
-            build/data/shader/metal/qmclient.metallib
+            build/data/shader/metal/exclient.metallib
           if-no-files-found: error
           retention-days: 1
 
@@ -439,12 +439,12 @@ jobs:
           echo "::endgroup::"
 
       - name: Package
-        # ARM64 也要走一遍打包：安装载荷（QmClient-Updater.exe 等）由 package_default
+        # ARM64 也要走一遍打包：安装载荷（ExClient-Updater.exe 等）由 package_default
         # 的依赖链产出，跳过它会导致 prepare_setup_source 缺文件。
         shell: bash
         run: |
           if [ "$RUNNER_OS" = "Windows" ]; then
-            MSYS_NO_PATHCONV=1 cmd.exe /c "qmclient_scripts\cmake-windows.cmd" --build build --target package_default --parallel
+            MSYS_NO_PATHCONV=1 cmd.exe /c "exclient_scripts\cmake-windows.cmd" --build build --target package_default --parallel
           else
             cmake --build build --target package_default --parallel
           fi
@@ -453,47 +453,47 @@ jobs:
         if: runner.os == 'Windows' && !matrix.portable
         shell: pwsh
         env:
-          SETUP_OUTPUT_NAME: ${{ matrix.arch == 'arm64' && 'QmClient-Setup-arm64.exe' || 'QmClient-Setup.exe' }}
+          SETUP_OUTPUT_NAME: ${{ matrix.arch == 'arm64' && 'ExClient-Setup-arm64.exe' || 'ExClient-Setup.exe' }}
         run: |
           $source = (Resolve-Path build).Path
           $setupSource = Join-Path (Resolve-Path build).Path 'setup-source'
-          & "${{ steps.setup-python.outputs.python-path }}" qmclient_scripts/prepare_setup_source.py --source $source --data (Resolve-Path data).Path --output $setupSource --steam-appid-file (Resolve-Path steam_appid.txt).Path
+          & "${{ steps.setup-python.outputs.python-path }}" exclient_scripts/prepare_setup_source.py --source $source --data (Resolve-Path data).Path --output $setupSource --steam-appid-file (Resolve-Path steam_appid.txt).Path
           if ($LASTEXITCODE -ne 0) { throw 'Setup payload preparation failed' }
           # 安装器与普通 7z 共用完整工具集；在 Inno 压缩前按清单核对，
           # 防止 Setup 又退回“只有客户端最小集”。
-          & "${{ steps.setup-python.outputs.python-path }}" qmclient_scripts/verify_windows_package.py --setup-source $setupSource --runtime-manifest (Join-Path $source 'qmclient-setup-runtime.txt') --tools-manifest (Join-Path $source 'qmclient-archive-tools.txt')
+          & "${{ steps.setup-python.outputs.python-path }}" exclient_scripts/verify_windows_package.py --setup-source $setupSource --runtime-manifest (Join-Path $source 'exclient-setup-runtime.txt') --tools-manifest (Join-Path $source 'exclient-archive-tools.txt')
           if ($LASTEXITCODE -ne 0) { throw 'Setup payload verification failed' }
           $versionHeader = Get-Content src/game/version.h -Raw
-          $version = [regex]::Match($versionHeader, '#define QMCLIENT_BASE_VERSION "([^"]+)"').Groups[1].Value
-          $preview = [int][regex]::Match($versionHeader, '#define QMCLIENT_PREVIEW_NUMBER (\d+)').Groups[1].Value
+          $version = [regex]::Match($versionHeader, '#define EXCLIENT_BASE_VERSION "([^"]+)"').Groups[1].Value
+          $preview = [int][regex]::Match($versionHeader, '#define EXCLIENT_PREVIEW_NUMBER (\d+)').Groups[1].Value
           if ($preview -gt 0) { $version += "-preview.$preview" }
           $compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
-          # 安装器外壳（src/qm/setup）随 QM_MSVC_ARCH 一起交叉编译成 ARM64，
+          # 安装器外壳（src/ex/setup）随 EX_MSVC_ARCH 一起交叉编译成 ARM64，
           # 内层 Inno 内核仍是 x86 stub，靠 Windows 的 x64 模拟运行。
-          & "${{ steps.setup-python.outputs.python-path }}" qmclient_scripts/build_windows_setup.py --source $setupSource --version $version --output $source --build-dir (Join-Path $source 'setup-ui-build') --iscc $compiler --output-name $env:SETUP_OUTPUT_NAME
+          & "${{ steps.setup-python.outputs.python-path }}" exclient_scripts/build_windows_setup.py --source $setupSource --version $version --output $source --build-dir (Join-Path $source 'setup-ui-build') --iscc $compiler --output-name $env:SETUP_OUTPUT_NAME
           if ($LASTEXITCODE -ne 0) { throw 'Setup compilation failed' }
 
       - name: Collect package
         shell: bash
         env:
-          PACKAGE_BASENAME: ${{ matrix.arch == 'arm64' && 'QmClient-windows-arm64' || (matrix.portable && 'QmClient-windows-portable' || 'QmClient-windows') }}
+          PACKAGE_BASENAME: ${{ matrix.arch == 'arm64' && 'ExClient-windows-arm64' || (matrix.portable && 'ExClient-windows-portable' || 'ExClient-windows') }}
         run: |
           set -euo pipefail
           mkdir -p dist
           if [ "${{ matrix.arch }}" = "arm64" ]; then
             # ARM64 只交付安装器：内层 Inno 内核仍是 x86 stub（靠模拟运行），
             # 外层安装界面与载荷都是 ARM64，x64 机器上根本起不来。
-            setup_pkg="build/QmClient-Setup-arm64.exe"
+            setup_pkg="build/ExClient-Setup-arm64.exe"
             if [ ! -s "$setup_pkg" ]; then
               echo "No complete ARM64 installer found at $setup_pkg"
               exit 1
             fi
-            cp "$setup_pkg" "dist/QmClient-Setup-arm64.exe"
-            echo "Found: $setup_pkg -> dist/QmClient-Setup-arm64.exe"
+            cp "$setup_pkg" "dist/ExClient-Setup-arm64.exe"
+            echo "Found: $setup_pkg -> dist/ExClient-Setup-arm64.exe"
           elif [ "$RUNNER_OS" = "Windows" ]; then
             found=false
             for ext in zip 7z; do
-              pkg="$(find build -type f -name "QmClient*.$ext" ! -name "*-src*" 2>/dev/null | head -n 1)"
+              pkg="$(find build -type f -name "ExClient*.$ext" ! -name "*-src*" 2>/dev/null | head -n 1)"
               [ -z "$pkg" ] && pkg="$(find build -type f -name "*.$ext" ! -name "*-src*" 2>/dev/null | head -n 1)"
               if [ -n "$pkg" ]; then
                 cp "$pkg" "dist/${PACKAGE_BASENAME}.$ext"
@@ -502,13 +502,13 @@ jobs:
               fi
             done
             if [ "${{ matrix.portable }}" != "true" ]; then
-              setup_pkg="build/QmClient-Setup.exe"
+              setup_pkg="build/ExClient-Setup.exe"
               if [ ! -s "$setup_pkg" ]; then
-                echo "No complete QmClient-Setup.exe found at build/QmClient-Setup.exe"
+                echo "No complete ExClient-Setup.exe found at build/ExClient-Setup.exe"
                 exit 1
               fi
-              cp "$setup_pkg" "dist/QmClient-Setup.exe"
-              echo "Found: $setup_pkg -> dist/QmClient-Setup.exe"
+              cp "$setup_pkg" "dist/ExClient-Setup.exe"
+              echo "Found: $setup_pkg -> dist/ExClient-Setup.exe"
             fi
             if [ "$found" = "false" ]; then
               echo "No zip or 7z package found under build/"
@@ -533,11 +533,11 @@ jobs:
           # 以 UnicodeEncodeError 失败，必须显式用 UTF-8 输出。
           PYTHONIOENCODING: utf-8
         run: |
-          python3 qmclient_scripts/verify_windows_package.py \
+          python3 exclient_scripts/verify_windows_package.py \
             --package "dist/${{ matrix.output_name }}" \
-            --package "dist/${{ matrix.portable && 'QmClient-windows-portable' || 'QmClient-windows' }}.7z" \
-            --runtime-manifest build/qmclient-archive-runtime.txt \
-            --tools-manifest build/qmclient-archive-tools.txt \
+            --package "dist/${{ matrix.portable && 'ExClient-windows-portable' || 'ExClient-windows' }}.7z" \
+            --runtime-manifest build/exclient-archive-runtime.txt \
+            --tools-manifest build/exclient-archive-tools.txt \
             ${{ matrix.portable && '--portable' || '' }}
 
       - name: Verify build artifact
@@ -575,7 +575,7 @@ jobs:
       - name: Verify macOS DMG contents
         if: runner.os == 'macOS'
         shell: bash
-        run: qmclient_scripts/verify_macos_dmg.sh "dist/${{ matrix.output_name }}"
+        run: exclient_scripts/verify_macos_dmg.sh "dist/${{ matrix.output_name }}"
 
       - name: Upload packaged artifact
         uses: actions/upload-artifact@v6
@@ -597,7 +597,7 @@ jobs:
             echo "- **Status**: ${{ job.status }}"
           } >> "$GITHUB_STEP_SUMMARY"
           if [ "${{ runner.os }}" = "Windows" ]; then
-            echo "- **Artifacts**: ${{ matrix.arch == 'arm64' && 'QmClient-Setup-arm64.exe' || 'zip + 7z' }}${{ !matrix.portable && matrix.arch != 'arm64' && ', QmClient-Setup.exe' || '' }}" >> "$GITHUB_STEP_SUMMARY"
+            echo "- **Artifacts**: ${{ matrix.arch == 'arm64' && 'ExClient-Setup-arm64.exe' || 'zip + 7z' }}${{ !matrix.portable && matrix.arch != 'arm64' && ', ExClient-Setup.exe' || '' }}" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "- **Artifact**: ${{ matrix.output_name }}" >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -626,7 +626,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     env:
-      QM_GTEST_DURATION_DIR: ${{ github.workspace }}/build/gtest-durations
+      EX_GTEST_DURATION_DIR: ${{ github.workspace }}/build/gtest-durations
     strategy:
       fail-fast: false
       matrix:
@@ -679,7 +679,7 @@ jobs:
       - name: Make binaries executable
         if: runner.os != 'Windows'
         shell: bash
-        run: chmod +x build/testrunner build/qm-*-tests 2>/dev/null || true
+        run: chmod +x build/testrunner build/ex-*-tests 2>/dev/null || true
 
       # 直接运行下载的二进制：分片 job 的 build/ 没有 CMakeCache，走 cmake --build 会失败；
       # GTEST_SHARD_* 与 --gtest_output 由 gtest 原生识别，逐二进制手动带上时长输出即可。
@@ -703,7 +703,7 @@ jobs:
             echo "::error::Missing build/testrunner$suffix"
             exit 1
           fi
-          for bin in "build/testrunner$suffix" build/qm-*-tests"$suffix"; do
+          for bin in "build/testrunner$suffix" build/ex-*-tests"$suffix"; do
             [ -f "$bin" ] || continue
             name=$(basename "$bin")
             echo "=== Running $bin (shard ${{ matrix.shard }}/4) ==="
@@ -723,7 +723,7 @@ jobs:
         if: always()
         shell: bash
         run: |
-          python3 qmclient_scripts/test_durations.py --duration-dir build/gtest-durations --output-dir shard-${{ matrix.shard }}-report || true
+          python3 exclient_scripts/test_durations.py --duration-dir build/gtest-durations --output-dir shard-${{ matrix.shard }}-report || true
           if [ -f shard-${{ matrix.shard }}-report/test-durations.md ]; then
             cat shard-${{ matrix.shard }}-report/test-durations.md >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -788,11 +788,11 @@ jobs:
         id: rerun
         shell: bash
         run: |
-          chmod +x build/testrunner build/qm-*-tests
+          chmod +x build/testrunner build/ex-*-tests
           set +e
           failed=""
           total_code=0
-          for bin in build/testrunner build/qm-*-tests; do
+          for bin in build/testrunner build/ex-*-tests; do
             [ -f "$bin" ] || continue
             name=$(basename "$bin")
             echo "=== Running $bin (serial fallback) ==="
@@ -832,11 +832,11 @@ jobs:
     timeout-minutes: 180
     if: github.event_name != 'workflow_dispatch' || inputs.target_platform != 'ios' || inputs.release_tag != ''
     env:
-      ANDROID_APP_NAME: QmClient
+      ANDROID_APP_NAME: ExClient
       # PR 只验证 arm64（真机主流 ABI）：all 会串行编 4 套 ABI，占掉 40+ 分钟，
       # 而 32 位/x86 的差异面主要在第三方库，交给发版与手动 dispatch 覆盖。
       ANDROID_BUILD_ARCH: ${{ (startsWith(github.ref, 'refs/tags/') || inputs.release_tag != '') && 'all' || inputs.android_arch || (github.event_name == 'pull_request' && 'arm64' || 'all') }}
-      ANDROID_PACKAGE_NAME: com.qmclient.client
+      ANDROID_PACKAGE_NAME: com.exclient.client
       ANDROID_BUILD_DIR: build-android-release
       ANDROID_NDK_VERSION: "27.3.13750724"
       CARGO_NDK_VERSION: "4.1.2"
@@ -860,9 +860,9 @@ jobs:
         if: env.RELEASE_TAG != ''
         shell: bash
         run: |
-          python3 qmclient_scripts/bump_version.py --tag "$RELEASE_TAG"
+          python3 exclient_scripts/bump_version.py --tag "$RELEASE_TAG"
           echo "Updated version files:"
-          grep -E "QMCLIENT_(BASE_VERSION|PREVIEW_NUMBER)" src/game/version.h
+          grep -E "EXCLIENT_(BASE_VERSION|PREVIEW_NUMBER)" src/game/version.h
 
       - name: Setup Java 21
         uses: actions/setup-java@v5
@@ -930,22 +930,22 @@ jobs:
       - name: Prepare Android signing keystore
         shell: bash
         env:
-          QM_ANDROID_KEYSTORE_BASE64: ${{ secrets.QM_ANDROID_KEYSTORE_BASE64 }}
-          QM_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.QM_ANDROID_KEYSTORE_PASSWORD }}
-          QM_ANDROID_KEY_ALIAS: ${{ secrets.QM_ANDROID_KEY_ALIAS }}
+          EX_ANDROID_KEYSTORE_BASE64: ${{ secrets.EX_ANDROID_KEYSTORE_BASE64 }}
+          EX_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.EX_ANDROID_KEYSTORE_PASSWORD }}
+          EX_ANDROID_KEY_ALIAS: ${{ secrets.EX_ANDROID_KEY_ALIAS }}
         run: |
           set -euo pipefail
           if [ -n "${RELEASE_TAG}" ]; then
-            for variable in QM_ANDROID_KEYSTORE_BASE64 QM_ANDROID_KEYSTORE_PASSWORD QM_ANDROID_KEY_ALIAS; do
+            for variable in EX_ANDROID_KEYSTORE_BASE64 EX_ANDROID_KEYSTORE_PASSWORD EX_ANDROID_KEY_ALIAS; do
               if [ -z "${!variable}" ]; then
                 echo "Required Android release secret ${variable} is not configured"
                 exit 1
               fi
             done
-            TW_KEY_NAME="${RUNNER_TEMP}/qmclient-release.jks"
-            printf '%s' "${QM_ANDROID_KEYSTORE_BASE64}" | base64 --decode > "${TW_KEY_NAME}"
-            TW_KEY_PW="${QM_ANDROID_KEYSTORE_PASSWORD}"
-            TW_KEY_ALIAS="${QM_ANDROID_KEY_ALIAS}"
+            TW_KEY_NAME="${RUNNER_TEMP}/exclient-release.jks"
+            printf '%s' "${EX_ANDROID_KEYSTORE_BASE64}" | base64 --decode > "${TW_KEY_NAME}"
+            TW_KEY_PW="${EX_ANDROID_KEYSTORE_PASSWORD}"
+            TW_KEY_ALIAS="${EX_ANDROID_KEY_ALIAS}"
           else
             TW_KEY_NAME="${HOME}/.android/debug.keystore"
             TW_KEY_PW=android
@@ -960,7 +960,7 @@ jobs:
                 -keyalg RSA \
                 -keysize 2048 \
                 -validity 10000 \
-                -dname "CN=GitHub Actions, OU=CI, O=QmClient, L=Unknown, ST=Unknown, C=US"
+                -dname "CN=GitHub Actions, OU=CI, O=ExClient, L=Unknown, ST=Unknown, C=US"
             fi
           fi
           {
@@ -972,24 +972,24 @@ jobs:
       - name: Build Android APK/AAB
         shell: bash
         run: |
-          chmod +x qmclient_scripts/android/cmake_android.sh
-          qmclient_scripts/android/cmake_android.sh "${ANDROID_BUILD_ARCH}" "${ANDROID_APP_NAME}" "${ANDROID_PACKAGE_NAME}" Release "${ANDROID_BUILD_DIR}"
+          chmod +x exclient_scripts/android/cmake_android.sh
+          exclient_scripts/android/cmake_android.sh "${ANDROID_BUILD_ARCH}" "${ANDROID_APP_NAME}" "${ANDROID_PACKAGE_NAME}" Release "${ANDROID_BUILD_DIR}"
 
       - name: Collect Android package
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp "${ANDROID_BUILD_DIR}/${ANDROID_APP_NAME}.apk" dist/QmClient-android.apk
-          cp "${ANDROID_BUILD_DIR}/${ANDROID_APP_NAME}.aab" dist/QmClient-android.aab
+          cp "${ANDROID_BUILD_DIR}/${ANDROID_APP_NAME}.apk" dist/ExClient-android.apk
+          cp "${ANDROID_BUILD_DIR}/${ANDROID_APP_NAME}.aab" dist/ExClient-android.aab
           for abi in arm64-v8a armeabi-v7a; do
             split="${ANDROID_BUILD_DIR}/${ANDROID_APP_NAME}-${abi}.apk"
             if [ -f "${split}" ]; then
-              cp "${split}" "dist/QmClient-android-${abi}.apk"
+              cp "${split}" "dist/ExClient-android-${abi}.apk"
             fi
           done
           if [ -n "${RELEASE_TAG}" ]; then
             for abi in arm64-v8a armeabi-v7a; do
-              if [ ! -f "dist/QmClient-android-${abi}.apk" ]; then
+              if [ ! -f "dist/ExClient-android-${abi}.apk" ]; then
                 echo "Release build is missing the ${abi} APK"
                 exit 1
               fi
@@ -999,7 +999,7 @@ jobs:
 
       - name: Verify build artifacts
         run: |
-          for file in dist/QmClient-android.apk dist/QmClient-android.aab dist/*.apk; do
+          for file in dist/ExClient-android.apk dist/ExClient-android.aab dist/*.apk; do
             if [ ! -f "$file" ]; then
               echo "Build artifact not found: $file"
               exit 1
@@ -1038,7 +1038,7 @@ jobs:
             echo "## Build Summary"
             echo "- **Platform**: Android"
             echo "- **Status**: ${{ job.status }}"
-            echo "- **Artifacts**: QmClient-android.apk, QmClient-android-arm64-v8a.apk, QmClient-android-armeabi-v7a.apk, QmClient-android.aab"
+            echo "- **Artifacts**: ExClient-android.apk, ExClient-android-arm64-v8a.apk, ExClient-android-armeabi-v7a.apk, ExClient-android.aab"
             echo "- **Native symbols**: android-symbols artifact (release builds only)"
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -1052,8 +1052,8 @@ jobs:
     timeout-minutes: 120
     if: github.event_name != 'workflow_dispatch' || inputs.target_platform != 'android' || inputs.release_tag != ''
     env:
-      IOS_APP_NAME: QmClient
-      IOS_BUNDLE_ID: org.qmclient.client
+      IOS_APP_NAME: ExClient
+      IOS_BUNDLE_ID: org.exclient.client
       IOS_BUILD_DIR: build-ios
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     steps:
@@ -1067,9 +1067,9 @@ jobs:
         if: env.RELEASE_TAG != ''
         shell: bash
         run: |
-          python3 qmclient_scripts/bump_version.py --tag "$RELEASE_TAG"
+          python3 exclient_scripts/bump_version.py --tag "$RELEASE_TAG"
           echo "Updated version files:"
-          grep -E "QMCLIENT_(BASE_VERSION|PREVIEW_NUMBER)" src/game/version.h
+          grep -E "EXCLIENT_(BASE_VERSION|PREVIEW_NUMBER)" src/game/version.h
 
       - name: Setup Python
         id: setup-python
@@ -1128,7 +1128,7 @@ jobs:
           strip -x "${APP}/${IOS_APP_NAME}"
           plutil -p "${APP}/Info.plist" | grep -q "${IOS_BUNDLE_ID}"
           lipo -info "${APP}/${IOS_APP_NAME}" | grep -q "arm64"
-          test -f "${APP}/data/shader/metal/qmclient.metallib"
+          test -f "${APP}/data/shader/metal/exclient.metallib"
 
           mkdir -p dist/Payload
           ditto "${APP}" "dist/Payload/${IOS_APP_NAME}.app"
@@ -1136,7 +1136,7 @@ jobs:
           rm -rf dist/Payload
 
           unzip -l "dist/${IOS_APP_NAME}-iOS.ipa" | grep -q "Payload/${IOS_APP_NAME}.app/${IOS_APP_NAME}"
-          unzip -l "dist/${IOS_APP_NAME}-iOS.ipa" | grep -q "Payload/${IOS_APP_NAME}.app/data/shader/metal/qmclient.metallib"
+          unzip -l "dist/${IOS_APP_NAME}-iOS.ipa" | grep -q "Payload/${IOS_APP_NAME}.app/data/shader/metal/exclient.metallib"
           size=$(stat -f%z "dist/${IOS_APP_NAME}-iOS.ipa")
           if [ "${size}" -lt 1000000 ]; then
             echo "iOS package too small: ${size} bytes"
@@ -1149,7 +1149,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: packaged-ios
-          path: dist/QmClient-iOS.ipa
+          path: dist/ExClient-iOS.ipa
           if-no-files-found: error
           retention-days: 14
 
@@ -1161,7 +1161,7 @@ jobs:
             echo "## Build Summary"
             echo "- **Platform**: iOS"
             echo "- **Status**: ${{ job.status }}"
-            echo "- **Artifact**: QmClient-iOS.ipa (unsigned; sign before installing on a device)"
+            echo "- **Artifact**: ExClient-iOS.ipa (unsigned; sign before installing on a device)"
           } >> "$GITHUB_STEP_SUMMARY"
 
   build_harmonyos:
@@ -1278,8 +1278,8 @@ jobs:
       - name: Configure and build
         run: |
           set -euo pipefail
-          chmod +x qmclient_scripts/harmonyos/cmake_harmonyos.sh
-          qmclient_scripts/harmonyos/cmake_harmonyos.sh \
+          chmod +x exclient_scripts/harmonyos/cmake_harmonyos.sh
+          exclient_scripts/harmonyos/cmake_harmonyos.sh \
             "${{ steps.ohos-sdk.outputs.native }}" \
             "${OHOS_BUILD_DIR}" \
             Release
@@ -1288,7 +1288,7 @@ jobs:
         run: |
           set -euo pipefail
           native="${{ steps.ohos-sdk.outputs.native }}"
-          lib_dir="src/harmonyos/qmclient/entry/libs/${OHOS_ARCH}"
+          lib_dir="src/harmonyos/exclient/entry/libs/${OHOS_ARCH}"
           for artifact in "${lib_dir}/libmain.so" "${lib_dir}/libSDL3.so"; do
             if [ ! -f "${artifact}" ]; then
               echo "Missing staged artifact: ${artifact}" >&2
@@ -1325,8 +1325,8 @@ jobs:
         with:
           name: package-harmonyos-stage
           path: |
-            src/harmonyos/qmclient/entry/libs/
-            src/harmonyos/qmclient/entry/src/main/resources/rawfile/engine/
+            src/harmonyos/exclient/entry/libs/
+            src/harmonyos/exclient/entry/src/main/resources/rawfile/engine/
           if-no-files-found: error
           retention-days: 14
 
@@ -1376,7 +1376,7 @@ jobs:
         uses: actions/download-artifact@v6
         with:
           name: package-harmonyos-stage
-          path: src/harmonyos/qmclient/entry
+          path: src/harmonyos/exclient/entry
 
       - name: Restore HarmonyOS command line tools
         id: harmony-tools
@@ -1413,7 +1413,7 @@ jobs:
           ls "${tools}/bin"
 
       - name: Build unsigned HAP
-        working-directory: src/harmonyos/qmclient
+        working-directory: src/harmonyos/exclient
         run: |
           set -euo pipefail
           cp build-profile.template.json5 build-profile.json5
@@ -1422,7 +1422,7 @@ jobs:
       - name: Verify unsigned HAP
         run: |
           set -euo pipefail
-          hap="src/harmonyos/qmclient/entry/build/default/outputs/default/entry-default-unsigned.hap"
+          hap="src/harmonyos/exclient/entry/build/default/outputs/default/entry-default-unsigned.hap"
           test -f "${hap}"
           size="$(stat -c%s "${hap}")"
           echo "HAP size: ${size} bytes"
@@ -1431,14 +1431,14 @@ jobs:
           unzip -l "${hap}" | grep 'resources/rawfile/engine/data/cacert.pem'
           unzip -l "${hap}" | grep 'ets/modules.abc'
           mkdir -p dist
-          cp "${hap}" dist/QmClient-harmonyos-unsigned.hap
+          cp "${hap}" dist/ExClient-harmonyos-unsigned.hap
           ls -lah dist
 
       - name: Upload unsigned HAP
         uses: actions/upload-artifact@v6
         with:
           name: packaged-harmonyos
-          path: dist/QmClient-harmonyos-unsigned.hap
+          path: dist/ExClient-harmonyos-unsigned.hap
           if-no-files-found: error
           retention-days: 14
 
@@ -1477,7 +1477,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python3 qmclient_scripts/bump_version.py --tag "$RELEASE_TAG" --dry-run
+          python3 exclient_scripts/bump_version.py --tag "$RELEASE_TAG" --dry-run
           python3 - <<'PY'
           import json
           import os
@@ -1522,27 +1522,27 @@ jobs:
 
       - name: Sign Windows automatic update assets
         env:
-          QM_UPDATE_ED25519_PRIVATE_KEY: ${{ secrets.QM_UPDATE_ED25519_PRIVATE_KEY }}
+          EX_UPDATE_ED25519_PRIVATE_KEY: ${{ secrets.EX_UPDATE_ED25519_PRIVATE_KEY }}
         run: |
           set -euo pipefail
-          if [ -z "${QM_UPDATE_ED25519_PRIVATE_KEY}" ]; then
-            echo "Required secret QM_UPDATE_ED25519_PRIVATE_KEY is not configured"
+          if [ -z "${EX_UPDATE_ED25519_PRIVATE_KEY}" ]; then
+            echo "Required secret EX_UPDATE_ED25519_PRIVATE_KEY is not configured"
             exit 1
           fi
-          .update-signing-venv/bin/python qmclient_scripts/sign_update_release.py \
-            --package release-assets/QmClient-windows.zip \
-            --sevenzip-package release-assets/QmClient-windows.7z \
-            --setup release-assets/QmClient-Setup.exe \
-            --setup-arm64 release-assets/QmClient-Setup-arm64.exe \
+          .update-signing-venv/bin/python exclient_scripts/sign_update_release.py \
+            --package release-assets/ExClient-windows.zip \
+            --sevenzip-package release-assets/ExClient-windows.7z \
+            --setup release-assets/ExClient-Setup.exe \
+            --setup-arm64 release-assets/ExClient-Setup-arm64.exe \
             --version "${RELEASE_TAG}" \
-            --private-key-env QM_UPDATE_ED25519_PRIVATE_KEY \
+            --private-key-env EX_UPDATE_ED25519_PRIVATE_KEY \
             --normalize-package \
             --output-dir release-assets
-          .update-signing-venv/bin/python qmclient_scripts/sign_update_release.py \
-            --package release-assets/QmClient-windows-portable.zip \
-            --sevenzip-package release-assets/QmClient-windows-portable.7z \
+          .update-signing-venv/bin/python exclient_scripts/sign_update_release.py \
+            --package release-assets/ExClient-windows-portable.zip \
+            --sevenzip-package release-assets/ExClient-windows-portable.7z \
             --version "${RELEASE_TAG}" \
-            --private-key-env QM_UPDATE_ED25519_PRIVATE_KEY \
+            --private-key-env EX_UPDATE_ED25519_PRIVATE_KEY \
             --normalize-package \
             --output-dir release-assets
 
@@ -1569,7 +1569,7 @@ jobs:
           if [[ "$RELEASE_TAG" != *-preview.* ]]; then
             ARGS+=(--previous-tag "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)")
           fi
-          python3 qmclient_scripts/generate_release_notes.py "${ARGS[@]}"
+          python3 exclient_scripts/generate_release_notes.py "${ARGS[@]}"
 
       - name: Show release notes
         run: cat release-assets/release-notes.md
@@ -1579,7 +1579,7 @@ jobs:
         with:
           tag_name: ${{ env.RELEASE_TAG }}
           target_commitish: ${{ github.sha }}
-          name: QmClient ${{ env.RELEASE_TAG }} (${{ env.SHORT_SHA }})
+          name: ExClient ${{ env.RELEASE_TAG }} (${{ env.SHORT_SHA }})
           draft: true
           prerelease: ${{ env.PRERELEASE }}
           make_latest: false
@@ -1587,30 +1587,30 @@ jobs:
           generate_release_notes: false
           body_path: release-assets/release-notes.md
           files: |
-            release-assets/QmClient-windows.7z
-            release-assets/QmClient-windows.7z.sig
-            release-assets/QmClient-windows-7z-update.json
-            release-assets/QmClient-windows-7z-update.json.sig
-            release-assets/QmClient-windows-portable.7z
-            release-assets/QmClient-windows-portable.7z.sig
-            release-assets/QmClient-windows-portable-7z-update.json
-            release-assets/QmClient-windows-portable-7z-update.json.sig
-            release-assets/QmClient-Setup.exe
-            release-assets/QmClient-Setup.exe.sig
-            release-assets/QmClient-windows-setup-update.json
-            release-assets/QmClient-windows-setup-update.json.sig
-            release-assets/QmClient-Setup-arm64.exe
-            release-assets/QmClient-Setup-arm64.exe.sig
-            release-assets/QmClient-windows-setup-arm64-update.json
-            release-assets/QmClient-windows-setup-arm64-update.json.sig
-            release-assets/QmClient-ubuntu-24.04.tar.xz
-            release-assets/QmClient-macOS.dmg
-            release-assets/QmClient-iOS.ipa
-            release-assets/QmClient-harmonyos-unsigned.hap
-            release-assets/QmClient-android.apk
-            release-assets/QmClient-android-arm64-v8a.apk
-            release-assets/QmClient-android-armeabi-v7a.apk
-            release-assets/QmClient-android.aab
+            release-assets/ExClient-windows.7z
+            release-assets/ExClient-windows.7z.sig
+            release-assets/ExClient-windows-7z-update.json
+            release-assets/ExClient-windows-7z-update.json.sig
+            release-assets/ExClient-windows-portable.7z
+            release-assets/ExClient-windows-portable.7z.sig
+            release-assets/ExClient-windows-portable-7z-update.json
+            release-assets/ExClient-windows-portable-7z-update.json.sig
+            release-assets/ExClient-Setup.exe
+            release-assets/ExClient-Setup.exe.sig
+            release-assets/ExClient-windows-setup-update.json
+            release-assets/ExClient-windows-setup-update.json.sig
+            release-assets/ExClient-Setup-arm64.exe
+            release-assets/ExClient-Setup-arm64.exe.sig
+            release-assets/ExClient-windows-setup-arm64-update.json
+            release-assets/ExClient-windows-setup-arm64-update.json.sig
+            release-assets/ExClient-ubuntu-24.04.tar.xz
+            release-assets/ExClient-macOS.dmg
+            release-assets/ExClient-iOS.ipa
+            release-assets/ExClient-harmonyos-unsigned.hap
+            release-assets/ExClient-android.apk
+            release-assets/ExClient-android-arm64-v8a.apk
+            release-assets/ExClient-android-armeabi-v7a.apk
+            release-assets/ExClient-android.aab
 
       - name: Verify every uploaded asset and publish
         env:
@@ -1623,7 +1623,7 @@ jobs:
           from pathlib import Path
 
           release = json.loads(Path("release-state.json").read_text())
-          expected = {"QmClient-windows-portable.7z", "QmClient-windows-portable.7z.sig", "QmClient-windows-portable-7z-update.json", "QmClient-windows-portable-7z-update.json.sig", "QmClient-windows.7z", "QmClient-windows.7z.sig", "QmClient-windows-7z-update.json", "QmClient-windows-7z-update.json.sig", "QmClient-Setup.exe", "QmClient-Setup.exe.sig", "QmClient-windows-setup-update.json", "QmClient-windows-setup-update.json.sig", "QmClient-Setup-arm64.exe", "QmClient-Setup-arm64.exe.sig", "QmClient-windows-setup-arm64-update.json", "QmClient-windows-setup-arm64-update.json.sig", "QmClient-ubuntu-24.04.tar.xz", "QmClient-macOS.dmg", "QmClient-iOS.ipa", "QmClient-harmonyos-unsigned.hap", "QmClient-android.apk", "QmClient-android-arm64-v8a.apk", "QmClient-android-armeabi-v7a.apk", "QmClient-android.aab"}
+          expected = {"ExClient-windows-portable.7z", "ExClient-windows-portable.7z.sig", "ExClient-windows-portable-7z-update.json", "ExClient-windows-portable-7z-update.json.sig", "ExClient-windows.7z", "ExClient-windows.7z.sig", "ExClient-windows-7z-update.json", "ExClient-windows-7z-update.json.sig", "ExClient-Setup.exe", "ExClient-Setup.exe.sig", "ExClient-windows-setup-update.json", "ExClient-windows-setup-update.json.sig", "ExClient-Setup-arm64.exe", "ExClient-Setup-arm64.exe.sig", "ExClient-windows-setup-arm64-update.json", "ExClient-windows-setup-arm64-update.json.sig", "ExClient-ubuntu-24.04.tar.xz", "ExClient-macOS.dmg", "ExClient-iOS.ipa", "ExClient-harmonyos-unsigned.hap", "ExClient-android.apk", "ExClient-android-arm64-v8a.apk", "ExClient-android-armeabi-v7a.apk", "ExClient-android.aab"}
           assert release["isDraft"] and release["tagName"] == os.environ["RELEASE_TAG"]
           assert release["isPrerelease"] == (os.environ["PRERELEASE"] == "true")
           assets = {asset["name"]: asset for asset in release["assets"]}

@@ -7,11 +7,11 @@
 #include <engine/shared/protocol.h>
 
 #include <game/client/component.h>
-#include <game/client/components/qmclient/warlist_model.h>
+#include <game/client/components/exclient/warlist_model.h>
 
 #include <vector>
 
-class CWarList : public CComponent, public CQmWarListModel
+class CWarList : public CComponent, public CExWarListModel
 {
 	// The war list will have these commands
 	//

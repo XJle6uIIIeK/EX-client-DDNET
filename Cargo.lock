@@ -313,7 +313,7 @@ dependencies = [
  "ddnet-engine",
  "ddnet-test",
  "libz-rs-sys",
- "qm-update",
+ "ex-update",
  "tungstenite",
 ]
 
@@ -794,7 +794,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "qm-update"
+name = "ex-update"
 version = "0.1.0"
 dependencies = [
  "ed25519-dalek",

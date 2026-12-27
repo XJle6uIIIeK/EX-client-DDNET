@@ -43,16 +43,16 @@ public:
 #undef MACRO_CONFIG_STR
 #undef SET_CONFIG_DOMAIN
 
-	static constexpr int ms_QmPerfDebugThresholdMs = 50;
-	bool m_QmPerfEnabled;
-	int m_QmPerfDebugThresholdMs;
+	static constexpr int ms_ExPerfDebugThresholdMs = 50;
+	bool m_ExPerfEnabled;
+	int m_ExPerfDebugThresholdMs;
 };
 
 // 校验和与 TeeHistorian 按字节清零 CConfig，启动默认值由配置实例显式初始化。
 constexpr CConfig InitialConfigValues()
 {
 	CConfig Config{};
-	Config.m_QmPerfDebugThresholdMs = CConfig::ms_QmPerfDebugThresholdMs;
+	Config.m_ExPerfDebugThresholdMs = CConfig::ms_ExPerfDebugThresholdMs;
 	return Config;
 }
 
@@ -81,26 +81,26 @@ namespace ConfigLimits
 #undef MACRO_CONFIG_STR
 }
 
-static constexpr int QM_FAST_INPUT_GAMMA_UI_MAX = 600;
-static constexpr int QM_FAST_INPUT_GAMMA_EFFECTIVE_MAX = 600;
+static constexpr int EX_FAST_INPUT_GAMMA_UI_MAX = 600;
+static constexpr int EX_FAST_INPUT_GAMMA_EFFECTIVE_MAX = 600;
 
-constexpr int QmFastInputGammaClampUiAmount(int GammaUiAmount)
+constexpr int ExFastInputGammaClampUiAmount(int GammaUiAmount)
 {
 	if(GammaUiAmount <= 0)
 		return 0;
-	if(GammaUiAmount >= QM_FAST_INPUT_GAMMA_UI_MAX)
-		return QM_FAST_INPUT_GAMMA_UI_MAX;
+	if(GammaUiAmount >= EX_FAST_INPUT_GAMMA_UI_MAX)
+		return EX_FAST_INPUT_GAMMA_UI_MAX;
 	return GammaUiAmount;
 }
 
-constexpr int QmFastInputGammaUiToEffectiveAmount(int GammaUiAmount)
+constexpr int ExFastInputGammaUiToEffectiveAmount(int GammaUiAmount)
 {
-	return QmFastInputGammaClampUiAmount(GammaUiAmount);
+	return ExFastInputGammaClampUiAmount(GammaUiAmount);
 }
 
-constexpr int QmFastInputGammaEffectiveToUiAmount(int EffectiveAmount)
+constexpr int ExFastInputGammaEffectiveToUiAmount(int EffectiveAmount)
 {
-	return QmFastInputGammaClampUiAmount(EffectiveAmount);
+	return ExFastInputGammaClampUiAmount(EffectiveAmount);
 }
 
 /**
@@ -127,46 +127,46 @@ namespace DefaultConfig
 
 enum
 {
-	BC_INPUTS_OFF = 0,
-	BC_INPUTS_FAST,
-	BC_INPUTS_BEST,
-	BC_INPUTS_SAIKO,
-	BC_INPUTS_DELTA,
-	BC_INPUTS_F,
-	BC_INPUTS_CLOUD,
-	BC_INPUTS_MEOW, // bestclient
-	BC_INPUTS_SNOW,
-	BC_INPUTS_NEXT, // bestclient
-	BC_INPUTS_EXTENDED,
+	EX_INPUTS_OFF = 0,
+	EX_INPUTS_FAST,
+	EX_INPUTS_BEST,
+	EX_INPUTS_SAIKO,
+	EX_INPUTS_DELTA,
+	EX_INPUTS_F,
+	EX_INPUTS_CLOUD,
+	EX_INPUTS_MEOW, // bestclient
+	EX_INPUTS_SNOW,
+	EX_INPUTS_NEXT, // bestclient
+	EX_INPUTS_EXTENDED,
 };
 
-inline int BcInputMode() { return g_Config.m_QmFastInput ? g_Config.m_BcInputs : BC_INPUTS_OFF; }
+inline int ExInputMode() { return g_Config.m_ExFastInput ? g_Config.m_ExInputs : EX_INPUTS_OFF; }
 
-struct SQmFastInputSettings
+struct SExFastInputSettings
 {
 	bool m_Enabled = false;
 	int m_FastAmountMs = 0;
 	int m_BasePredictionMarginMs = 10;
 };
 
-constexpr float QmEffectiveFastInputOffsetTicks(const SQmFastInputSettings &Settings)
+constexpr float ExEffectiveFastInputOffsetTicks(const SExFastInputSettings &Settings)
 {
 	if(!Settings.m_Enabled)
 		return 0.0f;
 	return Settings.m_FastAmountMs > 0 ? Settings.m_FastAmountMs / 20.0f : 0.0f;
 }
 
-constexpr int QmCeilPositiveFastInputTicks(float OffsetTicks)
+constexpr int ExCeilPositiveFastInputTicks(float OffsetTicks)
 {
 	return OffsetTicks <= 0.0f ? 0 : (int)OffsetTicks + ((float)(int)OffsetTicks < OffsetTicks ? 1 : 0);
 }
 
-constexpr int QmFastInputPredictionTicks(float OffsetTicks)
+constexpr int ExFastInputPredictionTicks(float OffsetTicks)
 {
-	return QmCeilPositiveFastInputTicks(OffsetTicks);
+	return ExCeilPositiveFastInputTicks(OffsetTicks);
 }
 
-constexpr void QmApplyFastInputOffset(float OffsetTicks, int &Tick, float &Intra)
+constexpr void ExApplyFastInputOffset(float OffsetTicks, int &Tick, float &Intra)
 {
 	if(OffsetTicks <= 0.0f)
 		return;
@@ -180,18 +180,18 @@ constexpr void QmApplyFastInputOffset(float OffsetTicks, int &Tick, float &Intra
 	Intra = CombinedIntra - (float)CarryOverTicks;
 }
 
-constexpr bool QmEffectiveFastInputOthers(bool FastInputEnabled, bool FastOthers)
+constexpr bool ExEffectiveFastInputOthers(bool FastInputEnabled, bool FastOthers)
 {
 	return FastInputEnabled && FastOthers;
 }
 
-constexpr int QmFastInputBasePredictionMarginMs(const SQmFastInputSettings &Settings)
+constexpr int ExFastInputBasePredictionMarginMs(const SExFastInputSettings &Settings)
 {
 	const int FastInputMargin = Settings.m_Enabled && Settings.m_FastAmountMs > 0 ? Settings.m_FastAmountMs : 0;
 	return Settings.m_BasePredictionMarginMs > FastInputMargin ? Settings.m_BasePredictionMarginMs : FastInputMargin;
 }
 
-constexpr int QmComputeAutoPredictionMargin(int BaseMargin, float MeasuredPingMargin, float AverageLatencyMs, float LivePredictionMs, float JitterMs, bool ConnectionProblems)
+constexpr int ExComputeAutoPredictionMargin(int BaseMargin, float MeasuredPingMargin, float AverageLatencyMs, float LivePredictionMs, float JitterMs, bool ConnectionProblems)
 {
 	const float LiveConnectionMargin = std::max({MeasuredPingMargin, AverageLatencyMs, LivePredictionMs});
 	const float ExcessLatencyMargin = std::max(0.0f, LiveConnectionMargin - BaseMargin) / 6.0f;
@@ -256,7 +256,7 @@ struct SConfigVariable
 	// 避免把临时状态写进配置文件。目前只有整数变量读取这两个字段。
 	bool m_HasSaveValueOverride = false;
 	int m_SaveValueOverride = 0;
-	// 接管来源标识（例如 "qm_zen_mode"），仅用于设置页提示，空表示未登记来源。
+	// 接管来源标识（例如 "ex_zen_mode"），仅用于设置页提示，空表示未登记来源。
 	const char *m_pSaveValueOverrideOwner = nullptr;
 
 	void SetSaveValueOverride(bool Active, int Value, const char *pOwnerId = nullptr)
@@ -456,21 +456,21 @@ public:
 
 	CConfig *Values() override { return &g_Config; }
 
-	void RegisterCallback(SAVECALLBACKFUNC pfnFunc, void *pUserData, ConfigDomain ConfigDomain = ConfigDomain::QMCLIENT) override;
+	void RegisterCallback(SAVECALLBACKFUNC pfnFunc, void *pUserData, ConfigDomain ConfigDomain = ConfigDomain::EXCLIENT) override;
 
-	void WriteLine(const char *pLine, ConfigDomain ConfigDomain = ConfigDomain::QMCLIENT) override;
-	void MarkSaveFailed(ConfigDomain Domain = ConfigDomain::QMCLIENT) override { m_aFailed[Domain] = true; }
+	void WriteLine(const char *pLine, ConfigDomain ConfigDomain = ConfigDomain::EXCLIENT) override;
+	void MarkSaveFailed(ConfigDomain Domain = ConfigDomain::EXCLIENT) override { m_aFailed[Domain] = true; }
 
-	void StoreUnknownCommand(const char *pCommand, ConfigDomain ConfigDomain = ConfigDomain::QMCLIENT) override;
+	void StoreUnknownCommand(const char *pCommand, ConfigDomain ConfigDomain = ConfigDomain::EXCLIENT) override;
 
 	void PossibleConfigVariables(const char *pStr, int FlagMask, POSSIBLECFGFUNC pfnCallback, void *pUserData) override;
 	const SConfigVariable *FindVariable(const char *pScriptName) const override;
 	EColorInputAlphaMode ColorValueInputAlphaMode(const char *pScriptName) const override;
 };
 
-bool QmConfigMigrationPending(class IStorage *pStorage);
-bool QmFinalizeConfigMigration(class IStorage *pStorage);
+bool ExConfigMigrationPending(class IStorage *pStorage);
+bool ExFinalizeConfigMigration(class IStorage *pStorage);
 // v3：收集变量配置的候选读取路径（exclient/settings.cfg 优先，否则按 v2 → v1 → v0 回退）。
-void QmGetVariableConfigLoadPaths(class IStorage *pStorage, std::vector<const char *> &vOut);
+void ExGetVariableConfigLoadPaths(class IStorage *pStorage, std::vector<const char *> &vOut);
 
 #endif

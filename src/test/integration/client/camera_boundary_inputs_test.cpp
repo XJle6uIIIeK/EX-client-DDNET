@@ -33,7 +33,7 @@ TEST(CameraBoundaryInputs, ConsoleTilePositionUsesSmallAxisCenterAndNormalMargin
 	pConsole->Register("camera_position", "ii", CFGFLAG_CLIENT, CapturePosition, &Argument, "");
 	pConsole->ExecuteLine("camera_position 1000 -1000");
 	ASSERT_EQ(Argument.m_Calls, 1);
-	EXPECT_EQ(QmCameraEffects::ViewTarget(Argument.m_Position, vec2(), false, 12, 100), vec2(192, 200));
+	EXPECT_EQ(ExCameraEffects::ViewTarget(Argument.m_Position, vec2(), false, 12, 100), vec2(192, 200));
 }
 
 TEST(CameraBoundaryInputs, QuantizedZoomKeepsValidSpectatorCameraObject)
@@ -53,7 +53,7 @@ TEST(CameraBoundaryInputs, QuantizedZoomKeepsValidSpectatorCameraObject)
 		SCOPED_TRACE(Case.m_Zoom);
 		CNetObj_DDNetSpectatorInfo Input{};
 		Input.m_HasCameraInfo = true;
-		Input.m_Zoom = QmCameraEffects::EncodeZoom(Case.m_Zoom);
+		Input.m_Zoom = ExCameraEffects::EncodeZoom(Case.m_Zoom);
 		CUnpacker Unpacker;
 		Unpacker.Reset(&Input, sizeof(Input));
 		CNetObjHandler Handler;

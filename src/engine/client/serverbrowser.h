@@ -31,7 +31,7 @@ class IHttpRequest;
 
 // 客户端注入的地图难度排序键：分数是主排序，星级用于缺失分数时的回退；
 // 未收录地图始终排在已知难度之后。
-struct SQmMapDifficultySortKey
+struct SExMapDifficultySortKey
 {
 	int m_Stars = -1;
 	int m_Points = -1;
@@ -340,7 +340,7 @@ public:
 	int NumSortedServers() const override { return m_vSortedServerlist.size(); }
 	int NumSortedPlayers() const override { return m_NumSortedPlayers; }
 	const CServerInfo *SortedGet(int Index) const override;
-	bool SetQmClientServerCounts(const std::unordered_map<std::string, int> &Counts) override;
+	bool SetExClientServerCounts(const std::unordered_map<std::string, int> &Counts) override;
 
 	const json_value *LoadDDNetInfo(IHttpRequest *pResponse = nullptr);
 	bool LoadDDNetServers();
@@ -431,7 +431,7 @@ private:
 	// 的 m_PingProbeFailed 记录，不会让无响应的端口长期占住整个 IP 的探测机会。
 	// CleanUp 时清空，规模随列表代际有界，不会跨会话无限增长。
 	std::unordered_map<NETADDR, int64_t> m_PingRequestTimeByIp;
-	std::unordered_map<std::string, int> m_QmClientServerCounts;
+	std::unordered_map<std::string, int> m_ExClientServerCounts;
 
 	std::vector<CCommunity> m_vCommunities;
 	std::unordered_map<NETADDR, CCommunityServer> m_CommunityServersByAddr;
@@ -477,7 +477,7 @@ private:
 	int GenerateToken(const NETADDR &Addr) const;
 	static int GetBasicToken(int Token);
 	static int GetExtraToken(int Token);
-	int QmClientCountForServer(const CServerInfo &Info) const;
+	int ExClientCountForServer(const CServerInfo &Info) const;
 
 	// sorting criteria
 	bool SortCompareName(int Index1, int Index2) const;
@@ -489,7 +489,7 @@ private:
 	bool SortCompareNumFriends(int Index1, int Index2) const;
 	bool SortCompareNumPlayersAndPing(int Index1, int Index2) const;
 	bool SortCompareFavoritesNumPlayersAndPing(int Index1, int Index2) const;
-	bool SortCompareQmClients(int Index1, int Index2) const;
+	bool SortCompareExClients(int Index1, int Index2) const;
 	bool SortCompareDifficulty(int Index1, int Index2, bool Descending) const;
 
 	//
@@ -543,8 +543,8 @@ private:
 	std::function<void(std::vector<json_value *> &)> m_CustomCommunitiesFunction = nullptr;
 	friend class CCustomCommunities;
 
-	// QmClient: 难度排序键由客户端注入（Qm 地图难度目录），未注入或未收录返回星级 -1。
-	std::function<SQmMapDifficultySortKey(const CServerInfo *)> m_MapDifficultySortKeyFunction = nullptr;
+	// ExClient: 难度排序键由客户端注入（Ex 地图难度目录），未注入或未收录返回星级 -1。
+	std::function<SExMapDifficultySortKey(const CServerInfo *)> m_MapDifficultySortKeyFunction = nullptr;
 	friend class CMenus;
 };
 

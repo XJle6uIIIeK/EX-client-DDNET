@@ -62,7 +62,7 @@ enum class EClassicSettingsPage
 	DDNET,
 	ASSETS,
 	TCLIENT,
-	QMCLIENT,
+	EXCLIENT,
 };
 
 struct SSettingsSectionCacheRuntimeKey

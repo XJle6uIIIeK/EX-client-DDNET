@@ -17,14 +17,14 @@
 #include <generated/protocol7.h>
 
 #include <game/client/component.h>
-#include <game/client/components/qmclient/qm_chat_avatar.h>
-#include <game/client/components/qmclient/skin7_load_completion.h>
-#include <game/client/components/qmclient/skin7_part_load_job.h>
-#include <game/client/components/qmclient/skin7_part_publisher.h>
-#include <game/client/components/qmclient/skin7_refresh_request.h>
-#include <game/client/components/qmclient/skin7_refresh_retirement.h>
-#include <game/client/components/qmclient/skin7_resource_lifecycle.h>
-#include <game/client/components/qmclient/skin7_save.h>
+#include <game/client/components/exclient/ex_chat_avatar.h>
+#include <game/client/components/exclient/skin7_load_completion.h>
+#include <game/client/components/exclient/skin7_part_load_job.h>
+#include <game/client/components/exclient/skin7_part_publisher.h>
+#include <game/client/components/exclient/skin7_refresh_request.h>
+#include <game/client/components/exclient/skin7_refresh_retirement.h>
+#include <game/client/components/exclient/skin7_resource_lifecycle.h>
+#include <game/client/components/exclient/skin7_save.h>
 #include <game/client/render.h>
 
 #include <algorithm>
@@ -32,7 +32,7 @@
 #include <deque>
 #include <vector>
 
-class CQmSkin7InfoJob;
+class CExSkin7InfoJob;
 
 class CSkins7 : public CComponent
 {
@@ -59,11 +59,11 @@ public:
 		IGraphics::CTextureHandle m_OriginalTexture;
 		IGraphics::CTextureHandle m_ColorableTexture;
 		// 部件描边：与纹理句柄解耦的 CPU 遮罩，句柄失效时按需重建；卸载部件时一并释放。
-		std::shared_ptr<CQmSkinOutline> m_QmSkinOutline;
+		std::shared_ptr<CExSkinOutline> m_ExSkinOutline;
 		ColorRGBA m_BloodColor;
 		// 聊天导出的部件头像素材：加载时缩好的 CPU 副本，与纹理句柄解耦。
-		std::shared_ptr<const QmChatAvatar::SSource> m_pChatAvatarOriginal;
-		std::shared_ptr<const QmChatAvatar::SSource> m_pChatAvatarColorable;
+		std::shared_ptr<const ExChatAvatar::SSource> m_pChatAvatarOriginal;
+		std::shared_ptr<const ExChatAvatar::SSource> m_pChatAvatarColorable;
 
 		void ApplyTo(CTeeRenderInfo::CSixup &SixupRenderInfo) const;
 
@@ -83,7 +83,7 @@ public:
 		bool operator==(const CSkin &Other) const;
 	};
 
-	using CSkinPartLoadJob = CQmSkin7PartLoadJob;
+	using CSkinPartLoadJob = CExSkin7PartLoadJob;
 
 	inline static const char *const ms_apSkinPartNames[protocol7::NUM_SKINPARTS] = {"body", "marking", "decoration", "hands", "feet", "eyes"};
 	static const char *const ms_apSkinPartNamesLocalized[protocol7::NUM_SKINPARTS];
@@ -124,11 +124,11 @@ public:
 
 	// 列表中的条目借用部件，刷新完成后才能绑定这些地址。
 	template<typename TFindPart>
-	static bool SaveConfiguredSkin(IStorage *pStorage, const char *pName, const qm_skin7_save::TParts &Parts, std::vector<CSkin> &Skins, bool Loading, TFindPart &&FindPart)
+	static bool SaveConfiguredSkin(IStorage *pStorage, const char *pName, const ex_skin7_save::TParts &Parts, std::vector<CSkin> &Skins, bool Loading, TFindPart &&FindPart)
 	{
 		if(Loading)
 			return false;
-		return qm_skin7_save::SaveAndPublish(pStorage, pName, Parts, Skins, [&](auto &Candidate) {
+		return ex_skin7_save::SaveAndPublish(pStorage, pName, Parts, Skins, [&](auto &Candidate) {
 			auto OldSkin = std::find_if(Candidate.begin(), Candidate.end(), [pName](const CSkin &Skin) {
 				return str_comp(Skin.m_aName, pName) == 0;
 			});
@@ -161,17 +161,17 @@ private:
 	std::vector<CSkin> m_vSkins;
 
 	std::deque<std::shared_ptr<CSkinPartLoadJob>> m_PendingSkinPartJobs;
-	std::shared_ptr<CQmSkin7InfoJob> m_pSkinInfoJob;
+	std::shared_ptr<CExSkin7InfoJob> m_pSkinInfoJob;
 	size_t m_NextPart = 0;
 	size_t m_NextSkin = 0;
 	int m_NextAccessory = 0;
 	unsigned m_FailedAccessoryUploadAttempts = 0;
-	CQmSkin7ResourceLifecycle m_ResourceLifecycle;
-	CQmSkin7PartPublisher m_PartPublisher;
-	CQmSkin7RefreshRequest<CSkinPart> m_RefreshRequest;
-	std::optional<CQmSkin7RefreshRequest<CSkinPart>::SPlan> m_StartingRefresh;
-	CQmSkin7RefreshRetirement<CSkinPart> m_RefreshRetirement;
-	CQmSkin7LoadCompletion m_LoadCompletion;
+	CExSkin7ResourceLifecycle m_ResourceLifecycle;
+	CExSkin7PartPublisher m_PartPublisher;
+	CExSkin7RefreshRequest<CSkinPart> m_RefreshRequest;
+	std::optional<CExSkin7RefreshRequest<CSkinPart>::SPlan> m_StartingRefresh;
+	CExSkin7RefreshRetirement<CSkinPart> m_RefreshRetirement;
+	CExSkin7LoadCompletion m_LoadCompletion;
 
 	IGraphics::CTextureHandle m_XmasHatTexture;
 	IGraphics::CTextureHandle m_BotTexture;

@@ -3,7 +3,7 @@
 #include <generated/protocol.h>
 
 #include <game/client/components/particles.h>
-#include <game/client/components/qmclient/item_render_math.h>
+#include <game/client/components/exclient/item_render_math.h>
 #include <game/client/laser_data.h>
 #include <game/client/projectile_data.h>
 #include <game/gamecore.h>
@@ -23,7 +23,7 @@ TEST(ItemRenderInputs, SecureLaserKeepsExtremeStartTickAndRenderingWidensDelta)
 	ASSERT_NE(pSecured, nullptr);
 	ASSERT_EQ(pSecured->m_StartTick, std::numeric_limits<int>::min());
 	const auto Laser = ExtractLaserInfo(NETOBJTYPE_LASER, pSecured, nullptr, nullptr);
-	EXPECT_FLOAT_EQ(QmItemTickDelta(std::numeric_limits<int>::max(), Laser.m_StartTick), 4294967296.0f);
+	EXPECT_FLOAT_EQ(ExItemTickDelta(std::numeric_limits<int>::max(), Laser.m_StartTick), 4294967296.0f);
 }
 
 TEST(ItemRenderInputs, SecureProjectileBoundsOwnerWhileKeepingExtremeTick)
@@ -39,7 +39,7 @@ TEST(ItemRenderInputs, SecureProjectileBoundsOwnerWhileKeepingExtremeTick)
 	const auto Projectile = ExtractProjectileInfo(NETOBJTYPE_DDNETPROJECTILE, pSecured, nullptr, nullptr);
 	EXPECT_EQ(Projectile.m_Owner, MAX_CLIENTS - 1);
 	ASSERT_EQ(Projectile.m_StartTick, std::numeric_limits<int>::min());
-	EXPECT_FLOAT_EQ(QmItemTickDelta(std::numeric_limits<int>::max(), Projectile.m_StartTick, -1), 4294967296.0f);
+	EXPECT_FLOAT_EQ(ExItemTickDelta(std::numeric_limits<int>::max(), Projectile.m_StartTick, -1), 4294967296.0f);
 }
 
 TEST(ItemRenderInputs, SecureProjectileCanProduceTrailCountersBeyondIntRange)
@@ -52,12 +52,12 @@ TEST(ItemRenderInputs, SecureProjectileCanProduceTrailCountersBeyondIntRange)
 	const auto *pSecured = static_cast<const CNetObj_Projectile *>(Handler.SecureUnpackObj(NETOBJTYPE_PROJECTILE, &Unpacker));
 	ASSERT_NE(pSecured, nullptr);
 	const auto Projectile = ExtractProjectileInfo(NETOBJTYPE_PROJECTILE, pSecured, nullptr, nullptr);
-	const float Time = QmItemTickDelta(0, Projectile.m_StartTick) / 50.0f;
-	const auto Range = QmItemTrailRange(Time, Time + 32.0f, 0.01f);
+	const float Time = ExItemTickDelta(0, Projectile.m_StartTick) / 50.0f;
+	const auto Range = ExItemTrailRange(Time, Time + 32.0f, 0.01f);
 	EXPECT_GT(Range.m_First, std::numeric_limits<int>::max());
 	EXPECT_GT(Range.m_End, Range.m_First);
 	int Calls = 0;
-	QmForEachItemTrailSample(Range, [&](int64_t) { ++Calls; return false; });
+	ExForEachItemTrailSample(Range, [&](int64_t) { ++Calls; return false; });
 	EXPECT_EQ(Calls, 1);
 }
 
@@ -101,7 +101,7 @@ TEST(ItemRenderInputs, ExtremeProjectileAgeCanLeaveParticleCollisionDomain)
 	const auto *pSecured = static_cast<const CNetObj_Projectile *>(Handler.SecureUnpackObj(NETOBJTYPE_PROJECTILE, &Unpacker));
 	ASSERT_NE(pSecured, nullptr);
 	const auto Projectile = ExtractProjectileInfo(NETOBJTYPE_PROJECTILE, pSecured, nullptr, nullptr);
-	const float Time = QmItemTickDelta(0, Projectile.m_StartTick) / 50.0f;
+	const float Time = ExItemTickDelta(0, Projectile.m_StartTick) / 50.0f;
 	CParticle Particle;
 	Particle.SetDefault();
 	Particle.m_Pos = CalcPos(Projectile.m_StartPos, Projectile.m_StartVel, 0.0f, 1000.0f, Time);

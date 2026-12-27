@@ -6,19 +6,19 @@
 TEST(TextLayoutString, ByteLengthClampsToLimitAndTerminator)
 {
 	// 上限小于剩余长度：只扫描到上限，不遍历尾部。
-	EXPECT_EQ(QmTextLayoutByteLength("abcdef", 3), 3);
+	EXPECT_EQ(ExTextLayoutByteLength("abcdef", 3), 3);
 	// 上限超过实际长度：在终止符处停止。
-	EXPECT_EQ(QmTextLayoutByteLength("abc", 32), 3);
+	EXPECT_EQ(ExTextLayoutByteLength("abc", 32), 3);
 	// 负长度沿用整串长度语义。
-	EXPECT_EQ(QmTextLayoutByteLength("hello", -1), 5);
+	EXPECT_EQ(ExTextLayoutByteLength("hello", -1), 5);
 	// 空串不得越界读取。
-	EXPECT_EQ(QmTextLayoutByteLength("", 8), 0);
-	EXPECT_EQ(QmTextLayoutByteLength("abc", 0), 0);
+	EXPECT_EQ(ExTextLayoutByteLength("", 8), 0);
+	EXPECT_EQ(ExTextLayoutByteLength("abc", 0), 0);
 }
 
 TEST(TextLayoutString, CjkBreaksBetweenCharactersAndKeepsPunctuationAttached)
 {
-	const auto Length = [](const char *pText) { return QmTextWordLength(pText, pText + str_length(pText)); };
+	const auto Length = [](const char *pText) { return ExTextWordLength(pText, pText + str_length(pText)); };
 	// 每个 CJK 字符结束一个排版单元，下一行可以从下一个汉字开始。
 	EXPECT_EQ(Length("中文"), 3);
 	EXPECT_EQ(Length("Hello中文"), 5);
@@ -53,7 +53,7 @@ TEST(TextWordMeasureCursor, CopiesLayoutFieldsWithoutRenderState)
 	Source.m_vSelectionQuads.push_back(IGraphics::CQuadItem(0.0f, 0.0f, 1.0f, 1.0f));
 	Source.m_vColorSplits.emplace_back(0, 2, ColorRGBA(1.0f, 0.0f, 0.0f, 1.0f));
 
-	const CTextCursor Measured = QmTextWordMeasureCursor(Source, 30.0f, 40.0f);
+	const CTextCursor Measured = ExTextWordMeasureCursor(Source, 30.0f, 40.0f);
 
 	// 词宽探测位置来自参数，渲染标志必须清除。
 	EXPECT_FLOAT_EQ(Measured.m_X, 30.0f);
@@ -75,21 +75,21 @@ TEST(TextWordMeasureCursor, CopiesLayoutFieldsWithoutRenderState)
 	EXPECT_EQ(Source.m_vColorSplits.size(), 1U);
 }
 
-TEST(QmTextLayout, ExplicitByteLengthKeepsPrefixAndNullTerminationSemantics)
+TEST(ExTextLayout, ExplicitByteLengthKeepsPrefixAndNullTerminationSemantics)
 {
 	for(const char *pText : {"", "hello world", "多行文字\n测试", "emoji: \xF0\x9F\x98\x80 suffix"})
 	{
 		const int FullLength = str_length(pText);
 		for(int Limit = -2; Limit <= FullLength + 2; ++Limit)
-			EXPECT_EQ(QmTextLayoutByteLength(pText, Limit), Limit < 0 ? FullLength : std::min(Limit, FullLength));
+			EXPECT_EQ(ExTextLayoutByteLength(pText, Limit), Limit < 0 ? FullLength : std::min(Limit, FullLength));
 	}
 	const char aEmbeddedNull[] = {'a', '\0', 'b', '\0'};
-	EXPECT_EQ(QmTextLayoutByteLength(aEmbeddedNull, 3), 1);
+	EXPECT_EQ(ExTextLayoutByteLength(aEmbeddedNull, 3), 1);
 	// 显式字节上限可以落在 UTF-8 编码中间，不能偷偷改成码点计数。
-	EXPECT_EQ(QmTextLayoutByteLength("中文", 2), 2);
+	EXPECT_EQ(ExTextLayoutByteLength("中文", 2), 2);
 }
 
-TEST(QmTextWordCursor, DecoratedParagraphDoesNotCopyPerCharacterStorage)
+TEST(ExTextWordCursor, DecoratedParagraphDoesNotCopyPerCharacterStorage)
 {
 	CTextCursor Source;
 	Source.m_Flags = TEXTFLAG_RENDER;
@@ -102,7 +102,7 @@ TEST(QmTextWordCursor, DecoratedParagraphDoesNotCopyPerCharacterStorage)
 	}
 	Source.m_vSelectionQuads.emplace_back(1.0f, 2.0f, 3.0f, 4.0f);
 
-	const CTextCursor Measure = QmTextWordMeasureCursor(Source, 12.0f, 20.0f);
+	const CTextCursor Measure = ExTextWordMeasureCursor(Source, 12.0f, 20.0f);
 	EXPECT_EQ(Measure.m_vColorSplits.capacity(), 0u);
 	EXPECT_EQ(Measure.m_vCharOffsets.capacity(), 0u);
 	EXPECT_EQ(Measure.m_vSelectionQuads.capacity(), 0u);
@@ -117,7 +117,7 @@ TEST(QmTextWordCursor, DecoratedParagraphDoesNotCopyPerCharacterStorage)
 	EXPECT_EQ(Source.m_CalculateSelectionMode, TEXT_CURSOR_SELECTION_MODE_CALCULATE);
 }
 
-TEST(QmTextWordCursor, AppendedWordKeepsLineOriginAndCharacterProgress)
+TEST(ExTextWordCursor, AppendedWordKeepsLineOriginAndCharacterProgress)
 {
 	CTextCursor Source;
 	Source.m_Flags = TEXTFLAG_RENDER | TEXTFLAG_STOP_AT_END;
@@ -133,7 +133,7 @@ TEST(QmTextWordCursor, AppendedWordKeepsLineOriginAndCharacterProgress)
 	Source.m_GlyphCount = 5;
 	Source.m_CharCount = 9;
 
-	const CTextCursor Measure = QmTextWordMeasureCursor(Source, 42.0f, 47.0f);
+	const CTextCursor Measure = ExTextWordMeasureCursor(Source, 42.0f, 47.0f);
 	// 测量从当前绘制位置开始，但截断仍相对于原行起点；保留首字形判定。
 	EXPECT_FLOAT_EQ(Measure.m_X, 42.0f);
 	EXPECT_FLOAT_EQ(Measure.m_Y, 47.0f);

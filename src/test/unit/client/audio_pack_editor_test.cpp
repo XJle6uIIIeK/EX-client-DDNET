@@ -1,6 +1,6 @@
 #include <base/system.h>
 
-#include <game/client/QmUi/AudioPackEditorLayout.h>
+#include <game/client/ExUi/AudioPackEditorLayout.h>
 #include <game/client/components/menus.h>
 
 #include <gtest/gtest.h>
@@ -133,13 +133,13 @@ TEST(AudioPackEditor, BuiltinDefaultCandidatesEnterThroughScanChain)
 
 TEST(AudioPackEditor, PreviewUsesTheRequestedSourceAndItsStorageType)
 {
-	const auto Candidate = qm_audio_pack::ResolvePreviewSource("audio/default/music_menu.wv", false);
+	const auto Candidate = ex_audio_pack::ResolvePreviewSource("audio/default/music_menu.wv", false);
 	EXPECT_STREQ(Candidate.m_pPath, "audio/default/music_menu.wv");
 	EXPECT_EQ(Candidate.m_StorageType, IStorage::TYPE_ALL);
-	const auto Manual = qm_audio_pack::ResolvePreviewSource("C:/temp/custom_music.wv", true);
+	const auto Manual = ex_audio_pack::ResolvePreviewSource("C:/temp/custom_music.wv", true);
 	EXPECT_STREQ(Manual.m_pPath, "C:/temp/custom_music.wv");
 	EXPECT_EQ(Manual.m_StorageType, IStorage::TYPE_ABSOLUTE);
-	EXPECT_STREQ(qm_audio_pack::ResolvePreviewSource(nullptr, false).m_pPath, "");
+	EXPECT_STREQ(ex_audio_pack::ResolvePreviewSource(nullptr, false).m_pPath, "");
 }
 
 TEST(AudioPackEditor, ExportSourcePathPrefersManualImportOverSelectedCandidate)
@@ -163,7 +163,7 @@ TEST(AudioPackCatalog, UnloadedVariantsHaveNoEngineSample)
 TEST(AudioPackCatalog, EveryGeneratedSoundGroupHasUsageAndKeepsEveryVariant)
 {
 	const auto vSlots = CMenus::BuildAudioPackSlots();
-	const auto vGroups = qm_audio_pack::BuildGroups(vSlots);
+	const auto vGroups = ex_audio_pack::BuildGroups(vSlots);
 	ASSERT_EQ(vGroups.size(), (size_t)g_pData->m_NumSounds);
 	std::set<int> SeenSlots;
 	for(const auto &Group : vGroups)
@@ -186,8 +186,8 @@ TEST(AudioPackCatalog, EveryGeneratedSoundGroupHasUsageAndKeepsEveryVariant)
 TEST(AudioPackCatalog, FilenameSearchFindsTheWholeGroupIncludingOtherVariants)
 {
 	const auto vSlots = CMenus::BuildAudioPackSlots();
-	const auto vGroups = qm_audio_pack::BuildGroups(vSlots);
-	const auto vVisible = qm_audio_pack::FilterGroups(vGroups, vSlots, qm_audio_pack::ECategory::ALL, "WP_GUN_FIRE-03");
+	const auto vGroups = ex_audio_pack::BuildGroups(vSlots);
+	const auto vVisible = ex_audio_pack::FilterGroups(vGroups, vSlots, ex_audio_pack::ECategory::ALL, "WP_GUN_FIRE-03");
 	ASSERT_EQ(vVisible.size(), 1u);
 	const auto &Group = vGroups[vVisible[0]];
 	EXPECT_STREQ(Group.m_pSetName, "gun_fire");
@@ -203,7 +203,7 @@ namespace
 			return "地面起跳";
 		if(str_comp(pText, "Movement") == 0)
 			return "移动";
-		if(str_comp(pText, qm_audio_pack::SoundInfo("player_jump").m_pUsage) == 0)
+		if(str_comp(pText, ex_audio_pack::SoundInfo("player_jump").m_pUsage) == 0)
 			return "左右脚文件在地面跳跃时使用";
 		return pText;
 	}
@@ -212,58 +212,58 @@ namespace
 TEST(AudioPackCatalog, SearchIncludesTranslatedNameUsageAndCategory)
 {
 	const auto vSlots = CMenus::BuildAudioPackSlots();
-	const auto vGroups = qm_audio_pack::BuildGroups(vSlots);
+	const auto vGroups = ex_audio_pack::BuildGroups(vSlots);
 	for(const char *pQuery : {"地面起跳", "左右脚"})
 	{
 		SCOPED_TRACE(pQuery);
-		const auto vVisible = qm_audio_pack::FilterGroups(vGroups, vSlots, qm_audio_pack::ECategory::ALL, pQuery, TranslateAudioCatalogForTest);
+		const auto vVisible = ex_audio_pack::FilterGroups(vGroups, vSlots, ex_audio_pack::ECategory::ALL, pQuery, TranslateAudioCatalogForTest);
 		ASSERT_EQ(vVisible.size(), 1u);
 		EXPECT_STREQ(vGroups[vVisible[0]].m_pSetName, "player_jump");
 	}
-	const auto vMovement = qm_audio_pack::FilterGroups(vGroups, vSlots, qm_audio_pack::ECategory::ALL, "移动", TranslateAudioCatalogForTest);
+	const auto vMovement = ex_audio_pack::FilterGroups(vGroups, vSlots, ex_audio_pack::ECategory::ALL, "移动", TranslateAudioCatalogForTest);
 	ASSERT_FALSE(vMovement.empty());
 	for(int Index : vMovement)
-		EXPECT_EQ(vGroups[Index].m_pInfo->m_Category, qm_audio_pack::ECategory::MOVEMENT);
+		EXPECT_EQ(vGroups[Index].m_pInfo->m_Category, ex_audio_pack::ECategory::MOVEMENT);
 }
 
 TEST(AudioPackCatalog, CategoryAndSearchBothRestrictResults)
 {
 	const auto vSlots = CMenus::BuildAudioPackSlots();
-	const auto vGroups = qm_audio_pack::BuildGroups(vSlots);
-	EXPECT_TRUE(qm_audio_pack::FilterGroups(vGroups, vSlots, qm_audio_pack::ECategory::HOOK, "gun_fire").empty());
-	EXPECT_TRUE(qm_audio_pack::FilterGroups(vGroups, vSlots, qm_audio_pack::ECategory::ALL, "missing_sound_file").empty());
-	EXPECT_EQ(qm_audio_pack::FilterGroups(vGroups, vSlots, qm_audio_pack::ECategory::ALL, "").size(), vGroups.size());
-	const auto vHook = qm_audio_pack::FilterGroups(vGroups, vSlots, qm_audio_pack::ECategory::HOOK, "");
+	const auto vGroups = ex_audio_pack::BuildGroups(vSlots);
+	EXPECT_TRUE(ex_audio_pack::FilterGroups(vGroups, vSlots, ex_audio_pack::ECategory::HOOK, "gun_fire").empty());
+	EXPECT_TRUE(ex_audio_pack::FilterGroups(vGroups, vSlots, ex_audio_pack::ECategory::ALL, "missing_sound_file").empty());
+	EXPECT_EQ(ex_audio_pack::FilterGroups(vGroups, vSlots, ex_audio_pack::ECategory::ALL, "").size(), vGroups.size());
+	const auto vHook = ex_audio_pack::FilterGroups(vGroups, vSlots, ex_audio_pack::ECategory::HOOK, "");
 	ASSERT_FALSE(vHook.empty());
 	for(int Index : vHook)
-		EXPECT_EQ(vGroups[Index].m_pInfo->m_Category, qm_audio_pack::ECategory::HOOK);
+		EXPECT_EQ(vGroups[Index].m_pInfo->m_Category, ex_audio_pack::ECategory::HOOK);
 }
 
 TEST(AudioPackCatalog, SelectingAGroupKeepsItsVariantAndSwitchingGroupsSelectsTheFirstVariant)
 {
 	const auto vSlots = CMenus::BuildAudioPackSlots();
-	const auto vGroups = qm_audio_pack::BuildGroups(vSlots);
-	const auto vGun = qm_audio_pack::FilterGroups(vGroups, vSlots, qm_audio_pack::ECategory::ALL, "wp_gun_fire-01");
+	const auto vGroups = ex_audio_pack::BuildGroups(vSlots);
+	const auto vGun = ex_audio_pack::FilterGroups(vGroups, vSlots, ex_audio_pack::ECategory::ALL, "wp_gun_fire-01");
 	ASSERT_EQ(vGun.size(), 1u);
 	const auto &Gun = vGroups[vGun[0]];
 	ASSERT_GE(Gun.m_vSlotIndices.size(), 2u);
-	EXPECT_EQ(qm_audio_pack::SelectGroupSlot(Gun, Gun.m_vSlotIndices[1]), Gun.m_vSlotIndices[1]);
-	EXPECT_EQ(qm_audio_pack::SelectedGroup(vGroups, Gun.m_vSlotIndices[1]), vGun[0]);
-	const auto vMenu = qm_audio_pack::FilterGroups(vGroups, vSlots, qm_audio_pack::ECategory::ALL, "music_menu.wv");
+	EXPECT_EQ(ex_audio_pack::SelectGroupSlot(Gun, Gun.m_vSlotIndices[1]), Gun.m_vSlotIndices[1]);
+	EXPECT_EQ(ex_audio_pack::SelectedGroup(vGroups, Gun.m_vSlotIndices[1]), vGun[0]);
+	const auto vMenu = ex_audio_pack::FilterGroups(vGroups, vSlots, ex_audio_pack::ECategory::ALL, "music_menu.wv");
 	ASSERT_EQ(vMenu.size(), 1u);
 	const auto &Menu = vGroups[vMenu[0]];
-	EXPECT_EQ(qm_audio_pack::SelectGroupSlot(Menu, Gun.m_vSlotIndices[1]), Menu.m_vSlotIndices.front());
-	EXPECT_EQ(qm_audio_pack::SelectedGroup(vGroups, -1), -1);
+	EXPECT_EQ(ex_audio_pack::SelectGroupSlot(Menu, Gun.m_vSlotIndices[1]), Menu.m_vSlotIndices.front());
+	EXPECT_EQ(ex_audio_pack::SelectedGroup(vGroups, -1), -1);
 }
 
 TEST(AudioPackCatalog, UnrecognizedSoundsRemainAccessibleWithoutInventingUsage)
 {
-	const std::vector<qm_audio_pack::SSlot> vSlots = {{"future.wv", "future_sound", "future.wv", 100, 0, 1}};
-	const auto vGroups = qm_audio_pack::BuildGroups(vSlots);
+	const std::vector<ex_audio_pack::SSlot> vSlots = {{"future.wv", "future_sound", "future.wv", 100, 0, 1}};
+	const auto vGroups = ex_audio_pack::BuildGroups(vSlots);
 	ASSERT_EQ(vGroups.size(), 1u);
-	EXPECT_EQ(vGroups[0].m_pInfo->m_Category, qm_audio_pack::ECategory::OTHER);
-	EXPECT_EQ(vGroups[0].m_pInfo->m_Context, qm_audio_pack::EContext::SERVER_DEPENDENT);
-	EXPECT_EQ(qm_audio_pack::FilterGroups(vGroups, vSlots, qm_audio_pack::ECategory::OTHER, "future.wv").size(), 1u);
+	EXPECT_EQ(vGroups[0].m_pInfo->m_Category, ex_audio_pack::ECategory::OTHER);
+	EXPECT_EQ(vGroups[0].m_pInfo->m_Context, ex_audio_pack::EContext::SERVER_DEPENDENT);
+	EXPECT_EQ(ex_audio_pack::FilterGroups(vGroups, vSlots, ex_audio_pack::ECategory::OTHER, "future.wv").size(), 1u);
 }
 
 TEST(AudioPackEditorLayout, NarrowAndScaledViewsKeepBothPanelsInsideTheViewport)
@@ -273,7 +273,7 @@ TEST(AudioPackEditorLayout, NarrowAndScaledViewsKeepBothPanelsInsideTheViewport)
 		SCOPED_TRACE(Width);
 		SCOPED_TRACE(Scale);
 		const CUIRect View{20.0f, 30.0f, Width, 400.0f};
-		const auto Layout = qm_audio_pack::ResolveEditorLayout(View, Scale);
+		const auto Layout = ex_audio_pack::ResolveEditorLayout(View, Scale);
 		for(const CUIRect &Panel : {Layout.m_Catalog, Layout.m_Workspace})
 		{
 			EXPECT_GE(Panel.w, 0.0f);
@@ -292,8 +292,8 @@ TEST(AudioPackEditorLayout, NarrowAndScaledViewsKeepBothPanelsInsideTheViewport)
 
 TEST(AudioPackEditorLayout, ExtraHeightGoesEntirelyToCandidateFiles)
 {
-	const auto Short = qm_audio_pack::ResolveWorkspaceLayout({12, 20, 350, 290}, 100, 24, 36, 80);
-	const auto Tall = qm_audio_pack::ResolveWorkspaceLayout({12, 20, 350, 490}, 100, 24, 36, 80);
+	const auto Short = ex_audio_pack::ResolveWorkspaceLayout({12, 20, 350, 290}, 100, 24, 36, 80);
+	const auto Tall = ex_audio_pack::ResolveWorkspaceLayout({12, 20, 350, 490}, 100, 24, 36, 80);
 	EXPECT_FLOAT_EQ(Short.m_Details.h, 100);
 	EXPECT_FLOAT_EQ(Tall.m_Details.h, Short.m_Details.h);
 	EXPECT_FLOAT_EQ(Tall.m_Search.h, 24);
@@ -307,12 +307,12 @@ TEST(AudioPackEditorLayout, ExtraHeightGoesEntirelyToCandidateFiles)
 TEST(AudioPackEditorLayout, WrappedDetailsConsumeOnlyAvailableCandidateSpace)
 {
 	const CUIRect View{20, 30, 180, 330};
-	const auto Plain = qm_audio_pack::ResolveWorkspaceLayout(View, 90, 24, 40, 70);
-	const auto Wrapped = qm_audio_pack::ResolveWorkspaceLayout(View, 150, 24, 40, 70);
+	const auto Plain = ex_audio_pack::ResolveWorkspaceLayout(View, 90, 24, 40, 70);
+	const auto Wrapped = ex_audio_pack::ResolveWorkspaceLayout(View, 150, 24, 40, 70);
 	EXPECT_FLOAT_EQ(Plain.m_Footer.y, Wrapped.m_Footer.y);
 	EXPECT_FLOAT_EQ(Wrapped.m_Candidates.y - Plain.m_Candidates.y, 60);
 	EXPECT_FLOAT_EQ(Plain.m_Candidates.h - Wrapped.m_Candidates.h, 60);
-	const auto Overflow = qm_audio_pack::ResolveWorkspaceLayout(View, 540, 24, 40, 70);
+	const auto Overflow = ex_audio_pack::ResolveWorkspaceLayout(View, 540, 24, 40, 70);
 	EXPECT_NEAR(Overflow.m_Candidates.h, 40, 0.001f);
 	EXPECT_GT(Overflow.m_Details.h, 0);
 	EXPECT_LT(Overflow.m_Details.h, 540);
@@ -325,7 +325,7 @@ TEST(AudioPackEditorLayout, ShortOrEmptyWorkspaceClipsWithoutOverlappingHitAreas
 	{
 		SCOPED_TRACE(Height);
 		const CUIRect View{7, 13, 81, Height};
-		const auto Work = qm_audio_pack::ResolveWorkspaceLayout(View, 280, 30, 40, 160);
+		const auto Work = ex_audio_pack::ResolveWorkspaceLayout(View, 280, 30, 40, 160);
 		float Bottom = View.y;
 		for(const CUIRect &Part : {Work.m_Details, Work.m_Search, Work.m_Candidates, Work.m_Footer})
 		{
@@ -351,16 +351,16 @@ TEST(AudioPackEditorLayout, ScrollingShortEditorCanExposeManualInputAndReplaceBu
 	for(float Width : {180.0f, 720.0f})
 	{
 		const float ViewHeight = 32;
-		const float ContentHeight = qm_audio_pack::MinimumEditorHeight(Width, 1, Line, Gap, true);
+		const float ContentHeight = ex_audio_pack::MinimumEditorHeight(Width, 1, Line, Gap, true);
 		ASSERT_GT(ContentHeight, ViewHeight);
 		CUIRect Content{0, 0, Width, ContentHeight};
 		Content.Margin(ui_token::panel::PADDING, &Content);
 		Content.HSplitTop(ui_token::page_title::HEIGHT + Line + ui_token::panel::GAP, nullptr, &Content);
-		auto Workspace = qm_audio_pack::ResolveEditorLayout(Content, 1).m_Workspace;
+		auto Workspace = ex_audio_pack::ResolveEditorLayout(Content, 1).m_Workspace;
 		Workspace.Margin(ui_token::settings::CARD_PADDING, &Workspace);
 		Workspace.HSplitBottom(Line, &Workspace, nullptr);
 		constexpr float FooterHeight = 120;
-		const auto Work = qm_audio_pack::ResolveWorkspaceLayout(Workspace, 500, Line + Gap, 2 * Line, FooterHeight);
+		const auto Work = ex_audio_pack::ResolveWorkspaceLayout(Workspace, 500, Line + Gap, 2 * Line, FooterHeight);
 		EXPECT_GE(Work.m_Candidates.h + 0.001f, 2 * Line);
 		EXPECT_GE(Work.m_Details.h + 0.001f, Line);
 		ASSERT_GE(Work.m_Footer.h + 0.001f, Line);
@@ -380,7 +380,7 @@ TEST(AudioPackEditorLayout, ScrollingShortEditorCanExposeManualInputAndReplaceBu
 
 TEST(AudioPackEditor, OnlyConsecutiveBodyClicksReplaceAndInlinePreviewPreservesSelection)
 {
-	const qm_audio_pack::SFilteredCandidates Filtered{{4, 2}, 0};
+	const ex_audio_pack::SFilteredCandidates Filtered{{4, 2}, 0};
 	for(int PreviewRow : {-1, 0, 1})
 	{
 		SCOPED_TRACE(PreviewRow);
@@ -388,13 +388,13 @@ TEST(AudioPackEditor, OnlyConsecutiveBodyClicksReplaceAndInlinePreviewPreservesS
 		int Selection = -1;
 		char Body;
 		const auto ClickBody = [&](float Time) {
-			return qm_audio_pack::FinishCandidateList(Clicks, Selection, Filtered, 0, -1, Clicks.Click(&Body, Time, vec2(10, 10), 32)).m_Replace;
+			return ex_audio_pack::FinishCandidateList(Clicks, Selection, Filtered, 0, -1, Clicks.Click(&Body, Time, vec2(10, 10), 32)).m_Replace;
 		};
 		EXPECT_FALSE(ClickBody(0));
 		ASSERT_EQ(Selection, 4);
 		if(PreviewRow >= 0)
 		{
-			const auto Preview = qm_audio_pack::FinishCandidateList(Clicks, Selection, Filtered, 0, PreviewRow, false);
+			const auto Preview = ex_audio_pack::FinishCandidateList(Clicks, Selection, Filtered, 0, PreviewRow, false);
 			EXPECT_EQ(Preview.m_PreviewIndex, Filtered.m_vIndices[PreviewRow]);
 			EXPECT_FALSE(Preview.m_Replace);
 			EXPECT_EQ(Selection, 4);
@@ -406,7 +406,7 @@ TEST(AudioPackEditor, OnlyConsecutiveBodyClicksReplaceAndInlinePreviewPreservesS
 
 TEST(AudioPackEditor, PopupSuspendsListNavigationAndRetainsTheActivePane)
 {
-	using namespace qm_audio_pack;
+	using namespace ex_audio_pack;
 	CEditorListFocus Focus;
 	EXPECT_TRUE(Focus.Active(EEditorList::CATALOG, false));
 	EXPECT_FALSE(Focus.Active(EEditorList::CANDIDATES, false));
@@ -424,7 +424,7 @@ TEST(AudioPackEditor, PopupSuspendsListNavigationAndRetainsTheActivePane)
 
 TEST(AudioPackEditor, CurrentPathAndCandidatesPublishTogetherAfterRetry)
 {
-	qm_audio_pack::SEditorCandidates State;
+	ex_audio_pack::SEditorCandidates State;
 	const auto Scan = [](auto &Out) {
 		Out = {"audio/a.wv", "audio/b.wv"};
 		return true;
@@ -450,15 +450,15 @@ TEST(AudioPackEditor, CandidateFilterPreservesVisiblePathAndFallsBackWithinMatch
 	const auto Entries = CMenus::BuildAudioPackCandidateEntries({"audio/base/a.wv", "audio/custom/a.wv", "audio/custom/b.wv"}, "base", "");
 	const int B = CMenus::FindAudioPackCandidateEntryIndex(Entries, "audio/custom/b.wv");
 	ASSERT_GE(B, 0);
-	const auto Visible = qm_audio_pack::FilterCandidates(Entries, "CUSTOM/", B);
+	const auto Visible = ex_audio_pack::FilterCandidates(Entries, "CUSTOM/", B);
 	ASSERT_EQ(Visible.m_vIndices.size(), 2u);
 	ASSERT_GE(Visible.m_SelectedRow, 0);
 	EXPECT_EQ(Visible.m_vIndices.at(Visible.m_SelectedRow), B);
-	const auto Hidden = qm_audio_pack::FilterCandidates(Entries, "/base/", B);
+	const auto Hidden = ex_audio_pack::FilterCandidates(Entries, "/base/", B);
 	ASSERT_EQ(Hidden.m_vIndices.size(), 1u);
 	ASSERT_EQ(Hidden.m_SelectedRow, 0);
 	EXPECT_EQ(Entries.at(Hidden.m_vIndices.front()).m_Path, "audio/base/a.wv");
-	const auto Empty = qm_audio_pack::FilterCandidates(Entries, "absent", B);
+	const auto Empty = ex_audio_pack::FilterCandidates(Entries, "absent", B);
 	EXPECT_TRUE(Empty.m_vIndices.empty());
 	EXPECT_EQ(Empty.m_SelectedRow, -1);
 }
@@ -484,7 +484,7 @@ TEST(AudioPackEditor, InlinePreviewAndRowActivationHaveDisjointHitAreas)
 
 TEST(AudioPackCatalog, EditorCategoriesKeepSpecificSoundsSearchable)
 {
-	using namespace qm_audio_pack;
+	using namespace ex_audio_pack;
 	const auto vSlots = CMenus::BuildAudioPackSlots();
 	const auto vGroups = BuildGroups(vSlots);
 	for(const auto &[Category, Query, SetName] : {

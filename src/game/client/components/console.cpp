@@ -18,26 +18,26 @@
 #include <engine/image.h>
 #include <engine/keys.h>
 #include <engine/shared/config.h>
-#include <engine/shared/qm_storage_layout.h>
+#include <engine/shared/ex_storage_layout.h>
 #include <engine/shared/ringbuffer.h>
 #include <engine/storage.h>
 #include <engine/textrender.h>
 
 #include <generated/client_data.h>
 
-#include <game/client/QmUi/QmAnimResolve.h>
-#include <game/client/QmUi/QmConsoleScroll.h>
-#include <game/client/QmUi/QmConsoleUi.h>
-#include <game/client/QmUi/UiButtons.h>
-#include <game/client/QmUi/UiForms.h>
-#include <game/client/QmUi/UiProgressRing.h>
-#include <game/client/components/qmclient/colored_parts.h>
-#include <game/client/components/qmclient/console_scroll.h>
-#include <game/client/components/qmclient/console_slide.h>
-#include <game/client/components/qmclient/console_syntax_ui.h>
-#include <game/client/components/qmclient/console_text.h>
-#include <game/client/components/qmclient/qm_chat_export.h>
-#include <game/client/components/qmclient/streamer_word_filter.h>
+#include <game/client/ExUi/ExAnimResolve.h>
+#include <game/client/ExUi/ExConsoleScroll.h>
+#include <game/client/ExUi/ExConsoleUi.h>
+#include <game/client/ExUi/UiButtons.h>
+#include <game/client/ExUi/UiForms.h>
+#include <game/client/ExUi/UiProgressRing.h>
+#include <game/client/components/exclient/colored_parts.h>
+#include <game/client/components/exclient/console_scroll.h>
+#include <game/client/components/exclient/console_slide.h>
+#include <game/client/components/exclient/console_syntax_ui.h>
+#include <game/client/components/exclient/console_text.h>
+#include <game/client/components/exclient/ex_chat_export.h>
+#include <game/client/components/exclient/streamer_word_filter.h>
 #include <game/client/gameclient.h>
 #include <game/client/ui.h>
 #include <game/localization.h>
@@ -64,7 +64,7 @@ static float ConsoleLineSpacing(float FontSize)
 {
 	// 配置是像素：把它折成排版层认的「行距倍率」，倍率 = 1 + 追加像素 / 单行字体高。
 	// 这样 12px 就是实打实多出 12 像素，而不是跟着字号浮动的百分比。
-	const float Extra = (float)std::clamp(g_Config.m_QmConsoleLineSpacing, 0, 24);
+	const float Extra = (float)std::clamp(g_Config.m_ExConsoleLineSpacing, 0, 24);
 	const float FontHeight = std::max(1.0f, FontSize);
 	return LINE_SPACING_BASE + Extra / FontHeight;
 }
@@ -79,13 +79,13 @@ static constexpr ColorRGBA LINK_TEXT_COLOR = ColorRGBA(0.2f, 0.65f, 1.0f, 1.0f);
 
 namespace
 {
-	// 控制台特化：一档滚轮 = QmConsoleWheelLines 折算出来的行数，不是设置页那种像素档；
-	// 手感档位、弹簧响应与阻尼、橡皮筋距离仍然全部来自公共配置 QmNativeWheelScrollConfig。
-	SQmScrollConfig ConsoleScrollConfig(float LineHeight, int VisibleLines)
+	// 控制台特化：一档滚轮 = ExConsoleWheelLines 折算出来的行数，不是设置页那种像素档；
+	// 手感档位、弹簧响应与阻尼、橡皮筋距离仍然全部来自公共配置 ExNativeWheelScrollConfig。
+	SExScrollConfig ConsoleScrollConfig(float LineHeight, int VisibleLines)
 	{
-		SQmScrollConfig Config = QmNativeWheelScrollConfig(1.0f, g_Config.m_UiSmoothScrollTime / 1000.0f);
+		SExScrollConfig Config = ExNativeWheelScrollConfig(1.0f, g_Config.m_UiSmoothScrollTime / 1000.0f);
 		const float SafeLine = std::max(1.0f, LineHeight);
-		Config.m_WheelScale = (float)QmConsoleWheelLines(QmWheelStepScale(), VisibleLines) * SafeLine;
+		Config.m_WheelScale = (float)ExConsoleWheelLines(ExWheelStepScale(), VisibleLines) * SafeLine;
 		return Config;
 	}
 } // namespace
@@ -147,7 +147,7 @@ static void TrimAsciiSpaces(std::string &Text)
 		Text = Text.substr(Start, End - Start);
 }
 
-static bool TryParseChatExportLine(const char *pText, const char *pLocalName, QmChatExport::SLine &Line)
+static bool TryParseChatExportLine(const char *pText, const char *pLocalName, ExChatExport::SLine &Line)
 {
 	struct SChatPrefix
 	{
@@ -201,32 +201,32 @@ static bool TryParseChatExportLine(const char *pText, const char *pLocalName, Qm
 }
 
 // 导出任务：字形由主线程分帧光栅化，条目排版、头像合成与 PNG 编码都在后台线程做。
-class CQmChatExportJob : public IJob
+class CExChatExportJob : public IJob
 {
 	IStorage *m_pStorage;
 	std::string m_BaseFilename;
-	QmChatExport::SLabels m_Labels;
+	ExChatExport::SLabels m_Labels;
 	std::vector<std::pair<int, int>> m_vGlyphKeys;
-	QmChatExport::TGlyphs m_Glyphs;
+	ExChatExport::TGlyphs m_Glyphs;
 	size_t m_NextGlyph = 0;
 
 	void Run() override
 	{
 		if(m_Cancelled.load())
 			return;
-		if(!qm_storage::EnsureFolder(m_pStorage, qm_storage::CONTENT_CHAT_LOG_DIR))
+		if(!ex_storage::EnsureFolder(m_pStorage, ex_storage::CONTENT_CHAT_LOG_DIR))
 			return;
-		m_Success = QmChatExport::Export(m_pStorage, m_BaseFilename, m_vLines, m_Glyphs, m_Labels, m_Cancelled, m_CompletedPages);
+		m_Success = ExChatExport::Export(m_pStorage, m_BaseFilename, m_vLines, m_Glyphs, m_Labels, m_Cancelled, m_CompletedPages);
 	}
 
 public:
-	const std::vector<QmChatExport::SLine> m_vLines;
+	const std::vector<ExChatExport::SLine> m_vLines;
 	std::atomic<bool> m_Cancelled{false};
 	std::atomic<int> m_CompletedPages{0};
 	bool m_Queued = false;
 	bool m_Success = false;
 
-	CQmChatExportJob(IStorage *pStorage, std::string BaseFilename, std::vector<QmChatExport::SLine> vLines, QmChatExport::SLabels Labels) :
+	CExChatExportJob(IStorage *pStorage, std::string BaseFilename, std::vector<ExChatExport::SLine> vLines, ExChatExport::SLabels Labels) :
 		m_pStorage(pStorage), m_BaseFilename(std::move(BaseFilename)), m_Labels(std::move(Labels)), m_vLines(std::move(vLines))
 	{
 		std::set<std::pair<int, int>> Keys;
@@ -243,9 +243,9 @@ public:
 		};
 		for(const auto &Line : m_vLines)
 		{
-			AddText(QmChatExport::FONT_MESSAGE, Line.m_Message);
-			AddText(QmChatExport::FONT_NAME, Line.m_Sender);
-			AddText(QmChatExport::FONT_TIME, Line.m_Time);
+			AddText(ExChatExport::FONT_MESSAGE, Line.m_Message);
+			AddText(ExChatExport::FONT_NAME, Line.m_Sender);
+			AddText(ExChatExport::FONT_TIME, Line.m_Time);
 		}
 		m_vGlyphKeys.assign(Keys.begin(), Keys.end());
 	}
@@ -277,7 +277,7 @@ public:
 			float VisualTop = 0.0f;
 			STextSizeProperties Props;
 			Props.m_pVisualTop = &VisualTop;
-			QmChatExport::SGlyph Glyph;
+			ExChatExport::SGlyph Glyph;
 			Glyph.m_Advance = std::max(1, round_to_int(pTextRender->TextWidth(FontSize, aCharacter, Length, -1.0f, 0, Props)));
 			Glyph.m_OffsetY = std::max(0, round_to_int(VisualTop));
 			const int MaskWidth = FontSize * 3;
@@ -326,7 +326,7 @@ class CConsoleLogger : public ILogger
 	std::string m_PendingColorSpansSystem GUARDED_BY(m_PendingColorSpansLock);
 	std::string m_PendingColorSpansMessage GUARDED_BY(m_PendingColorSpansLock);
 	std::vector<CGameConsole::SColorSpan> m_vPendingColorSpans GUARDED_BY(m_PendingColorSpansLock);
-	std::shared_ptr<const QmChatExport::SMetadata> m_pPendingChatMetadata GUARDED_BY(m_PendingColorSpansLock);
+	std::shared_ptr<const ExChatExport::SMetadata> m_pPendingChatMetadata GUARDED_BY(m_PendingColorSpansLock);
 
 public:
 	CConsoleLogger(CGameConsole *pConsole) :
@@ -337,7 +337,7 @@ public:
 
 	void Log(const CLogMessage *pMessage) override REQUIRES(!m_ConsoleMutex);
 	void OnConsoleDeletion() REQUIRES(!m_ConsoleMutex);
-	void SetPendingColorSpans(const char *pSystem, const char *pMessage, const CGameConsole::SColorSpan *pColorSpans, size_t NumColorSpans, std::shared_ptr<const QmChatExport::SMetadata> pChatMetadata) REQUIRES(!m_PendingColorSpansLock);
+	void SetPendingColorSpans(const char *pSystem, const char *pMessage, const CGameConsole::SColorSpan *pColorSpans, size_t NumColorSpans, std::shared_ptr<const ExChatExport::SMetadata> pChatMetadata) REQUIRES(!m_PendingColorSpansLock);
 	void ClearPendingColorSpans() REQUIRES(!m_PendingColorSpansLock);
 };
 
@@ -358,7 +358,7 @@ void CConsoleLogger::Log(const CLogMessage *pMessage)
 	if(m_pConsole)
 	{
 		std::vector<CGameConsole::SColorSpan> vColorSpans;
-		std::shared_ptr<const QmChatExport::SMetadata> pChatMetadata;
+		std::shared_ptr<const ExChatExport::SMetadata> pChatMetadata;
 		{
 			const CLockScope ColorSpansLockScope(m_PendingColorSpansLock);
 			if(m_PendingColorSpansSystem == pMessage->m_aSystem && m_PendingColorSpansMessage == pMessage->Message())
@@ -376,7 +376,7 @@ void CConsoleLogger::Log(const CLogMessage *pMessage)
 	}
 }
 
-void CConsoleLogger::SetPendingColorSpans(const char *pSystem, const char *pMessage, const CGameConsole::SColorSpan *pColorSpans, size_t NumColorSpans, std::shared_ptr<const QmChatExport::SMetadata> pChatMetadata)
+void CConsoleLogger::SetPendingColorSpans(const char *pSystem, const char *pMessage, const CGameConsole::SColorSpan *pColorSpans, size_t NumColorSpans, std::shared_ptr<const ExChatExport::SMetadata> pChatMetadata)
 {
 	const CLockScope LockScope(m_PendingColorSpansLock);
 	m_PendingColorSpansSystem = pSystem;
@@ -525,10 +525,10 @@ void CGameConsole::CInstance::PumpBacklogPending()
 	{
 		const int PreviousLineCount = pEntry->m_LineCount;
 		// 在主线程处理输出副本；同一词表版本内每条记录只做一次匹配。
-		if(g_Config.m_QmStreamerFilterWords && pEntry->m_StreamerWordsRevision != QmStreamerWordFilter::Revision())
+		if(g_Config.m_ExStreamerFilterWords && pEntry->m_StreamerWordsRevision != ExStreamerWordFilter::Revision())
 		{
-			pEntry->m_StreamerWordsRevision = QmStreamerWordFilter::Revision();
-			const bool TextChanged = QmStreamerWordFilter::Filter(pEntry->m_aText, true);
+			pEntry->m_StreamerWordsRevision = ExStreamerWordFilter::Revision();
+			const bool TextChanged = ExStreamerWordFilter::Filter(pEntry->m_aText, true);
 			if(TextChanged)
 			{
 				StreamerTextChanged = true;
@@ -541,9 +541,9 @@ void CGameConsole::CInstance::PumpBacklogPending()
 			const auto MetadataIt = m_ChatMetadataByExportId.find(pEntry->m_ExportId);
 			if(MetadataIt != m_ChatMetadataByExportId.end())
 			{
-				auto pMetadata = std::make_shared<QmChatExport::SMetadata>(*MetadataIt->second);
-				bool MetadataChanged = QmStreamerWordFilter::Filter(pMetadata->m_Sender, true);
-				MetadataChanged |= QmStreamerWordFilter::Filter(pMetadata->m_Message, true);
+				auto pMetadata = std::make_shared<ExChatExport::SMetadata>(*MetadataIt->second);
+				bool MetadataChanged = ExStreamerWordFilter::Filter(pMetadata->m_Sender, true);
+				MetadataChanged |= ExStreamerWordFilter::Filter(pMetadata->m_Message, true);
 				if(MetadataChanged)
 					MetadataIt->second = std::move(pMetadata);
 			}
@@ -592,19 +592,19 @@ void CGameConsole::ForceUpdateRemoteCompletionSuggestions()
 	m_LocalConsole.m_CompletionDirty = true;
 }
 
-QmConsoleSyntax::SSources CGameConsole::CInstance::CompletionSources() const
+ExConsoleSyntax::SSources CGameConsole::CInstance::CompletionSources() const
 {
-	return QmConsoleLanguage::Sources(*m_pGameConsole->Console(), *m_pGameConsole->ConfigManager(),
+	return ExConsoleLanguage::Sources(*m_pGameConsole->Console(), *m_pGameConsole->ConfigManager(),
 		*m_pGameConsole->Input(), *m_pGameConsole->Client(), *m_pGameConsole->Storage(), m_pGameConsole->m_CompletionCfgFiles);
 }
 
-QmConsoleSyntax::SGhostInput CGameConsole::CInstance::GhostInput() const
+ExConsoleSyntax::SGhostInput CGameConsole::CInstance::GhostInput() const
 {
 	return {m_SearchInput.IsSearching(), IsInputHidden(), m_Input.HasSelection(),
 		m_pGameConsole->Input()->HasComposition(), m_CompletionCycle.Selected() >= 0};
 }
 
-bool CGameConsole::CInstance::ApplyCompletionEdit(const std::optional<QmConsoleSyntax::SEdit> &Edit, bool KeepCycle)
+bool CGameConsole::CInstance::ApplyCompletionEdit(const std::optional<ExConsoleSyntax::SEdit> &Edit, bool KeepCycle)
 {
 	if(!Edit)
 		return false;
@@ -619,13 +619,13 @@ bool CGameConsole::CInstance::ApplyCompletionEdit(const std::optional<QmConsoleS
 bool CGameConsole::CInstance::UpdateCompletionSuggestions(bool KeepCycle)
 try
 {
-	using namespace QmConsoleSyntax;
+	using namespace ExConsoleSyntax;
 	if(m_SearchInput.IsSearching() || IsInputHidden())
 		return false;
 	const std::string_view Text(GetString());
 	const size_t Cursor = m_Input.GetCursorOffset();
 	const auto &Client = *m_pGameConsole->Client();
-	const bool Ready = QmConsoleLanguage::RemoteReady(Client);
+	const bool Ready = ExConsoleLanguage::RemoteReady(Client);
 	const bool Temp = Client.UseTempRconCommands();
 	if(!m_CompletionDirty && Text == m_AnalyzedText && Cursor == m_AnalyzedCursor &&
 		Ready == m_AnalyzedRemoteReady && Temp == m_AnalyzedTempCommands)
@@ -742,7 +742,7 @@ bool CGameConsole::CInstance::OnInput(const IInput::CEvent &Event)
 		if(m_Type == CONSOLETYPE_LOCAL && !m_ChatExportMode && m_pGameConsole->Input()->AltIsPressed() &&
 			Event.m_Key >= KEY_1 && Event.m_Key <= KEY_5 && !m_pGameConsole->Input()->HasComposition())
 		{
-			SetLogFilterMask(QmToggleConsoleLogFilterCategory(m_LogFilterMask, LogFilterCategoryForButton(Event.m_Key - KEY_1)));
+			SetLogFilterMask(ExToggleConsoleLogFilterCategory(m_LogFilterMask, LogFilterCategoryForButton(Event.m_Key - KEY_1)));
 			Handled = true;
 		}
 		else if(Event.m_Key == KEY_RETURN || Event.m_Key == KEY_KP_ENTER)
@@ -823,14 +823,14 @@ bool CGameConsole::CInstance::OnInput(const IInput::CEvent &Event)
 		else if((Event.m_Key == KEY_RIGHT || Event.m_Key == KEY_END) && m_GhostVisible &&
 			!m_pGameConsole->Input()->ShiftIsPressed() && !m_pGameConsole->Input()->ModifierIsPressed() &&
 			!m_pGameConsole->Input()->AltIsPressed() && UpdateCompletionSuggestions() && m_GhostVisible &&
-			ApplyCompletionEdit(QmConsoleSyntax::AcceptGhost(GetString(), m_Input.GetCursorOffset(), m_Analysis.m_Completion,
+			ApplyCompletionEdit(ExConsoleSyntax::AcceptGhost(GetString(), m_Input.GetCursorOffset(), m_Analysis.m_Completion,
 				GhostInput(), CompletionSources(), m_Input.GetMaxSize())))
 		{
 			Handled = true;
 		}
 		else if(Event.m_Key == KEY_PAGEUP)
 		{
-			// 翻页也走统一推进：位移交给 CQmScrollState，逐帧逼近而不是整屏瞬移。
+			// 翻页也走统一推进：位移交给 CExScrollState，逐帧逼近而不是整屏瞬移。
 			m_Scroll.Page(1);
 			Handled = true;
 		}
@@ -842,7 +842,7 @@ bool CGameConsole::CInstance::OnInput(const IInput::CEvent &Event)
 		else if(Event.m_Key == KEY_MOUSE_WHEEL_UP)
 		{
 			// 每档滚多行。行数以控制台语义基准乘全站倍率，再由公共滚动物理逐帧逼近
-			// （见 QmConsoleScroll.h）；不再把 ex_ui_scroll_step 当像素步长除以行高。
+			// （见 ExConsoleScroll.h）；不再把 ex_ui_scroll_step 当像素步长除以行高。
 			m_Scroll.Wheel(1, m_pGameConsole->Input()->AltIsPressed());
 			Handled = true;
 		}
@@ -888,7 +888,7 @@ bool CGameConsole::CInstance::OnInput(const IInput::CEvent &Event)
 	return Handled;
 }
 
-void CGameConsole::CInstance::PrintLine(const char *pLine, int Len, ColorRGBA PrintColor, const SColorSpan *pColorSpans, size_t NumColorSpans, std::shared_ptr<const QmChatExport::SMetadata> pChatMetadata, bool CommandEcho)
+void CGameConsole::CInstance::PrintLine(const char *pLine, int Len, ColorRGBA PrintColor, const SColorSpan *pColorSpans, size_t NumColorSpans, std::shared_ptr<const ExChatExport::SMetadata> pChatMetadata, bool CommandEcho)
 {
 	// We must ensure that no log messages are printed while owning
 	// m_BacklogPendingLock or this will result in a dead lock.
@@ -897,7 +897,7 @@ void CGameConsole::CInstance::PrintLine(const char *pLine, int Len, ColorRGBA Pr
 	pEntry->m_YOffset = -1.0f;
 	pEntry->m_PrintColor = PrintColor;
 	pEntry->m_Length = Len;
-	pEntry->m_LogCategory = CommandEcho ? QM_CONSOLE_LOG_CATEGORY_COMMAND : QmClassifyConsoleLogLine(pLine, (size_t)Len);
+	pEntry->m_LogCategory = CommandEcho ? EX_CONSOLE_LOG_CATEGORY_COMMAND : ExClassifyConsoleLogLine(pLine, (size_t)Len);
 	pEntry->m_ExportId = m_NextExportId++;
 	pEntry->m_ExportSelected = false;
 	pEntry->m_CommandEcho = CommandEcho;
@@ -915,25 +915,25 @@ int CGameConsole::CInstance::LogFilterCategoryForButton(int ButtonIndex)
 {
 	switch(ButtonIndex)
 	{
-	case 0: return QM_CONSOLE_LOG_CATEGORY_ALL;
-	case 1: return QM_CONSOLE_LOG_CATEGORY_PLAYER;
-	case 2: return QM_CONSOLE_LOG_CATEGORY_SYSTEM;
-	case 3: return QM_CONSOLE_LOG_CATEGORY_COMMAND;
-	case 4: return QM_CONSOLE_LOG_CATEGORY_BINDS;
-	default: return QM_CONSOLE_LOG_CATEGORY_ALL;
+	case 0: return EX_CONSOLE_LOG_CATEGORY_ALL;
+	case 1: return EX_CONSOLE_LOG_CATEGORY_PLAYER;
+	case 2: return EX_CONSOLE_LOG_CATEGORY_SYSTEM;
+	case 3: return EX_CONSOLE_LOG_CATEGORY_COMMAND;
+	case 4: return EX_CONSOLE_LOG_CATEGORY_BINDS;
+	default: return EX_CONSOLE_LOG_CATEGORY_ALL;
 	}
 }
 
 bool CGameConsole::CInstance::MatchesLogFilter(const CBacklogEntry *pEntry) const
 {
 	// 分类在 PrintLine 时已存进条目，这里不再按行文本重新分类。
-	return pEntry != nullptr && QmConsoleLogCategoryPassesFilter(pEntry->m_LogCategory, m_LogFilterMask);
+	return pEntry != nullptr && ExConsoleLogCategoryPassesFilter(pEntry->m_LogCategory, m_LogFilterMask);
 }
 
 void CGameConsole::CInstance::SetLogFilterMask(int Mask)
 {
 	// 空掩码表示四类全部排除；顶栏按钮仍保留，用户可以逐类恢复或点「全部」。
-	const int Normalized = QmNormalizeConsoleLogFilterMask(Mask);
+	const int Normalized = ExNormalizeConsoleLogFilterMask(Mask);
 	if(m_LogFilterMask == Normalized)
 		return;
 	m_LogFilterMask = Normalized;
@@ -952,7 +952,7 @@ void CGameConsole::CInstance::SetLogFilterMask(int Mask)
 
 	// 顶栏分类选择跨启动保留；只写变量，落盘交给常规配置保存
 	if(m_Type == CONSOLETYPE_LOCAL)
-		g_Config.m_QmConsoleFilterMask = Normalized;
+		g_Config.m_ExConsoleFilterMask = Normalized;
 }
 
 int CGameConsole::CInstance::TotalBacklogLines()
@@ -980,7 +980,7 @@ void CGameConsole::CInstance::InvalidateTotalBacklogLines()
 bool CGameConsole::CInstance::IsChatExportableEntry(const CBacklogEntry *pEntry) const
 {
 	// 导出只针对玩家聊天行；分类已存进条目，直接按位判断。
-	return pEntry != nullptr && (pEntry->m_LogCategory & QM_CONSOLE_LOG_CATEGORY_PLAYER) != 0;
+	return pEntry != nullptr && (pEntry->m_LogCategory & EX_CONSOLE_LOG_CATEGORY_PLAYER) != 0;
 }
 
 void CGameConsole::CInstance::ClearChatExportSelection()
@@ -1049,7 +1049,7 @@ void CGameConsole::CInstance::SetChatExportMode(bool Enable)
 			SetSearching(false);
 		ClearChatExportSelection();
 		m_ChatExportPreviousFilterMask = m_LogFilterMask;
-		SetLogFilterMask(QM_CONSOLE_LOG_CATEGORY_PLAYER);
+		SetLogFilterMask(EX_CONSOLE_LOG_CATEGORY_PLAYER);
 		m_ChatExportMode = true;
 		m_Selection.Clear();
 		m_MouseIsPress = false;
@@ -1116,14 +1116,14 @@ float CGameConsole::CInstance::FontSize() const
 {
 	// 本地/远程共用同一档字号：远程控制台的日志、页脚和头部都跟随
 	// 「控制台字号」设置，不再固定为 10，切换 F1/F2 时文字大小保持一致。
-	return QmConsoleAppearance::FontSize(g_Config.m_QmConsoleFontSize);
+	return ExConsoleAppearance::FontSize(g_Config.m_ExConsoleFontSize);
 }
 
-QmConsoleUi::SLogTextLayout CGameConsole::CInstance::BacklogTextLayout() const
+ExConsoleUi::SLogTextLayout CGameConsole::CInstance::BacklogTextLayout() const
 {
 	const float Width = m_pGameConsole->Ui()->Screen()->w - 10.0f - CONSOLE_SCROLLBAR_WIDTH - CONSOLE_SCROLLBAR_MARGIN;
 	const float Font = FontSize();
-	return QmConsoleUi::LogTextLayout(Width, m_ChatExportMode, Font, ConsoleLineSpacing(Font));
+	return ExConsoleUi::LogTextLayout(Width, m_ChatExportMode, Font, ConsoleLineSpacing(Font));
 }
 
 bool CGameConsole::CInstance::ParseEntryColors(const CBacklogEntry *pEntry) const
@@ -1131,7 +1131,7 @@ bool CGameConsole::CInstance::ParseEntryColors(const CBacklogEntry *pEntry) cons
 	return pEntry->m_Length > (size_t)str_length("xxxx-xx-xx xx:xx:xx x ") && str_startswith(pEntry->m_aText + str_length("xxxx-xx-xx xx:xx:xx x "), "chat/client");
 }
 
-CQmConsoleSelection::CPosition CGameConsole::CInstance::SelectionPositionAt(vec2 Position, float LogBottom, float LineHeight)
+CExConsoleSelection::CPosition CGameConsole::CInstance::SelectionPositionAt(vec2 Position, float LogBottom, float LineHeight)
 {
 	float EntryBottom = LogBottom;
 	int SkippedLines = 0;
@@ -1148,7 +1148,7 @@ CQmConsoleSelection::CPosition CGameConsole::CInstance::SelectionPositionAt(vec2
 		}
 		if(First)
 		{
-			EntryBottom += QmConsoleLineStackOffset(m_BacklogCurLine, SkippedLines, LineHeight, 0.0f);
+			EntryBottom += ExConsoleLineStackOffset(m_BacklogCurLine, SkippedLines, LineHeight, 0.0f);
 			First = false;
 		}
 		pOldestEntry = pEntry;
@@ -1161,7 +1161,7 @@ CQmConsoleSelection::CPosition CGameConsole::CInstance::SelectionPositionAt(vec2
 		}
 		EntryBottom = EntryTop;
 	}
-	return pOldestEntry ? CQmConsoleSelection::CPosition{pOldestEntry->m_ExportId, 0} : CQmConsoleSelection::CPosition{};
+	return pOldestEntry ? CExConsoleSelection::CPosition{pOldestEntry->m_ExportId, 0} : CExConsoleSelection::CPosition{};
 }
 
 bool CGameConsole::CInstance::BuildSelectionText(std::string &Result)
@@ -1248,7 +1248,7 @@ void CGameConsole::CInstance::UpdateSearch()
 		ITextRender *pTextRender = m_pGameConsole->Ui()->TextRender();
 		const float LineWidth = BacklogTextLayout().m_LineWidth;
 		int EntryLine = 0;
-		std::vector<QmConsoleText::SRange> vMatches;
+		std::vector<ExConsoleText::SRange> vMatches;
 		for(CBacklogEntry *pEntry = m_Backlog.Last(); pEntry; pEntry = m_Backlog.Prev(pEntry))
 		{
 			if(pEntry->m_LineCount == -1 || pEntry->m_ColorPreparationPending)
@@ -1259,7 +1259,7 @@ void CGameConsole::CInstance::UpdateSearch()
 			if(ColoredParts.ParseFailed() || pEntry->m_ColorPreparationPending)
 				return false;
 			const char *pText = ColoredParts.Text();
-			if(!QmConsoleSearch::TryCollect(pText, pSearchText, vMatches))
+			if(!ExConsoleSearch::TryCollect(pText, pSearchText, vMatches))
 				return false;
 			const int EntryLineCount = pEntry->m_LineCount;
 			for(const auto &Match : vMatches)
@@ -1348,12 +1348,12 @@ bool CGameConsole::CInstance::ExportSelectedChat()
 	if(LocalClientId >= 0 && LocalClientId < MAX_CLIENTS)
 		pLocalName = m_pGameConsole->GameClient()->m_aClients[LocalClientId].m_aName;
 
-	std::vector<QmChatExport::SLine> vLines;
+	std::vector<ExChatExport::SLine> vLines;
 	for(CBacklogEntry *pEntry = m_Backlog.First(); pEntry; pEntry = m_Backlog.Next(pEntry))
 	{
 		if(!IsChatExportableEntry(pEntry) || !pEntry->m_ExportSelected)
 			continue;
-		QmChatExport::SLine Line;
+		ExChatExport::SLine Line;
 		if(!TryParseChatExportLine(pEntry->m_aText, pLocalName, Line))
 			continue;
 		// 打印时记下的身份与头像优先于事后解析：改名或换皮肤不影响历史消息。
@@ -1377,9 +1377,9 @@ bool CGameConsole::CInstance::ExportSelectedChat()
 	char aTimestamp[20];
 	str_timestamp(aTimestamp, sizeof(aTimestamp));
 	char aBaseFilename[IO_MAX_PATH_LENGTH];
-	str_format(aBaseFilename, sizeof(aBaseFilename), "%s/local_chat_export_%s_%lld", qm_storage::CONTENT_CHAT_LOG_DIR, aTimestamp, (long long)time_get_nanoseconds().count());
-	QmChatExport::SLabels Labels{Localize("EXclient chat log"), Localize("Total"), Localize("Messages")};
-	m_pChatExportJob = std::make_shared<CQmChatExportJob>(m_pGameConsole->Storage(), aBaseFilename, std::move(vLines), std::move(Labels));
+	str_format(aBaseFilename, sizeof(aBaseFilename), "%s/local_chat_export_%s_%lld", ex_storage::CONTENT_CHAT_LOG_DIR, aTimestamp, (long long)time_get_nanoseconds().count());
+	ExChatExport::SLabels Labels{Localize("EXclient chat log"), Localize("Total"), Localize("Messages")};
+	m_pChatExportJob = std::make_shared<CExChatExportJob>(m_pGameConsole->Storage(), aBaseFilename, std::move(vLines), std::move(Labels));
 	return true;
 }
 
@@ -1481,7 +1481,7 @@ static float ConsoleScaleFunc(float t)
 // 弹簧只负责视觉高度，所以打开时输入框照常立刻可用，回弹尾巴继续在动。
 static uint64_t ConsoleSlideNodeKey()
 {
-	static const uint64_t s_NodeKey = BuildUiAnimNodeKey(static_cast<uint64_t>(str_quickhash("qm_console_slide")), 0);
+	static const uint64_t s_NodeKey = BuildUiAnimNodeKey(static_cast<uint64_t>(str_quickhash("ex_console_slide")), 0);
 	return s_NodeKey;
 }
 
@@ -1497,7 +1497,7 @@ static void StartConsoleSlide(CUiV2AnimationRuntime &AnimRuntime, float Target, 
 	Request.m_Property = EUiAnimProperty::SCALE;
 	Request.m_Target = Target;
 	Request.m_Transition.m_Driver = EUiAnimDriver::SPRING;
-	Request.m_Transition.m_Spring = QmConsoleSlideSpring(Target >= 1.0f, g_Config.m_QmConsoleSlideFeel);
+	Request.m_Transition.m_Spring = ExConsoleSlideSpring(Target >= 1.0f, g_Config.m_ExConsoleSlideFeel);
 	Request.m_Transition.m_Priority = 2;
 	// 快速反复开合时后一次立刻接管，不排队。
 	Request.m_Transition.m_Interrupt = EUiAnimInterruptPolicy::REPLACE;
@@ -1515,13 +1515,13 @@ static uint64_t ConsoleToolbarNodeKey(const char *pScope, int Index)
 // 当前值续接，不把两套布局硬切在同一帧。
 static uint64_t ConsoleTypeBlendNodeKey()
 {
-	static const uint64_t s_NodeKey = BuildUiAnimNodeKey(static_cast<uint64_t>(str_quickhash("qm_console_type_blend")), 0);
+	static const uint64_t s_NodeKey = BuildUiAnimNodeKey(static_cast<uint64_t>(str_quickhash("ex_console_type_blend")), 0);
 	return s_NodeKey;
 }
 
 static uint64_t ConsoleHeaderNodeKey()
 {
-	static const uint64_t s_NodeKey = BuildUiAnimNodeKey(static_cast<uint64_t>(str_quickhash("qm_console_header_presence")), 0);
+	static const uint64_t s_NodeKey = BuildUiAnimNodeKey(static_cast<uint64_t>(str_quickhash("ex_console_header_presence")), 0);
 	return s_NodeKey;
 }
 
@@ -1566,7 +1566,7 @@ void CGameConsole::OnRender()
 	float Progress = Duration > 0.0f ? std::clamp((Client()->GlobalTime() - m_StateChangeStart) / Duration, 0.0f, 1.0f) : 1.0f;
 	// 下拉/收回的高度比例改由弹簧轨道提供。状态机仍按 GlobalTime() 走：
 	// OPENING 到点就切 OPEN（输入框照常立刻激活），关闭动画期间 OnInput 已让出输入。
-	const bool SlideEnabled = g_Config.m_QmUiMotionLevel > 0 && GameClient()->UiRuntimeV2()->Enabled();
+	const bool SlideEnabled = g_Config.m_ExUiMotionLevel > 0 && GameClient()->UiRuntimeV2()->Enabled();
 	const uint64_t SlideNode = ConsoleSlideNodeKey();
 	CUiV2AnimationRuntime *pAnimRuntime = SlideEnabled ? &GameClient()->UiRuntimeV2()->AnimRuntime() : nullptr;
 
@@ -1606,7 +1606,7 @@ void CGameConsole::OnRender()
 	Ui()->MapScreen();
 	const bool LocalConsole = m_ConsoleType == CONSOLETYPE_LOCAL;
 	const float FontSize = pConsole->FontSize();
-	const auto Palette = QmConsoleAppearance::Palette(g_Config);
+	const auto Palette = ExConsoleAppearance::Palette(g_Config);
 	const bool SettingsOpen = Ui()->IsPopupVisible(&m_SettingsPopupId);
 	const bool FontChanged = pConsole->m_LastFontSize != FontSize;
 	if(FontChanged)
@@ -1662,7 +1662,7 @@ void CGameConsole::OnRender()
 
 	const bool ToolbarTargetVisible = LocalConsole && m_ConsoleState != CONSOLE_CLOSING;
 	const bool ExportMode = pConsole->m_ChatExportMode;
-	const bool ToolbarMotionEnabled = pAnimRuntime != nullptr && g_Config.m_QmUiMotionLevel > 0;
+	const bool ToolbarMotionEnabled = pAnimRuntime != nullptr && g_Config.m_ExUiMotionLevel > 0;
 	const bool NormalActions = ToolbarTargetVisible && !ExportMode;
 	const bool ExportActions = ToolbarTargetVisible && ExportMode;
 	const bool Searching = pConsole->m_SearchInput.IsSearching();
@@ -1691,11 +1691,11 @@ void CGameConsole::OnRender()
 	for(int i = 0; i < CInstance::LOG_FILTER_BUTTON_COUNT; ++i)
 	{
 		aFilterPresence[i] = m_ToolbarFilterMotion.Resolve(pAnimRuntime,
-			ConsoleToolbarNodeKey("qm_console_toolbar_filter_presence", i), static_cast<size_t>(i),
+			ConsoleToolbarNodeKey("ex_console_toolbar_filter_presence", i), static_cast<size_t>(i),
 			FilterTargetPresent, ToolbarMotionEnabled, ui_token::motion::NAVIGATION_APPEAR);
 		if(aFilterPresence[i] > 0.001f)
 		{
-			CurrentFilterWidth += QmConsoleUi::ToolbarFlowGap(FilterSpacing, HasVisibleFilter, aFilterPresence[i]);
+			CurrentFilterWidth += ExConsoleUi::ToolbarFlowGap(FilterSpacing, HasVisibleFilter, aFilterPresence[i]);
 			CurrentFilterWidth += aFilterWidths[i] * aFilterPresence[i];
 			HasVisibleFilter = true;
 		}
@@ -1716,14 +1716,14 @@ void CGameConsole::OnRender()
 	{
 		SToolbarAction &Action = aActions[i];
 		Action.m_Presence = m_ToolbarActionMotion.Resolve(pAnimRuntime,
-			ConsoleToolbarNodeKey("qm_console_toolbar_action_presence", i), static_cast<size_t>(i),
+			ConsoleToolbarNodeKey("ex_console_toolbar_action_presence", i), static_cast<size_t>(i),
 			Action.m_Present, ToolbarMotionEnabled, ui_token::motion::NAVIGATION_APPEAR);
-		Action.m_CurrentWidth = QmConsoleUi::ResolveToolbarWidth(pAnimRuntime,
-			ConsoleToolbarNodeKey("qm_console_toolbar_action_width", i), Action.m_Width,
+		Action.m_CurrentWidth = ExConsoleUi::ResolveToolbarWidth(pAnimRuntime,
+			ConsoleToolbarNodeKey("ex_console_toolbar_action_width", i), Action.m_Width,
 			ToolbarMotionEnabled, ui_token::motion::TAB_SWITCH);
 		if(Action.m_Presence > 0.001f)
 		{
-			CurrentActionWidth += QmConsoleUi::ToolbarFlowGap(FilterSpacing, HasVisibleAction, Action.m_Presence);
+			CurrentActionWidth += ExConsoleUi::ToolbarFlowGap(FilterSpacing, HasVisibleAction, Action.m_Presence);
 			CurrentActionWidth += Action.m_CurrentWidth * Action.m_Presence;
 			HasVisibleAction = true;
 		}
@@ -1740,9 +1740,9 @@ void CGameConsole::OnRender()
 #if defined(CONF_PLATFORM_IOS)
 	ToolbarRightMargin = FontSize * 2.0f + 10.0f;
 #endif
-	const auto Toolbar = QmConsoleUi::LayoutToolbarAnimated(Screen.w - ToolbarRightMargin, TargetFilterWidth, TargetActionWidth,
+	const auto Toolbar = ExConsoleUi::LayoutToolbarAnimated(Screen.w - ToolbarRightMargin, TargetFilterWidth, TargetActionWidth,
 		CurrentFilterWidth, CurrentActionWidth, FontSize + 16.0f);
-	const float TypeBlend = QmConsoleUi::ResolveConsoleTypeBlend(pAnimRuntime, ConsoleTypeBlendNodeKey(),
+	const float TypeBlend = ExConsoleUi::ResolveConsoleTypeBlend(pAnimRuntime, ConsoleTypeBlendNodeKey(),
 		m_ConsoleType == CONSOLETYPE_REMOTE, ToolbarMotionEnabled, ui_token::motion::TAB_SWITCH);
 	const float HeaderPresence = m_HeaderPresenceMotion.Resolve(pAnimRuntime, ConsoleHeaderNodeKey(), 0,
 		!LocalConsole && m_ConsoleState != CONSOLE_CLOSING, ToolbarMotionEnabled, ui_token::motion::NAVIGATION_APPEAR);
@@ -1756,13 +1756,13 @@ void CGameConsole::OnRender()
 	const unsigned PreviousRenderFlags = TextRender()->GetRenderFlags();
 	const EFontPreset PreviousFontPreset = TextRender()->GetFontPreset();
 	if(LocalConsole)
-		TextRender()->TextOutlineColor(ResolveUiSurfaceForeground(Palette.m_aColors[QmConsoleAppearance::TEXT]).WithAlpha(PreviousTextOutlineColor.a));
+		TextRender()->TextOutlineColor(ResolveUiSurfaceForeground(Palette.m_aColors[ExConsoleAppearance::TEXT]).WithAlpha(PreviousTextOutlineColor.a));
 
 	float ConsoleHeightScale;
 	if(pAnimRuntime != nullptr)
 	{
 		// 弹簧值就是高度比例，策略见 console_slide.h：只允许 [0, 1]。
-		ConsoleHeightScale = QmConsoleSlideHeightScale(pAnimRuntime->GetValue(SlideNode, EUiAnimProperty::SCALE, 1.0f));
+		ConsoleHeightScale = ExConsoleSlideHeightScale(pAnimRuntime->GetValue(SlideNode, EUiAnimProperty::SCALE, 1.0f));
 	}
 	else if(m_ConsoleState == CONSOLE_OPENING)
 		ConsoleHeightScale = ConsoleScaleFunc(Progress);
@@ -1776,12 +1776,12 @@ void CGameConsole::OnRender()
 	const ColorRGBA RemoteBackground = ui_token::console_remote::BACKGROUND;
 	const ColorRGBA RemoteBorder = ui_token::console_remote::BORDER;
 	const ColorRGBA RemoteShadow = ui_token::console_remote::SHADOW;
-	const ColorRGBA ShadowColor = QmConsoleUi::MixColor(Palette.m_Shadow, RemoteShadow, TypeBlend);
+	const ColorRGBA ShadowColor = ExConsoleUi::MixColor(Palette.m_Shadow, RemoteShadow, TypeBlend);
 	const ColorRGBA TransparentColor = ShadowColor.WithAlpha(0.0f);
-	const ColorRGBA HeaderColor = QmConsoleUi::MixColor(Palette.m_Panel, RemoteBorder, TypeBlend);
-	const ColorRGBA BorderColor = QmConsoleUi::MixColor(Palette.m_Border, RemoteBorder, TypeBlend);
+	const ColorRGBA HeaderColor = ExConsoleUi::MixColor(Palette.m_Panel, RemoteBorder, TypeBlend);
+	const ColorRGBA BorderColor = ExConsoleUi::MixColor(Palette.m_Border, RemoteBorder, TypeBlend);
 	const CUIRect ConsoleClip = {0.0f, 0.0f, Screen.w, ConsoleHeight};
-	const CUIRect HeaderClip = {0.0f, 0.0f, Screen.w, QmConsoleUi::ClampPanelHeight(RowHeight, ConsoleHeight)};
+	const CUIRect HeaderClip = {0.0f, 0.0f, Screen.w, ExConsoleUi::ClampPanelHeight(RowHeight, ConsoleHeight)};
 
 	const int ConsoleStateAtRenderStart = m_ConsoleState;
 	const bool RestoreUiEnabled = Ui()->Enabled();
@@ -1798,7 +1798,7 @@ void CGameConsole::OnRender()
 	}
 
 	// 在日志和控制台背板之前保存底层画面，二级面板不透出清晰日志。
-	if(SettingsOpen && g_Config.m_QmGaussianBlur)
+	if(SettingsOpen && g_Config.m_ExGaussianBlur)
 		Ui()->PrepareGaussianBlur();
 
 	// 两种控制台均只模糊底层画面一次，各自背板与工具栏不重复模糊。
@@ -1806,8 +1806,8 @@ void CGameConsole::OnRender()
 	const float LocalBackgroundAlpha = 1.0f - TypeBlend;
 	if(LocalBackgroundAlpha > 0.001f)
 	{
-		QmConsoleUi::DrawPanel(Ui(), {0.0f, 0.0f, Screen.w, ConsoleHeight},
-			Palette.m_aColors[QmConsoleAppearance::BACKGROUND].WithMultipliedAlpha(LocalBackgroundAlpha));
+		ExConsoleUi::DrawPanel(Ui(), {0.0f, 0.0f, Screen.w, ConsoleHeight},
+			Palette.m_aColors[ExConsoleAppearance::BACKGROUND].WithMultipliedAlpha(LocalBackgroundAlpha));
 	}
 	if(TypeBlend > 0.001f)
 	{
@@ -1821,13 +1821,13 @@ void CGameConsole::OnRender()
 	}
 	if(HeaderClip.h > 0.5f)
 	{
-		QmConsoleUi::DrawPanel(Ui(), {0.0f, 0.0f, Screen.w, HeaderClip.h}, HeaderColor);
+		ExConsoleUi::DrawPanel(Ui(), {0.0f, 0.0f, Screen.w, HeaderClip.h}, HeaderColor);
 	}
-	const float FooterPanelHeight = QmConsoleUi::ClampPanelHeight(FooterHeight, ConsoleHeight);
-	const float FooterPanelY = QmConsoleUi::PanelTopForBottomAligned(ConsoleHeight, FooterHeight);
+	const float FooterPanelHeight = ExConsoleUi::ClampPanelHeight(FooterHeight, ConsoleHeight);
+	const float FooterPanelY = ExConsoleUi::PanelTopForBottomAligned(ConsoleHeight, FooterHeight);
 	if(FooterPanelHeight > 0.5f)
 	{
-		QmConsoleUi::DrawPanel(Ui(), {0.0f, FooterPanelY, Screen.w, FooterPanelHeight},
+		ExConsoleUi::DrawPanel(Ui(), {0.0f, FooterPanelY, Screen.w, FooterPanelHeight},
 			HeaderColor);
 	}
 	// bottom border
@@ -1871,16 +1871,16 @@ void CGameConsole::OnRender()
 		int HintLines = ShowSearchMatchInfo || ShowCandidates ? 1 : 0;
 		if(AnalysisReady)
 		{
-			if(const auto *pDiagnostic = QmConsoleSyntax::PreferredDiagnostic(pConsole->m_Analysis.m_vDiagnostics, pConsole->m_Input.GetCursorOffset()))
+			if(const auto *pDiagnostic = ExConsoleSyntax::PreferredDiagnostic(pConsole->m_Analysis.m_vDiagnostics, pConsole->m_Input.GetCursorOffset()))
 			{
-				DiagnosticText = QmConsoleLanguage::DiagnosticText(*pDiagnostic);
+				DiagnosticText = ExConsoleLanguage::DiagnosticText(*pDiagnostic);
 				++HintLines;
 			}
 			if(pConsole->m_CommandHint)
 			{
 				const auto &Hint = *pConsole->m_CommandHint;
 				char aLocalizedConfigHelp[1024];
-				const auto *pConfig = Completion.m_Domain == QmConsoleSyntax::EDomain::LOCAL ? ConfigManager()->FindVariable(Hint.m_Name.c_str()) : nullptr;
+				const auto *pConfig = Completion.m_Domain == ExConsoleSyntax::EDomain::LOCAL ? ConfigManager()->FindVariable(Hint.m_Name.c_str()) : nullptr;
 				const char *pHelp = BuildLocalizedConfigHelpText(pConfig, aLocalizedConfigHelp, sizeof(aLocalizedConfigHelp)) ?
 							    aLocalizedConfigHelp :
 							    Localize(Hint.m_Help.c_str());
@@ -1901,7 +1901,7 @@ void CGameConsole::OnRender()
 				HintLines += HelpLines + 1;
 			}
 		}
-		const float SuggestionHeight = QmConsoleUi::ResolveConsoleHintReserve(FontSize, HintLines);
+		const float SuggestionHeight = ExConsoleUi::ResolveConsoleHintReserve(FontSize, HintLines);
 		float y = ConsoleHeight - FontSize * 2.0f - 18.0f - FooterHeight - SuggestionHeight;
 
 		const float InitialX = x;
@@ -1919,7 +1919,7 @@ void CGameConsole::OnRender()
 		// 提示符只准备文本与颜色；真正绘制放到输入行渲染之后，
 		// 这样两者共用输入块的行顶，不会因为各自的高度推导而错开。
 		char aPrompt[32];
-		TextRender()->TextColor(LocalConsole ? Palette.m_aColors[QmConsoleAppearance::TEXT] : TextRender()->DefaultTextColor());
+		TextRender()->TextColor(LocalConsole ? Palette.m_aColors[ExConsoleAppearance::TEXT] : TextRender()->DefaultTextColor());
 		Prompt(aPrompt);
 
 		// check if mouse is pressed
@@ -2048,25 +2048,25 @@ void CGameConsole::OnRender()
 		const bool WasChanged = pConsole->m_Input.WasChanged();
 		const bool WasCursorChanged = pConsole->m_Input.WasCursorChanged();
 		const bool Changed = WasChanged || WasCursorChanged || FontChanged;
-		QmConsoleSyntaxUi::SCompositionEdit Composition;
+		ExConsoleSyntaxUi::SCompositionEdit Composition;
 		if(pConsole->m_Input.IsActive() && Input()->HasComposition())
 		{
 			const auto [Start, End] = pConsole->m_Input.GetSelectionOrCursorRange();
 			Composition = {{Start, End}, std::string_view(Input()->GetComposition(), Input()->GetCompositionLength())};
 		}
-		const bool Highlight = AnalysisReady && g_Config.m_QmConsoleHighlightCommands;
+		const bool Highlight = AnalysisReady && g_Config.m_ExConsoleHighlightCommands;
 		const bool HasDiagnostics = Highlight && !pConsole->m_Analysis.m_vDiagnostics.empty();
 		const float InputWidth = std::max(1.0f, Screen.w - 10.0f - x);
 		std::vector<STextColorSplit> vInputColors;
 		std::string Display;
-		const bool ColorsReady = Highlight && QmConsoleSyntaxUi::PrepareInputColors(pConsole->GetString(), Composition,
+		const bool ColorsReady = Highlight && ExConsoleSyntaxUi::PrepareInputColors(pConsole->GetString(), Composition,
 							      Palette, vInputColors, &pConsole->m_Analysis, HasDiagnostics ? &Display : nullptr);
 		pConsole->m_BoundingBox = pConsole->m_Input.Render(&InputCursorRect, FontSize, TEXTALIGN_BL, Changed, InputWidth, ConsoleLineSpacing(FontSize), vInputColors);
 		if(HasDiagnostics && ColorsReady)
 		{
-			const auto vRanges = QmConsoleSyntaxUi::ErrorRanges(pConsole->m_Analysis, Composition);
-			QmConsoleText::CRangeCursor Glyphs(Display.c_str());
-			std::vector<QmConsoleText::SRange> vGlyphRanges;
+			const auto vRanges = ExConsoleSyntaxUi::ErrorRanges(pConsole->m_Analysis, Composition);
+			ExConsoleText::CRangeCursor Glyphs(Display.c_str());
+			std::vector<ExConsoleText::SRange> vGlyphRanges;
 			vGlyphRanges.reserve(vRanges.size());
 			for(const auto &[Start, End] : vRanges)
 				vGlyphRanges.push_back(Glyphs.Next(Display.c_str() + Start, Display.c_str() + End));
@@ -2075,13 +2075,13 @@ void CGameConsole::OnRender()
 			Layout.m_FontSize = FontSize;
 			Layout.m_LineWidth = InputWidth;
 			Layout.m_LineSpacing = ConsoleLineSpacing(FontSize);
-			QmConsoleUi::DrawDiagnosticUnderlines(*TextRender(), Layout, Display.c_str(), vGlyphRanges, Palette.m_Error, Graphics()->ScreenPixelScale().y);
+			ExConsoleUi::DrawDiagnosticUnderlines(*TextRender(), Layout, Display.c_str(), vGlyphRanges, Palette.m_Error, Graphics()->ScreenPixelScale().y);
 		}
 		if(pConsole->m_Input.HasSelection())
 			pConsole->m_Selection.Clear();
 
 		// 按实际首行原点绘制提示符，避免把底边当行顶或对整个多行块居中。
-		QmConsoleUi::DrawInputPrompt(*TextRender(), pConsole->m_BoundingBox, InitialX, FontSize, aPrompt);
+		ExConsoleUi::DrawInputPrompt(*TextRender(), pConsole->m_BoundingBox, InitialX, FontSize, aPrompt);
 
 		y -= pConsole->m_BoundingBox.m_H - FontSize;
 
@@ -2097,7 +2097,7 @@ void CGameConsole::OnRender()
 		pConsole->m_GhostVisible = false;
 		if(AnalysisReady && pConsole->m_Input.IsActive() && !SettingsOpen)
 		{
-			const std::string Ghost = QmConsoleSyntax::GhostText(pConsole->GetString(), pConsole->m_Input.GetCursorOffset(),
+			const std::string Ghost = ExConsoleSyntax::GhostText(pConsole->GetString(), pConsole->m_Input.GetCursorOffset(),
 				pConsole->m_Analysis.m_Completion, pConsole->GhostInput());
 			const vec2 Caret = pConsole->m_Input.GetCaretPosition();
 			const float Available = Screen.w - 10.0f - Caret.x;
@@ -2188,7 +2188,7 @@ void CGameConsole::OnRender()
 			if(aCommandUsageText[0])
 				DrawHint(aCommandUsageText, Palette.m_MutedText, 1);
 			if(Pick >= 0)
-				pConsole->ApplyCompletionEdit(QmConsoleSyntax::ApplyCompletion(pConsole->GetString(), Completion,
+				pConsole->ApplyCompletionEdit(ExConsoleSyntax::ApplyCompletion(pConsole->GetString(), Completion,
 					Completion.m_vCandidates[Pick], pConsole->CompletionSources(), pConsole->m_Input.GetMaxSize()));
 		}
 		else if(pConsole->m_SearchInput.IsSearching() && !pConsole->m_Input.IsEmpty() && pConsole->m_SearchResults.Ready())
@@ -2213,29 +2213,29 @@ void CGameConsole::OnRender()
 		pConsole->PumpBacklogPending();
 		if(pConsole->m_NewLineCounter != 0)
 		{
-			// 新日志带来的行数变化由滚动运行态核算（见 QmConsoleScroll.h）：跟随态保持贴底，
+			// 新日志带来的行数变化由滚动运行态核算（见 ExConsoleScroll.h）：跟随态保持贴底，
 			// 锁定态把视口停在原来那几行，这里不再自己搬整型行锚。
 			if(pConsole->m_NewLineCounter < 0)
 				pConsole->m_NewLineCounter = 0;
 		}
 
 		if(LocalConsole)
-			y = QmConsoleUi::LogBottomBeforeSeparator(y - 2.0f, FontSize);
+			y = ExConsoleUi::LogBottomBeforeSeparator(y - 2.0f, FontSize);
 		const float LogTop = RowHeight;
 		const float LogBottom = y;
 		const float LogHeight = std::max(0.0f, LogBottom - LogTop);
-		const float ContentAlpha = pConsole->m_FilterContentMotion.Resolve(pConsole->m_LogFilterMask, Client()->GlobalTime(), g_Config.m_QmUiMotionLevel > 0);
+		const float ContentAlpha = pConsole->m_FilterContentMotion.Resolve(pConsole->m_LogFilterMask, Client()->GlobalTime(), g_Config.m_ExUiMotionLevel > 0);
 		const float LogTextBottom = LogBottom - pConsole->m_FilterContentMotion.Offset();
 		const int VisibleBacklogLines = std::max(1, (int)std::floor(LogHeight / LineHeight));
 		const int TotalBacklogLines = pConsole->TotalBacklogLines();
-		// 滚动推进：滚轮、翻页、滑块与触控拖动都写进同一份 CQmScrollState（弹簧 + 橡皮筋），
+		// 滚动推进：滚轮、翻页、滑块与触控拖动都写进同一份 CExScrollState（弹簧 + 橡皮筋），
 		// 每帧在这里结算一次，读回「整行 + 亚行余量」。行锚继续服务选区、状态栏与搜索跳转，
 		// 亚行余量交给绘制与命中，两边读同一份结果，不会各留一套滚动值。
-		CQmConsoleScrollRuntime &Scroll = CurrentConsole()->m_Scroll;
+		CExConsoleScrollRuntime &Scroll = CurrentConsole()->m_Scroll;
 		// 静止态先把偏移吸到整行，再推进：滚动停下后正文不再带亚行余量，避免闪。
 		if(!pConsole->m_ScrollbarDragging && !pConsole->m_Selection.IsDragging() && !Scroll.Animating())
 			Scroll.SnapToNearestLine();
-		const CQmConsoleScrollRuntime::SFrame ScrollFrame = Scroll.Advance(GameClient()->UiRuntimeV2()->FrameClock().m_RenderDt, LogHeight, TotalBacklogLines, LineHeight, ConsoleScrollConfig(LineHeight, VisibleBacklogLines));
+		const CExConsoleScrollRuntime::SFrame ScrollFrame = Scroll.Advance(GameClient()->UiRuntimeV2()->FrameClock().m_RenderDt, LogHeight, TotalBacklogLines, LineHeight, ConsoleScrollConfig(LineHeight, VisibleBacklogLines));
 		const float SubLine = ScrollFrame.m_SubLine;
 		const int MaxScroll = std::max(0, TotalBacklogLines - VisibleBacklogLines);
 		pConsole->m_BacklogCurLine = std::clamp(ScrollFrame.m_Line, 0, MaxScroll);
@@ -2300,9 +2300,9 @@ void CGameConsole::OnRender()
 					Handle.y = HandleTop;
 				}
 
-				// 轨道与滑块都走 Qm 表面：与列表、弹层滚动条同一条圆角曲线与模糊抑制。
+				// 轨道与滑块都走 Ex 表面：与列表、弹层滚动条同一条圆角曲线与模糊抑制。
 				DrawRoundedSurface(Ui(), Rail, ui_token::color::LIST_ITEM_HOVER, ColorRGBA(), Rail.w * 0.5f);
-				const ColorRGBA ScrollbarAccent = Ui()->QmControlTheme().m_Accent;
+				const ColorRGBA ScrollbarAccent = Ui()->ExControlTheme().m_Accent;
 				ui_widget::DrawScrollbarHandle(ui_widget::ControlContext(Ui()), &pConsole->m_ScrollbarDragOffset, Handle, true, nullptr, &ScrollbarAccent);
 			}
 		}
@@ -2330,13 +2330,13 @@ void CGameConsole::OnRender()
 		const auto LogTextLayout = pConsole->BacklogTextLayout();
 		float OffsetY = 0.0f;
 
-		std::vector<QmConsoleText::SRange> vLinkRanges;
+		std::vector<ExConsoleText::SRange> vLinkRanges;
 		std::vector<STextColorSplit> vColorLayers;
-		CUiV2AnimationRuntime *pLinkHoverAnim = g_Config.m_QmUiMotionLevel > 0 && GameClient()->UiRuntimeV2()->Enabled() ?
+		CUiV2AnimationRuntime *pLinkHoverAnim = g_Config.m_ExUiMotionLevel > 0 && GameClient()->UiRuntimeV2()->Enabled() ?
 								&GameClient()->UiRuntimeV2()->AnimRuntime() :
 								nullptr;
 		const vec2 LinkHoverMouse = GetMousePosition();
-		QmConsoleText::CColorPreparation ColorPreparation;
+		ExConsoleText::CColorPreparation ColorPreparation;
 		std::vector<STextColorSplit> vPreparedColors;
 
 		pConsole->m_BacklogLastActiveLine = pConsole->m_BacklogCurLine;
@@ -2350,7 +2350,7 @@ void CGameConsole::OnRender()
 		const float XScale = Graphics()->ScreenWidth() / Screen.w;
 		const float YScale = Graphics()->ScreenHeight() / Screen.h;
 		const float ClipTop = RowHeight;
-		const SQmConsoleLogClipBounds LogClip = QmConsoleResolveLogClipBounds(ClipTop, y, YScale);
+		const SExConsoleLogClipBounds LogClip = ExConsoleResolveLogClipBounds(ClipTop, y, YScale);
 		HandleLinkClick = !SettingsOpen && HandleLinkClick && LinkClickPress.y >= ClipTop && LinkClickPos.y >= ClipTop;
 		const float ClipStartX = ui_token::panel::PADDING * XScale;
 		Graphics()->ClipEnable(ClipStartX, LogClip.m_Top, std::max(0.0f, Screen.w * XScale - ClipStartX), LogClip.Height());
@@ -2373,14 +2373,14 @@ void CGameConsole::OnRender()
 				pEntry = pConsole->m_Backlog.Prev(pEntry);
 				continue;
 			}
-			const ColorRGBA PrintColor = LocalConsole && pEntry->m_PrintColor == gs_ConsoleDefaultColor ? Palette.m_aColors[QmConsoleAppearance::TEXT] : pEntry->m_PrintColor;
+			const ColorRGBA PrintColor = LocalConsole && pEntry->m_PrintColor == gs_ConsoleDefaultColor ? Palette.m_aColors[ExConsoleAppearance::TEXT] : pEntry->m_PrintColor;
 			TextRender()->TextColor(PrintColor);
 
 			if(First)
 			{
 				// 整行位移之外再补上亚行余量：滚轮/弹簧停在半行时内容也要跟着走，
 				// 越界时余量承载橡皮筋距离（行号已夹在合法区间内）。
-				OffsetY -= QmConsoleLineStackOffset(pConsole->m_BacklogLastActiveLine, SkippedLines, LineHeight, SubLine);
+				OffsetY -= ExConsoleLineStackOffset(pConsole->m_BacklogLastActiveLine, SkippedLines, LineHeight, SubLine);
 			}
 
 			OffsetY += pEntry->m_YOffset;
@@ -2388,7 +2388,7 @@ void CGameConsole::OnRender()
 			const float EntryBottom = EntryTop + pEntry->m_YOffset;
 
 			// 顶边只要还露出一个像素就继续画；只有整行底边也越过上沿才停止。
-			if(!QmScrollLineVisibleInViewportTop(EntryTop, EntryBottom, RowHeight))
+			if(!ExScrollLineVisibleInViewportTop(EntryTop, EntryBottom, RowHeight))
 				break;
 
 			const bool ChatExportable = pConsole->IsChatExportableEntry(pEntry);
@@ -2397,7 +2397,7 @@ void CGameConsole::OnRender()
 				CUIRect EntryRect = {0.0f, EntryTop, Screen.w, EntryBottom - EntryTop};
 				if(pEntry->m_ExportSelected)
 					EntryRect.Draw(ColorRGBA(0.20f, 0.48f, 1.0f, 0.18f), IGraphics::CORNER_NONE, 0.0f);
-				CUIRect CheckBox = QmConsoleUi::LayoutExportCheckbox(EntryRect);
+				CUIRect CheckBox = ExConsoleUi::LayoutExportCheckbox(EntryRect);
 				CheckBox.Draw(ColorRGBA(0.0f, 0.0f, 0.0f, 0.35f), IGraphics::CORNER_ALL, 2.0f);
 				CheckBox.DrawOutline(ColorRGBA(1.0f, 1.0f, 1.0f, 0.65f));
 				if(pEntry->m_ExportSelected)
@@ -2429,17 +2429,17 @@ void CGameConsole::OnRender()
 				if(!ColorSplitsReady || ColoredParts.ParseFailed())
 					return false;
 				vColorLayers.emplace_back(0, TextLength, PrintColor);
-				if(LocalConsole && pEntry->m_CommandEcho && g_Config.m_QmConsoleHighlightCommands)
-					QmConsoleSyntaxUi::AppendColors(pText + 2, Palette, vColorLayers, 2);
+				if(LocalConsole && pEntry->m_CommandEcho && g_Config.m_ExConsoleHighlightCommands)
+					ExConsoleSyntaxUi::AppendColors(pText + 2, Palette, vColorLayers, 2);
 				vColorLayers.insert(vColorLayers.end(), EntryCursor.m_vColorSplits.begin(), EntryCursor.m_vColorSplits.end());
 				const auto StoredColorSpans = pConsole->m_ColorSpansByExportId.find(pEntry->m_ExportId);
 				if(StoredColorSpans != pConsole->m_ColorSpansByExportId.end())
 				{
 					for(const SColorSpan &Span : StoredColorSpans->second)
-						vColorLayers.push_back(QmConsoleText::ColorSplitForCharacters(pText, Span.m_CharIndex, Span.m_Length, Span.m_Color));
+						vColorLayers.push_back(ExConsoleText::ColorSplitForCharacters(pText, Span.m_CharIndex, Span.m_Length, Span.m_Color));
 				}
 				for(const auto &Range : vLinkRanges)
-					vColorLayers.emplace_back(Range.m_StartByte, Range.m_EndByte - Range.m_StartByte, LocalConsole ? Palette.m_aColors[QmConsoleAppearance::LINK] : LINK_TEXT_COLOR);
+					vColorLayers.emplace_back(Range.m_StartByte, Range.m_EndByte - Range.m_StartByte, LocalConsole ? Palette.m_aColors[ExConsoleAppearance::LINK] : LINK_TEXT_COLOR);
 				// 搜索最后合入颜色层，链接仍保留下划线，但不会盖住搜索命中颜色。
 				if(pConsole->m_SearchInput.IsSearching() && pConsole->m_SearchResults.Ready() && pConsole->m_SearchResults.CurrentIndex() >= 0)
 				{
@@ -2449,7 +2449,7 @@ void CGameConsole::OnRender()
 						if(Match.m_EntryLine != LineNum + 1 - pEntry->m_LineCount)
 							continue;
 						const bool IsSelected = Selected.m_EntryLine == Match.m_EntryLine && Selected.m_Pos == Match.m_Pos;
-						vColorLayers.emplace_back(Match.m_Pos, Match.m_Length, LocalConsole ? Palette.m_aColors[IsSelected ? QmConsoleAppearance::SEARCH_SELECTED : QmConsoleAppearance::SEARCH] : (IsSelected ? ms_SearchSelectedColor : ms_SearchHighlightColor));
+						vColorLayers.emplace_back(Match.m_Pos, Match.m_Length, LocalConsole ? Palette.m_aColors[IsSelected ? ExConsoleAppearance::SEARCH_SELECTED : ExConsoleAppearance::SEARCH] : (IsSelected ? ms_SearchSelectedColor : ms_SearchHighlightColor));
 					}
 				}
 				for(auto &Layer : vColorLayers)
@@ -2488,7 +2488,7 @@ void CGameConsole::OnRender()
 				const CUiScopedGaussianBlurSuppression GaussianBlurSuppression(Ui());
 				for(const auto &Quad : SelectionCursor.m_vSelectionQuads)
 				{
-					const CUIRect Background = QmConsoleUi::LayoutSelectionBackground(Quad, FontSize);
+					const CUIRect Background = ExConsoleUi::LayoutSelectionBackground(Quad, FontSize);
 					if(Background.w > 0.0f && Background.h > 0.0f)
 						Background.Draw(TextRender()->GetTextSelectionColor().WithAlpha(TextRender()->GetTextSelectionColor().a * ContentAlpha), IGraphics::CORNER_ALL, std::min(2.0f, FontSize * 0.12f));
 				}
@@ -2503,26 +2503,26 @@ void CGameConsole::OnRender()
 				LinkCursor.m_SelectionEnd = Range.m_EndByte;
 				TextRender()->TextEx(&LinkCursor, pText);
 				// 使用实际换行后的链接矩形，空白处不会被最近字符的光标吸附误判。
-				const bool LinkHovered = !SettingsOpen && QmConsoleText::ShouldHighlightLinkHover(CtrlPressed, LinkCursor.m_vSelectionQuads, LinkHoverMouse);
-				const ColorRGBA LinkBaseColor = LocalConsole ? Palette.m_aColors[QmConsoleAppearance::LINK] : LINK_TEXT_COLOR;
+				const bool LinkHovered = !SettingsOpen && ExConsoleText::ShouldHighlightLinkHover(CtrlPressed, LinkCursor.m_vSelectionQuads, LinkHoverMouse);
+				const ColorRGBA LinkBaseColor = LocalConsole ? Palette.m_aColors[ExConsoleAppearance::LINK] : LINK_TEXT_COLOR;
 				const uint64_t LinkHoverNode = BuildUiAnimNodeKey(
-					static_cast<uint64_t>(str_quickhash("qm_console_link_hover")),
+					static_cast<uint64_t>(str_quickhash("ex_console_link_hover")),
 					(static_cast<uint64_t>(pEntry->m_ExportId) << 32) | static_cast<uint32_t>(Range.m_StartByte));
 				const float LinkHoverMix = pLinkHoverAnim != nullptr ?
 								   ResolveUiAnimValue(*pLinkHoverAnim, LinkHoverNode, EUiAnimProperty::ALPHA, LinkHovered ? 1.0f : 0.0f,
 									   ui_token::motion::HOVER_FADE.m_DurationSec, ui_token::motion::HOVER_FADE.m_Easing) :
 								   (LinkHovered ? 1.0f : 0.0f);
 				const ColorRGBA LinkColor = ResolveUiAnimInterpolatedColor(
-					LinkBaseColor, QmConsoleAppearance::LinkHoverColor(LinkBaseColor, g_Config.m_QmConsoleLinkHoverHueShift),
+					LinkBaseColor, ExConsoleAppearance::LinkHoverColor(LinkBaseColor, g_Config.m_ExConsoleLinkHoverHueShift),
 					std::clamp(LinkHoverMix, 0.0f, 1.0f));
 				vColorLayers.emplace_back(Range.m_StartByte, Range.m_EndByte - Range.m_StartByte, LinkColor);
-				if(HandleLinkClick && QmConsoleText::ContainsPoint(LinkCursor.m_vSelectionQuads, LinkClickPress) &&
-					QmConsoleText::ContainsPoint(LinkCursor.m_vSelectionQuads, LinkClickPos))
+				if(HandleLinkClick && ExConsoleText::ContainsPoint(LinkCursor.m_vSelectionQuads, LinkClickPress) &&
+					ExConsoleText::ContainsPoint(LinkCursor.m_vSelectionQuads, LinkClickPos))
 				{
 					HandleLinkClick = false;
 					std::string Url;
 					bool Opened = false;
-					if(QmConsoleText::TryLinkUrl(pText, Range, Url))
+					if(ExConsoleText::TryLinkUrl(pText, Range, Url))
 					{
 #if defined(CONF_PLATFORM_ANDROID)
 						Opened = Client()->ViewLink(Url.c_str());
@@ -2540,7 +2540,7 @@ void CGameConsole::OnRender()
 					const float Height = Quad.m_Height * LINK_UNDERLINE_HEIGHT;
 					const CUIRect Underline = {Quad.m_X, Quad.m_Y + Quad.m_Height - Height, Quad.m_Width, Height};
 					const ColorRGBA UnderlineColor = LinkColor.WithAlpha(0.9f);
-					QmConsoleUi::DrawPanel(Ui(), Underline, UnderlineColor.WithAlpha(UnderlineColor.a * ContentAlpha));
+					ExConsoleUi::DrawPanel(Ui(), Underline, UnderlineColor.WithAlpha(UnderlineColor.a * ContentAlpha));
 				}
 			}
 
@@ -2552,26 +2552,26 @@ void CGameConsole::OnRender()
 				// 日志只显示定位光标，键盘输入仍由命令输入框接收。
 				// 几何与相位都走公共光标组件：线宽、圆角、样式来自 Token 与 ex_text_caret_style。
 				const vec2 Position = pConsole->m_LogCaretMotion.Resolve(pConsole->m_Selection.CursorPosition(), SelectionCursor.m_CursorRenderedPosition,
-					SelectionCursor.m_AlignedFontSize, time_get_nanoseconds(), g_Config.m_QmUiMotionLevel, pConsole->m_Selection.HasSelection());
+					SelectionCursor.m_AlignedFontSize, time_get_nanoseconds(), g_Config.m_ExUiMotionLevel, pConsole->m_Selection.HasSelection());
 				LogCaretRendered = true;
-				qm_text_caret::SCaretParams CaretParams;
-				CaretParams.m_Style = qm_text_caret::StyleFromConfig(g_Config.m_QmTextCaretStyle);
+				ex_text_caret::SCaretParams CaretParams;
+				CaretParams.m_Style = ex_text_caret::StyleFromConfig(g_Config.m_ExTextCaretStyle);
 				CaretParams.m_Cell = {Position.x, Position.y, 0.0f, SelectionCursor.m_AlignedFontSize};
 				// XScale 是「屏幕像素 / 世界单位」，取倒数即一个世界单位占多少像素。
 				CaretParams.m_WorldPerPixel = 1.0f / std::max(XScale, 0.001f);
 				// 相位只由绝对时间推导：每帧现取全局时间，和聊天输入、设置页输入同一时钟源，
 				// 因此控制台光标按 ui_token::motion::CARET_BLINK_PERIOD_SEC 闪烁且与其它输入框同相位。
-				CaretParams.m_TimeSec = qm_text_caret::NowSeconds();
+				CaretParams.m_TimeSec = ex_text_caret::NowSeconds();
 				// 拖选期间恒亮（光标此刻不该闪）；动效等级关闭时同样恒亮——这是唯一的例外约定，
 				// 关掉动效不该换来一个半周期才亮一次、几乎看不见的光标。
-				CaretParams.m_Blink = qm_text_caret::ShouldBlink(!pConsole->m_Selection.HasSelection() && !pConsole->m_Selection.IsDragging(), g_Config.m_QmUiMotionLevel);
-				const ColorRGBA CaretColor = LocalConsole ? Palette.m_aColors[QmConsoleAppearance::TEXT] : TextRender()->DefaultTextColor();
-				QmConsoleUi::DrawCaret(Ui(), CaretParams, CaretColor.WithAlpha(CaretColor.a * ContentAlpha));
+				CaretParams.m_Blink = ex_text_caret::ShouldBlink(!pConsole->m_Selection.HasSelection() && !pConsole->m_Selection.IsDragging(), g_Config.m_ExUiMotionLevel);
+				const ColorRGBA CaretColor = LocalConsole ? Palette.m_aColors[ExConsoleAppearance::TEXT] : TextRender()->DefaultTextColor();
+				ExConsoleUi::DrawCaret(Ui(), CaretParams, CaretColor.WithAlpha(CaretColor.a * ContentAlpha));
 			}
 			pEntry = pConsole->m_Backlog.Prev(pEntry);
 
 			// reset color
-			TextRender()->TextColor(LocalConsole ? Palette.m_aColors[QmConsoleAppearance::TEXT] : TextRender()->DefaultTextColor());
+			TextRender()->TextColor(LocalConsole ? Palette.m_aColors[ExConsoleAppearance::TEXT] : TextRender()->DefaultTextColor());
 			First = false;
 
 			if(!pEntry)
@@ -2592,11 +2592,11 @@ void CGameConsole::OnRender()
 		if(m_WantsSelectionCopy)
 		{
 			m_WantsSelectionCopy = false;
-			QmTryCopyConsoleSelection([&](std::string &Result) { return pConsole->BuildSelectionText(Result); },
+			ExTryCopyConsoleSelection([&](std::string &Result) { return pConsole->BuildSelectionText(Result); },
 				[this](const char *pText) { Input()->SetClipboardText(pText); });
 		}
 
-		TextRender()->TextColor(LocalConsole ? Palette.m_aColors[QmConsoleAppearance::TEXT] : TextRender()->DefaultTextColor());
+		TextRender()->TextColor(LocalConsole ? Palette.m_aColors[ExConsoleAppearance::TEXT] : TextRender()->DefaultTextColor());
 
 		char aLinesBuf[128];
 		const int LineStart = pConsole->m_LinesRendered > 0 ? pConsole->m_BacklogCurLine + 1 : 0;
@@ -2604,7 +2604,7 @@ void CGameConsole::OnRender()
 		str_format(aLinesBuf, sizeof(aLinesBuf), Localize("Lines %d - %d (%s)"), LineStart, LineEnd,
 			Scroll.Following() ? Localize("Following") : Localize("Locked"));
 		const auto ToolbarButton = [&](const CUIRect &Rect, const char *pLabel, float Scale, bool Selected = false, uint64_t AnimationKey = 0, float Presence = 1.0f, float IndicatorWidth = 0.0f) {
-			return QmConsoleUi::Button(Ui(), Rect, pLabel, std::max(1.0f, FontSize * Scale), Selected,
+			return ExConsoleUi::Button(Ui(), Rect, pLabel, std::max(1.0f, FontSize * Scale), Selected,
 				m_ButtonPressPosition, ButtonMousePosition, pConsole->m_MouseIsPress, ButtonReleased, !SettingsOpen && m_ConsoleState == CONSOLE_OPEN,
 				IndicatorWidth, LocalConsole ? &Palette : nullptr, AnimationKey, Presence);
 		};
@@ -2618,17 +2618,17 @@ void CGameConsole::OnRender()
 			{
 				const int Category = CInstance::LogFilterCategoryForButton(i);
 				if(aFilterPresence[i] > 0.001f)
-					FilterX += QmConsoleUi::ToolbarFlowGap(FilterSpacing * FilterScale, HasVisibleFilter, aFilterPresence[i]);
+					FilterX += ExConsoleUi::ToolbarFlowGap(FilterSpacing * FilterScale, HasVisibleFilter, aFilterPresence[i]);
 				const float Width = aFilterWidths[i] * FilterScale * aFilterPresence[i];
 				if(aFilterPresence[i] > 0.001f)
 				{
 					const CUIRect Button = {FilterX, 3.0f, Width, FontSize + 10.0f};
 					const bool Clicked = ToolbarButton(Button, apFilterLabels[i], FilterScale,
-						QmConsoleLogFilterButtonActive(pConsole->m_LogFilterMask, Category),
-						ConsoleToolbarNodeKey("qm_console_toolbar_filter_selected", i), aFilterPresence[i],
-						Category != QM_CONSOLE_LOG_CATEGORY_ALL ? CategoryIndicatorWidth * FilterScale : 0.0f);
+						ExConsoleLogFilterButtonActive(pConsole->m_LogFilterMask, Category),
+						ConsoleToolbarNodeKey("ex_console_toolbar_filter_selected", i), aFilterPresence[i],
+						Category != EX_CONSOLE_LOG_CATEGORY_ALL ? CategoryIndicatorWidth * FilterScale : 0.0f);
 					if(Clicked && FilterTargetPresent)
-						pConsole->SetLogFilterMask(QmToggleConsoleLogFilterCategory(pConsole->m_LogFilterMask, Category));
+						pConsole->SetLogFilterMask(ExToggleConsoleLogFilterCategory(pConsole->m_LogFilterMask, Category));
 					FilterX += Width;
 					HasVisibleFilter = true;
 				}
@@ -2642,9 +2642,9 @@ void CGameConsole::OnRender()
 			{
 				const auto &Action = aActions[i];
 				if(Action.m_Presence > 0.001f)
-					ActionX += QmConsoleUi::ToolbarFlowGap(FilterSpacing * Toolbar.m_ActionScale, HasVisibleAction, Action.m_Presence);
+					ActionX += ExConsoleUi::ToolbarFlowGap(FilterSpacing * Toolbar.m_ActionScale, HasVisibleAction, Action.m_Presence);
 				const float Width = Action.m_CurrentWidth * Toolbar.m_ActionScale * Action.m_Presence;
-				if(Action.m_Presence > 0.001f && ToolbarButton({ActionX, Toolbar.m_SplitRows ? FontSize + 19.0f : 3.0f, Width, FontSize + 10.0f}, Action.m_pLabel, Toolbar.m_ActionScale, Action.m_Selected, ConsoleToolbarNodeKey("qm_console_toolbar_action_selected", i), Action.m_Presence) &&
+				if(Action.m_Presence > 0.001f && ToolbarButton({ActionX, Toolbar.m_SplitRows ? FontSize + 19.0f : 3.0f, Width, FontSize + 10.0f}, Action.m_pLabel, Toolbar.m_ActionScale, Action.m_Selected, ConsoleToolbarNodeKey("ex_console_toolbar_action_selected", i), Action.m_Presence) &&
 					Action.m_Present)
 				{
 					switch(Action.m_Action)
@@ -2794,14 +2794,14 @@ void CGameConsole::OnRender()
 		if(!ConsoleSettingsOpen() && m_ConsoleState == CONSOLE_OPEN)
 			pConsole->m_Input.Activate(EInputPriority::CONSOLE);
 	}
-	if(!QmUiMobilePlatform())
+	if(!ExUiMobilePlatform())
 		RenderTools()->RenderCursor(Ui()->MousePos(), 24.0f);
 
 	{
 		Ui()->FinishCheck();
 		Ui()->ClearHotkeys();
 		const bool UiEnabledAtFrameEnd = Ui()->Enabled();
-		Ui()->SetEnabled(QmConsoleUi::RestoreUiEnabledAtFrameEnd(
+		Ui()->SetEnabled(ExConsoleUi::RestoreUiEnabledAtFrameEnd(
 			RestoreUiEnabled, UiEnabledAtFrameEnd, ConsoleStateAtRenderStart != m_ConsoleState));
 	}
 
@@ -2885,7 +2885,7 @@ void CGameConsole::UpdateStartMenuToggle()
 	// 旧矩形不能继续当作点击目标。
 	// 本地控制台全屏时按钮被面板盖住，不能再把面板上的点击当成按钮。
 	const CUIRect *pScreen = Ui()->Screen();
-	const bool BelowPanel = QmConsoleUi::StartMenuToggleVisibleBelowPanel(m_StartMenuToggle.m_Rect.y, pScreen->h,
+	const bool BelowPanel = ExConsoleUi::StartMenuToggleVisibleBelowPanel(m_StartMenuToggle.m_Rect.y, pScreen->h,
 		m_ConsoleType == CONSOLETYPE_LOCAL && m_LocalConsoleFullscreen);
 	const bool Registered = m_StartMenuToggle.m_Valid && m_StartMenuToggle.m_Frame == Client()->PerfFrame() && BelowPanel;
 	const bool Blocked = ConsoleSettingsOpen();
@@ -2942,7 +2942,7 @@ void CGameConsole::Toggle(int Type)
 			// 真打开（从完全收起）才钉起点；收回途中折返从当前高度续接，不跳。
 			const bool FromClosed = m_ConsoleState == CONSOLE_CLOSED;
 			m_ConsoleState = CONSOLE_OPENING;
-			if(g_Config.m_QmUiMotionLevel > 0 && GameClient()->UiRuntimeV2()->Enabled())
+			if(g_Config.m_ExUiMotionLevel > 0 && GameClient()->UiRuntimeV2()->Enabled())
 				StartConsoleSlide(GameClient()->UiRuntimeV2()->AnimRuntime(), 1.0f, FromClosed);
 			else
 				GameClient()->UiRuntimeV2()->AnimRuntime().SetValue(ConsoleSlideNodeKey(), EUiAnimProperty::SCALE, 1.0f);
@@ -2953,7 +2953,7 @@ void CGameConsole::Toggle(int Type)
 			Ui()->SetEnabled(true);
 			GameClient()->OnRelease();
 			m_ConsoleState = CONSOLE_CLOSING;
-			if(g_Config.m_QmUiMotionLevel > 0 && GameClient()->UiRuntimeV2()->Enabled())
+			if(g_Config.m_ExUiMotionLevel > 0 && GameClient()->UiRuntimeV2()->Enabled())
 			{
 				StartConsoleSlide(GameClient()->UiRuntimeV2()->AnimRuntime(), 0.0f, false);
 				m_ConsoleSlideDeadline = time_get() + time_freq() * 3 / 2; // 兜底 1.5s
@@ -3061,7 +3061,7 @@ void CGameConsole::PrintLine(int Type, const char *pLine)
 		m_RemoteConsole.PrintLine(pLine, str_length(pLine), TextRender()->DefaultTextColor());
 }
 
-void CGameConsole::PrintLineWithColorSpans(int Level, const char *pFrom, const char *pLine, ColorRGBA PrintColor, const SColorSpan *pColorSpans, size_t NumColorSpans, std::shared_ptr<const QmChatExport::SMetadata> pChatMetadata)
+void CGameConsole::PrintLineWithColorSpans(int Level, const char *pFrom, const char *pLine, ColorRGBA PrintColor, const SColorSpan *pColorSpans, size_t NumColorSpans, std::shared_ptr<const ExChatExport::SMetadata> pChatMetadata)
 {
 	m_pConsoleLogger->SetPendingColorSpans(pFrom, pLine, pColorSpans, NumColorSpans, std::move(pChatMetadata));
 	Console()->Print(Level, pFrom, pLine, PrintColor);
@@ -3075,7 +3075,7 @@ void CGameConsole::OnConsoleInit()
 	m_RemoteConsole.Init(this);
 
 	// 本地控制台的分类选择跨启动保留（远程控制台保持独立，不受该配置影响）
-	m_LocalConsole.m_LogFilterMask = QmNormalizeConsoleLogFilterMask(g_Config.m_QmConsoleFilterMask);
+	m_LocalConsole.m_LogFilterMask = ExNormalizeConsoleLogFilterMask(g_Config.m_ExConsoleFilterMask);
 
 	m_pConsole = Kernel()->RequestInterface<IConsole>();
 

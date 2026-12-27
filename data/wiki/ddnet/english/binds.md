@@ -1,4 +1,4 @@
-By DDNet Wiki contributors. [Source revision 1430](https://wiki.ddnet.org/wiki/Special:PermanentLink/1430) · [Contributors and edit history](https://wiki.ddnet.org/w/index.php?title=Binds&action=history) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). QmClient reformatted the article and omitted site navigation and embedded media.
+By DDNet Wiki contributors. [Source revision 1430](https://wiki.ddnet.org/wiki/Special:PermanentLink/1430) · [Contributors and edit history](https://wiki.ddnet.org/w/index.php?title=Binds&action=history) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). ExClient reformatted the article and omitted site navigation and embedded media.
 
 DDNet client has a multitude of [commands and settings](https://ddnet.org/settingscommands/#client-settings) that can be *bound* to nearly any key or mouse button. You can enter commands into the console, which by default is accessed by pressing **F1.**
 

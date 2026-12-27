@@ -5,7 +5,7 @@
 
 // 换行探测只需要排版参数与字符计数，颜色、顶点偏移和选区不影响词宽。
 // 不复制整段文字的三个数组，避免每个词都分配并复制与段落长度成正比的数据。
-inline CTextCursor QmTextWordMeasureCursor(const CTextCursor &Source, float X, float Y)
+inline CTextCursor ExTextWordMeasureCursor(const CTextCursor &Source, float X, float Y)
 {
 	CTextCursor Result;
 	Result.m_Flags = (Source.m_Flags & ~TEXTFLAG_RENDER) | TEXTFLAG_DISALLOW_NEWLINE;

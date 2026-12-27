@@ -122,7 +122,7 @@ TEST(MapLoad, EmptySettingsImportPreservesDataIndicesAndUnknownUuid)
 	CMap Source(pStorage.get());
 	ASSERT_TRUE(Source.Load("source.map", IStorage::TYPE_SAVE));
 	CDataFileWriter Input;
-	CUuid Uuid = CalculateUuid("qmclient-test-unknown-map-item");
+	CUuid Uuid = CalculateUuid("exclient-test-unknown-map-item");
 	const int Payload = 42;
 	ASSERT_GE(Input.AddItem(UUID_UNKNOWN, 7, sizeof(Payload), &Payload, &Uuid), 0);
 	for(int Index = 0; Index < Source.NumItems(); ++Index)

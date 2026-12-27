@@ -3,7 +3,7 @@
 
 #include <game/client/component.h>
 #include <game/map/map_load_task.h>
-#include <game/map/qm_outline_gradient.h>
+#include <game/map/ex_outline_gradient.h>
 
 #include <game/map/entity_regions.h>
 #include <game/map/entity_outline.h>
@@ -19,7 +19,7 @@ class CTeleTile;
 
 // 新地图不能复用旧描边；只有可选缓存的资源不足在此回退，未知异常继续传播。
 template<typename TBuild>
-bool QmPrepareOutlineMapCache(ivec2 &Size, std::vector<int> &vData, TBuild &&Build)
+bool ExPrepareOutlineMapCache(ivec2 &Size, std::vector<int> &vData, TBuild &&Build)
 {
 	vData.clear();
 	Size = {0, 0};
@@ -47,13 +47,13 @@ bool QmPrepareOutlineMapCache(ivec2 &Size, std::vector<int> &vData, TBuild &&Bui
 	return false;
 }
 
-struct SQmOutlineDrawKey
+struct SExOutlineDrawKey
 {
 	struct SStyle
 	{
 		int m_Width = 0;
 		int m_Count = 0;
-		std::array<unsigned, qm_outline::MAX_COLORS> m_aColors{};
+		std::array<unsigned, ex_outline::MAX_COLORS> m_aColors{};
 		bool operator==(const SStyle &) const = default;
 	};
 
@@ -61,7 +61,7 @@ struct SQmOutlineDrawKey
 	ivec2 m_End{};
 	int m_Rounding = 0, m_RoundingMode = 0, m_RoundingSteps = 0;
 	std::array<SStyle, 8> m_aStyles{};
-	bool operator==(const SQmOutlineDrawKey &) const = default;
+	bool operator==(const SExOutlineDrawKey &) const = default;
 };
 
 class COutlines : public CComponent
@@ -71,12 +71,12 @@ private:
 	CMapLoadTask PrepareMap();
 	ivec2 m_MapDataSize;
 	std::vector<int> m_vMapData;
-	qm_outline::CRegions m_GradientRegions;
+	ex_outline::CRegions m_GradientRegions;
 	CEntityRegions m_Regions;
 	CEntityOutlineIndex m_OutlineIndex;
 	struct CView
 	{
-		SQmOutlineDrawKey m_Key;
+		SExOutlineDrawKey m_Key;
 		int m_Container = -1;
 		int m_Quads = -1;
 	};

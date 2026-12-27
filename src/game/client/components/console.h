@@ -8,16 +8,16 @@
 #include <engine/console.h>
 #include <engine/shared/ringbuffer.h>
 
-#include <game/client/QmUi/QmConsoleScroll.h>
-#include <game/client/QmUi/QmConsoleUi.h>
+#include <game/client/ExUi/ExConsoleScroll.h>
+#include <game/client/ExUi/ExConsoleUi.h>
 #include <game/client/component.h>
-#include <game/client/components/qm_console_log_filter.h>
-#include <game/client/components/qmclient/console_completion.h>
-#include <game/client/components/qmclient/console_language.h>
-#include <game/client/components/qmclient/console_search_input.h>
-#include <game/client/components/qmclient/console_search_results.h>
-#include <game/client/components/qmclient/console_selection.h>
-#include <game/client/components/qmclient/qm_chat_export_metadata.h>
+#include <game/client/components/ex_console_log_filter.h>
+#include <game/client/components/exclient/console_completion.h>
+#include <game/client/components/exclient/console_language.h>
+#include <game/client/components/exclient/console_search_input.h>
+#include <game/client/components/exclient/console_search_results.h>
+#include <game/client/components/exclient/console_selection.h>
+#include <game/client/components/exclient/ex_chat_export_metadata.h>
 #include <game/client/lineinput.h>
 #include <game/client/ui.h>
 #include <game/client/ui_scrollregion.h>
@@ -40,7 +40,7 @@ enum
 	CONSOLE_CLOSING,
 };
 
-namespace QmConsoleCompletion
+namespace ExConsoleCompletion
 {
 	inline void CollectSuggestion(int, const char *pText, void *pUser)
 	{
@@ -92,7 +92,7 @@ namespace QmConsoleCompletion
 }
 
 class CConsoleLogger;
-class CQmChatExportJob;
+class CExChatExportJob;
 
 class CGameConsole : public CComponent
 {
@@ -119,7 +119,7 @@ private:
 			LOG_FILTER_BUTTON_COUNT = 5,
 		};
 
-		// 单行日志的类别与筛选掩码见 qm_console_log_filter.h；顶栏按钮是多选，
+		// 单行日志的类别与筛选掩码见 ex_console_log_filter.h；顶栏按钮是多选，
 		// 点亮哪些类别就显示哪些，全部点亮等价于不筛选。
 		struct CBacklogEntry
 		{
@@ -141,8 +141,8 @@ private:
 		std::unordered_map<int, std::vector<SColorSpan>> m_ColorSpansByExportId;
 		std::unordered_map<int, std::vector<SColorSpan>> m_PendingColorSpansByExportId GUARDED_BY(m_BacklogPendingLock);
 		// 聊天导出的身份与头像快照：随日志条目一起保存，导出时不再按当前名字反查皮肤。
-		std::unordered_map<int, std::shared_ptr<const QmChatExport::SMetadata>> m_ChatMetadataByExportId;
-		std::unordered_map<int, std::shared_ptr<const QmChatExport::SMetadata>> m_PendingChatMetadataByExportId GUARDED_BY(m_BacklogPendingLock);
+		std::unordered_map<int, std::shared_ptr<const ExChatExport::SMetadata>> m_ChatMetadataByExportId;
+		std::unordered_map<int, std::shared_ptr<const ExChatExport::SMetadata>> m_PendingChatMetadataByExportId GUARDED_BY(m_BacklogPendingLock);
 		CStaticRingBuffer<char, 64 * 1024, CRingBufferBase::FLAG_RECYCLE> m_History;
 		char *m_pHistoryEntry;
 
@@ -152,14 +152,14 @@ private:
 		int m_BacklogCurLine = 0;
 		int m_BacklogLastActiveLine = -1;
 		int m_LinesRendered = 0;
-		// 顶栏筛选是多选掩码，见 qm_console_log_filter.h
-		int m_LogFilterMask = QM_CONSOLE_LOG_CATEGORY_ALL;
-		QmConsoleUi::CFilterContentMotion m_FilterContentMotion;
-		int m_ChatExportPreviousFilterMask = QM_CONSOLE_LOG_CATEGORY_ALL;
+		// 顶栏筛选是多选掩码，见 ex_console_log_filter.h
+		int m_LogFilterMask = EX_CONSOLE_LOG_CATEGORY_ALL;
+		ExConsoleUi::CFilterContentMotion m_FilterContentMotion;
+		int m_ChatExportPreviousFilterMask = EX_CONSOLE_LOG_CATEGORY_ALL;
 		int m_NextExportId = 1;
 		int m_ChatExportAnchorId = -1;
 		bool m_ChatExportMode = false;
-		std::shared_ptr<CQmChatExportJob> m_pChatExportJob;
+		std::shared_ptr<CExChatExportJob> m_pChatExportJob;
 
 		STextBoundingBox m_BoundingBox = {0.0f, 0.0f, 0.0f, 0.0f};
 		// 当前实例最近一次排版使用的字号；本地/远程各自记录，
@@ -169,8 +169,8 @@ private:
 		bool m_MouseIsPress = false;
 		vec2 m_MousePress = vec2(0.0f, 0.0f);
 		vec2 m_MouseRelease = vec2(0.0f, 0.0f);
-		CQmConsoleSelection m_Selection;
-		CQmConsoleCaretMotion m_LogCaretMotion;
+		CExConsoleSelection m_Selection;
+		CExConsoleCaretMotion m_LogCaretMotion;
 		int m_NewLineCounter = 0;
 		bool m_ScrollbarDragging = false;
 		float m_ScrollbarDragOffset = 0.0f;
@@ -179,10 +179,10 @@ private:
 
 		CGameConsole *m_pGameConsole;
 		// 日志滚动态跟着实例走（本地 / 远程各一份），不再用按类型索引的文件级静态数组。
-		CQmConsoleScrollRuntime m_Scroll;
+		CExConsoleScrollRuntime m_Scroll;
 
-		QmConsoleSyntax::SAnalysis m_Analysis;
-		QmConsoleSyntax::CCompletionCycle m_CompletionCycle;
+		ExConsoleSyntax::SAnalysis m_Analysis;
+		ExConsoleSyntax::CCompletionCycle m_CompletionCycle;
 		std::string m_AnalyzedText;
 		size_t m_AnalyzedCursor = 0;
 		bool m_AnalyzedRemoteReady = false;
@@ -198,10 +198,10 @@ private:
 		bool m_UserGot;
 		bool m_UsernameReq;
 
-		std::optional<QmConsoleSyntax::SCommand> m_CommandHint;
+		std::optional<ExConsoleSyntax::SCommand> m_CommandHint;
 
-		CQmConsoleSearchInput m_SearchInput;
-		mutable QmConsoleSearch::CResults<IConsole::CMDLINE_LENGTH> m_SearchResults;
+		CExConsoleSearchInput m_SearchInput;
+		mutable ExConsoleSearch::CResults<IConsole::CMDLINE_LENGTH> m_SearchResults;
 
 		CInstance(int t);
 		void Init(CGameConsole *pGameConsole);
@@ -215,7 +215,7 @@ private:
 		void ExecuteLine(const char *pLine);
 
 		bool OnInput(const IInput::CEvent &Event);
-		void PrintLine(const char *pLine, int Len, ColorRGBA PrintColor, const SColorSpan *pColorSpans = nullptr, size_t NumColorSpans = 0, std::shared_ptr<const QmChatExport::SMetadata> pChatMetadata = nullptr, bool CommandEcho = false) REQUIRES(!m_BacklogPendingLock);
+		void PrintLine(const char *pLine, int Len, ColorRGBA PrintColor, const SColorSpan *pColorSpans = nullptr, size_t NumColorSpans = 0, std::shared_ptr<const ExChatExport::SMetadata> pChatMetadata = nullptr, bool CommandEcho = false) REQUIRES(!m_BacklogPendingLock);
 		int GetLinesToScroll(int Direction, int LinesToScroll);
 		void ScrollToCenter(int StartLine, int EndLine);
 		void Dump() REQUIRES(!m_BacklogPendingLock);
@@ -232,17 +232,17 @@ private:
 		const char *GetString() const { return m_Input.GetString(); }
 
 		void UpdateEntryTextAttributes(CBacklogEntry *pEntry) const;
-		QmConsoleUi::SLogTextLayout BacklogTextLayout() const;
+		ExConsoleUi::SLogTextLayout BacklogTextLayout() const;
 		float FontSize() const;
 		bool ParseEntryColors(const CBacklogEntry *pEntry) const;
-		CQmConsoleSelection::CPosition SelectionPositionAt(vec2 Position, float LogBottom, float LineHeight);
+		CExConsoleSelection::CPosition SelectionPositionAt(vec2 Position, float LogBottom, float LineHeight);
 		bool BuildSelectionText(std::string &Result);
 
 		bool IsInputHidden() const;
 		bool UpdateCompletionSuggestions(bool KeepCycle = false);
-		QmConsoleSyntax::SSources CompletionSources() const;
-		QmConsoleSyntax::SGhostInput GhostInput() const;
-		bool ApplyCompletionEdit(const std::optional<QmConsoleSyntax::SEdit> &Edit, bool KeepCycle = false);
+		ExConsoleSyntax::SSources CompletionSources() const;
+		ExConsoleSyntax::SGhostInput GhostInput() const;
+		bool ApplyCompletionEdit(const std::optional<ExConsoleSyntax::SEdit> &Edit, bool KeepCycle = false);
 
 		/** 顶栏筛选按钮对应的日志类别位；下标即按钮顺序。 */
 		static int LogFilterCategoryForButton(int ButtonIndex);
@@ -284,9 +284,9 @@ private:
 	static CUi::EPopupMenuFunctionResult PopupSettings(void *pContext, CUIRect View, bool Active);
 	CUi::CTouchState m_TouchState;
 	vec2 m_ButtonPressPosition = vec2(0.0f, 0.0f);
-	QmConsoleUi::CToolbarPresenceMotion<CInstance::LOG_FILTER_BUTTON_COUNT> m_ToolbarFilterMotion;
-	QmConsoleUi::CToolbarPresenceMotion<TOOLBAR_ACTION_MOTION_COUNT> m_ToolbarActionMotion;
-	QmConsoleUi::CToolbarPresenceMotion<1> m_HeaderPresenceMotion;
+	ExConsoleUi::CToolbarPresenceMotion<CInstance::LOG_FILTER_BUTTON_COUNT> m_ToolbarFilterMotion;
+	ExConsoleUi::CToolbarPresenceMotion<TOOLBAR_ACTION_MOTION_COUNT> m_ToolbarActionMotion;
+	ExConsoleUi::CToolbarPresenceMotion<1> m_HeaderPresenceMotion;
 
 	// 主页右下角终端按钮：主页每帧登记矩形，控制台在自己的输入趟用同一份几何
 	// 判定开合，因此打开/关闭动画期间也能被同一次点击折返。
@@ -298,7 +298,7 @@ private:
 		bool m_Valid = false;
 	};
 	SStartMenuToggleHit m_StartMenuToggle;
-	QmConsoleUi::CStartMenuTogglePress m_StartMenuTogglePress;
+	ExConsoleUi::CStartMenuTogglePress m_StartMenuTogglePress;
 	bool m_StartMenuToggleHovered = false;
 	void UpdateStartMenuToggle();
 
@@ -307,7 +307,7 @@ private:
 	static constexpr ColorRGBA ms_SearchHighlightColor = ColorRGBA(1.0f, 0.0f, 0.0f, 1.0f);
 	static constexpr ColorRGBA ms_SearchSelectedColor = ColorRGBA(1.0f, 1.0f, 0.0f, 1.0f);
 
-	QmConsoleLanguage::CCfgFiles m_CompletionCfgFiles;
+	ExConsoleLanguage::CCfgFiles m_CompletionCfgFiles;
 	uint64_t m_RemoteCommandsRevision = 0;
 	static void ConToggleLocalConsole(IConsole::IResult *pResult, void *pUserData);
 	static void ConLocalConsoleSettings(IConsole::IResult *pResult, void *pUserData);
@@ -335,7 +335,7 @@ public:
 	int Sizeof() const override { return sizeof(*this); }
 
 	void PrintLine(int Type, const char *pLine);
-	void PrintLineWithColorSpans(int Level, const char *pFrom, const char *pLine, ColorRGBA PrintColor, const SColorSpan *pColorSpans, size_t NumColorSpans, std::shared_ptr<const QmChatExport::SMetadata> pChatMetadata = nullptr);
+	void PrintLineWithColorSpans(int Level, const char *pFrom, const char *pLine, ColorRGBA PrintColor, const SColorSpan *pColorSpans, size_t NumColorSpans, std::shared_ptr<const ExChatExport::SMetadata> pChatMetadata = nullptr);
 	void RequireUsername(bool UsernameReq);
 
 	void OnStateChange(int NewState, int OldState) override;

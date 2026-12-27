@@ -22,4 +22,4 @@ With "Launch Steam automatically when starting externally" ticked, every client 
 ## Related
 
 - [General client settings](deck:general-client)
-- [Mini features](qm:mini_features)
+- [Mini features](ex:mini_features)

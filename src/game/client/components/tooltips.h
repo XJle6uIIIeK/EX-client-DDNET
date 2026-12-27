@@ -4,13 +4,13 @@
 #include <engine/graphics.h>
 #include <engine/textrender.h>
 
-#include <game/client/QmUi/QmAnimResolve.h>
-#include <game/client/QmUi/QmAnimationBackend.h>
-#include <game/client/QmUi/QmCardLabelHints.h>
-#include <game/client/QmUi/UiConfigHintText.h>
-#include <game/client/QmUi/UiTokens.h>
+#include <game/client/ExUi/ExAnimResolve.h>
+#include <game/client/ExUi/ExAnimationBackend.h>
+#include <game/client/ExUi/ExCardLabelHints.h>
+#include <game/client/ExUi/UiConfigHintText.h>
+#include <game/client/ExUi/UiTokens.h>
 #include <game/client/component.h>
-#include <game/client/components/qm_tooltip_text_layout.h>
+#include <game/client/components/ex_tooltip_text_layout.h>
 #include <game/client/ui_rect.h>
 
 #include <algorithm>
@@ -28,20 +28,20 @@
 struct SConfigVariable;
 
 // 气泡相对锚点的首选展开方向；屏幕空间不足时回落为默认的上下居中布局。
-enum class EQmTooltipPlacement
+enum class EExTooltipPlacement
 {
 	AUTO = 0,
 	LEFT,
 };
 
 // 入场收口时长与侧向弹出距离：缩放和位移共用同一条曲线，动画选项关闭时都直接落在终态。
-inline constexpr float QM_TOOLTIP_ENTER_SECONDS = 0.18f;
-inline constexpr float QM_TOOLTIP_SIDE_POP_DISTANCE = 8.0f;
+inline constexpr float EX_TOOLTIP_ENTER_SECONDS = 0.18f;
+inline constexpr float EX_TOOLTIP_SIDE_POP_DISTANCE = 8.0f;
 
 // 正文每行至少按当前字号留出这么多字的位置。行宽窄到这个数以下时，文字引擎会走
 // 「一个词里 3 个字都放不下就换下一行」的分支（text.cpp 的逐字裁剪 + 无进展 break），
 // 整段正文一个字形都排不出去，绘制层却仍然会补一个省略号标记，气泡就只剩下一个 …。
-inline constexpr float QM_TOOLTIP_MIN_GLYPHS_PER_LINE = 8.0f;
+inline constexpr float EX_TOOLTIP_MIN_GLYPHS_PER_LINE = 8.0f;
 
 // 悬浮提示里的预览图由调用方提供纹理；Release 由调用方在确认提示不再引用后执行，
 // 避免进程退出时静态缓存晚于图形后端析构而反向解引用陈旧的 IGraphics。
@@ -55,28 +55,28 @@ struct STooltipImage
 	void Release();
 };
 
-std::shared_ptr<STooltipImage> QmCreateTooltipImage(IGraphics *pGraphics, const IGraphics::CTextureHandle &Texture, int Width, int Height);
+std::shared_ptr<STooltipImage> ExCreateTooltipImage(IGraphics *pGraphics, const IGraphics::CTextureHandle &Texture, int Width, int Height);
 
 // EASE_OUT_QUART 单调收口（0.88 → 1.0，无过冲回弹）：气泡常锚在控件/弹层
 // 边缘，ease-out-back 的过冲会被读作「弹层展开在弹」（用户明确要求下拉
 // 弹出优雅无弹跳），故入场只保留缩放渐入、去掉回弹段。
-inline float QmTooltipEnterEase(float ElapsedSeconds, bool AnimationEnabled)
+inline float ExTooltipEnterEase(float ElapsedSeconds, bool AnimationEnabled)
 {
-	if(!AnimationEnabled || ElapsedSeconds >= QM_TOOLTIP_ENTER_SECONDS)
+	if(!AnimationEnabled || ElapsedSeconds >= EX_TOOLTIP_ENTER_SECONDS)
 		return 1.0f;
-	const float T = std::clamp(ElapsedSeconds / QM_TOOLTIP_ENTER_SECONDS, 0.0f, 1.0f);
+	const float T = std::clamp(ElapsedSeconds / EX_TOOLTIP_ENTER_SECONDS, 0.0f, 1.0f);
 	const float Inv = 1.0f - T;
 	return 1.0f - Inv * Inv * Inv * Inv;
 }
 
-inline float QmTooltipScale(float ElapsedSeconds, bool AnimationEnabled)
+inline float ExTooltipScale(float ElapsedSeconds, bool AnimationEnabled)
 {
-	return 0.88f + 0.12f * QmTooltipEnterEase(ElapsedSeconds, AnimationEnabled);
+	return 0.88f + 0.12f * ExTooltipEnterEase(ElapsedSeconds, AnimationEnabled);
 }
 
 // 气泡跟随目标矩形；指针在目标内部移动不会改变气泡位置。
 // LEFT 时气泡贴在锚点左外侧并垂直居中，屏幕左侧放不下则回落为默认布局。
-inline CUIRect QmTooltipRect(const CUIRect &Anchor, const CUIRect &Screen, vec2 Size, float Margin, EQmTooltipPlacement Placement = EQmTooltipPlacement::AUTO)
+inline CUIRect ExTooltipRect(const CUIRect &Anchor, const CUIRect &Screen, vec2 Size, float Margin, EExTooltipPlacement Placement = EExTooltipPlacement::AUTO)
 {
 	Margin = std::max(0.0f, std::min(Margin, std::min(Screen.w, Screen.h) * 0.5f));
 	const float Width = std::clamp(Size.x, 0.0f, std::max(0.0f, Screen.w - 2.0f * Margin));
@@ -86,7 +86,7 @@ inline CUIRect QmTooltipRect(const CUIRect &Anchor, const CUIRect &Screen, vec2 
 	// 气泡刚好铺满可用宽高时，减法舍入可能让末端略小于起点。
 	const float MaxX = std::max(MinX, Screen.x + Screen.w - Width - Margin);
 	const float MaxY = std::max(MinY, Screen.y + Screen.h - Height - Margin);
-	if(Placement == EQmTooltipPlacement::LEFT)
+	if(Placement == EExTooltipPlacement::LEFT)
 	{
 		const float X = Anchor.x - Width - Margin;
 		if(X >= Screen.x + Margin)
@@ -117,7 +117,7 @@ inline CUIRect QmTooltipRect(const CUIRect &Anchor, const CUIRect &Screen, vec2 
 
 // 先确定避让后的完整矩形，再围绕支点缩放；屏幕边缘限制回弹幅度。
 // 支点取 (1, 0.5) 时贴卡片的一边保持不动，缩放看起来从卡片边缘向外展开。
-inline CUIRect QmTooltipAnimatedRect(const CUIRect &Rect, const CUIRect &Screen, float Scale, vec2 Pivot = vec2(0.5f, 0.5f))
+inline CUIRect ExTooltipAnimatedRect(const CUIRect &Rect, const CUIRect &Screen, float Scale, vec2 Pivot = vec2(0.5f, 0.5f))
 {
 	Pivot.x = std::clamp(Pivot.x, 0.0f, 1.0f);
 	Pivot.y = std::clamp(Pivot.y, 0.0f, 1.0f);
@@ -139,20 +139,20 @@ inline CUIRect QmTooltipAnimatedRect(const CUIRect &Rect, const CUIRect &Screen,
 }
 
 // 侧向弹出从贴卡片的一侧开始，向离开卡片的方向收口；入场完成后位移归零。
-inline float QmTooltipSidePopOffset(float ElapsedSeconds, bool AnimationEnabled, float Distance = QM_TOOLTIP_SIDE_POP_DISTANCE)
+inline float ExTooltipSidePopOffset(float ElapsedSeconds, bool AnimationEnabled, float Distance = EX_TOOLTIP_SIDE_POP_DISTANCE)
 {
 	if(!AnimationEnabled || Distance <= 0.0f)
 		return 0.0f;
-	return (1.0f - QmTooltipEnterEase(ElapsedSeconds, AnimationEnabled)) * Distance;
+	return (1.0f - ExTooltipEnterEase(ElapsedSeconds, AnimationEnabled)) * Distance;
 }
 
 // 气泡文本排版事实的唯一来源：字号缩放、可读行宽、内边距、外边距、正文行数上限
 // 和省略号标记在这一处算完。测量与绘制读同一份事实，不再由绘制侧从 m_VisibleLines
 // 二次推导行数——那正是「测量说能放、绘制说放不下」这类气泡 bug 的来源。
 // WidthHint <= 0 表示「默认可读宽度」（随字号缩放的阅读行宽），绝不退化成悬浮矩形宽度。
-struct SQmTooltipTextFacts
+struct SExTooltipTextFacts
 {
-	SQmTooltipTextLayout m_Layout;
+	SExTooltipTextLayout m_Layout;
 	float m_FontSize = 0.0f;
 	float m_UiScale = 1.0f;
 	float m_Padding = 0.0f;
@@ -163,9 +163,9 @@ struct SQmTooltipTextFacts
 	bool m_DrawEllipsis = false;
 };
 
-inline SQmTooltipTextFacts QmResolveTooltipText(ITextRender &TextRender, const char *pText, float FontSize, float WidthHint, const CUIRect &Screen, float ReservedHeight = 0.0f)
+inline SExTooltipTextFacts ExResolveTooltipText(ITextRender &TextRender, const char *pText, float FontSize, float WidthHint, const CUIRect &Screen, float ReservedHeight = 0.0f)
 {
-	SQmTooltipTextFacts Facts;
+	SExTooltipTextFacts Facts;
 	Facts.m_FontSize = std::max(1.0f, FontSize);
 	Facts.m_UiScale = Facts.m_FontSize / ui_token::tooltip::FONT_SIZE;
 	Facts.m_Margin = ui_token::tooltip::MARGIN * Facts.m_UiScale;
@@ -176,9 +176,9 @@ inline SQmTooltipTextFacts QmResolveTooltipText(ITextRender &TextRender, const c
 	const float RequestedWidth = WidthHint > 0.0f ? WidthHint : ReadableWidth;
 	// 窄视口也不把正文压到「一个词里连 3 个字都放不下」：留一个按字号折算的下限，
 	// 同时不超过真实可用宽度（屏幕更窄时仍按屏幕收缩并正常截断）。
-	const float MinimumWidth = std::min(Available.x, Facts.m_FontSize * QM_TOOLTIP_MIN_GLYPHS_PER_LINE);
+	const float MinimumWidth = std::min(Available.x, Facts.m_FontSize * EX_TOOLTIP_MIN_GLYPHS_PER_LINE);
 	Facts.m_LineSpacing = ui_token::tooltip::LINE_SPACING * Facts.m_UiScale;
-	Facts.m_Layout = QmTooltipMeasureText(TextRender, pText, Facts.m_FontSize, std::max(RequestedWidth, MinimumWidth), Available,
+	Facts.m_Layout = ExTooltipMeasureText(TextRender, pText, Facts.m_FontSize, std::max(RequestedWidth, MinimumWidth), Available,
 		Facts.m_Padding, Facts.m_LineSpacing);
 	Facts.m_WrapWidth = std::max(1.0f, Facts.m_Layout.m_LineWidth);
 	if(Facts.m_Layout.m_VisibleLines <= 0)
@@ -202,7 +202,7 @@ inline SQmTooltipTextFacts QmResolveTooltipText(ITextRender &TextRender, const c
 }
 
 // 省略号标记只在正文真的派生出字形时才画：气泡不允许只剩一个 …。
-inline bool QmTooltipDrawEllipsis(const SQmTooltipTextFacts &Facts, const int BodyGlyphCount)
+inline bool ExTooltipDrawEllipsis(const SExTooltipTextFacts &Facts, const int BodyGlyphCount)
 {
 	return Facts.m_DrawEllipsis && BodyGlyphCount > 0;
 }
@@ -225,7 +225,7 @@ struct CTooltip
 	bool m_HoverByRect = false;
 	bool m_Immediate = false;
 	bool m_Fallback = false;
-	EQmTooltipPlacement m_Placement = EQmTooltipPlacement::AUTO;
+	EExTooltipPlacement m_Placement = EExTooltipPlacement::AUTO;
 	uint64_t m_RegisteredFrame = 0;
 	std::array<int, 9> m_RegisteredContext{};
 	CUIRect m_Anchor{};
@@ -237,7 +237,7 @@ struct CTooltip
 };
 
 // 只记录实际提交的来源证据；没有登记不能证明来源被隐藏或销毁。
-inline void QmTooltipRecordSource(CTooltip &Tooltip, uint64_t Frame, const CUIRect &Rect, const CUIRect *pClip, vec2 Pointer, bool HasText = true)
+inline void ExTooltipRecordSource(CTooltip &Tooltip, uint64_t Frame, const CUIRect &Rect, const CUIRect *pClip, vec2 Pointer, bool HasText = true)
 {
 	Tooltip.m_SourceFrame = Frame;
 	Tooltip.m_SourceAvailable = HasText && Rect.w > 0.0f && Rect.h > 0.0f;
@@ -251,18 +251,18 @@ inline void QmTooltipRecordSource(CTooltip &Tooltip, uint64_t Frame, const CUIRe
 	}
 }
 
-inline bool QmTooltipSourceInvalidated(const CTooltip &Tooltip, uint64_t Frame)
+inline bool ExTooltipSourceInvalidated(const CTooltip &Tooltip, uint64_t Frame)
 {
 	return Tooltip.m_SourceFrame == Frame && !Tooltip.m_SourceAvailable;
 }
 
-inline float QmTooltipDelay(const CTooltip &Tooltip)
+inline float ExTooltipDelay(const CTooltip &Tooltip)
 {
 	return Tooltip.m_SmallInstant || Tooltip.m_Immediate ? 0.0f : Tooltip.m_FadeTime;
 }
 
 // 首次悬浮等待后再显示；已显示的气泡允许短暂跨过控件间隙。
-class CQmTooltipHoverState
+class CExTooltipHoverState
 {
 	const void *m_pTarget = nullptr;
 	double m_VisibleAt = 0.0;
@@ -281,7 +281,7 @@ public:
 			if(m_Visible && Now - m_LastHoveredAt > SWITCH_GRACE_SECONDS)
 				Clear();
 			m_pTarget = pTarget;
-			m_VisibleAt = Now + (m_Visible ? -FADE_IN_SECONDS : QmTooltipDelay(Tooltip));
+			m_VisibleAt = Now + (m_Visible ? -FADE_IN_SECONDS : ExTooltipDelay(Tooltip));
 		}
 		m_LastHoveredAt = Now;
 		const float Seconds = VisibleSeconds(Now);
@@ -308,7 +308,7 @@ public:
 
 	bool Retain(double Now, const CTooltip *pSource = nullptr, uint64_t Frame = 0)
 	{
-		const bool SourceInvalidated = pSource != nullptr && QmTooltipSourceInvalidated(*pSource, Frame);
+		const bool SourceInvalidated = pSource != nullptr && ExTooltipSourceInvalidated(*pSource, Frame);
 		if(!SourceInvalidated && m_Visible && Now - m_LastHoveredAt <= SWITCH_GRACE_SECONDS)
 			return true;
 		Clear();
@@ -325,9 +325,9 @@ public:
 };
 
 // 切换锚点时，四条弹簧轨道从可见矩形的位置、尺寸和当前速度继续运动。
-class CQmTooltipMotionState
+class CExTooltipMotionState
 {
-	CQmAnimationBackend m_Anim;
+	CExAnimationBackend m_Anim;
 	CUIRect m_Target{};
 	double m_LastUpdateAt = 0.0;
 	bool m_Initialized = false;
@@ -394,7 +394,7 @@ public:
 };
 
 // 同一气泡持有一个文本容器；位移只改变绘制偏移，内容或排版改变时原地更新。
-class CQmTooltipTextCache
+class CExTooltipTextCache
 {
 	STextContainerIndex m_Index;
 	std::string m_Text;
@@ -452,7 +452,7 @@ public:
 
 // 字形顶点使用不透明白色，最终颜色由气泡渲染传入；不继承前一个控件的透明度或图标字体。
 template<typename TTextRender>
-class CQmTooltipTextScope
+class CExTooltipTextScope
 {
 	TTextRender &m_TextRender;
 	ColorRGBA m_PreviousColor;
@@ -460,7 +460,7 @@ class CQmTooltipTextScope
 	unsigned m_PreviousFlags;
 
 public:
-	explicit CQmTooltipTextScope(TTextRender &TextRender, bool Subpixel) :
+	explicit CExTooltipTextScope(TTextRender &TextRender, bool Subpixel) :
 		m_TextRender(TextRender),
 		m_PreviousColor(TextRender.GetTextColor()),
 		m_PreviousPreset(TextRender.GetFontPreset()),
@@ -471,50 +471,50 @@ public:
 		m_TextRender.SetRenderFlags(Subpixel ? TEXT_RENDER_FLAG_NO_PIXEL_ALIGNMENT : 0);
 	}
 
-	~CQmTooltipTextScope()
+	~CExTooltipTextScope()
 	{
 		m_TextRender.SetRenderFlags(m_PreviousFlags);
 		m_TextRender.SetFontPreset(m_PreviousPreset);
 		m_TextRender.TextColor(m_PreviousColor);
 	}
 
-	CQmTooltipTextScope(const CQmTooltipTextScope &) = delete;
-	CQmTooltipTextScope &operator=(const CQmTooltipTextScope &) = delete;
+	CExTooltipTextScope(const CExTooltipTextScope &) = delete;
+	CExTooltipTextScope &operator=(const CExTooltipTextScope &) = delete;
 };
 
-inline bool QmTooltipAnimate(const CTooltip &Tooltip, bool AnimationEnabled)
+inline bool ExTooltipAnimate(const CTooltip &Tooltip, bool AnimationEnabled)
 {
 	return !Tooltip.m_SmallInstant && AnimationEnabled;
 }
 
 // 左侧布局放不下时会回落为默认位置；只有真的落在卡片左侧才按侧向弹出处理。
-inline bool QmTooltipSidePlaced(const CTooltip &Tooltip, const CUIRect &Rect)
+inline bool ExTooltipSidePlaced(const CTooltip &Tooltip, const CUIRect &Rect)
 {
-	return Tooltip.m_Placement == EQmTooltipPlacement::LEFT && Rect.x + Rect.w <= Tooltip.m_Anchor.x;
+	return Tooltip.m_Placement == EExTooltipPlacement::LEFT && Rect.x + Rect.w <= Tooltip.m_Anchor.x;
 }
 
-inline bool QmTooltipRegistered(const CTooltip &Tooltip, uint64_t Frame)
+inline bool ExTooltipRegistered(const CTooltip &Tooltip, uint64_t Frame)
 {
 	return Tooltip.m_RegisteredFrame == Frame;
 }
 
 // 自动配置描述只作兜底，不覆盖本帧已提供的专属说明。
-inline bool QmTooltipMayReplace(const CTooltip &Candidate, const CTooltip &Current, uint64_t Frame, bool CurrentHovered)
+inline bool ExTooltipMayReplace(const CTooltip &Candidate, const CTooltip &Current, uint64_t Frame, bool CurrentHovered)
 {
-	return !CurrentHovered || !QmTooltipRegistered(Current, Frame) || !Candidate.m_Fallback || Current.m_Fallback;
+	return !CurrentHovered || !ExTooltipRegistered(Current, Frame) || !Candidate.m_Fallback || Current.m_Fallback;
 }
 
 // 标题锚点可补全自动登记的配置提示；内部控件兜底不缩小整行命中区，也不覆盖专属说明。
-inline bool QmTooltipMayUpdate(const CTooltip &Current, uint64_t Frame, bool Fallback, bool CurrentHovered, bool HasTextAnchor = false)
+inline bool ExTooltipMayUpdate(const CTooltip &Current, uint64_t Frame, bool Fallback, bool CurrentHovered, bool HasTextAnchor = false)
 {
-	return !Fallback || !CurrentHovered || !QmTooltipRegistered(Current, Frame) || (Current.m_Fallback && HasTextAnchor && !Current.m_HasTextAnchor);
+	return !Fallback || !CurrentHovered || !ExTooltipRegistered(Current, Frame) || (Current.m_Fallback && HasTextAnchor && !Current.m_HasTextAnchor);
 }
 
 // 注册与最终绘制共享同一悬浮资格，弹层屏蔽和裁剪变化立即使矩形提示失效。
 // 真实 CUi 走 TooltipSourceHovered：弹窗接管指针时，落在弹窗内的来源仍然可悬浮，
 // 否则弹窗里的按钮提示永远显示不出来。测试假 UI 没有该方法时退回 MouseHovered。
 template<typename TUi>
-inline bool QmTooltipHovered(const CTooltip &Tooltip, TUi &Ui)
+inline bool ExTooltipHovered(const CTooltip &Tooltip, TUi &Ui)
 {
 	if(Tooltip.m_ForcedHover)
 	{
@@ -534,9 +534,9 @@ inline bool QmTooltipHovered(const CTooltip &Tooltip, TUi &Ui)
 
 // 最终绘制核对登记时的页面与悬浮资格；同帧关闭页面或离开裁剪区后不能重新激活。
 template<typename TUi>
-inline bool QmTooltipActive(const CTooltip &Tooltip, uint64_t Frame, const std::array<int, 9> &Context, TUi &Ui)
+inline bool ExTooltipActive(const CTooltip &Tooltip, uint64_t Frame, const std::array<int, 9> &Context, TUi &Ui)
 {
-	return Tooltip.m_OnScreen && QmTooltipRegistered(Tooltip, Frame) && Tooltip.m_RegisteredContext == Context && !QmTooltipSourceInvalidated(Tooltip, Frame) && QmTooltipHovered(Tooltip, Ui);
+	return Tooltip.m_OnScreen && ExTooltipRegistered(Tooltip, Frame) && Tooltip.m_RegisteredContext == Context && !ExTooltipSourceInvalidated(Tooltip, Frame) && ExTooltipHovered(Tooltip, Ui);
 }
 
 /**
@@ -550,12 +550,12 @@ class CTooltips : public CComponent
 	std::unordered_map<uintptr_t, CTooltip> m_Tooltips;
 	std::unordered_map<uintptr_t, CUiConfigHintText> m_ConfigHints;
 	std::optional<std::reference_wrapper<CTooltip>> m_ActiveTooltip;
-	CQmTooltipHoverState m_HoverState;
-	CQmTooltipMotionState m_MotionState;
-	CQmTooltipTextCache m_TextCache;
+	CExTooltipHoverState m_HoverState;
+	CExTooltipMotionState m_MotionState;
+	CExTooltipTextCache m_TextCache;
 	CTooltip m_DisplayTooltip;
 	CTooltip m_CardLabelHint;
-	CQmCardLabelHintCache m_CardLabelTexts;
+	CExCardLabelHintCache m_CardLabelTexts;
 	std::optional<std::array<int, 9>> m_Context;
 	uint64_t m_Frame = 1;
 	bool m_ConfigHelpInitialized = false;
@@ -565,7 +565,7 @@ class CTooltips : public CComponent
 	 * @param Tooltip A reference to the tooltip that should be active.
 	 */
 	void SetActiveTooltip(CTooltip &Tooltip);
-	void DoToolTip(const void *pId, const CUIRect *pNearRect, const char *pText, float WidthHint, float FontSize, bool SmallInstant, bool HoverByRect, bool Immediate = false, bool Fallback = false, const CUIRect *pAnchor = nullptr, EQmTooltipPlacement Placement = EQmTooltipPlacement::AUTO, bool ForceHover = false, const std::shared_ptr<const STooltipImage> &pImage = {});
+	void DoToolTip(const void *pId, const CUIRect *pNearRect, const char *pText, float WidthHint, float FontSize, bool SmallInstant, bool HoverByRect, bool Immediate = false, bool Fallback = false, const CUIRect *pAnchor = nullptr, EExTooltipPlacement Placement = EExTooltipPlacement::AUTO, bool ForceHover = false, const std::shared_ptr<const STooltipImage> &pImage = {});
 
 	void RecordSource(const void *pId, const CUIRect &Rect);
 	void ClearActiveTooltip();
@@ -604,7 +604,7 @@ public:
 	// 延迟气泡内追加一张预览图；纹理未就绪时传空指针，等后台任务完成后下一帧补上。
 	void DoToolTipWithImage(const void *pId, const CUIRect *pNearRect, const char *pText, const std::shared_ptr<const STooltipImage> &pImage, float WidthHint = -1.0f);
 	// 指定气泡首选展开方向：屏幕空间足够时从控件该侧向外弹出，不足则回落默认布局。
-	void DoToolTipFromSide(const void *pId, const CUIRect *pNearRect, const char *pText, EQmTooltipPlacement Placement, float WidthHint = -1.0f);
+	void DoToolTipFromSide(const void *pId, const CUIRect *pNearRect, const char *pText, EExTooltipPlacement Placement, float WidthHint = -1.0f);
 	// 控件显式提供配置绑定；后续普通提示会追加同一命令，保留原说明。
 	void DoConfigToolTip(const void *pId, const CUIRect *pNearRect, const void *pValue, const void *pSecondValue = nullptr);
 

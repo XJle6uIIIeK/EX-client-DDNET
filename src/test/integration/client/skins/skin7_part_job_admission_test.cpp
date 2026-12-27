@@ -1,7 +1,7 @@
 #include <base/borrowed_allocator.h>
 
-#include <game/client/components/qmclient/skin7_info_job.h>
-#include <game/client/components/qmclient/skin7_part_load_job.h>
+#include <game/client/components/exclient/skin7_info_job.h>
+#include <game/client/components/exclient/skin7_part_load_job.h>
 
 #include <gtest/gtest.h>
 #include <test/support/job_wait.h>
@@ -13,8 +13,8 @@
 
 namespace
 {
-	using TJob = CQmSkin7PartLoadJob;
-	using TParts = std::vector<CQmSkin7InfoJob::SPart>;
+	using TJob = CExSkin7PartLoadJob;
+	using TParts = std::vector<CExSkin7InfoJob::SPart>;
 
 	void PrepareBoundary(TJob::SResult &) {}
 
@@ -61,7 +61,7 @@ namespace
 		bool m_Fail = false;
 	};
 
-	class CQmSkin7PartAdmissionTest : public ::testing::Test
+	class CExSkin7PartAdmissionTest : public ::testing::Test
 	{
 	protected:
 		CTestInfo m_Info;
@@ -80,7 +80,7 @@ namespace
 			ASSERT_TRUE(m_pStorage->CreateFolder("skins7", IStorage::TYPE_SAVE));
 		}
 
-		std::shared_ptr<TJob> Create(const CQmSkin7InfoJob::SPart &Part)
+		std::shared_ptr<TJob> Create(const CExSkin7InfoJob::SPart &Part)
 		{
 			if(m_FactoryThrows)
 				throw std::bad_alloc();
@@ -92,7 +92,7 @@ namespace
 
 		bool Queue()
 		{
-			return QmTryQueueNextSkin7Part(m_Parts, m_NextPart, m_Pending, m_Engine, [this](const auto &Part) { return Create(Part); });
+			return ExTryQueueNextSkin7Part(m_Parts, m_NextPart, m_Pending, m_Engine, [this](const auto &Part) { return Create(Part); });
 		}
 
 		void WritePng(const char *pName)
@@ -110,7 +110,7 @@ namespace
 	};
 }
 
-TEST_F(CQmSkin7PartAdmissionTest, FactoryFailureKeepsDescriptorAndRetrySubmitsSameEntry)
+TEST_F(CExSkin7PartAdmissionTest, FactoryFailureKeepsDescriptorAndRetrySubmitsSameEntry)
 {
 	m_FactoryThrows = true;
 	EXPECT_FALSE(Queue());
@@ -124,20 +124,20 @@ TEST_F(CQmSkin7PartAdmissionTest, FactoryFailureKeepsDescriptorAndRetrySubmitsSa
 	EXPECT_EQ(m_Engine.m_Attempts, 1);
 }
 
-TEST_F(CQmSkin7PartAdmissionTest, TrackingAllocationFailurePreservesEarlierJobsAndDoesNotSubmitCandidate)
+TEST_F(CExSkin7PartAdmissionTest, TrackingAllocationFailurePreservesEarlierJobsAndDoesNotSubmitCandidate)
 {
 	CTrackingMemory Memory;
 	std::deque<std::shared_ptr<TJob>, CBorrowedAllocator<std::shared_ptr<TJob>>> Pending(&Memory);
 	TParts Parts(2048, {0, IStorage::TYPE_SAVE, "part.png"});
 	size_t Next = 0;
-	ASSERT_TRUE(QmTryQueueNextSkin7Part(Parts, Next, Pending, m_Engine, [this](const auto &Part) { return Create(Part); }));
+	ASSERT_TRUE(ExTryQueueNextSkin7Part(Parts, Next, Pending, m_Engine, [this](const auto &Part) { return Create(Part); }));
 	Memory.m_Fail = true;
 	bool Failed = false;
 	while(Next < Parts.size())
 	{
 		const size_t Before = Next;
 		const int Attempts = m_Engine.m_Attempts;
-		if(QmTryQueueNextSkin7Part(Parts, Next, Pending, m_Engine, [this](const auto &Part) { return Create(Part); }))
+		if(ExTryQueueNextSkin7Part(Parts, Next, Pending, m_Engine, [this](const auto &Part) { return Create(Part); }))
 			continue;
 		Failed = true;
 		EXPECT_EQ(Next, Before);
@@ -152,12 +152,12 @@ TEST_F(CQmSkin7PartAdmissionTest, TrackingAllocationFailurePreservesEarlierJobsA
 		EXPECT_EQ(Pending[i], m_Engine.m_vAccepted[i]);
 	const size_t Before = Next;
 	Memory.m_Fail = false;
-	ASSERT_TRUE(QmTryQueueNextSkin7Part(Parts, Next, Pending, m_Engine, [this](const auto &Part) { return Create(Part); }));
+	ASSERT_TRUE(ExTryQueueNextSkin7Part(Parts, Next, Pending, m_Engine, [this](const auto &Part) { return Create(Part); }));
 	EXPECT_EQ(Next, Before + 1);
 	EXPECT_EQ(Pending.size(), Before + 1);
 }
 
-TEST_F(CQmSkin7PartAdmissionTest, RejectionRollsBackOnlyCandidateAndKeepsNextDescriptor)
+TEST_F(CExSkin7PartAdmissionTest, RejectionRollsBackOnlyCandidateAndKeepsNextDescriptor)
 {
 	ASSERT_TRUE(Queue());
 	const auto pFirst = m_Pending.front();
@@ -173,7 +173,7 @@ TEST_F(CQmSkin7PartAdmissionTest, RejectionRollsBackOnlyCandidateAndKeepsNextDes
 	EXPECT_EQ(m_Pending.size(), 2u);
 }
 
-TEST_F(CQmSkin7PartAdmissionTest, AdmissionExceptionWithdrawsTrackingAndAllowsRetry)
+TEST_F(CExSkin7PartAdmissionTest, AdmissionExceptionWithdrawsTrackingAndAllowsRetry)
 {
 	m_Engine.m_Throw = true;
 	EXPECT_FALSE(Queue());
@@ -186,15 +186,15 @@ TEST_F(CQmSkin7PartAdmissionTest, AdmissionExceptionWithdrawsTrackingAndAllowsRe
 	EXPECT_EQ(m_Engine.m_Attempts, 2);
 }
 
-TEST_F(CQmSkin7PartAdmissionTest, EmptyCandidateKeepsSkipContractWithoutEngineSubmission)
+TEST_F(CExSkin7PartAdmissionTest, EmptyCandidateKeepsSkipContractWithoutEngineSubmission)
 {
-	EXPECT_TRUE(QmTryQueueNextSkin7Part(m_Parts, m_NextPart, m_Pending, m_Engine, [](const auto &) -> std::shared_ptr<TJob> { return nullptr; }));
+	EXPECT_TRUE(ExTryQueueNextSkin7Part(m_Parts, m_NextPart, m_Pending, m_Engine, [](const auto &) -> std::shared_ptr<TJob> { return nullptr; }));
 	EXPECT_EQ(m_NextPart, 1u);
 	EXPECT_TRUE(m_Pending.empty());
 	EXPECT_EQ(m_Engine.m_Attempts, 0);
 }
 
-TEST_F(CQmSkin7PartAdmissionTest, ExhaustedInputDoesNotCreateOrResubmitJobs)
+TEST_F(CExSkin7PartAdmissionTest, ExhaustedInputDoesNotCreateOrResubmitJobs)
 {
 	m_NextPart = m_Parts.size();
 	m_FactoryThrows = true;
@@ -204,7 +204,7 @@ TEST_F(CQmSkin7PartAdmissionTest, ExhaustedInputDoesNotCreateOrResubmitJobs)
 	EXPECT_EQ(m_Engine.m_Attempts, 0);
 }
 
-TEST_F(CQmSkin7PartAdmissionTest, ClosedNativePoolKeepsEntryAndReopenedPoolDecodesRetry)
+TEST_F(CExSkin7PartAdmissionTest, ClosedNativePoolKeepsEntryAndReopenedPoolDecodesRetry)
 {
 	WritePng("first.png");
 	CJobPool Pool;
@@ -227,7 +227,7 @@ TEST_F(CQmSkin7PartAdmissionTest, ClosedNativePoolKeepsEntryAndReopenedPoolDecod
 	EXPECT_EQ(m_NextPart, 1u);
 }
 
-TEST_F(CQmSkin7PartAdmissionTest, AcceptedEntriesKeepOrderAndAreNotRepeatedAfterExhaustion)
+TEST_F(CExSkin7PartAdmissionTest, AcceptedEntriesKeepOrderAndAreNotRepeatedAfterExhaustion)
 {
 	WritePng("first.png");
 	WritePng("second.png");

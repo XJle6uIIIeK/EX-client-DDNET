@@ -3,7 +3,7 @@
 
 #include <engine/shared/config.h>
 
-#include <game/client/components/qmclient/tee_color_code.h>
+#include <game/client/components/exclient/tee_color_code.h>
 
 #include <gtest/gtest.h>
 #include <test/test.h>
@@ -176,7 +176,7 @@ TEST(Color, EntitiesBackgroundDefaultIsNeutralGray)
 
 // 钩索辅助线"按下后"默认色推导：基于原色（HSL 打包 0xAHHSSLL）做 HSL 提亮（L + 0.25，H/S 不变，
 // alpha 置 FF）得到高亮变体。配置中的硬编码默认值必须与本函数的推导结果一致（见下方 static_assert）。
-constexpr unsigned QmHookCollPressedDefault(unsigned BaseCol)
+constexpr unsigned ExHookCollPressedDefault(unsigned BaseCol)
 {
 	// x/y/z/a 即 ColorHSLA 的 h/s/l/a（constexpr 下访问联合别名成员在 MSVC 会报非活动成员，故用 x/y/z）
 	const ColorHSLA Base = ColorHSLA(BaseCol, true);
@@ -184,57 +184,57 @@ constexpr unsigned QmHookCollPressedDefault(unsigned BaseCol)
 	return Pressed.Pack(true);
 }
 
-static_assert(QmHookCollPressedDefault(DefaultConfig::ClHookCollColorNoColl) == 0xFF00FFBF);
-static_assert(QmHookCollPressedDefault(DefaultConfig::ClHookCollColorHookableColl) == 0xFF61AFF5);
-static_assert(QmHookCollPressedDefault(DefaultConfig::ClHookCollColorTeeColl) == 0xFF2AFFBF);
-static_assert(QmHookCollPressedDefault(DefaultConfig::ClHookCollTipColor) == 0xFF2BFFC0);
+static_assert(ExHookCollPressedDefault(DefaultConfig::ClHookCollColorNoColl) == 0xFF00FFBF);
+static_assert(ExHookCollPressedDefault(DefaultConfig::ClHookCollColorHookableColl) == 0xFF61AFF5);
+static_assert(ExHookCollPressedDefault(DefaultConfig::ClHookCollColorTeeColl) == 0xFF2AFFBF);
+static_assert(ExHookCollPressedDefault(DefaultConfig::ClHookCollTipColor) == 0xFF2BFFC0);
 
 // 钩索辅助线"按下后"自定义：开关默认关闭；四类默认色为原色的高亮变体（非 0），
 // 开关开启即使用户不选色也能与未按下/自动反色区分开
 TEST(Color, HookCollPressedCustomDefaults)
 {
-	EXPECT_EQ(DefaultConfig::QmHookCollPressedCustom, 0);
-	EXPECT_EQ(DefaultConfig::QmHookCollPressedNoColl, QmHookCollPressedDefault(DefaultConfig::ClHookCollColorNoColl));
-	EXPECT_EQ(DefaultConfig::QmHookCollPressedHookable, QmHookCollPressedDefault(DefaultConfig::ClHookCollColorHookableColl));
-	EXPECT_EQ(DefaultConfig::QmHookCollPressedTee, QmHookCollPressedDefault(DefaultConfig::ClHookCollColorTeeColl));
-	EXPECT_EQ(DefaultConfig::QmHookCollPressedTip, QmHookCollPressedDefault(DefaultConfig::ClHookCollTipColor));
-	EXPECT_NE(DefaultConfig::QmHookCollPressedNoColl, 0u);
-	EXPECT_NE(DefaultConfig::QmHookCollPressedHookable, 0u);
-	EXPECT_NE(DefaultConfig::QmHookCollPressedTee, 0u);
-	EXPECT_NE(DefaultConfig::QmHookCollPressedTip, 0u);
+	EXPECT_EQ(DefaultConfig::ExHookCollPressedCustom, 0);
+	EXPECT_EQ(DefaultConfig::ExHookCollPressedNoColl, ExHookCollPressedDefault(DefaultConfig::ClHookCollColorNoColl));
+	EXPECT_EQ(DefaultConfig::ExHookCollPressedHookable, ExHookCollPressedDefault(DefaultConfig::ClHookCollColorHookableColl));
+	EXPECT_EQ(DefaultConfig::ExHookCollPressedTee, ExHookCollPressedDefault(DefaultConfig::ClHookCollColorTeeColl));
+	EXPECT_EQ(DefaultConfig::ExHookCollPressedTip, ExHookCollPressedDefault(DefaultConfig::ClHookCollTipColor));
+	EXPECT_NE(DefaultConfig::ExHookCollPressedNoColl, 0u);
+	EXPECT_NE(DefaultConfig::ExHookCollPressedHookable, 0u);
+	EXPECT_NE(DefaultConfig::ExHookCollPressedTee, 0u);
+	EXPECT_NE(DefaultConfig::ExHookCollPressedTip, 0u);
 }
 
-TEST(Color, QmTeeColorCodeAcceptsRgbAndShortRgb)
+TEST(Color, ExTeeColorCodeAcceptsRgbAndShortRgb)
 {
-	const std::optional<unsigned> White = QmParseTeeColorCode("#ffffff");
+	const std::optional<unsigned> White = ExParseTeeColorCode("#ffffff");
 	ASSERT_TRUE(White.has_value());
-	EXPECT_STREQ(QmFormatTeeColorCode(*White).data(), "#FFFFFF");
+	EXPECT_STREQ(ExFormatTeeColorCode(*White).data(), "#FFFFFF");
 
-	const std::optional<unsigned> Red = QmParseTeeColorCode("#F00");
+	const std::optional<unsigned> Red = ExParseTeeColorCode("#F00");
 	ASSERT_TRUE(Red.has_value());
-	EXPECT_STREQ(QmFormatTeeColorCode(*Red).data(), "#FF0000");
+	EXPECT_STREQ(ExFormatTeeColorCode(*Red).data(), "#FF0000");
 }
 
-TEST(Color, QmTeeColorCodeRejectsUnsupportedFormats)
+TEST(Color, ExTeeColorCodeRejectsUnsupportedFormats)
 {
-	EXPECT_GE(QM_TEE_COLOR_CODE_INPUT_SIZE, sizeof("#FFFFFFFF"));
-	EXPECT_FALSE(QmParseTeeColorCode(nullptr).has_value());
-	EXPECT_FALSE(QmParseTeeColorCode("FFFFFF").has_value());
-	EXPECT_FALSE(QmParseTeeColorCode("$FFFFFF").has_value());
-	EXPECT_FALSE(QmParseTeeColorCode("0xFFFFFF").has_value());
-	EXPECT_FALSE(QmParseTeeColorCode("#FFFF").has_value());
-	EXPECT_FALSE(QmParseTeeColorCode("#FFFFFFFF").has_value());
-	EXPECT_FALSE(QmParseTeeColorCode("#GGGGGG").has_value());
+	EXPECT_GE(EX_TEE_COLOR_CODE_INPUT_SIZE, sizeof("#FFFFFFFF"));
+	EXPECT_FALSE(ExParseTeeColorCode(nullptr).has_value());
+	EXPECT_FALSE(ExParseTeeColorCode("FFFFFF").has_value());
+	EXPECT_FALSE(ExParseTeeColorCode("$FFFFFF").has_value());
+	EXPECT_FALSE(ExParseTeeColorCode("0xFFFFFF").has_value());
+	EXPECT_FALSE(ExParseTeeColorCode("#FFFF").has_value());
+	EXPECT_FALSE(ExParseTeeColorCode("#FFFFFFFF").has_value());
+	EXPECT_FALSE(ExParseTeeColorCode("#GGGGGG").has_value());
 }
 
-TEST(Color, QmTeeColorCodeUsesRenderedRgbInsteadOfPackedHslBytes)
+TEST(Color, ExTeeColorCodeUsesRenderedRgbInsteadOfPackedHslBytes)
 {
-	EXPECT_STREQ(QmFormatTeeColorCode(65408).data(), "#FF8080");
+	EXPECT_STREQ(ExFormatTeeColorCode(65408).data(), "#FF8080");
 }
 
-TEST(Color, QmTeeColorCodeClampsToClassicTeeMinimumLightness)
+TEST(Color, ExTeeColorCodeClampsToClassicTeeMinimumLightness)
 {
-	const std::optional<unsigned> Black = QmParseTeeColorCode("#000000");
+	const std::optional<unsigned> Black = ExParseTeeColorCode("#000000");
 	ASSERT_TRUE(Black.has_value());
-	EXPECT_STREQ(QmFormatTeeColorCode(*Black).data(), "#808080");
+	EXPECT_STREQ(ExFormatTeeColorCode(*Black).data(), "#808080");
 }

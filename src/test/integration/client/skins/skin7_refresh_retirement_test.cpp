@@ -28,13 +28,13 @@ namespace
 		void QuadsDraw(CQuadItem *, int Num) override { m_Quads += Num; }
 	};
 
-	class CQmSkin7RefreshRetirementTest : public ::testing::Test
+	class CExSkin7RefreshRetirementTest : public ::testing::Test
 	{
 	protected:
 		std::vector<CSkins7::CSkinPart> m_aActive[protocol7::NUM_SKINPARTS];
 		std::array<std::vector<CSkins7::CSkinPart>, protocol7::NUM_SKINPARTS> m_aPrepared;
 		CRetirementGraphics m_Graphics;
-		CQmSkin7RefreshRetirement<CSkins7::CSkinPart> m_Retirement;
+		CExSkin7RefreshRetirement<CSkins7::CSkinPart> m_Retirement;
 
 		void AddPart(int Type, bool Outline = false)
 		{
@@ -52,8 +52,8 @@ namespace
 			Part.m_ColorableTexture = m_Graphics.LoadTextureRaw(Image, 0, "gray");
 			if(Outline)
 			{
-				Part.m_QmSkinOutline = std::make_shared<CQmSkinOutline>(Image, ivec2(0, 0), ivec2(1, 0), ivec2(1, 1), vec2(1, 1));
-				Part.m_QmSkinOutline->Render(&m_Graphics, vec2(0, 0), vec2(1, 1), 0, ColorRGBA(1, 1, 1, 1), 1);
+				Part.m_ExSkinOutline = std::make_shared<CExSkinOutline>(Image, ivec2(0, 0), ivec2(1, 0), ivec2(1, 1), vec2(1, 1));
+				Part.m_ExSkinOutline->Render(&m_Graphics, vec2(0, 0), vec2(1, 1), 0, ColorRGBA(1, 1, 1, 1), 1);
 			}
 			m_aActive[Type].push_back(std::move(Part));
 		}
@@ -72,7 +72,7 @@ namespace
 	};
 }
 
-TEST_F(CQmSkin7RefreshRetirementTest, AdoptMovesOldOwnershipAndPublishesPreparedVectorWithoutUnloading)
+TEST_F(CExSkin7RefreshRetirementTest, AdoptMovesOldOwnershipAndPublishesPreparedVectorWithoutUnloading)
 {
 	AddPart(0);
 	auto *pOld = m_aActive[0].data();
@@ -91,7 +91,7 @@ TEST_F(CQmSkin7RefreshRetirementTest, AdoptMovesOldOwnershipAndPublishesPrepared
 	EXPECT_TRUE(m_Retirement.IsEmpty());
 }
 
-TEST_F(CQmSkin7RefreshRetirementTest, FirstTextureFailureRetainsBothHandlesForLaterCall)
+TEST_F(CExSkin7RefreshRetirementTest, FirstTextureFailureRetainsBothHandlesForLaterCall)
 {
 	AddPart(0);
 	const int Original = m_aActive[0][0].m_OriginalTexture.Id();
@@ -106,7 +106,7 @@ TEST_F(CQmSkin7RefreshRetirementTest, FirstTextureFailureRetainsBothHandlesForLa
 	EXPECT_EQ(m_Graphics.LiveCount(), 0);
 }
 
-TEST_F(CQmSkin7RefreshRetirementTest, SecondTextureFailureDoesNotRepeatSuccessfulOriginalUnload)
+TEST_F(CExSkin7RefreshRetirementTest, SecondTextureFailureDoesNotRepeatSuccessfulOriginalUnload)
 {
 	AddPart(0);
 	const int Original = m_aActive[0][0].m_OriginalTexture.Id();
@@ -121,10 +121,10 @@ TEST_F(CQmSkin7RefreshRetirementTest, SecondTextureFailureDoesNotRepeatSuccessfu
 	EXPECT_EQ(m_Graphics.m_aUnloads[Gray], 2);
 }
 
-TEST_F(CQmSkin7RefreshRetirementTest, NativeOutlineUnloadFailureRetainsMaskAndTextureUntilRetry)
+TEST_F(CExSkin7RefreshRetirementTest, NativeOutlineUnloadFailureRetainsMaskAndTextureUntilRetry)
 {
 	AddPart(0, true);
-	auto pOutline = m_aActive[0][0].m_QmSkinOutline;
+	auto pOutline = m_aActive[0][0].m_ExSkinOutline;
 	const int OutlineId = m_Graphics.m_NextId - 1;
 	ASSERT_EQ(m_Graphics.LiveCount(), 3);
 	m_Graphics.m_FailUnloadId = OutlineId;
@@ -142,7 +142,7 @@ TEST_F(CQmSkin7RefreshRetirementTest, NativeOutlineUnloadFailureRetainsMaskAndTe
 	EXPECT_EQ(m_Graphics.LiveCount(), 0);
 }
 
-TEST_F(CQmSkin7RefreshRetirementTest, PartBudgetDefersRemainingRecordsWithoutReleasingThem)
+TEST_F(CExSkin7RefreshRetirementTest, PartBudgetDefersRemainingRecordsWithoutReleasingThem)
 {
 	AddPart(0);
 	AddPart(0);
@@ -156,7 +156,7 @@ TEST_F(CQmSkin7RefreshRetirementTest, PartBudgetDefersRemainingRecordsWithoutRel
 	EXPECT_EQ(m_Graphics.LiveCount(), 0);
 }
 
-TEST_F(CQmSkin7RefreshRetirementTest, DeadlinePredicateCanDeferBeforeFirstResource)
+TEST_F(CExSkin7RefreshRetirementTest, DeadlinePredicateCanDeferBeforeFirstResource)
 {
 	AddPart(0);
 	Adopt();
@@ -165,7 +165,7 @@ TEST_F(CQmSkin7RefreshRetirementTest, DeadlinePredicateCanDeferBeforeFirstResour
 	EXPECT_TRUE(m_Retirement.Drain(m_Graphics, 32, [] { return true; }));
 }
 
-TEST_F(CQmSkin7RefreshRetirementTest, ThrowingBudgetPredicateRetainsWholeRecord)
+TEST_F(CExSkin7RefreshRetirementTest, ThrowingBudgetPredicateRetainsWholeRecord)
 {
 	AddPart(0);
 	Adopt();
@@ -174,7 +174,7 @@ TEST_F(CQmSkin7RefreshRetirementTest, ThrowingBudgetPredicateRetainsWholeRecord)
 	EXPECT_TRUE(m_Retirement.Drain(m_Graphics, 32));
 }
 
-TEST_F(CQmSkin7RefreshRetirementTest, ZeroBudgetDoesNotReleaseOwnedTextures)
+TEST_F(CExSkin7RefreshRetirementTest, ZeroBudgetDoesNotReleaseOwnedTextures)
 {
 	AddPart(0);
 	Adopt();
@@ -183,7 +183,7 @@ TEST_F(CQmSkin7RefreshRetirementTest, ZeroBudgetDoesNotReleaseOwnedTextures)
 	EXPECT_TRUE(m_Retirement.Drain(m_Graphics, 1));
 }
 
-TEST_F(CQmSkin7RefreshRetirementTest, SuccessfulDrainCanBeRepeatedWithoutDoubleUnload)
+TEST_F(CExSkin7RefreshRetirementTest, SuccessfulDrainCanBeRepeatedWithoutDoubleUnload)
 {
 	AddPart(0);
 	const int Original = m_aActive[0][0].m_OriginalTexture.Id();
@@ -193,7 +193,7 @@ TEST_F(CQmSkin7RefreshRetirementTest, SuccessfulDrainCanBeRepeatedWithoutDoubleU
 	EXPECT_EQ(m_Graphics.m_aUnloads[Original], 1);
 }
 
-TEST_F(CQmSkin7RefreshRetirementTest, NextGenerationCanReuseRetirementAfterPreviousRecordsFinish)
+TEST_F(CExSkin7RefreshRetirementTest, NextGenerationCanReuseRetirementAfterPreviousRecordsFinish)
 {
 	AddPart(0);
 	Adopt();
@@ -205,7 +205,7 @@ TEST_F(CQmSkin7RefreshRetirementTest, NextGenerationCanReuseRetirementAfterPrevi
 	EXPECT_TRUE(m_Retirement.Drain(m_Graphics, 32));
 }
 
-TEST_F(CQmSkin7RefreshRetirementTest, LiveHandleNotInvalidatedByBoundaryIsNotDiscarded)
+TEST_F(CExSkin7RefreshRetirementTest, LiveHandleNotInvalidatedByBoundaryIsNotDiscarded)
 {
 	AddPart(0);
 	m_Graphics.m_KeepHandleId = m_aActive[0][0].m_OriginalTexture.Id();
@@ -217,11 +217,11 @@ TEST_F(CQmSkin7RefreshRetirementTest, LiveHandleNotInvalidatedByBoundaryIsNotDis
 	EXPECT_TRUE(m_Retirement.Drain(m_Graphics, 32));
 }
 
-TEST_F(CQmSkin7RefreshRetirementTest, CpuPayloadRemainsOwnedWhileTextureReleaseFails)
+TEST_F(CExSkin7RefreshRetirementTest, CpuPayloadRemainsOwnedWhileTextureReleaseFails)
 {
 	AddPart(0);
-	auto pAvatar = std::make_shared<QmChatAvatar::SSource>();
-	std::weak_ptr<const QmChatAvatar::SSource> Weak = pAvatar;
+	auto pAvatar = std::make_shared<ExChatAvatar::SSource>();
+	std::weak_ptr<const ExChatAvatar::SSource> Weak = pAvatar;
 	m_aActive[0][0].m_pChatAvatarOriginal = std::move(pAvatar);
 	m_Graphics.m_FailUnload = true;
 	Adopt();
@@ -232,7 +232,7 @@ TEST_F(CQmSkin7RefreshRetirementTest, CpuPayloadRemainsOwnedWhileTextureReleaseF
 	EXPECT_TRUE(Weak.expired());
 }
 
-TEST_F(CQmSkin7RefreshRetirementTest, AllPartTypesAndEmptyRecordsDrainWithoutGpuAllocations)
+TEST_F(CExSkin7RefreshRetirementTest, AllPartTypesAndEmptyRecordsDrainWithoutGpuAllocations)
 {
 	for(int Part = 0; Part < protocol7::NUM_SKINPARTS; ++Part)
 	{

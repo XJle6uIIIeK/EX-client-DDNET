@@ -6,9 +6,9 @@
 #include <engine/console.h>
 
 #include <game/client/component.h>
-#include <game/client/components/qmclient/bind_menu_preview.h>
-#include <game/client/components/qmclient/bindwheel_state.h>
-#include <game/client/components/qmclient/wheel_presets.h>
+#include <game/client/components/exclient/bind_menu_preview.h>
+#include <game/client/components/exclient/bindwheel_state.h>
+#include <game/client/components/exclient/wheel_presets.h>
 
 #include <map>
 #include <optional>
@@ -31,17 +31,17 @@ class CBindWheel : public CComponent
 	float m_RevealProgress = 0.0f;
 	float m_RevealVelocity = 0.0f;
 
-	CQmBindWheelState m_State;
+	CExBindWheelState m_State;
 
 	int m_SelectedBind = -1;
 	int m_ListScroll = 0;
 	bool m_JustOpened = false;
-	qm_bind_menu_preview::SLayout m_LastLayout{};
+	ex_bind_menu_preview::SLayout m_LastLayout{};
 	std::vector<int> m_vVisibleBindIndices;
 	struct SResolvedBind
 	{
-		qm_bind_menu::EMenu m_Menu = qm_bind_menu::EMenu::CUSTOM;
-		std::optional<qm_wheel_presets::SPreset> m_Preset;
+		ex_bind_menu::EMenu m_Menu = ex_bind_menu::EMenu::CUSTOM;
+		std::optional<ex_wheel_presets::SPreset> m_Preset;
 		bool m_LegacyScript = false;
 		bool m_KnownType = false;
 	};
@@ -65,8 +65,8 @@ public:
 	public:
 		char m_aId[BINDWHEEL_MAX_ID] = "";
 		char m_aName[BINDWHEEL_MAX_NAME] = "";
-		qm_bind_menu::EMenu m_Type = qm_bind_menu::EMenu::CUSTOM;
-		EQmBindWheelLayout m_Layout = EQmBindWheelLayout::LIST;
+		ex_bind_menu::EMenu m_Type = ex_bind_menu::EMenu::CUSTOM;
+		EExBindWheelLayout m_Layout = EExBindWheelLayout::LIST;
 	};
 
 	class CBind
@@ -107,33 +107,33 @@ public:
 	void RemoveBind(int Index);
 	void RemoveAllBinds();
 	int FindWheel(const char *pWheelId) const;
-	int FindDefaultWheel(qm_bind_menu::EMenu Type) const;
-	int AddWheel(const char *pName, qm_bind_menu::EMenu Type, EQmBindWheelLayout Layout);
-	bool SetWheel(int Index, const char *pName, qm_bind_menu::EMenu Type, EQmBindWheelLayout Layout);
+	int FindDefaultWheel(ex_bind_menu::EMenu Type) const;
+	int AddWheel(const char *pName, ex_bind_menu::EMenu Type, EExBindWheelLayout Layout);
+	bool SetWheel(int Index, const char *pName, ex_bind_menu::EMenu Type, EExBindWheelLayout Layout);
 	bool RemoveWheel(int Index);
 	bool IsBuiltinWheel(int Index) const;
 	bool CanDeleteWheel(int Index) const;
 	const char *WheelDisplayName(int Index) const;
 	std::vector<int> VisibleBindIndices(int Wheel);
-	const qm_wheel_presets::SPreset *FindChatShortcut(const char *pTitle, int IgnoreIndex = -1);
+	const ex_wheel_presets::SPreset *FindChatShortcut(const char *pTitle, int IgnoreIndex = -1);
 	bool HasDuplicateChatShortcut(const char *pTitle, int IgnoreIndex);
 	const char *WheelIdForBind(int Index) const;
-	std::optional<qm_bind_menu::EMenu> ClassifyCommand(const char *pCommand);
+	std::optional<ex_bind_menu::EMenu> ClassifyCommand(const char *pCommand);
 	std::optional<std::string> ReadExecConfig(const char *pPath);
 
 	void ExecuteHoveredBind();
 	void ExecuteBind(int Bind);
 
 	bool IsActive() const { return m_State.IsActive(); }
-	qm_bind_menu::EMenu MenuForBind(int Index);
-	const qm_wheel_presets::SPreset *PresetForBind(int Index);
-	const qm_wheel_presets::SPreset *PresetForCommand(const char *pCommand);
+	ex_bind_menu::EMenu MenuForBind(int Index);
+	const ex_wheel_presets::SPreset *PresetForBind(int Index);
+	const ex_wheel_presets::SPreset *PresetForCommand(const char *pCommand);
 
 private:
 	// 练习菜单条目按当前上下文临时生成，不写入 bind 配置；只在 PRACTICE 菜单打开时使用。
 	std::vector<CBind> m_vPracticeBinds;
 
-	void OpenMenu(qm_bind_menu::EMenu Menu);
+	void OpenMenu(ex_bind_menu::EMenu Menu);
 	void OpenWheel(int Wheel);
 	void ReleaseActiveMenu();
 	const SResolvedBind &ResolveBind(int Index);
@@ -147,10 +147,10 @@ private:
 	int CurrentSelection() const;
 	int CurrentSourceIndex() const;
 	void EnsureDefaultWheels();
-	qm_bind_menu::EMenu ActiveMenu() const;
-	EQmBindWheelLayout ActiveLayout() const;
-	const char *DefaultWheelId(qm_bind_menu::EMenu Type) const;
-	const char *DefaultWheelName(qm_bind_menu::EMenu Type) const;
+	ex_bind_menu::EMenu ActiveMenu() const;
+	EExBindWheelLayout ActiveLayout() const;
+	const char *DefaultWheelId(ex_bind_menu::EMenu Type) const;
+	const char *DefaultWheelName(ex_bind_menu::EMenu Type) const;
 	static bool ValidWheelId(const char *pWheelId);
 };
 

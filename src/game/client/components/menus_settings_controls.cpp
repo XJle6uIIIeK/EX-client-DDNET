@@ -11,23 +11,23 @@
 #include <engine/shared/localization.h>
 #include <engine/textrender.h>
 
-#include <game/client/QmUi/QmCardRegistry.h>
-#include <game/client/QmUi/QmScroll.h>
-#include <game/client/QmUi/SettingsCardCollapseState.h>
-#include <game/client/QmUi/SettingsCardDeck.h>
-#include <game/client/QmUi/SettingsControlsHistory.h>
-#include <game/client/QmUi/SettingsPageLayout.h>
-#include <game/client/QmUi/UiForms.h>
-#include <game/client/QmUi/UiNavigation.h>
-#include <game/client/QmUi/UiSurface.h>
-#include <game/client/QmUi/UiTokens.h>
-#include <game/client/QmUi/cards/QmCardCatalog.h>
+#include <game/client/ExUi/ExCardRegistry.h>
+#include <game/client/ExUi/ExScroll.h>
+#include <game/client/ExUi/SettingsCardCollapseState.h>
+#include <game/client/ExUi/SettingsCardDeck.h>
+#include <game/client/ExUi/SettingsControlsHistory.h>
+#include <game/client/ExUi/SettingsPageLayout.h>
+#include <game/client/ExUi/UiForms.h>
+#include <game/client/ExUi/UiNavigation.h>
+#include <game/client/ExUi/UiSurface.h>
+#include <game/client/ExUi/UiTokens.h>
+#include <game/client/ExUi/cards/ExCardCatalog.h>
 #include <game/client/components/binds.h>
 #include <game/client/components/key_binder.h>
 #include <game/client/components/menus.h>
-#include <game/client/components/qmclient/perf_logging.h>
+#include <game/client/components/exclient/perf_logging.h>
 #include <game/client/gameclient.h>
-#include <game/client/qm_icon.h>
+#include <game/client/ex_icon.h>
 #include <game/client/ui.h>
 #include <game/client/ui_scrollregion.h>
 #include <game/localization.h>
@@ -44,7 +44,7 @@ namespace
 {
 	void LogControlsPerfStage(IClient *pClient, const char *pStage, double DurationMs, bool Force = false, const char *pExtra = nullptr)
 	{
-		QmPerfLogStage("perf/menu", pStage, DurationMs, Force, pClient, nullptr, nullptr, pExtra);
+		ExPerfLogStage("perf/menu", pStage, DurationMs, Force, pClient, nullptr, nullptr, pExtra);
 	}
 
 }
@@ -88,7 +88,7 @@ void CMenusSettingsControls::SetTab(ETab Tab)
 	if(m_Tab != Tab)
 	{
 		if(!Ui()->RenderOnly())
-			qm_ui_undo::Clear();
+			ex_ui_undo::Clear();
 		m_Tab = Tab;
 	}
 }
@@ -151,17 +151,17 @@ void CMenusSettingsControls::Render(CUIRect MainView)
 	MainView.HSplitBottom(ui_token::settings::SectionGap(m_CardMetrics.m_LineSpacing), &MainView, nullptr);
 	const auto Footer = ResolveControlsFooterLayout(Row, m_CardMetrics);
 	const bool CanEdit = !ReadOnly && !Ui()->IsPopupOpen() && !GameClient()->m_GameConsole.IsActive() && !GameClient()->m_KeyBinder.HasPendingKeyReader();
-	const auto HistoryButton = [&](CButtonContainer &Button, const CUIRect &Rect, EQmIcon Icon, const char *pGlyph, const char *pLabel, const char *pShortcut, bool Available) {
-		const bool Clicked = Ui()->DoButton_QmIcon(&Button, Icon, pGlyph, 0, &Rect, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, Available) != 0;
+	const auto HistoryButton = [&](CButtonContainer &Button, const CUIRect &Rect, EExIcon Icon, const char *pGlyph, const char *pLabel, const char *pShortcut, bool Available) {
+		const bool Clicked = Ui()->DoButton_ExIcon(&Button, Icon, pGlyph, 0, &Rect, BUTTONFLAG_LEFT, IGraphics::CORNER_ALL, Available) != 0;
 		char aTip[128];
 		str_format(aTip, sizeof(aTip), "%s (%s)", pLabel, pShortcut);
 		GameClient()->m_Tooltips.DoToolTipForRect(&Button, &Rect, aTip);
 		return CanEdit && Clicked;
 	};
-	if(HistoryButton(m_UndoButton, Footer.m_Undo, EQmIcon::UNDO, FONT_ICON_UNDO, Localize("Undo"), "Ctrl+Z", qm_ui_undo::CanUndo()))
-		qm_ui_undo::Undo();
-	if(HistoryButton(m_RedoButton, Footer.m_Redo, EQmIcon::REDO, FONT_ICON_REDO, Localize("Redo"), "Ctrl+Y", qm_ui_undo::CanRedo()))
-		qm_ui_undo::Redo();
+	if(HistoryButton(m_UndoButton, Footer.m_Undo, EExIcon::UNDO, FONT_ICON_UNDO, Localize("Undo"), "Ctrl+Z", ex_ui_undo::CanUndo()))
+		ex_ui_undo::Undo();
+	if(HistoryButton(m_RedoButton, Footer.m_Redo, EExIcon::REDO, FONT_ICON_REDO, Localize("Redo"), "Ctrl+Y", ex_ui_undo::CanRedo()))
+		ex_ui_undo::Redo();
 
 	// Quick search
 	IUiContext ControlsSearchCtx = GameClient()->m_Menus.SettingsUiContext("settings_controls_search", m_CardMetrics.m_BodySize / ui_token::font::BODY);
@@ -205,7 +205,7 @@ void CMenusSettingsControls::Render(CUIRect MainView)
 	static CUi::SConfirmPopupContext s_ResetControlsConfirm;
 	static bool s_ResetControlsPending = false;
 	GameClient()->m_Tooltips.DoToolTipForRect(&m_ResetToDefaultButton, &Footer.m_Reset, Localize("Reset to defaults"));
-	if(Ui()->DoButton_QmIcon(&m_ResetToDefaultButton, EQmIcon::ARROW_ROTATE_LEFT, FONT_ICON_ARROW_ROTATE_LEFT, 0, &Footer.m_Reset, BUTTONFLAG_LEFT) && CanEdit)
+	if(Ui()->DoButton_ExIcon(&m_ResetToDefaultButton, EExIcon::ARROW_ROTATE_LEFT, FONT_ICON_ARROW_ROTATE_LEFT, 0, &Footer.m_Reset, BUTTONFLAG_LEFT) && CanEdit)
 	{
 		// 重置会丢掉现有绑定：Cancel/OK + 危险色，正文说明后果。
 		s_ResetControlsConfirm.Reset();
@@ -222,7 +222,7 @@ void CMenusSettingsControls::Render(CUIRect MainView)
 		{
 			s_ResetControlsPending = false;
 			auto &Binds = GameClient()->m_Binds;
-			auto Edit = qm_controls_history::CEdit::Reset(Binds.Storage(), g_Config, [&Binds] { Binds.SetDefaults(); });
+			auto Edit = ex_controls_history::CEdit::Reset(Binds.Storage(), g_Config, [&Binds] { Binds.SetDefaults(); });
 			std::move(Edit).Push(Localize("Reset to defaults"), Binds, g_Config);
 		}
 		else if(s_ResetControlsConfirm.m_Result == CUi::SConfirmPopupContext::CANCELED || !GameClient()->m_Menus.Ui()->IsPopupOpen(&s_ResetControlsConfirm))
@@ -238,7 +238,7 @@ void CMenusSettingsControls::Render(CUIRect MainView)
 
 	if(!ReadOnly)
 	{
-		CQmScrollState &ScrollState = m_SettingsScrollRegion.State();
+		CExScrollState &ScrollState = m_SettingsScrollRegion.State();
 		(void)ScrollState;
 	}
 	const float UiScale = GameClient()->m_Menus.SettingsPageUiScale(MainView.w);
@@ -247,27 +247,27 @@ void CMenusSettingsControls::Render(CUIRect MainView)
 	const SSettingsCardDeckVisualOptions VisualOptions = GameClient()->m_Menus.SettingsCardDeckVisualOptions();
 	CPerfTimer BindListTimer;
 	uint64_t CardLayoutRevision = SettingsCardsRevision(ReadOnly);
-	qm_card_catalog::SQmCardBuildContext CardBuild;
+	ex_card_catalog::SExCardBuildContext CardBuild;
 	CardBuild.m_pMenus = &GameClient()->m_Menus;
 	CardBuild.m_ReadOnly = ReadOnly;
 	CardBuild.m_Page = Page;
 	CardBuild.m_Metrics = m_CardMetrics;
 	CardBuild.m_UiContext = CardCtx;
 	CardBuild.m_pScrollRegion = Ui()->MeasurementOnly() ? nullptr : &m_SettingsScrollRegion;
-	const auto &vCardIds = qm_card_catalog::CatalogPageStableIds("controls");
-	CardLayoutRevision = CardLayoutRevision * 1099511628211ULL ^ qm_card_catalog::QmCardRenderHook::PrepareTClientCards(CardBuild, vCardIds);
+	const auto &vCardIds = ex_card_catalog::CatalogPageStableIds("controls");
+	CardLayoutRevision = CardLayoutRevision * 1099511628211ULL ^ ex_card_catalog::ExCardRenderHook::PrepareTClientCards(CardBuild, vCardIds);
 	const uint64_t DefinitionsRevision = ResolveSettingsCardDefinitionsRevision(GameClient()->m_Menus.m_SettingsCardDeckDisplayCycle, GameClient()->m_Menus.m_MenuTextPoolGeneration, MainView.w, CardLayoutRevision);
 	const auto BuildDefinitions = [CardBuild, &vCardIds](std::vector<SSettingsCardDefinition> &vCards) {
-		qm_card_catalog::BuildCards(CardBuild, vCardIds, vCards);
+		ex_card_catalog::BuildCards(CardBuild, vCardIds, vCards);
 	};
 	if(!ReadOnly && m_SearchMatchReveal && !m_vSearchMatches.empty() && m_CurrentSearchMatch >= 0 && m_CurrentSearchMatch < (int)m_vSearchMatches.size())
 	{
 		const EBindOptionGroup Group = m_vBindOptions[m_vSearchMatches[m_CurrentSearchMatch]].m_Group;
 		GameClient()->m_Menus.m_SettingsCardDeck.RequestReveal(BindGroupCardStableId(Group));
 	}
-	const SQmScrollRequest ScrollRequest{EQmScrollProfile::SETTINGS_OUTER};
-	const SQmResolvedScrollPolicy ScrollPolicy = QmResolveScrollPolicy(ScrollRequest, UiScale, 0.0f);
-	CScrollRegionParams ScrollParams = QmScrollRegionParamsFromPolicy(ScrollPolicy);
+	const SExScrollRequest ScrollRequest{EExScrollProfile::SETTINGS_OUTER};
+	const SExResolvedScrollPolicy ScrollPolicy = ExResolveScrollPolicy(ScrollRequest, UiScale, 0.0f);
+	CScrollRegionParams ScrollParams = ExScrollRegionParamsFromPolicy(ScrollPolicy);
 	SSettingsCardDeckInput InputState;
 	InputState.m_pScrollParams = Ui()->MeasurementOnly() ? nullptr : &ScrollParams;
 	if(!ReadOnly)
@@ -316,7 +316,7 @@ void CMenusSettingsControls::UpdateBindOptions()
 				continue;
 			}
 
-			const auto *pAction = qm_bind_overview::FindKnownAction(pBind);
+			const auto *pAction = ex_bind_overview::FindKnownAction(pBind);
 			auto ExistingOption = pAction ?
 						      m_vBindOptions.begin() + (pAction - s_aKnownBindActions.data()) :
 						      std::find_if(m_vBindOptions.begin() + m_NumPredefinedBindOptions, m_vBindOptions.end(), [pBind](const CBindOption &Option) {
@@ -379,8 +379,8 @@ void CMenusSettingsControls::UpdateSearchMatches(bool ExpandMatches)
 
 			if(ExpandMatches)
 			{
-				qm_card_collapse::SetCollapsed(BindGroupCardStableId(Option.m_Group), false);
-				m_aBindGroupExpanded[(int)Option.m_Group] = !qm_card_collapse::IsCollapsed(BindGroupCardStableId(Option.m_Group), Option.m_Group == EBindOptionGroup::CUSTOM);
+				ex_card_collapse::SetCollapsed(BindGroupCardStableId(Option.m_Group), false);
+				m_aBindGroupExpanded[(int)Option.m_Group] = !ex_card_collapse::IsCollapsed(BindGroupCardStableId(Option.m_Group), Option.m_Group == EBindOptionGroup::CUSTOM);
 			}
 			m_vSearchMatches.emplace_back(&Option - m_vBindOptions.data());
 		}

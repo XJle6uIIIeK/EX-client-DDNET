@@ -1,5 +1,5 @@
 #include <game/client/components/background.h>
-#include <game/client/components/qmclient/menu_background_prepare.h>
+#include <game/client/components/exclient/menu_background_prepare.h>
 
 #include <gtest/gtest.h>
 

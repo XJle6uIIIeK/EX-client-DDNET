@@ -163,7 +163,7 @@ namespace
 
 	bool PreserveUnloadedCustomFilters(bool HasCustomSource)
 	{
-		return g_Config.m_QmCustomCommunitiesUrl[0] != '\0' && !HasCustomSource;
+		return g_Config.m_ExCustomCommunitiesUrl[0] != '\0' && !HasCustomSource;
 	}
 
 	unsigned HashCurrentCommunities(const std::vector<CCommunity> &vCommunities, int Type, const CFavoriteCommunityFilterList &Favorites, const CExcludedCommunityFilterList &Excluded)
@@ -301,7 +301,7 @@ void CServerBrowser::RegisterCommands()
 	m_pConsole->Register("add_excluded_type", "s[community_id] s[type]", CFGFLAG_CLIENT, Con_AddExcludedType, this, "Add a type to the exclusion filter for a specific community");
 	m_pConsole->Register("remove_excluded_type", "s[community_id] s[type]", CFGFLAG_CLIENT, Con_RemoveExcludedType, this, "Remove a type from the exclusion filter for a specific community");
 	m_pConsole->Register("leak_ip_address_to_all_servers", "", CFGFLAG_CLIENT, Con_LeakIpAddress, this, "Leaks your IP address to all servers by pinging each of them, also acquiring the latency in the process");
-#if defined(CONF_QMCLIENT_TEST_STORAGE)
+#if defined(CONF_EXCLIENT_TEST_STORAGE)
 	// 隔离进程测试查询实际消费者；普通发布客户端不注册测试命令。
 	m_pConsole->Register("ex_serverlist_status", "i[token]", CFGFLAG_CLIENT, [](IConsole::IResult *pResult, void *pUserData) {
 		auto *pThis = static_cast<CServerBrowser *>(pUserData);
@@ -661,19 +661,19 @@ bool CServerBrowser::SortCompareFavoritesNumPlayersAndPing(int Index1, int Index
 	return IsFavorite1 && !IsFavorite2;
 }
 
-bool CServerBrowser::SortCompareQmClients(int Index1, int Index2) const
+bool CServerBrowser::SortCompareExClients(int Index1, int Index2) const
 {
 	const auto Count = [&](int Index) {
 		const auto &Info = m_vpServerlist[Index]->m_Info;
-		return ClientBadgeSort::Count(Info.m_aAddress, Info.m_QmClientCount);
+		return ClientBadgeSort::Count(Info.m_aAddress, Info.m_ExClientCount);
 	};
 	return Count(Index1) > Count(Index2);
 }
 
 bool CServerBrowser::SortCompareDifficulty(int Index1, int Index2, bool Descending) const
 {
-	const SQmMapDifficultySortKey Key1 = m_MapDifficultySortKeyFunction ? m_MapDifficultySortKeyFunction(&m_vpServerlist[Index1]->m_Info) : SQmMapDifficultySortKey{};
-	const SQmMapDifficultySortKey Key2 = m_MapDifficultySortKeyFunction ? m_MapDifficultySortKeyFunction(&m_vpServerlist[Index2]->m_Info) : SQmMapDifficultySortKey{};
+	const SExMapDifficultySortKey Key1 = m_MapDifficultySortKeyFunction ? m_MapDifficultySortKeyFunction(&m_vpServerlist[Index1]->m_Info) : SExMapDifficultySortKey{};
+	const SExMapDifficultySortKey Key2 = m_MapDifficultySortKeyFunction ? m_MapDifficultySortKeyFunction(&m_vpServerlist[Index2]->m_Info) : SExMapDifficultySortKey{};
 	// 未收录/无难度始终排在最后，不随升/降序翻转。
 	const bool Known1 = Key1.m_Stars >= 0;
 	const bool Known2 = Key2.m_Stars >= 0;
@@ -693,9 +693,9 @@ bool CServerBrowser::SortCompareDifficulty(int Index1, int Index2, bool Descendi
 	return false;
 }
 
-bool CServerBrowser::SetQmClientServerCounts(const std::unordered_map<std::string, int> &Counts)
+bool CServerBrowser::SetExClientServerCounts(const std::unordered_map<std::string, int> &Counts)
 {
-	if(m_QmClientServerCounts == Counts)
+	if(m_ExClientServerCounts == Counts)
 		return true;
 	try
 	{
@@ -719,10 +719,10 @@ bool CServerBrowser::SetQmClientServerCounts(const std::unordered_map<std::strin
 			vCounts.push_back(Count);
 		}
 		// 地址查找也可能分配；全部准备成功后才更换索引与现有条目。
-		m_QmClientServerCounts.swap(Candidate);
+		m_ExClientServerCounts.swap(Candidate);
 		for(size_t i = 0; i < m_vpServerlist.size(); ++i)
-			m_vpServerlist[i]->m_Info.m_QmClientCount = vCounts[i];
-		if(GetSortColumn() == IServerBrowser::SORT_QM_CLIENTS)
+			m_vpServerlist[i]->m_Info.m_ExClientCount = vCounts[i];
+		if(GetSortColumn() == IServerBrowser::SORT_EX_CLIENTS)
 			m_NeedResort = true;
 		return true;
 	}
@@ -732,17 +732,17 @@ bool CServerBrowser::SetQmClientServerCounts(const std::unordered_map<std::strin
 	}
 }
 
-int CServerBrowser::QmClientCountForServer(const CServerInfo &Info) const
+int CServerBrowser::ExClientCountForServer(const CServerInfo &Info) const
 {
-	if(m_QmClientServerCounts.empty() || Info.m_NumAddresses <= 0)
+	if(m_ExClientServerCounts.empty() || Info.m_NumAddresses <= 0)
 		return 0;
 	char aAddress[NETADDR_MAXSTRSIZE];
 	int Count = 0;
 	for(int iAddr = 0; iAddr < Info.m_NumAddresses; ++iAddr)
 	{
 		net_addr_str(&Info.m_aAddresses[iAddr], aAddress, sizeof(aAddress), true);
-		const auto It = m_QmClientServerCounts.find(aAddress);
-		if(It != m_QmClientServerCounts.end())
+		const auto It = m_ExClientServerCounts.find(aAddress);
+		if(It != m_ExClientServerCounts.end())
 			Count = std::max(Count, It->second);
 	}
 	return Count;
@@ -825,7 +825,7 @@ void CServerBrowser::Filter()
 		CServerInfo &Info = pEntry->m_Info;
 		bool Filtered = false;
 
-		if(g_Config.m_QmMapBrowserEmptyOnly && Info.m_NumFilteredPlayers != 0)
+		if(g_Config.m_ExMapBrowserEmptyOnly && Info.m_NumFilteredPlayers != 0)
 		{
 			Filtered = true;
 		}
@@ -1009,7 +1009,7 @@ int CServerBrowser::SortHash() const
 	i |= g_Config.m_BrFilterCountry << 14;
 	i |= g_Config.m_BrFilterConnectingPlayers << 15;
 	i |= g_Config.m_BrFilterLogin << 16;
-	i |= g_Config.m_QmMapBrowserEmptyOnly << 17;
+	i |= g_Config.m_ExMapBrowserEmptyOnly << 17;
 	return i;
 }
 
@@ -1166,8 +1166,8 @@ void CServerBrowser::Sort()
 		std::stable_sort(m_vSortedServerlist.begin(), m_vSortedServerlist.end(), CSortWrap(this, &CServerBrowser::SortCompareGametype, Descending));
 	else if(SortColumn == IServerBrowser::SORT_FAVORITES)
 		std::stable_sort(m_vSortedServerlist.begin(), m_vSortedServerlist.end(), CSortWrap(this, &CServerBrowser::SortCompareFavoritesNumPlayersAndPing, Descending));
-	else if(SortColumn == IServerBrowser::SORT_QM_CLIENTS)
-		std::stable_sort(m_vSortedServerlist.begin(), m_vSortedServerlist.end(), CSortWrap(this, &CServerBrowser::SortCompareQmClients, Descending));
+	else if(SortColumn == IServerBrowser::SORT_EX_CLIENTS)
+		std::stable_sort(m_vSortedServerlist.begin(), m_vSortedServerlist.end(), CSortWrap(this, &CServerBrowser::SortCompareExClients, Descending));
 	else if(SortColumn == IServerBrowser::SORT_DIFFICULTY)
 		std::stable_sort(m_vSortedServerlist.begin(), m_vSortedServerlist.end(), [this, Descending](int Index1, int Index2) {
 			return SortCompareDifficulty(Index1, Index2, Descending);
@@ -1275,7 +1275,7 @@ void CServerBrowser::SetInfo(CServerEntry *pEntry, const CServerInfo &Info)
 		Candidate.m_Favorite = Previous.m_Favorite;
 		Candidate.m_FavoriteAllowPing = Previous.m_FavoriteAllowPing;
 		Candidate.m_ServerIndex = Previous.m_ServerIndex;
-		Candidate.m_QmClientCount = Previous.m_QmClientCount;
+		Candidate.m_ExClientCount = Previous.m_ExClientCount;
 		mem_copy(Candidate.m_aAddresses, Previous.m_aAddresses, sizeof(Candidate.m_aAddresses));
 		Candidate.m_NumAddresses = Previous.m_NumAddresses;
 		ServerBrowserFormatAddresses(Candidate.m_aAddress, sizeof(Candidate.m_aAddress), Candidate.m_aAddresses, Candidate.m_NumAddresses);
@@ -1405,7 +1405,7 @@ void CServerBrowser::SetLatency(NETADDR Addr, int Latency)
 
 void CServerBrowser::PrepareEntryInfo(CServerInfo &Info) const
 {
-	Info.m_QmClientCount = QmClientCountForServer(Info);
+	Info.m_ExClientCount = ExClientCountForServer(Info);
 	Info.m_Latency = 999;
 	Info.m_HasRank = CServerInfo::RANK_UNAVAILABLE;
 	ServerBrowserFormatAddresses(Info.m_aAddress, sizeof(Info.m_aAddress), Info.m_aAddresses, Info.m_NumAddresses);

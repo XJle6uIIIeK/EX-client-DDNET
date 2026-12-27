@@ -26,5 +26,5 @@
 
 ## 相关
 
-- [Tee 外观](qm:skin_appearance)
+- [Tee 外观](ex:skin_appearance)
 - [皮肤选项](deck:tee-skin-options)

@@ -1,7 +1,7 @@
 #include "serverbrowser_http.h"
 #include <engine/shared/ex_sources.h>
 
-#include "qm_serverlist_cache.h"
+#include "ex_serverlist_cache.h"
 #include "serverbrowser_http_parse.h"
 
 #include <base/hash.h>
@@ -13,12 +13,12 @@
 #include <engine/http.h>
 #include <engine/shared/jobs.h>
 #include <engine/shared/linereader.h>
-#include <engine/shared/qm_storage_layout.h>
+#include <engine/shared/ex_storage_layout.h>
 #include <engine/storage.h>
 
 #include <algorithm>
 #include <cstdio>
-#if defined(CONF_QMCLIENT_TEST_STORAGE)
+#if defined(CONF_EXCLIENT_TEST_STORAGE)
 #include <cstdlib>
 #endif
 #include <exception>
@@ -64,7 +64,7 @@ namespace
 			int64_t Age = m_pResponse->ResultAgeSeconds().value_or(301);
 			if(m_Snapshot)
 			{
-				const json_value &Updated = (*pJson)["qm_snapshot_updated_at"];
+				const json_value &Updated = (*pJson)["ex_snapshot_updated_at"];
 				const int64_t Now = time_timestamp();
 				if(Updated.type != json_integer || Updated.u.integer < Now - MAX_CACHE_AGE || Updated.u.integer > Now + 300)
 					return false;
@@ -202,7 +202,7 @@ namespace
 		FServerListParser m_ParseList;
 		std::vector<CQueuedAttempt> m_vQueue;
 		std::vector<CAttempt> m_vActive;
-		CQmServerListCache<CServerInfo> m_Cache;
+		CExServerListCache<CServerInfo> m_Cache;
 		int m_BestUrlIndex = -1;
 		std::string m_SourceHash;
 		uint64_t m_Revision = 0;
@@ -325,9 +325,9 @@ namespace
 				return;
 			try
 			{
-				qm_storage::EnsureFolder(m_pStorage, qm_storage::CACHE_NETWORK_DIR);
+				ex_storage::EnsureFolder(m_pStorage, ex_storage::CACHE_NETWORK_DIR);
 				char aPath[IO_MAX_PATH_LENGTH];
-				m_pStorage->GetCompletePath(IStorage::TYPE_SAVE, qm_storage::SERVERLIST_CACHE_FILE, aPath, sizeof(aPath));
+				m_pStorage->GetCompletePath(IStorage::TYPE_SAVE, ex_storage::SERVERLIST_CACHE_FILE, aPath, sizeof(aPath));
 				char aHeader[160];
 				str_format(aHeader, sizeof(aHeader), "QMSL1 %lld %d %s\n", (long long)time_timestamp(), Age, m_SourceHash.c_str());
 				std::string Path(aPath);
@@ -371,7 +371,7 @@ namespace
 		{
 			if(!m_pStorage)
 				return;
-			std::unique_ptr<void, decltype(&io_close)> pFile(m_pStorage->OpenFile(qm_storage::SERVERLIST_CACHE_FILE, IOFLAG_READ, IStorage::TYPE_SAVE), io_close);
+			std::unique_ptr<void, decltype(&io_close)> pFile(m_pStorage->OpenFile(ex_storage::SERVERLIST_CACHE_FILE, IOFLAG_READ, IStorage::TYPE_SAVE), io_close);
 			if(!pFile)
 				return;
 			const int64_t Length = io_length(pFile.get());
@@ -629,9 +629,9 @@ IServerBrowserHttp *CreateServerBrowserHttp(IEngine *pEngine, IStorage *pStorage
 		for(const char *pUrl : DEFAULT_SERVERLIST_URLS)
 			vUrls.emplace_back(pUrl);
 	std::function<std::shared_ptr<IHttpRequest>(const char *)> Factory = [](const char *pUrl) { return std::shared_ptr<IHttpRequest>(HttpGet(pUrl)); };
-#if defined(CONF_QMCLIENT_TEST_STORAGE)
+#if defined(CONF_EXCLIENT_TEST_STORAGE)
 	// 仅替换隔离测试的传输目的地，来源身份、优先级、预算与快照校验保持生产行为。
-	const char *pOrigin = std::getenv("QMCLIENT_TEST_SERVERLIST_ORIGIN");
+	const char *pOrigin = std::getenv("EXCLIENT_TEST_SERVERLIST_ORIGIN");
 	NETADDR Address;
 	if(UseDefaults && pOrigin && str_startswith(pOrigin, "http://127.0.0.1:") &&
 		net_addr_from_str(&Address, pOrigin + str_length("http://")) == 0 && Address.port != 0)
@@ -643,7 +643,7 @@ IServerBrowserHttp *CreateServerBrowserHttp(IEngine *pEngine, IStorage *pStorage
 			return std::shared_ptr<IHttpRequest>(HttpGet(pUrl));
 		};
 	}
-	const char *pDoh = std::getenv("QMCLIENT_TEST_SERVERLIST_DOH");
+	const char *pDoh = std::getenv("EXCLIENT_TEST_SERVERLIST_DOH");
 	if(pDoh && str_comp(pDoh, "1") == 0)
 	{
 		Factory = [CreateRequest = std::move(Factory)](const char *pUrl) {

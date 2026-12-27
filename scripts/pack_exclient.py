@@ -7,12 +7,16 @@ archive = Path(sys.argv[1])
 excluded = {"qm-soda-helper.exe", "qm-nmt-hook64.dll", "qm-nmt-helper.exe",
             "qm-nmt-bootstrap.dll", "qm-music-helper.exe", "BestClient-LICENSE.txt"}
 release_dir = Path(__file__).with_name("release_files")
+excluded.update({"ex-nmt-hook64.dll", "ex-nmt-bootstrap.dll"})
 root_files = {name: (release_dir / name).read_bytes()
               for name in ("storage.cfg", "license.txt", "steam_appid.txt")}
 files = {p.relative_to(build): p for p in (build / "DDNet.exe", *build.glob("*.dll"))
          if p.name not in excluded}
 for path in (build / "data").rglob("*"):
     relative = path.relative_to(build)
+    # An incremental build can still contain assets from before the EX rename.
+    if path.name.startswith("qm_") or path.name == "qmclient.metal":
+        continue
     if path.is_file() and relative.parts[1] not in {"wiki", "qmclient", "exclient"}:
         files[relative] = path
 

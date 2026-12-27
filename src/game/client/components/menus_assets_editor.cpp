@@ -12,21 +12,23 @@
 
 #include <generated/client_data.h>
 
-#include <game/client/QmUi/SettingsPageLayout.h>
-#include <game/client/QmUi/UiSurface.h>
-#include <game/client/QmUi/UiTokens.h>
+#include <game/client/ExUi/SettingsPageLayout.h>
+#include <game/client/ExUi/UiSurface.h>
+#include <game/client/ExUi/UiTokens.h>
 #include <game/client/components/assets_resource_registry.h>
 #include <game/client/components/menus.h>
 #include <game/client/components/tooltips.h>
 #include <game/client/gameclient.h>
 #include <game/client/lineinput.h>
-#include <game/client/qm_icon.h>
+#include <game/client/ex_icon.h>
 #include <game/client/ui.h>
 #include <game/client/ui_scrollregion.h>
 #include <game/localization.h>
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
+#include <cstring>
 #include <limits>
 #include <vector>
 
@@ -704,6 +706,20 @@ void CMenus::AssetsEditorReloadAssetsImagesOnly()
 	m_AssetsEditorState.m_DirtyPreview = true;
 }
 
+void CMenus::AssetsEditorSelectExport()
+{
+	auto &State = m_AssetsEditorState;
+	AssetsEditorReloadAssetsImagesOnly();
+	const int Index = AssetsEditorFindAssetIndexByName(State.m_avAssets[State.m_Type], State.m_aExportName);
+	if(Index < 0)
+		return;
+	const int Selection = State.m_SelectedTargetSlotIndex;
+	State.m_aMainAssetIndex[State.m_Type] = Index;
+	AssetsEditorResetPartSlots();
+	if(Selection >= 0 && Selection < (int)State.m_vPartSlots.size())
+		State.m_SelectedTargetSlotIndex = Selection;
+}
+
 void CMenus::AssetsEditorResetPartSlots()
 {
 	// 重建部件会使取色器目标和当前选择失效。
@@ -1047,7 +1063,7 @@ void CMenus::AssetsEditorBuildFamilyKey(int Type, const CDataSprite *pSprite, ch
 	str_copy(pOut, aNormalized, OutSize);
 }
 
-bool CMenus::AssetsEditorCopyRectScaledNearest(CImageInfo &Dst, const CImageInfo &Src, int DstX, int DstY, int DstW, int DstH, int SrcX, int SrcY, int SrcW, int SrcH)
+bool CMenus::AssetsEditorCopyRectScaledNearest(CImageInfo &Dst, const CImageInfo &Src, int DstX, int DstY, int DstW, int DstH, int SrcX, int SrcY, int SrcW, int SrcH, int RotationDegrees)
 {
 	if(Dst.m_pData == nullptr || Src.m_pData == nullptr || Dst.m_Format != CImageInfo::FORMAT_RGBA || Src.m_Format != CImageInfo::FORMAT_RGBA)
 		return false;
@@ -1066,18 +1082,40 @@ bool CMenus::AssetsEditorCopyRectScaledNearest(CImageInfo &Dst, const CImageInfo
 
 	uint8_t *pDstData = static_cast<uint8_t *>(Dst.m_pData);
 	const uint8_t *pSrcData = static_cast<const uint8_t *>(Src.m_pData);
+	// Inverse mapping from destination pixel centres. The atlas uses Y down,
+	// so positive angles turn clockwise. Keep the entire part inside its slot.
+	const double Radians = RotationDegrees * (std::acos(-1.0) / 180.0);
+	const double Cos = std::cos(Radians);
+	const double Sin = std::sin(Radians);
+	const double Fit = std::max(std::abs(Cos) + std::abs(Sin) * DstH / DstW,
+		std::abs(Cos) + std::abs(Sin) * DstW / DstH);
 	for(int Y = 0; Y < DstH; ++Y)
 	{
-		const int SampleY = SrcY + ((int64_t)Y * SrcH) / DstH;
 		for(int X = 0; X < DstW; ++X)
 		{
-			const int SampleX = SrcX + ((int64_t)X * SrcW) / DstW;
-			const int DstOff = ((DstY + Y) * Dst.m_Width + (DstX + X)) * 4;
-			const int SrcOff = (SampleY * Src.m_Width + SampleX) * 4;
-			pDstData[DstOff + 0] = pSrcData[SrcOff + 0];
-			pDstData[DstOff + 1] = pSrcData[SrcOff + 1];
-			pDstData[DstOff + 2] = pSrcData[SrcOff + 2];
-			pDstData[DstOff + 3] = pSrcData[SrcOff + 3];
+			auto *pPixel = pDstData + (static_cast<size_t>(DstY + Y) * DstWidth + DstX + X) * 4;
+			int SampleX, SampleY;
+			if(RotationDegrees == 0)
+			{
+				SampleX = static_cast<int>(static_cast<int64_t>(X) * SrcW / DstW);
+				SampleY = static_cast<int>(static_cast<int64_t>(Y) * SrcH / DstH);
+			}
+			else
+			{
+				const double Dx = X + 0.5 - DstW * 0.5;
+				const double Dy = Y + 0.5 - DstH * 0.5;
+				const double U = (Cos * Dx + Sin * Dy) * Fit / DstW + 0.5;
+				const double V = (Cos * Dy - Sin * Dx) * Fit / DstH + 0.5;
+				if(U < 0 || V < 0 || U >= 1 || V >= 1)
+				{
+					std::memset(pPixel, 0, 4);
+					continue;
+				}
+				SampleX = static_cast<int>(U * SrcW);
+				SampleY = static_cast<int>(V * SrcH);
+			}
+			const size_t SrcOff = (static_cast<size_t>(SrcY + SampleY) * SrcWidth + SrcX + SampleX) * 4;
+			std::memcpy(pPixel, pSrcData + SrcOff, 4);
 		}
 	}
 	return true;
@@ -1201,7 +1239,7 @@ std::optional<int> CMenus::AssetsEditorComposeImage(CImageInfo &OutputImage)
 	{
 		const ColorRGBA SlotTint = AssetsEditorSlotTint(Slot);
 		const bool HasColorOverride = (Slot.m_Color >> 24) != 255 || AssetsEditorHasColorOverride(SlotTint, Slot.m_ColorBlendMode);
-		const bool NeedsSourceCopy = str_comp(Slot.m_aSourceAsset, MainAsset.m_aName) != 0 ||
+		const bool NeedsSourceCopy = Slot.m_RotationDegrees != 0 || str_comp(Slot.m_aSourceAsset, MainAsset.m_aName) != 0 ||
 					     Slot.m_SrcX != Slot.m_DstX || Slot.m_SrcY != Slot.m_DstY ||
 					     Slot.m_SrcW != Slot.m_DstW || Slot.m_SrcH != Slot.m_DstH;
 		if(!AssetsEditorSlotNeedsProcessing(Slot, MainAsset.m_aName))
@@ -1250,7 +1288,7 @@ std::optional<int> CMenus::AssetsEditorComposeImage(CImageInfo &OutputImage)
 				continue;
 			}
 
-			if(!AssetsEditorCopyRectScaledNearest(OutputImage, *pDonorImage, DestX, DestY, DestW, DestH, SrcX, SrcY, SrcW, SrcH))
+			if(!AssetsEditorCopyRectScaledNearest(OutputImage, *pDonorImage, DestX, DestY, DestW, DestH, SrcX, SrcY, SrcW, SrcH, Slot.m_RotationDegrees))
 			{
 				++SkippedSlots;
 				continue;
@@ -1294,7 +1332,7 @@ bool CMenus::AssetsEditorExport()
 	const auto SkippedSlots = AssetsEditorComposeImage(OutputImage);
 	if(!SkippedSlots)
 		return false;
-	if(!qmclient::assets_editor::KeepCompleteExportImage(OutputImage, *SkippedSlots))
+	if(!exclient::assets_editor::KeepCompleteExportImage(OutputImage, *SkippedSlots))
 	{
 		str_format(m_AssetsEditorState.m_aStatusMessage, sizeof(m_AssetsEditorState.m_aStatusMessage), Localize("Export failed. Could not compose %d edited slot(s)."), *SkippedSlots);
 		m_AssetsEditorState.m_StatusIsError = true;
@@ -1365,7 +1403,7 @@ bool CMenus::AssetsEditorExport()
 			return false;
 		}
 
-		AssetsEditorReloadAssetsImagesOnly();
+		AssetsEditorSelectExport();
 		GameClient()->RefreshSkins(CSkinDescriptor::FLAG_SIX | CSkinDescriptor::FLAG_SEVEN);
 		str_format(m_AssetsEditorState.m_aStatusMessage, sizeof(m_AssetsEditorState.m_aStatusMessage), Localize("Exported to %s"), aAtlasPath);
 		m_AssetsEditorState.m_StatusIsError = false;
@@ -1410,7 +1448,7 @@ bool CMenus::AssetsEditorExport()
 	}
 
 	OutputImage.Free();
-	AssetsEditorReloadAssetsImagesOnly();
+	AssetsEditorSelectExport();
 	const int RefreshTab = AssetsEditorTypeToCustomTab(m_AssetsEditorState.m_Type);
 	if(RefreshTab >= 0)
 		ClearCustomItems(RefreshTab);
@@ -1790,16 +1828,17 @@ void CMenus::AssetsEditorResetSlot(int SlotIndex)
 	if(SlotIndex < 0 || SlotIndex >= (int)State.m_vPartSlots.size())
 		return;
 	const auto &vAssets = State.m_avAssets[State.m_Type];
-	const int DefaultAssetIndex = AssetsEditorFindAssetIndexByName(vAssets, "default");
-	const char *pResetAssetName = vAssets[DefaultAssetIndex >= 0 ? DefaultAssetIndex : State.m_aMainAssetIndex[State.m_Type]].m_aName;
-	const bool Changed = State.m_vPartSlots[SlotIndex].ResetTo(pResetAssetName);
+	const int MainIndex = State.m_aMainAssetIndex[State.m_Type];
+	if(MainIndex < 0 || MainIndex >= (int)vAssets.size())
+		return;
+	const bool Changed = State.m_vPartSlots[SlotIndex].ResetTo(vAssets[MainIndex].m_aName);
 	State.m_SelectedTargetSlotIndex = SlotIndex;
 	if(Changed || State.m_HasUnsavedChanges)
 		State.m_HasUnsavedChanges = AssetsEditorHasSlotChanges();
 	if(Changed)
 	{
 		State.m_DirtyPreview = true;
-		str_copy(State.m_aStatusMessage, Localize("Part reset to default asset."));
+		str_copy(State.m_aStatusMessage, Localize("Part restored from the saved pack."));
 		State.m_StatusIsError = false;
 	}
 }
@@ -1824,7 +1863,7 @@ void CMenus::AssetsEditorOpenColorPicker(int SlotIndex)
 
 void CMenus::AssetsEditorRenderCanvases(CUIRect Left, CUIRect Right, CUIRect Viewport, bool Blocked, const SSettingsContentMetrics &Metrics)
 {
-	using namespace qmclient::assets_editor;
+	using namespace exclient::assets_editor;
 	auto &State = m_AssetsEditorState;
 	const int Type = State.m_Type;
 	auto &vAssets = State.m_avAssets[Type];

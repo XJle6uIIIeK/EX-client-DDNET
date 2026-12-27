@@ -1,0 +1,110 @@
+// 声明式搜索索引：文案随所属卡片声明，静态初始化时自动注册。
+namespace
+{
+	constexpr ex_card_registry::SCardSettingSearch s_aExSearch_deck_ddnet_background[] = {
+		{Localizable("Entities background color"), nullptr, "实体层背景颜色"},
+		{Localizable("Map"), nullptr, "地图"},
+		{Localizable("Regular background color"), nullptr, "原图层背景颜色"},
+		{Localizable("Show tiles layers from BG map"), nullptr, "显示实体层背景地图的图块层"},
+		{Localizable("Use current map as background"), nullptr, "使用当前地图作为实体层背景地图"},
+		{nullptr, "cl_background_color", nullptr},
+		{nullptr, "cl_background_entities", nullptr},
+		{nullptr, "cl_background_entities_color", nullptr},
+		{nullptr, "cl_background_show_tiles_layers", nullptr},
+	};
+	EX_CARD_SEARCH_REGISTER("deck:ddnet-background", deck_ddnet_background);
+}
+
+// 声明式搜索索引：文案随所属卡片声明，静态初始化时自动注册。
+namespace
+{
+	constexpr ex_card_registry::SCardSettingSearch s_aExSearch_deck_ddnet_demo[] = {
+		{Localizable("Default length"), nullptr, "默认时长"},
+		{Localizable("ESC replay minutes"), nullptr, "ESC 保存回放分钟数"},
+		{Localizable("Enable ghost"), nullptr, "启用影子"},
+		{Localizable("Show ghost direction"), nullptr, "显示影子朝向"},
+		{Localizable("Enable replays"), nullptr, "启用短时回放"},
+		{Localizable("Only save improvements"), nullptr, "只保存更佳记录"},
+		{Localizable("Opacity"), nullptr, "不透明度"},
+		{Localizable("Save ghost"), nullptr, "保存影子"},
+		{Localizable("Show ghost"), nullptr, "显示幽灵"},
+		{Localizable("Show a ghost of your best time after crossing the start line"), nullptr, "越过起跑线后显示最佳成绩的影子 Tee"},
+		{nullptr, "cl_esc_replay_length_minutes", nullptr},
+		{nullptr, "cl_race_ghost", nullptr},
+		{nullptr, "ex_rank_ghost_show_direction", nullptr},
+		{nullptr, "cl_race_ghost_alpha", nullptr},
+		{nullptr, "cl_race_ghost_save_best", nullptr},
+		{nullptr, "cl_race_save_ghost", nullptr},
+		{nullptr, "cl_race_show_ghost", nullptr},
+		{nullptr, "cl_replay_length", nullptr},
+		{nullptr, "cl_replays", nullptr},
+	};
+	EX_CARD_SEARCH_REGISTER("deck:ddnet-demo", deck_ddnet_demo);
+}
+
+// 声明式搜索索引：文案随所属卡片声明，静态初始化时自动注册。
+namespace
+{
+	constexpr ex_card_registry::SCardSettingSearch s_aExSearch_deck_ddnet_gameplay[] = {
+		{Localizable("Other players' shadow opacity"), nullptr, "其他玩家的影子不透明度"},
+		{Localizable("Opacity of other teams' tees and name plates"), nullptr, "其他队伍 Tee 与名牌的不透明度"},
+		{Localizable("Default zoom"), nullptr, "默认缩放"},
+		{Localizable("Quads are used for background decoration"), nullptr, "显示用作背景装饰的贴图"},
+		{Localizable("Show background quads"), nullptr, "显示背景贴图"},
+		{Localizable("Show others"), nullptr, "显示其他玩家"},
+		{Localizable("Show others (own team only)"), nullptr, "仅显示同队伍"},
+		{nullptr, "cl_default_zoom", nullptr},
+		{nullptr, "cl_show_others", nullptr},
+		{nullptr, "cl_show_others_alpha", nullptr},
+		{nullptr, "cl_showquads", nullptr},
+		{nullptr, "cl_smooth_zoom_time", nullptr},
+	};
+	EX_CARD_SEARCH_REGISTER("deck:ddnet-gameplay", deck_ddnet_gameplay);
+}
+
+// 声明式搜索索引：DDNet 页「网络补偿」子页签的客户端预测卡。
+namespace
+{
+	constexpr ex_card_registry::SCardSettingSearch s_aExSearch_deck_ddnet_prediction[] = {
+		{Localizable("AntiPing (latency compensation)"), nullptr, "延迟补偿（AntiPing）"},
+		{Localizable("AntiPing: predict grenade path"), nullptr, "延迟补偿：预测榴弹枪路径"},
+		{Localizable("AntiPing: predict other players"), nullptr, "延迟补偿：预测其他玩家"},
+		{Localizable("AntiPing: predict weapons"), nullptr, "延迟补偿：预测武器"},
+		{Localizable("Predict events (experimental)"), nullptr, "预测事件（实验性）"},
+		{Localizable("Sounds and particles"), nullptr, "声音与粒子效果"},
+		{Localizable("Prediction margin"), "cl_prediction_margin", "预测余量 预测边距 prediction margin 旧名"},
+		{Localizable("Smooth prediction margin"), nullptr, "平滑预测余量"},
+		{Localizable("Predict other tees and projectiles locally to show movement sooner. Their positions may shift when server updates arrive."), nullptr, "尝试预测其他实体来降低高延迟带来的卡顿感"},
+		{Localizable("Upstream redundancy (experimental)"), nullptr, "上行冗余发送（实验性）"},
+		{Localizable("Maximum packet copies"), nullptr, "最大包份数"},
+		{Localizable("Experimental: with PingEx support, use main connection probe reply statistics to add copies to subsequent outgoing UDP packets. Upload traffic may triple; download loss and late duplicates can still cause problems."), nullptr, "按主连接探测回复统计为后续 UDP 包添加副本，上传流量可能翻三倍"},
+		{Localizable("Prioritize game traffic (QoS, Windows only)"), nullptr, "优先游戏流量（QoS，仅 Windows）"},
+		{Localizable("Best-effort DSCP marking of the game connection; may be ignored by routers"), nullptr, "尽力而为的 DSCP 标记；路由器可能不识别"},
+		{nullptr, "cl_antiping", nullptr},
+		{nullptr, "cl_antiping_grenade", nullptr},
+		{nullptr, "cl_antiping_players", nullptr},
+		{nullptr, "cl_antiping_weapons", nullptr},
+		{nullptr, "cl_predict_events", nullptr},
+		{nullptr, "ex_net_qos", nullptr},
+		{nullptr, "ex_prediction_margin_smooth", nullptr},
+		{nullptr, "ex_upstream_redundancy", nullptr},
+		{nullptr, "ex_upstream_redundancy_max_copies", nullptr},
+		{Localizable("Base prediction margin"), nullptr, "基础预测量"},
+	};
+	EX_CARD_SEARCH_REGISTER("deck:ddnet-prediction", deck_ddnet_prediction);
+}
+
+// 声明式搜索索引：文案随所属卡片声明，静态初始化时自动注册。
+namespace
+{
+	constexpr ex_card_registry::SCardSettingSearch s_aExSearch_deck_ddnet_miscellaneous[] = {
+		{Localizable("Chat command (e.g. showall 1)"), nullptr, "聊天指令（例如：showall 1）"},
+		{Localizable("Run on join"), "cl_run_on_join", "进入时执行"},
+		{Localizable("Delay"), "ex_execute_on_join_delay", "延迟"},
+		{Localizable("Execute before connecting"), "ex_execute_on_connect", "连接前执行"},
+		{Localizable("Execute on connect"), "ex_execute_on_join", "连接时执行"},
+		{Localizable("New random timeout code"), nullptr, "生成随机超时码"},
+		{Localizable("Unregister protocol and file extensions"), nullptr, "取消注册协议与文件扩展名"},
+	};
+	EX_CARD_SEARCH_REGISTER("deck:ddnet-miscellaneous", deck_ddnet_miscellaneous);
+}

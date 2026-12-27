@@ -346,7 +346,7 @@ TEST(GraphicsBackendContract, CrashReportIdentifiesActualBackend)
 	EXPECT_EQ(graphics_backend::BackendFromCrashReport("Graphics error: Vulkan\n"), BACKEND_TYPE_AUTO);
 }
 
-TEST(QmNewUiMenuBranches, OpenGLSelectionUsesRuntimeContextDetection)
+TEST(ExNewUiMenuBranches, OpenGLSelectionUsesRuntimeContextDetection)
 {
 	const SOpenGLVersion AutoGL = AutoOpenGLProbeVersion(EBackendType::BACKEND_TYPE_OPENGL);
 	const SOpenGLVersion AutoGLES = AutoOpenGLProbeVersion(EBackendType::BACKEND_TYPE_OPENGL_ES);

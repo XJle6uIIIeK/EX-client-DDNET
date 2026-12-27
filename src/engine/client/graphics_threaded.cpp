@@ -10,7 +10,7 @@
 #include <engine/client/backend/vulkan/backend_vulkan.h>
 #include <engine/client/graphics_buffer_pair.h>
 #include <engine/client/plausible_sizes.h>
-#include <engine/client/qm_tracy.h>
+#include <engine/client/ex_tracy.h>
 #include <engine/client/quad_container_render.h>
 #include <engine/client/rounded_rect_geometry.h>
 #include <engine/client/screenshot_path.h>
@@ -25,7 +25,7 @@
 
 #include <generated/data_types.h>
 
-#include <game/client/components/qmclient/media_paths.h>
+#include <game/client/components/exclient/media_paths.h>
 #include <game/localization.h>
 
 #ifndef BACKEND_NO_SDL
@@ -53,7 +53,7 @@ class CSemaphore;
 
 // 命令缓冲区已接管裸指针所有权；release 后由渲染线程释放，智能指针不再负责。
 template<typename T, typename D>
-void QmReleaseOwnershipToCommand(std::unique_ptr<T, D> &pOwned)
+void ExReleaseOwnershipToCommand(std::unique_ptr<T, D> &pOwned)
 {
 	[[maybe_unused]] T *const pRaw = pOwned.release();
 }
@@ -61,11 +61,11 @@ void QmReleaseOwnershipToCommand(std::unique_ptr<T, D> &pOwned)
 static std::thread::id gs_MainThreadId;
 static bool gs_MainThreadIdInitialized = false;
 // 圆角段数上限（栈数组大小）与预计算表的上限保持同一来源，避免两侧不一致。
-static constexpr int RECT_CORNER_SEGMENTS = CQmRoundedRectDirections::MAX_SEGMENTS;
+static constexpr int RECT_CORNER_SEGMENTS = CExRoundedRectDirections::MAX_SEGMENTS;
 static constexpr int DEFAULT_ROUNDED_RECT_SEGMENTS = 16;
 static inline int RoundedRectSegmentCount()
 {
-	static_assert(DEFAULT_ROUNDED_RECT_SEGMENTS >= CQmRoundedRectDirections::MIN_SEGMENTS);
+	static_assert(DEFAULT_ROUNDED_RECT_SEGMENTS >= CExRoundedRectDirections::MIN_SEGMENTS);
 	static_assert(DEFAULT_ROUNDED_RECT_SEGMENTS <= RECT_CORNER_SEGMENTS);
 	static_assert(DEFAULT_ROUNDED_RECT_SEGMENTS % 2 == 0);
 	return DEFAULT_ROUNDED_RECT_SEGMENTS;
@@ -75,12 +75,12 @@ static constexpr float RECT_ANTIALIAS_PIXEL_SIZE = 1.25f;
 #if defined(CONF_PLATFORM_MACOS)
 static bool MacosGraphicsDiagnosticsEnabled()
 {
-	return g_Config.m_QmMacosGraphicsDiagnostics != 0;
+	return g_Config.m_ExMacosGraphicsDiagnostics != 0;
 }
 
 static os_log_t MacosGraphicsSignpostLog()
 {
-	static os_log_t s_Log = os_log_create("org.ddnet.qmclient", "graphics");
+	static os_log_t s_Log = os_log_create("org.ddnet.exclient", "graphics");
 	return s_Log;
 }
 #endif
@@ -96,7 +96,7 @@ static ColorRGBA ColorWithAlpha(ColorRGBA Color, float Alpha)
 	return Color;
 }
 
-// 方向向量由 CQmRoundedRectDirections 按档位预计算，这里不再逐段算 cos/sin。
+// 方向向量由 CExRoundedRectDirections 按档位预计算，这里不再逐段算 cos/sin。
 static IGraphics::CFreeformItem RoundedRectAntialiasSegment(float CenterX, float CenterY, float InnerRadius, float OuterRadius, const vec2 &DirectionStart, const vec2 &DirectionEnd, float XDirection, float YDirection)
 {
 	const float InnerStartX = CenterX + XDirection * DirectionStart.x * InnerRadius;
@@ -337,7 +337,7 @@ void CGraphics_Threaded::MapScreen(float TopLeftX, float TopLeftY, float BottomR
 	// 注意：分块渲染不能靠这里平移投影。世界几何是「世界坐标 + 相机视图投影」
 	// 直接画进目标的，MapScreen 只作用于屏幕空间（UI/文字），所以在分块帧里改
 	// 这个矩形只会让界面错位，世界仍然按整幅相机视图重绘——四个块会各画一整幅。
-	// 真正的分块必须驱动相机（见 qm_pose::TileView），同时解决文字按整幅逻辑
+	// 真正的分块必须驱动相机（见 ex_pose::TileView），同时解决文字按整幅逻辑
 	// 尺寸光栅化与物理块目标之间的换算，否则文字会随块缩小。
 	m_State.m_ScreenTL.x = TopLeftX;
 	m_State.m_ScreenTL.y = TopLeftY;
@@ -506,7 +506,7 @@ IGraphics::CTextureHandle CGraphics_Threaded::LoadSpriteTexture(const CImageInfo
 		{
 			// 自定义图集比默认图集小（例如只做了部分区域的空白材质包）：
 			// 越界的 sprite 按「未提供」处理，不再让整包被拒而静默回退官方默认图。
-			if(FallbackImageInfo.has_value() && g_Config.m_QmBlankAssetFallback != 0)
+			if(FallbackImageInfo.has_value() && g_Config.m_ExBlankAssetFallback != 0)
 			{
 				log_warn("graphics/texture", "Sprite '%s' exceeds the %dx%d atlas, falling back to the default asset.", pSpriteName, FromImageInfo.m_Width, FromImageInfo.m_Height);
 				return LoadSpriteTexture(FallbackImageInfo.value(), std::nullopt, pSprite);
@@ -521,7 +521,7 @@ IGraphics::CTextureHandle CGraphics_Threaded::LoadSpriteTexture(const CImageInfo
 	// 检查不可见纹理（可能是过时的游戏资源，或用户故意留白的屏蔽材质）。
 	// ex_blank_asset_fallback 开启时回退默认资源（官方行为）；
 	// 关闭时保持不可见，让空白材质屏蔽雪花等粒子特效的意图生效。
-	if(FallbackImageInfo.has_value() && g_Config.m_QmBlankAssetFallback != 0 && IsImageSubFullyTransparent(FromImageInfo, (int)x, (int)y, (int)w, (int)h))
+	if(FallbackImageInfo.has_value() && g_Config.m_ExBlankAssetFallback != 0 && IsImageSubFullyTransparent(FromImageInfo, (int)x, (int)y, (int)w, (int)h))
 	{
 		log_warn("graphics", "Asset '%s' appears to be invisible, falling back to default", pSpriteName);
 		return LoadSpriteTexture(FallbackImageInfo.value(), std::nullopt, pSprite);
@@ -661,7 +661,7 @@ IGraphics::CTextureHandle CGraphics_Threaded::LoadTextureRaw(const CImageInfo &I
 		log_error("graphics/texture", "Failed to queue texture upload: %s", Error.what());
 		return {};
 	}
-	QmReleaseOwnershipToCommand(pData);
+	ExReleaseOwnershipToCommand(pData);
 	Slots.Commit();
 	return CreateTextureHandle(Slots.Id(), Slots.Generation());
 }
@@ -702,7 +702,7 @@ IGraphics::CTextureHandle CGraphics_Threaded::LoadTextureRawMove(CImageInfo &Ima
 		log_error("graphics/texture", "Failed to queue texture upload: %s", Error.what());
 		return {};
 	}
-	QmReleaseOwnershipToCommand(pData);
+	ExReleaseOwnershipToCommand(pData);
 	Slots.Commit();
 	return CreateTextureHandle(Slots.Id(), Slots.Generation());
 }
@@ -905,9 +905,9 @@ bool CGraphics_Threaded::BeginRenderTarget(CRenderTargetHandle Target, ColorRGBA
 
 void CGraphics_Threaded::TracyGpuMarker(const char *pName, bool Begin)
 {
-#if defined(QMCLIENT_TRACY_ENABLED)
+#if defined(EXCLIENT_TRACY_ENABLED)
 	// 只有采集时才需要在标记前刷批。图层等调用方也会直接走到这里。
-	if(!qm_tracy::Enabled() || g_Config.m_QmTracyGpuZones == 0)
+	if(!ex_tracy::Enabled() || g_Config.m_ExTracyGpuZones == 0)
 		return;
 	FlushVertices();
 	CCommandBuffer::SCommand_TracyGpuMarker Cmd;
@@ -1701,8 +1701,8 @@ bool CGraphics_Threaded::LoadTextTextures(size_t Width, size_t Height, CTextureH
 		log_error("graphics/texture", "Failed to queue text texture upload: %s", Error.what());
 		return false;
 	}
-	QmReleaseOwnershipToCommand(pFill);
-	QmReleaseOwnershipToCommand(pOutline);
+	ExReleaseOwnershipToCommand(pFill);
+	ExReleaseOwnershipToCommand(pOutline);
 	Slots.Commit();
 	TextTexture = CreateTextureHandle(Slots.Id(0), Slots.Generation(0));
 	TextOutlineTexture = CreateTextureHandle(Slots.Id(1), Slots.Generation(1));
@@ -1760,7 +1760,7 @@ bool CGraphics_Threaded::UpdateTextTexture(CTextureHandle TextureId, int x, int 
 		log_error("graphics/texture", "Failed to queue text texture update: %s", Error.what());
 		return false;
 	}
-	QmReleaseOwnershipToCommand(pUpload);
+	ExReleaseOwnershipToCommand(pUpload);
 
 	return true;
 }
@@ -1809,7 +1809,7 @@ bool CGraphics_Threaded::UpdateTexture(CTextureHandle TextureId, int x, int y, s
 		log_error("graphics/texture", "Failed to queue texture update: %s", Error.what());
 		return false;
 	}
-	QmReleaseOwnershipToCommand(pUpload);
+	ExReleaseOwnershipToCommand(pUpload);
 
 	return true;
 }
@@ -3217,10 +3217,10 @@ void CGraphics_Threaded::RenderMediaIslandSdf(const IGraphics::SMediaIslandSdfPa
 	m_pCommandBuffer->AddRenderCalls(1);
 }
 
-// 圆角绘制统计：只在 qm_perf 启用时累加，用于判断该不该做合批。
-static int s_QmPerfSdfRects = 0;
-static int s_QmPerfSdfFlushes = 0;
-static int64_t s_QmPerfLastLog = 0;
+// 圆角绘制统计：只在 ex_perf 启用时累加，用于判断该不该做合批。
+static int s_ExPerfSdfRects = 0;
+static int s_ExPerfSdfFlushes = 0;
+static int64_t s_ExPerfLastLog = 0;
 
 void CGraphics_Threaded::RenderRoundedRectSdf(const IGraphics::SRoundedRectSdfParams &Params)
 {
@@ -3228,22 +3228,22 @@ void CGraphics_Threaded::RenderRoundedRectSdf(const IGraphics::SRoundedRectSdfPa
 	if(Rect.z <= 0.0f || Rect.w <= 0.0f)
 		return;
 
-	if(g_Config.m_QmPerfEnabled)
+	if(g_Config.m_ExPerfEnabled)
 	{
-		s_QmPerfSdfRects++;
+		s_ExPerfSdfRects++;
 		if(m_NumVertices > 0)
-			s_QmPerfSdfFlushes++;
+			s_ExPerfSdfFlushes++;
 		const int64_t Now = time_get();
-		if(s_QmPerfLastLog == 0)
+		if(s_ExPerfLastLog == 0)
 		{
-			s_QmPerfLastLog = Now;
+			s_ExPerfLastLog = Now;
 		}
-		else if(Now - s_QmPerfLastLog >= time_freq())
+		else if(Now - s_ExPerfLastLog >= time_freq())
 		{
-			dbg_msg("perf/qm", "rounded_sdf_per_sec=%d sdf_flushes_per_sec=%d frame_sdf_last=%.0f", s_QmPerfSdfRects, s_QmPerfSdfFlushes, (double)s_QmPerfSdfRects);
-			s_QmPerfSdfRects = 0;
-			s_QmPerfSdfFlushes = 0;
-			s_QmPerfLastLog = Now;
+			dbg_msg("perf/ex", "rounded_sdf_per_sec=%d sdf_flushes_per_sec=%d frame_sdf_last=%.0f", s_ExPerfSdfRects, s_ExPerfSdfFlushes, (double)s_ExPerfSdfRects);
+			s_ExPerfSdfRects = 0;
+			s_ExPerfSdfFlushes = 0;
+			s_ExPerfLastLog = Now;
 		}
 	}
 	if(m_NumVertices > 0)
@@ -3435,7 +3435,7 @@ int CGraphics_Threaded::CreateMesh3D(const GL_SVertex3D *pVertices, int NumVerti
 			Cmd.m_pVertices = pHeapVertices;
 			AddCmd(Cmd);
 			Creation.Accepted();
-			QmReleaseOwnershipToCommand(OwnedUpload);
+			ExReleaseOwnershipToCommand(OwnedUpload);
 		}
 	});
 }
@@ -3987,7 +3987,7 @@ int CGraphics_Threaded::CreateBufferObject(size_t UploadDataSize, void *pUploadD
 			Cmd.m_pUploadData = pUploadData;
 			AddCmd(Cmd);
 			Creation.Accepted();
-			QmReleaseOwnershipToCommand(OwnedUpload);
+			ExReleaseOwnershipToCommand(OwnedUpload);
 		}
 		else
 		{
@@ -4045,7 +4045,7 @@ void CGraphics_Threaded::RecreateBufferObject(int BufferIndex, size_t UploadData
 	{
 		Cmd.m_pUploadData = pUploadData;
 		AddCmd(Cmd);
-		QmReleaseOwnershipToCommand(OwnedUpload);
+		ExReleaseOwnershipToCommand(OwnedUpload);
 	}
 	else
 	{
@@ -4098,7 +4098,7 @@ void CGraphics_Threaded::UpdateBufferObjectInternal(int BufferIndex, size_t Uplo
 	{
 		Cmd.m_pUploadData = pUploadData;
 		AddCmd(Cmd);
-		QmReleaseOwnershipToCommand(OwnedUpload);
+		ExReleaseOwnershipToCommand(OwnedUpload);
 	}
 	else
 	{
@@ -4424,9 +4424,9 @@ void CGraphics_Threaded::AddBackEndWarningIfExists()
 
 int CGraphics_Threaded::InitWindow()
 {
-	if(g_Config.m_QmGraphicsMode == graphics_backend::GRAPHICS_MODE_COMPATIBILITY || g_Config.m_QmGraphicsMode == graphics_backend::GRAPHICS_MODE_PERFORMANCE)
+	if(g_Config.m_ExGraphicsMode == graphics_backend::GRAPHICS_MODE_COMPATIBILITY || g_Config.m_ExGraphicsMode == graphics_backend::GRAPHICS_MODE_PERFORMANCE)
 	{
-		const char *pModeBackend = graphics_backend::BackendNameForGraphicsMode(g_Config.m_QmGraphicsMode);
+		const char *pModeBackend = graphics_backend::BackendNameForGraphicsMode(g_Config.m_ExGraphicsMode);
 		if(str_comp_nocase(g_Config.m_GfxBackend, pModeBackend) != 0)
 		{
 			str_copy(g_Config.m_GfxBackend, pModeBackend);
@@ -4862,7 +4862,7 @@ void CGraphics_Threaded::Minimize()
 
 void CGraphics_Threaded::HideWindow()
 {
-	// QmClient: 退出清理前隐藏窗口。直接转发到后端的 SDL 调用，不经过渲染线程，
+	// ExClient: 退出清理前隐藏窗口。直接转发到后端的 SDL 调用，不经过渲染线程，
 	// 避免渲染队列卡住时窗口无法隐藏。
 	m_pBackend->HideWindow();
 }
@@ -5476,7 +5476,7 @@ bool CGraphics_Threaded::SetVSync(bool State)
 	// 回执只由图形线程写入；界面不消费结果，重复提交前不重置旧命令仍可能写入的值。
 	CCommandBuffer::SCommand_VSync Cmd;
 	Cmd.m_VSync = State ? 1 : 0;
-	Cmd.m_pRetOk = &m_QmVSyncAck;
+	Cmd.m_pRetOk = &m_ExVSyncAck;
 	AddCmd(Cmd);
 	KickCommandBuffer();
 
@@ -5532,7 +5532,7 @@ bool CGraphics_Threaded::IsIdle() const
 
 void CGraphics_Threaded::WaitForIdle()
 {
-	const bool GraphicsTrace = g_Config.m_QmGraphicsTrace >= 2;
+	const bool GraphicsTrace = g_Config.m_ExGraphicsTrace >= 2;
 	const auto WaitStart = GraphicsTrace ? time_get_nanoseconds() : std::chrono::nanoseconds::zero();
 	m_pBackend->WaitForIdle();
 	if(GraphicsTrace)
@@ -5630,12 +5630,12 @@ int CGraphics_Threaded::GetVideoModes(CVideoMode *pModes, int MaxModes, int Inde
 		m_NumCachedVideoModes = 0;
 		if(DisplayAll)
 		{
-			m_NumCachedVideoModes = std::min<size_t>(std::size(g_aFakeModes), QM_MAX_CACHED_VIDEO_MODES);
+			m_NumCachedVideoModes = std::min<size_t>(std::size(g_aFakeModes), EX_MAX_CACHED_VIDEO_MODES);
 			mem_copy(m_aCachedVideoModes, g_aFakeModes, m_NumCachedVideoModes * sizeof(CVideoMode));
 		}
 		else
 		{
-			m_pBackend->GetVideoModes(m_aCachedVideoModes, QM_MAX_CACHED_VIDEO_MODES, &m_NumCachedVideoModes,
+			m_pBackend->GetVideoModes(m_aCachedVideoModes, EX_MAX_CACHED_VIDEO_MODES, &m_NumCachedVideoModes,
 				m_ScreenHiDPIScale, m_DesktopSize.x, m_DesktopSize.y, Index);
 		}
 		m_CachedVideoModeScreen = Index;
@@ -5664,8 +5664,8 @@ void CGraphics_Threaded::InvalidateVideoModeCache()
 
 void CGraphics_Threaded::PrewarmVideoModes()
 {
-	CVideoMode aModes[QM_MAX_CACHED_VIDEO_MODES];
-	(void)GetVideoModes(aModes, QM_MAX_CACHED_VIDEO_MODES, g_Config.m_GfxScreen);
+	CVideoMode aModes[EX_MAX_CACHED_VIDEO_MODES];
+	(void)GetVideoModes(aModes, EX_MAX_CACHED_VIDEO_MODES, g_Config.m_GfxScreen);
 }
 
 bool CGraphics_Threaded::GetCurrentVideoMode(CVideoMode &CurMode, int Index)

@@ -3,7 +3,7 @@
 #ifndef GAME_CLIENT_PREDICTION_GAMEWORLD_H
 #define GAME_CLIENT_PREDICTION_GAMEWORLD_H
 
-#include <game/client/components/qmclient/collision_position.h>
+#include <game/client/components/exclient/collision_position.h>
 #include <game/gamecore.h>
 #include <game/teamscore.h>
 
@@ -180,7 +180,7 @@ public:
 				m_Pos = vec2(static_cast<int>(Pos.x), static_cast<int>(Pos.y));
 		}
 
-		bool HasValidPosition() const { return QmCollision::CanRoundPosition(m_Pos); }
+		bool HasValidPosition() const { return ExCollision::CanRoundPosition(m_Pos); }
 	};
 
 	std::vector<CPredictedEvent> m_PredictedEvents;
@@ -192,8 +192,8 @@ public:
 	// 调用方应当场代播，避免预测与快照都不播（声音/特效丢失）。
 	bool CheckPredictedEventHandled(const CPredictedEvent &CheckEvent, bool *pUnplayedMatch = nullptr, int *pVisualOwner = nullptr);
 	bool CheckPredictedHammerHitHandled(const CPredictedEvent &CheckEvent, bool *pUnplayedMatch = nullptr);
-	// QmClient: 目标 Id 推断失败时的锤击命中宽松确认，见
-	// QmCheckPredictedHammerHitHandledLoose 注释。
+	// ExClient: 目标 Id 推断失败时的锤击命中宽松确认，见
+	// ExCheckPredictedHammerHitHandledLoose 注释。
 	bool CheckPredictedHammerHitHandledLoose(int AttackerId, vec2 Pos, int Tick);
 	void PlayPredictedEvents(int Tick);
 
@@ -201,7 +201,7 @@ public:
 	void CreatePredictedExplosionEvent(vec2 Pos, int Id = -1, int Owner = -1);
 	void CreatePredictedHammerHitEvent(vec2 Pos, int Id = -1, int TargetId = -1);
 	void CreatePredictedDamageIndEvent(vec2 Pos, float Angle, int Amount, int Id = -1, int Owner = -1);
-	// QmClient: 本地角色核心事件声音（跳跃/钩子）在预测侧立即播放后，
+	// ExClient: 本地角色核心事件声音（跳跃/钩子）在预测侧立即播放后，
 	// 用本方法登记一个已处理的屏障事件，让快照确认路径跳过同一服务端
 	// 声音事件，避免预测与快照双重播放。与 CreatePredictedSound 不同，
 	// 屏障事件不会被 HandlePredictedEvents 再次播放，也不受
@@ -227,7 +227,7 @@ private:
 
 // pUnplayedMatch（可空）：确认命中"尚未被预测侧播放"的事件时置 true，
 // 调用方应当场代播特效（本函数同时把事件标记 handled，预测循环不会再播）。
-inline bool QmCheckPredictedHammerHitHandled(std::vector<CGameWorld::CPredictedEvent> &vPredictedEvents, const CGameWorld::CPredictedEvent &CheckEvent, bool *pUnplayedMatch = nullptr)
+inline bool ExCheckPredictedHammerHitHandled(std::vector<CGameWorld::CPredictedEvent> &vPredictedEvents, const CGameWorld::CPredictedEvent &CheckEvent, bool *pUnplayedMatch = nullptr)
 {
 	// 契约值：32（由 HammerHitPredictionMatchingUsesOwnerDistanceAndOneToOneConsumption 锁定）。
 	// 预测/快照位置漂移导致的重复播放在 FinalizeHammerHitEvents 的本地攻击者
@@ -260,8 +260,8 @@ inline bool QmCheckPredictedHammerHitHandled(std::vector<CGameWorld::CPredictedE
 	}
 	if(Closest == vPredictedEvents.end())
 		return false;
-	// QmClient: 确认时事件还没被预测播放 → 标记 handled 并通知调用方代播，
-	// 防止预测与快照都不播（特效/声音丢失）。与 QmCheckPredictedEventHandled 相同的防御。
+	// ExClient: 确认时事件还没被预测播放 → 标记 handled 并通知调用方代播，
+	// 防止预测与快照都不播（特效/声音丢失）。与 ExCheckPredictedEventHandled 相同的防御。
 	if(pUnplayedMatch != nullptr)
 		*pUnplayedMatch = !Closest->m_Handled;
 	if(!Closest->m_Handled)
@@ -278,18 +278,18 @@ inline bool QmCheckPredictedHammerHitHandled(std::vector<CGameWorld::CPredictedE
 	return true;
 }
 
-// QmClient: 锤击命中确认的宽松匹配。快照事件推断不出目标 Id 时（目标刚传送/
+// ExClient: 锤击命中确认的宽松匹配。快照事件推断不出目标 Id 时（目标刚传送/
 // 冻结状态切换/快照样本不足），只要攻击者 Id 匹配、位置在宽松半径内且处于
 // 同一确认窗口，就认定预测已播放过特效，避免快照路径再播一次——锤击特效
 // 内含 SOUND_HAMMER_HIT，双重播放很明显（"延迟两下"）。匹配成功即置
 // confirmed：confirmed 事件只对 1 tick 内的确认继续生效，因此连续挥锤的
 // 下一发不会被本函数误吞。
-inline bool QmCheckPredictedHammerHitHandledLoose(std::vector<CGameWorld::CPredictedEvent> &vPredictedEvents, int AttackerId, vec2 Pos, int Tick)
+inline bool ExCheckPredictedHammerHitHandledLoose(std::vector<CGameWorld::CPredictedEvent> &vPredictedEvents, int AttackerId, vec2 Pos, int Tick)
 {
 	constexpr float MaxPositionCorrection = 64.0f;
 	constexpr float MaxPositionCorrectionSquared = MaxPositionCorrection * MaxPositionCorrection;
 	constexpr int MaxTickDifference = SERVER_TICK_SPEED;
-	if(AttackerId < 0 || !QmCollision::CanRoundPosition(Pos))
+	if(AttackerId < 0 || !ExCollision::CanRoundPosition(Pos))
 		return false;
 	// 与严格版一致，选 tick 最接近的候选：一次误预测的孤儿事件（本地预测
 	// 命中但服务端判定未命中，永远等不到确认）若被直接匹配，会吞掉后续
@@ -318,9 +318,9 @@ inline bool QmCheckPredictedHammerHitHandledLoose(std::vector<CGameWorld::CPredi
 	return true;
 }
 
-inline bool QmPredictedEventPositionsMatch(int EventId, vec2 ExistingPos, vec2 ConfirmedPos)
+inline bool ExPredictedEventPositionsMatch(int EventId, vec2 ExistingPos, vec2 ConfirmedPos)
 {
-	if(!QmCollision::CanRoundPosition(ExistingPos) || !QmCollision::CanRoundPosition(ConfirmedPos))
+	if(!ExCollision::CanRoundPosition(ExistingPos) || !ExCollision::CanRoundPosition(ConfirmedPos))
 		return false;
 	constexpr float SoundMaxPositionCorrection = 96.0f;
 	constexpr float ExplosionMaxPositionCorrection = 64.0f;
@@ -337,7 +337,7 @@ inline bool QmPredictedEventPositionsMatch(int EventId, vec2 ExistingPos, vec2 C
 	return MaxPositionCorrection == 0.0f ? DistanceSquared == 0.0f : DistanceSquared <= MaxPositionCorrection * MaxPositionCorrection;
 }
 
-inline bool QmPredictedEventMatchesForCreation(const CGameWorld::CPredictedEvent &Existing, const CGameWorld::CPredictedEvent &NewEvent)
+inline bool ExPredictedEventMatchesForCreation(const CGameWorld::CPredictedEvent &Existing, const CGameWorld::CPredictedEvent &NewEvent)
 {
 	if(!Existing.HasValidPosition() || !NewEvent.HasValidPosition() || Existing.m_EventId != NewEvent.m_EventId || Existing.m_ExtraInfo != NewEvent.m_ExtraInfo)
 		return false;
@@ -352,23 +352,23 @@ inline bool QmPredictedEventMatchesForCreation(const CGameWorld::CPredictedEvent
 	// 作为短期屏障，避免稍后的预测再次播放同一效果。
 	if(!Existing.m_ServerConfirmed || NewEvent.m_Id < 0 || (Existing.m_Id >= 0 && Existing.m_Id != NewEvent.m_Id) || NewEvent.m_Tick < Existing.m_Tick || static_cast<int64_t>(NewEvent.m_Tick) - Existing.m_Tick > 1)
 		return false;
-	return QmPredictedEventPositionsMatch(NewEvent.m_EventId, Existing.m_Pos, NewEvent.m_Pos);
+	return ExPredictedEventPositionsMatch(NewEvent.m_EventId, Existing.m_Pos, NewEvent.m_Pos);
 }
 
 // 锤击创建路径与确认匹配共用原事件身份，先排除无效位置并拓宽 tick 差。
-inline bool QmPredictedHammerHitMatchesForCreation(const CGameWorld::CPredictedEvent &Existing, const CGameWorld::CPredictedEvent &Event)
+inline bool ExPredictedHammerHitMatchesForCreation(const CGameWorld::CPredictedEvent &Existing, const CGameWorld::CPredictedEvent &Event)
 {
 	if(!Existing.HasValidPosition() || !Event.HasValidPosition() || Existing.m_EventId != Event.m_EventId || Existing.m_Id != Event.m_Id || Existing.m_ExtraInfo != Event.m_ExtraInfo)
 		return false;
 	if(Existing.m_Tick == Event.m_Tick)
 		return true;
 	const int64_t TickDifference = static_cast<int64_t>(Event.m_Tick) - Existing.m_Tick;
-	return Existing.m_Handled && TickDifference >= 0 && TickDifference <= 1 && QmPredictedEventPositionsMatch(Event.m_EventId, Existing.m_Pos, Event.m_Pos);
+	return Existing.m_Handled && TickDifference >= 0 && TickDifference <= 1 && ExPredictedEventPositionsMatch(Event.m_EventId, Existing.m_Pos, Event.m_Pos);
 }
 
 // pUnplayedMatch（可空）：匹配成功且该预测事件尚未被预测侧播放时置 true，
 // 调用方应当场代播一次（本函数同时把事件标记 handled，预测循环不会再播）。
-inline bool QmCheckPredictedEventHandled(std::vector<CGameWorld::CPredictedEvent> &vPredictedEvents, const CGameWorld::CPredictedEvent &CheckEvent, bool *pUnplayedMatch = nullptr, int *pVisualOwner = nullptr)
+inline bool ExCheckPredictedEventHandled(std::vector<CGameWorld::CPredictedEvent> &vPredictedEvents, const CGameWorld::CPredictedEvent &CheckEvent, bool *pUnplayedMatch = nullptr, int *pVisualOwner = nullptr)
 {
 	if(!CheckEvent.HasValidPosition())
 		return false;
@@ -381,7 +381,7 @@ inline bool QmCheckPredictedEventHandled(std::vector<CGameWorld::CPredictedEvent
 		const int64_t TickDifference = static_cast<int64_t>(CheckEvent.m_Tick) - It->m_Tick;
 		if(!It->HasValidPosition() || It->m_EventId != CheckEvent.m_EventId || TickDifference < 0 || TickDifference > MaxTickDifference || It->m_ExtraInfo != CheckEvent.m_ExtraInfo)
 			continue;
-		if(!QmPredictedEventPositionsMatch(CheckEvent.m_EventId, It->m_Pos, CheckEvent.m_Pos))
+		if(!ExPredictedEventPositionsMatch(CheckEvent.m_EventId, It->m_Pos, CheckEvent.m_Pos))
 			continue;
 
 		const float DistanceSquared = length_squared(It->m_Pos - CheckEvent.m_Pos);
@@ -406,7 +406,7 @@ inline bool QmCheckPredictedEventHandled(std::vector<CGameWorld::CPredictedEvent
 
 	if(Closest == vPredictedEvents.end())
 		return false;
-	// QmClient: 确认时事件还没被预测播放（快照先于预测循环轮到它到达），
+	// ExClient: 确认时事件还没被预测播放（快照先于预测循环轮到它到达），
 	// 不能只标记 confirmed 就吞掉——否则预测与快照都不播，声音/特效丢失。
 	// 标记 handled 让预测循环跳过，并通过出参通知调用方当场代播一次。
 	if(pVisualOwner != nullptr)

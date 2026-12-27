@@ -15,29 +15,29 @@
 #include <utility>
 
 extern "C" {
-void *qm_ws_connect(const char *pUrl, const char *pProtocol, const char *pHeaders, uint32_t TimeoutMs, size_t Limit, char *pError, size_t ErrorSize, bool (*pCanceled)(void *), void *pUser);
-bool qm_ws_send(void *pHandle, int Kind, const unsigned char *pData, size_t Size, char *pError, size_t ErrorSize);
-int qm_ws_read(void *pHandle, const unsigned char **ppData, size_t *pSize, char *pError, size_t ErrorSize);
-void qm_ws_close(void *pHandle);
+void *ex_ws_connect(const char *pUrl, const char *pProtocol, const char *pHeaders, uint32_t TimeoutMs, size_t Limit, char *pError, size_t ErrorSize, bool (*pCanceled)(void *), void *pUser);
+bool ex_ws_send(void *pHandle, int Kind, const unsigned char *pData, size_t Size, char *pError, size_t ErrorSize);
+int ex_ws_read(void *pHandle, const unsigned char **ppData, size_t *pSize, char *pError, size_t ErrorSize);
+void ex_ws_close(void *pHandle);
 }
 
 namespace
 {
-	class CWebSocketClientRust final : public IQmWebSocketClient
+	class CWebSocketClientRust final : public IExWebSocketClient
 	{
 		SCallbacks m_Callbacks;
-		SQmWebSocketRuntime m_Runtime;
-		SQmWebSocketConnectConfig m_Config;
+		SExWebSocketRuntime m_Runtime;
+		SExWebSocketConnectConfig m_Config;
 		STuning m_Tuning{15000, 1000, 60000};
 		std::thread m_Worker;
 		std::atomic<bool> m_Desired{false};
-		std::atomic<EQmWebSocketState> m_State{EQmWebSocketState::IDLE};
+		std::atomic<EExWebSocketState> m_State{EExWebSocketState::IDLE};
 		std::atomic<int64_t> m_ConnectedTick{0}, m_MessageTick{0}, m_SendCount{0}, m_RecvCount{0};
 		std::atomic<int64_t> m_DroppedIncoming{0}, m_DroppedOutgoing{0}, m_ReconnectCount{0};
 		std::atomic<int> m_PingRtt{-1};
 		mutable std::mutex m_Mutex;
 		std::condition_variable m_Wakeup;
-		std::deque<SQmWebSocketMessage> m_Incoming, m_Outgoing;
+		std::deque<SExWebSocketMessage> m_Incoming, m_Outgoing;
 		size_t m_IncomingBytes = 0, m_OutgoingBytes = 0;
 		char m_aError[512] = {};
 
@@ -93,11 +93,11 @@ namespace
 			m_IncomingBytes = m_OutgoingBytes = 0;
 		}
 
-		bool Queue(EQmWebSocketMessageType Type, const char *pData, size_t Size)
+		bool Queue(EExWebSocketMessageType Type, const char *pData, size_t Size)
 		{
 			std::lock_guard<std::mutex> Lock(m_Mutex);
 			const size_t QueueCapacity = std::clamp(m_Tuning.m_OutgoingQueueCapacity, (size_t)1, (size_t)32);
-			if(!m_Desired || m_State != EQmWebSocketState::CONNECTED || (!pData && Size) || Size > m_Config.m_MaxMessageSize || m_Outgoing.size() >= QueueCapacity || m_OutgoingBytes + Size > m_Config.m_MaxMessageSize * 2)
+			if(!m_Desired || m_State != EExWebSocketState::CONNECTED || (!pData && Size) || Size > m_Config.m_MaxMessageSize || m_Outgoing.size() >= QueueCapacity || m_OutgoingBytes + Size > m_Config.m_MaxMessageSize * 2)
 			{
 				++m_DroppedOutgoing;
 				return false;
@@ -130,7 +130,7 @@ namespace
 			for(const auto &Header : m_Config.m_vHeaders)
 				Headers += Header + "\n";
 			const auto Close = [this](void *pHandle) noexcept {
-				m_State = m_Desired ? EQmWebSocketState::RECONNECTING : EQmWebSocketState::IDLE;
+				m_State = m_Desired ? EExWebSocketState::RECONNECTING : EExWebSocketState::IDLE;
 				m_Runtime.m_pClose(m_Runtime.m_pUser, pHandle);
 			};
 			// 连接取得后立即交给 RAII；回调或消息分配失败也会关闭句柄。
@@ -142,7 +142,7 @@ namespace
 				ClearQueues();
 				ConnectedAt = time_get_impl();
 				m_ConnectedTick = ConnectedAt;
-				m_State = EQmWebSocketState::CONNECTED;
+				m_State = EExWebSocketState::CONNECTED;
 				m_PingRtt = -1;
 				EverConnected = true;
 				if(m_Callbacks.m_Open)
@@ -151,7 +151,7 @@ namespace
 				bool PingPending = false;
 				while(true)
 				{
-					SQmWebSocketMessage Out;
+					SExWebSocketMessage Out;
 					bool HasOutgoing = false;
 					{
 						std::lock_guard<std::mutex> Lock(m_Mutex);
@@ -165,7 +165,7 @@ namespace
 					}
 					if(HasOutgoing)
 					{
-						if(!m_Runtime.m_pSend(m_Runtime.m_pUser, Handle.get(), Out.m_Type == EQmWebSocketMessageType::TEXT ? 0 : 1, reinterpret_cast<const unsigned char *>(Out.m_Data.data()), Out.m_Data.size(), aError, sizeof(aError)))
+						if(!m_Runtime.m_pSend(m_Runtime.m_pUser, Handle.get(), Out.m_Type == EExWebSocketMessageType::TEXT ? 0 : 1, reinterpret_cast<const unsigned char *>(Out.m_Data.data()), Out.m_Data.size(), aError, sizeof(aError)))
 							break;
 						++m_SendCount;
 					}
@@ -197,7 +197,7 @@ namespace
 					}
 					else if(Kind == 1 || Kind == 2)
 					{
-						SQmWebSocketMessage Message{Kind == 1 ? EQmWebSocketMessageType::TEXT : EQmWebSocketMessageType::BINARY, std::string(reinterpret_cast<const char *>(pData), Size)};
+						SExWebSocketMessage Message{Kind == 1 ? EExWebSocketMessageType::TEXT : EExWebSocketMessageType::BINARY, std::string(reinterpret_cast<const char *>(pData), Size)};
 						m_MessageTick = Now;
 						++m_RecvCount;
 						if(m_Callbacks.m_Message)
@@ -235,7 +235,7 @@ namespace
 			bool EverConnected = false;
 			while(m_Desired)
 			{
-				m_State = EverConnected ? EQmWebSocketState::RECONNECTING : EQmWebSocketState::CONNECTING;
+				m_State = EverConnected ? EExWebSocketState::RECONNECTING : EExWebSocketState::CONNECTING;
 				char aError[512] = {};
 				bool Clean = false;
 				int64_t ConnectedAt = 0;
@@ -251,7 +251,7 @@ namespace
 				{
 					str_copy(aError, "WebSocket connection failed: unknown exception");
 				}
-				m_State = m_Desired ? EQmWebSocketState::RECONNECTING : EQmWebSocketState::IDLE;
+				m_State = m_Desired ? EExWebSocketState::RECONNECTING : EExWebSocketState::IDLE;
 				ClearQueues();
 				if(aError[0])
 				{
@@ -266,19 +266,19 @@ namespace
 				if(ConnectedAt && time_get_impl() - ConnectedAt >= 30 * time_freq())
 					Attempt = 0;
 				++m_ReconnectCount;
-				const int Delay = QmWebSocketBackoffDelayMs(Attempt, m_Tuning.m_BackoffBaseMs, m_Tuning.m_BackoffMaxMs);
+				const int Delay = ExWebSocketBackoffDelayMs(Attempt, m_Tuning.m_BackoffBaseMs, m_Tuning.m_BackoffMaxMs);
 				// 退避函数在 20 次后封顶，长时间重试不再递增计数。
 				Attempt = std::min(Attempt + 1, 20);
 				std::unique_lock<std::mutex> Lock(m_Mutex);
 				m_Wakeup.wait_for(Lock, std::chrono::milliseconds(Delay), [this] { return !m_Desired; });
 			}
-			m_State = EQmWebSocketState::IDLE;
+			m_State = EExWebSocketState::IDLE;
 		}
 
 		void StopAfterWorkerFailure(const char *pError) noexcept
 		{
 			m_Desired = false;
-			m_State = EQmWebSocketState::IDLE;
+			m_State = EExWebSocketState::IDLE;
 			try
 			{
 				RememberError(pError);
@@ -306,7 +306,7 @@ namespace
 		}
 
 	public:
-		CWebSocketClientRust(SCallbacks Callbacks, const SQmWebSocketRuntime &Runtime) :
+		CWebSocketClientRust(SCallbacks Callbacks, const SExWebSocketRuntime &Runtime) :
 			m_Callbacks(std::move(Callbacks)), m_Runtime(Runtime)
 		{
 			dbg_assert(Runtime.m_pConnect && Runtime.m_pSend && Runtime.m_pRead && Runtime.m_pClose && Runtime.m_pStartThread, "Incomplete WebSocket runtime");
@@ -314,7 +314,7 @@ namespace
 		~CWebSocketClientRust() override { Disconnect(); }
 		bool Available() const override { return true; }
 		const char *UnavailableReason() const override { return ""; }
-		bool Connect(const SQmWebSocketConnectConfig &Config, std::string &Error) override
+		bool Connect(const SExWebSocketConnectConfig &Config, std::string &Error) override
 		{
 			if(ExSources::Blocked(Config.m_Host) || Config.m_Host.empty() || Config.m_Port < 1 || Config.m_Port > 65535 || Config.m_Path.empty() || Config.m_Path[0] != '/' || Config.m_MaxMessageSize < 128 * 1024 || Config.m_MaxMessageSize > 32 * 1024 * 1024)
 			{
@@ -329,20 +329,20 @@ namespace
 			{
 				m_Config = Config;
 				m_Desired = true;
-				m_State = EQmWebSocketState::CONNECTING;
+				m_State = EExWebSocketState::CONNECTING;
 				m_Worker = m_Runtime.m_pStartThread(m_Runtime.m_pUser, [this] { Run(); });
 				return true;
 			}
 			catch(const std::exception &Failure)
 			{
 				m_Desired = false;
-				m_State = EQmWebSocketState::IDLE;
+				m_State = EExWebSocketState::IDLE;
 				return RejectConnect(Error, Failure.what());
 			}
 			catch(...)
 			{
 				m_Desired = false;
-				m_State = EQmWebSocketState::IDLE;
+				m_State = EExWebSocketState::IDLE;
 				return RejectConnect(Error, "Unknown WebSocket thread creation exception");
 			}
 		}
@@ -353,7 +353,7 @@ namespace
 			if(m_Worker.joinable())
 				m_Worker.join();
 			ClearQueues();
-			m_State = EQmWebSocketState::IDLE;
+			m_State = EExWebSocketState::IDLE;
 		}
 		void SetTuning(const STuning &Tuning) override
 		{
@@ -367,20 +367,20 @@ namespace
 				m_Tuning.m_OutgoingQueueCapacity = std::clamp(Tuning.m_OutgoingQueueCapacity, (size_t)1, (size_t)32);
 		}
 		bool Desired() const override { return m_Desired; }
-		EQmWebSocketState State() const override { return m_State; }
+		EExWebSocketState State() const override { return m_State; }
 		const char *StateName() const override
 		{
 			switch(State())
 			{
-			case EQmWebSocketState::CONNECTING: return "connecting";
-			case EQmWebSocketState::CONNECTED: return "connected";
-			case EQmWebSocketState::RECONNECTING: return "reconnecting";
+			case EExWebSocketState::CONNECTING: return "connecting";
+			case EExWebSocketState::CONNECTED: return "connected";
+			case EExWebSocketState::RECONNECTING: return "reconnecting";
 			default: return "idle";
 			}
 		}
-		bool SendText(const char *pData, size_t Size) override { return Queue(EQmWebSocketMessageType::TEXT, pData, Size); }
-		bool SendBinary(const char *pData, size_t Size) override { return Queue(EQmWebSocketMessageType::BINARY, pData, Size); }
-		bool PollMessage(SQmWebSocketMessage &Out) override
+		bool SendText(const char *pData, size_t Size) override { return Queue(EExWebSocketMessageType::TEXT, pData, Size); }
+		bool SendBinary(const char *pData, size_t Size) override { return Queue(EExWebSocketMessageType::BINARY, pData, Size); }
+		bool PollMessage(SExWebSocketMessage &Out) override
 		{
 			std::lock_guard<std::mutex> Lock(m_Mutex);
 			if(m_Incoming.empty())
@@ -413,26 +413,26 @@ namespace
 	};
 }
 
-std::unique_ptr<IQmWebSocketClient> CreateQmWebSocketClient(IQmWebSocketClient::SCallbacks Callbacks, const SQmWebSocketRuntime &Runtime)
+std::unique_ptr<IExWebSocketClient> CreateExWebSocketClient(IExWebSocketClient::SCallbacks Callbacks, const SExWebSocketRuntime &Runtime)
 {
 	return std::make_unique<CWebSocketClientRust>(std::move(Callbacks), Runtime);
 }
 
-std::unique_ptr<IQmWebSocketClient> CreateQmWebSocketClient(IQmWebSocketClient::SCallbacks Callbacks)
+std::unique_ptr<IExWebSocketClient> CreateExWebSocketClient(IExWebSocketClient::SCallbacks Callbacks)
 {
-	const SQmWebSocketRuntime Runtime{
+	const SExWebSocketRuntime Runtime{
 		nullptr,
 		[](void *, const char *pUrl, const char *pProtocol, const char *pHeaders, uint32_t TimeoutMs, size_t Limit, char *pError, size_t ErrorSize, bool (*pCanceled)(void *), void *pCancelUser) {
-			return qm_ws_connect(pUrl, pProtocol, pHeaders, TimeoutMs, Limit, pError, ErrorSize, pCanceled, pCancelUser);
+			return ex_ws_connect(pUrl, pProtocol, pHeaders, TimeoutMs, Limit, pError, ErrorSize, pCanceled, pCancelUser);
 		},
 		[](void *, void *pHandle, int Kind, const unsigned char *pData, size_t Size, char *pError, size_t ErrorSize) {
-			return qm_ws_send(pHandle, Kind, pData, Size, pError, ErrorSize);
+			return ex_ws_send(pHandle, Kind, pData, Size, pError, ErrorSize);
 		},
 		[](void *, void *pHandle, const unsigned char **ppData, size_t *pSize, char *pError, size_t ErrorSize) {
-			return qm_ws_read(pHandle, ppData, pSize, pError, ErrorSize);
+			return ex_ws_read(pHandle, ppData, pSize, pError, ErrorSize);
 		},
-		[](void *, void *pHandle) noexcept { qm_ws_close(pHandle); },
+		[](void *, void *pHandle) noexcept { ex_ws_close(pHandle); },
 		[](void *, std::function<void()> Run) { return std::thread(std::move(Run)); },
 	};
-	return CreateQmWebSocketClient(std::move(Callbacks), Runtime);
+	return CreateExWebSocketClient(std::move(Callbacks), Runtime);
 }

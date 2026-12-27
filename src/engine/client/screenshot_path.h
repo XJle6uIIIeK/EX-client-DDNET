@@ -1,7 +1,7 @@
 #ifndef ENGINE_CLIENT_SCREENSHOT_PATH_H
 #define ENGINE_CLIENT_SCREENSHOT_PATH_H
 
-#include <game/client/components/qmclient/media_paths.h>
+#include <game/client/components/exclient/media_paths.h>
 
 #include <new>
 #include <stdexcept>
@@ -28,8 +28,8 @@ namespace screenshot_path
 			}
 			char aCandidate[IO_MAX_PATH_LENGTH];
 			str_format(aCandidate, sizeof(aCandidate), "screenshots/%s_%s%s", aBaseName, pTimestamp, pExtension);
-			const std::string Path = qmclient::media_paths::Resolve(pStorage, Config, aCandidate);
-			if(!qmclient::media_paths::PrepareWrite(pStorage, Path))
+			const std::string Path = exclient::media_paths::Resolve(pStorage, Config, aCandidate);
+			if(!exclient::media_paths::PrepareWrite(pStorage, Path))
 				return false;
 			str_copy(aPath, Path.c_str());
 			return true;

@@ -17,7 +17,7 @@
 
 #include <SDL3/SDL_metal.h>
 
-#define pi qmclient_carbon_pi
+#define pi exclient_carbon_pi
 #import <Metal/Metal.h>
 #import <QuartzCore/CAMetalLayer.h>
 #import <CoreGraphics/CoreGraphics.h>
@@ -1098,7 +1098,7 @@ class CCommandProcessorFragment_Metal final : public CCommandProcessorFragment_G
 	// 小于该尺寸的持久 buffer 使用 Shared 存储，空闲时可以直接写入，
 	// 避免每次更新都结束 render encoder 并插入 blit encoder，消除服务器列表等
 	// UI 场景每帧数百次 encoder 打断。Apple Silicon 统一内存下 Shared 读性能接近 Private。
-	static constexpr size_t QM_METAL_MAX_SHARED_BUFFER_BYTES = 256 * 1024;
+	static constexpr size_t EX_METAL_MAX_SHARED_BUFFER_BYTES = 256 * 1024;
 
 	bool CopyIntoBuffer(id<MTLBuffer> Destination, size_t DestinationOffset, const void *pData, size_t DataBytes)
 	{
@@ -1174,7 +1174,7 @@ class CCommandProcessorFragment_Metal final : public CCommandProcessorFragment_G
 		if(Buffer == nil)
 		{
 			// 小尺寸持久 buffer 也使用 Shared：更新时直写内存，避免 blit 打断。
-			const bool UseSharedStorage = OneTimeUse || DataBytes <= QM_METAL_MAX_SHARED_BUFFER_BYTES;
+			const bool UseSharedStorage = OneTimeUse || DataBytes <= EX_METAL_MAX_SHARED_BUFFER_BYTES;
 			const MTLResourceOptions Options = UseSharedStorage ? MTLResourceStorageModeShared : MTLResourceStorageModePrivate;
 			Buffer = [m_Device newBufferWithLength:DataBytes options:Options];
 		}
@@ -1310,7 +1310,7 @@ class CCommandProcessorFragment_Metal final : public CCommandProcessorFragment_G
 	{
 		if(pCommand->m_pStorage == nullptr)
 			return false;
-		constexpr const char *pShaderLibraryPath = "shader/metal/qmclient.metallib";
+		constexpr const char *pShaderLibraryPath = "shader/metal/exclient.metallib";
 		void *pShaderData = nullptr;
 		unsigned ShaderSize = 0;
 		const bool ShaderLibraryRead = pCommand->m_pStorage->ReadFile(pShaderLibraryPath, IStorage::TYPE_ALL, &pShaderData, &ShaderSize);
@@ -1366,12 +1366,12 @@ class CCommandProcessorFragment_Metal final : public CCommandProcessorFragment_G
 		if(SampleCount == 0 || m_Device == nil || m_ShaderLibrary == nil)
 			return false;
 		TPipelineStates NewPipelineStates{};
-		id<MTLFunction> VertexFunction = [m_ShaderLibrary newFunctionWithName:@"qmclient_vertex"];
-		id<MTLFunction> ColorFunction = [m_ShaderLibrary newFunctionWithName:@"qmclient_fragment"];
-		id<MTLFunction> TexturedFunction = [m_ShaderLibrary newFunctionWithName:@"qmclient_textured_fragment"];
-		id<MTLFunction> TextFunction = [m_ShaderLibrary newFunctionWithName:@"qmclient_text_fragment"];
-		id<MTLFunction> TexArrayVertex = [m_ShaderLibrary newFunctionWithName:@"qmclient_tex_array_vertex"];
-		id<MTLFunction> TexArrayFragment = [m_ShaderLibrary newFunctionWithName:@"qmclient_tex_array_fragment"];
+		id<MTLFunction> VertexFunction = [m_ShaderLibrary newFunctionWithName:@"exclient_vertex"];
+		id<MTLFunction> ColorFunction = [m_ShaderLibrary newFunctionWithName:@"exclient_fragment"];
+		id<MTLFunction> TexturedFunction = [m_ShaderLibrary newFunctionWithName:@"exclient_textured_fragment"];
+		id<MTLFunction> TextFunction = [m_ShaderLibrary newFunctionWithName:@"exclient_text_fragment"];
+		id<MTLFunction> TexArrayVertex = [m_ShaderLibrary newFunctionWithName:@"exclient_tex_array_vertex"];
+		id<MTLFunction> TexArrayFragment = [m_ShaderLibrary newFunctionWithName:@"exclient_tex_array_fragment"];
 		if(VertexFunction == nil || ColorFunction == nil || TexturedFunction == nil || TextFunction == nil || TexArrayVertex == nil || TexArrayFragment == nil)
 		{
 			ReleaseMetalObject(VertexFunction);
@@ -1446,24 +1446,24 @@ class CCommandProcessorFragment_Metal final : public CCommandProcessorFragment_G
 		pTexArrayDescriptor.layouts[0].stepFunction = MTLVertexStepFunctionPerVertex;
 		CreatePipeline(TextureArrayPipelineIndex(EMetalBlendMode::NONE), TexArrayVertex, TexArrayFragment, pTexArrayDescriptor);
 
-		id<MTLFunction> TileVertex = [m_ShaderLibrary newFunctionWithName:@"qmclient_tile_vertex"];
-		id<MTLFunction> TileBorderVertex = [m_ShaderLibrary newFunctionWithName:@"qmclient_tile_border_vertex"];
-		id<MTLFunction> TilePlainVertex = [m_ShaderLibrary newFunctionWithName:@"qmclient_tile_plain_vertex"];
-		id<MTLFunction> TileFragment = [m_ShaderLibrary newFunctionWithName:@"qmclient_tile_fragment"];
-		id<MTLFunction> TileTexturedFragment = [m_ShaderLibrary newFunctionWithName:@"qmclient_tile_textured_fragment"];
-		id<MTLFunction> TileBorderTexturedFragment = [m_ShaderLibrary newFunctionWithName:@"qmclient_tile_border_textured_fragment"];
-		id<MTLFunction> QuadVertexGrouped = [m_ShaderLibrary newFunctionWithName:@"qmclient_quad_vertex_grouped"];
-		id<MTLFunction> QuadVertexUngrouped = [m_ShaderLibrary newFunctionWithName:@"qmclient_quad_vertex_ungrouped"];
-		id<MTLFunction> QuadPlainVertexGrouped = [m_ShaderLibrary newFunctionWithName:@"qmclient_quad_plain_vertex_grouped"];
-		id<MTLFunction> QuadPlainVertexUngrouped = [m_ShaderLibrary newFunctionWithName:@"qmclient_quad_plain_vertex_ungrouped"];
-		id<MTLFunction> QuadFragment = [m_ShaderLibrary newFunctionWithName:@"qmclient_quad_fragment"];
-		id<MTLFunction> QuadTexturedFragment = [m_ShaderLibrary newFunctionWithName:@"qmclient_quad_textured_fragment"];
-		id<MTLFunction> QuadContainerExVertex = [m_ShaderLibrary newFunctionWithName:@"qmclient_quad_container_ex_vertex"];
-		id<MTLFunction> QuadContainerExFragment = [m_ShaderLibrary newFunctionWithName:@"qmclient_quad_container_ex_fragment"];
-		id<MTLFunction> QuadContainerExTexturedFragment = [m_ShaderLibrary newFunctionWithName:@"qmclient_quad_container_ex_textured_fragment"];
-		id<MTLFunction> SpriteMultipleVertex = [m_ShaderLibrary newFunctionWithName:@"qmclient_sprite_multiple_vertex"];
-		id<MTLFunction> SpriteMultipleFragment = [m_ShaderLibrary newFunctionWithName:@"qmclient_sprite_multiple_fragment"];
-		id<MTLFunction> SpriteMultipleTexturedFragment = [m_ShaderLibrary newFunctionWithName:@"qmclient_sprite_multiple_textured_fragment"];
+		id<MTLFunction> TileVertex = [m_ShaderLibrary newFunctionWithName:@"exclient_tile_vertex"];
+		id<MTLFunction> TileBorderVertex = [m_ShaderLibrary newFunctionWithName:@"exclient_tile_border_vertex"];
+		id<MTLFunction> TilePlainVertex = [m_ShaderLibrary newFunctionWithName:@"exclient_tile_plain_vertex"];
+		id<MTLFunction> TileFragment = [m_ShaderLibrary newFunctionWithName:@"exclient_tile_fragment"];
+		id<MTLFunction> TileTexturedFragment = [m_ShaderLibrary newFunctionWithName:@"exclient_tile_textured_fragment"];
+		id<MTLFunction> TileBorderTexturedFragment = [m_ShaderLibrary newFunctionWithName:@"exclient_tile_border_textured_fragment"];
+		id<MTLFunction> QuadVertexGrouped = [m_ShaderLibrary newFunctionWithName:@"exclient_quad_vertex_grouped"];
+		id<MTLFunction> QuadVertexUngrouped = [m_ShaderLibrary newFunctionWithName:@"exclient_quad_vertex_ungrouped"];
+		id<MTLFunction> QuadPlainVertexGrouped = [m_ShaderLibrary newFunctionWithName:@"exclient_quad_plain_vertex_grouped"];
+		id<MTLFunction> QuadPlainVertexUngrouped = [m_ShaderLibrary newFunctionWithName:@"exclient_quad_plain_vertex_ungrouped"];
+		id<MTLFunction> QuadFragment = [m_ShaderLibrary newFunctionWithName:@"exclient_quad_fragment"];
+		id<MTLFunction> QuadTexturedFragment = [m_ShaderLibrary newFunctionWithName:@"exclient_quad_textured_fragment"];
+		id<MTLFunction> QuadContainerExVertex = [m_ShaderLibrary newFunctionWithName:@"exclient_quad_container_ex_vertex"];
+		id<MTLFunction> QuadContainerExFragment = [m_ShaderLibrary newFunctionWithName:@"exclient_quad_container_ex_fragment"];
+		id<MTLFunction> QuadContainerExTexturedFragment = [m_ShaderLibrary newFunctionWithName:@"exclient_quad_container_ex_textured_fragment"];
+		id<MTLFunction> SpriteMultipleVertex = [m_ShaderLibrary newFunctionWithName:@"exclient_sprite_multiple_vertex"];
+		id<MTLFunction> SpriteMultipleFragment = [m_ShaderLibrary newFunctionWithName:@"exclient_sprite_multiple_fragment"];
+		id<MTLFunction> SpriteMultipleTexturedFragment = [m_ShaderLibrary newFunctionWithName:@"exclient_sprite_multiple_textured_fragment"];
 		if(TileVertex == nil || TileBorderVertex == nil || TilePlainVertex == nil || TileFragment == nil || TileTexturedFragment == nil || TileBorderTexturedFragment == nil || QuadVertexGrouped == nil || QuadVertexUngrouped == nil || QuadPlainVertexGrouped == nil || QuadPlainVertexUngrouped == nil || QuadFragment == nil || QuadTexturedFragment == nil || QuadContainerExVertex == nil || QuadContainerExFragment == nil || QuadContainerExTexturedFragment == nil || SpriteMultipleVertex == nil || SpriteMultipleFragment == nil || SpriteMultipleTexturedFragment == nil)
 			Success = false;
 
@@ -1573,8 +1573,8 @@ class CCommandProcessorFragment_Metal final : public CCommandProcessorFragment_G
 	{
 		if(m_Device == nil || m_ShaderLibrary == nil)
 			return false;
-		id<MTLFunction> VertexFunction = [m_ShaderLibrary newFunctionWithName:@"qmclient_vertex"];
-		id<MTLFunction> FragmentFunction = [m_ShaderLibrary newFunctionWithName:@"qmclient_gaussian_blur_fragment"];
+		id<MTLFunction> VertexFunction = [m_ShaderLibrary newFunctionWithName:@"exclient_vertex"];
+		id<MTLFunction> FragmentFunction = [m_ShaderLibrary newFunctionWithName:@"exclient_gaussian_blur_fragment"];
 		if(VertexFunction == nil || FragmentFunction == nil)
 		{
 			ReleaseMetalObject(VertexFunction);
@@ -1621,9 +1621,9 @@ class CCommandProcessorFragment_Metal final : public CCommandProcessorFragment_G
 			return false;
 		TSdfPipelineStates NewMediaIslandPipelines{};
 		TSdfPipelineStates NewRoundedRectPipelines{};
-		id<MTLFunction> VertexFunction = [m_ShaderLibrary newFunctionWithName:@"qmclient_vertex"];
-		id<MTLFunction> MediaIslandFragment = [m_ShaderLibrary newFunctionWithName:@"qmclient_media_island_sdf_fragment"];
-		id<MTLFunction> RoundedRectFragment = [m_ShaderLibrary newFunctionWithName:@"qmclient_rounded_rect_sdf_fragment"];
+		id<MTLFunction> VertexFunction = [m_ShaderLibrary newFunctionWithName:@"exclient_vertex"];
+		id<MTLFunction> MediaIslandFragment = [m_ShaderLibrary newFunctionWithName:@"exclient_media_island_sdf_fragment"];
+		id<MTLFunction> RoundedRectFragment = [m_ShaderLibrary newFunctionWithName:@"exclient_rounded_rect_sdf_fragment"];
 		if(VertexFunction == nil || MediaIslandFragment == nil || RoundedRectFragment == nil)
 		{
 			ReleaseMetalObject(VertexFunction);
@@ -1697,8 +1697,8 @@ class CCommandProcessorFragment_Metal final : public CCommandProcessorFragment_G
 		if(SampleCount == 0 || m_Device == nil || m_ShaderLibrary == nil)
 			return false;
 		TSdfPipelineStates NewPipelines{};
-		id<MTLFunction> VertexFunction = [m_ShaderLibrary newFunctionWithName:@"qmclient_vertex"];
-		id<MTLFunction> FragmentFunction = [m_ShaderLibrary newFunctionWithName:@"qmclient_procedural_ring_fragment"];
+		id<MTLFunction> VertexFunction = [m_ShaderLibrary newFunctionWithName:@"exclient_vertex"];
+		id<MTLFunction> FragmentFunction = [m_ShaderLibrary newFunctionWithName:@"exclient_procedural_ring_fragment"];
 		if(VertexFunction == nil || FragmentFunction == nil)
 		{
 			ReleaseMetalObject(VertexFunction);
@@ -1762,8 +1762,8 @@ class CCommandProcessorFragment_Metal final : public CCommandProcessorFragment_G
 		if(SampleCount == 0 || m_Device == nil || m_ShaderLibrary == nil)
 			return false;
 		TSdfPipelineStates NewPipelines{};
-		id<MTLFunction> VertexFunction = [m_ShaderLibrary newFunctionWithName:@"qmclient_procedural_entity_vertex"];
-		id<MTLFunction> FragmentFunction = [m_ShaderLibrary newFunctionWithName:@"qmclient_procedural_entity_fragment"];
+		id<MTLFunction> VertexFunction = [m_ShaderLibrary newFunctionWithName:@"exclient_procedural_entity_vertex"];
+		id<MTLFunction> FragmentFunction = [m_ShaderLibrary newFunctionWithName:@"exclient_procedural_entity_fragment"];
 		if(VertexFunction == nil || FragmentFunction == nil)
 		{
 			ReleaseMetalObject(VertexFunction);
@@ -2233,7 +2233,7 @@ class CCommandProcessorFragment_Metal final : public CCommandProcessorFragment_G
 #if defined(CONF_PLATFORM_MACOS)
 		pDevices = MTLCopyAllDevices();
 #else
-		// MTLCopyAllDevices 在 iOS 18 才可用；QmClient 支持更低 deployment target，
+		// MTLCopyAllDevices 在 iOS 18 才可用；ExClient 支持更低 deployment target，
 		// iOS 直接使用系统默认设备，避免触发不可用 API。
 		pDevices = pDefaultDevice != nil ? @[pDefaultDevice] : @[];
 #endif
@@ -2482,7 +2482,7 @@ class CCommandProcessorFragment_Metal final : public CCommandProcessorFragment_G
 			SdfPipelinesAvailable = CreateSdfPipelineStates(m_MultiSamplingCount, m_aMultiSampleMediaIslandSdfPipelines, m_aMultiSampleRoundedRectSdfPipelines);
 		if(!SdfPipelinesAvailable)
 		{
-			dbg_msg("gfx/metal", "Qm SDF pipelines unavailable; using the existing geometry fallback");
+			dbg_msg("gfx/metal", "Ex SDF pipelines unavailable; using the existing geometry fallback");
 			ReleasePipelineStates(m_aMediaIslandSdfPipelines);
 			ReleasePipelineStates(m_aRoundedRectSdfPipelines);
 			ReleasePipelineStates(m_aMultiSampleMediaIslandSdfPipelines);
@@ -2653,7 +2653,7 @@ class CCommandProcessorFragment_Metal final : public CCommandProcessorFragment_G
 		m_CurrentRenderEncoder = RetainMetalObject([m_CurrentCommandBuffer renderCommandEncoderWithDescriptor:pPass]);
 		if(m_CurrentRenderEncoder == nil)
 			return false;
-		m_CurrentRenderEncoder.label = @"QmClient Metal frame";
+		m_CurrentRenderEncoder.label = @"ExClient Metal frame";
 		if(m_MetalPerfEnabled)
 		{
 			++m_MetalPerfEncoderCount;
@@ -4326,7 +4326,7 @@ class CCommandProcessorFragment_Metal final : public CCommandProcessorFragment_G
 		if(SupportedCount > 0 && HasSdfPipelines(m_aMediaIslandSdfPipelines) && HasSdfPipelines(m_aRoundedRectSdfPipelines) &&
 			!CreateSdfPipelineStates(SupportedCount, m_aMultiSampleMediaIslandSdfPipelines, m_aMultiSampleRoundedRectSdfPipelines))
 		{
-			dbg_msg("gfx/metal", "Qm SDF MSAA pipelines unavailable after FSAA change; using the existing geometry fallback");
+			dbg_msg("gfx/metal", "Ex SDF MSAA pipelines unavailable after FSAA change; using the existing geometry fallback");
 			ReleasePipelineStates(m_aMultiSampleMediaIslandSdfPipelines);
 			ReleasePipelineStates(m_aMultiSampleRoundedRectSdfPipelines);
 		}
@@ -4367,7 +4367,7 @@ class CCommandProcessorFragment_Metal final : public CCommandProcessorFragment_G
 	void StartCommands(size_t CommandCount, size_t EstimatedRenderCallCount) override
 	{
 		(void)CommandCount;
-		const bool PerfEnabled = g_Config.m_QmMacosGraphicsDiagnostics != 0 || g_Config.m_QmGraphicsTrace != 0;
+		const bool PerfEnabled = g_Config.m_ExMacosGraphicsDiagnostics != 0 || g_Config.m_ExGraphicsTrace != 0;
 		if(PerfEnabled != m_MetalPerfEnabled)
 		{
 			m_MetalPerfEnabled = PerfEnabled;

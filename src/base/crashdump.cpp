@@ -340,7 +340,7 @@ size_t crashdump_append_frame_lines(char *pBuffer, size_t BufferSize, size_t Len
 
 static std::atomic<bool> gs_SuppressNextFatalReporter{false};
 
-// QmClient: 退出阶段标记。客户端在销毁图形后端之前置位，用于识别
+// ExClient: 退出阶段标记。客户端在销毁图形后端之前置位，用于识别
 // “进程已在退出、异常又落在图形驱动模块内”的已知无害故障（见 crashdump.h）。
 static std::atomic<bool> gs_ShutdownInProgress{false};
 static std::atomic<bool> gs_ShutdownGraphicsFault{false};
@@ -403,10 +403,10 @@ bool crashdump_launch_reporter_if_available(const char *report_path)
 	if(crashdump_is_shutdown_graphics_fault())
 		return false;
 #if defined(CONF_FAMILY_WINDOWS)
-	// QmClient 测试专用：设置了 QMCLIENT_TEST_HIDE_DIALOG 的进程级回归测试不拉起
+	// ExClient 测试专用：设置了 EXCLIENT_TEST_HIDE_DIALOG 的进程级回归测试不拉起
 	// 报告进程——测试直接校验报告文件，避免遗留后台报告进程占用可执行文件。
 	char aSuppressTestReporter[8] = "";
-	if(GetEnvironmentVariableA("QMCLIENT_TEST_HIDE_DIALOG", aSuppressTestReporter, sizeof(aSuppressTestReporter)) > 0)
+	if(GetEnvironmentVariableA("EXCLIENT_TEST_HIDE_DIALOG", aSuppressTestReporter, sizeof(aSuppressTestReporter)) > 0)
 		return false;
 
 	if(report_path == nullptr || report_path[0] == '\0')
@@ -424,7 +424,7 @@ bool crashdump_launch_reporter_if_available(const char *report_path)
 	// Windows 路径不能包含双引号，因此可以安全地用引号包住自生成的报告路径。
 	wchar_t aCommandLine[IO_MAX_PATH_LENGTH * 2 + 96];
 	const int CommandLength = _snwprintf_s(aCommandLine, std::size(aCommandLine), _TRUNCATE,
-		L"\"%ls\" --qm-crash-reporter \"%ls\"", aExecutablePath, aReportPath);
+		L"\"%ls\" --ex-crash-reporter \"%ls\"", aExecutablePath, aReportPath);
 	if(CommandLength < 0)
 		return false;
 
@@ -469,7 +469,7 @@ static char gs_aAndroidCandidatePath[IO_MAX_PATH_LENGTH + 16] = "";
 static char gs_aAndroidPendingPath[IO_MAX_PATH_LENGTH + 16] = "";
 static char gs_aAndroidStartTime[64] = "";
 static bool gs_AndroidHandlersInstalled = false;
-// 预打开的公共「下载/QmClient」报告条目。崩溃处理器里只做 write/fsync，
+// 预打开的公共「下载/ExClient」报告条目。崩溃处理器里只做 write/fsync，
 // 不碰 MediaStore——那需要 binder 与 Java 调用，都不是 async-signal-safe。
 static std::atomic<int> gs_AndroidLiveReportFd{-1};
 static_assert(std::atomic<int>::is_always_lock_free);
@@ -1456,7 +1456,7 @@ static SMiniDumpResult WriteMiniDumpFile(DWORD ThreadId, EXCEPTION_POINTERS *pEx
 	return Result;
 }
 
-// QmClient: 判断异常地址是否落在已知图形驱动模块内。
+// ExClient: 判断异常地址是否落在已知图形驱动模块内。
 // 只在退出阶段使用：退出清理销毁图形后端时，个别驱动会在这类模块内部崩溃，
 // 此时进程本就即将结束，写完整转储与弹窗只会打扰用户。
 static bool IsShutdownGraphicsFault(const EXCEPTION_RECORD *pRecord)

@@ -25,5 +25,5 @@ To add words, fill in "Word list file": UTF-8, one word per line, `#` starts a c
 
 ## Related
 
-- [Word filter](qm:block_words)
+- [Word filter](ex:block_words)
 - [War list](deck:tclient-warlist)

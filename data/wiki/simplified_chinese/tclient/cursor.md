@@ -21,4 +21,4 @@
 ## 相关
 
 - [鼠标设置](deck:controls-mouse)
-- [武器轨迹](qm:weapon_trajectory)
+- [武器轨迹](ex:weapon_trajectory)

@@ -1,4 +1,4 @@
-#include <game/client/components/qmclient/map_difficulty_catalog.h>
+#include <game/client/components/exclient/map_difficulty_catalog.h>
 
 #include <gtest/gtest.h>
 #include <test/support/prediction_allocation_failure.h>
@@ -15,7 +15,7 @@ namespace
 
 TEST(MapDifficultyCatalogFailure, FailedReloadKeepsExistingRowsAndBorrowedEntries)
 {
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	ASSERT_TRUE(Catalog.LoadSqlText(OLD, std::strlen(OLD)));
 	const auto *pOld = Catalog.Find("Old");
 	ASSERT_NE(pOld, nullptr);
@@ -35,7 +35,7 @@ TEST(MapDifficultyCatalogFailure, FailedReloadKeepsExistingRowsAndBorrowedEntrie
 
 TEST(MapDifficultyCatalogFailure, SuccessfulReloadReplacesTheDirectory)
 {
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	ASSERT_TRUE(Catalog.LoadSqlText(OLD, std::strlen(OLD)));
 	ASSERT_TRUE(Catalog.LoadSqlText(NEW, std::strlen(NEW)));
 	EXPECT_EQ(Catalog.Find("Old"), nullptr);
@@ -47,7 +47,7 @@ TEST(MapDifficultyCatalogFailure, SuccessfulReloadReplacesTheDirectory)
 TEST(MapDifficultyCatalogFailure, QueryEvaluationFailureDoesNotReplaceTheDirectory)
 {
 	constexpr char aSql[] = "CREATE VIEW map_difficulty AS SELECT 'Bad' AS map_name,'Novice' AS category,abs(-9223372036854775808) AS stars;";
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	ASSERT_TRUE(Catalog.LoadSqlText(OLD, std::strlen(OLD)));
 	const auto *pOld = Catalog.Find("Old");
 	EXPECT_FALSE(Catalog.LoadSqlText(aSql, sizeof(aSql) - 1));
@@ -65,7 +65,7 @@ INSERT INTO map_difficulty VALUES ('Real','Novice',4),('Zero','Race',0),
 (CAST(X'ff' AS TEXT),'Novice',1),('UtfCategory',CAST(X'ff' AS TEXT),1),
 ('NullStars','Novice',NULL),('RealStars','Novice',1.5),('TextStars','Novice','2');
 )sql";
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	ASSERT_TRUE(Catalog.LoadSqlText(aSql, sizeof(aSql) - 1));
 	EXPECT_EQ(Catalog.Size(), 2);
 	ASSERT_NE(Catalog.Find("Real"), nullptr);
@@ -79,7 +79,7 @@ TEST(MapDifficultyCatalogFailure, WideIntegersCannotWrapToAValidStarRating)
 	constexpr char aSql[] = "CREATE TABLE map_difficulty(map_name,category,stars);"
 				"INSERT INTO map_difficulty VALUES ('Valid','Novice',1),('Wide','Novice',4294967297),"
 				"('NegativeWide','Novice',-4294967295),('Huge','Novice',9223372036854775807);";
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	ASSERT_TRUE(Catalog.LoadSqlText(aSql, sizeof(aSql) - 1));
 	EXPECT_EQ(Catalog.Size(), 1);
 	EXPECT_EQ(Catalog.Find("Wide"), nullptr);
@@ -89,7 +89,7 @@ TEST(MapDifficultyCatalogFailure, WideIntegersCannotWrapToAValidStarRating)
 
 TEST(MapDifficultyCatalogFailure, EmbeddedSqlNulCannotPublishOnlyTheValidPrefix)
 {
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	ASSERT_TRUE(Catalog.LoadSqlText(OLD, std::strlen(OLD)));
 	const auto *pOld = Catalog.Find("Old");
 	const std::string Sql = std::string(NEW) + '\0' + "invalid trailing SQL";
@@ -107,7 +107,7 @@ TEST(MapDifficultyCatalogFailure, EveryCppAllocationFailureKeepsTheOldDirectoryA
 	for(size_t Budget = 0; Budget < 96; ++Budget)
 	{
 		SCOPED_TRACE(Budget);
-		CQmMapDifficultyCatalog Catalog;
+		CExMapDifficultyCatalog Catalog;
 		ASSERT_TRUE(Catalog.LoadSqlText(OLD, std::strlen(OLD)));
 		const auto *pOld = Catalog.Find("Old");
 		bool Loaded, Triggered;

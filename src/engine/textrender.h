@@ -24,7 +24,7 @@ enum
 
 // 后台字形任务的上限：启动预热、空闲预热和单次文本排队共用同一容量。
 // 队列满时最近字形游标必须停住，不能把 REJECTED 条目当成已处理。
-inline constexpr size_t QM_GLYPH_WORKER_PENDING_CAPACITY = 1024;
+inline constexpr size_t EX_GLYPH_WORKER_PENDING_CAPACITY = 1024;
 
 enum ETextAlignment
 {
@@ -63,12 +63,12 @@ enum ETextRenderFlags
 	// text is only rendered once and then discarded (a hint for buffer creation)
 	TEXT_RENDER_FLAG_ONE_TIME_USE = 1 << 9,
 	// 名牌独立缓存：连续描边、无 hinting，世界字号不跟随栅格取整。
-	TEXT_RENDER_FLAG_QM_NAMEPLATE = 1 << 10,
+	TEXT_RENDER_FLAG_EX_NAMEPLATE = 1 << 10,
 	// 字号按浮点使用：字形仍按物理像素整档光栅化（缓存不膨胀），但绘制尺寸取原字号，
 	// 于是字号连续变化时是平滑缩放而不是逐档跳。用于需要字号过渡的 HUD 文本。
-	TEXT_RENDER_FLAG_QM_FLOAT_FONT_SIZE = 1 << 11,
+	TEXT_RENDER_FLAG_EX_FLOAT_FONT_SIZE = 1 << 11,
 	// 保留像素级字形排版，绘制容器时允许亚像素平移。
-	TEXT_RENDER_FLAG_QM_SUBPIXEL_OFFSET = 1 << 12,
+	TEXT_RENDER_FLAG_EX_SUBPIXEL_OFFSET = 1 << 12,
 };
 
 enum class EFontPreset
@@ -369,7 +369,7 @@ struct STextColorSplit
 	int m_CharIndex; // Which index within the text should the split occur
 	int m_Length; // How long is the split
 	ColorRGBA m_Color; // The color the text should be starting from m_CharIndex
-	// QmClient：字符内横向渐变的右边缘色。默认等于 m_Color，此时顶点色与旧行为逐字节一致。
+	// ExClient：字符内横向渐变的右边缘色。默认等于 m_Color，此时顶点色与旧行为逐字节一致。
 	ColorRGBA m_ColorEnd;
 
 	bool operator==(const STextColorSplit &) const = default;
@@ -377,12 +377,12 @@ struct STextColorSplit
 	STextColorSplit(int CharIndex, int Length, const ColorRGBA &Color) :
 		m_CharIndex(CharIndex), m_Length(Length), m_Color(Color), m_ColorEnd(Color) {}
 
-	// QmClient：显式指定左右边缘色，使单个字符内部产生横向渐变。
+	// ExClient：显式指定左右边缘色，使单个字符内部产生横向渐变。
 	STextColorSplit(int CharIndex, int Length, const ColorRGBA &Color, const ColorRGBA &ColorEnd) :
 		m_CharIndex(CharIndex), m_Length(Length), m_Color(Color), m_ColorEnd(ColorEnd) {}
 };
 
-// QmClient：逐字符顶点变换，用于浮动和缩放回弹。
+// ExClient：逐字符顶点变换，用于浮动和缩放回弹。
 // 变换只作用于渲染顶点，不参与布局、断行、选区与光标计算，因此文字宽度和对齐保持稳定。
 struct STextCharOffset
 {
@@ -480,11 +480,11 @@ public:
 	int m_ColorSamplerColumns = 8;
 	int m_ColorSamplerRows = 8;
 
-	// QmClient：逐字符顶点偏移。按字符序号升序排列且覆盖每个字符，未偏移的字符填 0，
+	// ExClient：逐字符顶点偏移。按字符序号升序排列且覆盖每个字符，未偏移的字符填 0，
 	// 否则游标推进方式（顺序消费）会与字符错位。
 	std::vector<STextCharOffset> m_vCharOffsets;
 
-	// 内联定义：测试目标不链 text.cpp，但 qm_title_badge.h 等内联路径会引用本方法。
+	// 内联定义：测试目标不链 text.cpp，但 ex_title_badge.h 等内联路径会引用本方法。
 	float Height() const
 	{
 		return m_LineCount * (m_AlignedFontSize + m_AlignedLineSpacing);
@@ -541,7 +541,7 @@ struct STextSizeProperties
 	int *m_pLineCount = nullptr;
 };
 
-struct SQmTextRuntimeBudgetSnapshot
+struct SExTextRuntimeBudgetSnapshot
 {
 	int m_GlyphNew = 0;
 	int m_GlyphUploads = 0;
@@ -557,7 +557,7 @@ struct SQmTextRuntimeBudgetSnapshot
 // 单字形后台预热结果。只有队列满需要保留游标重试；RETRY 是图集预留
 // 不足或作业溢出后的瞬时失败，必须推进游标交给可见绘制兜底，否则一个
 // 失败字形会永久卡住后续所有图标字号。
-enum class EQmGlyphQueueResult
+enum class EExGlyphQueueResult
 {
 	QUEUED_OR_READY,
 	UNSUPPORTED,
@@ -565,9 +565,9 @@ enum class EQmGlyphQueueResult
 	REJECTED,
 };
 
-constexpr bool QmGlyphQueueResultShouldAdvance(EQmGlyphQueueResult Result)
+constexpr bool ExGlyphQueueResultShouldAdvance(EExGlyphQueueResult Result)
 {
-	return Result != EQmGlyphQueueResult::REJECTED;
+	return Result != EExGlyphQueueResult::REJECTED;
 }
 
 class ITextRender : public IInterface
@@ -599,14 +599,14 @@ public:
 	virtual std::vector<std::string> *GetCustomFaces() = 0; // TClient
 	virtual std::vector<std::string> *GetCustomFontStyles(const char *pFamily) = 0; // TClient
 	// 查询真实 face 的排版族与样式；不切换字体、不加载文件，名称缺失时清空输出。
-	virtual bool QmResolveCustomFont(const char *, std::string &Family, std::string &Style)
+	virtual bool ExResolveCustomFont(const char *, std::string &Family, std::string &Style)
 	{
 		Family.clear();
 		Style.clear();
 		return false;
 	}
 	// 显式查询字体族默认面并输出可往返的配置名；同名 face 冲突时输出完整样式名。
-	virtual bool QmFontFamilyDefaultConfig(const char *, std::string &Config)
+	virtual bool ExFontFamilyDefaultConfig(const char *, std::string &Config)
 	{
 		Config.clear();
 		return false;
@@ -621,18 +621,18 @@ public:
 	virtual void ReloadCustomFonts() = 0; // TClient
 	virtual void SetCustomFontWeight(int Weight) = 0; // TClient
 	// 中文/中日韩分类面的独立可变字重；与拉丁面重合（同一族）时以拉丁字重为准。
-	virtual void SetCustomFontWeightCjk(int Weight) = 0; // QmClient
+	virtual void SetCustomFontWeightCjk(int Weight) = 0; // ExClient
 	// 可变字重轴范围（100~900 整数），非可变字体返回 false。
-	virtual bool CustomFontWeightRange(const char *pFace, int &Min, int &Max) = 0; // QmClient
+	virtual bool CustomFontWeightRange(const char *pFace, int &Min, int &Max) = 0; // ExClient
 	virtual bool CustomFontHasVariableWeight(const char *pFace) const = 0; // TClient
 	// 该名字是否可解析为已加载的字体面（含预览面），供弹层按条目安全切换预览字体。
-	virtual bool QmHasCustomFace(const char *pFace) = 0; // QmClient
+	virtual bool ExHasCustomFace(const char *pFace) = 0; // ExClient
 	// 该 face 是否覆盖常用汉字；只含 CJK 标点或假名/谚文的字体不算中文字体。
 	// 供中文字体下拉过滤纯拉丁字体及误映射标点的符号字体。
-	virtual bool QmFaceHasHan(const char *pFace) = 0; // QmClient
+	virtual bool ExFaceHasHan(const char *pFace) = 0; // ExClient
 	// 预览面：把未安装的字体文件临时加载进 face 池（不进字体族列表），供商店
 	// 弹层按条目渲染预览；已加载（含已安装）时直接返回 true。路径重复调用安全。
-	virtual bool QmEnsurePreviewFace(const char *pFamily, const char *pFilePath) = 0; // QmClient
+	virtual bool ExEnsurePreviewFace(const char *pFamily, const char *pFilePath) = 0; // ExClient
 
 	virtual bool LoadFonts() = 0;
 	virtual void SetFontPreset(EFontPreset FontPreset) = 0;
@@ -648,8 +648,8 @@ public:
 	virtual uint64_t GlyphAtlasRevision() const = 0;
 	virtual bool RasterizeGlyphSdf(int Codepoint, int FontSize, unsigned char *pPixels, int CellSize, ivec2 &BitmapSize) { return false; }
 
-	// QmClient: 拷贝当前设置生效的主字体与 CJK 字体内存字节与 face_index，供 3D 键帽保持与设置一致的字体。
-	virtual bool QmCopyActiveFontBytes(
+	// ExClient: 拷贝当前设置生效的主字体与 CJK 字体内存字节与 face_index，供 3D 键帽保持与设置一致的字体。
+	virtual bool ExCopyActiveFontBytes(
 		std::vector<uint8_t> &OutMainBytes, int &OutMainFaceIndex,
 		std::vector<uint8_t> &OutCjkBytes, int &OutCjkFaceIndex) const
 	{
@@ -678,27 +678,27 @@ public:
 	virtual void ReleaseTemporaryTextContainer(STextContainerIndex &TextContainerIndex) noexcept = 0;
 
 	virtual void UploadTextContainer(STextContainerIndex TextContainerIndex) = 0;
-	virtual void FlushQmTextRuntimeBudgetLog() {}
-	virtual SQmTextRuntimeBudgetSnapshot QmTextRuntimeBudgetSnapshot() const { return {}; }
-	// QmClient: 渲染帧结束时由主循环调用，统计当帧的文本容器创建数与字形
-	// 光栅化耗时（FlushQmTextRuntimeBudgetLog 是跨帧累计观测，无法反映单帧
+	virtual void FlushExTextRuntimeBudgetLog() {}
+	virtual SExTextRuntimeBudgetSnapshot ExTextRuntimeBudgetSnapshot() const { return {}; }
+	// ExClient: 渲染帧结束时由主循环调用，统计当帧的文本容器创建数与字形
+	// 光栅化耗时（FlushExTextRuntimeBudgetLog 是跨帧累计观测，无法反映单帧
 	// 尖峰；本钩子提供单帧粒度数据用于定位文本渲染卡顿）。
-	virtual void QmTextFrameEnd() {}
-	// QmClient: 预热单个字形（命中缓存时零成本，未命中则光栅化并写入图集）。
+	virtual void ExTextFrameEnd() {}
+	// ExClient: 预热单个字形（命中缓存时零成本，未命中则光栅化并写入图集）。
 	// 字形光栅化幂等且可中断，菜单可在构建文本容器前分帧调用，避免一次容器
 	// 创建触发 100+ 新字形导致单帧 20–30ms 尖峰。
-	virtual void QmPrewarmGlyph(int Chr, int FontSize) {}
-	// QmClient: 单字形后台预热（图标等不经过菜单文本计划的路径）。
-	virtual EQmGlyphQueueResult QmQueueGlyphForPrewarm(int Chr, int FontSize) { return EQmGlyphQueueResult::REJECTED; }
-	// QmClient: 后台字形预热是否可用；可见文本始终同步构建，不受此开关影响。
-	virtual bool QmGlyphWorkerEnabled() const { return false; }
+	virtual void ExPrewarmGlyph(int Chr, int FontSize) {}
+	// ExClient: 单字形后台预热（图标等不经过菜单文本计划的路径）。
+	virtual EExGlyphQueueResult ExQueueGlyphForPrewarm(int Chr, int FontSize) { return EExGlyphQueueResult::REJECTED; }
+	// ExClient: 后台字形预热是否可用；可见文本始终同步构建，不受此开关影响。
+	virtual bool ExGlyphWorkerEnabled() const { return false; }
 	// 启动加载阶段允许字形 worker 使用更多并发；只影响后台预热的提交节流。
-	virtual void QmSetGlyphPrewarmBurst(bool Burst) {}
+	virtual void ExSetGlyphPrewarmBurst(bool Burst) {}
 	// 返回 true 表示这段文本的字形已经全部可同步构建容器；false 时不可用
 	// 缺失字形的容器顶替可见页，必须下一帧重试。
 	// pNewlyQueued 返回主线程本次新排入 worker 的 distinct 字形数；
 	// pAllScheduled 表示这段文本的每个字形都已 ready/unsupported/queued，且没有 retry/reject。
-	virtual bool QmQueueTextGlyphsForPrewarm(const char *pText, int FontSize, int MaxGlyphs, int *pNewlyQueued = nullptr, bool *pAllScheduled = nullptr)
+	virtual bool ExQueueTextGlyphsForPrewarm(const char *pText, int FontSize, int MaxGlyphs, int *pNewlyQueued = nullptr, bool *pAllScheduled = nullptr)
 	{
 		if(pNewlyQueued != nullptr)
 			*pNewlyQueued = 0;
@@ -706,19 +706,19 @@ public:
 			*pAllScheduled = true;
 		return true;
 	}
-	virtual int QmGlyphWorkerPendingCount() const { return 0; }
-	virtual int QmGlyphWorkerActiveCount() const { return 0; }
-	// QmClient: 空闲帧预热“最近缺失字形”（菜单关闭时调用），返回本次实际预热数量。
-	virtual int QmPrewarmRecentGlyphs(int MaxCount) { return 0; }
-	virtual bool QmRecentGlyphPrewarmComplete() const { return true; }
-	virtual int QmRecentGlyphMissCount() const { return 0; }
-	virtual size_t QmRecentGlyphPrewarmRemaining() const { return 0; }
+	virtual int ExGlyphWorkerPendingCount() const { return 0; }
+	virtual int ExGlyphWorkerActiveCount() const { return 0; }
+	// ExClient: 空闲帧预热“最近缺失字形”（菜单关闭时调用），返回本次实际预热数量。
+	virtual int ExPrewarmRecentGlyphs(int MaxCount) { return 0; }
+	virtual bool ExRecentGlyphPrewarmComplete() const { return true; }
+	virtual int ExRecentGlyphMissCount() const { return 0; }
+	virtual size_t ExRecentGlyphPrewarmRemaining() const { return 0; }
 	// 图集尺寸与扩容次数只用于诊断；扩容是整表重建，不能和普通冷字形混为一谈。
-	virtual size_t QmGlyphAtlasDimension() const { return 0; }
-	virtual int QmGlyphAtlasGrowthCount() const { return 0; }
-	// QmClient: 跨会话持久化缺失字形集合，供下次启动后立即预热（文本格式 "Chr Size"）。
-	virtual void QmLoadRecentGlyphs(class IStorage *pStorage, const char *pPath) {}
-	virtual void QmSaveRecentGlyphs(class IStorage *pStorage, const char *pPath) {}
+	virtual size_t ExGlyphAtlasDimension() const { return 0; }
+	virtual int ExGlyphAtlasGrowthCount() const { return 0; }
+	// ExClient: 跨会话持久化缺失字形集合，供下次启动后立即预热（文本格式 "Chr Size"）。
+	virtual void ExLoadRecentGlyphs(class IStorage *pStorage, const char *pPath) {}
+	virtual void ExSaveRecentGlyphs(class IStorage *pStorage, const char *pPath) {}
 
 	// 句柄按值传递是渲染接口的既定契约：同族的纯虚函数、后端实现和合同测试都按这个
 	// 签名定位函数，改成引用只会让两边不一致，省下的也只是一次 shared_ptr 引用计数。

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>QmClient 拖尾特效实验室 · Tee Trail VFX Showcase</title>
+  <title>ExClient 拖尾特效实验室 · Tee Trail VFX Showcase</title>
   <style>
     :root {
       --bg-dark: #0a0c14;
@@ -497,7 +497,7 @@
           <circle cx="12" cy="12" r="10"></circle>
           <path d="M14.31 8l5.74 9.94M9.69 8h11.48M7.38 12l5.74-9.94M9.69 16L3.95 6.06M14.31 16H2.83m13.79-4l-5.74 9.94"></path>
         </svg>
-        <span>QmClient 拖尾实验室</span>
+        <span>ExClient 拖尾实验室</span>
       </div>
       <div class="hud-divider"></div>
       <div class="hud-stat">FPS: <span class="val" id="hudFps">60</span></div>
@@ -643,7 +643,7 @@
 
   <script>
     /* =========================================================================
-     *  QmClient Tee 拖尾实验室 · 全套款式与物理模拟引擎
+     *  ExClient Tee 拖尾实验室 · 全套款式与物理模拟引擎
      * ========================================================================= */
 
     // 基础矢量工具
@@ -785,7 +785,7 @@
      * ------------------------------------------------------------------------- */
     const CPP_SOURCE_CODES = {
       cyber: `// 款式：Cyber: Neon Pulse (赛博脉冲光缆)
-// 架构对齐：src/game/client/components/qmclient/tee_trail_styles.cpp
+// 架构对齐：src/game/client/components/exclient/tee_trail_styles.cpp
 void Cyber(const SStyleSample *pSamples, size_t Count, bool Preset, float PixelSize, unsigned Seed, std::vector<SQuad> &vOut)
 {
     std::array<SBandPoint, MAX_RENDER_POINTS> aBand;
@@ -1878,7 +1878,7 @@ void Prism(const SStyleSample *pSamples, size_t Count, bool Preset, float PixelS
     document.getElementById("btnOpenCppModal").addEventListener("click", () => {
       const st = TRAIL_STYLES.find(s => s.id === config.style);
       modalTitle.textContent = `Style: ${st.name} (${st.cppEnum}) · 生产架构对齐实现`;
-      codeContainer.textContent = CPP_SOURCE_CODES[config.style] || `// 该款式沿用现有 QmClient 生产管线 (${st.name})\n// 遵循 SStyleSample 与 BandSegment 架构。`;
+      codeContainer.textContent = CPP_SOURCE_CODES[config.style] || `// 该款式沿用现有 ExClient 生产管线 (${st.name})\n// 遵循 SStyleSample 与 BandSegment 架构。`;
       modal.classList.add("show");
     });
     document.getElementById("btnCloseCppModal").addEventListener("click", () => {

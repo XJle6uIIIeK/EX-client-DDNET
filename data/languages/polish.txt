@@ -1064,8 +1064,8 @@ AntiPing: predict other players
 AntiPing: predict weapons
 == AntiPing: przewiduj broń
 
-Any console command works, e.g. +fire, say gg or exec qm_bind/x.cfg
-== Działa dowolna komenda konsoli, np. +fire, say gg lub exec qm_bind/x.cfg
+Any console command works, e.g. +fire, say gg or exec ex_bind/x.cfg
+== Działa dowolna komenda konsoli, np. +fire, say gg lub exec ex_bind/x.cfg
 
 Anything smaller than the window supersamples: the frame is drawn at window size and scaled down, so 1080p to 720p gives smoother edges. Sizes above the window are ignored.
 == Rozmiar mniejszy niż okno daje nadpróbkowanie: klatka jest rysowana w rozmiarze okna i zmniejszana, więc 1080p do 720p daje gładsze krawędzie. Rozmiary większe niż okno są ignorowane.
@@ -1124,8 +1124,8 @@ Apply a writable preset and edit first
 Apply Changes
 == Zastosuj zmiany
 
-Apply Qm recommended appearance
-== Zastosuj zalecany wygląd Qm
+Apply Ex recommended appearance
+== Zastosuj zalecany wygląd Ex
 
 Apply quick input to other Tees as well
 == Zastosuj szybkie dane wejściowe również do innych Tee
@@ -2078,8 +2078,8 @@ Build the status text shown above Tees
 Built-in
 == Wbudowane
 
-Built-in Shengyan LLM via QmClient service, no API key required.
-== Wbudowany model LLM Shengyan przez usługę QmClient, bez wymagania klucza API.
+Built-in Shengyan LLM via ExClient service, no API key required.
+== Wbudowany model LLM Shengyan przez usługę ExClient, bez wymagania klucza API.
 
 Bundled theme
 == Motyw dołączony do klienta
@@ -2306,11 +2306,11 @@ Censor replacement character
 Censor word list (comma-separated)
 == Lista słów do zablokowania (oddzielone przecinkami)
 
-Center line color (requires qm_show_center)
-== Kolor linii środkowej (wymaga qm_show_center)
+Center line color (requires ex_show_center)
+== Kolor linii środkowej (wymaga ex_show_center)
 
-Center line width (requires qm_show_center)
-== Szerokość linii środkowej (wymaga qm_show_center)
+Center line width (requires ex_show_center)
+== Szerokość linii środkowej (wymaga ex_show_center)
 
 CFG
 == CFG
@@ -2993,8 +2993,8 @@ Command
 Command completion
 == Uzupełnianie poleceń
 
-Command executed by qm_mod_weapon, target id appended at end
-== Polecenie wykonywane przez qm_mod_weapon, docelowe id dodawane na końcu
+Command executed by ex_mod_weapon, target id appended at end
+== Polecenie wykonywane przez ex_mod_weapon, docelowe id dodawane na końcu
 
 Command executed when pointing at someone and shooting (default kill, only works when remote console is authenticated)
 == Polecenie wykonywane przy celowaniu w kogoś i strzelaniu (domyślnie kill, działa tylko gdy zdalna konsola jest uwierzytelniona)
@@ -3191,11 +3191,11 @@ Configure nameplate text, badges, and visibility
 Configure player identity and country
 == Skonfiguruj tożsamość i kraj gracza
 
-Configure QmClient gameplay helpers
-== Skonfiguruj pomoce do gry QmClient
+Configure ExClient gameplay helpers
+== Skonfiguruj pomoce do gry ExClient
 
-Configure QmClient HUD elements
-== Skonfiguruj elementy HUD QmClient
+Configure ExClient HUD elements
+== Skonfiguruj elementy HUD ExClient
 
 Configure remaining DDNet client preferences
 == Configure remaining DDNet client preferences
@@ -3515,8 +3515,8 @@ Copied
 Copy
 == Kopiuj
 
-Copy a .qmconfig file into the package folder, then refresh.
-== Skopiuj plik .qmconfig do folderu pakietów, a następnie odśwież listę.
+Copy a .exconfig file into the package folder, then refresh.
+== Skopiuj plik .exconfig do folderu pakietów, a następnie odśwież listę.
 
 Copy all
 == Kopiuj wszystko
@@ -3872,8 +3872,8 @@ Customize interface appearance and previews
 Customize laser shape and effects
 == Customize laser shape and effects
 
-Customize QmClient visuals and effects
-== Dostosuj wygląd i efekty QmClient
+Customize ExClient visuals and effects
+== Dostosuj wygląd i efekty ExClient
 
 Customize the position jump hint
 == Customize the position jump hint
@@ -4298,8 +4298,8 @@ Demos store raw network data, so long sessions produce large files.
 Depending on the number of supplied arguments, teleport yourself to; (0.) where you are spectating or aiming; (1.) the specified player name
 == W zależności od liczby podanych argumentów, teleportuj się do; (0.) miejsca, które obserwujesz lub na które celujesz; (1.) określonej nazwy gracza
 
-Deprecated compatibility alias for qm_graphics_trace (macOS signposts)
-== Przestarzały alias zgodności dla qm_graphics_trace (signposty macOS)
+Deprecated compatibility alias for ex_graphics_trace (macOS signposts)
+== Przestarzały alias zgodności dla ex_graphics_trace (signposty macOS)
 
 Deprecated. Use either 'muteid <client_id> <seconds> <reason>' or 'muteip <ip> <seconds> <reason>'
 == Przestarzałe. Użyj 'muteid <client_id> <sekundy> <powód>' lub 'muteip <ip> <sekundy> <powód>'
@@ -5486,8 +5486,8 @@ Enable practice commands by default. Requires sv_test_cmds 1
 Enable practice mode for teams. Allows /rescue but scores not recorded
 == Włącz tryb treningowy dla drużyn. Pozwala na /rescue, ale wyniki nie są zapisywane
 
-Enable QmClient style background 3D particles
-== Włącz tło 3D cząsteczek w stylu QmClient
+Enable ExClient style background 3D particles
+== Włącz tło 3D cząsteczek w stylu ExClient
 
 Enable rainbow rendering for hook
 == Włącz tęczowe renderowanie haka
@@ -5621,8 +5621,8 @@ Enable thinking mode (slower)
 Enable tile outlines
 == Włącz kontury kafelków
 
-Enable Tracy profiler markers (requires QMCLIENT_ENABLE_TRACY build)
-== Enable Tracy profiler markers (requires QMCLIENT_ENABLE_TRACY build)
+Enable Tracy profiler markers (requires EXCLIENT_ENABLE_TRACY build)
+== Enable Tracy profiler markers (requires EXCLIENT_ENABLE_TRACY build)
 
 Enable trails, choose length and fade, then turn off other players' trails if the screen gets crowded.
 == Włącz smugi, ustaw długość i zanikanie, a gdy ekran robi się tłoczny, wyłącz smugi innych graczy.
@@ -6353,8 +6353,8 @@ Find all ban records for the specified IP address
 Find CP
 == Znajdź CP
 
-Find QmClient communities and project links
-== Find QmClient communities and project links
+Find ExClient communities and project links
+== Find ExClient communities and project links
 
 Fine-tune improved anti-ping prediction
 == Fine-tune improved anti-ping prediction
@@ -8480,8 +8480,8 @@ Korean
 Kugou hook heartbeat timeout (milliseconds)
 == Limit czasu heartbeat Kugou Hook (milisekundy)
 
-Kugou hook helper path (empty=beside QmClient)
-== Ścieżka pomocnika Kugou Hook (pusta = obok QmClient)
+Kugou hook helper path (empty=beside ExClient)
+== Ścieżka pomocnika Kugou Hook (pusta = obok ExClient)
 
 l = Local time
 == l = Czas lokalny
@@ -8687,8 +8687,8 @@ Legacy keys found, but their cfg files could not be imported.
 Legacy option: connections that skip TLS verification are rejected
 == Opcja przestarzała: połączenia pomijające weryfikację TLS są odrzucane
 
-Legacy realtime WebSocket URL (migrated to qm_websocket_url)
-== Stary adres WebSocket czasu rzeczywistego (przeniesiony do qm_websocket_url)
+Legacy realtime WebSocket URL (migrated to ex_websocket_url)
+== Stary adres WebSocket czasu rzeczywistego (przeniesiony do ex_websocket_url)
 
 Legacy settings card collapse states migrated
 == Przeniesiono stare stany zwinięcia kart ustawień
@@ -8828,8 +8828,8 @@ Lists DDNet contributors and staff credits.
 Lists every bound key, grouped by purpose such as Movement, Weapon, Chat or Dummy.
 == Wyświetla wszystkie przypisane klawisze, pogrupowane według celu, np. ruch, broń, czat czy dummy.
 
-Lists QmClient community groups and project links.
-== Wyświetla grupy społeczności QmClient i linki do projektu.
+Lists ExClient community groups and project links.
+== Wyświetla grupy społeczności ExClient i linki do projektu.
 
 Lists TClient developers, contributors and project links.
 == Wyświetla twórców i współtwórców TClient oraz linki do projektu.
@@ -9650,8 +9650,8 @@ Mix rate
 Mixed
 == Mieszany
 
-Mobile only: copy the crash report to Downloads/QmClient on the next launch (0 = keep it inside the app sandbox)
-== Tylko mobile: skopiuj raport awarii do Downloads/QmClient przy następnym uruchomieniu (0 = zostaw w piaskownicy aplikacji)
+Mobile only: copy the crash report to Downloads/ExClient on the next launch (0 = keep it inside the app sandbox)
+== Tylko mobile: skopiuj raport awarii do Downloads/ExClient przy następnym uruchomieniu (0 = zostaw w piaskownicy aplikacji)
 
 Mobile only: treat this device as a spectator client (auto-join spectators, ignore gameplay input, enable mobile spectator controls). Applies immediately.
 == Tylko na urządzeniach mobilnych. Używaj tego urządzenia jako klienta obserwatora. Klient automatycznie dołącza do obserwatorów, ignoruje polecenia sterujące grą i włącza mobilne sterowanie obserwatorem. Zmiana działa od razu.
@@ -9980,8 +9980,8 @@ Name plates size
 Name shown in this list
 == Nazwa widoczna na tej liście
 
-Name to change to near finish (when qm_change_name_near_finish enabled)
-== Nazwa do zmiany blisko mety (gdy włączone qm_change_name_near_finish)
+Name to change to near finish (when ex_change_name_near_finish enabled)
+== Nazwa do zmiany blisko mety (gdy włączone ex_change_name_near_finish)
 
 Nameplate count that still keeps full text effect quality; beyond it effect layers scale down by count (higher=keep more)
 == Liczba tabliczek z pełną jakością efektów; powyżej warstwy efektów maleją wraz z liczbą graczy (wyżej = zachowaj więcej)
@@ -10076,8 +10076,8 @@ Net
 Netease hook heartbeat timeout (milliseconds)
 == Limit czasu heartbeat Netease Hook (milisekundy)
 
-Netease hook helper path (empty=beside QmClient)
-== Ścieżka pomocnika Netease Hook (pusta = obok QmClient)
+Netease hook helper path (empty=beside ExClient)
+== Ścieżka pomocnika Netease Hook (pusta = obok ExClient)
 
 Netlimit: exponential moving average alpha
 == Netlimit: alfa wykładniczej średniej ruchomej
@@ -10826,8 +10826,8 @@ Open package folder
 Open pie menu
 == Otwórz menu kołowe
 
-Open QmClient configuration file locations
-== Open QmClient configuration file locations
+Open ExClient configuration file locations
+== Open ExClient configuration file locations
 
 Open server browser
 == Open server browser
@@ -11180,8 +11180,8 @@ Paste friend code
 Paste sp_dc from Spotify web cookies
 == Wklej ciasteczko sp_dc z przeglądarki
 
-Path must stay inside qm_bind/
-== Ścieżka musi pozostać w qm_bind/
+Path must stay inside ex_bind/
+== Ścieżka musi pozostać w ex_bind/
 
 Path to CA certificate for verifying the MySQL/MariaDB server certificate
 == Ścieżka do certyfikatu CA używanego do weryfikacji certyfikatu serwera MySQL/MariaDB
@@ -12362,50 +12362,50 @@ Pyramid
 q = Connection quality
 == q = Jakość połączenia
 
-Qm recommended appearance
-== Zalecany wygląd Qm
+Ex recommended appearance
+== Zalecany wygląd Ex
 
-Qm UI custom icon color
-== Niestandardowy kolor ikon interfejsu Qm
+Ex UI custom icon color
+== Niestandardowy kolor ikon interfejsu Ex
 
-Qm UI icon color: 1=White, 2=Black, 3=Custom, 4=Rainbow
-== Kolor ikon interfejsu Qm: 1=biały, 2=czarny, 3=niestandardowy, 4=tęczowy
+Ex UI icon color: 1=White, 2=Black, 3=Custom, 4=Rainbow
+== Kolor ikon interfejsu Ex: 1=biały, 2=czarny, 3=niestandardowy, 4=tęczowy
 
-Qm UI icon style: 0=Regular, 1=Bold, 2=Light (legacy), 3=Fill, 4=Light, 5=Bold (legacy)
-== Styl ikon interfejsu Qm: 0=zwykły, 1=pogrubiony, 2=lekki (stara wartość), 3=wypełniony, 4=lekki, 5=pogrubiony (stara wartość)
+Ex UI icon style: 0=Regular, 1=Bold, 2=Light (legacy), 3=Fill, 4=Light, 5=Bold (legacy)
+== Styl ikon interfejsu Ex: 0=zwykły, 1=pogrubiony, 2=lekki (stara wartość), 3=wypełniony, 4=lekki, 5=pogrubiony (stara wartość)
 
 ex_profile_queue: index must be between 1 and %d
 == ex_profile_queue: indeks musi być między 1 a %d
 
-QmClient
-== QmClient
+ExClient
+== ExClient
 
-QmClient chat log
-== Dziennik czatu QmClient
+ExClient chat log
+== Dziennik czatu ExClient
 
-QmClient Community
-== Społeczność QmClient
+ExClient Community
+== Społeczność ExClient
 
-QmClient community and project information
-== Społeczność i informacje o projekcie QmClient
+ExClient community and project information
+== Społeczność i informacje o projekcie ExClient
 
-QmClient information and project links
-== QmClient information and project links
+ExClient information and project links
+== ExClient information and project links
 
-QmClient sidebar module collapse state
-== Stan zwinięcia modułów paska bocznego QmDream
+ExClient sidebar module collapse state
+== Stan zwinięcia modułów paska bocznego ExDream
 
-QmClient sidebar module order
-== Kolejność modułów paska bocznego QmDream
+ExClient sidebar module order
+== Kolejność modułów paska bocznego ExDream
 
-QmClient Website
-== Strona QmClient
+ExClient Website
+== Strona ExClient
 
-QmUi animation intensity: 0=Off, 1=Reduced, 2=Full
-== Siła efektów QmUi: 0=Wyłączone 1=Zmniejszone 2=Pełne
+ExUi animation intensity: 0=Off, 1=Reduced, 2=Full
+== Siła efektów ExUi: 0=Wyłączone 1=Zmniejszone 2=Pełne
 
-QmUi color animation interpolation: 0=sRGB linear, 1=OKLAB perceptually uniform
-== QmUi Interpolacja animacji kolorów: 0=sRGB liniowa 1=OKLAB percepcyjnie jednolita
+ExUi color animation interpolation: 0=sRGB linear, 1=OKLAB perceptually uniform
+== ExUi Interpolacja animacji kolorów: 0=sRGB liniowa 1=OKLAB percepcyjnie jednolita
 
 QQ group: 1076765929 (click to copy)
 == Grupa QQ: 1076765929 (kliknij, aby skopiować)
@@ -12413,8 +12413,8 @@ QQ group: 1076765929 (click to copy)
 QQ Music hook heartbeat timeout (milliseconds)
 == Limit czasu heartbeat QQ Music Hook (milisekundy)
 
-QQ Music hook helper path (empty=beside QmClient)
-== Ścieżka pomocnika QQ Music Hook (pusta = obok QmClient)
+QQ Music hook helper path (empty=beside ExClient)
+== Ścieżka pomocnika QQ Music Hook (pusta = obok ExClient)
 
 QQ received a new message
 == Nowa wiadomość w QQ
@@ -12689,8 +12689,8 @@ Ratio threshold for local target language detection
 Read QQ messages from Windows notifications
 == Odczytuj wiadomości QQ z powiadomień systemu Windows
 
-Read the listed rows, then press "Apply Qm recommended appearance"; if the font is missing, the panel says so and your current fonts stay.
-== Przejrzyj listę i naciśnij zastosuj zalecany wygląd Qm; jeśli brakuje czcionki, panel to zgłosi, a obecne czcionki zostaną.
+Read the listed rows, then press "Apply Ex recommended appearance"; if the font is missing, the panel says so and your current fonts stay.
+== Przejrzyj listę i naciśnij zastosuj zalecany wygląd Ex; jeśli brakuje czcionki, panel to zgłosi, a obecne czcionki zostaną.
 
 Ready
 == Gotowe
@@ -13253,8 +13253,8 @@ Requesting to join the game
 Require matching X coordinates rounded to hundredths of a tile for the whole interval. Normal mode allows a difference of 0.03 tiles.
 == Współrzędne X zaokrąglone do setnych części kafelka muszą się zgadzać przez cały przedział czasu. Zwykły tryb dopuszcza różnicę 0,03 kafelka.
 
-Rescan fonts and query resolved Unicode face and glyph when qm_graphics_trace is enabled
-== Gdy qm_graphics_trace jest włączone, ponownie skanuj czcionki i sprawdzaj wybrane odmiany czcionek oraz glify Unicode
+Rescan fonts and query resolved Unicode face and glyph when ex_graphics_trace is enabled
+== Gdy ex_graphics_trace jest włączone, ponownie skanuj czcionki i sprawdzaj wybrane odmiany czcionek oraz glify Unicode
 
 Rescue is not enabled on this server and you're not in a team with /practice turned on. Note that you can't earn a rank with practice enabled.
 == Ratowanie nie jest włączone na tym serwerze i nie jesteś w drużynie z włączonym /practice. Pamiętaj, że nie możesz zdobyć rankingu z włączonym trybem treningowym.
@@ -13382,8 +13382,8 @@ Restarting. Please wait…
 Restore a recently used Tee skin
 == Przywróć ostatnio używaną skórkę Tee
 
-Restore a two-player save? /qm Yes uses the newest; /qm Yes number selects another. /qm No dismisses.
-== Przywrócić zapis dla dwóch graczy? /qm Yes wczyta najnowszy; /qm Yes numer wybierze inny; /qm No odrzuci.
+Restore a two-player save? /ex Yes uses the newest; /ex Yes number selects another. /ex No dismisses.
+== Przywrócić zapis dla dwóch graczy? /ex Yes wczyta najnowszy; /ex Yes numer wybierze inny; /ex No odrzuci.
 
 Restore Kugou files
 == Przywróć pliki Kugou
@@ -13733,8 +13733,8 @@ Save-function is disabled on this server
 Saved
 == Zapisano
 
-Saved with your title and shared with other QmClient players.
-== Zapisywany wraz z tytułem i udostępniany innym graczom QmClient.
+Saved with your title and shared with other ExClient players.
+== Zapisywany wraz z tytułem i udostępniany innym graczom ExClient.
 
 Saves and loads complete client profiles, including name, chat settings and bind wheel presets.
 == Zapisuje i wczytuje pełne profile klienta, w tym nazwę, ustawienia czatu i presety koła przypisań.
@@ -13745,8 +13745,8 @@ Saves file
 Saves on this map · %d
 == Zapisy na tej mapie · %d
 
-Saves on this map · %d · /qm yes to restore
-== Zapisy na tej mapie · %d · Wpisz /qm yes, aby wczytać
+Saves on this map · %d · /ex yes to restore
+== Zapisy na tej mapie · %d · Wpisz /ex yes, aby wczytać
 
 Saving draft
 == Zapisywanie wersji roboczej
@@ -13940,8 +13940,8 @@ Search maps or mappers
 Search mascot poke
 == Szturchanie maskotki wyszukiwania
 
-Search matches config names too, so qm_ queries find raw options.
-== Wyszukiwanie obejmuje też nazwy konfiguracji, więc zapytania qm_ znajdują surowe opcje.
+Search matches config names too, so ex_ queries find raw options.
+== Wyszukiwanie obejmuje też nazwy konfiguracji, więc zapytania ex_ znajdują surowe opcje.
 
 Search online fonts…
 == Szukaj czcionek online…
@@ -14180,8 +14180,8 @@ Server alert
 Server best:
 == Najlepszy na serwerze:
 
-Server browser content column order (comma separated ids: community,name,map,difficulty,gametype,friends,players,qm,ping; empty = default)
-== Kolejność kolumn przeglądarki serwerów (ID oddzielone przecinkami: community,name,map,difficulty,gametype,friends,players,qm,ping; puste = domyślna)
+Server browser content column order (comma separated ids: community,name,map,difficulty,gametype,friends,players,ex,ping; empty = default)
+== Kolejność kolumn przeglądarki serwerów (ID oddzielone przecinkami: community,name,map,difficulty,gametype,friends,players,ex,ping; puste = domyślna)
 
 Server browser exclude string
 == Ciąg wykluczający w przeglądarce serwerów
@@ -14753,8 +14753,8 @@ Show existing saves
 Show eye wheel and expressions
 == Pokaż koło oka i wyrazy twarzy
 
-Show feat-003 shared UI primitives dogfood page (takes over QmClient settings page, for visual verification of 11 primitives + spring/easing animations)
-== Pokaż stronę dogfood współdzielonych prymitywów UI feat-003 (przejmuje stronę ustawień QmClient, do wizualnej weryfikacji 11 prymitywów + animacji spring/easing)
+Show feat-003 shared UI primitives dogfood page (takes over ExClient settings page, for visual verification of 11 primitives + spring/easing animations)
+== Pokaż stronę dogfood współdzielonych prymitywów UI feat-003 (przejmuje stronę ustawień ExClient, do wizualnej weryfikacji 11 prymitywów + animacji spring/easing)
 
 Show filtered words in console
 == Pokaż zablokowane słowa w konsoli
@@ -15239,20 +15239,20 @@ Show practice timer
 Show pressed keys
 == Pokaż wciśnięte klawisze
 
-Show Qm antibot status
-== Pokaż stan antibota Qm
+Show Ex antibot status
+== Pokaż stan antibota Ex
 
-Show Qm badge
-== Pokaż odznakę Qm
+Show Ex badge
+== Pokaż odznakę Ex
 
-Show Qm badge: identify via central server and mark QmClient users on nameplate/scoreboard
-== Pokaż identyfikator Qm: rozpoznawaj przez serwer centralny i oznaczaj użytkowników QmClient na tablicy nazw/wyników
+Show Ex badge: identify via central server and mark ExClient users on nameplate/scoreboard
+== Pokaż identyfikator Ex: rozpoznawaj przez serwer centralny i oznaczaj użytkowników ExClient na tablicy nazw/wyników
 
-Show QmClient config variables
-== Pokaż zmienne konfiguracyjne QmClient
+Show ExClient config variables
+== Pokaż zmienne konfiguracyjne ExClient
 
-Show QmClient title in player nameplate (0 = hide)
-== Pokaż tytuł QmClient na tabliczce nazwy gracza (0 = ukryj)
+Show ExClient title in player nameplate (0 = hide)
+== Pokaż tytuł ExClient na tabliczce nazwy gracza (0 = ukryj)
 
 Show radial indicators of other Tees
 == Pokaż radialne wskaźniki innych Tee
@@ -15422,11 +15422,11 @@ Show the pet
 Show the practice run timer in the HUD
 == Pokazuje czas bieżącej praktyki w HUD
 
-Show the QmClient logo on the title
-== Pokazuj logo QmClient na tytule
+Show the ExClient logo on the title
+== Pokazuj logo ExClient na tytule
 
-Show the QmClient logo on the title backdrop
-== Pokazuj logo QmClient na tle tytułu
+Show the ExClient logo on the title backdrop
+== Pokazuj logo ExClient na tle tytułu
 
 Show the reason in name plates
 == Pokazuj powód na tabliczce z nazwą
@@ -15605,8 +15605,8 @@ Shows the current song's lyric line in the Dynamic Island and lets you pick whic
 Shows the global points of a player beginning with name r (your rank by default)
 == Pokazuje globalne punkty gracza zaczynającego się od nazwy r (domyślnie twój ranking)
 
-Shows the people supporting QmClient development.
-== Pokazuje osoby wspierające rozwój QmClient.
+Shows the people supporting ExClient development.
+== Pokazuje osoby wspierające rozwój ExClient.
 
 Shows the rank of player with name r (your rank by default)
 == Pokazuje ranking gracza o nazwie r (domyślnie twój ranking)
@@ -15932,8 +15932,8 @@ Social
 SodaMusic hook heartbeat timeout (milliseconds)
 == Limit czasu heartbeat SodaMusic Hook (milisekundy)
 
-SodaMusic hook helper path (empty=beside QmClient)
-== Ścieżka pomocnika SodaMusic Hook (pusta = obok QmClient)
+SodaMusic hook helper path (empty=beside ExClient)
+== Ścieżka pomocnika SodaMusic Hook (pusta = obok ExClient)
 
 Soft
 == Łagodnie
@@ -16001,8 +16001,8 @@ Sort by key
 Sort by number of friends
 == Sortuj według liczby znajomych
 
-Sort by number of QmClient players
-== Sortuj według liczby graczy QmClient
+Sort by number of ExClient players
+== Sortuj według liczby graczy ExClient
 
 Sort column in ghost list
 == Kolumna sortowania na liście duchów
@@ -16559,8 +16559,8 @@ Switch failed
 Switch interval
 == Interwał przełączania
 
-Switch on only the ones you recognize; chat completion affects the chat input, and "Show Qm badge" adds the Qm marker next to names on the scoreboard.
-== Włączaj tylko to, co rozumiesz: dopełnianie działa w polu czatu, a „Pokaż odznakę Qm" dodaje znacznik Qm obok nazw w tabeli wyników.
+Switch on only the ones you recognize; chat completion affects the chat input, and "Show Ex badge" adds the Ex marker next to names on the scoreboard.
+== Włączaj tylko to, co rozumiesz: dopełnianie działa w polu czatu, a „Pokaż odznakę Ex" dodaje znacznik Ex obok nazw w tabeli wyników.
 
 Switch on the status rows you need, then list the binds you want to watch.
 == Włącz potrzebne przełączniki stanu, a następnie wpisz do listy bindy, które chcesz śledzić.
@@ -17087,8 +17087,8 @@ Texture memory
 Thank you for your company and trust. This is what gives me the courage to keep going.
 == Dziękuję za Twoje towarzystwo i zaufanie. To daje mi odwagę, by iść dalej.
 
-Thanks for supporting QmClient
-== Dziękujemy za wsparcie QmClient
+Thanks for supporting ExClient
+== Dziękujemy za wsparcie ExClient
 
 That cfg file does not exist yet
 == Ten plik cfg jeszcze nie istnieje
@@ -17426,8 +17426,8 @@ Tick "Show others" to draw other teams translucently, set their shadow opacity i
 Tick any of "Show key stuck status", "Show hammer status", "Show dummy control status" or "Show dummy copy status".
 == Zaznacz dowolne z: pokazuj stan zablokowanych klawiszy, pokazuj stan młotka, pokazuj stan sterowania dummy lub pokazuj stan kopii dummy.
 
-Tick delay before executing qm_execute_on_join
-== Opóźnienie w tickach przed wykonaniem qm_execute_on_join
+Tick delay before executing ex_execute_on_join
+== Opóźnienie w tickach przed wykonaniem ex_execute_on_join
 
 Tick the actions you want, such as "Auto unspec on unfreeze" or "Auto team lock"; "Lock delay" and "Spectator opacity" appear below.
 == Zaznacz wybrane działania, np. automatyczne wyjście z podglądu po rozmrożeniu lub automatyczna blokada drużyny; poniżej pojawią się opóźnienie blokady i krycie obserwatora.
@@ -17618,8 +17618,8 @@ to check a server setting say /settings and setting's name, setting names are:
 To save all players in your team have to be alive and not in '/spec'
 == Aby zapisać, wszyscy gracze w twojej drużynie muszą żyć i nie być w '/spec'
 
-Toast uses UiTokens + QmMotion slide
-== Toast używa UiTokens + slajdu QmMotion
+Toast uses UiTokens + ExMotion slide
+== Toast używa UiTokens + slajdu ExMotion
 
 Together
 == Naraz
@@ -18533,8 +18533,8 @@ Usage: /%s %s
 Use /pause first then you can kill
 == Najpierw użyj /pause, potem możesz zginąć
 
-Use /qm Yes [number] to restore a save, or /qm No to dismiss.
-== Użyj /qm Yes [numer], aby przywrócić zapis, lub /qm No, aby odrzucić.
+Use /ex Yes [number] to restore a save, or /ex No to dismiss.
+== Użyj /ex Yes [numer], aby przywrócić zapis, lub /ex No, aby odrzucić.
 
 Use /r once for both tees after more than 100 ticks frozen together in local fast practice or in a practice team with only you and your dummy.
 == W lokalnym szybkim treningu lub w drużynie treningowej tylko z twoim dummy oba tee wykonają po jednym /r, jeśli pozostaną razem zamrożone przez ponad 100 ticków.
@@ -18554,8 +18554,8 @@ Use alternative antiping smoothing, incompatible with cl_antiping_smooth
 Use alternative world tick calculation making hooks behave as if all players have Strong.
 == Użyj alternatywnego obliczania ticków świata, powodującego, że haki zachowują się tak, jakby wszyscy gracze mieli Strong.
 
-Use animated title style (overrides qm_title_color_mode)
-== Użyj animowanego stylu tytułu (zastępuje qm_title_color_mode)
+Use animated title style (overrides ex_title_color_mode)
+== Użyj animowanego stylu tytułu (zastępuje ex_title_color_mode)
 
 Use compact list view for config variables
 == Użyj widoku kompaktowej listy dla zmiennych konfiguracyjnych
@@ -18842,8 +18842,8 @@ View tele found (at offset) with given number
 View the developers, contributors, and project links
 == Zobacz deweloperów, współtwórców i linki do projektu
 
-View the people supporting QmClient development
-== View the people supporting QmClient development
+View the people supporting ExClient development
+== View the people supporting ExClient development
 
 View the selected pose file
 == Pokaż wybrany plik póz
@@ -19346,8 +19346,8 @@ Width of name column in server browser
 Width of players column in server browser
 == Szerokość kolumny graczy w przeglądarce serwerów
 
-Width of Qm clients column in server browser
-== Szerokość kolumny klientów Qm w przeglądarce serwerów
+Width of Ex clients column in server browser
+== Szerokość kolumny klientów Ex w przeglądarce serwerów
 
 Width of type column in server browser
 == Szerokość kolumny typu w przeglądarce serwerów
@@ -20058,12 +20058,12 @@ All players
 == %s (domyślnie: %d, minimum: %d, maksimum: %d)
 
 [data_version.h]
-You may have installed only DDNet.exe. Please use the full QmClient folder.
-== Prawdopodobnie zainstalowałeś tylko DDNet.exe. Użyj pełnego folderu QmClient.
+You may have installed only DDNet.exe. Please use the full ExClient folder.
+== Prawdopodobnie zainstalowałeś tylko DDNet.exe. Użyj pełnego folderu ExClient.
 
 [data_version.h]
-You may have replaced only DDNet.exe and skipped QmClient.zip.\nPlease install the full QmClient package.
-== Prawdopodobnie zastąpiłeś tylko DDNet.exe i pominąłeś QmClient.zip.\nZainstaluj pełny pakiet QmClient.
+You may have replaced only DDNet.exe and skipped ExClient.zip.\nPlease install the full ExClient package.
+== Prawdopodobnie zastąpiłeś tylko DDNet.exe i pominąłeś ExClient.zip.\nZainstaluj pełny pakiet ExClient.
 
 [Demo details]
 map not included
@@ -20142,8 +20142,8 @@ Could not initialize the given graphics backend, this is probably because you di
 == Nie można zainicjować podanego backendu graficznego, prawdopodobnie dlatego, że nie zainstalowałeś sterownika zintegrowanej karty graficznej.
 
 [Graphics error]
-Failed during initialization. Try to change gfx_backend to OpenGL or Vulkan in qmclient/settings.cfg in the config directory and try again.
-== Niepowodzenie podczas inicjalizacji. Spróbuj zmienić gfx_backend na OpenGL lub Vulkan w qmclient/settings.cfg w katalogu konfiguracyjnym i spróbuj ponownie.
+Failed during initialization. Try to change gfx_backend to OpenGL or Vulkan in exclient/settings.cfg in the config directory and try again.
+== Niepowodzenie podczas inicjalizacji. Spróbuj zmienić gfx_backend na OpenGL lub Vulkan w exclient/settings.cfg w katalogu konfiguracyjnym i spróbuj ponownie.
 
 [Graphics error]
 Failed to swap framebuffers. Try to update your GPU drivers.
@@ -20158,8 +20158,8 @@ Submitting the render commands failed. Try to update your GPU drivers.
 == Przesyłanie poleceń renderowania nie powiodło się. Spróbuj zaktualizować sterowniki GPU.
 
 [Graphics error]
-Unknown error. Try to change gfx_backend to OpenGL or Vulkan in qmclient/settings.cfg in the config directory and try again.
-== Nieznany błąd. Spróbuj zmienić gfx_backend na OpenGL lub Vulkan w qmclient/settings.cfg w katalogu konfiguracyjnym i spróbuj ponownie.
+Unknown error. Try to change gfx_backend to OpenGL or Vulkan in exclient/settings.cfg in the config directory and try again.
+== Nieznany błąd. Spróbuj zmienić gfx_backend na OpenGL lub Vulkan w exclient/settings.cfg w katalogu konfiguracyjnym i spróbuj ponownie.
 
 [Hammer Mode]
 Normal

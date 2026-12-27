@@ -23,5 +23,5 @@
 
 ## 相关
 
-- [屏蔽词](qm:block_words)
+- [屏蔽词](ex:block_words)
 - [绑定菜单编辑器](deck:tclient-bind-wheel-editor)

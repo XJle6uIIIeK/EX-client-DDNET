@@ -1,11 +1,11 @@
 #include <engine/client/input_tsf.h>
 
 #include <test/support/prediction_allocation_failure.h>
-#include <test/support/qm_tsf_sink_test.h>
+#include <test/support/ex_tsf_sink_test.h>
 
-using CQmTsfAllocationTest = qm_tsf_test::CQmTsfLifecycleTest;
+using CExTsfAllocationTest = ex_tsf_test::CExTsfLifecycleTest;
 
-TEST_F(CQmTsfAllocationTest, FailedBeginKeepsNativeUiAndAllowsTheSameElementToBeginAgain)
+TEST_F(CExTsfAllocationTest, FailedBeginKeepsNativeUiAndAllowsTheSameElementToBeginAgain)
 {
 	// 逐个拒绝本次 Begin 的分配，涵盖元素登记与首份快照。
 	for(size_t BeforeFailure = 0; BeforeFailure < 32; ++BeforeFailure)
@@ -36,7 +36,7 @@ TEST_F(CQmTsfAllocationTest, FailedBeginKeepsNativeUiAndAllowsTheSameElementToBe
 	FAIL() << "Begin did not recover within the allocation probe limit";
 }
 
-TEST_F(CQmTsfAllocationTest, SnapshotAllocationFailureRestoresNativeUiUntilElementEnds)
+TEST_F(CExTsfAllocationTest, SnapshotAllocationFailureRestoresNativeUiUntilElementEnds)
 {
 	BeginCandidates();
 	ASSERT_EQ(m_pSink->UpdateUIElement(ELEMENT_ID), S_OK);
@@ -63,10 +63,10 @@ TEST_F(CQmTsfAllocationTest, SnapshotAllocationFailureRestoresNativeUiUntilEleme
 	EXPECT_EQ(m_State.Candidates().m_vCandidates, (std::vector<std::string>{"你", "好", "吗"}));
 }
 
-TEST_F(CQmTsfAllocationTest, DisableRestoresAndReleasesAllElementsWithoutAllocating)
+TEST_F(CExTsfAllocationTest, DisableRestoresAndReleasesAllElementsWithoutAllocating)
 {
 	BeginCandidates();
-	auto pSecond = qm_tsf_test::CreateCandidates();
+	auto pSecond = ex_tsf_test::CreateCandidates();
 	m_pManager->m_Elements.emplace(ELEMENT_ID + 1, pSecond);
 	BOOL Show = TRUE;
 	ASSERT_EQ(m_pSink->BeginUIElement(ELEMENT_ID + 1, &Show), S_OK);
@@ -93,9 +93,9 @@ TEST_F(CQmTsfAllocationTest, DisableRestoresAndReleasesAllElementsWithoutAllocat
 	EXPECT_EQ(pSecond->m_StringCalls, PreviousReads);
 }
 
-TEST_F(CQmTsfAllocationTest, SinkAllocationFailureLeavesTextServicesInactive)
+TEST_F(CExTsfAllocationTest, SinkAllocationFailureLeavesTextServicesInactive)
 {
-	CQmTsfUiLess TextServices;
+	CExTsfUiLess TextServices;
 	bool Activated;
 	bool Rejected;
 	{

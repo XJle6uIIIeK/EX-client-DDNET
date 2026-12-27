@@ -10,7 +10,7 @@
 
 #include <generated/client_data.h>
 
-#include <game/client/components/qmclient/collision_position.h>
+#include <game/client/components/exclient/collision_position.h>
 #include <game/client/gameclient.h>
 
 #include <cstring>
@@ -120,7 +120,7 @@ void CParticles::Update(float TimePassed, int FirstGroup, int EndGroup, float &F
 	}
 
 	const CCollision *pCollision = Collision();
-	const bool QuadCollisionEnabled = pCollision->QmAxiomQuadCollisionEnabled();
+	const bool QuadCollisionEnabled = pCollision->ExAxiomQuadCollisionEnabled();
 	for(int Group = FirstGroup; Group < EndGroup; ++Group)
 	{
 		int i = m_aFirstPart[Group];
@@ -142,7 +142,7 @@ void CParticles::Update(float TimePassed, int FirstGroup, int EndGroup, float &F
 			const float Elasticity = CanMove && Particle.m_Collides ? random_float(0.1f, 1.0f) : 0.0f;
 			// Axiom 四边形命中后，MovePoint 还会沿线段逐点查询图块。
 			if(CanMove && !Expired &&
-				(!Particle.m_Collides || !QuadCollisionEnabled || QmCollision::CanQueryLine(Particle.m_Pos, Particle.m_Pos + Vel)))
+				(!Particle.m_Collides || !QuadCollisionEnabled || ExCollision::CanQueryLine(Particle.m_Pos, Particle.m_Pos + Vel)))
 			{
 				if(Particle.m_Collides)
 				{

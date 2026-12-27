@@ -1,0 +1,140 @@
+#include <base/str.h>
+
+#include <game/client/ExUi/ExCardRegistry.h>
+#include <game/client/ExUi/cards/ExCardCatalog.h>
+
+#include <gtest/gtest.h>
+
+#include <algorithm>
+
+namespace
+{
+	struct SSearchCase
+	{
+		const char *m_pConfigKey;
+		const char *m_pLegacySearchTerm;
+		const char *m_pCard;
+	};
+
+	constexpr SSearchCase s_aCases[] = {
+		{"dummy_country", "cl_dummy_country", "deck:tee-identity"},
+		{"dummy_clan", "cl_dummy_clan", "deck:tee-identity"},
+		{"dummy_name", "cl_dummy_name", "deck:tee-identity"},
+	};
+}
+
+TEST(ExCardSearchConfigKeys, ShowsRegisteredConfigNamesAndUsesThemAsMatchKeys)
+{
+	ex_card_order::CModel Model;
+	Model.SetEntries(ex_card_registry::BuildDefaultEntries());
+	for(const auto &Case : s_aCases)
+	{
+		SCOPED_TRACE(Case.m_pConfigKey);
+		const auto vResults = ex_card_registry::SearchCards(Case.m_pConfigKey, Model);
+		const auto Result = std::find_if(vResults.begin(), vResults.end(), [&Case](const auto &Candidate) {
+			return str_comp(Candidate.m_pStableId, Case.m_pCard) == 0;
+		});
+		ASSERT_NE(Result, vResults.end());
+		EXPECT_NE(std::find(Result->m_vMatches.begin(), Result->m_vMatches.end(), Case.m_pConfigKey), Result->m_vMatches.end());
+		EXPECT_NE(std::find(Result->m_vMatchKeys.begin(), Result->m_vMatchKeys.end(), Case.m_pConfigKey), Result->m_vMatchKeys.end());
+	}
+}
+
+TEST(ExCardSearchConfigKeys, FormerSearchTermsUseCurrentConfigNamesAsMatchKeys)
+{
+	ex_card_order::CModel Model;
+	Model.SetEntries(ex_card_registry::BuildDefaultEntries());
+	for(const auto &Case : s_aCases)
+	{
+		SCOPED_TRACE(Case.m_pLegacySearchTerm);
+		const auto vResults = ex_card_registry::SearchCards(Case.m_pLegacySearchTerm, Model);
+		const auto Result = std::find_if(vResults.begin(), vResults.end(), [&Case](const auto &Candidate) {
+			return str_comp(Candidate.m_pStableId, Case.m_pCard) == 0;
+		});
+		ASSERT_NE(Result, vResults.end());
+		EXPECT_STREQ(Result->m_Target.m_pTab, "tee");
+		EXPECT_NE(std::find(Result->m_vMatchKeys.begin(), Result->m_vMatchKeys.end(), Case.m_pConfigKey), Result->m_vMatchKeys.end());
+	}
+}
+
+TEST(ExCardSearchConfigKeys, RetiredPlayerCardsResolveTheEditorForTheActiveProtocol)
+{
+	ex_card_order::CModel Model;
+	Model.SetEntries(ex_card_registry::BuildDefaultEntries());
+	EXPECT_TRUE(ex_card_catalog::CatalogPageStableIds("player").empty());
+	for(const char *pOldId : {"deck:player-identity", "deck:player-country"})
+	{
+		const auto *pOld = ex_card_registry::FindByStableId(pOldId);
+		ASSERT_NE(pOld, nullptr);
+		EXPECT_STREQ(ex_card_registry::ResolveCardNavigationTarget(*pOld, Model).m_pStableId, "deck:tee-identity");
+		const auto SixupTarget = ex_card_registry::ResolveCardNavigationTarget(*pOld, Model, true);
+		EXPECT_STREQ(SixupTarget.m_pTab, "tee7");
+		EXPECT_STREQ(SixupTarget.m_pStableId, "deck:tee7-editor");
+	}
+	for(const char *pQuery : {"player_name", "cl_dummy_country", "Choose country flag"})
+	{
+		SCOPED_TRACE(pQuery);
+		const auto vResults = ex_card_registry::SearchCards(pQuery, Model, true);
+		EXPECT_EQ(std::count_if(vResults.begin(), vResults.end(), [](const auto &Result) {
+			return str_comp(Result.m_pStableId, "deck:tee7-editor") == 0 && str_comp(Result.m_Target.m_pTab, "tee7") == 0;
+		}),
+			1);
+	}
+}
+
+TEST(ExCardSearchConfigKeys, MovedConfigKeysLocateTheirVisibleControlLabels)
+{
+	ex_card_order::CModel Model;
+	Model.SetEntries(ex_card_registry::BuildDefaultEntries());
+	struct SCase
+	{
+		const char *m_pKey;
+		const char *m_pCard;
+		const char *m_pTab;
+		const char *m_pLabel;
+	};
+	constexpr SCase aCases[] = {
+		{"ex_ui_scale", "deck:graphics-theme", "graphics-visual", "UI scale"},
+		{"ex_hook_countdown", "ex:timers", "hud", "Enable hook countdown"},
+		{"cl_run_on_join", "deck:ddnet-miscellaneous", "ddnet", "Run on join"},
+		{"ex_cycle_tee_hue", "tclient:rainbow", "tee-effects", "Cycle custom Tee hue"},
+		{"ex_emoticon_shadow", "ex:emoticons", "visual", "Emoticon shadow"},
+		{"ex_steam_auto_launch", "deck:general-client", "general", "Launch Steam automatically when starting externally"},
+	};
+	for(const auto &Case : aCases)
+	{
+		SCOPED_TRACE(Case.m_pKey);
+		const auto vResults = ex_card_registry::SearchCards(Case.m_pKey, Model);
+		const auto Result = std::find_if(vResults.begin(), vResults.end(), [&](const auto &Candidate) {
+			return str_comp(Candidate.m_pStableId, Case.m_pCard) == 0;
+		});
+		ASSERT_NE(Result, vResults.end());
+		EXPECT_STREQ(Result->m_Target.m_pTab, Case.m_pTab);
+		EXPECT_STREQ(Result->m_Target.m_pStableId, Case.m_pCard);
+		EXPECT_NE(std::find(Result->m_vMatchKeys.begin(), Result->m_vMatchKeys.end(), Case.m_pKey), Result->m_vMatchKeys.end());
+		EXPECT_NE(std::find(Result->m_vMatchKeys.begin(), Result->m_vMatchKeys.end(), Case.m_pLabel), Result->m_vMatchKeys.end());
+	}
+}
+
+TEST(ExCardSearchConfigKeys, RecordingCardOmitsExportEncodingOptions)
+{
+	ex_card_order::CModel Model;
+	Model.SetEntries(ex_card_registry::BuildDefaultEntries());
+	constexpr const char *apQueries[] = {
+		"Video quality CRF",
+		"cl_video_crf",
+		"Recorder FPS",
+		"cl_video_recorder_fps",
+		"Render preset",
+		"cl_video_preset",
+		"cl_video_x264_preset",
+	};
+	for(const char *pQuery : apQueries)
+	{
+		SCOPED_TRACE(pQuery);
+		const auto vResults = ex_card_registry::SearchCards(pQuery, Model);
+		EXPECT_TRUE(std::none_of(vResults.begin(), vResults.end(), [](const auto &Candidate) {
+			return str_comp(Candidate.m_pStableId, "deck:general-recording") == 0;
+		}));
+	}
+}

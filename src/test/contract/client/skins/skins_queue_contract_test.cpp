@@ -44,16 +44,16 @@ static std::string FunctionBody(const std::string &Source, const std::string &Si
 
 TEST(SkinsContract, SkinQueueConfigPreservesMillisecondUnitsAndBounds)
 {
-	const std::string Config = ReadTestSourceFile("src/engine/shared/config_variables_qmclient.h");
-	EXPECT_NE(Config.find("MACRO_CONFIG_INT(QmSkinQueueInterval, ex_skin_queue_interval, 600, 0, 120000"), std::string::npos);
-	EXPECT_NE(Config.find("MACRO_CONFIG_INT(QmDummySkinQueueInterval, ex_dummy_skin_queue_interval, 600, 0, 120000"), std::string::npos);
-	EXPECT_NE(Config.find("MACRO_CONFIG_INT(QmSkinQueueEnabled, ex_skin_queue_enabled, 1, 0, 1"), std::string::npos);
-	EXPECT_NE(Config.find("MACRO_CONFIG_INT(QmDummySkinQueueEnabled, ex_dummy_skin_queue_enabled, 1, 0, 1"), std::string::npos);
-	EXPECT_NE(Config.find("MACRO_CONFIG_INT(QmSkinQueueLength, ex_skin_queue_length, 20, 0, 1024"), std::string::npos);
-	EXPECT_NE(Config.find("MACRO_CONFIG_INT(QmDummySkinQueueLength, ex_dummy_skin_queue_length, 20, 0, 1024"), std::string::npos);
+	const std::string Config = ReadTestSourceFile("src/engine/shared/config_variables_exclient.h");
+	EXPECT_NE(Config.find("MACRO_CONFIG_INT(ExSkinQueueInterval, ex_skin_queue_interval, 600, 0, 120000"), std::string::npos);
+	EXPECT_NE(Config.find("MACRO_CONFIG_INT(ExDummySkinQueueInterval, ex_dummy_skin_queue_interval, 600, 0, 120000"), std::string::npos);
+	EXPECT_NE(Config.find("MACRO_CONFIG_INT(ExSkinQueueEnabled, ex_skin_queue_enabled, 1, 0, 1"), std::string::npos);
+	EXPECT_NE(Config.find("MACRO_CONFIG_INT(ExDummySkinQueueEnabled, ex_dummy_skin_queue_enabled, 1, 0, 1"), std::string::npos);
+	EXPECT_NE(Config.find("MACRO_CONFIG_INT(ExSkinQueueLength, ex_skin_queue_length, 20, 0, 1024"), std::string::npos);
+	EXPECT_NE(Config.find("MACRO_CONFIG_INT(ExDummySkinQueueLength, ex_dummy_skin_queue_length, 20, 0, 1024"), std::string::npos);
 	const std::string ClientSource = ReadTestSourceFile("src/engine/client/client.cpp");
-	EXPECT_EQ(ClientSource.find("g_Config.m_QmSkinQueueInterval *= 10"), std::string::npos);
-	EXPECT_EQ(ClientSource.find("g_Config.m_QmDummySkinQueueInterval *= 10"), std::string::npos);
+	EXPECT_EQ(ClientSource.find("g_Config.m_ExSkinQueueInterval *= 10"), std::string::npos);
+	EXPECT_EQ(ClientSource.find("g_Config.m_ExDummySkinQueueInterval *= 10"), std::string::npos);
 }
 
 TEST(SkinsContract, TeeRenderInfoValidityIncludesSixupBodyTexture)
@@ -165,11 +165,11 @@ TEST(SkinsContract, TeeFinishLoadingKeepsPriorityBeforeBackgroundSweep)
 
 TEST(SkinsContract, SkinQueueRandomJoinConfigAndCommandAreRegistered)
 {
-	const std::string Config = ReadTestSourceFile("src/engine/shared/config_variables_qmclient.h");
+	const std::string Config = ReadTestSourceFile("src/engine/shared/config_variables_exclient.h");
 	const std::string Source = ReadTestSourceFile("src/game/client/components/skins.cpp");
 
-	EXPECT_NE(Config.find("MACRO_CONFIG_INT(QmSkinQueueRandomJoin, ex_skin_queue_random_join, 0, 0, 1"), std::string::npos);
-	EXPECT_NE(Config.find("MACRO_CONFIG_INT(QmDummySkinQueueRandomJoin, ex_dummy_skin_queue_random_join, 0, 0, 1"), std::string::npos);
+	EXPECT_NE(Config.find("MACRO_CONFIG_INT(ExSkinQueueRandomJoin, ex_skin_queue_random_join, 0, 0, 1"), std::string::npos);
+	EXPECT_NE(Config.find("MACRO_CONFIG_INT(ExDummySkinQueueRandomJoin, ex_dummy_skin_queue_random_join, 0, 0, 1"), std::string::npos);
 	EXPECT_NE(Source.find("Console()->Register(\"random_skin_queue\", \"\", CFGFLAG_CLIENT, ConRandomSkinQueue, this, \"Apply a random skin from the queue\")"), std::string::npos);
 	EXPECT_NE(Source.find("Console()->Register(\"random_dummy_skin_queue\", \"\", CFGFLAG_CLIENT, ConRandomDummySkinQueue, this, \"Apply a random skin from the dummy queue\")"), std::string::npos);
 }

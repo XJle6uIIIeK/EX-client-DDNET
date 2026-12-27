@@ -6,13 +6,13 @@ A collection of performance diagnostics switches: main thread and render stage t
 
 - With any one of the three switches on, the client starts writing performance logs: each frame, stages exceeding the threshold are written as one entry, with at most one thousand detail entries per second — beyond that only a count is kept and reported later.
 - With "Enable client stutter diagnostics at startup" on, every client component's update and render is timed separately, so a stall shows which part grew.
-- Logs are written to `dumps/QmClient_Perf/qm_perf_<timestamp>.log` in the storage directory; each time you enable it a new file is created, old ones are not overwritten.
+- Logs are written to `dumps/ExClient_Perf/ex_perf_<timestamp>.log` in the storage directory; each time you enable it a new file is created, old ones are not overwritten.
 
 ## How to tune it
 
 1. "Debug mode" on the card is the unified entry: one click turns all three switches on or off together; tick sub-items individually if you want only half of them.
 2. "Performance debug log threshold (ms)" defaults to 4, which is enough for ordinary problem reports; raise it if you only want to catch severe freezes.
-3. Reproduce the stall once (enter the map, move, fire — replay what you did), then hand over the logs under `dumps/QmClient_Perf` together with the reproduction steps, and turn the switches off again.
+3. Reproduce the stall once (enter the map, move, fire — replay what you did), then hand over the logs under `dumps/ExClient_Perf` together with the reproduction steps, and turn the switches off again.
 
 ## Watch out
 
@@ -22,5 +22,5 @@ A collection of performance diagnostics switches: main thread and render stage t
 
 ## Related
 
-- [Debug graphs](qm:debug_graph)
-- [Console](qm:console)
+- [Debug graphs](ex:debug_graph)
+- [Console](ex:console)

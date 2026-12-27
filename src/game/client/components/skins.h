@@ -14,19 +14,19 @@
 #include <generated/protocol7.h>
 
 #include <game/client/component.h>
-#include <game/client/components/qmclient/recent_tee_skins.h>
-#include <game/client/components/qmclient/settings_resource_preview.h>
-#include <game/client/components/qmclient/skin_catalog_parse.h>
-#include <game/client/components/qmclient/skin_download_session.h>
-#include <game/client/components/qmclient/skin_load_budget.h>
-#include <game/client/components/qmclient/skin_name_index.h>
-#include <game/client/components/qmclient/skin_prepared_textures.h>
-#include <game/client/components/qmclient/skin_prepared_visuals.h>
-#include <game/client/components/qmclient/skin_queue_rotation.h>
-#include <game/client/components/qmclient/skin_sort_policy.h>
-#include <game/client/components/qmclient/skin_source.h>
-#include <game/client/components/qmclient/skin_source_job.h>
-#include <game/client/components/qmclient/skin_source_registry.h>
+#include <game/client/components/exclient/recent_tee_skins.h>
+#include <game/client/components/exclient/settings_resource_preview.h>
+#include <game/client/components/exclient/skin_catalog_parse.h>
+#include <game/client/components/exclient/skin_download_session.h>
+#include <game/client/components/exclient/skin_load_budget.h>
+#include <game/client/components/exclient/skin_name_index.h>
+#include <game/client/components/exclient/skin_prepared_textures.h>
+#include <game/client/components/exclient/skin_prepared_visuals.h>
+#include <game/client/components/exclient/skin_queue_rotation.h>
+#include <game/client/components/exclient/skin_sort_policy.h>
+#include <game/client/components/exclient/skin_source.h>
+#include <game/client/components/exclient/skin_source_job.h>
+#include <game/client/components/exclient/skin_source_registry.h>
 #include <game/client/components/settings_resource_jobs.h>
 #include <game/client/skin.h>
 
@@ -50,8 +50,8 @@ class IHttpRequest;
 class CSkins : public CComponent
 {
 private:
-	using CSkinLoadData = SQmSkinSourceData;
-	using CAbstractSkinLoadJob = CQmSkinSourceJob;
+	using CSkinLoadData = SExSkinSourceData;
+	using CAbstractSkinLoadJob = CExSkinSourceJob;
 
 public:
 	struct SSkinSpriteSpec
@@ -225,7 +225,7 @@ public:
 		{
 			return (g_Config.m_ClDownloadSkins && RequestSourcesAllowDownloadSlot(Sources, ESkinSource::OFFICIAL)) ||
 			       (g_Config.m_ClDownloadCommunitySkins && RequestSourcesAllowDownloadSlot(Sources, ESkinSource::COMMUNITY)) ||
-			       (g_Config.m_QmDownloadDdStatsSkins && RequestSourcesAllowDownloadSlot(Sources, ESkinSource::DDSTATS));
+			       (g_Config.m_ExDownloadDdStatsSkins && RequestSourcesAllowDownloadSlot(Sources, ESkinSource::DDSTATS));
 		}
 		static bool CanLoadForPrefix(EType Type, bool AvailableLocally, ESkinSourceMask CatalogSources)
 		{
@@ -264,7 +264,7 @@ public:
 				return EState::NOT_FOUND;
 			return EState::UNLOADED;
 		}
-		static std::optional<EState> SourceRefreshState(const SQmSkinSourceIdentity &Current, const SQmSkinSourceIdentity &Scanned, EState State, bool AlwaysLoaded, bool VanillaAllowed, bool DownloadAllowed)
+		static std::optional<EState> SourceRefreshState(const SExSkinSourceIdentity &Current, const SExSkinSourceIdentity &Scanned, EState State, bool AlwaysLoaded, bool VanillaAllowed, bool DownloadAllowed)
 		{
 			if(Current == Scanned)
 				return std::nullopt;
@@ -323,7 +323,7 @@ public:
 		EType m_Type;
 		int m_StorageType;
 		time_t m_LastModified = 0;
-		std::optional<SQmSkinSourceIdentity> m_LoadedSource;
+		std::optional<SExSkinSourceIdentity> m_LoadedSource;
 		int m_OfficialReleaseDate = 0;
 		char m_aOfficialCreator[MAX_NAME_LENGTH] = {};
 		ESkinSource m_SkinSource = ESkinSource::UNKNOWN;
@@ -342,7 +342,7 @@ public:
 		std::unique_ptr<CSkin> m_pSkin = nullptr;
 		std::unique_ptr<CSkin> m_pPendingSkin;
 		std::shared_ptr<CAbstractSkinLoadJob> m_pLoadJob = nullptr;
-		std::unique_ptr<CQmSkinDownloadSession> m_pDownloadSession;
+		std::unique_ptr<CExSkinDownloadSession> m_pDownloadSession;
 		CSkinLoadData m_SettingsPendingUploadData;
 		size_t m_SettingsPendingUploadSprite = 0;
 		std::chrono::nanoseconds m_SettingsPendingUploadStart{};
@@ -686,10 +686,10 @@ public:
 	void Refresh(TSkinLoadedCallback &&SkinLoadedCallback);
 	CSkinLoadingStats LoadingStats() const;
 	CSkinList &SkinList() { return m_SkinList; }
-	const CQmRecentTeeSkins &RecentSkins() const { return m_RecentSkins; }
-	std::optional<CSkinListEntry> RecentSkinListEntry(const SQmRecentTeeSkin &Skin);
+	const CExRecentTeeSkins &RecentSkins() const { return m_RecentSkins; }
+	std::optional<CSkinListEntry> RecentSkinListEntry(const SExRecentTeeSkin &Skin);
 	void RecordRecentSkin(int Dummy);
-	void StageRecentSkin(const SQmRecentTeeSkin &Skin) { m_RecentSkins.Stage(Skin); }
+	void StageRecentSkin(const SExRecentTeeSkin &Skin) { m_RecentSkins.Stage(Skin); }
 	void CommitRecentSkins() { m_RecentSkins.CommitPending(); }
 	void ClearRecentSkins() { m_RecentSkins.Clear(); }
 	void RebuildSkinListPlan();
@@ -932,7 +932,7 @@ public:
 
 	static int ParseOfficialSkinReleaseDateKey(const char *pDate)
 	{
-		return qm_skin_catalog::ParseReleaseDateKey(pDate);
+		return ex_skin_catalog::ParseReleaseDateKey(pDate);
 	}
 
 private:
@@ -1128,7 +1128,7 @@ private:
 	{
 		std::string m_Url;
 		std::string m_CachePath;
-		qm_skin_catalog::EFormat m_Format = qm_skin_catalog::EFormat::DIRECTORY_HTML;
+		ex_skin_catalog::EFormat m_Format = ex_skin_catalog::EFormat::DIRECTORY_HTML;
 		ESkinSourceMask m_DisplaySources = ESkinSourceMask::NONE;
 		ESkinSourceMask m_RequestSources = ESkinSourceMask::NONE;
 	};
@@ -1137,7 +1137,7 @@ private:
 	{
 		bool m_Loaded = false;
 		std::optional<SHA256_DIGEST> m_ContentHash;
-		qm_skin_catalog::TEntryMap m_Entries;
+		ex_skin_catalog::TEntryMap m_Entries;
 	};
 
 	// 目录解析（DDNet JSON / DDStats / directory HTML）在主线程外完成；
@@ -1198,7 +1198,7 @@ private:
 	const std::vector<std::string> &SettingsSkinNameSnapshot(const std::list<std::string> &Names, bool Reverse = false);
 	void UpdateStartLoading(CSkinLoadingStats &Stats);
 	void UpdateSkinDownloads(CSkinLoadingStats &Stats);
-	std::unique_ptr<CQmSkinDownloadSession> TryCreateTrackedSkinDownloadSession(const CSkinContainer *pSkinContainer);
+	std::unique_ptr<CExSkinDownloadSession> TryCreateTrackedSkinDownloadSession(const CSkinContainer *pSkinContainer);
 	std::vector<std::string> m_vSkinDownloadNames;
 	const char *CanonicalSkinName(const char *pName) const
 	{
@@ -1277,8 +1277,8 @@ private:
 	bool m_HasInitialSkinDirectoryScan = false;
 	std::optional<std::chrono::nanoseconds> m_ContainerUpdateTime;
 	CSkinLoadingStats m_LoadingStats;
-	CQmSkinUploadFrameBudget m_SkinUploadFrameBudget;
-	CQmSkinSourceBytesTracker m_SkinSourceBytes;
+	CExSkinUploadFrameBudget m_SkinUploadFrameBudget;
+	CExSkinSourceBytesTracker m_SkinSourceBytes;
 	CUnresolvedSkinScanState m_UnresolvedSkinScanState;
 	std::vector<std::string> m_vSkinsUnresolvedThisFrame;
 	std::vector<std::string> m_vSkinsTexturesUnloadedThisFrame;
@@ -1294,20 +1294,20 @@ private:
 	std::shared_ptr<CSkinListPlanJob> m_pSkinListPlanJob;
 	std::vector<SSkinCatalogRuntime> m_vSkinCatalogs;
 	uint64_t m_CatalogRevision = 1;
-	std::vector<qm_skin_catalog::SEntry> m_vPendingSkinCatalogEntries;
+	std::vector<ex_skin_catalog::SEntry> m_vPendingSkinCatalogEntries;
 	size_t m_SkinCatalogMergeCursor = 0;
 	std::vector<CSkinListEntry> m_vPendingSkinListEntries;
 	int m_SkinListPlanGeneration = 0;
 	std::vector<CSkinDirectoryScanJob::SResult::SEntry> m_vPendingSkinDirectoryEntries;
 	size_t m_SkinDirectoryMergeCursor = 0;
 	std::set<std::string> m_Favorites;
-	CQmRecentTeeSkins m_RecentSkins;
+	CExRecentTeeSkins m_RecentSkins;
 	std::array<std::vector<CSkinQueueEntry>, NUM_DUMMIES> m_aSkinQueue;
 	std::vector<CSkinQueuePreset> m_vSkinQueuePresets;
 	std::array<int, NUM_DUMMIES> m_aAppliedSkinQueuePresetIndex = {};
 	std::array<bool, NUM_DUMMIES> m_aSkinQueuePresetIdentityKnown = {};
 	std::array<bool, NUM_DUMMIES> m_aSkinQueueDirty = {};
-	std::array<CQmSkinQueueRotation, NUM_DUMMIES> m_aSkinQueueRotation;
+	std::array<CExSkinQueueRotation, NUM_DUMMIES> m_aSkinQueueRotation;
 	bool m_RestoringSkinQueues = true;
 
 	CSkin m_PlaceholderSkin;

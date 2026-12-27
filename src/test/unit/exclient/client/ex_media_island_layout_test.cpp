@@ -1,0 +1,364 @@
+// 请抬头享受阳光｜日子很好 我很我---------致咩子
+#include <engine/graphics.h>
+#include <engine/shared/config.h>
+
+#include <game/client/ExUi/ExIslandSwapSlice.h>
+#include <game/client/components/hud_frozen_tee_state.h>
+#include <game/client/components/hud_media_island_logic.h>
+#include <game/client/components/tclient/pet.h>
+
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <string>
+
+TEST(ExHudMediaIslandLayout, LeftWingKeepsTeamAndFrozenTogetherBeforePromotion)
+{
+	const auto Team = ExHudMediaIslandPlanLeftWing(false, true, true, true, true, true, true);
+	EXPECT_TRUE(Team.m_TeamOnLeft);
+	EXPECT_TRUE(Team.m_FrozenOnLeft);
+	EXPECT_FALSE(Team.m_RecordingOnLeft);
+	EXPECT_FALSE(Team.m_MapProgressOnLeft);
+	EXPECT_FALSE(Team.m_SignalSplitLeft);
+	const auto Frozen = ExHudMediaIslandPlanLeftWing(false, false, true, true, true, true, true);
+	EXPECT_TRUE(Frozen.m_FrozenOnLeft);
+	EXPECT_FALSE(Frozen.m_RecordingOnLeft);
+	const auto Recording = ExHudMediaIslandPlanLeftWing(false, false, false, true, true, true, true);
+	EXPECT_TRUE(Recording.m_RecordingOnLeft);
+	EXPECT_FALSE(Recording.m_MapProgressOnLeft);
+	const auto Map = ExHudMediaIslandPlanLeftWing(false, false, false, false, true, true, true);
+	EXPECT_TRUE(Map.m_MapProgressOnLeft);
+	EXPECT_FALSE(Map.m_SignalSplitLeft);
+	EXPECT_TRUE(ExHudMediaIslandPlanLeftWing(false, false, false, false, false, true, true).m_SignalSplitLeft);
+	EXPECT_FALSE(ExHudMediaIslandPlanLeftWing(false, false, false, false, false, true, false).HasNonMediaLeftContent());
+	EXPECT_FALSE(ExHudMediaIslandPlanLeftWing(true, false, true, true, true, true, true).HasNonMediaLeftContent());
+}
+
+TEST(ExHudMediaIslandLayout, EqualizationOnlyPadsComparableOccupiedWings)
+{
+	float Left = 12, Right = 20;
+	ExHudMediaIslandEqualizeWingWidths(false, false, true, true, Left, Right);
+	EXPECT_FLOAT_EQ(Left, 20);
+	EXPECT_FLOAT_EQ(Right, 20);
+	Right = 14;
+	ExHudMediaIslandEqualizeWingWidths(false, false, true, true, Left, Right);
+	EXPECT_FLOAT_EQ(Right, 20);
+	Right = 75;
+	ExHudMediaIslandEqualizeWingWidths(false, false, true, true, Left, Right);
+	EXPECT_FLOAT_EQ(Left, 20);
+	Right = 15;
+	ExHudMediaIslandEqualizeWingWidths(true, true, true, true, Left, Right);
+	EXPECT_FLOAT_EQ(Right, 15);
+	ExHudMediaIslandEqualizeWingWidths(false, false, true, false, Left, Right);
+	EXPECT_FLOAT_EQ(Right, 15);
+}
+
+TEST(ExHudMediaIslandLayout, ExpandedRadiusBlendsAndStopsAtExpandedHeight)
+{
+	EXPECT_FLOAT_EQ(ExHudMediaIslandExpandedRadius(5, 8, 10, 9), 5);
+	EXPECT_NEAR(ExHudMediaIslandExpandedRadius(5, 8, 10, 10 + ExHudMediaIslandScaled(11)), 6.5f, 0.001f);
+	EXPECT_FLOAT_EQ(ExHudMediaIslandExpandedRadius(5, 8, 10, 60), 8);
+}
+
+TEST(ExHudMediaIslandLayout, HeaderCornerInsetKeepsCircularCoverConcentricWithExpandedRadius)
+{
+	constexpr float BaseHeight = ExHudMediaIslandScaled(ExHudMediaIslandBaseHeight);
+	constexpr float BaseRadius = BaseHeight * 0.5f;
+	constexpr float ExpandedRadius = ExHudMediaIslandScaled(10.8f);
+	constexpr float CoverSize = ExHudMediaIslandScaled(12.0f);
+	constexpr float PaddingX = ExHudMediaIslandScaled(2.0f);
+
+	EXPECT_FLOAT_EQ(ExHudMediaIslandHeaderCornerInset(BaseRadius, BaseRadius, true), 0.0f);
+	EXPECT_FLOAT_EQ(ExHudMediaIslandHeaderCornerInset(BaseRadius, ExpandedRadius, false), 0.0f);
+	EXPECT_FLOAT_EQ(ExHudMediaIslandTargetHeaderCornerInset(BaseRadius, ExpandedRadius, BaseHeight, BaseHeight, true), 0.0f);
+	EXPECT_FLOAT_EQ(ExHudMediaIslandTargetHeaderCornerInset(BaseRadius, ExpandedRadius, BaseHeight, BaseHeight + ExHudMediaIslandScaled(30.0f), false), 0.0f);
+
+	// 完全展开（如投票卡片）：封面圆心落在 (SurfaceRadius, SurfaceRadius)，与外框左上圆角严格同心。
+	const float FullInset = ExHudMediaIslandTargetHeaderCornerInset(BaseRadius, ExpandedRadius, BaseHeight, BaseHeight + ExHudMediaIslandScaled(40.0f), true);
+	EXPECT_NEAR(FullInset, ExpandedRadius - BaseRadius, 0.001f);
+	const float CoverCenterX = PaddingX + FullInset + CoverSize * 0.5f;
+	const float CoverCenterY = FullInset + (BaseHeight - CoverSize) * 0.5f + CoverSize * 0.5f;
+	EXPECT_NEAR(CoverCenterX, ExpandedRadius, 0.001f);
+	EXPECT_NEAR(CoverCenterY, ExpandedRadius, 0.001f);
+
+	// 半展开高度（如仅地图进度条）：目标内收量与稳态圆角满足不动点一致。
+	const float MidBaseHeight = BaseHeight + ExHudMediaIslandScaled(12.0f);
+	const float MidInset = ExHudMediaIslandTargetHeaderCornerInset(BaseRadius, ExpandedRadius, BaseHeight, MidBaseHeight, true);
+	const float SettledRadius = ExHudMediaIslandExpandedRadius(BaseRadius, ExpandedRadius, BaseHeight, MidBaseHeight + MidInset);
+	EXPECT_NEAR(MidInset, ExHudMediaIslandHeaderCornerInset(BaseRadius, SettledRadius, true), 0.002f);
+}
+
+TEST(ExHudMediaIslandVote, OmitsEmptyAndDefaultPracticeReasons)
+{
+	for(const char *pReason : {"", " \t\r\n", "No reason given", "未提供理由"})
+		EXPECT_FALSE(ExHudIslandVoteHasReason(pReason, "未提供理由"));
+	EXPECT_FALSE(ExHudIslandVoteHasReason(nullptr));
+	EXPECT_TRUE(ExHudIslandVoteHasReason("practice the last jump", "未提供理由"));
+}
+
+TEST(ExHudMediaIslandVote, StandaloneReclaimsHeaderAndCompactReclaimsRows)
+{
+	const auto Full = ExHudIslandVoteRows(true, false, false, false, false, 10, 0, 26, 9, 0);
+	EXPECT_TRUE(Full.m_Standalone);
+	EXPECT_LT(Full.m_VoteTopY, 2);
+	EXPECT_FLOAT_EQ(Full.m_TargetIslandHeight, 26 + ExHudMediaIslandScaled(3));
+	const auto Compact = ExHudIslandVoteRows(true, false, false, false, false, 10, 0, 26, 9, 1);
+	EXPECT_FLOAT_EQ(Compact.m_VoteBlockHeight, 9);
+	EXPECT_LT(Compact.m_TargetIslandHeight, Full.m_TargetIslandHeight);
+	const auto Header = ExHudIslandVoteRows(true, true, false, true, false, 10, 6, 26, 9, 0);
+	EXPECT_FALSE(Header.m_Standalone);
+	EXPECT_FLOAT_EQ(Header.m_VoteTopY, 16);
+	EXPECT_FLOAT_EQ(Header.m_TargetIslandHeight, 42 + ExHudMediaIslandScaled(2));
+	EXPECT_FALSE(ExHudIslandVoteRows(true, false, false, false, true, 10, 0, 26, 9, 1).m_Standalone);
+}
+
+TEST(ExHudMediaIslandSwap, WallClockInterpolatesSmoothlyAtHighRefreshAndResyncsOnDrift)
+{
+	ex_island_swap::SSwapWallClock Clock;
+	constexpr int64_t Freq = 1000000;
+	constexpr int TickSpeed = 50;
+	constexpr int64_t EndTick = 1000;
+
+	// 刚进入 10s 窗口（剩余 10.0s -> Elapsed = 0.0s）
+	const float Start = Clock.Advance(7, EndTick, 500, 0.0f, TickSpeed, 2000000, Freq);
+	EXPECT_NEAR(Start, 0.0f, 0.0001f);
+
+	// 240Hz 连续渲染帧：同一整数 GameTick=500 内，即使网络 IntraGameTick 有轻微抖动，墙钟仍按精确帧间隔单调推进
+	float Prev = Start;
+	for(int Frame = 1; Frame <= 4; ++Frame)
+	{
+		const int64_t Now = 2000000 + Frame * (Freq / 240);
+		const float JitteredIntra = Frame == 2 ? 0.10f : 0.25f * Frame;
+		const float Cur = Clock.Advance(7, EndTick, 500, JitteredIntra, TickSpeed, Now, Freq);
+		EXPECT_GT(Cur, Prev);
+		EXPECT_NEAR(Cur, static_cast<float>(Frame) / 240.0f, 0.002f);
+		Prev = Cur;
+	}
+
+	// 服务端发生明显跳变（例如回放快进 1.5s，超过 0.25s 阈值）时自动重锚定
+	const float Resynced = Clock.Advance(7, EndTick, 575, 0.0f, TickSpeed, 2020000, Freq);
+	EXPECT_NEAR(Resynced, 1.5f, 0.001f);
+}
+
+TEST(ExHudMediaIslandSwap, MergedSliceSpansCollapseSettledSidesWithoutPixelGaps)
+{
+	const CUIRect Header{120.0f, 0.0f, 92.4f, 11.2f};
+	const CScreenRect Screen(vec2(0.0f, 0.0f), vec2(533.3333f, 300.0f));
+	const auto Spans = ex_island_swap::BuildMergedSliceSpans(Header, Screen, 1920, 1080, ExHudMediaIslandDesignScale, 4.5f, false, 0.0f, 2);
+
+	// 41 条逻辑列在 4.5s 波峰推进时：左侧已落定区与右侧静止区各自合并为 1 段，整帧总裁剪段远少于逻辑列数
+	ASSERT_GE(Spans.m_Count, 2);
+	EXPECT_LE(Spans.m_Count, 6);
+	EXPECT_EQ(Spans.m_aSpans[0].m_DyPx, Spans.m_aSpans[0].m_FullHeightPx);
+	EXPECT_EQ(Spans.m_aSpans[Spans.m_Count - 1].m_DyPx, 0);
+
+	for(int i = 0; i < Spans.m_Count; ++i)
+	{
+		EXPECT_GT(Spans.m_aSpans[i].WidthPx(), 0);
+		EXPECT_GT(Spans.m_aSpans[i].HeightPx(), 0);
+		if(i > 0)
+			EXPECT_EQ(Spans.m_aSpans[i - 1].m_PxX1, Spans.m_aSpans[i].m_PxX0);
+	}
+}
+
+TEST(ExHudMediaIslandSwap, ActiveEndcapSliceTightensVerticalClipToCapsuleChord)
+{
+	const CUIRect Header{120.0f, 0.0f, 92.4f, 11.2f};
+	const CScreenRect Screen(vec2(0.0f, 0.0f), vec2(533.3333f, 300.0f));
+	const auto Spans = ex_island_swap::BuildMergedSliceSpans(Header, Screen, 1920, 1080, ExHudMediaIslandDesignScale, 0.15f, false, 0.0f, 2);
+	ASSERT_GE(Spans.m_Count, 2);
+	// 最左侧端头切片正处于滚动中（0 < DyPx < FullHeightPx），其纵向裁剪高度受半圆端头弦高约束
+	EXPECT_GT(Spans.m_aSpans[0].m_DyPx, 0);
+	EXPECT_LT(Spans.m_aSpans[0].m_DyPx, Spans.m_aSpans[0].m_FullHeightPx);
+	EXPECT_LT(Spans.m_aSpans[0].HeightPx(), Spans.m_aSpans[0].m_FullHeightPx);
+}
+
+TEST(ExHudMediaIslandSwap, SliceDensityScalesWithTheSurface)
+{
+	using ex_island_swap::ComputeSliceCount;
+	EXPECT_EQ(ComputeSliceCount(5, 1), 14);
+	EXPECT_EQ(ComputeSliceCount(100, 1), 31);
+	EXPECT_EQ(ComputeSliceCount(50, 0.5f), 31);
+	EXPECT_EQ(ComputeSliceCount(350, 1), 64);
+}
+
+TEST(ExHudMediaIslandSwap, RollEntersFromLeftAndClosesFromRight)
+{
+	using ex_island_swap::ComputeSliceRollProgress;
+	EXPECT_NEAR(ComputeSliceRollProgress(0, 20, 0.15f, false, 0, 2), 0.5f, 0.0001f);
+	EXPECT_FLOAT_EQ(ComputeSliceRollProgress(19, 20, 9, false, 0, 2), 0);
+	EXPECT_FLOAT_EQ(ComputeSliceRollProgress(19, 20, 10, false, 0, 2), 1);
+	EXPECT_FLOAT_EQ(ComputeSliceRollProgress(0, 20, 10, true, 0.5f, 2), 1);
+	EXPECT_FLOAT_EQ(ComputeSliceRollProgress(19, 20, 10, true, 0.5f, 2), 0);
+	EXPECT_FLOAT_EQ(ComputeSliceRollProgress(0, 20, 10, true, 1, 2), 0);
+	EXPECT_FLOAT_EQ(ComputeSliceRollProgress(19, 20, 0, false, 0, 0), 1);
+	EXPECT_FLOAT_EQ(ComputeSliceRollProgress(0, 20, 10, true, 0, 0), 0);
+}
+
+TEST(ExHudMediaIslandSwap, DockPulseWaitsForTheLastSlice)
+{
+	using ex_island_swap::ComputeDockPulse;
+	EXPECT_FLOAT_EQ(ComputeDockPulse(9.2f, false, 2), 0);
+	EXPECT_NEAR(ComputeDockPulse(9.53f, false, 2), 0.5f, 0.001f);
+	EXPECT_FLOAT_EQ(ComputeDockPulse(10, false, 2), 1);
+	EXPECT_FLOAT_EQ(ComputeDockPulse(10, true, 2), 0);
+	EXPECT_FLOAT_EQ(ComputeDockPulse(10, false, 0), 0);
+}
+
+TEST(ExHudMediaIslandLayout, CompactHeightIsAboutFortyPixelsAt1080p)
+{
+	EXPECT_FLOAT_EQ(ExHudMediaIslandDesignScale, 0.7f);
+	EXPECT_FLOAT_EQ(ExHudMediaIslandScaled(16.0f), 11.2f);
+	EXPECT_FLOAT_EQ(ExHudMediaIslandScaled(12.0f), 8.4f);
+	EXPECT_FLOAT_EQ(ExHudMediaIslandScaled(5.8f), 4.06f);
+	EXPECT_FLOAT_EQ(ExHudMediaIslandScaled(3.0f), 2.1f);
+	EXPECT_NEAR(ExHudMediaIslandScaled(16.0f) * 1080.0f / 300.0f, 40.32f, 0.001f);
+}
+
+TEST(ExHudMediaIslandLayout, MainCapsuleWithoutTimerRequiresContentOrCountdownSatellite)
+{
+	EXPECT_FALSE(ExHudMediaIslandShouldReserveMainCapsule(false, false, false, false));
+	EXPECT_TRUE(ExHudMediaIslandShouldReserveMainCapsule(true, false, false, false));
+	EXPECT_TRUE(ExHudMediaIslandShouldReserveMainCapsule(false, true, false, false));
+	EXPECT_TRUE(ExHudMediaIslandShouldReserveMainCapsule(false, false, true, false));
+	EXPECT_TRUE(ExHudMediaIslandShouldReserveMainCapsule(true, true, true, false));
+}
+
+TEST(ExHudMediaIslandLayout, CountdownUsesTimerWithoutReservingEmptyMainCapsule)
+{
+	EXPECT_FALSE(ExHudMediaIslandShouldReserveMainCapsule(false, false, true, true));
+	EXPECT_FALSE(ExHudMediaIslandShouldReserveMainCapsule(false, false, false, true));
+}
+
+TEST(ExHudMediaIslandLayout, CountdownKeepsMediaAndTeamContentBesideTimer)
+{
+	EXPECT_TRUE(ExHudMediaIslandShouldReserveMainCapsule(true, false, true, true));
+	EXPECT_TRUE(ExHudMediaIslandShouldReserveMainCapsule(false, true, true, true));
+}
+
+TEST(ExHudMediaIslandLayout, MainSectionExpansionKeepsRaceTimerCentered)
+{
+	for(const float ScreenWidth : {400.0f, 533.3333f, 700.0f})
+	{
+		SCOPED_TRACE(ScreenWidth);
+		for(const float MainWidth : {0.0f, 11.2f, 35.0f, 80.0f, 140.0f})
+		{
+			SCOPED_TRACE(MainWidth);
+			const float Gap = MainWidth > 0.0f ? ExHudMediaIslandScaled(3.0f) : 0.0f;
+			const SHudMediaIslandTimerAnchor Anchor = ExHudMediaIslandAnchorTimer(ScreenWidth * 0.5f, 42.0f, MainWidth, Gap);
+			EXPECT_NEAR(Anchor.m_TimerX + 21.0f, ScreenWidth * 0.5f, 0.0001f);
+			EXPECT_NEAR(Anchor.m_MainX + MainWidth + Gap, Anchor.m_TimerX, 0.0001f);
+		}
+	}
+}
+
+TEST(ExHudMediaIslandLayout, IncomingSwapWidthKeepsTimerTextOnTheSameCenter)
+{
+	constexpr float CenterX = 266.5f;
+	constexpr float TextWidth = 30.0f;
+	for(const float TimerWidth : {42.0f, 80.0f, 160.0f, 42.0f})
+	{
+		SCOPED_TRACE(TimerWidth);
+		const SHudMediaIslandTimerAnchor Anchor = ExHudMediaIslandAnchorTimer(CenterX, TimerWidth, 60.0f, 2.1f);
+		const float TextX = Anchor.m_TimerX + (TimerWidth - TextWidth) * 0.5f;
+		EXPECT_NEAR(TextX, CenterX - TextWidth * 0.5f, 0.0001f);
+	}
+}
+
+TEST(ExHudMediaIslandLayout, InfoStackMirrorsRowsAroundHorizontalMidlineWithCompactGap)
+{
+	constexpr float IslandY = 1.0f;
+	constexpr float IslandHeight = ExHudMediaIslandScaled(16.0f);
+	constexpr float TextHeight = ExHudMediaIslandScaled(4.4f);
+	constexpr float TextGap = ExHudMediaIslandScaled(0.8f);
+	const SHudMediaIslandInfoStackLayout Layout = ExHudMediaIslandMirroredInfoStack(IslandY, IslandHeight, TextHeight, TextGap);
+	const float MidY = IslandY + IslandHeight * 0.5f;
+
+	EXPECT_FLOAT_EQ(MidY - Layout.m_TopCenterY, Layout.m_BottomCenterY - MidY);
+	EXPECT_FLOAT_EQ(Layout.m_BottomCenterY - Layout.m_TopCenterY, ExHudMediaIslandScaled(5.2f));
+	EXPECT_NEAR(
+		(Layout.m_BottomCenterY - TextHeight * 0.5f) - (Layout.m_TopCenterY + TextHeight * 0.5f),
+		TextGap,
+		0.0001f);
+}
+
+TEST(ExHudMediaIslandLayout, ActiveLyricsKeepAFixedViewportWithAnExistingTopRow)
+{
+	EXPECT_FLOAT_EQ(ExHudMediaIslandDesiredBottomWidth(true, true, false, 0.0f, 72.0f, 300.0f, 10.0f), 92.0f);
+	EXPECT_FLOAT_EQ(ExHudMediaIslandDesiredBottomWidth(true, true, false, 0.0f, 500.0f, 300.0f, 10.0f), 300.0f);
+}
+
+TEST(ExHudMediaIslandLayout, LyricsOnlyUsesFixedTitleAreaWidth)
+{
+	EXPECT_FLOAT_EQ(ExHudMediaIslandDesiredBottomWidth(true, false, false, 0.0f, 72.0f, 300.0f, 10.0f), 92.0f);
+	EXPECT_FLOAT_EQ(ExHudMediaIslandDesiredBottomWidth(true, false, false, 0.0f, 500.0f, 100.0f, 10.0f), 100.0f);
+}
+
+TEST(ExHudMediaIslandLayout, UtilityBottomContentStillControlsRequestedWidth)
+{
+	EXPECT_FLOAT_EQ(ExHudMediaIslandDesiredBottomWidth(true, true, true, 45.0f, 72.0f, 300.0f, 10.0f), 92.0f);
+	EXPECT_FLOAT_EQ(ExHudMediaIslandDesiredBottomWidth(false, false, true, 45.0f, 72.0f, 300.0f, 10.0f), 65.0f);
+}
+
+TEST(ExHudMediaIslandLayout, FirstIncomingSwapReplacesCheckpointAndLyricsRemainLast)
+{
+	const SHudMediaIslandSwapRows Rows = ExHudMediaIslandSwapRows(3, true, true);
+	EXPECT_EQ(Rows.m_InlineSwapCount, 1);
+	EXPECT_EQ(Rows.m_BottomSwapCount, 2);
+	EXPECT_EQ(Rows.m_BottomLineCount, 3);
+	EXPECT_EQ(Rows.m_LyricsLineIndex, 2);
+}
+
+TEST(ExHudMediaIslandLayout, SwapsUseBottomRowsWhenRaceTimerIsUnavailable)
+{
+	const SHudMediaIslandSwapRows Rows = ExHudMediaIslandSwapRows(3, false, true);
+	EXPECT_EQ(Rows.m_InlineSwapCount, 0);
+	EXPECT_EQ(Rows.m_BottomSwapCount, 3);
+	EXPECT_EQ(Rows.m_BottomLineCount, 4);
+	EXPECT_EQ(Rows.m_LyricsLineIndex, 3);
+}
+
+TEST(ExHudMediaIslandTimerLayout, SecondaryLinePreservesTenPercentTopMargin)
+{
+	const SHudMediaIslandTimerRowLayout Layout = ExHudMediaIslandTimerRows(1.0f, 16.0f, true);
+
+	EXPECT_FLOAT_EQ(Layout.m_RaceY, 2.6f);
+	EXPECT_FLOAT_EQ(Layout.m_RaceH, 9.6f);
+	EXPECT_FLOAT_EQ(Layout.m_CheckpointY, 12.2f);
+	EXPECT_FLOAT_EQ(Layout.m_CheckpointH, 4.8f);
+}
+
+TEST(ExHudMediaIslandTimerLayout, RaceKeepsTheSameSlotWhenSecondaryLineIsHidden)
+{
+	for(const float Scale : {ExHudMediaIslandDesignScale, 1.0f, 1.5f})
+	{
+		SCOPED_TRACE(Scale);
+		const float BoxY = 1.0f;
+		const float BoxH = 16.0f * Scale;
+		const SHudMediaIslandTimerRowLayout WithSecondaryLine = ExHudMediaIslandTimerRows(BoxY, BoxH, true);
+		const SHudMediaIslandTimerRowLayout WithoutSecondaryLine = ExHudMediaIslandTimerRows(BoxY, BoxH, false);
+
+		EXPECT_FLOAT_EQ(WithoutSecondaryLine.m_RaceY, WithSecondaryLine.m_RaceY);
+		EXPECT_FLOAT_EQ(WithoutSecondaryLine.m_RaceH, WithSecondaryLine.m_RaceH);
+		EXPECT_FLOAT_EQ(WithoutSecondaryLine.m_CheckpointH, 0.0f);
+	}
+}
+
+TEST(ExHudMediaIslandLayout, InfoStackMirrorsRowsAroundTopAnchoredHorizontalMidlineWithCompactGap)
+{
+	constexpr float IslandY = 0.0f;
+	constexpr float IslandHeight = ExHudMediaIslandScaled(16.0f);
+	constexpr float TextHeight = ExHudMediaIslandScaled(4.4f);
+	constexpr float TextGap = ExHudMediaIslandScaled(0.8f);
+	const SHudMediaIslandInfoStackLayout Layout = ExHudMediaIslandMirroredInfoStack(IslandY, IslandHeight, TextHeight, TextGap);
+	const float MidY = IslandY + IslandHeight * 0.5f;
+
+	EXPECT_FLOAT_EQ(MidY - Layout.m_TopCenterY, Layout.m_BottomCenterY - MidY);
+	EXPECT_FLOAT_EQ(Layout.m_BottomCenterY - Layout.m_TopCenterY, ExHudMediaIslandScaled(5.2f));
+	EXPECT_NEAR(
+		(Layout.m_BottomCenterY - TextHeight * 0.5f) - (Layout.m_TopCenterY + TextHeight * 0.5f),
+		TextGap,
+		0.0001f);
+}

@@ -11,7 +11,7 @@
 
 namespace
 {
-	class CControlledFiles : public QmLegacyUpdater::CStorageFiles
+	class CControlledFiles : public ExLegacyUpdater::CStorageFiles
 	{
 	public:
 		using CStorageFiles::CStorageFiles;
@@ -75,7 +75,7 @@ namespace
 		bool Exists(const std::string &Path) { return m_pStorage->FileExists(Path.c_str(), IStorage::TYPE_ABSOLUTE); }
 		bool Replace(CControlledFiles &Files)
 		{
-			return QmLegacyUpdater::ReplaceFile(Files, m_Candidate.c_str(), m_Destination.c_str(), m_Backup.c_str());
+			return ExLegacyUpdater::ReplaceFile(Files, m_Candidate.c_str(), m_Destination.c_str(), m_Backup.c_str());
 		}
 	};
 }

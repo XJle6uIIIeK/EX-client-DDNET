@@ -31,5 +31,5 @@
 
 ## 相关
 
-- [水域卡锤高亮](qm:water_hammer)
-- [单人拆分](qm:solo_split)
+- [水域卡锤高亮](ex:water_hammer)
+- [单人拆分](ex:solo_split)

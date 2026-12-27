@@ -25,5 +25,5 @@
 
 ## 相关
 
-- [屏蔽词](qm:block_words)
+- [屏蔽词](ex:block_words)
 - [敌对名单](deck:tclient-warlist)

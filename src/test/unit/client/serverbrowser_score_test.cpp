@@ -1,4 +1,4 @@
-#include <game/client/components/qmclient/browser_score.h>
+#include <game/client/components/exclient/browser_score.h>
 
 #include <gtest/gtest.h>
 
@@ -13,7 +13,7 @@ namespace
 		Client.m_Score = Score;
 		Client.m_Player = Player;
 		char aBuffer[16] = "previous";
-		QmFormatBrowserScore(aBuffer, Client, Kind);
+		ExFormatBrowserScore(aBuffer, Client, Kind);
 		return aBuffer;
 	}
 }

@@ -10,14 +10,14 @@
 #include <engine/graphics.h>
 #include <engine/shared/config.h>
 
-#include <game/client/QmUi/QmLocalizedLabels.h>
-#include <game/client/QmUi/UiNavigation.h>
+#include <game/client/ExUi/ExLocalizedLabels.h>
+#include <game/client/ExUi/UiNavigation.h>
 #include <game/client/components/menus.h>
 #include <game/client/gameclient.h>
 #include <game/localization.h>
 
-using namespace qm_tclient_cards;
-using namespace qm_tclient_menu;
+using namespace ex_tclient_cards;
+using namespace ex_tclient_menu;
 
 void CMenus::RenderSettingsTClient(CUIRect MainView, bool PrewarmOnly)
 {

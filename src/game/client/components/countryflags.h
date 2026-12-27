@@ -23,13 +23,13 @@
 #include <utility>
 #include <vector>
 
-constexpr int QmNormalizeCountryCode(int CountryCodeValue)
+constexpr int ExNormalizeCountryCode(int CountryCodeValue)
 {
 	return CountryCodeValue >= ::CountryCode::MINIMUM && CountryCodeValue <= ::CountryCode::MAXIMUM ? CountryCodeValue : ::CountryCode::DEFAULT;
 }
 
 // default 是合法负数代码；无效选择不能覆盖玩家设置。
-inline bool QmCommitCountrySelection(int *pCountry, int Selection)
+inline bool ExCommitCountrySelection(int *pCountry, int Selection)
 {
 	if(pCountry == nullptr || Selection < CountryCode::MINIMUM || Selection > CountryCode::MAXIMUM)
 		return false;
@@ -90,7 +90,7 @@ inline void ComputeCountryFlagEntryRect(float x, float y, float w, float h, floa
 	OutY = y + (h - OutH) * 0.5f;
 }
 
-enum class EQmCountryFlagRenderPass
+enum class EExCountryFlagRenderPass
 {
 	INTERACTIVE,
 	BACKGROUND,
@@ -148,10 +148,10 @@ public:
 
 		// Render 与行为测试共用的生命周期入口；时钟由调用方提供。
 		// 入场动画不单独设开关，只跟随全局动态效果档位。
-		SCountryFlagEntryVisual ResolveEntryAnimation(EQmCountryFlagRenderPass Pass, int MotionLevel, int64_t CustomStartTime, int64_t Now, int64_t Frequency) const
+		SCountryFlagEntryVisual ResolveEntryAnimation(EExCountryFlagRenderPass Pass, int MotionLevel, int64_t CustomStartTime, int64_t Now, int64_t Frequency) const
 		{
 			SCountryFlagEntryVisual Visual;
-			if(Pass == EQmCountryFlagRenderPass::MEASUREMENT)
+			if(Pass == EExCountryFlagRenderPass::MEASUREMENT)
 				return Visual;
 
 			Frequency = std::max<int64_t>(1, Frequency);

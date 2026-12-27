@@ -1,4 +1,4 @@
-#include <game/client/components/qmclient/skin7_info_job.h>
+#include <game/client/components/exclient/skin7_info_job.h>
 
 #include <gtest/gtest.h>
 #include <test/support/job_wait.h>
@@ -21,19 +21,19 @@ namespace
 		return Result;
 	}
 
-	const CQmSkin7InfoJob::SEntry *FindEntry(const std::vector<CQmSkin7InfoJob::SEntry> &Entries, const char *pName)
+	const CExSkin7InfoJob::SEntry *FindEntry(const std::vector<CExSkin7InfoJob::SEntry> &Entries, const char *pName)
 	{
 		auto It = std::find_if(Entries.begin(), Entries.end(), [pName](const auto &Entry) { return Entry.m_Name == pName; });
 		return It == Entries.end() ? nullptr : &*It;
 	}
-	class CTestSkin7InfoJob : public CQmSkin7InfoJob
+	class CTestSkin7InfoJob : public CExSkin7InfoJob
 	{
 	public:
-		using CQmSkin7InfoJob::CQmSkin7InfoJob;
-		using CQmSkin7InfoJob::Run;
+		using CExSkin7InfoJob::CExSkin7InfoJob;
+		using CExSkin7InfoJob::Run;
 	};
 
-	class CQmSkin7InfoJobTest : public ::testing::Test
+	class CExSkin7InfoJobTest : public ::testing::Test
 	{
 	protected:
 		CTestInfo m_Info;
@@ -68,25 +68,25 @@ namespace
 	};
 }
 
-TEST(QmSkin7DescriptionParse, ParserAllocationFailureCanRetryTheSameValidDescription)
+TEST(ExSkin7DescriptionParse, ParserAllocationFailureCanRetryTheSameValidDescription)
 {
 	static constexpr char s_aJson[] = R"({"skin":{"body":{"filename":"standard"}}})";
 	const auto RefuseFields = [](size_t Bytes, bool Zero) noexcept -> void * {
 		return Zero ? std::calloc(1, Bytes) : nullptr;
 	};
-	EXPECT_THROW(QmParseSkin7Info(s_aJson, sizeof(s_aJson) - 1, RefuseFields), std::bad_alloc);
+	EXPECT_THROW(ExParseSkin7Info(s_aJson, sizeof(s_aJson) - 1, RefuseFields), std::bad_alloc);
 
-	const auto Info = QmParseSkin7Info(s_aJson, sizeof(s_aJson) - 1);
+	const auto Info = ExParseSkin7Info(s_aJson, sizeof(s_aJson) - 1);
 	ASSERT_NE(Info, nullptr);
 	EXPECT_STREQ((*Info)["skin"]["body"]["filename"], "standard");
 }
 
-TEST_F(CQmSkin7InfoJobTest, WorkerPublishesParsedDescriptionsWithoutTextureOrClientAccess)
+TEST_F(CExSkin7InfoJobTest, WorkerPublishesParsedDescriptionsWithoutTextureOrClientAccess)
 {
 	Write("default.json", R"({"skin":{"body":{"filename":"standard","custom_colors":true,"hue":42}}})");
 	CJobPool Pool;
 	Pool.Init(1);
-	auto pJob = std::make_shared<CQmSkin7InfoJob>(m_pStorage.get());
+	auto pJob = std::make_shared<CExSkin7InfoJob>(m_pStorage.get());
 	Pool.Add(pJob);
 	const auto Deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
 	while(pJob->State() != IJob::STATE_DONE && std::chrono::steady_clock::now() < Deadline)
@@ -100,7 +100,7 @@ TEST_F(CQmSkin7InfoJobTest, WorkerPublishesParsedDescriptionsWithoutTextureOrCli
 	EXPECT_EQ((*pEntry->m_pInfo)["skin"]["body"]["hue"].u.integer, 42);
 }
 
-TEST_F(CQmSkin7InfoJobTest, SkipsMalformedAndUnrelatedFilesButKeepsValidSkins)
+TEST_F(CExSkin7InfoJobTest, SkipsMalformedAndUnrelatedFilesButKeepsValidSkins)
 {
 	Write("broken.json", "{");
 	Write("wrong.json", R"({"skin":[]})");
@@ -114,7 +114,7 @@ TEST_F(CQmSkin7InfoJobTest, SkipsMalformedAndUnrelatedFilesButKeepsValidSkins)
 	EXPECT_EQ(FindEntry(Entries, "wrong"), nullptr);
 }
 
-TEST_F(CQmSkin7InfoJobTest, CancelledJobDoesNotScanOrPublish)
+TEST_F(CExSkin7InfoJobTest, CancelledJobDoesNotScanOrPublish)
 {
 	Write("default.json", R"({"skin":{}})");
 	CTestSkin7InfoJob Job(m_pStorage.get());
@@ -127,22 +127,22 @@ TEST_F(CQmSkin7InfoJobTest, CancelledJobDoesNotScanOrPublish)
 	Hat.Free();
 }
 
-TEST_F(CQmSkin7InfoJobTest, WorkerDiscoversPartFilesWithTheirStorageAndPartType)
+TEST_F(CExSkin7InfoJobTest, WorkerDiscoversPartFilesWithTheirStorageAndPartType)
 {
 	ASSERT_TRUE(m_pStorage->CreateFolder("skins7/feet", IStorage::TYPE_SAVE));
-	Write("feet/qm_test_part.png", "discovery does not decode part images");
+	Write("feet/ex_test_part.png", "discovery does not decode part images");
 	Write("feet/ignored.txt", "ignored");
 	CTestSkin7InfoJob Job(m_pStorage.get());
 	Job.Run();
 	auto Parts = Job.TakeParts();
-	auto It = std::find_if(Parts.begin(), Parts.end(), [](const auto &Part) { return Part.m_Name == "qm_test_part.png"; });
+	auto It = std::find_if(Parts.begin(), Parts.end(), [](const auto &Part) { return Part.m_Name == "ex_test_part.png"; });
 	ASSERT_NE(It, Parts.end());
 	EXPECT_EQ(It->m_Part, protocol7::SKINPART_FEET);
 	EXPECT_EQ(It->m_StorageType, IStorage::TYPE_SAVE);
 	EXPECT_EQ(std::count_if(Parts.begin(), Parts.end(), [](const auto &Part) { return Part.m_Name == "ignored.txt"; }), 0);
 }
 
-TEST_F(CQmSkin7InfoJobTest, WorkerDecodesAccessoryAndTransfersItsPixelsOnlyOnce)
+TEST_F(CExSkin7InfoJobTest, WorkerDecodesAccessoryAndTransfersItsPixelsOnlyOnce)
 {
 	CImageInfo Image;
 	Image.m_Width = 2;
@@ -168,7 +168,7 @@ TEST_F(CQmSkin7InfoJobTest, WorkerDecodesAccessoryAndTransfersItsPixelsOnlyOnce)
 	Taken.Free();
 }
 
-TEST_F(CQmSkin7InfoJobTest, InvalidAccessoryDoesNotPreventValidDescriptions)
+TEST_F(CExSkin7InfoJobTest, InvalidAccessoryDoesNotPreventValidDescriptions)
 {
 	Write("xmas_hat.png", "not a PNG");
 	Write("good.json", R"({"skin":{}})");
@@ -181,7 +181,7 @@ TEST_F(CQmSkin7InfoJobTest, InvalidAccessoryDoesNotPreventValidDescriptions)
 	Hat.Free();
 }
 
-TEST_F(CQmSkin7InfoJobTest, FreshJobReadsNewFilesAndOldResultsRemainOwned)
+TEST_F(CExSkin7InfoJobTest, FreshJobReadsNewFilesAndOldResultsRemainOwned)
 {
 	Write("default.json", R"({"skin":{"body":{"filename":"old"}}})");
 	CTestSkin7InfoJob OldJob(m_pStorage.get());
@@ -199,13 +199,13 @@ TEST_F(CQmSkin7InfoJobTest, FreshJobReadsNewFilesAndOldResultsRemainOwned)
 	EXPECT_STREQ((*pNew->m_pInfo)["skin"]["body"]["filename"], "new");
 }
 
-TEST_F(CQmSkin7InfoJobTest, ExceptionAfterNativeAccessoryDecodeDoesNotPublishCandidatePixels)
+TEST_F(CExSkin7InfoJobTest, ExceptionAfterNativeAccessoryDecodeDoesNotPublishCandidatePixels)
 {
 	WriteHat();
 	Write("good.json", R"({"skin":{}})");
 	CJobPool Pool;
 	ASSERT_TRUE(Pool.TryInit(1));
-	auto pJob = std::make_shared<CQmSkin7InfoJob>(m_pStorage.get(), DecodeThenThrow);
+	auto pJob = std::make_shared<CExSkin7InfoJob>(m_pStorage.get(), DecodeThenThrow);
 	ASSERT_TRUE(Pool.TryAdd(pJob));
 	ASSERT_TRUE(WaitForJobDone(*pJob));
 	auto Entries = pJob->TakeEntries();
@@ -218,16 +218,16 @@ TEST_F(CQmSkin7InfoJobTest, ExceptionAfterNativeAccessoryDecodeDoesNotPublishCan
 	Hat.Free();
 }
 
-TEST_F(CQmSkin7InfoJobTest, FreshNativeJobCanPublishAccessoryAfterEarlierDecodeException)
+TEST_F(CExSkin7InfoJobTest, FreshNativeJobCanPublishAccessoryAfterEarlierDecodeException)
 {
 	WriteHat();
 	CJobPool Pool;
 	ASSERT_TRUE(Pool.TryInit(1));
-	auto pFailed = std::make_shared<CQmSkin7InfoJob>(m_pStorage.get(), DecodeThenThrow);
+	auto pFailed = std::make_shared<CExSkin7InfoJob>(m_pStorage.get(), DecodeThenThrow);
 	ASSERT_TRUE(Pool.TryAdd(pFailed));
 	ASSERT_TRUE(WaitForJobDone(*pFailed));
 	EXPECT_FALSE(pFailed->Succeeded());
-	auto pReady = std::make_shared<CQmSkin7InfoJob>(m_pStorage.get());
+	auto pReady = std::make_shared<CExSkin7InfoJob>(m_pStorage.get());
 	ASSERT_TRUE(Pool.TryAdd(pReady));
 	ASSERT_TRUE(WaitForJobDone(*pReady));
 	EXPECT_TRUE(pReady->Succeeded());

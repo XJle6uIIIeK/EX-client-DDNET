@@ -4,13 +4,13 @@
 
 #include <base/color.h>
 
-#include <game/client/QmUi/UiButtons.h>
-#include <game/client/QmUi/UiSurface.h>
-#include <game/client/QmUi/UiSurfaceText.h>
-#include <game/client/QmUi/UiTokens.h>
+#include <game/client/ExUi/UiButtons.h>
+#include <game/client/ExUi/UiSurface.h>
+#include <game/client/ExUi/UiSurfaceText.h>
+#include <game/client/ExUi/UiTokens.h>
 #include <game/client/components/binds.h>
 #include <game/client/gameclient.h>
-#include <game/client/qm_icon.h>
+#include <game/client/ex_icon.h>
 #include <game/client/ui.h>
 #include <game/localization.h>
 
@@ -65,7 +65,7 @@ CKeyBinder::CKeyReaderResult CKeyBinder::DoKeyReader(CButtonContainer *pReaderBu
 		CUIRect IconRect = ClearButton;
 		const float Inset = (ClearButton.h - IconBox) * 0.5f;
 		IconRect.Margin(Inset, &IconRect);
-		Ui()->DrawQmIcon(IconRect, EQmIcon::TRASH, FONT_ICON_TRASH, ColorRGBA(1.0f, 1.0f, 1.0f, ClearHovered ? 1.0f : 0.72f));
+		Ui()->DrawExIcon(IconRect, EExIcon::TRASH, FONT_ICON_TRASH, ColorRGBA(1.0f, 1.0f, 1.0f, ClearHovered ? 1.0f : 0.72f));
 	}
 
 	const int ButtonResult = Ui()->DoButtonLogic(pReaderButton, 0, &KeyReaderButton, BUTTONFLAG_LEFT | BUTTONFLAG_RIGHT);

@@ -2,7 +2,7 @@
 
 #include <generated/protocol.h>
 
-#include <game/client/components/qmclient/item_render_math.h>
+#include <game/client/components/exclient/item_render_math.h>
 #include <game/client/projectile_data.h>
 
 #include <gtest/gtest.h>
@@ -126,6 +126,6 @@ TEST(ProjectilePositionInputs, ExtremeDecodedTickUsesWideDisplaySubtraction)
 	Input.m_Type = WEAPON_GUN;
 	const auto Data = ExtractSecured(NETOBJTYPE_DDNETPROJECTILE, Input);
 	ASSERT_EQ(Data.m_StartTick, std::numeric_limits<int>::min());
-	EXPECT_FLOAT_EQ(QmItemTickDelta(std::numeric_limits<int>::max(), Data.m_StartTick, -1), 4294967296.0f);
-	EXPECT_FLOAT_EQ(QmItemTickDelta(std::numeric_limits<int>::min(), Data.m_StartTick, -1), -1.0f);
+	EXPECT_FLOAT_EQ(ExItemTickDelta(std::numeric_limits<int>::max(), Data.m_StartTick, -1), 4294967296.0f);
+	EXPECT_FLOAT_EQ(ExItemTickDelta(std::numeric_limits<int>::min(), Data.m_StartTick, -1), -1.0f);
 }

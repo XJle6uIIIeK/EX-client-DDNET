@@ -73,7 +73,7 @@ void CGameClient::LoadGameSkin(const char *pPath, bool AsDir)
 	const bool IsDefault = LoadedAsset.m_IsDefault;
 	const bool IsBlankAsset = LoadedAsset.m_IsBlank;
 	// 开关打开时 blank 直接按默认图加载（不清空、不再另解码一份回退源），结果等价且省一半解码。
-	if(IsBlankAsset && PngLoaded && g_Config.m_QmBlankAssetFallback == 0)
+	if(IsBlankAsset && PngLoaded && g_Config.m_ExBlankAssetFallback == 0)
 		ClearImageToTransparent(ImgInfo);
 
 	const bool ImageValid = PngLoaded &&
@@ -195,7 +195,7 @@ void CGameClient::LoadGameSkin(const char *pPath, bool AsDir)
 	}
 
 	const CDataSprite &FreezePickup = g_pData->m_aSprites[SPRITE_PICKUP_FREEZE];
-	const bool AllowBlankFallback = g_Config.m_QmBlankAssetFallback != 0;
+	const bool AllowBlankFallback = g_Config.m_ExBlankAssetFallback != 0;
 	const bool ReplaceFreezePickup = ImageValid && NeedsGameFreezePickupFallback(ImgInfo, FreezePickup, !IsDefault && !IsBlankAsset);
 	std::optional<CImageInfo> DefaultAtlas;
 	if(ImageValid && !IsDefault && (AllowBlankFallback || ReplaceFreezePickup))
@@ -349,7 +349,7 @@ void CGameClient::LoadEmoticonsSkin(const char *pPath, bool AsDir)
 	const bool IsDefault = LoadedAsset.m_IsDefault;
 	const bool IsBlankAsset = LoadedAsset.m_IsBlank;
 	// 开关打开时 blank 直接按默认图加载（不清空、不再另解码一份回退源），结果等价且省一半解码。
-	if(IsBlankAsset && PngLoaded && g_Config.m_QmBlankAssetFallback == 0)
+	if(IsBlankAsset && PngLoaded && g_Config.m_ExBlankAssetFallback == 0)
 		ClearImageToTransparent(ImgInfo);
 
 	const bool ImageValid = PngLoaded &&
@@ -377,7 +377,7 @@ void CGameClient::LoadEmoticonsSkin(const char *pPath, bool AsDir)
 	// sprite 的格坐标按各自 set 的网格换算，换成别的图集（列数不同）会取到完全不相干的区域。
 	std::optional<CImageInfo> FallbackImgInfo;
 	// 只有开关打开时才需要回退来源；关闭时（默认）不解码这张默认图集，省下它的内存与解码时间。
-	if(g_Config.m_QmBlankAssetFallback != 0 && ImageValid && !IsDefault)
+	if(g_Config.m_ExBlankAssetFallback != 0 && ImageValid && !IsDefault)
 	{
 		CImageInfo ImgDefaultInfo;
 		if(Graphics()->LoadPng(ImgDefaultInfo, g_pData->m_aImages[IMAGE_EMOTICONS].m_pFilename, IStorage::TYPE_ALL))
@@ -393,7 +393,7 @@ void CGameClient::LoadEmoticonsSkin(const char *pPath, bool AsDir)
 			const auto *pSprite = &g_pData->m_aSprites[SPRITE_OOP + i];
 			// 空白材质整张留空是用户显式选择的结果，不必逐格告警。
 			if(!IsBlankAsset && Graphics()->IsSpriteTextureFullyTransparent(ImgInfo, pSprite) &&
-				(g_Config.m_QmBlankAssetFallback == 0 || !FallbackImgInfo.has_value()))
+				(g_Config.m_ExBlankAssetFallback == 0 || !FallbackImgInfo.has_value()))
 				log_warn("graphics", "Emoticon asset '%s' is empty and stays blank", pSprite->m_pName);
 			m_EmoticonsSkin.m_aSpriteEmoticons[i] = Graphics()->LoadSpriteTexture(ImgInfo, FallbackImgInfo, pSprite);
 			m_Emoticon.SetCollisionMask(i, ImgInfo, *pSprite, FallbackImgInfo.has_value() ? &FallbackImgInfo.value() : nullptr);
@@ -415,14 +415,14 @@ void CGameClient::LoadParticlesSkin(const char *pPath, bool AsDir)
 	const bool IsDefault = LoadedAsset.m_IsDefault;
 	const bool IsBlankAsset = LoadedAsset.m_IsBlank;
 	// 开关打开时 blank 直接按默认图加载（不清空、不再另解码一份回退源），结果等价且省一半解码。
-	if(IsBlankAsset && PngLoaded && g_Config.m_QmBlankAssetFallback == 0)
+	if(IsBlankAsset && PngLoaded && g_Config.m_ExBlankAssetFallback == 0)
 		ClearImageToTransparent(ImgInfo);
 
 	// 为不可见资源准备默认图回退。回退图必须是**同一图集**的默认文件：
 	// sprite 的格坐标按各自 set 的网格换算，换成别的图集（列数不同）会取到完全不相干的区域。
 	std::optional<CImageInfo> FallbackImgInfo;
 	// 只有开关打开时才需要回退来源；关闭时（默认）不解码这张默认图集，省下它的内存与解码时间。
-	if(g_Config.m_QmBlankAssetFallback != 0 && PngLoaded && !IsDefault)
+	if(g_Config.m_ExBlankAssetFallback != 0 && PngLoaded && !IsDefault)
 	{
 		CImageInfo ImgDefaultInfo;
 		if(Graphics()->LoadPng(ImgDefaultInfo, g_pData->m_aImages[IMAGE_PARTICLES].m_pFilename, IStorage::TYPE_ALL))
@@ -501,7 +501,7 @@ void CGameClient::LoadHudSkin(const char *pPath, bool AsDir)
 	const bool IsDefault = LoadedAsset.m_IsDefault;
 	const bool IsBlankAsset = LoadedAsset.m_IsBlank;
 	// 开关打开时 blank 直接按默认图加载（不清空、不再另解码一份回退源），结果等价且省一半解码。
-	if(IsBlankAsset && PngLoaded && g_Config.m_QmBlankAssetFallback == 0)
+	if(IsBlankAsset && PngLoaded && g_Config.m_ExBlankAssetFallback == 0)
 		ClearImageToTransparent(ImgInfo);
 
 	const bool ImageValid = PngLoaded &&
@@ -557,7 +557,7 @@ void CGameClient::LoadHudSkin(const char *pPath, bool AsDir)
 	// sprite 的格坐标按各自 set 的网格换算，换成别的图集（列数不同）会取到完全不相干的区域。
 	std::optional<CImageInfo> FallbackImgInfo;
 	// 只有开关打开时才需要回退来源；关闭时（默认）不解码这张默认图集，省下它的内存与解码时间。
-	if(g_Config.m_QmBlankAssetFallback != 0 && ImageValid && !IsDefault)
+	if(g_Config.m_ExBlankAssetFallback != 0 && ImageValid && !IsDefault)
 	{
 		CImageInfo ImgDefaultInfo;
 		if(Graphics()->LoadPng(ImgDefaultInfo, g_pData->m_aImages[IMAGE_HUD].m_pFilename, IStorage::TYPE_ALL))
@@ -578,7 +578,7 @@ void CGameClient::LoadHudSkin(const char *pPath, bool AsDir)
 			const auto *pSprite = &g_pData->m_aSprites[SpriteId];
 			// 空白材质整张留空是用户显式选择的结果，不必逐格告警。
 			if(!IsBlankAsset && Graphics()->IsSpriteTextureFullyTransparent(ImgInfo, pSprite) &&
-				(g_Config.m_QmBlankAssetFallback == 0 || !FallbackImgInfo.has_value()))
+				(g_Config.m_ExBlankAssetFallback == 0 || !FallbackImgInfo.has_value()))
 				log_warn("graphics", "HUD asset '%s' is empty and stays blank", pSprite->m_pName);
 		}
 
@@ -636,14 +636,14 @@ void CGameClient::LoadExtrasSkin(const char *pPath, bool AsDir)
 	const bool IsDefault = LoadedAsset.m_IsDefault;
 	const bool IsBlankAsset = LoadedAsset.m_IsBlank;
 	// 开关打开时 blank 直接按默认图加载（不清空、不再另解码一份回退源），结果等价且省一半解码。
-	if(IsBlankAsset && PngLoaded && g_Config.m_QmBlankAssetFallback == 0)
+	if(IsBlankAsset && PngLoaded && g_Config.m_ExBlankAssetFallback == 0)
 		ClearImageToTransparent(ImgInfo);
 
 	// 为不可见资源准备默认图回退。回退图必须是**同一图集**的默认文件：
 	// sprite 的格坐标按各自 set 的网格换算，换成别的图集（列数不同）会取到完全不相干的区域。
 	std::optional<CImageInfo> FallbackImgInfo;
 	// 只有开关打开时才需要回退来源；关闭时（默认）不解码这张默认图集，省下它的内存与解码时间。
-	if(g_Config.m_QmBlankAssetFallback != 0 && PngLoaded && !IsDefault)
+	if(g_Config.m_ExBlankAssetFallback != 0 && PngLoaded && !IsDefault)
 	{
 		CImageInfo ImgDefaultInfo;
 		if(Graphics()->LoadPng(ImgDefaultInfo, g_pData->m_aImages[IMAGE_EXTRAS].m_pFilename, IStorage::TYPE_ALL))

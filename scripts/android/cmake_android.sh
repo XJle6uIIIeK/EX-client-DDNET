@@ -85,13 +85,13 @@ export TW_KEY_NAME="${DEFAULT_KEY_NAME}"
 export TW_KEY_PW=$DEFAULT_KEY_PW
 export TW_KEY_ALIAS=$DEFAULT_KEY_ALIAS
 
-QMCLIENT_VERSION=$(python3 qmclient_scripts/bump_version.py --field version) || exit 1
-QMCLIENT_VERSION_CODE=$(python3 qmclient_scripts/bump_version.py --field android_version_code) || exit 1
+EXCLIENT_VERSION=$(python3 exclient_scripts/bump_version.py --field version) || exit 1
+EXCLIENT_VERSION_CODE=$(python3 exclient_scripts/bump_version.py --field android_version_code) || exit 1
 
 ANDROID_VERSION_CODE=1
 if [ -z ${TW_VERSION_CODE+x} ]; then
-	ANDROID_VERSION_CODE=${QMCLIENT_VERSION_CODE}
-	log_warn "Did not pass a version code, using QmClient version: ${ANDROID_VERSION_CODE}"
+	ANDROID_VERSION_CODE=${EXCLIENT_VERSION_CODE}
+	log_warn "Did not pass a version code, using ExClient version: ${ANDROID_VERSION_CODE}"
 else
 	ANDROID_VERSION_CODE=$TW_VERSION_CODE
 fi
@@ -100,8 +100,8 @@ export TW_VERSION_CODE=$ANDROID_VERSION_CODE
 
 ANDROID_VERSION_NAME="1.0"
 if [ -z ${TW_VERSION_NAME+x} ]; then
-	ANDROID_VERSION_NAME=$(python3 qmclient_scripts/bump_version.py --field display) || exit 1
-	log_warn "Did not pass a version name, using QmClient version: ${ANDROID_VERSION_NAME}"
+	ANDROID_VERSION_NAME=$(python3 exclient_scripts/bump_version.py --field display) || exit 1
+	log_warn "Did not pass a version name, using ExClient version: ${ANDROID_VERSION_NAME}"
 else
 	ANDROID_VERSION_NAME=$TW_VERSION_NAME
 fi

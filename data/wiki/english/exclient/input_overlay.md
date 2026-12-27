@@ -28,5 +28,5 @@ Use "Size" to scale the whole desk, or drag it and scroll in the HUD editor. The
 
 ## Related
 
-- [Streamer mode](qm:streamer)
+- [Streamer mode](ex:streamer)
 - [HUD settings](tclient:hud)

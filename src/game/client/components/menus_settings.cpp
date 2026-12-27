@@ -23,37 +23,37 @@
 
 #include <generated/protocol.h>
 
-#include <game/client/QmUi/ColorPickerColor.h>
-#include <game/client/QmUi/QmAnimResolve.h>
-#include <game/client/QmUi/QmCardRegistry.h>
-#include <game/client/QmUi/QmColorGradient.h>
-#include <game/client/QmUi/QmListEntryAnimation.h>
-#include <game/client/QmUi/QmLocalizedLabels.h>
-#include <game/client/QmUi/QmUiPerf.h>
-#include <game/client/QmUi/SecondaryPanel.h>
-#include <game/client/QmUi/SettingsCard.h>
-#include <game/client/QmUi/SettingsIconOptions.h>
-#include <game/client/QmUi/SettingsPageLayout.h>
-#include <game/client/QmUi/SettingsSearchReveal.h>
-#include <game/client/QmUi/UiContext.h>
-#include <game/client/QmUi/UiForms.h>
-#include <game/client/QmUi/UiNavigation.h>
-#include <game/client/QmUi/UiSurface.h>
-#include <game/client/QmUi/UiTokens.h>
-#include <game/client/QmUi/cards/QmCardCatalog.h>
-#include <game/client/QmUi/cards/QmCardCatalogTeeMetrics.h>
+#include <game/client/ExUi/ColorPickerColor.h>
+#include <game/client/ExUi/ExAnimResolve.h>
+#include <game/client/ExUi/ExCardRegistry.h>
+#include <game/client/ExUi/ExColorGradient.h>
+#include <game/client/ExUi/ExListEntryAnimation.h>
+#include <game/client/ExUi/ExLocalizedLabels.h>
+#include <game/client/ExUi/ExUiPerf.h>
+#include <game/client/ExUi/SecondaryPanel.h>
+#include <game/client/ExUi/SettingsCard.h>
+#include <game/client/ExUi/SettingsIconOptions.h>
+#include <game/client/ExUi/SettingsPageLayout.h>
+#include <game/client/ExUi/SettingsSearchReveal.h>
+#include <game/client/ExUi/UiContext.h>
+#include <game/client/ExUi/UiForms.h>
+#include <game/client/ExUi/UiNavigation.h>
+#include <game/client/ExUi/UiSurface.h>
+#include <game/client/ExUi/UiTokens.h>
+#include <game/client/ExUi/cards/ExCardCatalog.h>
+#include <game/client/ExUi/cards/ExCardCatalogTeeMetrics.h>
 #include <game/client/animstate.h>
 #include <game/client/components/chat.h>
 #include <game/client/components/menu_background.h>
-#include <game/client/components/qmclient/modes.h>
-#include <game/client/components/qmclient/perf_logging.h>
-#include <game/client/components/qmclient/settings_resource_preview.h>
-#include <game/client/components/qmclient/tee_color_code.h>
-#include <game/client/components/qmclient/tee_hue_cycle.h>
-#include <game/client/components/qmclient/tee_skin_apply.h>
+#include <game/client/components/exclient/modes.h>
+#include <game/client/components/exclient/perf_logging.h>
+#include <game/client/components/exclient/settings_resource_preview.h>
+#include <game/client/components/exclient/tee_color_code.h>
+#include <game/client/components/exclient/tee_hue_cycle.h>
+#include <game/client/components/exclient/tee_skin_apply.h>
 #include <game/client/components/sounds.h>
 #include <game/client/gameclient.h>
-#include <game/client/qm_icon.h>
+#include <game/client/ex_icon.h>
 #include <game/client/skin.h>
 #include <game/client/ui.h>
 #include <game/client/ui_listbox.h>
@@ -84,7 +84,7 @@ namespace
 
 	bool PerfDebugEnabled()
 	{
-		return QmPerfEnabled();
+		return ExPerfEnabled();
 	}
 
 	int64_t PerfDebugStartTime()
@@ -101,7 +101,7 @@ namespace
 
 	void LogPerfStage(IClient *pClient, const char *pStage, const double DurationMs, const bool Force = false, const char *pExtra = nullptr)
 	{
-		QmPerfLogStage("perf/menu", pStage, DurationMs, Force, pClient, nullptr, nullptr, pExtra);
+		ExPerfLogStage("perf/menu", pStage, DurationMs, Force, pClient, nullptr, nullptr, pExtra);
 	}
 
 }
@@ -110,7 +110,7 @@ namespace
 {
 
 	CScrollRegion gs_LanguageScrollRegion;
-	std::array<unsigned char, QM_LANGUAGE_ROW_CACHE_CAPACITY> gs_aLanguageRowIds{};
+	std::array<unsigned char, EX_LANGUAGE_ROW_CACHE_CAPACITY> gs_aLanguageRowIds{};
 	float gs_LanguageLabelWidth = -1.0f;
 	float gs_LanguageLabelFontSize = -1.0f;
 	STextContainerLayout gs_LanguageTextLayout;
@@ -230,7 +230,7 @@ namespace
 
 	bool UseLanguagePageCache()
 	{
-		return g_Localization.Languages().size() <= QM_LANGUAGE_ROW_CACHE_CAPACITY;
+		return g_Localization.Languages().size() <= EX_LANGUAGE_ROW_CACHE_CAPACITY;
 	}
 	// 内置英语在索引里没有文件名；空 TextId 无法进入文本计划，会每帧报
 	// missing_descriptor。给默认语言一个稳定 id，其余语言仍用文件名。
@@ -254,7 +254,7 @@ namespace
 		case CMenus::SETTINGS_DDNET: return "ddnet";
 		case CMenus::SETTINGS_ASSETS: return "assets";
 		case CMenus::SETTINGS_TCLIENT: return "tclient";
-		case CMenus::SETTINGS_QMCLIENT: return "qmclient";
+		case CMenus::SETTINGS_EXCLIENT: return "exclient";
 		case CMenus::SETTINGS_SEARCH: return "search";
 		case CMenus::SETTINGS_PROFILES: return "profiles";
 		case CMenus::SETTINGS_CONFIGS: return "configs";
@@ -276,7 +276,7 @@ namespace
 		const char *pPageName = SettingsPageName(Page);
 		str_format(aPayload, sizeof(aPayload), "event=section page=%s section=%s dur_ms=%.3f visible=%d dirty=%s text_new=%d text_reused=%d",
 			pPageName, pSectionId != nullptr ? pSectionId : "unknown", DurationMs, 1, pDirtyReason != nullptr ? pDirtyReason : "unknown", TextNew, TextReused);
-		QmPerfLogPayload("perf/section", aPayload, pClient, pPageName, pTab);
+		ExPerfLogPayload("perf/section", aPayload, pClient, pPageName, pTab);
 	}
 
 }
@@ -300,23 +300,23 @@ void CMenus::RenderSettingsGeneral(CUIRect MainView)
 	const SSettingsCardDeckVisualOptions GeneralVisualOptions = SettingsCardDeckVisualOptions();
 	static CScrollRegion s_GeneralSettingsScrollRegion;
 	const bool RenderOnly = Ui()->RenderOnly();
-	qm_card_catalog::SQmCardBuildContext CardBuild;
+	ex_card_catalog::SExCardBuildContext CardBuild;
 	CardBuild.m_pMenus = this;
 	CardBuild.m_ReadOnly = RenderOnly;
 	CardBuild.m_Page = GeneralPage;
 	CardBuild.m_Metrics = GeneralMetrics;
 	CardBuild.m_UiContext = GeneralCardCtx;
 	const auto BuildDefinitions = [CardBuild](std::vector<SSettingsCardDefinition> &vCards) {
-		qm_card_catalog::BuildCards(CardBuild, qm_card_catalog::CatalogPageStableIds("general"), vCards);
+		ex_card_catalog::BuildCards(CardBuild, ex_card_catalog::CatalogPageStableIds("general"), vCards);
 	};
-	const uint64_t GeneralToggleMask = qm_card_catalog::GeneralMeasureContentRevision();
+	const uint64_t GeneralToggleMask = ex_card_catalog::GeneralMeasureContentRevision();
 	const uint64_t GeneralLayoutRevision = ResolveSettingsGeneralLayoutRevision(RenderOnly, GeneralToggleMask, MainView.h, (int)g_Localization.Languages().size(), (int)GameClient()->m_MenuBackground.GetThemes().size());
 	const uint64_t DefinitionsRevision = ResolveSettingsCardDefinitionsRevision(m_SettingsCardDeckDisplayCycle, m_MenuTextPoolGeneration, MainView.w, GeneralLayoutRevision);
 
-	const SQmScrollRequest ScrollRequest{EQmScrollProfile::SETTINGS_OUTER};
-	const SQmResolvedScrollPolicy ScrollPolicy = QmResolveScrollPolicy(ScrollRequest, UiScale, 0.0f);
-	CScrollRegionParams ScrollParams = QmScrollRegionParamsFromPolicy(ScrollPolicy);
-	CQmScrollState &ScrollState = s_GeneralSettingsScrollRegion.State();
+	const SExScrollRequest ScrollRequest{EExScrollProfile::SETTINGS_OUTER};
+	const SExResolvedScrollPolicy ScrollPolicy = ExResolveScrollPolicy(ScrollRequest, UiScale, 0.0f);
+	CScrollRegionParams ScrollParams = ExScrollRegionParamsFromPolicy(ScrollPolicy);
+	CExScrollState &ScrollState = s_GeneralSettingsScrollRegion.State();
 	// Deck 通过同一个 region 消费该状态；显式取得它以固定页面唯一的滚动状态所有权。
 	(void)ScrollState;
 	SSettingsCardDeckInput InputState;
@@ -358,7 +358,7 @@ CUi::EPopupMenuFunctionResult CMenus::PopupSettingsCountrySelection(void *pConte
 	static std::string s_LastFilter;
 	s_ListBox.SetActive(Active);
 	s_ListBox.SetWheelOwnerPriority(EUiWheelOwnerPriority::POPUP);
-	s_ListBox.SetScrollProfile(EQmScrollProfile::SETTINGS_GRID);
+	s_ListBox.SetScrollProfile(EExScrollProfile::SETTINGS_GRID);
 	// 选中填充（主题选中色）与悬停填充由 CListBox 的胶囊格轨道统一绘制，与下拉弹层
 	// 条目同源；这里不再覆盖颜色，也不补描边。多列网格也走胶囊格：行距、左右内退
 	// 与单列胶囊行同一套，圆角由调用点显式传给 DoNextItem（组件对 ItemsPerRow > 1
@@ -498,7 +498,7 @@ CUi::EPopupMenuFunctionResult CMenus::PopupSettingsCountrySelection(void *pConte
 	}
 	if(s_ListBox.WasItemSelected() || s_ListBox.WasItemActivated())
 	{
-		if(NewSelected >= 0 && (size_t)NewSelected < s_vFiltered.size() && QmCommitCountrySelection(pPopupContext->m_pCountry, pPopupContext->m_Selection))
+		if(NewSelected >= 0 && (size_t)NewSelected < s_vFiltered.size() && ExCommitCountrySelection(pPopupContext->m_pCountry, pPopupContext->m_Selection))
 		{
 			// 只有真正改写玩家/分身国旗时才需要重发玩家信息；身份组合器复用同一弹层，
 			// 写的是存档里的身份字段，不能顺手把当前玩家信息再发一遍。
@@ -566,7 +566,7 @@ void CMenus::RenderSettingsTeeIdentity(CUIRect MainView, CUIRect *pFlagButton, f
 	}
 	const char *pFlagLabel = Localize("Choose country flag");
 	GameClient()->m_Tooltips.DoToolTip(&s_FlagButton, &FlagButton, pFlagLabel);
-	if(!m_MenuTextPlanCollecting && qm_settings_reveal::OnRow(m_Dummy ? "dummy_country" : "player_country", pFlagLabel, FlagButton))
+	if(!m_MenuTextPlanCollecting && ex_settings_reveal::OnRow(m_Dummy ? "dummy_country" : "player_country", pFlagLabel, FlagButton))
 		FlagButton.Draw(ResolveConfiguredAccentColor(), IGraphics::CORNER_ALL, ui_token::radius::BASE);
 
 	CUIRect FlagIcon = FlagButton;
@@ -657,7 +657,7 @@ void CMenus::RenderSettingsTee(CUIRect MainView)
 	const IUiContext CardCtx = SettingsUiContext("settings_tee", Metrics.m_UiScale);
 	SSettingsCardDeckVisualOptions VisualOptions = SettingsCardDeckVisualOptions();
 	VisualOptions.m_LeadingFullWidthCards = 2;
-	qm_card_catalog::SQmCardBuildContext CardBuild;
+	ex_card_catalog::SExCardBuildContext CardBuild;
 	CardBuild.m_pMenus = this;
 	CardBuild.m_ReadOnly = RenderOnly;
 	CardBuild.m_Page = Page;
@@ -665,13 +665,13 @@ void CMenus::RenderSettingsTee(CUIRect MainView)
 	CardBuild.m_LabelWidth = 142.0f * Metrics.m_UiScale;
 	CardBuild.m_UiContext = CardCtx;
 	const auto BuildDefinitions = [CardBuild](std::vector<SSettingsCardDefinition> &vCards) {
-		qm_card_catalog::BuildCards(CardBuild, qm_card_catalog::TeeCardStableIds(), vCards);
+		ex_card_catalog::BuildCards(CardBuild, ex_card_catalog::TeeCardStableIds(), vCards);
 	};
 	const uint64_t ContentRevision = (static_cast<uint64_t>(MainView.h * 100.0f) << 1) | static_cast<uint64_t>(RenderOnly);
 	const uint64_t DefinitionsRevision = ResolveSettingsCardDefinitionsRevision(m_SettingsCardDeckDisplayCycle, m_MenuTextPoolGeneration, MainView.w, ContentRevision);
 	static CScrollRegion s_ScrollRegion;
-	const SQmScrollRequest ScrollRequest{EQmScrollProfile::SETTINGS_OUTER};
-	CScrollRegionParams ScrollParams = QmScrollRegionParamsFromPolicy(QmResolveScrollPolicy(ScrollRequest, Metrics.m_UiScale, 0.0f));
+	const SExScrollRequest ScrollRequest{EExScrollProfile::SETTINGS_OUTER};
+	CScrollRegionParams ScrollParams = ExScrollRegionParamsFromPolicy(ExResolveScrollPolicy(ScrollRequest, Metrics.m_UiScale, 0.0f));
 	SSettingsCardDeckInput InputState;
 	InputState.m_MouseX = Ui()->MouseX();
 	InputState.m_MouseY = Ui()->MouseY();
@@ -697,7 +697,7 @@ void CMenus::RenderSettingsGraphics(CUIRect MainView)
 	MainView = GraphicsSubTabs.m_ContentRect;
 	const CUIRect TabBar = GraphicsSubTabs.m_TabBarRect;
 	static CButtonContainer s_aGraphicsPageTabs[NUMBER_OF_GRAPHICS_TABS] = {};
-	static CQmLocalizedLabelCache s_GraphicsTabNames;
+	static CExLocalizedLabelCache s_GraphicsTabNames;
 	s_GraphicsTabNames.Refresh(g_Config.m_ClLanguagefile,
 		{
 			// "Display" 是字体名（展示体）的既有 key，页签必须换个说法，
@@ -710,15 +710,15 @@ void CMenus::RenderSettingsGraphics(CUIRect MainView)
 	CUIRect GraphicsTabsRemainder = TabBar;
 	for(int Tab = GRAPHICS_TAB_DISPLAY; Tab < NUMBER_OF_GRAPHICS_TABS; ++Tab)
 		GraphicsTabsRemainder.VSplitLeft(TabWidth, &aGraphicsTabSlots[Tab], &GraphicsTabsRemainder);
-	const int ActiveGraphicsTab = std::clamp(g_Config.m_QmGraphicsTab, (int)GRAPHICS_TAB_DISPLAY, (int)NUMBER_OF_GRAPHICS_TABS - 1);
-	if(g_Config.m_QmGraphicsTab != ActiveGraphicsTab)
-		g_Config.m_QmGraphicsTab = ActiveGraphicsTab;
+	const int ActiveGraphicsTab = std::clamp(g_Config.m_ExGraphicsTab, (int)GRAPHICS_TAB_DISPLAY, (int)NUMBER_OF_GRAPHICS_TABS - 1);
+	if(g_Config.m_ExGraphicsTab != ActiveGraphicsTab)
+		g_Config.m_ExGraphicsTab = ActiveGraphicsTab;
 	const IUiContext GraphicsTabBarCtx = TabBarUiContext();
 	const int SelectedGraphicsTab = ui_widget::CapsuleTabBar(GraphicsTabBarCtx, MakeUiScopeHash("settings_graphics_tabs_capsule"), aGraphicsTabSlots, NUMBER_OF_GRAPHICS_TABS, ActiveGraphicsTab, SettingsCapsuleTabBarStyle());
 	// 预暖/测量趟只画不提交：页签切换必须由真实输入驱动。
 	const int EffectiveGraphicsTab = SelectedGraphicsTab >= 0 && SelectedGraphicsTab < NUMBER_OF_GRAPHICS_TABS ? SelectedGraphicsTab : ActiveGraphicsTab;
 	if(!Ui()->RenderOnly())
-		g_Config.m_QmGraphicsTab = EffectiveGraphicsTab;
+		g_Config.m_ExGraphicsTab = EffectiveGraphicsTab;
 	for(int Tab = GRAPHICS_TAB_DISPLAY; Tab < NUMBER_OF_GRAPHICS_TABS; ++Tab)
 		DoButton_MenuTab(&s_aGraphicsPageTabs[Tab], s_GraphicsTabNames.Get(Tab), EffectiveGraphicsTab == Tab, &aGraphicsTabSlots[Tab], IGraphics::CORNER_ALL, nullptr, nullptr, nullptr, nullptr, 4.0f, nullptr, nullptr, ui_token::settings::TAB_FONT_SIZE, true);
 	// 子页签直接对应卡片目录页 key：卡片归属页由注册表决定，这里只决定渲染哪一页。
@@ -763,7 +763,7 @@ void CMenus::PrepareLanguagePageCache(float MainViewWidth, bool ForceComplete, c
 	const auto TextLayout = TextRender()->GetTextContainerLayout();
 	if(LanguageChanged || LabelWidthChanged || FontSizeChanged || gs_LanguageTextLayout != TextLayout)
 		gs_LanguagePageCacheComplete = false;
-	bool LabelCacheInvalid = g_Localization.Languages().size() > QM_LANGUAGE_ROW_CACHE_CAPACITY;
+	bool LabelCacheInvalid = g_Localization.Languages().size() > EX_LANGUAGE_ROW_CACHE_CAPACITY;
 	if(ForceComplete && !LabelCacheInvalid)
 	{
 		for(size_t i = 0; i < g_Localization.Languages().size(); ++i)
@@ -849,7 +849,7 @@ void CMenus::RenderLanguageSettings(CUIRect MainView)
 
 bool CMenus::RenderLanguageSelection(CUIRect MainView, const SSettingsContentMetrics *pMetrics)
 {
-	const bool MenuUiPerfEnabled = QmPerfEnabled();
+	const bool MenuUiPerfEnabled = ExPerfEnabled();
 	const auto MenuUiStartTime = MenuUiPerfEnabled ? time_get_nanoseconds() : std::chrono::nanoseconds::zero();
 	static bool s_ScrollToInitialSelection = true;
 	const bool UseCache = UseLanguagePageCache();
@@ -891,12 +891,12 @@ bool CMenus::RenderLanguageSelection(CUIRect MainView, const SSettingsContentMet
 	CUIRect ScrollView = RowsView;
 	// 裁剪区左右各让一档内边距（VMargin 收的是左右两条竖边）。
 	ScrollView.VMargin(RowLayout.m_ContainerPadding, &ScrollView);
-	SQmScrollRequest ScrollRequest;
-	ScrollRequest.m_Profile = EQmScrollProfile::SETTINGS_INNER;
+	SExScrollRequest ScrollRequest;
+	ScrollRequest.m_Profile = EExScrollProfile::SETTINGS_INNER;
 	ScrollRequest.m_RowExtent = RowLayout.m_RowHeight + RowLayout.m_RowSpacing;
 	ScrollRequest.m_RowsPerStep = 3;
-	const SQmResolvedScrollPolicy ScrollPolicy = QmResolveScrollPolicy(ScrollRequest);
-	CScrollRegionParams ScrollParams = QmScrollRegionParamsFromPolicy(ScrollPolicy);
+	const SExResolvedScrollPolicy ScrollPolicy = ExResolveScrollPolicy(ScrollRequest);
+	CScrollRegionParams ScrollParams = ExScrollRegionParamsFromPolicy(ScrollPolicy);
 	ScrollParams.m_WheelOwnerPriority = EUiWheelOwnerPriority::COMPOSITE_CONTROL;
 	// 滚动条统一成列表胶囊行的细轨：覆盖式轨道不占内容宽度，粗细与外边距取列表
 	// token，覆盖设置页内层策略自带的那一档（比列表粗）；行宽由下面的恒定预留列
@@ -920,9 +920,9 @@ bool CMenus::RenderLanguageSelection(CUIRect MainView, const SSettingsContentMet
 	int CacheMisses = 0;
 	// 整列同步淡入：与通用列表同一套入场语言，不逐行错开、不位移。
 	// 语言卡片离开渲染超过间隙后重放。
-	static CQmListEntryAnimation s_EntryAnimation;
-	static CQmListRowFeedback s_SelectedFeedback;
-	static CQmListRowFeedback s_HoverFeedback;
+	static CExListEntryAnimation s_EntryAnimation;
+	static CExListRowFeedback s_SelectedFeedback;
+	static CExListRowFeedback s_HoverFeedback;
 	static bool s_ScrollFeedbackSnap = false;
 	// 设置分类切换时显式重放：间隙启发在该页同样不可靠（后台趟持续渲染），
 	// 与服务器列表同款序号制，保证每次切回设置页都重放。
@@ -937,17 +937,17 @@ bool CMenus::RenderLanguageSelection(CUIRect MainView, const SSettingsContentMet
 	}
 	const int64_t EntryNow = time_get();
 	const int64_t EntryFreq = std::max<int64_t>(1, time_freq());
-	const bool EntryEnabled = g_Config.m_QmUiMotionLevel > 0;
-	const float EntryElapsed = s_EntryAnimation.Resolve(EntryNow, EntryFreq, EntryEnabled, g_Config.m_QmUiMotionLevel,
-		Ui()->MeasurementOnly() ? EQmListEntryRenderPass::MEASUREMENT : EQmListEntryRenderPass::INTERACTIVE);
+	const bool EntryEnabled = g_Config.m_ExUiMotionLevel > 0;
+	const float EntryElapsed = s_EntryAnimation.Resolve(EntryNow, EntryFreq, EntryEnabled, g_Config.m_ExUiMotionLevel,
+		Ui()->MeasurementOnly() ? EExListEntryRenderPass::MEASUREMENT : EExListEntryRenderPass::INTERACTIVE);
 	const bool ScrollAnimating = LanguageScrollRegion.Animating();
-	const bool SnapFeedback = g_Config.m_QmUiMotionLevel == 0 || ScrollAnimating || s_ScrollFeedbackSnap;
+	const bool SnapFeedback = g_Config.m_ExUiMotionLevel == 0 || ScrollAnimating || s_ScrollFeedbackSnap;
 	s_ScrollFeedbackSnap = ScrollAnimating;
 	const bool UpdateFeedback = !Ui()->AnimationsBlocked();
 	const uint64_t FeedbackKey = BuildUiAnimNodeKey(MakeUiScopeHash("settings_language_row_feedback"), 0);
-	s_SelectedFeedback.BeginFrame(Ui()->QmAnimationRuntime(), FeedbackKey, SnapFeedback, UpdateFeedback);
-	s_HoverFeedback.BeginFrame(Ui()->QmAnimationRuntime(), FeedbackKey ^ 0x9E3779B97F4A7C15ULL, SnapFeedback, UpdateFeedback);
-	const float EntryFadeValue = QmListEntryFade(EntryElapsed, g_Config.m_QmUiMotionLevel);
+	s_SelectedFeedback.BeginFrame(Ui()->ExAnimationRuntime(), FeedbackKey, SnapFeedback, UpdateFeedback);
+	s_HoverFeedback.BeginFrame(Ui()->ExAnimationRuntime(), FeedbackKey ^ 0x9E3779B97F4A7C15ULL, SnapFeedback, UpdateFeedback);
+	const float EntryFadeValue = ExListEntryFade(EntryElapsed, g_Config.m_ExUiMotionLevel);
 	for(size_t i = 0; i < g_Localization.Languages().size(); ++i)
 	{
 		const auto &Language = g_Localization.Languages()[i];
@@ -981,11 +981,11 @@ bool CMenus::RenderLanguageSelection(CUIRect MainView, const SSettingsContentMet
 			s_HoverFeedback.Observe((int)i);
 		const float HoverAlpha = s_HoverFeedback.Alpha((int)i);
 		// 整行胶囊：圆角取自行高，宽高与绘制都走公共 DrawRoundedSurface。
-		// 悬浮与选中同一份强调色（QmControlTheme().m_Selected 由 ex_ui_accent_color 派生，
+		// 悬浮与选中同一份强调色（ExControlTheme().m_Selected 由 ex_ui_accent_color 派生，
 		// 由强调色派生、alpha 0.22），都按 token 原色整行填充、不加描边；悬浮先画、
 		// 选中后叠。白色 token（LIST_ITEM_HOVER）不再参与行反馈——实机反馈「悬浮颜色
 		// 要跟强调色走，别硬编码成白的」。
-		const ColorRGBA RowFeedback = Ui()->QmControlTheme().m_Selected;
+		const ColorRGBA RowFeedback = Ui()->ExControlTheme().m_Selected;
 		CUIRect CapsuleRect = ItemRect;
 		CapsuleRect.x += CapsuleInsetX;
 		CapsuleRect.w = std::max(0.0f, CapsuleRect.w - 2.0f * CapsuleInsetX);
@@ -1026,11 +1026,11 @@ bool CMenus::RenderLanguageSelection(CUIRect MainView, const SSettingsContentMet
 	FinishSettingsScrollRegion(LanguageScrollRegion, ScrollFrame, MeasurementPass ? nullptr : &ScrollRegion, MeasurementPass ? -1 : SETTINGS_LANGUAGE, !MeasurementPass);
 	if(!MeasurementPass)
 		s_PrevLanguageScrollY = ScrollFrame.m_FinalOffsetY;
-	const bool LanguageScrollActive = !MeasurementPass && QmMenuUiScrollPerfActive(LanguageScrollRegion.WheelConsumedThisFrame(), LanguageScrollRegion.Active(), LanguageScrollRegion.Animating());
+	const bool LanguageScrollActive = !MeasurementPass && ExMenuUiScrollPerfActive(LanguageScrollRegion.WheelConsumedThisFrame(), LanguageScrollRegion.Active(), LanguageScrollRegion.Animating());
 	if(LanguageScrollActive)
 	{
 		StartSettingsPerfScrollWindow("language_list_scroll", SettingsPerfContextName(), "settings:language", "none");
-		SQmMenuUiFramePerf MenuUiPerf;
+		SExMenuUiFramePerf MenuUiPerf;
 		MenuUiPerf.m_pPage = "settings:language";
 		MenuUiPerf.m_pOperation = "language_list_scroll";
 		MenuUiPerf.m_ItemsTotal = (int)g_Localization.Languages().size();
@@ -1040,7 +1040,7 @@ bool CMenus::RenderLanguageSelection(CUIRect MainView, const SSettingsContentMet
 		MenuUiPerf.m_UiMs = MenuUiPerfEnabled ? (float)std::chrono::duration<double, std::milli>(time_get_nanoseconds() - MenuUiStartTime).count() : -1.0f;
 		MenuUiPerf.m_CacheHits = CacheHits;
 		MenuUiPerf.m_CacheMisses = CacheMisses;
-		QmLogMenuUiFramePerf(MenuUiPerf, Client());
+		ExLogMenuUiFramePerf(MenuUiPerf, Client());
 	}
 
 	if(pActivatedLanguage != nullptr && str_comp(pActivatedLanguage->m_Filename.c_str(), g_Config.m_ClLanguagefile) != 0)
@@ -1058,9 +1058,9 @@ void CMenus::RenderSettings(CUIRect MainView)
 	const bool CollectingMenuTextPlan = m_MenuTextPlanCollecting;
 	const bool Interactive = !CollectingMenuTextPlan && !Ui()->RenderOnly();
 	if(g_Config.m_UiSettingsPage == SETTINGS_CONTRIBUTORS)
-		g_Config.m_UiSettingsPage = SETTINGS_QMCLIENT;
+		g_Config.m_UiSettingsPage = SETTINGS_EXCLIENT;
 	const auto ClientSection = [](int Page) {
-		return Page == SETTINGS_QMCLIENT || Page == SETTINGS_TCLIENT;
+		return Page == SETTINGS_EXCLIENT || Page == SETTINGS_TCLIENT;
 	};
 	const bool SettingsPerfEnabled = PerfDebugEnabled() && !CollectingMenuTextPlan;
 	const int64_t SettingsRenderStartTime = PerfDebugStartTime();
@@ -1141,8 +1141,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 	if(!CollectingMenuTextPlan)
 	{
 		TabBar.Draw(SettingsTabbarColor(), IGraphics::CORNER_ALL, ui_token::radius::CARD);
-		const auto *pAnimation = Ui()->QmAnimationRuntime();
-		m_QmSeasonalSidebar.Render(Ui(), Graphics(), TabBar, pAnimation != nullptr ? pAnimation->TimeSec() : 0.0);
+		const auto *pAnimation = Ui()->ExAnimationRuntime();
+		m_ExSeasonalSidebar.Render(Ui(), Graphics(), TabBar, pAnimation != nullptr ? pAnimation->TimeSec() : 0.0);
 		Shell.m_ContentPanelRect.Draw(MenuPanelColor(), IGraphics::CORNER_ALL, ui_token::radius::CARD);
 	}
 	const float PreviousDropDownFontSize = Ui()->DropDownFontSize();
@@ -1156,7 +1156,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 	{
 		const float TitleTextWidth = TextRender()->TextWidth(ui_token::page_title::FONT_SIZE, Localize("Settings"));
 		const ui_token::page_title::STitleGroupLayout Group = ui_token::page_title::ResolveTitleGroup(Button, TitleTextWidth);
-		Ui()->DoLabel_QmIcon(&Group.m_Icon, EQmIcon::GEAR, FontIcons::FONT_ICON_GEAR, ui_token::page_title::ICON_SIZE, TEXTALIGN_MC);
+		Ui()->DoLabel_ExIcon(&Group.m_Icon, EExIcon::GEAR, FontIcons::FONT_ICON_GEAR, ui_token::page_title::ICON_SIZE, TEXTALIGN_MC);
 		// 文字矩形用于整组居中；标题始终按自然字号单行排版。
 		SLabelProperties TitleProps;
 		TitleProps.m_EnableWidthCheck = false;
@@ -1166,9 +1166,9 @@ void CMenus::RenderSettings(CUIRect MainView)
 	{
 		char aSettingsPerfTab[16];
 		const char *pSettingsPerfTab = "none";
-		if(g_Config.m_UiSettingsPage == SETTINGS_QMCLIENT)
+		if(g_Config.m_UiSettingsPage == SETTINGS_EXCLIENT)
 		{
-			str_format(aSettingsPerfTab, sizeof(aSettingsPerfTab), "%d", m_QmClientSettingsTab);
+			str_format(aSettingsPerfTab, sizeof(aSettingsPerfTab), "%d", m_ExClientSettingsTab);
 			pSettingsPerfTab = aSettingsPerfTab;
 		}
 		else if(g_Config.m_UiSettingsPage == SETTINGS_TCLIENT)
@@ -1196,7 +1196,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 			SETTINGS_SOUND,
 			SETTINGS_ASSETS,
 			SETTINGS_DDNET,
-			SETTINGS_QMCLIENT,
+			SETTINGS_EXCLIENT,
 		};
 		// 竖排页签（设置页左栏）保持原来的分块选中/悬停底色，只换胶囊端头形状，不加滑块。
 		const ColorRGBA SettingsNavigationSelected = ResolveConfiguredAccentColor().WithAlpha(0.42f);
@@ -1228,7 +1228,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		TabBar.HSplitTop(TabSlotHeight, &aSlots[Count], &TabBar);
 		aPages[Count++] = SETTINGS_SEARCH;
 		const int Pressed = ui_widget::CapsuleTabBarPressedIndex(TabBarUiContext(), aSlots.data(), Count, 0.0f);
-		if(Interactive && Pressed >= 0 && aPages[Pressed] != g_Config.m_UiSettingsPage && (aPages[Pressed] != SETTINGS_QMCLIENT || !ClientSection(g_Config.m_UiSettingsPage)))
+		if(Interactive && Pressed >= 0 && aPages[Pressed] != g_Config.m_UiSettingsPage && (aPages[Pressed] != SETTINGS_EXCLIENT || !ClientSection(g_Config.m_UiSettingsPage)))
 			SelectSettingsPage(aPages[Pressed]);
 
 		if(ClientSection(g_Config.m_UiSettingsPage))
@@ -1237,11 +1237,11 @@ void CMenus::RenderSettings(CUIRect MainView)
 			const char *const apTabs[] = {
 				Localize("Visuals"), Localize("Gameplay", "Settings tab"), Localize("HUD"),
 				Localize("Status bar"), Localize("Bind wheel"), Localize("War List")};
-			constexpr int FirstExtra = NUMBER_OF_QMCLIENT_SETTINGS_TABS;
+			constexpr int FirstExtra = NUMBER_OF_EXCLIENT_SETTINGS_TABS;
 			constexpr int CountTabs = std::size(apTabs);
 			static CButtonContainer s_aTabs[CountTabs];
 			const int Current = g_Config.m_UiSettingsPage == SETTINGS_TCLIENT ? FirstExtra + (std::clamp(m_TClientSettingsTab, 0, 2) + 1) % 3 :
-				m_QmClientSettingsTab;
+				m_ExClientSettingsTab;
 			CUIRect aSlots[CountTabs];
 			CUIRect Remaining = Layout.m_TabBarRect;
 
@@ -1260,10 +1260,10 @@ void CMenus::RenderSettings(CUIRect MainView)
 			if(Interactive && Selected != Current && Selected >= 0 && Selected < CountTabs)
 			{
 				if(Selected < FirstExtra)
-					m_QmClientSettingsTab = Selected;
+					m_ExClientSettingsTab = Selected;
 				else
 					m_TClientSettingsTab = (Selected - FirstExtra + 2) % 3;
-				SelectSettingsPage(Selected < FirstExtra ? SETTINGS_QMCLIENT : SETTINGS_TCLIENT);
+				SelectSettingsPage(Selected < FirstExtra ? SETTINGS_EXCLIENT : SETTINGS_TCLIENT);
 			}
 		}
 
@@ -1271,16 +1271,16 @@ void CMenus::RenderSettings(CUIRect MainView)
 		{
 			const int Page = aPages[Index];
 			// 一级页签、预热缓存和子页签共用 TAB_FONT_SIZE。
-			DoButton_MenuTab(&m_aSettingsTabButtons[Page], Page == SETTINGS_SEARCH ? Localize("Search") : m_SettingsTabLabels.Get(Page), (Page == SETTINGS_QMCLIENT ? ClientSection(g_Config.m_UiSettingsPage) : g_Config.m_UiSettingsPage == Page), &aSlots[Index], IGraphics::CORNER_ALL, &m_aAnimatorsSettingsTab[Page], nullptr, &SettingsNavigationSelected, &SettingsNavigationHover, ui_token::radius::PILL, nullptr, &m_aSettingsTabLabelElements[Page], ui_token::settings::TAB_FONT_SIZE);
+			DoButton_MenuTab(&m_aSettingsTabButtons[Page], Page == SETTINGS_SEARCH ? Localize("Search") : m_SettingsTabLabels.Get(Page), (Page == SETTINGS_EXCLIENT ? ClientSection(g_Config.m_UiSettingsPage) : g_Config.m_UiSettingsPage == Page), &aSlots[Index], IGraphics::CORNER_ALL, &m_aAnimatorsSettingsTab[Page], nullptr, &SettingsNavigationSelected, &SettingsNavigationHover, ui_token::radius::PILL, nullptr, &m_aSettingsTabLabelElements[Page], ui_token::settings::TAB_FONT_SIZE);
 		}
 
 		if(SettingsPerfEnabled)
 		{
 			char aSettingsPerfTab[16];
 			const char *pSettingsPerfTab = "none";
-			if(g_Config.m_UiSettingsPage == SETTINGS_QMCLIENT)
+			if(g_Config.m_UiSettingsPage == SETTINGS_EXCLIENT)
 			{
-				str_format(aSettingsPerfTab, sizeof(aSettingsPerfTab), "%d", m_QmClientSettingsTab);
+				str_format(aSettingsPerfTab, sizeof(aSettingsPerfTab), "%d", m_ExClientSettingsTab);
 				pSettingsPerfTab = aSettingsPerfTab;
 			}
 			else if(g_Config.m_UiSettingsPage == SETTINGS_TCLIENT)
@@ -1326,13 +1326,13 @@ void CMenus::RenderSettings(CUIRect MainView)
 				char aPayload[160];
 				str_format(aPayload, sizeof(aPayload), "event=page_switch from=%s to=%s dur_ms=%.3f source=settings_page_switch",
 					SettingsPageName(s_PrevSettingsPage), SettingsPageName(g_Config.m_UiSettingsPage), 0.0);
-				QmPerfLogPayload("perf/interaction", aPayload, Client(), "settings");
+				ExPerfLogPayload("perf/interaction", aPayload, Client(), "settings");
 			}
 			char aWindowTab[16];
 			const char *pWindowTab = "none";
-			if(g_Config.m_UiSettingsPage == SETTINGS_QMCLIENT)
+			if(g_Config.m_UiSettingsPage == SETTINGS_EXCLIENT)
 			{
-				str_format(aWindowTab, sizeof(aWindowTab), "%d", m_QmClientSettingsTab);
+				str_format(aWindowTab, sizeof(aWindowTab), "%d", m_ExClientSettingsTab);
 				pWindowTab = aWindowTab;
 			}
 			else if(g_Config.m_UiSettingsPage == SETTINGS_TCLIENT)
@@ -1341,7 +1341,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 				pWindowTab = aWindowTab;
 			}
 			if(m_SettingsPerfLastPage != -1)
-				StartSettingsPerfFixedWindow("settings_tab_switch", SettingsPerfContextName(), CurrentQmUiPerfPage(), pWindowTab, 30);
+				StartSettingsPerfFixedWindow("settings_tab_switch", SettingsPerfContextName(), CurrentExUiPerfPage(), pWindowTab, 30);
 			// 设置页卡片使用稳定位置呈现。整页位移会在半透明卡片移动时露出壳层底色，
 			// 表现为仅在开启动效后出现的背景闪烁。
 			s_PrevSettingsPage = g_Config.m_UiSettingsPage;
@@ -1420,13 +1420,13 @@ void CMenus::RenderSettings(CUIRect MainView)
 			if(!CollectingMenuTextPlan)
 				m_SettingsRuntimeMetadata.m_LastTClientTab = m_TClientSettingsTab;
 		}
-		else if(g_Config.m_UiSettingsPage == SETTINGS_QMCLIENT)
+		else if(g_Config.m_UiSettingsPage == SETTINGS_EXCLIENT)
 		{
 			if(!CollectingMenuTextPlan)
 				GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_RESERVED0);
-			RenderSettingsQmClient(ContentView, CollectingMenuTextPlan);
+			RenderSettingsExClient(ContentView, CollectingMenuTextPlan);
 			if(!CollectingMenuTextPlan)
-				m_SettingsRuntimeMetadata.m_LastQmTab = m_QmClientSettingsTab;
+				m_SettingsRuntimeMetadata.m_LastExTab = m_ExClientSettingsTab;
 		}
 		else if(g_Config.m_UiSettingsPage == SETTINGS_SEARCH)
 		{
@@ -1440,9 +1440,9 @@ void CMenus::RenderSettings(CUIRect MainView)
 		}
 		char aContentTab[16];
 		const char *pTab = "none";
-		if(g_Config.m_UiSettingsPage == SETTINGS_QMCLIENT)
+		if(g_Config.m_UiSettingsPage == SETTINGS_EXCLIENT)
 		{
-			str_format(aContentTab, sizeof(aContentTab), "%d", m_QmClientSettingsTab);
+			str_format(aContentTab, sizeof(aContentTab), "%d", m_ExClientSettingsTab);
 			pTab = aContentTab;
 		}
 		else if(g_Config.m_UiSettingsPage == SETTINGS_TCLIENT)
@@ -1467,20 +1467,20 @@ void CMenus::RenderSettings(CUIRect MainView)
 		{
 			char aTab[16];
 			str_format(aTab, sizeof(aTab), "%d", m_TClientSettingsTab);
-			StartSettingsPerfFixedWindow("settings_subtab_switch", SettingsPerfContextName(), CurrentQmUiPerfPage(), aTab, 30);
+			StartSettingsPerfFixedWindow("settings_subtab_switch", SettingsPerfContextName(), CurrentExUiPerfPage(), aTab, 30);
 		}
-		else if(g_Config.m_UiSettingsPage == SETTINGS_QMCLIENT && m_SettingsPerfLastQmClientTab != -1 && m_SettingsPerfLastQmClientTab != m_QmClientSettingsTab)
+		else if(g_Config.m_UiSettingsPage == SETTINGS_EXCLIENT && m_SettingsPerfLastExClientTab != -1 && m_SettingsPerfLastExClientTab != m_ExClientSettingsTab)
 		{
 			char aTab[16];
-			str_format(aTab, sizeof(aTab), "%d", m_QmClientSettingsTab);
-			StartSettingsPerfFixedWindow("settings_subtab_switch", SettingsPerfContextName(), CurrentQmUiPerfPage(), aTab, 30);
+			str_format(aTab, sizeof(aTab), "%d", m_ExClientSettingsTab);
+			StartSettingsPerfFixedWindow("settings_subtab_switch", SettingsPerfContextName(), CurrentExUiPerfPage(), aTab, 30);
 		}
 	}
 	if(!CollectingMenuTextPlan)
 	{
 		m_SettingsPerfLastPage = g_Config.m_UiSettingsPage;
 		m_SettingsPerfLastTClientTab = m_TClientSettingsTab;
-		m_SettingsPerfLastQmClientTab = m_QmClientSettingsTab;
+		m_SettingsPerfLastExClientTab = m_ExClientSettingsTab;
 
 		m_SettingsRuntimeMetadata.m_LastPage = g_Config.m_UiSettingsPage;
 		m_SettingsRuntimeMetadata.m_Valid = true;
@@ -1492,9 +1492,9 @@ void CMenus::RenderSettings(CUIRect MainView)
 		{
 			char aSettingsPerfTab[16];
 			const char *pSettingsPerfTab = "none";
-			if(g_Config.m_UiSettingsPage == SETTINGS_QMCLIENT)
+			if(g_Config.m_UiSettingsPage == SETTINGS_EXCLIENT)
 			{
-				str_format(aSettingsPerfTab, sizeof(aSettingsPerfTab), "%d", m_QmClientSettingsTab);
+				str_format(aSettingsPerfTab, sizeof(aSettingsPerfTab), "%d", m_ExClientSettingsTab);
 				pSettingsPerfTab = aSettingsPerfTab;
 			}
 			else if(g_Config.m_UiSettingsPage == SETTINGS_TCLIENT)
@@ -1549,9 +1549,9 @@ void CMenus::RenderSettings(CUIRect MainView)
 		{
 			char aSettingsPerfTab[16];
 			const char *pSettingsPerfTab = "none";
-			if(g_Config.m_UiSettingsPage == SETTINGS_QMCLIENT)
+			if(g_Config.m_UiSettingsPage == SETTINGS_EXCLIENT)
 			{
-				str_format(aSettingsPerfTab, sizeof(aSettingsPerfTab), "%d", m_QmClientSettingsTab);
+				str_format(aSettingsPerfTab, sizeof(aSettingsPerfTab), "%d", m_ExClientSettingsTab);
 				pSettingsPerfTab = aSettingsPerfTab;
 			}
 			else if(g_Config.m_UiSettingsPage == SETTINGS_TCLIENT)
@@ -1569,9 +1569,9 @@ void CMenus::RenderSettings(CUIRect MainView)
 	{
 		char aSettingsPerfTab[16];
 		const char *pSettingsPerfTab = "none";
-		if(g_Config.m_UiSettingsPage == SETTINGS_QMCLIENT)
+		if(g_Config.m_UiSettingsPage == SETTINGS_EXCLIENT)
 		{
-			str_format(aSettingsPerfTab, sizeof(aSettingsPerfTab), "%d", m_QmClientSettingsTab);
+			str_format(aSettingsPerfTab, sizeof(aSettingsPerfTab), "%d", m_ExClientSettingsTab);
 			pSettingsPerfTab = aSettingsPerfTab;
 		}
 		else if(g_Config.m_UiSettingsPage == SETTINGS_TCLIENT)
@@ -1630,11 +1630,11 @@ bool CMenus::RenderHslaScrollbars(CUIRect *pRect, unsigned int *pColor, bool Alp
 	Preview.Margin(PreviewMargin, &Preview);
 	Preview.Draw(color_cast<ColorRGBA>(Color.UnclampLighting(DarkestLight)), IGraphics::CORNER_ALL, ui_token::radius::BASE + PreviewMargin);
 
-	const qm_picker_color::STrackOptions TrackOptions{DarkestLight, true};
-	const auto RenderTrack = [&](CUIRect Rail, const qm_picker_color::SChannelTrack &Track) {
+	const ex_picker_color::STrackOptions TrackOptions{DarkestLight, true};
+	const auto RenderTrack = [&](CUIRect Rail, const ex_picker_color::SChannelTrack &Track) {
 		if(Ui()->DrawingSuppressed() || Track.m_NumStops < 2 || Rail.w <= 0.0f || Rail.h <= 0.0f)
 			return;
-		SQmColorGradient Gradient;
+		SExColorGradient Gradient;
 		Gradient.m_NumColors = std::min(Track.m_NumStops, (int)Gradient.m_aColors.size());
 		std::copy_n(Track.m_aStops.begin(), Gradient.m_NumColors, Gradient.m_aColors.begin());
 		SRoundedSurfaceParams Params;
@@ -1674,8 +1674,8 @@ bool CMenus::RenderHslaScrollbars(CUIRect *pRect, unsigned int *pColor, bool Alp
 		Ui()->DoLabel(&Label, aBuf, Metrics.m_BodySize, TEXTALIGN_ML);
 
 		const ColorRGBA DisplayedColor = color_cast<ColorRGBA>(Color.UnclampLighting(DarkestLight));
-		const qm_picker_color::SChannelTrack Track = qm_picker_color::ResolveChannelTrack(
-			qm_picker_color::ETrackSpace::HSLA,
+		const ex_picker_color::SChannelTrack Track = ex_picker_color::ResolveChannelTrack(
+			ex_picker_color::ETrackSpace::HSLA,
 			i,
 			color_cast<ColorHSVA>(Color),
 			DisplayedColor,
@@ -1711,7 +1711,7 @@ void CMenus::RenderSettingsAppearance(CUIRect MainView)
 	MainView = AppearanceSubTabs.m_ContentRect;
 	const float TabWidth = TabBar.w / (float)NUMBER_OF_APPEARANCE_TABS;
 	static CButtonContainer s_aPageTabs[NUMBER_OF_APPEARANCE_TABS] = {};
-	static CQmLocalizedLabelCache s_AppearanceTabNames;
+	static CExLocalizedLabelCache s_AppearanceTabNames;
 	s_AppearanceTabNames.Refresh(g_Config.m_ClLanguagefile,
 		{
 			Localizable("HUD"),
@@ -1765,7 +1765,7 @@ void CMenus::RenderSettingsDDNet(CUIRect MainView)
 	const CUIRect TabBar = DDNetSubTabs.m_TabBarRect;
 	const float TabWidth = TabBar.w / (float)NUMBER_OF_DDNET_TABS;
 	static CButtonContainer s_aDdnetPageTabs[NUMBER_OF_DDNET_TABS] = {};
-	static CQmLocalizedLabelCache s_DdnetTabNames;
+	static CExLocalizedLabelCache s_DdnetTabNames;
 	s_DdnetTabNames.Refresh(g_Config.m_ClLanguagefile,
 		{
 			Localizable("General"),
@@ -1775,15 +1775,15 @@ void CMenus::RenderSettingsDDNet(CUIRect MainView)
 	CUIRect DdnetTabsRemainder = TabBar;
 	for(int Tab = DDNET_TAB_GENERAL; Tab < NUMBER_OF_DDNET_TABS; ++Tab)
 		DdnetTabsRemainder.VSplitLeft(TabWidth, &aDdnetTabSlots[Tab], &DdnetTabsRemainder);
-	const int ActiveDdnetTab = std::clamp(g_Config.m_QmDdnetTab, (int)DDNET_TAB_GENERAL, (int)NUMBER_OF_DDNET_TABS - 1);
-	if(g_Config.m_QmDdnetTab != ActiveDdnetTab)
-		g_Config.m_QmDdnetTab = ActiveDdnetTab;
+	const int ActiveDdnetTab = std::clamp(g_Config.m_ExDdnetTab, (int)DDNET_TAB_GENERAL, (int)NUMBER_OF_DDNET_TABS - 1);
+	if(g_Config.m_ExDdnetTab != ActiveDdnetTab)
+		g_Config.m_ExDdnetTab = ActiveDdnetTab;
 	const IUiContext DdnetTabBarCtx = TabBarUiContext();
 	const int SelectedDdnetTab = ui_widget::CapsuleTabBar(DdnetTabBarCtx, MakeUiScopeHash("settings_ddnet_tabs_capsule"), aDdnetTabSlots, NUMBER_OF_DDNET_TABS, ActiveDdnetTab, SettingsCapsuleTabBarStyle());
 	// 预暖/测量趟只画不提交：页签切换必须由真实输入驱动。
 	const int EffectiveDdnetTab = SelectedDdnetTab >= 0 && SelectedDdnetTab < NUMBER_OF_DDNET_TABS ? SelectedDdnetTab : ActiveDdnetTab;
 	if(!Ui()->RenderOnly())
-		g_Config.m_QmDdnetTab = EffectiveDdnetTab;
+		g_Config.m_ExDdnetTab = EffectiveDdnetTab;
 	for(int Tab = DDNET_TAB_GENERAL; Tab < NUMBER_OF_DDNET_TABS; ++Tab)
 		DoButton_MenuTab(&s_aDdnetPageTabs[Tab], s_DdnetTabNames.Get(Tab), EffectiveDdnetTab == Tab, &aDdnetTabSlots[Tab], IGraphics::CORNER_ALL, nullptr, nullptr, nullptr, nullptr, 4.0f, nullptr, nullptr, ui_token::settings::TAB_FONT_SIZE, true);
 	// 子页签直接对应卡片目录页 key：卡片归属页由注册表决定，这里只决定渲染哪一页。
@@ -1798,7 +1798,7 @@ CUi::EPopupMenuFunctionResult CMenus::PopupMapPicker(void *pContext, CUIRect Vie
 	static CListBox s_ListBox;
 	s_ListBox.SetActive(Active);
 	s_ListBox.SetWheelOwnerPriority(EUiWheelOwnerPriority::POPUP);
-	s_ListBox.SetScrollProfile(EQmScrollProfile::POPUP_LIST);
+	s_ListBox.SetScrollProfile(EExScrollProfile::POPUP_LIST);
 	s_ListBox.DoStart(20.0f, pPopupContext->m_vMaps.size(), 1, 3, -1, &View, false);
 	// 行内图标与文件名同一字号：图标盒传 IconBox(字号)，绘制出来字形才等于文字。
 	const float MapRowTextSize = ResolveSettingsContentMetrics(View.w).m_SmallSize;
@@ -1823,28 +1823,28 @@ CUi::EPopupMenuFunctionResult CMenus::PopupMapPicker(void *pContext, CUIRect Vie
 		if(Map.m_IsDirectory)
 			str_append(aLabelText, "/");
 
-		EQmIcon IconType;
+		EExIcon IconType;
 		const char *pIconType;
 		if(!Map.m_IsDirectory)
 		{
-			IconType = EQmIcon::MAP;
+			IconType = EExIcon::MAP;
 			pIconType = FONT_ICON_MAP;
 		}
 		else
 		{
 			if(!str_comp(Map.m_aFilename, ".."))
 			{
-				IconType = EQmIcon::FOLDER_TREE;
+				IconType = EExIcon::FOLDER_TREE;
 				pIconType = FONT_ICON_FOLDER_TREE;
 			}
 			else
 			{
-				IconType = EQmIcon::FOLDER;
+				IconType = EExIcon::FOLDER;
 				pIconType = FONT_ICON_FOLDER;
 			}
 		}
 
-		pMenus->Ui()->DoLabel_QmIcon(&Icon, IconType, pIconType, MapRowIconBox, TEXTALIGN_ML);
+		pMenus->Ui()->DoLabel_ExIcon(&Icon, IconType, pIconType, MapRowIconBox, TEXTALIGN_ML);
 
 		pMenus->Ui()->DoLabel(&Label, aLabelText, MapRowTextSize, TEXTALIGN_ML);
 	}

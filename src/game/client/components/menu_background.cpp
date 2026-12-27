@@ -1,7 +1,7 @@
 #include "menu_background.h"
 
-#include "qmclient/menu_background_prepare.h"
-#include "qmclient/theme_icon_load_job.h"
+#include "exclient/menu_background_prepare.h"
+#include "exclient/theme_icon_load_job.h"
 #include "theme_scan.h"
 
 #include <base/log.h>
@@ -450,7 +450,7 @@ void CMenuBackground::ProcessThemeIconJobs()
 			continue;
 		}
 
-		CQmThemeIconLoadJob::SResult Result = pJob->TakeResult();
+		CExThemeIconLoadJob::SResult Result = pJob->TakeResult();
 		auto ThemeIt = std::find_if(m_vThemes.begin(), m_vThemes.end(), [&](const CTheme &Theme) {
 			return Theme.m_SelectionName == Result.m_ThemeName;
 		});

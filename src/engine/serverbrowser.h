@@ -131,7 +131,7 @@ public:
 	int m_NumFilteredPlayers;
 	bool m_RequiresLogin;
 	// 游戏层推送的该服在线梦客户端人数（含 Arg）。
-	int m_QmClientCount = 0;
+	int m_ExClientCount = 0;
 
 	static int EstimateLatency(int Loc1, int Loc2);
 	static bool ParseLocation(int *pResult, const char *pString);
@@ -307,8 +307,8 @@ public:
 		SORT_NUMPLAYERS - Sort after how many players there are on the server.
 		SORT_NUMFRIENDS - Sort after how many friends there are on the server.
 		SORT_FAVORITES - Sort by favorite status, number of players and then ping.
-		SORT_QM_CLIENTS - Sort by the number of Qm clients online on the server.
-		SORT_DIFFICULTY - Sort by map difficulty stars (QmClient map difficulty catalog, unknown maps last).
+		SORT_EX_CLIENTS - Sort by the number of Ex clients online on the server.
+		SORT_DIFFICULTY - Sort by map difficulty stars (ExClient map difficulty catalog, unknown maps last).
 	*/
 	enum
 	{
@@ -319,7 +319,7 @@ public:
 		SORT_NUMPLAYERS,
 		SORT_NUMFRIENDS,
 		SORT_FAVORITES,
-		SORT_QM_CLIENTS,
+		SORT_EX_CLIENTS,
 		SORT_DIFFICULTY,
 	};
 
@@ -355,9 +355,9 @@ public:
 		int64_t m_RequestTime;
 		bool m_RequestIgnoreInfo;
 		int m_GotInfo;
-		// QmClient: 该条目的补测请求已入队且尚未收到回复。
+		// ExClient: 该条目的补测请求已入队且尚未收到回复。
 		bool m_PingProbePending = false;
-		// QmClient: 该条目的补测请求被释放且没等到回复。本次列表生命周期内不再
+		// ExClient: 该条目的补测请求被释放且没等到回复。本次列表生命周期内不再
 		// 自动重试，把探测机会让给同 IP 的其他端口实例；列表刷新后条目重建，
 		// 允许重新尝试。
 		bool m_PingProbeFailed = false;
@@ -391,14 +391,14 @@ public:
 	virtual bool IsServerlistStale() const { return false; }
 	virtual int LoadingProgression() const = 0;
 	virtual uint64_t FriendListRevision() const = 0;
-	// QmClient: 当前客户端自身的位置分类（br_location 或 geoip 推断）。
+	// ExClient: 当前客户端自身的位置分类（br_location 或 geoip 推断）。
 	// 与服务器 m_Location 同一套枚举；用于「同地区服务器延迟列显示绿色」。
 	virtual int GetCurrentClientLocation() const = 0;
-	// QmClient: 给单个服务器补测一次延迟（GETINFO 只测 ping，不回写服务器信息）。
+	// ExClient: 给单个服务器补测一次延迟（GETINFO 只测 ping，不回写服务器信息）。
 	// 已有可用实测值、已在请求队列中、本次列表生命周期内补测失败过，或同一 IP
 	// 刚探测过时忽略。
 	virtual void RequestServerPing(const NETADDR &Addr) = 0;
-	// QmClient: 国服判定。地区为中国、社区 id 含 "chn" 或服务器名含 "CHN" 时
+	// ExClient: 国服判定。地区为中国、社区 id 含 "chn" 或服务器名含 "CHN" 时
 	// 成立；可见行补测和名称列短名共用这一口径。
 	virtual bool IsChineseServer(const CServerInfo &Info) const = 0;
 
@@ -417,7 +417,7 @@ public:
 	virtual const CServerInfo *SortedGet(int Index) const = 0;
 	// 中心服下发的在线分布（"ip:port" → 人数），游戏层在分布更新时推送。
 	// 完整准备失败时保留原计数和排序状态，并返回false。
-	virtual bool SetQmClientServerCounts(const std::unordered_map<std::string, int> &Counts) = 0;
+	virtual bool SetExClientServerCounts(const std::unordered_map<std::string, int> &Counts) = 0;
 
 	virtual const std::vector<CCommunity> &Communities() const = 0;
 	virtual const CCommunity *Community(const char *pCommunityId) const = 0;
@@ -443,7 +443,7 @@ public:
 
 	virtual CServerEntry *Find(const NETADDR &Addr) = 0;
 	virtual int GetCurrentType() = 0;
-	// QmClient: 当前页签实际生效的排序。None 社区页签默认按延迟升序，
+	// ExClient: 当前页签实际生效的排序。None 社区页签默认按延迟升序，
 	// 其他页签继续使用 br_sort/br_sort_order。
 	virtual int GetSortColumn() const = 0;
 	virtual int GetSortOrder() const = 0;

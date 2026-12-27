@@ -1,7 +1,7 @@
 #include <engine/shared/datafile.h>
 #include <engine/shared/map.h>
 
-#include <game/client/components/qmclient/map_preview_panel.h>
+#include <game/client/components/exclient/map_preview_panel.h>
 #include <game/layers.h>
 #include <game/map/map_renderer.h>
 
@@ -195,11 +195,11 @@ namespace
 		CLayers m_Layers;
 		CPreviewPreparationGraphics m_Graphics;
 		CPreviewPreparationImages m_Images;
-		CQmMapPreviewLayerPreparation m_Preparation;
+		CExMapPreviewLayerPreparation m_Preparation;
 		std::unique_ptr<CPreviewPreparationRenderer> m_pRenderer;
 		std::unique_ptr<CPreviewPreparationRenderer> m_pCompleteRenderer;
 		int m_RetryFactoryCalls = 0;
-		CQmMapPreviewCacheEntries<SPreviewCacheEntry> m_Cache{&m_Graphics};
+		CExMapPreviewCacheEntries<SPreviewCacheEntry> m_Cache{&m_Graphics};
 
 		void SetUp() override
 		{
@@ -412,7 +412,7 @@ TEST_F(MapPreviewLayerRetryIntegration, CandidateAllocationFailureKeepsSourcesAv
 TEST_F(MapPreviewLayerRetryIntegration, FailedRequestedRendererKeepsTheAlreadyCompleteRendererAndItsBuffers)
 {
 	m_pCompleteRenderer = CreateRenderer();
-	CQmMapPreviewLayerPreparation CompletePreparation;
+	CExMapPreviewLayerPreparation CompletePreparation;
 	bool Complete = false;
 	for(int Step = 0; Step < 4 && !Complete; ++Step)
 		Complete = CompletePreparation.Advance(m_pCompleteRenderer, 0.0f);
@@ -456,14 +456,14 @@ TEST_F(MapPreviewLayerRetryIntegration, FailedLruCleanupRetainsTheOwnerAndOtherR
 	EXPECT_EQ(m_Cache.Size(), 3U);
 	EXPECT_EQ(m_Cache.Find("old"), pOld);
 	EXPECT_TRUE(pOld->m_Retiring);
-	EXPECT_TRUE(CQmMapPreviewCacheEntries<SPreviewCacheEntry>::IsInitializing(pOld));
-	EXPECT_TRUE(CQmMapPreviewCacheEntries<SPreviewCacheEntry>::IsInitializing(nullptr));
+	EXPECT_TRUE(CExMapPreviewCacheEntries<SPreviewCacheEntry>::IsInitializing(pOld));
+	EXPECT_TRUE(CExMapPreviewCacheEntries<SPreviewCacheEntry>::IsInitializing(nullptr));
 	EXPECT_TRUE(pObservation->m_Cancelled);
 	EXPECT_EQ(pObservation->m_Destroyed, 0);
 	EXPECT_TRUE(pOld->m_pMap->IsLoaded());
 	EXPECT_EQ(m_Graphics.m_Buffers, Buffers);
 	EXPECT_EQ(m_Graphics.m_Containers, Containers);
-	EXPECT_FALSE(CQmMapPreviewCacheEntries<SPreviewCacheEntry>::IsInitializing(pRecent));
+	EXPECT_FALSE(CExMapPreviewCacheEntries<SPreviewCacheEntry>::IsInitializing(pRecent));
 	EXPECT_TRUE(pRecent->m_pRenderer->AdvanceMapLoad(1));
 	EXPECT_TRUE(pNewest->m_pRenderer->AdvanceMapLoad(1));
 	EXPECT_TRUE(m_Cache.MakeRoom(1.01f));
@@ -496,7 +496,7 @@ TEST_F(MapPreviewLayerRetryIntegration, RetiringAFailedLayerKeepsItsBareBufferUn
 {
 	auto *pEntry = m_Cache.Insert(CreateCacheEntry("partial", 0.0f));
 	pEntry->m_pRenderer->m_Renderer.BeginLoad(ERenderType::RENDERTYPE_FULL_DESIGN, pEntry->m_pLayers.get(), pEntry->m_pImages.get(), nullptr);
-	CQmMapPreviewLayerPreparation Preparation;
+	CExMapPreviewLayerPreparation Preparation;
 	m_Graphics.m_ContainerFailure = CPreviewPreparationGraphics::EFailure::ALLOCATION;
 	m_Graphics.m_FailObjectDelete = true;
 	EXPECT_FALSE(Preparation.Advance(pEntry->m_pRenderer, 0.0f));
@@ -666,7 +666,7 @@ TEST_F(MapPreviewLayerRetryIntegration, GraphicsResetSkipsOldGpuDeletesAndKeepsN
 
 TEST_F(MapPreviewLayerRetryIntegration, TerminalCacheDestructionDoesNotCallTheClosedGraphicsBackend)
 {
-	auto pCache = std::make_unique<CQmMapPreviewCacheEntries<SPreviewCacheEntry>>(&m_Graphics);
+	auto pCache = std::make_unique<CExMapPreviewCacheEntries<SPreviewCacheEntry>>(&m_Graphics);
 	auto *pEntry = pCache->Insert(CreateCacheEntry("terminal", 0.0f));
 	const auto pObservation = pEntry->m_pObservation;
 	m_Graphics.m_FailContainerDelete = true;

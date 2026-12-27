@@ -7,7 +7,7 @@
 namespace QrcTestFixture
 {
 	// 由 Python 验证脚本(tmp/verify_qrc.py 算法)构造的固定向量:
-	// 明文(XML 包裹 rlrc) -> zlib -> 3DES 加密 -> QMC1 XOR(全局偏移) -> 魔数头。
+	// 明文(XML 包裹 rlrc) -> zlib -> 3DES 加密 -> EXC1 XOR(全局偏移) -> 魔数头。
 	// 明文:
 	//   <?xml version="1.0" encoding="utf-8"?>
 	//   <QrcInfos>

@@ -12,7 +12,7 @@
 #include <generated/protocol.h>
 #include <generated/protocol7.h>
 
-#include <game/client/qm_title_effect.h>
+#include <game/client/ex_title_effect.h>
 #include <game/client/skin.h>
 #include <game/client/ui_rect.h>
 
@@ -118,8 +118,8 @@ public:
 		m_ColorBody = ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f);
 		m_ColorFeet = ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f);
 		m_OutlineColor = ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f);
-		m_QmSkinOutlineColor = ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f);
-		m_QmSkinOutlineWidth = 0;
+		m_ExSkinOutlineColor = ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f);
+		m_ExSkinOutlineWidth = 0;
 		m_Size = 1.0f;
 		m_GotAirJump = true;
 		m_TeeRenderFlags = 0;
@@ -223,8 +223,8 @@ public:
 	ColorRGBA m_ColorBody;
 	ColorRGBA m_ColorFeet;
 	ColorRGBA m_OutlineColor;
-	ColorRGBA m_QmSkinOutlineColor;
-	int m_QmSkinOutlineWidth;
+	ColorRGBA m_ExSkinOutlineColor;
+	int m_ExSkinOutlineWidth;
 	float m_Size;
 	bool m_GotAirJump;
 	int m_TeeRenderFlags;
@@ -254,7 +254,7 @@ public:
 				pSource.reset();
 			for(auto &pSource : m_apChatAvatarColorable)
 				pSource.reset();
-			for(auto &pOutline : m_apQmSkinOutlines)
+			for(auto &pOutline : m_apExSkinOutlines)
 				pOutline.reset();
 		}
 
@@ -268,9 +268,9 @@ public:
 		int m_HatSpriteIndex;
 		ColorRGBA m_BotColor;
 		// 聊天导出的六人皮肤头像素材，按部件与原始/可着色两套分别持有；皮肤描边同样按部件持有。
-		std::shared_ptr<CQmSkinOutline> m_apQmSkinOutlines[protocol7::NUM_SKINPARTS];
-		std::shared_ptr<const QmChatAvatar::SSource> m_apChatAvatarOriginal[protocol7::NUM_SKINPARTS];
-		std::shared_ptr<const QmChatAvatar::SSource> m_apChatAvatarColorable[protocol7::NUM_SKINPARTS];
+		std::shared_ptr<CExSkinOutline> m_apExSkinOutlines[protocol7::NUM_SKINPARTS];
+		std::shared_ptr<const ExChatAvatar::SSource> m_apChatAvatarOriginal[protocol7::NUM_SKINPARTS];
+		std::shared_ptr<const ExChatAvatar::SSource> m_apChatAvatarColorable[protocol7::NUM_SKINPARTS];
 
 		const IGraphics::CTextureHandle &PartTexture(int Part) const
 		{
@@ -361,7 +361,7 @@ inline float SkinChangeTransitionIntensityScale(int Intensity)
 	return std::clamp(Intensity, 0, 300) / 100.0f;
 }
 
-inline float QmEvaluateVisualEasing(float Progress, int Easing)
+inline float ExEvaluateVisualEasing(float Progress, int Easing)
 {
 	Progress = ClampSkinChangeTransitionProgress(Progress);
 	switch(ClampSkinChangeTransitionEasing(Easing))
@@ -438,7 +438,7 @@ inline SSkinChangeTransitionBlend ComputeSkinChangeTransitionBlend(float Progres
 	Progress = ClampSkinChangeTransitionProgress(Progress);
 	TransitionType = ClampSkinChangeTransitionType(TransitionType);
 
-	const float EaseOut = QmEvaluateVisualEasing(Progress, Easing);
+	const float EaseOut = ExEvaluateVisualEasing(Progress, Easing);
 	const float AlphaProgress = std::clamp(EaseOut, 0.0f, 1.0f);
 	const float Enter = 1.0f - EaseOut;
 	const float IntensityScale = SkinChangeTransitionIntensityScale(Intensity);
@@ -652,15 +652,15 @@ inline bool HasTeePreviewLayer(int TeeRenderFlags, int PreviewLayer)
 
 enum
 {
-	QM_TEXT_EFFECT_BORDER = 1 << 0,
-	QM_TEXT_EFFECT_GRADIENT = 1 << 1,
-	QM_TEXT_EFFECT_RAINBOW = 1 << 2,
-	QM_TEXT_EFFECT_GLOW = 1 << 3,
-	// QmClient：名牌文字特效每帧允许的绘制次数；-1 表示不限制（满档，等同历史行为）。
-	QM_TEXT_EFFECT_DRAWS_UNLIMITED = -1,
+	EX_TEXT_EFFECT_BORDER = 1 << 0,
+	EX_TEXT_EFFECT_GRADIENT = 1 << 1,
+	EX_TEXT_EFFECT_RAINBOW = 1 << 2,
+	EX_TEXT_EFFECT_GLOW = 1 << 3,
+	// ExClient：名牌文字特效每帧允许的绘制次数；-1 表示不限制（满档，等同历史行为）。
+	EX_TEXT_EFFECT_DRAWS_UNLIMITED = -1,
 };
 
-struct SQmTextEffectRenderStyle
+struct SExTextEffectRenderStyle
 {
 	int m_Effects = 0;
 	ColorRGBA m_TextColor = ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f);
@@ -671,12 +671,12 @@ struct SQmTextEffectRenderStyle
 	float m_BorderRange = 1.0f;
 	float m_GlowRange = 0.0f;
 	float m_Time = 0.0f;
-	// QmClient：本帧允许的特效绘制次数（不含本体），由名牌的自适应档位写入；
-	// QM_TEXT_EFFECT_DRAWS_UNLIMITED 表示满档。设置页预览不写这个字段，因此永远是满档。
-	int m_MaxEffectDraws = QM_TEXT_EFFECT_DRAWS_UNLIMITED;
+	// ExClient：本帧允许的特效绘制次数（不含本体），由名牌的自适应档位写入；
+	// EX_TEXT_EFFECT_DRAWS_UNLIMITED 表示满档。设置页预览不写这个字段，因此永远是满档。
+	int m_MaxEffectDraws = EX_TEXT_EFFECT_DRAWS_UNLIMITED;
 };
 
-// QmClient：旧版 Calamity 语义的头衔绘制参数已移到 qm_title_effect.h（与「抛光」档同处一处，
+// ExClient：旧版 Calamity 语义的头衔绘制参数已移到 ex_title_effect.h（与「抛光」档同处一处，
 // 便于对比两套效果的差异）。描边是固定半径的 8 方向偏移（Calamity 的 ExoticRainbow / BurnishedAuric 用 2 像素）；
 // 辉光是沿圆周均布的加法混合副本，半径带 sin^5 呼吸、整圈随时间旋转，
 // 对应 Calamity 的 16 份 / 半径 4 + 16*sine。
@@ -709,9 +709,9 @@ public:
 	void RenderCursor(vec2 Center, float Size, float Alpha = 1.0f) const;
 	void RenderResizeCursor(vec2 Center, float Size, float Alpha = 1.0f) const;
 	void RenderIcon(int ImageId, int SpriteId, const CUIRect *pRect, const ColorRGBA *pColor = nullptr) const;
-	void RenderTextContainerWithEffects(const STextContainerIndex &TextContainerIndex, const SQmTextEffectRenderStyle &Style, float X, float Y) const;
-	void RenderTitleContainerWithPolishedEffects(const STextContainerIndex &TextContainerIndex, const SQmTitlePolishStyle &Style, float X, float Y) const;
-	void RenderTitleContainerWithCalamityEffects(const STextContainerIndex &TextContainerIndex, const SQmTitleEffectStyle &Style, float X, float Y) const;
+	void RenderTextContainerWithEffects(const STextContainerIndex &TextContainerIndex, const SExTextEffectRenderStyle &Style, float X, float Y) const;
+	void RenderTitleContainerWithPolishedEffects(const STextContainerIndex &TextContainerIndex, const SExTitlePolishStyle &Style, float X, float Y) const;
+	void RenderTitleContainerWithCalamityEffects(const STextContainerIndex &TextContainerIndex, const SExTitleEffectStyle &Style, float X, float Y) const;
 
 	// larger rendering methods
 	static void GetRenderTeeBodySize(const CAnimState *pAnim, const CTeeRenderInfo *pInfo, vec2 &BodyOffset, float &Width, float &Height);

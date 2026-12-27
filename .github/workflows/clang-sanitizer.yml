@@ -24,7 +24,7 @@ jobs:
 
     - name: Classify changed paths
       id: changed
-      run: python3 qmclient_scripts/gate/tools/ci_changed_paths.py
+      run: python3 exclient_scripts/gate/tools/ci_changed_paths.py
 
   check-clang-san:
     needs: changes
@@ -60,7 +60,7 @@ jobs:
         cd clang-sanitizer
         export CC=clang
         export CXX=clang++
-        # vptr 检查要求被访问的完整类层级都链接进同一二进制；testrunner/qm-ui-popup-tests
+        # vptr 检查要求被访问的完整类层级都链接进同一二进制；testrunner/ex-ui-popup-tests
         # 只链接部分生产编译单元（如编辑器图层与 menus），为 partial 链接集单独关闭该子项，
         # 其余 ASan/UBSan 检查保持开启。
         SAN_FLAGS="-fsanitize=address,undefined,leak -fno-sanitize=vptr -fsanitize-recover=all -fno-omit-frame-pointer -fno-common -Werror"
@@ -151,7 +151,7 @@ jobs:
         cd clang-sanitizer
         rm -f integration_*/SAN.*
         set +e
-        python ../qmclient_scripts/integration/ddnet_integration.py --test-mastersrv . 2>&1 | tee ../clang-sanitizer-integration.log
+        python ../exclient_scripts/integration/ddnet_integration.py --test-mastersrv . 2>&1 | tee ../clang-sanitizer-integration.log
         integration_test_result=$?
         set -e
         failed=false
@@ -197,7 +197,7 @@ jobs:
     - name: Summarize ASan and UBSan
       if: always()
       run: |
-        python3 qmclient_scripts/gate/tools/ci_summary.py \
+        python3 exclient_scripts/gate/tools/ci_summary.py \
           --kind sanitizer \
           --status "${{ job.status }}" \
           --logs clang-sanitizer-configure.log clang-sanitizer-build.log clang-sanitizer-client.log clang-sanitizer-server.log clang-sanitizer-tests.log clang-sanitizer-mastersrv.log clang-sanitizer-integration.log clang-sanitizer-sanitizer.log \

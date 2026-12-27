@@ -72,11 +72,11 @@ void EnsureDefaultAssetVisible(std::vector<std::string> &vAssetNames);
 // 用户不必自己造透明图；开启 ex_blank_asset_fallback 时绘制默认资源，保留选择。
 void EnsureBlankAssetVisible(std::vector<std::string> &vAssetNames);
 
-inline constexpr const char *QM_BLANK_ASSET_NAME = "blank";
+inline constexpr const char *EX_BLANK_ASSET_NAME = "blank";
 
 inline bool IsBlankAssetName(std::string_view AssetName)
 {
-	return AssetName == QM_BLANK_ASSET_NAME;
+	return AssetName == EX_BLANK_ASSET_NAME;
 }
 
 // 实体材质加载与预览共用解析后的路径和透明状态，虚拟 blank 不探测同名磁盘资源。

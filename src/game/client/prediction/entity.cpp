@@ -3,7 +3,7 @@
 
 #include "entity.h"
 
-#include <game/client/components/qmclient/collision_position.h>
+#include <game/client/components/exclient/collision_position.h>
 #include <game/collision.h>
 #include <game/mapitems.h>
 
@@ -61,7 +61,7 @@ CEntity::~CEntity()
 
 bool CEntity::GameLayerClipped(vec2 CheckPos)
 {
-	if(!QmCollision::CanRoundPosition(CheckPos))
+	if(!ExCollision::CanRoundPosition(CheckPos))
 		return true;
 	return round_to_int(CheckPos.x) / 32 < -200 || round_to_int(CheckPos.x) / 32 > static_cast<int64_t>(Collision()->GetWidth()) + 200 ||
 	       round_to_int(CheckPos.y) / 32 < -200 || round_to_int(CheckPos.y) / 32 > static_cast<int64_t>(Collision()->GetHeight()) + 200;

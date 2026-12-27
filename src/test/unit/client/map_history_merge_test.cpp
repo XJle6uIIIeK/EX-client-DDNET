@@ -4,7 +4,7 @@
 
 #include <string>
 
-using namespace QmMapHistory;
+using namespace ExMapHistory;
 
 TEST(MapHistoryMerge, CollectionKeepsFirstAppearanceOrderInsteadOfIdentityOrder)
 {

@@ -19,7 +19,7 @@
 #include <stdexcept>
 #include <vector>
 
-namespace QmHudEditor
+namespace ExHudEditor
 {
 	// 对齐参考线（屏幕中线、其它 HUD 模块）的邻近吸附半径。
 	inline constexpr float SNAP_DISTANCE = 6.0f;
@@ -335,7 +335,7 @@ namespace QmHudEditor
 		const float ScreenCenterX = ScreenStartX + ScreenWidth * 0.5f;
 		return VisibleCenterX <= ScreenCenterX ? EHorizontalFlow::LeftToRight : EHorizontalFlow::RightToLeft;
 	}
-} // namespace QmHudEditor
+} // namespace ExHudEditor
 
 enum class EHudEditorElement
 {
@@ -369,7 +369,7 @@ enum class EHudEditorElement
 	Count,
 };
 
-namespace QmHudEditor
+namespace ExHudEditor
 {
 	struct SVisibleElement
 	{
@@ -555,7 +555,7 @@ namespace QmHudEditor
 			return true;
 		}
 	};
-} // namespace QmHudEditor
+} // namespace ExHudEditor
 
 class CHudEditor : public CComponent
 {
@@ -575,7 +575,7 @@ public:
 		bool m_AnchoredRight = false;
 		bool m_AnchoredTop = false;
 		bool m_AnchoredBottom = false;
-		QmHudEditor::SEdgeMargin m_EdgeMargin{};
+		ExHudEditor::SEdgeMargin m_EdgeMargin{};
 	};
 
 	CHudEditor();
@@ -593,33 +593,33 @@ public:
 	bool IsActive() const { return m_Active; }
 	void BeginRenderFrame();
 	void UpdateVisibleRect(EHudEditorElement Element, const CUIRect &RenderedRect);
-	const QmHudEditor::SElementState &LayoutState(EHudEditorElement Element) { return EnsureState(Element); }
+	const ExHudEditor::SElementState &LayoutState(EHudEditorElement Element) { return EnsureState(Element); }
 
 	STransformScope PreviewTransform(EHudEditorElement Element, const CUIRect &DefaultRect, bool Scalable = true);
 	STransformScope PreviewTransform(EHudEditorElement Element, const CUIRect &TransformRect, const CUIRect &VisibleRect, bool Scalable = true);
-	STransformScope PreviewTransform(EHudEditorElement Element, const CUIRect &TransformRect, const CUIRect &VisibleRect, const QmHudEditor::SEdgeMargin &EdgeMargin, bool Scalable = true);
+	STransformScope PreviewTransform(EHudEditorElement Element, const CUIRect &TransformRect, const CUIRect &VisibleRect, const ExHudEditor::SEdgeMargin &EdgeMargin, bool Scalable = true);
 	STransformScope BeginTransform(EHudEditorElement Element, const CUIRect &DefaultRect, bool Scalable = true, bool ApplyMapScreen = true);
 	STransformScope BeginTransform(EHudEditorElement Element, const CUIRect &TransformRect, const CUIRect &VisibleRect, bool Scalable = true, bool ApplyMapScreen = true);
-	STransformScope BeginTransform(EHudEditorElement Element, const CUIRect &TransformRect, const CUIRect &VisibleRect, QmHudEditor::EHorizontalPlacement HorizontalPlacement, bool Scalable = true, bool ApplyMapScreen = true, float MinimumAnchorY = QmHudEditor::NO_MINIMUM_ANCHOR_Y);
-	STransformScope BeginTransform(EHudEditorElement Element, const CUIRect &TransformRect, const CUIRect &VisibleRect, const QmHudEditor::SEdgeMargin &EdgeMargin, bool Scalable = true, bool ApplyMapScreen = true, QmHudEditor::EHorizontalPlacement HorizontalPlacement = QmHudEditor::EHorizontalPlacement::VisibleBounds, float MinimumAnchorY = QmHudEditor::NO_MINIMUM_ANCHOR_Y);
+	STransformScope BeginTransform(EHudEditorElement Element, const CUIRect &TransformRect, const CUIRect &VisibleRect, ExHudEditor::EHorizontalPlacement HorizontalPlacement, bool Scalable = true, bool ApplyMapScreen = true, float MinimumAnchorY = ExHudEditor::NO_MINIMUM_ANCHOR_Y);
+	STransformScope BeginTransform(EHudEditorElement Element, const CUIRect &TransformRect, const CUIRect &VisibleRect, const ExHudEditor::SEdgeMargin &EdgeMargin, bool Scalable = true, bool ApplyMapScreen = true, ExHudEditor::EHorizontalPlacement HorizontalPlacement = ExHudEditor::EHorizontalPlacement::VisibleBounds, float MinimumAnchorY = ExHudEditor::NO_MINIMUM_ANCHOR_Y);
 	void EndTransform(const STransformScope &Scope);
 
 private:
-	using SElementState = QmHudEditor::SElementState;
-	using SVisibleElement = QmHudEditor::SVisibleElement;
+	using SElementState = ExHudEditor::SElementState;
+	using SVisibleElement = ExHudEditor::SVisibleElement;
 
 	struct SAlignmentReferences
 	{
-		std::array<QmHudEditor::SAxisReference, static_cast<int>(EHudEditorElement::Count)> m_aXReferences{};
-		std::array<QmHudEditor::SAxisReference, static_cast<int>(EHudEditorElement::Count)> m_aYReferences{};
+		std::array<ExHudEditor::SAxisReference, static_cast<int>(EHudEditorElement::Count)> m_aXReferences{};
+		std::array<ExHudEditor::SAxisReference, static_cast<int>(EHudEditorElement::Count)> m_aYReferences{};
 		int m_XCount = 0;
 		int m_YCount = 0;
 	};
 
 	static constexpr int ELEMENT_COUNT = static_cast<int>(EHudEditorElement::Count);
-	static constexpr int POSITION_SCALE = QmHudEditor::POSITION_SCALE;
-	static constexpr int MIN_SCALE_PERCENT = QmHudEditor::MIN_SCALE_PERCENT;
-	static constexpr int MAX_SCALE_PERCENT = QmHudEditor::MAX_SCALE_PERCENT;
+	static constexpr int POSITION_SCALE = ExHudEditor::POSITION_SCALE;
+	static constexpr int MIN_SCALE_PERCENT = ExHudEditor::MIN_SCALE_PERCENT;
+	static constexpr int MAX_SCALE_PERCENT = ExHudEditor::MAX_SCALE_PERCENT;
 	static constexpr size_t UNDO_HISTORY_LIMIT = 64;
 
 	struct SLayoutSnapshot
@@ -664,11 +664,11 @@ private:
 	float m_MobileScaleStartDistance = 1.0f;
 	char m_aLayoutCache[2048] = {};
 	std::array<SElementState, ELEMENT_COUNT> m_aElementStates{};
-	std::array<QmHudEditor::CVisibleBounds, ELEMENT_COUNT> m_aVisibleBounds{};
-	QmHudEditor::CVisibleFrame m_VisibleFrame;
+	std::array<ExHudEditor::CVisibleBounds, ELEMENT_COUNT> m_aVisibleBounds{};
+	ExHudEditor::CVisibleFrame m_VisibleFrame;
 	bool m_InteractionUiActive = false;
 	bool m_InteractionFrameSkipped = false;
-	QmHudEditor::CUndoHistory<SLayoutSnapshot, UNDO_HISTORY_LIMIT> m_LayoutHistory;
+	ExHudEditor::CUndoHistory<SLayoutSnapshot, UNDO_HISTORY_LIMIT> m_LayoutHistory;
 	bool m_UndoCaptureActive = false;
 	SLayoutSnapshot m_UndoCapture{};
 
@@ -692,7 +692,7 @@ private:
 	void UpdateInteractionUi();
 	bool HandleElementDoubleClick(EHudEditorElement Element);
 	SAlignmentReferences BuildAlignmentReferences(EHudEditorElement DraggingElement) const;
-	bool ComputeTransformPlacement(EHudEditorElement Element, const CUIRect &TransformRect, const CUIRect &VisibleRect, bool Scalable, STransformScope &Scope, SVisibleElement *pVisible, const QmHudEditor::SEdgeMargin &EdgeMargin, QmHudEditor::EHorizontalPlacement HorizontalPlacement = QmHudEditor::EHorizontalPlacement::VisibleBounds, float MinimumAnchorY = QmHudEditor::NO_MINIMUM_ANCHOR_Y);
+	bool ComputeTransformPlacement(EHudEditorElement Element, const CUIRect &TransformRect, const CUIRect &VisibleRect, bool Scalable, STransformScope &Scope, SVisibleElement *pVisible, const ExHudEditor::SEdgeMargin &EdgeMargin, ExHudEditor::EHorizontalPlacement HorizontalPlacement = ExHudEditor::EHorizontalPlacement::VisibleBounds, float MinimumAnchorY = ExHudEditor::NO_MINIMUM_ANCHOR_Y);
 	static const char *ElementToken(EHudEditorElement Element);
 	static int ElementFromToken(const char *pToken);
 };

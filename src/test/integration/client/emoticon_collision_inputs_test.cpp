@@ -2,7 +2,7 @@
 
 #include <generated/protocol.h>
 
-#include <game/client/components/qmclient/emoticon_projectile.h>
+#include <game/client/components/exclient/emoticon_projectile.h>
 
 #include <gtest/gtest.h>
 
@@ -21,7 +21,7 @@ TEST(EmoticonCollisionInputs, SecureExtremeCharacterCannotEnterPlacementRay)
 	ASSERT_EQ(pSecured->m_X, std::numeric_limits<int>::max());
 	const vec2 Origin(pSecured->m_X, pSecured->m_Y);
 	const unsigned char aPixel[] = {255, 255, 255, 255};
-	QmEmoticon::CAlphaMask Mask;
+	ExEmoticon::CAlphaMask Mask;
 	Mask.Build(aPixel, 1, 1);
 	CEmoticonProjectile Projectile;
 	Projectile.Init(Origin - vec2(0.0f, 20.0f), vec2(1200.0f, -400.0f), 0);
@@ -43,7 +43,7 @@ TEST(EmoticonCollisionInputs, SecureOffMapCharacterInsideNumericRangeCanLaunch)
 	ASSERT_NE(pSecured, nullptr);
 	const vec2 Origin(pSecured->m_X, pSecured->m_Y);
 	const unsigned char aPixel[] = {255, 255, 255, 255};
-	QmEmoticon::CAlphaMask Mask;
+	ExEmoticon::CAlphaMask Mask;
 	Mask.Build(aPixel, 1, 1);
 	CEmoticonProjectile Projectile;
 	Projectile.Init(Origin - vec2(0.0f, 20.0f), vec2(1200.0f, -400.0f), 0);

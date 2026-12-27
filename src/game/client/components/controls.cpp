@@ -16,7 +16,7 @@
 #include <game/client/components/camera.h>
 #include <game/client/components/chat.h>
 #include <game/client/components/menus.h>
-#include <game/client/components/qmclient/input_state.h>
+#include <game/client/components/exclient/input_state.h>
 #include <game/client/components/scoreboard.h>
 #include <game/client/gameclient.h>
 #include <game/collision.h>
@@ -146,7 +146,7 @@ void CControls::InputDebounce(int Dummy, int Input)
 
 void CControls::ApplyInputDebounce(int Dummy, CNetObj_PlayerInput &Input) const
 {
-	if(!g_Config.m_BcInputDebounce || !IsInputDebounceAllowed())
+	if(!g_Config.m_ExInputDebounce || !IsInputDebounceAllowed())
 		return;
 
 	const CInputDebounceState &DebounceState = m_aInputDebounce[Dummy];
@@ -179,7 +179,7 @@ void CControls::ConKeyInputState(IConsole::IResult *pResult, void *pUserData)
 		return;
 
 	const int Stroke = pResult->GetInteger(0);
-	if(!Stroke && *pState->m_apVariables[g_Config.m_ClDummy] && g_Config.m_BcInputDebounce && pState->m_Input >= 0 && pState->m_pControls->IsInputDebounceAllowed())
+	if(!Stroke && *pState->m_apVariables[g_Config.m_ClDummy] && g_Config.m_ExInputDebounce && pState->m_Input >= 0 && pState->m_pControls->IsInputDebounceAllowed())
 		pState->m_pControls->InputDebounce(g_Config.m_ClDummy, pState->m_Input);
 	*pState->m_apVariables[g_Config.m_ClDummy] = Stroke;
 
@@ -196,7 +196,7 @@ void CControls::ConKeyInputCounter(IConsole::IResult *pResult, void *pUserData)
 
 	int *pVariable = pState->m_apVariables[g_Config.m_ClDummy];
 	const int Stroke = pResult->GetInteger(0);
-	*pVariable = QmInputCounterAfterEvent(*pVariable, Stroke);
+	*pVariable = ExInputCounterAfterEvent(*pVariable, Stroke);
 	if(Stroke != 0 && pState->m_IsMouseAction && g_Config.m_ClSubTickAiming && pState->m_pControls->GameClient()->m_Binds.m_HandlingNewBind)
 		pState->m_pControls->m_aMouseOnAction[g_Config.m_ClDummy] = true;
 }
@@ -377,11 +377,11 @@ int CControls::SnapInput(int *pData)
 	}
 
 	// TClient
-	if(g_Config.m_QmSayNoPop)
+	if(g_Config.m_ExSayNoPop)
 		for(auto &InputData : m_aInputData)
 			InputData.m_PlayerFlags &= ~PLAYERFLAG_CHATTING;
 
-	if(g_Config.m_QmNameplatePingCircle)
+	if(g_Config.m_ExNameplatePingCircle)
 		for(auto &InputData : m_aInputData)
 			InputData.m_PlayerFlags |= PLAYERFLAG_SCOREBOARD;
 
@@ -400,7 +400,7 @@ int CControls::SnapInput(int *pData)
 		// set the target anyway though so that we can keep seeing our surroundings,
 		// even if chat or menu are activated
 		vec2 Pos = GameClient()->m_Controls.m_aMousePos[g_Config.m_ClDummy];
-		if(g_Config.m_QmScaleMouseDistance && !GameClient()->m_Snap.m_SpecInfo.m_Active)
+		if(g_Config.m_ExScaleMouseDistance && !GameClient()->m_Snap.m_SpecInfo.m_Active)
 		{
 			const int MaxDistance = g_Config.m_ClDyncam ? g_Config.m_ClDyncamMaxDistance : g_Config.m_ClMouseMaxDistance;
 			if(MaxDistance > 5 && MaxDistance < 1000) // Don't scale if angle bind or reduces precision
@@ -431,7 +431,7 @@ int CControls::SnapInput(int *pData)
 		m_FastInputHookAction = false;
 		m_FastInputFireAction = false;
 
-		if(g_Config.m_QmScaleMouseDistance && !GameClient()->m_Snap.m_SpecInfo.m_Active)
+		if(g_Config.m_ExScaleMouseDistance && !GameClient()->m_Snap.m_SpecInfo.m_Active)
 		{
 			const int MaxDistance = g_Config.m_ClDyncam ? g_Config.m_ClDyncamMaxDistance : g_Config.m_ClMouseMaxDistance;
 			if(MaxDistance > 5 && MaxDistance < 1000) // Don't scale if angle bind or reduces precision
@@ -688,13 +688,13 @@ void CControls::ClampMousePos()
 		if(MouseDistance > MouseMax)
 			m_aMousePos[g_Config.m_ClDummy] = normalize_pre_length(m_aMousePos[g_Config.m_ClDummy], MouseDistance) * MouseMax;
 
-		if(g_Config.m_QmLimitMouseToScreen)
+		if(g_Config.m_ExLimitMouseToScreen)
 		{
 			float Width, Height;
 			Graphics()->CalcScreenParams(Graphics()->GameScreenAspect(), 1.0f, &Width, &Height);
 			Height /= 2.0f;
 			Width /= 2.0f;
-			if(g_Config.m_QmLimitMouseToScreen == 2)
+			if(g_Config.m_ExLimitMouseToScreen == 2)
 				Width = Height;
 			m_aMousePos[g_Config.m_ClDummy].y = std::clamp(m_aMousePos[g_Config.m_ClDummy].y, -Height, Height);
 			m_aMousePos[g_Config.m_ClDummy].x = std::clamp(m_aMousePos[g_Config.m_ClDummy].x, -Width, Width);
@@ -718,7 +718,7 @@ float CControls::GetMaxMouseDistance() const
 
 bool CControls::CheckNewInput()
 {
-	if(BcInputMode() == BC_INPUTS_SAIKO && g_Config.m_BcSaikoInputAmount > 0)
+	if(ExInputMode() == EX_INPUTS_SAIKO && g_Config.m_ExSaikoInputAmount > 0)
 	{
 		CNetObj_PlayerInput TestInput = m_aInputData[g_Config.m_ClDummy];
 		const bool LeftPressed = m_aInputDirectionLeft[g_Config.m_ClDummy] != 0;

@@ -12,13 +12,13 @@
 
 #include <generated/protocol.h>
 
-#include <game/client/QmUi/UiButtons.h>
-#include <game/client/QmUi/UiProgressRing.h>
-#include <game/client/QmUi/UiTheme.h>
-#include <game/client/QmUi/UiTokens.h>
-#include <game/client/components/qmclient/modes.h>
-#include <game/client/components/qmclient/vote_map_library.h>
-#include <game/client/components/qmclient/voting_hud.h>
+#include <game/client/ExUi/UiButtons.h>
+#include <game/client/ExUi/UiProgressRing.h>
+#include <game/client/ExUi/UiTheme.h>
+#include <game/client/ExUi/UiTokens.h>
+#include <game/client/components/exclient/modes.h>
+#include <game/client/components/exclient/vote_map_library.h>
+#include <game/client/components/exclient/voting_hud.h>
 #include <game/client/components/scoreboard.h>
 #include <game/client/components/sounds.h>
 #include <game/client/gameclient.h>
@@ -191,7 +191,7 @@ CVoting::CVoting()
 
 int CVoting::FindMapVoteOptionIndex(const char *pMapName) const
 {
-	return QmVoteMaps::FindOption(m_pFirst, pMapName);
+	return ExVoteMaps::FindOption(m_pFirst, pMapName);
 }
 
 int CVoting::FindTypeVoteOptionIndex(const char *pTypeKey, const char *pTypeLabel) const
@@ -203,10 +203,10 @@ int CVoting::FindTypeVoteOptionIndex(const char *pTypeKey, const char *pTypeLabe
 	for(const CVoteOptionClient *pOption = m_pFirst; pOption; pOption = pOption->m_pNext, ++i)
 	{
 		// 地图选项不是分类切换项，先跳到下一项，避免把地图名里的分类词当成入口。
-		QmVoteMaps::SMap Map;
-		if(QmVoteMaps::ParseVoteMap(pOption->m_aDescription, Map))
+		ExVoteMaps::SMap Map;
+		if(ExVoteMaps::ParseVoteMap(pOption->m_aDescription, Map))
 			continue;
-		if(QmVoteMaps::TypeVoteOptionMatches(pOption->m_aDescription, pTypeKey, pTypeLabel))
+		if(ExVoteMaps::TypeVoteOptionMatches(pOption->m_aDescription, pTypeKey, pTypeLabel))
 			return i;
 	}
 	return -1;
@@ -216,10 +216,10 @@ bool CVoting::MatchTypeVoteDescription(const char *pDescription) const
 {
 	if(!pDescription || m_aPendingTypeKey[0] == '\0')
 		return false;
-	QmVoteMaps::SMap Map;
-	if(QmVoteMaps::ParseVoteMap(pDescription, Map))
+	ExVoteMaps::SMap Map;
+	if(ExVoteMaps::ParseVoteMap(pDescription, Map))
 		return false;
-	return QmVoteMaps::TypeVoteOptionMatches(pDescription, m_aPendingTypeKey, m_aPendingTypeLabel);
+	return ExVoteMaps::TypeVoteOptionMatches(pDescription, m_aPendingTypeKey, m_aPendingTypeLabel);
 }
 
 bool CVoting::TryCallPendingMapVote()
@@ -390,7 +390,7 @@ void CVoting::ClearOptions()
 	m_pRecycleLast = nullptr;
 }
 
-CQmVoteOptionBatch::EStatus CVoting::OptionBatchStatus() const
+CExVoteOptionBatch::EStatus CVoting::OptionBatchStatus() const
 {
 	return m_OptionBatch.Status(time_get_nanoseconds());
 }
@@ -461,12 +461,12 @@ void CVoting::OnMessage(int MsgType, void *pRawMsg)
 	else if(MsgType == NETMSGTYPE_SV_CHAT && !Client()->IsSixup() && m_aPendingMap[0] != '\0')
 	{
 		const auto *pMsg = static_cast<const CNetMsg_Sv_Chat *>(pRawMsg);
-		switch(QmVoteMaps::ServerVoteResult(pMsg->m_ClientId, pMsg->m_Team, pMsg->m_pMessage))
+		switch(ExVoteMaps::ServerVoteResult(pMsg->m_ClientId, pMsg->m_Team, pMsg->m_pMessage))
 		{
-		case QmVoteMaps::EVoteResult::PASS: OnVoteResult(EVoteResult::PASS); break;
-		case QmVoteMaps::EVoteResult::FAIL: OnVoteResult(EVoteResult::FAIL); break;
-		case QmVoteMaps::EVoteResult::ABORT: OnVoteResult(EVoteResult::ABORT); break;
-		case QmVoteMaps::EVoteResult::NONE: break;
+		case ExVoteMaps::EVoteResult::PASS: OnVoteResult(EVoteResult::PASS); break;
+		case ExVoteMaps::EVoteResult::FAIL: OnVoteResult(EVoteResult::FAIL); break;
+		case ExVoteMaps::EVoteResult::ABORT: OnVoteResult(EVoteResult::ABORT); break;
+		case ExVoteMaps::EVoteResult::NONE: break;
 		}
 	}
 	else if(MsgType == NETMSGTYPE_SV_VOTESTATUS)
@@ -535,10 +535,10 @@ void CVoting::OnMessage(int MsgType, void *pRawMsg)
 
 EVoteHudSurface CVoting::GetVoteHudSurface() const
 {
-	const bool ScoreboardActive = GameClient()->m_Scoreboard.IsActive() && !GetQmFocusModeDecisions().m_HideScoreboard;
+	const bool ScoreboardActive = GameClient()->m_Scoreboard.IsActive() && !GetExFocusModeDecisions().m_HideScoreboard;
 	if(ExDisplay::ClassicVote)
 		return EVoteHudSurface::HUD;
-	return QmVoteHudSurface(QmUiMobilePlatform(), Client()->State() == IClient::STATE_ONLINE, GameClient()->m_HudEditor.IsActive(), ScoreboardActive);
+	return ExVoteHudSurface(ExUiMobilePlatform(), Client()->State() == IClient::STATE_ONLINE, GameClient()->m_HudEditor.IsActive(), ScoreboardActive);
 }
 
 void CVoting::Render()
@@ -548,9 +548,9 @@ void CVoting::Render()
 	const bool ScoreboardActive = Surface == EVoteHudSurface::SCOREBOARD;
 	if(!ScoreboardActive)
 		ResetScoreboardVoteInteraction();
-	// 手机端投票由顶部横幅承担（CQmMobileSpectator::RenderMobileVoteBar），
+	// 手机端投票由顶部横幅承担（CExMobileSpectator::RenderMobileVoteBar），
 	// 不再画左下角那个带按键提示的小 HUD，避免同一份票况出现两处。
-	if(QmUiMobilePlatform() && Client()->State() == IClient::STATE_ONLINE && !HudEditorPreview)
+	if(ExUiMobilePlatform() && Client()->State() == IClient::STATE_ONLINE && !HudEditorPreview)
 		return;
 	if(Surface == EVoteHudSurface::ISLAND)
 	{
@@ -558,8 +558,8 @@ void CVoting::Render()
 			OnReset();
 		return;
 	}
-	const EVoteHudMode Mode = QmVoteHudMode(IsVoting(), TakenChoice(), ScoreboardActive,
-		g_Config.m_ClShowVotesAfterVoting != 0, HudEditorPreview, g_Config.m_QmMiniVoteHud > 0);
+	const EVoteHudMode Mode = ExVoteHudMode(IsVoting(), TakenChoice(), ScoreboardActive,
+		g_Config.m_ClShowVotesAfterVoting != 0, HudEditorPreview, g_Config.m_ExMiniVoteHud > 0);
 	if(Mode == EVoteHudMode::NONE)
 		return;
 	int Seconds = SecondsLeft();
@@ -583,22 +583,22 @@ void CVoting::Render()
 	float ScreenX0, ScreenY0, ScreenX1, ScreenY1;
 	Graphics()->GetScreen(&ScreenX0, &ScreenY0, &ScreenX1, &ScreenY1);
 	const CUIRect *pUiScreen = Ui()->Screen();
-	const float CoordScale = QmVoteHudCoordScale(ScreenX1 - ScreenX0, pUiScreen != nullptr ? pUiScreen->w : 0.0f);
-	const CUIRect View = QmVoteHudDefaultRect(Mode, CoordScale);
+	const float CoordScale = ExVoteHudCoordScale(ScreenX1 - ScreenX0, pUiScreen != nullptr ? pUiScreen->w : 0.0f);
+	const CUIRect View = ExVoteHudDefaultRect(Mode, CoordScale);
 	const auto HudEditorScope = GameClient()->m_HudEditor.BeginTransform(EHudEditorElement::Voting, View);
 	{
 		// 游戏内组件不在菜单的模糊作用域里；用统一作用域让半透明表面自己带上背景模糊。
 		CUiScopedGaussianBlur BlurScope(Ui(), 1.0f);
 		if(Mode == EVoteHudMode::MINI)
-			RenderMiniVoteHudPanel(QmMiniVoteHudLayoutFromRect(View), 1.0f, PreviewVote, HudEditorScope.m_Corners);
+			RenderMiniVoteHudPanel(ExMiniVoteHudLayoutFromRect(View), 1.0f, PreviewVote, HudEditorScope.m_Corners);
 		else
-			RenderVoteHudPanel(QmVoteHudLayoutFromRect(View, CoordScale), false, 1.0f, PreviewVote, HudEditorScope.m_Corners);
+			RenderVoteHudPanel(ExVoteHudLayoutFromRect(View, CoordScale), false, 1.0f, PreviewVote, HudEditorScope.m_Corners);
 	}
 	GameClient()->m_HudEditor.UpdateVisibleRect(EHudEditorElement::Voting, View);
 	GameClient()->m_HudEditor.EndTransform(HudEditorScope);
 }
 
-void CVoting::RenderVoteHudPanel(const SQmVoteHudLayout &Layout, bool Interactive, float Alpha, bool PreviewVote, int Corners)
+void CVoting::RenderVoteHudPanel(const SExVoteHudLayout &Layout, bool Interactive, float Alpha, bool PreviewVote, int Corners)
 {
 	if(Layout.m_Panel.w <= 0.0f || Layout.m_Panel.h <= 0.0f || Layout.m_Scale <= 0.0f)
 		return;
@@ -656,7 +656,7 @@ void CVoting::RenderVoteHudPanel(const SQmVoteHudLayout &Layout, bool Interactiv
 		const CUIRect &Button = Index == 0 ? Layout.m_Yes : Layout.m_No;
 		const void *pButtonId = &m_aScoreboardVoteButtonIds[Index];
 		const bool Selected = TakenChoice() == Choice;
-		const bool Enabled = QmScoreboardVoteCanSubmit(IsVoting(), Interactive && !PreviewVote, TakenChoice(), Choice);
+		const bool Enabled = ExScoreboardVoteCanSubmit(IsVoting(), Interactive && !PreviewVote, TakenChoice(), Choice);
 		const ColorRGBA ChoiceColor = Choice == 1 ? ui_token::color::SUCCESS : ui_token::color::DANGER;
 		ui_widget::SButtonSurfaceOptions Options;
 		Options.m_Enabled = Enabled;
@@ -684,7 +684,7 @@ void CVoting::RenderVoteHudPanel(const SQmVoteHudLayout &Layout, bool Interactiv
 	TextRender()->TextOutlineColor(PreviousOutlineColor);
 }
 
-void CVoting::RenderMiniVoteHudPanel(const SQmMiniVoteHudLayout &Layout, float Alpha, bool PreviewVote, int Corners)
+void CVoting::RenderMiniVoteHudPanel(const SExMiniVoteHudLayout &Layout, float Alpha, bool PreviewVote, int Corners)
 {
 	if(Layout.m_Panel.w <= 0.0f || Layout.m_Panel.h <= 0.0f || Alpha <= 0.0f)
 		return;
@@ -783,7 +783,7 @@ void CVoting::RenderScoreboard(const CUIRect &Scoreboard, bool Interactive, floa
 		return;
 	}
 
-	const SQmVoteHudLayout Layout = QmScoreboardVoteLayout(*Ui()->Screen(), Scoreboard);
+	const SExVoteHudLayout Layout = ExScoreboardVoteLayout(*Ui()->Screen(), Scoreboard);
 	if(Layout.m_Scale <= 0.0f)
 	{
 		ResetScoreboardVoteInteraction();

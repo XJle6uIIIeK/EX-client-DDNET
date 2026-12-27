@@ -6,7 +6,7 @@
 #include <engine/http.h>
 #include <engine/shared/config.h>
 
-#include <game/client/components/qmclient/translate/translate_backend.h>
+#include <game/client/components/exclient/translate/translate_backend.h>
 
 #include <gtest/gtest.h>
 
@@ -67,14 +67,14 @@ protected:
 	CTranslateTestHttp m_Http;
 	void SetUp() override
 	{
-		str_copy(g_Config.m_QmTranslateBackend, "llm");
-		g_Config.m_QmTranslateLlmProvider = 3;
-		g_Config.m_QmTranslateLlmCustomAuth = 0;
-		g_Config.m_QmTranslateLlmCustomThinking = 0;
-		g_Config.m_QmTranslateLlmCustomParameters = 0;
-		str_copy(g_Config.m_QmTranslateLlmKeyCustom, "test-key");
-		str_copy(g_Config.m_QmTranslateLlmEndpointCustom, "https://translate.test/v1");
-		g_Config.m_QmTranslateLlmConcurrency = 0;
+		str_copy(g_Config.m_ExTranslateBackend, "llm");
+		g_Config.m_ExTranslateLlmProvider = 3;
+		g_Config.m_ExTranslateLlmCustomAuth = 0;
+		g_Config.m_ExTranslateLlmCustomThinking = 0;
+		g_Config.m_ExTranslateLlmCustomParameters = 0;
+		str_copy(g_Config.m_ExTranslateLlmKeyCustom, "test-key");
+		str_copy(g_Config.m_ExTranslateLlmEndpointCustom, "https://translate.test/v1");
+		g_Config.m_ExTranslateLlmConcurrency = 0;
 	}
 	void TearDown() override { g_Config = m_SavedConfig; }
 	std::unique_ptr<ITranslateBackend> Create(const char *pText = "hello", const char *pTarget = "zh", const char *pSource = "auto")

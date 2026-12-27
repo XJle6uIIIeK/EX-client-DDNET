@@ -117,19 +117,19 @@ float CCamera::CameraSmoothingProgress(float CurrentTime) const
 {
 	if(!(m_CameraSmoothingEnd > m_CameraSmoothingStart))
 		return 1.0f;
-	float Progress = QmCameraEffects::TransitionProgress(CurrentTime, m_CameraSmoothingStart, m_CameraSmoothingEnd);
+	float Progress = ExCameraEffects::TransitionProgress(CurrentTime, m_CameraSmoothingStart, m_CameraSmoothingEnd);
 	return 1.0 - std::pow(2.0, -10.0 * Progress);
 }
 
 float CCamera::ZoomProgress(float CurrentTime) const
 {
-	return QmCameraEffects::TransitionProgress(CurrentTime, m_ZoomSmoothingStart, m_ZoomSmoothingEnd);
+	return ExCameraEffects::TransitionProgress(CurrentTime, m_ZoomSmoothingStart, m_ZoomSmoothingEnd);
 }
 
 void CCamera::ScaleZoom(float Factor)
 {
 	RemoveDynamicFovZoom();
-	float CurrentTarget = QmCameraEffects::ZoomTargetBaseOnRetarget(m_Zoom, m_ZoomSmoothingTarget, Factor, m_Zooming, g_Config.m_QmZoomInstantReverse != 0, m_ZoomSmoothingIsReset);
+	float CurrentTarget = ExCameraEffects::ZoomTargetBaseOnRetarget(m_Zoom, m_ZoomSmoothingTarget, Factor, m_Zooming, g_Config.m_ExZoomInstantReverse != 0, m_ZoomSmoothingIsReset);
 	ChangeZoom(CurrentTarget * Factor, GameClient()->m_Snap.m_SpecInfo.m_Active && GameClient()->m_MultiView.IsActivated() ? g_Config.m_ClMultiViewZoomSmoothness : g_Config.m_ClSmoothZoomTime, true);
 
 	m_AutoSpecCamera = false;
@@ -154,7 +154,7 @@ bool CCamera::GhostMultiViewZoomActive() const
 
 std::optional<float> CCamera::ChangeZoom(float Target, int Smoothness, bool IsUser, bool IsReset)
 {
-	if(!QmCameraEffects::IsValidZoom(Target, MinZoomLevel(), MaxZoomLevel()))
+	if(!ExCameraEffects::IsValidZoom(Target, MinZoomLevel(), MaxZoomLevel()))
 		return std::nullopt;
 	RemoveDynamicFovZoom();
 
@@ -166,11 +166,11 @@ std::optional<float> CCamera::ChangeZoom(float Target, int Smoothness, bool IsUs
 		float Progress = ZoomProgress(Now);
 		Current = m_ZoomSmoothing.Evaluate(Progress);
 		// 丢速度只作用于玩家按键路径：多分屏与自动旁观每帧重设目标，丢速度会让平滑反复从静止起步
-		Derivative = QmCameraEffects::ZoomDerivativeOnRetarget(Current, m_ZoomSmoothing.Derivative(Progress), Target, IsUser && g_Config.m_QmZoomInstantReverse != 0);
+		Derivative = ExCameraEffects::ZoomDerivativeOnRetarget(Current, m_ZoomSmoothing.Derivative(Progress), Target, IsUser && g_Config.m_ExZoomInstantReverse != 0);
 	}
 
 	m_ZoomSmoothingTarget = Target;
-	m_ZoomSmoothing = QmCameraEffects::CZoomSmoothingCurve::With(Current, Derivative, m_ZoomSmoothingTarget);
+	m_ZoomSmoothing = ExCameraEffects::CZoomSmoothingCurve::With(Current, Derivative, m_ZoomSmoothingTarget);
 	m_ZoomSmoothingStart = Now;
 	m_ZoomSmoothingEnd = Now + (float)Smoothness / 1000;
 	m_ZoomSmoothingIsReset = IsReset;
@@ -270,7 +270,7 @@ void CCamera::UpdateCamera()
 		m_AutoSpecCameraZooming = false;
 	}
 
-	QmCameraEffects::SnapSpectatingZoom(m_WasSpectating != GameClient()->m_Snap.m_SpecInfo.m_Active, AcceptedZoomTarget, m_Zoom, m_Zooming);
+	ExCameraEffects::SnapSpectatingZoom(m_WasSpectating != GameClient()->m_Snap.m_SpecInfo.m_Active, AcceptedZoomTarget, m_Zoom, m_Zooming);
 
 	if(m_Zooming)
 	{
@@ -395,25 +395,25 @@ void CCamera::UpdateCamera()
 	const bool CanApplyLocalCameraEffects = !GameClient()->m_Snap.m_SpecInfo.m_Active && HasLocalPrediction;
 
 	m_DriftTargetOffset = vec2(0.0f, 0.0f);
-	if(CanApplyLocalCameraEffects && g_Config.m_QmCameraDrift)
+	if(CanApplyLocalCameraEffects && g_Config.m_ExCameraDrift)
 	{
 		vec2 DriftVelocity = vec2(PlayerVel.x, 0.0f);
 		const float VelocityFactor = length(DriftVelocity);
 		if(VelocityFactor > 0.0001f)
 		{
 			vec2 DriftDirection = normalize(DriftVelocity);
-			if(g_Config.m_QmCameraDriftReverse)
+			if(g_Config.m_ExCameraDriftReverse)
 				DriftDirection *= -1.0f;
 
 			const float DriftMultiplier = 1.0f + (VelocityFactor / 10.0f);
-			const float DriftAmount = VelocityFactor * (g_Config.m_QmCameraDriftAmount / 50.0f) * DriftMultiplier;
+			const float DriftAmount = VelocityFactor * (g_Config.m_ExCameraDriftAmount / 50.0f) * DriftMultiplier;
 			m_DriftTargetOffset = DriftDirection * DriftAmount;
 		}
 	}
 
-	if(g_Config.m_QmCameraDriftSmoothness > 0)
+	if(g_Config.m_ExCameraDriftSmoothness > 0)
 	{
-		const float SmoothFactor = std::max(0.1f, (1.0f - (g_Config.m_QmCameraDriftSmoothness / 100.0f)) * 10.0f);
+		const float SmoothFactor = std::max(0.1f, (1.0f - (g_Config.m_ExCameraDriftSmoothness / 100.0f)) * 10.0f);
 		m_DriftCurrentOffset += (m_DriftTargetOffset - m_DriftCurrentOffset) * std::min(DeltaTime * SmoothFactor, 1.0f);
 	}
 	else
@@ -422,17 +422,17 @@ void CCamera::UpdateCamera()
 	}
 
 	m_DynamicFovTarget = 1.0f;
-	if(CanApplyLocalCameraEffects && g_Config.m_QmDynamicFov)
+	if(CanApplyLocalCameraEffects && g_Config.m_ExDynamicFov)
 	{
 		const float VelocityFactor = length(PlayerVel);
 		const float DynamicFovMultiplier = 1.0f + (VelocityFactor / 10.0f);
-		const float DynamicFovAmount = VelocityFactor * (g_Config.m_QmDynamicFovAmount / 50.0f) * DynamicFovMultiplier;
+		const float DynamicFovAmount = VelocityFactor * (g_Config.m_ExDynamicFovAmount / 50.0f) * DynamicFovMultiplier;
 		m_DynamicFovTarget = std::clamp(1.0f + DynamicFovAmount / 500.0f, 1.0f, 5.0f);
 	}
 
-	if(g_Config.m_QmDynamicFovSmoothness > 0)
+	if(g_Config.m_ExDynamicFovSmoothness > 0)
 	{
-		const float SmoothFactor = std::max(0.1f, (1.0f - (g_Config.m_QmDynamicFovSmoothness / 100.0f)) * 10.0f);
+		const float SmoothFactor = std::max(0.1f, (1.0f - (g_Config.m_ExDynamicFovSmoothness / 100.0f)) * 10.0f);
 		m_DynamicFovCurrent += (m_DynamicFovTarget - m_DynamicFovCurrent) * std::min(DeltaTime * SmoothFactor, 1.0f);
 	}
 	else
@@ -495,14 +495,14 @@ void CCamera::OnRender()
 			m_CamType = CAMTYPE_SPEC;
 		}
 		const vec2 TargetCenter = GameClient()->m_Controls.m_aMousePos[g_Config.m_ClDummy];
-		QmCameraEffects::SFreeviewCameraInput Input;
+		ExCameraEffects::SFreeviewCameraInput Input;
 		Input.m_ClientState = Client()->State();
 		Input.m_Spectating = GameClient()->m_Snap.m_SpecInfo.m_Active;
 		Input.m_UsePosition = GameClient()->m_Snap.m_SpecInfo.m_UsePosition;
 		Input.m_SpectatorId = GameClient()->m_Snap.m_SpecInfo.m_SpectatorId;
 		Input.m_Connection = g_Config.m_ClDummy;
-		Input.m_Enabled = g_Config.m_QmCinematicCamera != 0;
-		Input.m_Smoothness = g_Config.m_QmCinematicCameraSmoothness;
+		Input.m_Enabled = g_Config.m_ExCinematicCamera != 0;
+		Input.m_Smoothness = g_Config.m_ExCinematicCameraSmoothness;
 		if(Input.m_ClientState == IClient::STATE_DEMOPLAYBACK)
 		{
 			const IDemoPlayer::CInfo *pInfo = DemoPlayer()->BaseInfo();
@@ -511,7 +511,7 @@ void CCamera::OnRender()
 			Input.m_DemoTick = pInfo->m_CurrentTick;
 			Input.m_TickSpeed = Client()->GameTickSpeed();
 		}
-		if(QmCameraEffects::UseFreeviewCameraSettings(Input))
+		if(ExCameraEffects::UseFreeviewCameraSettings(Input))
 			m_CameraSmoothing = false;
 		m_Center = m_FreeviewCameraSmoothing.Update(Input, m_Center, TargetCenter, Client()->RenderFrameTime());
 	}
@@ -593,7 +593,7 @@ void CCamera::OnRender()
 	if(m_CameraSmoothing)
 		m_Center = m_CameraSmoothingCenter;
 
-	// QmClient: 影子查看模式——跟随选中成员 / 多人同框（按成员包围盒自动缩放）/ 自由视角不接管
+	// ExClient: 影子查看模式——跟随选中成员 / 多人同框（按成员包围盒自动缩放）/ 自由视角不接管
 	vec2 GhostFocus;
 	if(GameClient()->m_RankGhost.ViewCameraMode() == CRankGhost::EViewCameraMode::ALL_MEMBERS)
 	{
@@ -740,7 +740,7 @@ void CCamera::ConZoom(IConsole::IResult *pResult, void *pUserData)
 	if(!pSelf->ZoomAllowed())
 		return;
 	const float Target = CCamera::ZoomStepsToValue(TargetLevel - 10.0f);
-	if(!QmCameraEffects::IsValidZoom(Target, pSelf->MinZoomLevel(), pSelf->MaxZoomLevel()))
+	if(!ExCameraEffects::IsValidZoom(Target, pSelf->MinZoomLevel(), pSelf->MaxZoomLevel()))
 		return;
 
 	if(!pSelf->CanUseAutoSpecCamera() || !pSelf->m_CanUseCameraInfo)
@@ -784,7 +784,7 @@ void CCamera::ConSpectatorTeleportToHoveredTele(IConsole::IResult *pResult, void
 void CCamera::SetView(ivec2 Pos, bool Relative)
 {
 	m_ForceFreeview = true;
-	m_ForceFreeviewPos = QmCameraEffects::ViewTarget(Pos, m_ForceFreeviewPos, Relative, Collision()->GetWidth(), Collision()->GetHeight());
+	m_ForceFreeviewPos = ExCameraEffects::ViewTarget(Pos, m_ForceFreeviewPos, Relative, Collision()->GetWidth(), Collision()->GetHeight());
 }
 
 // 镜头轨迹已经给出最终取景，不再叠加自动镜头、动态视野或鼠标阻尼。

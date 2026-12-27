@@ -24,5 +24,5 @@ Taken-over sentences no longer appear in the chat box; each popup stays up for t
 
 ## Related
 
-- [Zen mode](qm:focus_mode)
-- [Word filter](qm:block_words)
+- [Zen mode](ex:focus_mode)
+- [Word filter](ex:block_words)

@@ -30,14 +30,14 @@
 namespace
 {
 	template<typename T>
-	T &QmCheckedOptional(std::optional<T> &Opt)
+	T &ExCheckedOptional(std::optional<T> &Opt)
 	{
 		dbg_assert(Opt.has_value(), "optional must contain a value");
 		return *Opt; // NOLINT(bugprone-unchecked-optional-access)
 	}
 
 	template<typename T>
-	const T &QmCheckedOptional(const std::optional<T> &Opt)
+	const T &ExCheckedOptional(const std::optional<T> &Opt)
 	{
 		dbg_assert(Opt.has_value(), "optional must contain a value");
 		return *Opt; // NOLINT(bugprone-unchecked-optional-access)
@@ -378,7 +378,7 @@ void CRenderLayerTile::RenderTileLayer(const ColorRGBA &Color, const CRenderLaye
 		RenderRoundedTiles(Color, Params);
 		return;
 	}
-	CTileLayerVisuals &Visuals = pTileLayerVisuals ? *pTileLayerVisuals : QmCheckedOptional(m_VisualTiles);
+	CTileLayerVisuals &Visuals = pTileLayerVisuals ? *pTileLayerVisuals : ExCheckedOptional(m_VisualTiles);
 	if(Visuals.m_BufferContainerIndex == -1)
 		return; // no visuals were created
 
@@ -401,7 +401,7 @@ void CRenderLayerTile::RenderTileLayer(const ColorRGBA &Color, const CRenderLaye
 		float VisibleY1 = ScreenY1;
 		if(m_LayerClip.has_value())
 		{
-			const CClipRegion &Clip = QmCheckedOptional(m_LayerClip);
+			const CClipRegion &Clip = ExCheckedOptional(m_LayerClip);
 			VisibleX0 = std::max(VisibleX0, Clip.m_X);
 			VisibleY0 = std::max(VisibleY0, Clip.m_Y);
 			VisibleX1 = std::min(VisibleX1, Clip.m_X + Clip.m_Width);
@@ -422,7 +422,7 @@ void CRenderLayerTile::RenderTileLayer(const ColorRGBA &Color, const CRenderLaye
 			if(X0 < X1 && Y0 < Y1)
 			{
 				const auto &vOffsets = Visuals.m_vBlockOffsets;
-				QmBuildTileLayerDrawRanges(TileBlockCount(Visuals.m_Width), X0 / TILE_BLOCK_SIZE, TileBlockCount(X1), Y0 / TILE_BLOCK_SIZE, TileBlockCount(Y1), [&](size_t Index) { return static_cast<offset_ptr>(vOffsets[Index]) * 6 * sizeof(uint32_t); }, [&](size_t Index) { return vOffsets[Index + 1] - vOffsets[Index]; }, m_vRenderTileLayerRanges);
+				ExBuildTileLayerDrawRanges(TileBlockCount(Visuals.m_Width), X0 / TILE_BLOCK_SIZE, TileBlockCount(X1), Y0 / TILE_BLOCK_SIZE, TileBlockCount(Y1), [&](size_t Index) { return static_cast<offset_ptr>(vOffsets[Index]) * 6 * sizeof(uint32_t); }, [&](size_t Index) { return vOffsets[Index + 1] - vOffsets[Index]; }, m_vRenderTileLayerRanges);
 				if(Visuals.m_HasRepeatedTiles)
 				{
 					// 边框着色器支持重复 UV 和正确的纹理梯度，这里保持世界坐标与缩放不变。
@@ -553,7 +553,7 @@ void CRenderLayerTile::RenderTileBorder(const ColorRGBA &Color, int BorderX0, in
 
 void CRenderLayerTile::RenderKillTileBorder(const ColorRGBA &Color)
 {
-	CTileLayerVisuals &Visuals = QmCheckedOptional(m_VisualTiles);
+	CTileLayerVisuals &Visuals = ExCheckedOptional(m_VisualTiles);
 	if(Visuals.m_BufferContainerIndex == -1)
 		return; // no visuals were created
 
@@ -631,8 +631,8 @@ void CRenderLayerTile::UpdateRounding()
 	if(!m_pEntityRegions)
 		return;
 	const CScreenRect ScreenRect = Graphics()->GetScreen();
-	const int Percent = m_pEntityRegions->m_vTypes.empty() ? 0 : g_Config.m_BcEntitiesRounding;
-	const int Mode = g_Config.m_BcEntitiesRoundingMode;
+	const int Percent = m_pEntityRegions->m_vTypes.empty() ? 0 : g_Config.m_ExEntitiesRounding;
+	const int Mode = g_Config.m_ExEntitiesRoundingMode;
 	const int Steps = RoundedTiles::Detail(Percent * 0.16f, Graphics()->ScreenWidth() / std::max(1.0f, ScreenRect.Width()));
 	const bool GeometryChanged = Percent != m_RoundingPercent || Mode != m_RoundingMode;
 	if(!GeometryChanged && Steps == m_RoundingSteps)
@@ -768,7 +768,7 @@ void CRenderLayerTile::Render(const CRenderLayerParams &Params)
 
 	if(Params.m_DebugRenderTileClips && m_LayerClip.has_value())
 	{
-		const CClipRegion &Clip = QmCheckedOptional(m_LayerClip);
+		const CClipRegion &Clip = ExCheckedOptional(m_LayerClip);
 		char aDebugText[32];
 		str_format(aDebugText, sizeof(aDebugText), "Group %d LayerId %d", m_GroupId, m_LayerId);
 		RenderMap()->RenderDebugClip(Clip.m_X, Clip.m_Y, Clip.m_Width, Clip.m_Height, ColorRGBA(1.0f, 0.5f, 0.0f, 1.0f), Params.m_Zoom, aDebugText);
@@ -856,7 +856,7 @@ CMapLoadTask CRenderLayerTile::UploadTileData(std::optional<CTileLayerVisuals> &
 	CTileLayerVisuals v;
 	v.OnInit(this);
 	VisualsOptional = v;
-	CTileLayerVisuals &Visuals = QmCheckedOptional(VisualsOptional);
+	CTileLayerVisuals &Visuals = ExCheckedOptional(VisualsOptional);
 
 	if(!Visuals.Init(m_pLayerTilemap->m_Width, m_pLayerTilemap->m_Height))
 		co_return;
@@ -1049,18 +1049,18 @@ CMapLoadTask CRenderLayerTile::UploadTileData(std::optional<CTileLayerVisuals> &
 		if(DrawLeft > DrawRight || DrawTop > DrawBottom)
 		{
 			// we are drawing nothing, layer is empty
-			QmCheckedOptional(m_LayerClip).m_Height = 0.0f;
-			QmCheckedOptional(m_LayerClip).m_Width = 0.0f;
+			ExCheckedOptional(m_LayerClip).m_Height = 0.0f;
+			ExCheckedOptional(m_LayerClip).m_Width = 0.0f;
 		}
 		else
 		{
-			QmCheckedOptional(m_LayerClip).m_X = DrawLeft * 32.0f;
-			QmCheckedOptional(m_LayerClip).m_Y = DrawTop * 32.0f;
-			QmCheckedOptional(m_LayerClip).m_Width = (DrawRight - DrawLeft + 1) * 32.0f;
-			QmCheckedOptional(m_LayerClip).m_Height = (DrawBottom - DrawTop + 1) * 32.0f;
+			ExCheckedOptional(m_LayerClip).m_X = DrawLeft * 32.0f;
+			ExCheckedOptional(m_LayerClip).m_Y = DrawTop * 32.0f;
+			ExCheckedOptional(m_LayerClip).m_Width = (DrawRight - DrawLeft + 1) * 32.0f;
+			ExCheckedOptional(m_LayerClip).m_Height = (DrawBottom - DrawTop + 1) * 32.0f;
 			if(m_RoundingPercent > 0)
 			{
-				auto &Clip = QmCheckedOptional(m_LayerClip);
+				auto &Clip = ExCheckedOptional(m_LayerClip);
 				Clip.m_X -= 16.0f;
 				Clip.m_Y -= 16.0f;
 				Clip.m_Width += 32.0f;
@@ -1318,8 +1318,8 @@ CMapLoadTask CRenderLayerTile::Prepare()
 	}
 	if(m_pEntityRegions)
 	{
-		m_RoundingPercent = m_pEntityRegions->m_vTypes.empty() ? 0 : g_Config.m_BcEntitiesRounding;
-		m_RoundingMode = g_Config.m_BcEntitiesRoundingMode;
+		m_RoundingPercent = m_pEntityRegions->m_vTypes.empty() ? 0 : g_Config.m_ExEntitiesRounding;
+		m_RoundingMode = g_Config.m_ExEntitiesRoundingMode;
 		m_BuildingRoundingBuffer = true;
 	}
 	co_await Init();
@@ -1356,7 +1356,7 @@ CRenderLayerQuads::CRenderLayerQuads(int GroupId, int LayerId, int Flags, const 
 
 void CRenderLayerQuads::RenderQuadLayer(float Alpha, const CRenderLayerParams &Params)
 {
-	CQuadLayerVisuals &Visuals = QmCheckedOptional(m_VisualQuad);
+	CQuadLayerVisuals &Visuals = ExCheckedOptional(m_VisualQuad);
 	if(Visuals.m_BufferContainerIndex == -1)
 		return; // no visuals were created
 
@@ -1480,7 +1480,7 @@ CMapLoadTask CRenderLayerQuads::Init()
 	CQuadLayerVisuals v;
 	v.OnInit(this);
 	m_VisualQuad = v;
-	CQuadLayerVisuals *pQLayerVisuals = &QmCheckedOptional(m_VisualQuad);
+	CQuadLayerVisuals *pQLayerVisuals = &ExCheckedOptional(m_VisualQuad);
 	CMapLoadSliceBudget SliceBudget;
 
 	const bool Textured = GetTexture().IsValid();
@@ -1791,7 +1791,7 @@ CMapLoadTask CRenderLayerQuads::CalculateClipping(CQuadCluster &QuadCluster)
 	}
 	else
 	{
-		auto &LayerClip = QmCheckedOptional(m_LayerClip);
+		auto &LayerClip = ExCheckedOptional(m_LayerClip);
 		float ClipRight = std::max(ClipRegion->m_X + ClipRegion->m_Width, LayerClip.m_X + LayerClip.m_Width);
 		float ClipBottom = std::max(ClipRegion->m_Y + ClipRegion->m_Height, LayerClip.m_Y + LayerClip.m_Height);
 		LayerClip.m_X = std::min(ClipRegion->m_X, LayerClip.m_X);
@@ -1811,7 +1811,7 @@ void CRenderLayerQuads::Render(const CRenderLayerParams &Params)
 	float Alpha = Force ? 1.f : (100 - Params.m_EntityOverlayVal) / 100.0f;
 	// 第二刀阶段 B：无纹理且顶点全不透明、无颜色包络的 Quad 层在 Alpha==1 时可关混合
 	//（混合结果恒等替换，画质零损）；仅限常规背景/前景通道，预览与强制通道保持原样。
-	const bool DisableBlend = g_Config.m_QmQuadBlendOff != 0 && Alpha == 1.0f && !Force && !Params.m_PreviewOnly && AllQuadsOpaqueNoTexture();
+	const bool DisableBlend = g_Config.m_ExQuadBlendOff != 0 && Alpha == 1.0f && !Force && !Params.m_PreviewOnly && AllQuadsOpaqueNoTexture();
 	if(DisableBlend)
 		Graphics()->BlendNone();
 	if(!Graphics()->IsQuadBufferingEnabled() || !m_TileAndQuadBuffering)
@@ -1831,7 +1831,7 @@ void CRenderLayerQuads::Render(const CRenderLayerParams &Params)
 	{
 		char aDebugText[64];
 		str_format(aDebugText, sizeof(aDebugText), "Group %d, quad layer %d", m_GroupId, m_LayerId);
-		const auto &LayerClip = QmCheckedOptional(m_LayerClip);
+		const auto &LayerClip = ExCheckedOptional(m_LayerClip);
 		RenderMap()->RenderDebugClip(LayerClip.m_X, LayerClip.m_Y, LayerClip.m_Width, LayerClip.m_Height, ColorRGBA(1.0f, 0.0f, 0.5f, 1.0f), Params.m_Zoom, aDebugText);
 	}
 	Graphics()->TracyGpuMarker(Params.m_RenderType == ERenderType::RENDERTYPE_FOREGROUND ? "GpuZoneFgQuad" : "GpuZoneBgQuad", false);
@@ -1846,7 +1846,7 @@ bool CRenderLayerQuads::AllQuadsOpaqueNoTexture()
 	// 有纹理的层不参与：纹理 Alpha 未经逐像素核验，关混合可能改变透明纹素结果。
 	if(m_pLayerQuads->m_Image >= 0)
 		return false;
-	if(m_VisualQuad.has_value() && QmCheckedOptional(m_VisualQuad).m_IsTextured)
+	if(m_VisualQuad.has_value() && ExCheckedOptional(m_VisualQuad).m_IsTextured)
 		return false;
 	for(const auto &QuadCluster : m_vQuadClusters)
 	{
@@ -2085,9 +2085,9 @@ void CRenderLayerEntitySpeedup::RenderTileLayerWithTileBuffer(const ColorRGBA &C
 	RenderTileLayer(Color, Params);
 	Graphics()->WrapNormal();
 	if(Params.m_RenderText && BindTileNumberTexture(*Graphics(), m_pMapImages->GetOverlayBottom()))
-		RenderTileLayer(Color, Params, &QmCheckedOptional(m_VisualForce));
+		RenderTileLayer(Color, Params, &ExCheckedOptional(m_VisualForce));
 	if(Params.m_RenderText && BindTileNumberTexture(*Graphics(), m_pMapImages->GetOverlayTop()))
-		RenderTileLayer(Color, Params, &QmCheckedOptional(m_VisualMaxSpeed));
+		RenderTileLayer(Color, Params, &ExCheckedOptional(m_VisualMaxSpeed));
 }
 
 void CRenderLayerEntitySpeedup::RenderTileLayerNoTileBuffer(const ColorRGBA &Color, const CRenderLayerParams &Params)
@@ -2197,9 +2197,9 @@ void CRenderLayerEntitySwitch::RenderTileLayerWithTileBuffer(const ColorRGBA &Co
 	if(Params.m_RenderText && m_pMapImages && m_VisualSwitchNumberTop.has_value() && m_VisualSwitchNumberBottom.has_value())
 	{
 		if(BindTileNumberTexture(*Graphics(), m_pMapImages->GetOverlayTop()))
-			RenderTileLayer(Color, Params, &QmCheckedOptional(m_VisualSwitchNumberTop));
+			RenderTileLayer(Color, Params, &ExCheckedOptional(m_VisualSwitchNumberTop));
 		if(BindTileNumberTexture(*Graphics(), m_pMapImages->GetOverlayBottom()))
-			RenderTileLayer(Color, Params, &QmCheckedOptional(m_VisualSwitchNumberBottom));
+			RenderTileLayer(Color, Params, &ExCheckedOptional(m_VisualSwitchNumberBottom));
 	}
 }
 
@@ -2228,7 +2228,7 @@ IGraphics::CTextureHandle CRenderLayerEntityTune::GetTexture() const
 {
 	// 关闭着色时改用普通实体贴图：编号颜色图集的每个切片都带色相，
 	// 用原始 TILE_TUNE 序号采样会得到固定杂色而不是灰色 tune tile。
-	if(!g_Config.m_QmShowTuneZoneColors)
+	if(!g_Config.m_ExShowTuneZoneColors)
 		return m_pMapImages->GetEntities(MAP_IMAGE_ENTITY_LAYER_TYPE_ALL_EXCEPT_SWITCH);
 	return m_pMapImages->GetTuneColors();
 }
@@ -2238,7 +2238,7 @@ void CRenderLayerEntityTune::GetTileData(unsigned char *pIndex, unsigned char *p
 	const CTuneTile &Tile = m_pTuneTiles[y * m_pLayerTilemap->m_Width + x];
 	// Assign color indices in encounter order for higher adjacent color distance.
 	// 开关关闭时保留原始 tune tile，不按编号着色。
-	*pIndex = g_Config.m_QmShowTuneZoneColors ? m_TuneColorMapper.TileTextureIndex(Tile.m_Type, Tile.m_Number, Graphics()->HasTextureArraysSupport()) : Tile.m_Type;
+	*pIndex = g_Config.m_ExShowTuneZoneColors ? m_TuneColorMapper.TileTextureIndex(Tile.m_Type, Tile.m_Number, Graphics()->HasTextureArraysSupport()) : Tile.m_Type;
 	*pFlags = 0;
 }
 
@@ -2262,7 +2262,7 @@ bool CRenderLayerEntityTune::InitTileData()
 void CRenderLayerEntityTune::RenderTileLayerNoTileBuffer(const ColorRGBA &Color, const CRenderLayerParams &Params)
 {
 	// 开关关闭时传空 mapper，RenderTunemap 会退回原始单色 tile。
-	CTuneColorMapper *pTuneColorMapper = g_Config.m_QmShowTuneZoneColors ? &m_TuneColorMapper : nullptr;
+	CTuneColorMapper *pTuneColorMapper = g_Config.m_ExShowTuneZoneColors ? &m_TuneColorMapper : nullptr;
 	const int TileRenderFlags = ImmediateTileRenderFlags(Params, m_TileAndQuadBuffering);
 	RenderMap()->RenderTunemap(m_pTuneTiles, m_pLayerTilemap->m_Width, m_pLayerTilemap->m_Height, 32.0f, Color, TileRenderFlags | LAYERRENDERFLAG_TRANSPARENT, pTuneColorMapper);
 }

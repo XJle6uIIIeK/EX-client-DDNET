@@ -18,17 +18,17 @@ static T color_lerp(T a, T b, float c)
 
 void CRainbow::OnRender()
 {
-	if(!g_Config.m_QmRainbowTees && !g_Config.m_QmRainbowWeapon && !g_Config.m_QmRainbowHook)
+	if(!g_Config.m_ExRainbowTees && !g_Config.m_ExRainbowWeapon && !g_Config.m_ExRainbowHook)
 		return;
 
-	if(g_Config.m_QmRainbowMode == 0)
+	if(g_Config.m_ExRainbowMode == 0)
 		return;
 
-	m_Time += GameClient()->UiRuntimeV2()->FrameClock().m_RenderDt * ((float)g_Config.m_QmRainbowSpeed / 100.0f);
+	m_Time += GameClient()->UiRuntimeV2()->FrameClock().m_RenderDt * ((float)g_Config.m_ExRainbowSpeed / 100.0f);
 	float DefTick = std::fmod(m_Time, 1.0f);
 	ColorRGBA Col;
 
-	switch(g_Config.m_QmRainbowMode)
+	switch(g_Config.m_ExRainbowMode)
 	{
 	case COLORMODE_RAINBOW:
 		Col = color_cast<ColorRGBA>(ColorHSLA(DefTick, 1.0f, 0.5f));
@@ -65,7 +65,7 @@ void CRainbow::OnRender()
 		CTeeRenderInfo *RenderInfo = &GameClient()->m_aClients[i].m_RenderInfo;
 
 		// check if rainbow is enabled
-		if(Local ? g_Config.m_QmRainbowTees : (g_Config.m_QmRainbowTees && g_Config.m_QmRainbowOthers))
+		if(Local ? g_Config.m_ExRainbowTees : (g_Config.m_ExRainbowTees && g_Config.m_ExRainbowOthers))
 		{
 			RenderInfo->m_BloodColor = Col;
 			RenderInfo->m_ColorBody = Col;

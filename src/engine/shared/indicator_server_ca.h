@@ -3,7 +3,7 @@
 
 // BestProjectTeam/BestClient e1a4901. This CA is only used for the public presence list.
 inline constexpr char INDICATOR_SERVER_URL[] = "https://150.241.70.188:8779/users.json";
-inline constexpr char INDICATOR_SERVER_CA[] = R"BC_CERT(-----BEGIN CERTIFICATE-----
+inline constexpr char INDICATOR_SERVER_CA[] = R"EX_CERT(-----BEGIN CERTIFICATE-----
 MIIFJDCCAwygAwIBAgIUDIQypHi5dY9BpJSB8kOkjIW7rnkwDQYJKoZIhvcNAQEL
 BQAwGTEXMBUGA1UEAwwOMTUwLjI0MS43MC4xODgwHhcNMjYxMDIwMTQ0NDI4WhcN
 MzYxMDE3MTQ0NDI4WjAZMRcwFQYDVQQDDA4xNTAuMjQxLjcwLjE4ODCCAiIwDQYJ
@@ -33,6 +33,6 @@ FVpnwxmgbxQOZ+R2kkb2Uh9M7F+CLXbfmADLwhYzzufZsXkXr5wQocz2q1MsjOPX
 wp+kS8/0njYJ0Wqpu4dpnPKkJ0PjuweI6plnBuBYLfA7AhjBGw1/rV8tbSryTbqk
 JMRF32qui2SI+JV7fIUf3FAHP03CB7Q6
 -----END CERTIFICATE-----
-)BC_CERT";
+)EX_CERT";
 
 #endif

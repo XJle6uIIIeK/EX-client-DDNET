@@ -25,5 +25,5 @@
 
 ## 相关
 
-- [绑定](qm:bind_editor)
+- [绑定](ex:bind_editor)
 - [Bind 轮盘编辑器](deck:tclient-bind-wheel-editor)

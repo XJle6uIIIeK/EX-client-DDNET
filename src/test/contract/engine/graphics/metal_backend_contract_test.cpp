@@ -35,14 +35,14 @@ TEST(MetalBackendContract, TileAndQuadCommandsUseDedicatedMetalPipelines)
 	EXPECT_NE(Source.find("bool EnsureQuadIndexCapacity(size_t RequiredIndexCount)"), std::string::npos);
 	EXPECT_NE(Source.find("EnsureQuadIndexCapacity(MaxQuadEnd * 6)"), std::string::npos);
 
-	const std::string Shader = ReadTestSourceFile("data/shader/metal/qmclient.metal");
-	EXPECT_NE(Shader.find("qmclient_tile_vertex"), std::string::npos);
-	EXPECT_NE(Shader.find("qmclient_tile_border_vertex"), std::string::npos);
+	const std::string Shader = ReadTestSourceFile("data/shader/metal/exclient.metal");
+	EXPECT_NE(Shader.find("exclient_tile_vertex"), std::string::npos);
+	EXPECT_NE(Shader.find("exclient_tile_border_vertex"), std::string::npos);
 	EXPECT_NE(Shader.find("TexScale.yx"), std::string::npos);
 	EXPECT_NE(Shader.find("float4 m_TexCoord [[center_no_perspective]];"), std::string::npos);
 	EXPECT_NE(Shader.find("float4 m_TexCoord [[centroid_no_perspective]];"), std::string::npos);
 	EXPECT_NE(Shader.find("texture2d_array<float> Texture [[texture(0)]]"), std::string::npos);
-	EXPECT_NE(Shader.find("qmclient_tile_border_textured_fragment"), std::string::npos);
+	EXPECT_NE(Shader.find("exclient_tile_border_textured_fragment"), std::string::npos);
 	EXPECT_NE(Shader.find("const float2 TexCoord = fract(Input.m_TexCoord.xy);"), std::string::npos);
 	EXPECT_NE(Shader.find("const float2 Dx = dfdx(Input.m_TexCoord.xy);"), std::string::npos);
 	EXPECT_NE(Shader.find("const float2 Dy = dfdy(Input.m_TexCoord.xy);"), std::string::npos);
@@ -51,8 +51,8 @@ TEST(MetalBackendContract, TileAndQuadCommandsUseDedicatedMetalPipelines)
 	EXPECT_NE(Source.find("TileBorderVertex"), std::string::npos);
 	EXPECT_NE(Source.find("m_TextureArray == nil"), std::string::npos);
 	EXPECT_NE(Source.find("setFragmentTexture:m_vTextureSlots[Command.m_State.m_Texture].m_TextureArray"), std::string::npos);
-	EXPECT_NE(Shader.find("qmclient_quad_vertex_grouped"), std::string::npos);
-	EXPECT_NE(Shader.find("qmclient_quad_vertex_ungrouped"), std::string::npos);
+	EXPECT_NE(Shader.find("exclient_quad_vertex_grouped"), std::string::npos);
+	EXPECT_NE(Shader.find("exclient_quad_vertex_ungrouped"), std::string::npos);
 }
 
 TEST(MetalBackendContract, BufferedTextAndQuadContainerCommandsUseValidatedResources)
@@ -70,10 +70,10 @@ TEST(MetalBackendContract, BufferedTextAndQuadContainerCommandsUseValidatedResou
 	EXPECT_NE(Source.find("METAL_MAX_SPRITES"), std::string::npos);
 	EXPECT_NE(Source.find("QuadEnd > std::numeric_limits<size_t>::max() / 6"), std::string::npos);
 
-	const std::string Shader = ReadTestSourceFile("data/shader/metal/qmclient.metal");
-	EXPECT_NE(Shader.find("qmclient_quad_container_ex_vertex"), std::string::npos);
-	EXPECT_NE(Shader.find("qmclient_quad_container_ex_textured_fragment"), std::string::npos);
-	EXPECT_NE(Shader.find("qmclient_sprite_multiple_vertex"), std::string::npos);
+	const std::string Shader = ReadTestSourceFile("data/shader/metal/exclient.metal");
+	EXPECT_NE(Shader.find("exclient_quad_container_ex_vertex"), std::string::npos);
+	EXPECT_NE(Shader.find("exclient_quad_container_ex_textured_fragment"), std::string::npos);
+	EXPECT_NE(Shader.find("exclient_sprite_multiple_vertex"), std::string::npos);
 	EXPECT_NE(Shader.find("Uniforms.m_aRenderInfo[InstanceId]"), std::string::npos);
 }
 
@@ -299,10 +299,10 @@ TEST(MetalBackendContract, TextureArrayPathConvertsAtlasAndSamplesArrayLayers)
 	EXPECT_NE(Source.find("m_2DArrayTextures = true"), std::string::npos);
 	EXPECT_EQ(Source.find("m_3DTextures = true"), std::string::npos);
 
-	const std::string Shader = ReadTestSourceFile("data/shader/metal/qmclient.metal");
+	const std::string Shader = ReadTestSourceFile("data/shader/metal/exclient.metal");
 	EXPECT_NE(Shader.find("texture2d_array<float>"), std::string::npos);
-	EXPECT_NE(Shader.find("qmclient_tex_array_vertex"), std::string::npos);
-	EXPECT_NE(Shader.find("qmclient_tex_array_fragment"), std::string::npos);
+	EXPECT_NE(Shader.find("exclient_tex_array_vertex"), std::string::npos);
+	EXPECT_NE(Shader.find("exclient_tex_array_fragment"), std::string::npos);
 }
 
 TEST(MetalBackendContract, BufferedTileAndQuadCapabilitiesArePublished)
@@ -432,7 +432,7 @@ TEST(MetalBackendContract, GaussianBlurUsesSingleSamplePingPongPasses)
 {
 	const std::string Source = ReadTestSourceFile("src/engine/client/backend/metal/backend_metal.mm");
 	EXPECT_NE(Source.find("bool CreateGaussianBlurPipeline()"), std::string::npos);
-	EXPECT_NE(Source.find("qmclient_gaussian_blur_fragment"), std::string::npos);
+	EXPECT_NE(Source.find("exclient_gaussian_blur_fragment"), std::string::npos);
 	EXPECT_NE(Source.find("pPipelineDescriptor.rasterSampleCount = 1"), std::string::npos);
 	EXPECT_NE(Source.find("bool Cmd_RenderTarget_GaussianBlurPass"), std::string::npos);
 	EXPECT_NE(Source.find("pCommand->m_SourceTargetId == DestinationTargetId"), std::string::npos);
@@ -442,14 +442,14 @@ TEST(MetalBackendContract, GaussianBlurUsesSingleSamplePingPongPasses)
 	EXPECT_NE(Source.find("CMD_RENDER_TARGET_GAUSSIAN_BLUR_PASS"), std::string::npos);
 	EXPECT_NE(Source.find("m_RenderTargetGaussianBlur = true"), std::string::npos);
 
-	const std::string Shader = ReadTestSourceFile("data/shader/metal/qmclient.metal");
+	const std::string Shader = ReadTestSourceFile("data/shader/metal/exclient.metal");
 	EXPECT_NE(Shader.find("float GaussianBlurWeight"), std::string::npos);
-	EXPECT_NE(Shader.find("fragment float4 qmclient_gaussian_blur_fragment"), std::string::npos);
+	EXPECT_NE(Shader.find("fragment float4 exclient_gaussian_blur_fragment"), std::string::npos);
 	EXPECT_NE(Shader.find("if(Offset > Radius)"), std::string::npos);
 	EXPECT_NE(Shader.find("Texture.sample(Sampler, Input.m_TexCoord + SampleOffset)"), std::string::npos);
 }
 
-TEST(MetalBackendContract, QmSdfCommandsUseMatchedPipelinesAndLayout)
+TEST(MetalBackendContract, ExSdfCommandsUseMatchedPipelinesAndLayout)
 {
 	const std::string Source = ReadTestSourceFile("src/engine/client/backend/metal/backend_metal.mm");
 	EXPECT_NE(Source.find("CreateSdfPipelineStates"), std::string::npos);
@@ -462,9 +462,9 @@ TEST(MetalBackendContract, QmSdfCommandsUseMatchedPipelinesAndLayout)
 	EXPECT_NE(Source.find("m_MediaIslandSdf = SdfPipelinesAvailable"), std::string::npos);
 	EXPECT_NE(Source.find("m_RoundedRectSdf = SdfPipelinesAvailable"), std::string::npos);
 
-	const std::string Shader = ReadTestSourceFile("data/shader/metal/qmclient.metal");
-	EXPECT_NE(Shader.find("qmclient_media_island_sdf_fragment"), std::string::npos);
-	EXPECT_NE(Shader.find("qmclient_rounded_rect_sdf_fragment"), std::string::npos);
+	const std::string Shader = ReadTestSourceFile("data/shader/metal/exclient.metal");
+	EXPECT_NE(Shader.find("exclient_media_island_sdf_fragment"), std::string::npos);
+	EXPECT_NE(Shader.find("exclient_rounded_rect_sdf_fragment"), std::string::npos);
 	EXPECT_NE(Shader.find("constant float4 *Data [[buffer(1)]]"), std::string::npos);
 	EXPECT_NE(Shader.find("MEDIA_ISLAND_ITEM_STRIDE = 3"), std::string::npos);
 	EXPECT_NE(Shader.find("MEDIA_ISLAND_BACKDROP_UV = 44"), std::string::npos);
@@ -472,7 +472,7 @@ TEST(MetalBackendContract, QmSdfCommandsUseMatchedPipelinesAndLayout)
 
 TEST(MetalBackendContract, ShaderManifestCoversAllBackendFamiliesAndMetalEntrypoints)
 {
-	const std::string MetalShader = ReadTestSourceFile("data/shader/metal/qmclient.metal");
+	const std::string MetalShader = ReadTestSourceFile("data/shader/metal/exclient.metal");
 	ASSERT_FALSE(MetalShader.empty());
 	for(const char *pEntrypoint : g_aMetalShaderEntrypoints)
 		EXPECT_NE(MetalShader.find(pEntrypoint), std::string::npos) << pEntrypoint;

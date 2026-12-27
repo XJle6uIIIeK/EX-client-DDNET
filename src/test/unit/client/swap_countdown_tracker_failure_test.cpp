@@ -177,31 +177,31 @@ TEST(SwapCountdownTrackerFailure, FailedReplacementStillAllowsCancellingTheOldRe
 
 TEST(SwapCountdownDisplayId, OrdinaryInstancesKeepTheirOriginalDummyMapping)
 {
-	EXPECT_EQ(QmSwapCountdownDisplayId(1, 0), 2);
-	EXPECT_EQ(QmSwapCountdownDisplayId(1, 1), 3);
-	EXPECT_EQ(QmSwapCountdownDisplayId(2, 0), 4);
-	EXPECT_EQ(QmSwapCountdownDisplayId(2, 1), 5);
+	EXPECT_EQ(ExSwapCountdownDisplayId(1, 0), 2);
+	EXPECT_EQ(ExSwapCountdownDisplayId(1, 1), 3);
+	EXPECT_EQ(ExSwapCountdownDisplayId(2, 0), 4);
+	EXPECT_EQ(ExSwapCountdownDisplayId(2, 1), 5);
 }
 
 TEST(SwapCountdownDisplayId, InvalidIdentityAndDummyAreRejected)
 {
-	EXPECT_FALSE(QmSwapCountdownDisplayId(0, 0));
-	EXPECT_FALSE(QmSwapCountdownDisplayId(-1, 0));
-	EXPECT_FALSE(QmSwapCountdownDisplayId(1, -1));
-	EXPECT_FALSE(QmSwapCountdownDisplayId(1, NUM_DUMMIES));
+	EXPECT_FALSE(ExSwapCountdownDisplayId(0, 0));
+	EXPECT_FALSE(ExSwapCountdownDisplayId(-1, 0));
+	EXPECT_FALSE(ExSwapCountdownDisplayId(1, -1));
+	EXPECT_FALSE(ExSwapCountdownDisplayId(1, NUM_DUMMIES));
 }
 
 TEST(SwapCountdownDisplayId, LastRepresentablePairIsAcceptedBeforeTheNextIsRejected)
 {
 	constexpr int Last = (std::numeric_limits<int>::max() - 1) / 2;
-	EXPECT_EQ(QmSwapCountdownDisplayId(Last, 0), std::numeric_limits<int>::max() - 1);
-	EXPECT_EQ(QmSwapCountdownDisplayId(Last, 1), std::numeric_limits<int>::max());
-	EXPECT_FALSE(QmSwapCountdownDisplayId(Last + 1, 0));
-	EXPECT_FALSE(QmSwapCountdownDisplayId(Last + 1, 1));
+	EXPECT_EQ(ExSwapCountdownDisplayId(Last, 0), std::numeric_limits<int>::max() - 1);
+	EXPECT_EQ(ExSwapCountdownDisplayId(Last, 1), std::numeric_limits<int>::max());
+	EXPECT_FALSE(ExSwapCountdownDisplayId(Last + 1, 0));
+	EXPECT_FALSE(ExSwapCountdownDisplayId(Last + 1, 1));
 }
 
 TEST(SwapCountdownDisplayId, ExtremeSignedInputsDoNotEnterTheMultiply)
 {
-	EXPECT_FALSE(QmSwapCountdownDisplayId(std::numeric_limits<int>::max(), 0));
-	EXPECT_FALSE(QmSwapCountdownDisplayId(std::numeric_limits<int>::min(), 1));
+	EXPECT_FALSE(ExSwapCountdownDisplayId(std::numeric_limits<int>::max(), 0));
+	EXPECT_FALSE(ExSwapCountdownDisplayId(std::numeric_limits<int>::min(), 1));
 }

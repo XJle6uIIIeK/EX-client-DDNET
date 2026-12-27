@@ -17,7 +17,7 @@
 #include <limits>
 #include <optional>
 
-namespace QmCameraEffects
+namespace ExCameraEffects
 {
 	inline float ClampViewAxis(float Position, int MapTiles)
 	{
@@ -356,7 +356,7 @@ private:
 
 	float CameraSmoothingProgress(float CurrentTime) const;
 
-	QmCameraEffects::CZoomSmoothingCurve m_ZoomSmoothing;
+	ExCameraEffects::CZoomSmoothingCurve m_ZoomSmoothing;
 	float m_ZoomSmoothingStart;
 	float m_ZoomSmoothingEnd;
 	bool m_ZoomSmoothingIsReset;
@@ -368,7 +368,7 @@ private:
 	float MinZoomLevel();
 	float MaxZoomLevel();
 
-	// QmClient：影子查看模式的"多人同框"由自动取景接管缩放，
+	// ExClient：影子查看模式的"多人同框"由自动取景接管缩放，
 	// zoom+/- 改为调整用户倍率（与 DDNet multiview 的 personal zoom 同语义）
 	bool GhostMultiViewZoomActive() const;
 
@@ -383,8 +383,8 @@ private:
 	vec2 m_DriftCurrentOffset;
 	float m_DynamicFovTarget;
 	float m_DynamicFovCurrent;
-	QmCameraEffects::CDynamicFovZoom m_DynamicFovZoom;
-	QmCameraEffects::CFreeviewCameraSmoothing m_FreeviewCameraSmoothing;
+	ExCameraEffects::CDynamicFovZoom m_DynamicFovZoom;
+	ExCameraEffects::CFreeviewCameraSmoothing m_FreeviewCameraSmoothing;
 
 	void RemoveDynamicFovZoom();
 
@@ -461,7 +461,7 @@ private:
 	vec2 m_ForceFreeviewPos;
 	int m_GotoSwitchOffset;
 	ivec2 m_GotoSwitchLastPos;
-	QmCameraEffects::CGotoTeleCycle m_GotoTeleCycle;
+	ExCameraEffects::CGotoTeleCycle m_GotoTeleCycle;
 };
 
 #endif

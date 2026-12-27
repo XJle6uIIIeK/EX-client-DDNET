@@ -27,7 +27,7 @@ enum class ESwapCountdownMessageDirection
 bool ParseSwapCountdownMessage(const char *pText, ESwapCountdownMessageAction &Action, ESwapCountdownMessageDirection &Direction, char *pCounterpart, int CounterpartSize);
 bool ParseSwapCompletionMessage(const char *pText, char *pFirst, int FirstSize, char *pSecond, int SecondSize);
 
-inline std::optional<int> QmSwapCountdownDisplayId(int InstanceId, int Dummy)
+inline std::optional<int> ExSwapCountdownDisplayId(int InstanceId, int Dummy)
 {
 	if(InstanceId <= 0 || Dummy < 0 || Dummy >= NUM_DUMMIES || InstanceId > (std::numeric_limits<int>::max() - Dummy) / NUM_DUMMIES)
 		return std::nullopt;

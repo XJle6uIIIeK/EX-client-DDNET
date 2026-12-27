@@ -145,8 +145,8 @@ TEST(PredictionEntityCopy, CopyDestructionDoesNotDetachSourcesFamily)
 	World.InsertEntity(&Parent);
 	World.InsertEntity(&Child, true);
 	World.InsertEntity(&Source, true);
-	QmCopyLinks::Attach(static_cast<CEntity &>(Parent), static_cast<CEntity &>(Source));
-	QmCopyLinks::Attach(static_cast<CEntity &>(Source), static_cast<CEntity &>(Child));
+	ExCopyLinks::Attach(static_cast<CEntity &>(Parent), static_cast<CEntity &>(Source));
+	ExCopyLinks::Attach(static_cast<CEntity &>(Source), static_cast<CEntity &>(Child));
 	{
 		CProbeEntity Copy(Source);
 		EXPECT_EQ(Copy.m_pParent, nullptr);

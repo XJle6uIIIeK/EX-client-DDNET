@@ -34,13 +34,13 @@ void CFastPractice::RescuePracticeCharacter(int ClientId, CCharacter *pChar)
 	const CCharacterCore *pCore = pChar->Core();
 	// 练习模式例外：冻结/水中不就地设点，否则 /r 只会原地解冻而不是回到
 	// 冻结前的平台；manual 模式同样优先传送回旧救援点。
-	const bool Frozen = QmPracticeIsFrozenForRescue(pChar->m_FreezeTime, pCore->m_DeepFrozen,
+	const bool Frozen = ExPracticeIsFrozenForRescue(pChar->m_FreezeTime, pCore->m_DeepFrozen,
 		pCore->m_LiveFrozen, pCore->m_FreezeEnd);
-	const bool CanSetNow = QmPracticeCanRefreshRescuePoint(Frozen, pCore->m_IsInFreeze,
+	const bool CanSetNow = ExPracticeCanRefreshRescuePoint(Frozen, pCore->m_IsInFreeze,
 		pCore->m_DeepFrozen, pChar->IsGrounded(), IsInFreezePickupRange(pChar));
 	const bool HasSavedPoint = State.m_RescueManual ? State.m_HasRescueManual : State.m_HasRescueAuto;
 	const bool TeleportBlocked = pCore->m_Super || pCore->m_Invincible;
-	const SQmPracticeRescueDecision Decision = QmEvaluatePracticeRescue(
+	const SExPracticeRescueDecision Decision = ExEvaluatePracticeRescue(
 		State.m_RescueManual, CanSetNow, HasSavedPoint, TeleportBlocked);
 
 	if(Decision.m_SavePoint)
@@ -50,7 +50,7 @@ void CFastPractice::RescuePracticeCharacter(int ClientId, CCharacter *pChar)
 		EchoPractice("manual rescue point saved");
 	}
 
-	const SQmPracticeSavedTee &Tee = State.m_RescueManual ? State.m_ManualTee : State.m_AutoTee;
+	const SExPracticeSavedTee &Tee = State.m_RescueManual ? State.m_ManualTee : State.m_AutoTee;
 	if(Decision.m_Teleport && Tee.m_Valid)
 	{
 		// 服务器 Rescue() 不更新 /lasttp 与 /back 的记录，这里同样不碰这两个状态。
@@ -222,7 +222,7 @@ bool CFastPractice::ExecutePracticeCommand(int Team, int LocalClientId, CCharact
 		// 这两种情况只更新记录，不移动角色。
 		const bool TeleportBlocked = pChar->Core()->m_Super || pChar->Core()->m_Invincible;
 		const bool ModeSavePointExists = State.m_RescueManual ? State.m_HasRescueManual : State.m_HasRescueAuto;
-		const SQmPracticeBackDecision Decision = QmEvaluatePracticeBack(
+		const SExPracticeBackDecision Decision = ExEvaluatePracticeBack(
 			State.m_Records.m_HasLastDeath, ModeSavePointExists, TeleportBlocked);
 		if(Decision.m_AssignRescueTee)
 		{
@@ -242,7 +242,7 @@ bool CFastPractice::ExecutePracticeCommand(int Team, int LocalClientId, CCharact
 
 	if(Cmd == "lasttp")
 	{
-		const SQmPracticeSavedTee &Tee = State.m_Records.m_LastTeleportTee;
+		const SExPracticeSavedTee &Tee = State.m_Records.m_LastTeleportTee;
 		if(!State.m_Records.m_HasLastTeleport || !Tee.m_Valid)
 		{
 			EchoPractice("you haven't previously teleported");
@@ -344,7 +344,7 @@ bool CFastPractice::ExecutePracticeCommand(int Team, int LocalClientId, CCharact
 		}
 
 		// 服务器 ConToTeleporter 在多出口之间随机取一个，练习保持同一语义。
-		const int TeleOut = QmPracticeTeleOutIndex((int)vTeleOuts.size(), secure_rand_below((int)vTeleOuts.size()));
+		const int TeleOut = ExPracticeTeleOutIndex((int)vTeleOuts.size(), secure_rand_below((int)vTeleOuts.size()));
 		ApplyTeleport(vTeleOuts[TeleOut]);
 		return true;
 	}
@@ -499,7 +499,7 @@ bool CFastPractice::ExecutePracticeCommand(int Team, int LocalClientId, CCharact
 		auto &vSwitchers = m_PracticeBaseWorld.Switchers();
 		// 与服务器 in_range(Switch, Switchers().size() - 1) 完全一致：闭区间，
 		// 最高编号也能设。练习世界是按同一张地图建的，编号范围相同。
-		if(!QmPracticeSwitchIndexValid(Switch, (int)vSwitchers.size()))
+		if(!ExPracticeSwitchIndexValid(Switch, (int)vSwitchers.size()))
 		{
 			EchoPractice("invalid switch id");
 			return true;
@@ -638,7 +638,7 @@ bool CFastPractice::ConsumePracticeChatCommand(int Team, const char *pLine)
 		// 命令仍发给服务器，保留正常聊天反馈与服务器默认表情；本地只记录练习时限内的
 		// 显示覆盖。服务器把锁输入的练习参与者判成 AFK 后，快照表情会一直是眨眼。
 		int ClientId = CurrentLocalPracticeId();
-		const int Emote = vArgs.size() > 1 ? QmParsePracticeEyeEmote(vArgs[1]) : -1;
+		const int Emote = vArgs.size() > 1 ? ExParsePracticeEyeEmote(vArgs[1]) : -1;
 		if(ClientId >= 0 && IsPracticeParticipant(ClientId) && Emote >= 0)
 		{
 			int Duration = 1;
@@ -833,7 +833,7 @@ void CFastPractice::ConLocalWorldDump(IConsole::IResult *pResult, void *pUserDat
 	if(!pSelf->m_PracticeBaseWorld.Switchers().empty())
 	{
 		const int Team = std::clamp(pSelf->GameClient()->SwitchStateTeam(), (int)TEAM_FLOCK, NUM_DDRACE_TEAMS - 1);
-		const SLocalSwitchState State = QmEncodeLocalSwitchState(0, pSelf->m_PracticeBaseWorld.Switchers(), Team);
+		const SLocalSwitchState State = ExEncodeLocalSwitchState(0, pSelf->m_PracticeBaseWorld.Switchers(), Team);
 		str_format(aBuf, sizeof(aBuf), "switchers: count=%d team=%d bits0_31=0x%08x bits32_63=0x%08x",
 			(int)pSelf->m_PracticeBaseWorld.Switchers().size(), Team, State.m_aStatus[0], State.m_aStatus[1]);
 		Print(aBuf);

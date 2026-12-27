@@ -29,4 +29,4 @@ Axiom auto login is a separate switch: with "Axiom main account password" and "A
 
 ## Related
 
-- [Gores actor](qm:gores_actor)
+- [Gores actor](ex:gores_actor)

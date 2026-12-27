@@ -2,7 +2,7 @@
 #ifndef GAME_CLIENT_PREDICTION_ENTITIES_PLASMA_H
 #define GAME_CLIENT_PREDICTION_ENTITIES_PLASMA_H
 
-#include <game/client/components/qmclient/collision_position.h>
+#include <game/client/components/exclient/collision_position.h>
 #include <game/client/laser_data.h>
 #include <game/client/prediction/entity.h>
 #include <game/client/prediction/tick_shift.h>
@@ -25,7 +25,7 @@ public:
 	{
 		const vec2 NextPosition = Position + Velocity;
 		const vec2 NextVelocity = Velocity * 1.1f;
-		if(!QmCollision::CanRoundPosition(Position) || !QmCollision::CanRoundPosition(NextPosition) || !QmCollision::CanRoundPosition(NextPosition + NextVelocity))
+		if(!ExCollision::CanRoundPosition(Position) || !ExCollision::CanRoundPosition(NextPosition) || !ExCollision::CanRoundPosition(NextPosition + NextVelocity))
 			return false;
 		Position = NextPosition;
 		Velocity = NextVelocity;
@@ -36,9 +36,9 @@ public:
 
 	bool Match(const CPlasma *pPlasma) const;
 	void Read(const CLaserData *pData);
-	[[nodiscard]] bool ShiftEvalTick(int64_t TickDelta, QmTickShift::EMode Mode = QmTickShift::EMode::COMMIT)
+	[[nodiscard]] bool ShiftEvalTick(int64_t TickDelta, ExTickShift::EMode Mode = ExTickShift::EMode::COMMIT)
 	{
-		return QmTickShift::TryShiftFields(TickDelta, Mode, {&m_EvalTick});
+		return ExTickShift::TryShiftFields(TickDelta, Mode, {&m_EvalTick});
 	}
 	// 分支机关炮的等离子只存在于预测世界；渲染层沿用服务器等离子同一种
 	// LASERTYPE_PLASMA 数据，避免“实际冻结/爆炸，画面没有弹体”。

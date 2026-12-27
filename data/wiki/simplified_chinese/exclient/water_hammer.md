@@ -17,4 +17,4 @@
 ## 相关
 
 - [图块轮廓](tclient:tile-outlines)
-- [HJ 大佬辅助](qm:hj_assist)
+- [HJ 大佬辅助](ex:hj_assist)

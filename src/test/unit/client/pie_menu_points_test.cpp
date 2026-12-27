@@ -1,10 +1,10 @@
-#include <game/client/components/qmclient/pie_menu_points.h>
+#include <game/client/components/exclient/pie_menu_points.h>
 
 #include <gtest/gtest.h>
 
 TEST(PieMenuPoints, CachedScoreIsReportedWithoutClampingOrRaceTimeFormatting)
 {
-	qm_pie_menu::CPointsRequest Request;
+	ex_pie_menu::CPointsRequest Request;
 	Request.Start("player", 0.0);
 	const auto Notification = Request.Poll("player", {EPointsStatus::READY, 123456}, 0.0);
 	ASSERT_TRUE(Notification.has_value());
@@ -17,7 +17,7 @@ TEST(PieMenuPoints, CachedScoreIsReportedWithoutClampingOrRaceTimeFormatting)
 
 TEST(PieMenuPoints, QueuedAndFetchingResultsWaitUntilReady)
 {
-	qm_pie_menu::CPointsRequest Request;
+	ex_pie_menu::CPointsRequest Request;
 	Request.Start("player", 0.0);
 	EXPECT_FALSE(Request.Poll("player", {EPointsStatus::NOT_REQUESTED, 0}, 1.0).has_value());
 	EXPECT_FALSE(Request.Poll("player", {EPointsStatus::FETCHING, 0}, 10.0).has_value());
@@ -29,7 +29,7 @@ TEST(PieMenuPoints, QueuedAndFetchingResultsWaitUntilReady)
 
 TEST(PieMenuPoints, RetargetingIgnoresThePreviousPlayersResult)
 {
-	qm_pie_menu::CPointsRequest Request;
+	ex_pie_menu::CPointsRequest Request;
 	Request.Start("first", 0.0);
 	Request.Start("second", 2.0);
 	EXPECT_FALSE(Request.Poll("first", {EPointsStatus::READY, 100}, 3.0).has_value());
@@ -42,7 +42,7 @@ TEST(PieMenuPoints, RetargetingIgnoresThePreviousPlayersResult)
 
 TEST(PieMenuPoints, FailureIsReportedOnceAndCanBeRequestedAgain)
 {
-	qm_pie_menu::CPointsRequest Request;
+	ex_pie_menu::CPointsRequest Request;
 	Request.Start("player", 0.0);
 	const auto Notification = Request.Poll("player", {EPointsStatus::FAILED, 0}, 10.0);
 	ASSERT_TRUE(Notification.has_value());
@@ -55,7 +55,7 @@ TEST(PieMenuPoints, FailureIsReportedOnceAndCanBeRequestedAgain)
 
 TEST(PieMenuPoints, BusyOrUnresponsiveServiceHasABoundedWait)
 {
-	qm_pie_menu::CPointsRequest Request;
+	ex_pie_menu::CPointsRequest Request;
 	Request.Start("player", 5.0);
 	EXPECT_FALSE(Request.Poll("player", {EPointsStatus::NOT_REQUESTED, 0}, 64.0).has_value());
 	const auto Notification = Request.Poll("player", {EPointsStatus::FETCHING, 0}, 65.0);

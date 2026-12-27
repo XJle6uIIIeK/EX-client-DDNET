@@ -972,14 +972,14 @@ TEST_F(CVideoExportStorage, DemoDisplayChangesInvalidateCompletedSegments)
 	// 否则同一成片里会混入两种色度采样。
 	{
 		CConfig Changed = Config;
-		Changed.m_QmVideoPixelFormat = 3;
+		Changed.m_ExVideoPixelFormat = 3;
 		auto pResume = MakeTask("display", 0, 13000, 50, VideoExportConfigParams(Changed, Display).c_str());
 		EXPECT_FALSE(pResume->LoadProgress(Progress.c_str()));
 		EXPECT_FALSE(pResume->Segments()[0].m_Done);
 	}
 	{
 		CConfig Changed = Config;
-		Changed.m_QmVideoProresProfile = 4;
+		Changed.m_ExVideoProresProfile = 4;
 		auto pResume = MakeTask("display", 0, 13000, 50, VideoExportConfigParams(Changed, Display).c_str());
 		EXPECT_FALSE(pResume->LoadProgress(Progress.c_str()));
 		EXPECT_FALSE(pResume->Segments()[0].m_Done);

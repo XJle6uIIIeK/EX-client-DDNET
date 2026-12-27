@@ -9,9 +9,9 @@
 #include <engine/shared/config.h>
 
 #include <game/client/animstate.h>
-#include <game/client/components/qmclient/bg_draw_persistence.h>
-#include <game/client/components/qmclient/bg_draw_quad_containers.h>
-#include <game/client/components/qmclient/bg_draw_state.h>
+#include <game/client/components/exclient/bg_draw_persistence.h>
+#include <game/client/components/exclient/bg_draw_quad_containers.h>
+#include <game/client/components/exclient/bg_draw_state.h>
 #include <game/client/components/tclient/bg_draw_file.h>
 #include <game/client/gameclient.h>
 #include <game/client/render.h>
@@ -56,7 +56,7 @@ private:
 	IGraphics &m_Graphics;
 	void Clear()
 	{
-		QmBgDrawClearQuadContainers(m_Graphics, m_vQuadContainerIndexes, m_QuadCount);
+		ExBgDrawClearQuadContainers(m_Graphics, m_vQuadContainerIndexes, m_QuadCount);
 	}
 	void Upload()
 	{
@@ -65,12 +65,12 @@ private:
 	}
 	void AddQuads(IGraphics::CFreeformItem *pFreeformItem, int Count, ColorRGBA Color)
 	{
-		QmBgDrawAppendQuads(m_Graphics, m_vQuadContainerIndexes, m_QuadCount, pFreeformItem, Count, Color);
+		ExBgDrawAppendQuads(m_Graphics, m_vQuadContainerIndexes, m_QuadCount, pFreeformItem, Count, Color);
 	}
 	void AddCircle(vec2 Pos, float Angle1, float Angle2, float Width, ColorRGBA Color)
 	{
-		std::array<IGraphics::CFreeformItem, QM_BG_DRAW_ARC_QUADS> aQuads;
-		const int Count = QmBgDrawBuildArc(Pos, Angle1, Angle2, Width, aQuads);
+		std::array<IGraphics::CFreeformItem, EX_BG_DRAW_ARC_QUADS> aQuads;
+		const int Count = ExBgDrawBuildArc(Pos, Angle1, Angle2, Width, aQuads);
 		if(Count > 0)
 			AddQuads(aQuads.data(), Count, Color);
 	}
@@ -126,7 +126,7 @@ class CBgDrawItem
 {
 private:
 	CPathContainer m_PathContainer;
-	CQmBgDrawStroke m_Stroke;
+	CExBgDrawStroke m_Stroke;
 
 public:
 	bool m_Killed = false, m_Erasing = false;
@@ -270,7 +270,7 @@ public:
 				Push(A);
 			}
 		}
-		m_Stroke = CQmBgDrawStroke(Points);
+		m_Stroke = CExBgDrawStroke(Points);
 		m_PathContainer.Update(Points);
 	}
 
@@ -334,7 +334,7 @@ public:
 				Points.emplace_back(Tip.Pos() - Head + Wing, Tip.w, Tip.Color());
 				Points.push_back(Tip);
 				Points.emplace_back(Tip.Pos() - Head - Wing, Tip.w, Tip.Color());
-				m_Stroke = CQmBgDrawStroke(Points);
+				m_Stroke = CExBgDrawStroke(Points);
 				m_PathContainer.Update(Points);
 			}
 		}
@@ -485,7 +485,7 @@ bool CBgDraw::Save(const char *pFilename, bool Verbose)
 	}
 	char aFilename[IO_MAX_PATH_LENGTH];
 	BgDrawFilename(*GameClient(), pFilename, aFilename);
-	const auto Result = qm_bg_draw_persistence::Save(Storage(), aFilename, *m_pvItems);
+	const auto Result = ex_bg_draw_persistence::Save(Storage(), aFilename, *m_pvItems);
 	if(Result.m_Success)
 		m_Dirty = false;
 	char aMsg[256];
@@ -521,10 +521,10 @@ bool CBgDraw::Load(const char *pFilename, bool Verbose)
 	{
 		char aFilename[IO_MAX_PATH_LENGTH];
 		BgDrawFilename(*GameClient(), pFilename, aFilename);
-		qm_bg_draw_persistence::SLoadedData Loaded;
-		if(!qm_bg_draw_persistence::Read(Storage(), aFilename, g_Config.m_QmBgDrawMaxItems, Loaded))
+		ex_bg_draw_persistence::SLoadedData Loaded;
+		if(!ex_bg_draw_persistence::Read(Storage(), aFilename, g_Config.m_ExBgDrawMaxItems, Loaded))
 			return false;
-		m_Dirty |= QmBgDrawAppendLoaded(*m_pvItems, m_apActiveItems, DrawRoom::Panel.m_Owner ? 128 : g_Config.m_QmBgDrawMaxItems, Loaded.m_Queue, [&](auto &Candidate, const auto &Data) {
+		m_Dirty |= ExBgDrawAppendLoaded(*m_pvItems, m_apActiveItems, DrawRoom::Panel.m_Owner ? 128 : g_Config.m_ExBgDrawMaxItems, Loaded.m_Queue, [&](auto &Candidate, const auto &Data) {
 			Candidate.emplace_back(*GameClient(), Data);
 		});
 		ItemsLoaded = Loaded.m_Loaded;
@@ -554,12 +554,12 @@ bool CBgDraw::Load(const char *pFilename, bool Verbose)
 template<typename... T>
 CBgDrawItem *CBgDraw::AddItem(T &&...Aargs)
 {
-	return QmBgDrawAddItem(*m_pvItems, m_apActiveItems, DrawRoom::Panel.m_Owner ? 128 : g_Config.m_QmBgDrawMaxItems, m_Dirty, std::forward<T>(Aargs)...);
+	return ExBgDrawAddItem(*m_pvItems, m_apActiveItems, DrawRoom::Panel.m_Owner ? 128 : g_Config.m_ExBgDrawMaxItems, m_Dirty, std::forward<T>(Aargs)...);
 }
 
 void CBgDraw::MakeSpaceFor(int Count)
 {
-	if(QmBgDrawMakeSpace(*m_pvItems, m_apActiveItems, DrawRoom::Panel.m_Owner ? 128 : g_Config.m_QmBgDrawMaxItems, Count))
+	if(ExBgDrawMakeSpace(*m_pvItems, m_apActiveItems, DrawRoom::Panel.m_Owner ? 128 : g_Config.m_ExBgDrawMaxItems, Count))
 		m_Dirty = true;
 }
 
@@ -612,7 +612,7 @@ void CBgDraw::OnRender()
 	m_NextAutoSave -= Delta;
 	if(m_NextAutoSave < 0)
 	{
-		if(g_Config.m_QmBgDrawAutoSaveLoad)
+		if(g_Config.m_ExBgDrawAutoSaveLoad)
 			Save(nullptr, false);
 		m_NextAutoSave = AUTO_SAVE_INTERVAL;
 	}
@@ -624,13 +624,13 @@ void CBgDraw::OnRender()
 		if(Input == InputMode::DRAW && DrawRoom::Tool == 5)
 			Input = InputMode::ERASE;
 		CBgDrawItem *&ActiveItem = m_apActiveItems[Dummy];
-		const vec2 Pos = QmBgDrawWorldPosition(GameClient()->m_Controls.m_aTargetPos[Dummy], GameClient()->m_Camera.m_Center,
+		const vec2 Pos = ExBgDrawWorldPosition(GameClient()->m_Controls.m_aTargetPos[Dummy], GameClient()->m_Camera.m_Center,
 			GameClient()->m_Camera.m_Zoom, GameClient()->m_Snap.m_SpecInfo.m_Active && Dummy == g_Config.m_ClDummy);
 		if(Input == InputMode::DRAW)
 		{
-			const auto Point = QmBgDrawMakePoint(Pos, GameClient()->m_Camera.m_Zoom, g_Config.m_QmBgDrawWidth,
-				color_cast<ColorRGBA>(ColorHSLA(g_Config.m_QmBgDrawColor)));
-			if(QmBgDrawPointIsFinite(Point))
+			const auto Point = ExBgDrawMakePoint(Pos, GameClient()->m_Camera.m_Zoom, g_Config.m_ExBgDrawWidth,
+				color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ExBgDrawColor)));
+			if(ExBgDrawPointIsFinite(Point))
 			{
 				if(!ActiveItem)
 				{
@@ -690,7 +690,7 @@ void CBgDraw::OnRender()
 		else
 		{
 			Item.m_SecondsAge += Delta;
-			const int Life = DrawRoom::Panel.m_Owner ? Item.m_Life : g_Config.m_QmBgDrawFadeTime;
+			const int Life = DrawRoom::Panel.m_Owner ? Item.m_Life : g_Config.m_ExBgDrawFadeTime;
 			if(Life > 0 && Item.m_SecondsAge > Life)
 				Item.m_Erasing = true;
 			if(Item.m_Erasing)
@@ -732,7 +732,7 @@ void CBgDraw::OnStateChange(int NewState, int OldState)
 	DrawRoom::Session.m_Offers.clear();
 	if(OldState == IClient::STATE_ONLINE || OldState == IClient::STATE_DEMOPLAYBACK)
 	{
-		if(g_Config.m_QmBgDrawAutoSaveLoad > 0)
+		if(g_Config.m_ExBgDrawAutoSaveLoad > 0)
 			Save(nullptr, true);
 	}
 	Reset();
@@ -741,7 +741,7 @@ void CBgDraw::OnStateChange(int NewState, int OldState)
 	m_NextAutoSave = AUTO_SAVE_INTERVAL;
 	if(NewState == IClient::STATE_ONLINE || NewState == IClient::STATE_DEMOPLAYBACK)
 	{
-		if(g_Config.m_QmBgDrawAutoSaveLoad > 0)
+		if(g_Config.m_ExBgDrawAutoSaveLoad > 0)
 			Load(nullptr, false);
 	}
 }

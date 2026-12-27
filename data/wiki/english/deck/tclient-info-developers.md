@@ -14,5 +14,5 @@ Nothing changes. This is a pure information card: the buttons only open web page
 
 ## Related
 
-- [DDNet credits](deck:qmclient-contributors-ddnet)
+- [DDNet credits](deck:exclient-contributors-ddnet)
 - [Friend links](deck:credits-friend-links)

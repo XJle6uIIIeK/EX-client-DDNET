@@ -16,7 +16,7 @@ inline bool InfoMessageExpired(int CurrentTick, int MessageTick, int TickSpeed) 
 	return static_cast<int64_t>(CurrentTick) - MessageTick > static_cast<int64_t>(TickSpeed) * 10;
 }
 
-namespace QmInfoMessages
+namespace ExInfoMessages
 {
 	// 播报的逻辑高度是普通 HUD 的六倍。列表边界已经包含 HUD 编辑器的位移和缩放。
 	inline constexpr float HUD_SCALE = 6.0f;
@@ -63,7 +63,7 @@ class CInfoMessages : public CComponent
 
 	enum
 	{
-		MAX_INFOMSGS = QmInfoMessages::MAX_ROWS,
+		MAX_INFOMSGS = ExInfoMessages::MAX_ROWS,
 		MAX_KILLMSG_TEAM_MEMBERS = 4,
 	};
 

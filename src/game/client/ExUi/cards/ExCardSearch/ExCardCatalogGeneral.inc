@@ -1,0 +1,111 @@
+// 声明式搜索索引：文案随所属卡片声明，静态初始化时自动注册。
+namespace
+{
+	constexpr ex_card_registry::SCardSettingSearch s_aExSearch_deck_general_client[] = {
+		{Localizable("Skip the main menu"), nullptr, "启动时跳过主菜单页面 跳过主菜单"},
+		{Localizable("Themes directory"), nullptr, "主题目录"},
+		{nullptr, "cl_menu_map", nullptr},
+		{nullptr, "cl_skip_start_menu", nullptr},
+		{Localizable("Launch Steam automatically when starting externally"), "ex_steam_auto_launch", "从外部启动时自动启动 Steam"},
+	};
+	EX_CARD_SEARCH_REGISTER("deck:general-client", deck_general_client);
+}
+
+// 声明式搜索索引：文案随所属卡片声明，静态初始化时自动注册。
+namespace
+{
+	constexpr ex_card_registry::SCardSettingSearch s_aExSearch_deck_general_game[] = {
+		{Localizable("Dynamic Camera"), nullptr, "动态视野"},
+		{Localizable("Smooth Dynamic Camera"), nullptr, "平滑动态视野"},
+		{Localizable("Switch weapon on pickup"), nullptr, "拾取武器时自动装备"},
+		{Localizable("Switch weapon when out of ammo"), nullptr, "子弹打空时自动切换武器"},
+		{nullptr, "cl_autoswitch_weapons", nullptr},
+		{nullptr, "cl_autoswitch_weapons_out_of_ammo", nullptr},
+		{nullptr, "cl_dyncam", nullptr},
+		{nullptr, "cl_dyncam_smoothness", nullptr},
+		{nullptr, "cl_dyncam_stabilizing", nullptr},
+		{nullptr, "cl_mouse_followfactor", nullptr},
+	};
+	EX_CARD_SEARCH_REGISTER("deck:general-game", deck_general_game);
+}
+
+// 声明式搜索索引：文案随所属卡片声明，静态初始化时自动注册。
+namespace
+{
+	constexpr ex_card_registry::SCardSettingSearch s_aExSearch_deck_general_language[] = {
+		{Localizable("Language"), nullptr, "语言"},
+		{nullptr, "cl_languagefile", nullptr},
+	};
+	EX_CARD_SEARCH_REGISTER("deck:general-language", deck_general_language);
+}
+
+// 声明式搜索索引：文案随所属卡片声明，静态初始化时自动注册。
+namespace
+{
+	constexpr ex_card_registry::SCardSettingSearch s_aExSearch_deck_general_recording[] = {
+#if defined(CONF_FAMILY_WINDOWS)
+		{Localizable("Automatically copy manual screenshots to clipboard"), "ex_screenshot_clipboard", "手动截图 自动复制 剪贴板 剪切板 F10 clipboard screenshot"},
+#endif
+		{Localizable("Automatically add a watermark to screenshots"), nullptr, "截图自动水印 时间戳 地图名 自定义文本"},
+		{Localizable("Custom watermark text"), nullptr, "截图水印文本"},
+		{Localizable("Show timestamp on screenshots"), nullptr, "截图时间戳"},
+		{Localizable("Show map name on screenshots"), nullptr, "截图地图名"},
+		{Localizable("Watermark position"), nullptr, "截图水印位置"},
+		{Localizable("Bottom left"), nullptr, "左下"},
+		{Localizable("Bottom right"), nullptr, "右下"},
+		{Localizable("Top left"), nullptr, "左上"},
+		{Localizable("Top right"), nullptr, "右上"},
+		{nullptr, "ex_screenshot_watermark", nullptr},
+		{nullptr, "ex_screenshot_watermark_timestamp", nullptr},
+		{nullptr, "ex_screenshot_watermark_map", nullptr},
+		{nullptr, "ex_screenshot_watermark_position", nullptr},
+		{nullptr, "ex_screenshot_watermark_text", nullptr},
+		{Localizable("Automatically create statboard csv"), nullptr, "自动将计分板导出为 CSV 文件"},
+		{Localizable("Automatically record demos"), nullptr, "自动录制回放"},
+		{Localizable("Start recording only on connect"), "cl_auto_demo_on_connect", "整次连接录为一个回放"},
+		{Localizable("Save the best demo of each race"), "cl_auto_race_record", "自动录制竞速最佳成绩回放"},
+		{Localizable("Automatically take game over screenshot"), nullptr, "自动对游戏结束画面截图"},
+		{Localizable("Automatically take statboard screenshot"), nullptr, "自动对计分板截图"},
+		{Localizable("Max CSVs"), nullptr, "最大 CSV 数"},
+		{Localizable("Max automatic screenshots"), nullptr, "最大自动截图数"},
+		{Localizable("Max statboard screenshots"), nullptr, "最大计分板截图数"},
+		{Localizable("Max demos"), nullptr, "最大回放数"},
+		{Localizable("Demo directory"), "ex_demo_directory", "回放保存目录 路径 demos"},
+		{Localizable("Video directory"), "ex_video_directory", "视频导出目录 路径 videos"},
+		{Localizable("Screenshot directory"), "ex_screenshot_directory", "截图保存目录 路径 screenshots"},
+		{Localizable("Ghosts directory"), "ex_ghost_directory", "影子目录 影子保存目录 路径 ghosts"},
+		{nullptr, "cl_auto_csv", nullptr},
+		{nullptr, "cl_auto_csv_max", nullptr},
+		{nullptr, "cl_auto_demo_max", nullptr},
+		{nullptr, "cl_auto_demo_record", nullptr},
+		{nullptr, "cl_auto_screenshot", nullptr},
+		{nullptr, "cl_auto_screenshot_max", nullptr},
+		{nullptr, "cl_auto_statboard_screenshot", nullptr},
+		{nullptr, "cl_auto_statboard_screenshot_max", nullptr},
+		{nullptr, "ex_ghost_directory", nullptr},
+	};
+	EX_CARD_SEARCH_REGISTER("deck:general-recording", deck_general_recording);
+}
+
+// 声明式搜索索引：文案随所属卡片声明，静态初始化时自动注册。
+namespace
+{
+	constexpr ex_card_registry::SCardSettingSearch s_aExSearch_deck_tclient_info_files[] = {
+		{Localizable("Configuration packages"), nullptr, "配置包 打包 exconfig"},
+		{Localizable("Export configuration package"), nullptr, "导出配置包"},
+		{Localizable("Import configuration package"), nullptr, "导入 配置 恢复 bind cfg"},
+		{Localizable("Bind wheel"), nullptr, "绑定菜单"},
+		{Localizable("Settings file"), nullptr, "设置文件"},
+		{Localizable("Saves file"), nullptr, "存档密码文件"},
+		{Localizable("Config directory"), nullptr, "配置目录（cfg）"},
+		{Localizable("Personal identities"), nullptr, "个人身份 配置文件"},
+		{Localizable("War List"), nullptr, "敌对列表"},
+		{Localizable("Settings, binds, profiles, chat binds and the war list are included. Select additional cfg files below."), nullptr, "包含设置、绑定、配置档、聊天绑定与敌对列表；可在下方额外选择 cfg 文件。"},
+		{Localizable("Copy a .exconfig file into the package folder, then refresh."), nullptr, "把 .exconfig 复制到配置包目录后刷新。"},
+		{Localizable("Remove"), nullptr, "移除"},
+		{Localizable("Complete restore replaces the listed files. A backup is saved before importing. The client will restart."), nullptr, "完整恢复会替换列出的文件；导入前自动备份，客户端将重启。"},
+		{Localizable("Replace settings, binds and the listed cfg files, then restart? The current configuration will be backed up first."), nullptr, "替换设置、绑定和列出的 cfg 文件并重启？当前配置会先备份。"},
+		{Localizable("Select a configuration package to preview its contents."), nullptr, "选择一个配置包以预览内容。"},
+	};
+	EX_CARD_SEARCH_REGISTER("deck:tclient-info-files", deck_tclient_info_files);
+}

@@ -8,7 +8,7 @@
 
 #include <generated/protocol.h>
 
-#include <game/client/components/qmclient/collision_position.h>
+#include <game/client/components/exclient/collision_position.h>
 #include <game/client/laser_data.h>
 #include <game/collision.h>
 #include <game/mapitems.h>
@@ -123,7 +123,7 @@ try
 	vec2 Coltile;
 
 	vec2 To = m_Pos + m_Dir * m_Energy;
-	if(!QmCollision::CanQueryLine(m_Pos, To))
+	if(!ExCollision::CanQueryLine(m_Pos, To))
 	{
 		m_MarkedForDestroy = true;
 		return;

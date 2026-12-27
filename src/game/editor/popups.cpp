@@ -16,7 +16,7 @@
 #include <engine/textrender.h>
 
 #include <game/client/gameclient.h>
-#include <game/client/qm_icon.h>
+#include <game/client/ex_icon.h>
 #include <game/client/ui_scrollregion.h>
 #include <game/editor/mapitems/image.h>
 #include <game/editor/mapitems/sound.h>
@@ -468,8 +468,8 @@ CUi::EPopupMenuFunctionResult CEditor::PopupCollab(void *pContext, CUIRect View,
 
 	View.HSplitTop(GROUP_GAP, nullptr, &View);
 	View.HSplitTop(ACTION_HEIGHT, &Slot, &View);
-	if(pEditor->DoButton_Ex(&g_Config.m_QmEditorCollabFollowPlacement, Localize("Follow remote placements", "Editor"), g_Config.m_QmEditorCollabFollowPlacement, &Slot, BUTTONFLAG_LEFT, Localize("Follow remote placements in the collaborative editor", "Editor"), IGraphics::CORNER_ALL, ui_token::font::BODY))
-		g_Config.m_QmEditorCollabFollowPlacement ^= 1;
+	if(pEditor->DoButton_Ex(&g_Config.m_ExEditorCollabFollowPlacement, Localize("Follow remote placements", "Editor"), g_Config.m_ExEditorCollabFollowPlacement, &Slot, BUTTONFLAG_LEFT, Localize("Follow remote placements in the collaborative editor", "Editor"), IGraphics::CORNER_ALL, ui_token::font::BODY))
+		g_Config.m_ExEditorCollabFollowPlacement ^= 1;
 
 	View.HSplitTop(GROUP_GAP, nullptr, &View);
 	View.HSplitTop(COLLAB_STATUS_HEIGHT, &Slot, &View);
@@ -3445,7 +3445,7 @@ CUi::EPopupMenuFunctionResult CEditor::PopupAnimateSettings(void *pContext, CUIR
 	const float OldAnimateSpeed = EnvelopeEvaluator.m_AnimateSpeed;
 
 	static char s_DecreaseButton;
-	if(pEditor->DoButton_QmIcon(&s_DecreaseButton, EQmIcon::MINUS, FONT_ICON_MINUS, 0, &ButtonDecrease, BUTTONFLAG_LEFT, Localize("Decrease animation speed.", "Editor"), IGraphics::CORNER_L, 7.0f))
+	if(pEditor->DoButton_ExIcon(&s_DecreaseButton, EExIcon::MINUS, FONT_ICON_MINUS, 0, &ButtonDecrease, BUTTONFLAG_LEFT, Localize("Decrease animation speed.", "Editor"), IGraphics::CORNER_L, 7.0f))
 	{
 		EnvelopeEvaluator.m_AnimateSpeed -= EnvelopeEvaluator.m_AnimateSpeed <= 1.0f ? 0.1f : 0.5f;
 		EnvelopeEvaluator.m_AnimateSpeed = std::max(EnvelopeEvaluator.m_AnimateSpeed, MIN_ANIM_SPEED);
@@ -3453,7 +3453,7 @@ CUi::EPopupMenuFunctionResult CEditor::PopupAnimateSettings(void *pContext, CUIR
 	}
 
 	static char s_IncreaseButton;
-	if(pEditor->DoButton_QmIcon(&s_IncreaseButton, EQmIcon::PLUS, FONT_ICON_PLUS, 0, &ButtonIncrease, BUTTONFLAG_LEFT, Localize("Increase animation speed.", "Editor"), IGraphics::CORNER_R, 7.0f))
+	if(pEditor->DoButton_ExIcon(&s_IncreaseButton, EExIcon::PLUS, FONT_ICON_PLUS, 0, &ButtonIncrease, BUTTONFLAG_LEFT, Localize("Increase animation speed.", "Editor"), IGraphics::CORNER_R, 7.0f))
 	{
 		if(EnvelopeEvaluator.m_AnimateSpeed < 0.1f)
 			EnvelopeEvaluator.m_AnimateSpeed = 0.1f;

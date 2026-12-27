@@ -5,7 +5,7 @@
 #include <engine/storage.h>
 
 #include <game/client/components/mapimages.h>
-#include <game/client/components/qmclient/map_image_decode_job.h>
+#include <game/client/components/exclient/map_image_decode_job.h>
 
 #include <gtest/gtest.h>
 #include <test/test.h>

@@ -6,14 +6,14 @@
 
 #include <game/client/component.h>
 
-inline bool QmNameplateUsesPhysicalPixelAlignment(const float HiDpiScale, const bool IsMacos)
+inline bool ExNameplateUsesPhysicalPixelAlignment(const float HiDpiScale, const bool IsMacos)
 {
 	return IsMacos && HiDpiScale > 1.0f;
 }
 
 struct CNetObj_PlayerInfo;
 class CUIRect;
-namespace qm_chat_bubble
+namespace ex_chat_bubble
 {
 	struct SLayout;
 	struct SPalette;
@@ -34,7 +34,7 @@ public:
 	// 设置页预览标签：复用游戏内名牌排版与文字效果，只画名字行。
 	void RenderNamePlateTextPreview(vec2 PositionBottomMiddle, const char *pText, int Slot);
 	void RenderChatBubble(vec2 Position, int ClientId, float Alpha);
-	void RenderCloudBubble(const qm_chat_bubble::SLayout &Layout, const qm_chat_bubble::SPalette &Colors, float Assembly = 1.0f);
+	void RenderCloudBubble(const ex_chat_bubble::SLayout &Layout, const ex_chat_bubble::SPalette &Colors, float Assembly = 1.0f);
 	void ResetNamePlates();
 	int Sizeof() const override { return sizeof(*this); }
 	void OnInit() override;

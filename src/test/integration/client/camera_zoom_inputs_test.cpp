@@ -36,7 +36,7 @@ TEST(CameraZoomInputs, ConsoleNonFiniteArgumentDoesNotBecomeValidCameraTarget)
 		pConsole->ExecuteLine(pLine);
 		ASSERT_EQ(Argument.m_Calls, 1);
 		ASSERT_FALSE(std::isfinite(Argument.m_Value));
-		EXPECT_FALSE(QmCameraEffects::IsValidZoom(CCamera::ZoomStepsToValue(Argument.m_Value - 10.0f), 0.01f, 240.0f));
+		EXPECT_FALSE(ExCameraEffects::IsValidZoom(CCamera::ZoomStepsToValue(Argument.m_Value - 10.0f), 0.01f, 240.0f));
 	}
 }
 
@@ -49,7 +49,7 @@ TEST(CameraZoomInputs, ConsoleFiniteDefaultLevelProducesAcceptedZoom)
 	ASSERT_EQ(Argument.m_Calls, 1);
 	const float Target = CCamera::ZoomStepsToValue(Argument.m_Value - 10.0f);
 	EXPECT_FLOAT_EQ(Target, 1.0f);
-	EXPECT_TRUE(QmCameraEffects::IsValidZoom(Target, 0.01f, 240.0f));
+	EXPECT_TRUE(ExCameraEffects::IsValidZoom(Target, 0.01f, 240.0f));
 }
 
 TEST(CameraZoomInputs, FiniteCommandWithOverflowedExponentialIsRejected)
@@ -62,19 +62,19 @@ TEST(CameraZoomInputs, FiniteCommandWithOverflowedExponentialIsRejected)
 	ASSERT_TRUE(std::isfinite(Argument.m_Value));
 	const float Target = CCamera::ZoomStepsToValue(Argument.m_Value - 10.0f);
 	ASSERT_FALSE(std::isfinite(Target));
-	EXPECT_FALSE(QmCameraEffects::IsValidZoom(Target, 0.01f, 240.0f));
+	EXPECT_FALSE(ExCameraEffects::IsValidZoom(Target, 0.01f, 240.0f));
 }
 
 TEST(CameraZoomInputs, ZeroDurationEndpointCanRetargetToFinitePositiveDurationCurve)
 {
-	const auto Previous = QmCameraEffects::CZoomSmoothingCurve::With(1.0f, 0.0f, 0.5f);
-	const float Progress = QmCameraEffects::TransitionProgress(10.0f, 10.0f, 10.0f);
+	const auto Previous = ExCameraEffects::CZoomSmoothingCurve::With(1.0f, 0.0f, 0.5f);
+	const float Progress = ExCameraEffects::TransitionProgress(10.0f, 10.0f, 10.0f);
 	const float Current = Previous.Evaluate(Progress);
 	const float Derivative = Previous.Derivative(Progress);
 	EXPECT_FLOAT_EQ(Current, 0.5f);
 	EXPECT_FLOAT_EQ(Derivative, 0.0f);
-	const auto Next = QmCameraEffects::CZoomSmoothingCurve::With(Current, Derivative, 1.0f);
-	const float Value = Next.Evaluate(QmCameraEffects::TransitionProgress(10.125f, 10.0f, 10.25f));
+	const auto Next = ExCameraEffects::CZoomSmoothingCurve::With(Current, Derivative, 1.0f);
+	const float Value = Next.Evaluate(ExCameraEffects::TransitionProgress(10.125f, 10.0f, 10.25f));
 	EXPECT_TRUE(std::isfinite(Value));
 	EXPECT_GT(Value, Current);
 	EXPECT_LT(Value, 1.0f);
@@ -89,13 +89,13 @@ TEST(CameraZoomInputs, UnlimitedConsoleTargetCanRetargetAfterDerivativeOverflow)
 	ASSERT_EQ(Argument.m_Calls, 1);
 	const float Start = CCamera::ZoomStepsToValue(Argument.m_Value - 10.0f);
 	constexpr float Max = std::numeric_limits<float>::max();
-	ASSERT_TRUE(QmCameraEffects::IsValidZoom(Start, 0.01f, Max));
+	ASSERT_TRUE(ExCameraEffects::IsValidZoom(Start, 0.01f, Max));
 	ASSERT_GT(Start, Max * (2.0f / 3.0f));
-	const auto Previous = QmCameraEffects::CZoomSmoothingCurve::With(Start, 0.0f, 1.0f);
+	const auto Previous = ExCameraEffects::CZoomSmoothingCurve::With(Start, 0.0f, 1.0f);
 	const float Current = Previous.Evaluate(0.5f);
-	const float Derivative = QmCameraEffects::ZoomDerivativeOnRetarget(Current, Previous.Derivative(0.5f), 1.0f, false);
+	const float Derivative = ExCameraEffects::ZoomDerivativeOnRetarget(Current, Previous.Derivative(0.5f), 1.0f, false);
 	EXPECT_EQ(Derivative, -Max);
-	const auto Next = QmCameraEffects::CZoomSmoothingCurve::With(Current, Derivative, 1.0f);
+	const auto Next = ExCameraEffects::CZoomSmoothingCurve::With(Current, Derivative, 1.0f);
 	EXPECT_TRUE(std::isfinite(Next.Evaluate(0.25f)));
 	EXPECT_TRUE(std::isfinite(Next.Derivative(0.25f)));
 	EXPECT_EQ(Next.Evaluate(1.0f), 1.0f);
@@ -104,15 +104,15 @@ TEST(CameraZoomInputs, UnlimitedConsoleTargetCanRetargetAfterDerivativeOverflow)
 TEST(CameraZoomInputs, RemovedDynamicFovBaseStartsAFiniteZoomCurveAtFloatLimit)
 {
 	constexpr float Max = std::numeric_limits<float>::max();
-	QmCameraEffects::CDynamicFovZoom Fov;
+	ExCameraEffects::CDynamicFovZoom Fov;
 	const float Effective = Fov.Apply(Max, 5.0f);
 	const float Base = Fov.Remove(Effective);
 	ASSERT_EQ(Base, Max);
-	const auto Previous = QmCameraEffects::CZoomSmoothingCurve::With(Base, 0.0f, 1.0f);
+	const auto Previous = ExCameraEffects::CZoomSmoothingCurve::With(Base, 0.0f, 1.0f);
 	const float Current = Previous.Evaluate(0.5f);
-	const float Derivative = QmCameraEffects::ZoomDerivativeOnRetarget(Current, Previous.Derivative(0.5f), Max, true);
+	const float Derivative = ExCameraEffects::ZoomDerivativeOnRetarget(Current, Previous.Derivative(0.5f), Max, true);
 	EXPECT_EQ(Derivative, 0.0f);
-	const auto Next = QmCameraEffects::CZoomSmoothingCurve::With(Current, Derivative, Max);
+	const auto Next = ExCameraEffects::CZoomSmoothingCurve::With(Current, Derivative, Max);
 	EXPECT_EQ(Next.Evaluate(0.0f), Current);
 	EXPECT_TRUE(std::isfinite(Next.Evaluate(0.5f)));
 	EXPECT_EQ(Next.Evaluate(1.0f), Max);

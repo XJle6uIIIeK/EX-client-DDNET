@@ -18,7 +18,7 @@ class CSpeedupTile;
 class CSwitchTile;
 class CTuneTile;
 class CDoorTile;
-class CQmAxiomQuadCollision;
+class CExAxiomQuadCollision;
 
 enum
 {
@@ -44,36 +44,36 @@ public:
 	void Unload();
 	void FillAntibot(CAntibotMapData *pMapData) const;
 
-	bool CheckPoint(float x, float y) const { return IsSolid(round_to_int(x), round_to_int(y)) || (m_pQmAxiomQuads && CheckQmAxiomQuadPoint(vec2(x, y))); }
+	bool CheckPoint(float x, float y) const { return IsSolid(round_to_int(x), round_to_int(y)) || (m_pExAxiomQuads && CheckExAxiomQuadPoint(vec2(x, y))); }
 	bool CheckPoint(vec2 Pos) const { return CheckPoint(Pos.x, Pos.y); }
 	int GetCollisionAt(float x, float y) const
 	{
 		const int Tile = GetTile(round_to_int(x), round_to_int(y));
-		return Tile ? Tile : (m_pQmAxiomQuads ? GetQmAxiomQuadTile(vec2(x, y)) : 0);
+		return Tile ? Tile : (m_pExAxiomQuads ? GetExAxiomQuadTile(vec2(x, y)) : 0);
 	}
 	int GetWidth() const { return m_Width; }
 	int GetHeight() const { return m_Height; }
-	int IntersectLine(vec2 Pos0, vec2 Pos1, vec2 *pOutCollision, vec2 *pOutBeforeCollision, bool *pQmQuadIncomplete = nullptr) const;
-	int IntersectLineTeleWeapon(vec2 Pos0, vec2 Pos1, vec2 *pOutCollision, vec2 *pOutBeforeCollision, int *pTeleNr = nullptr, bool *pQmQuadIncomplete = nullptr) const;
+	int IntersectLine(vec2 Pos0, vec2 Pos1, vec2 *pOutCollision, vec2 *pOutBeforeCollision, bool *pExQuadIncomplete = nullptr) const;
+	int IntersectLineTeleWeapon(vec2 Pos0, vec2 Pos1, vec2 *pOutCollision, vec2 *pOutBeforeCollision, int *pTeleNr = nullptr, bool *pExQuadIncomplete = nullptr) const;
 	int IntersectLineTeleHook(vec2 Pos0, vec2 Pos1, vec2 *pOutCollision, vec2 *pOutBeforeCollision, int *pTeleNr = nullptr) const;
 	int IntersectLineTeleHookForGuide(vec2 Pos0, vec2 Pos1, vec2 *pOutCollision, vec2 *pOutBeforeCollision, int *pTeleNr = nullptr) const;
-	void MovePoint(vec2 *pInoutPos, vec2 *pInoutVel, float Elasticity, int *pBounces, bool *pQmQuadIncomplete = nullptr) const;
+	void MovePoint(vec2 *pInoutPos, vec2 *pInoutVel, float Elasticity, int *pBounces, bool *pExQuadIncomplete = nullptr) const;
 	void MoveBox(vec2 *pInoutPos, vec2 *pInoutVel, vec2 Size, vec2 Elasticity, bool *pGrounded = nullptr) const;
 	bool TestBox(vec2 Pos, vec2 Size) const;
 	bool IsOnGround(vec2 Pos, float Size) const;
 
-	void SetQmAxiomQuadCollision(bool Enabled);
-	bool QmAxiomQuadCollisionEnabled() const { return m_pQmAxiomQuads != nullptr; }
-	void SetQmAxiomQuadRoundStartTick(int Tick) { m_QmAxiomRoundStartTick = Tick; }
-	void SetQmAxiomQuadTick(int Tick, int TickSpeed);
-	void SetQmAxiomQuadTime(double Seconds);
-	double QmAxiomQuadTime() const { return m_QmAxiomQuadTime; }
-	int GetQmAxiomQuadTile(vec2 Pos) const;
-	bool HasQmAxiomQuadTile(vec2 Pos, int Tile) const;
-	std::vector<int> GetQmAxiomQuadTiles(vec2 Pos) const;
-	int GetQmAxiomQuadTuneZone(vec2 Pos) const;
-	bool FindQmAxiomHookAnchor(vec2 Pos, int *pQuadIndex, vec2 *pLocalPos) const;
-	bool GetQmAxiomHookAnchor(int QuadIndex, vec2 LocalPos, vec2 *pWorldPos) const;
+	void SetExAxiomQuadCollision(bool Enabled);
+	bool ExAxiomQuadCollisionEnabled() const { return m_pExAxiomQuads != nullptr; }
+	void SetExAxiomQuadRoundStartTick(int Tick) { m_ExAxiomRoundStartTick = Tick; }
+	void SetExAxiomQuadTick(int Tick, int TickSpeed);
+	void SetExAxiomQuadTime(double Seconds);
+	double ExAxiomQuadTime() const { return m_ExAxiomQuadTime; }
+	int GetExAxiomQuadTile(vec2 Pos) const;
+	bool HasExAxiomQuadTile(vec2 Pos, int Tile) const;
+	std::vector<int> GetExAxiomQuadTiles(vec2 Pos) const;
+	int GetExAxiomQuadTuneZone(vec2 Pos) const;
+	bool FindExAxiomHookAnchor(vec2 Pos, int *pQuadIndex, vec2 *pLocalPos) const;
+	bool GetExAxiomHookAnchor(int QuadIndex, vec2 LocalPos, vec2 *pWorldPos) const;
 
 	// DDRace
 	void SetCollisionAt(float x, float y, int Index);
@@ -171,13 +171,13 @@ public:
 private:
 	template<bool ForGuide>
 	int IntersectLineTeleHookImpl(vec2 Pos0, vec2 Pos1, vec2 *pOutCollision, vec2 *pOutBeforeCollision, int *pTeleNr) const;
-	bool CheckQmAxiomQuadPoint(vec2 Pos) const;
+	bool CheckExAxiomQuadPoint(vec2 Pos) const;
 	bool TestTileBox(vec2 Pos, vec2 Size) const;
-	void PushBoxOutsideQmAxiomQuads(vec2 *pPos, vec2 *pVel, vec2 Size, vec2 Elasticity, bool *pGrounded) const;
-	std::unique_ptr<CQmAxiomQuadCollision> m_pQmAxiomQuads;
-	bool m_QmAxiomQuadFailed = false;
-	int m_QmAxiomRoundStartTick = 0;
-	double m_QmAxiomQuadTime = 0;
+	void PushBoxOutsideExAxiomQuads(vec2 *pPos, vec2 *pVel, vec2 Size, vec2 Elasticity, bool *pGrounded) const;
+	std::unique_ptr<CExAxiomQuadCollision> m_pExAxiomQuads;
+	bool m_ExAxiomQuadFailed = false;
+	int m_ExAxiomRoundStartTick = 0;
+	double m_ExAxiomQuadTime = 0;
 
 	CLayers *m_pLayers;
 
@@ -206,27 +206,27 @@ private:
 void ThroughOffset(vec2 Pos0, vec2 Pos1, int *pOffsetX, int *pOffsetY);
 
 // 各预测世界共用地图碰撞，临时推进结束后恢复调用方的时间。
-class CQmAxiomQuadTimeScope
+class CExAxiomQuadTimeScope
 {
 	CCollision *m_pCollision;
 	double m_PreviousTime;
 
 public:
-	CQmAxiomQuadTimeScope(CCollision *pCollision, int Tick, int TickSpeed) :
-		m_pCollision(pCollision && pCollision->QmAxiomQuadCollisionEnabled() ? pCollision : nullptr),
-		m_PreviousTime(m_pCollision ? m_pCollision->QmAxiomQuadTime() : 0.0)
+	CExAxiomQuadTimeScope(CCollision *pCollision, int Tick, int TickSpeed) :
+		m_pCollision(pCollision && pCollision->ExAxiomQuadCollisionEnabled() ? pCollision : nullptr),
+		m_PreviousTime(m_pCollision ? m_pCollision->ExAxiomQuadTime() : 0.0)
 	{
 		if(m_pCollision)
-			m_pCollision->SetQmAxiomQuadTick(Tick, TickSpeed);
+			m_pCollision->SetExAxiomQuadTick(Tick, TickSpeed);
 	}
-	CQmAxiomQuadTimeScope(CCollision &Collision, int Tick, int TickSpeed) :
-		CQmAxiomQuadTimeScope(&Collision, Tick, TickSpeed) {}
-	~CQmAxiomQuadTimeScope()
+	CExAxiomQuadTimeScope(CCollision &Collision, int Tick, int TickSpeed) :
+		CExAxiomQuadTimeScope(&Collision, Tick, TickSpeed) {}
+	~CExAxiomQuadTimeScope()
 	{
 		if(m_pCollision)
-			m_pCollision->SetQmAxiomQuadTime(m_PreviousTime);
+			m_pCollision->SetExAxiomQuadTime(m_PreviousTime);
 	}
-	CQmAxiomQuadTimeScope(const CQmAxiomQuadTimeScope &) = delete;
-	CQmAxiomQuadTimeScope &operator=(const CQmAxiomQuadTimeScope &) = delete;
+	CExAxiomQuadTimeScope(const CExAxiomQuadTimeScope &) = delete;
+	CExAxiomQuadTimeScope &operator=(const CExAxiomQuadTimeScope &) = delete;
 };
 #endif

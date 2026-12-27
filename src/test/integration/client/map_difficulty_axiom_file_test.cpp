@@ -1,7 +1,7 @@
-#include <engine/shared/qm_storage_layout.h>
+#include <engine/shared/ex_storage_layout.h>
 #include <engine/storage.h>
 
-#include <game/client/components/qmclient/map_difficulty_catalog.h>
+#include <game/client/components/exclient/map_difficulty_catalog.h>
 
 #include <gtest/gtest.h>
 #include <test/support/map_difficulty_axiom.h>
@@ -13,20 +13,20 @@
 namespace
 {
 	using namespace map_difficulty_test;
-	constexpr const char *CACHE_PATH = qm_storage::MAP_DIFFICULTY_CACHE_FILE;
+	constexpr const char *CACHE_PATH = ex_storage::MAP_DIFFICULTY_CACHE_FILE;
 	class CMapDifficultyAxiomFile : public testing::Test
 	{
 		CTestInfo m_Info;
 
 	protected:
 		std::unique_ptr<IStorage> m_pStorage;
-		CQmMapDifficultyCatalog m_Catalog;
+		CExMapDifficultyCatalog m_Catalog;
 		void SetUp() override
 		{
 			m_Info.m_DeleteTestStorageFilesOnSuccess = false;
 			m_pStorage = m_Info.CreateTestStorage();
 			ASSERT_NE(m_pStorage, nullptr);
-			ASSERT_TRUE(qm_storage::EnsureFolder(m_pStorage.get(), qm_storage::CACHE_MAPS_DIR));
+			ASSERT_TRUE(ex_storage::EnsureFolder(m_pStorage.get(), ex_storage::CACHE_MAPS_DIR));
 			ASSERT_NO_FATAL_FAILURE(Write("exclient/map_difficulty.sql", "CREATE TABLE map_difficulty(map_name,category,stars); INSERT INTO map_difficulty VALUES('Ddrace','Novice',1);"));
 			ASSERT_TRUE(m_Catalog.RecordAxiomMotd(Server(), Motd("Old", "★☆☆").c_str()));
 		}
@@ -79,7 +79,7 @@ TEST_F(CMapDifficultyAxiomFile, SerializationFailureKeepsExistingFilesAndDirtyCa
 	ASSERT_NE(m_Catalog.FindForServer(Server("New")), nullptr);
 	ASSERT_TRUE(m_Catalog.SaveAxiomCache(m_pStorage.get()));
 	EXPECT_FALSE(m_Catalog.AxiomCacheDirty());
-	CQmMapDifficultyCatalog Restored;
+	CExMapDifficultyCatalog Restored;
 	const std::string Current = Read(CACHE_PATH);
 	ASSERT_TRUE(Restored.LoadAxiomCacheJson(Current.data(), Current.size()));
 	ASSERT_NE(Restored.FindForServer(Server("New")), nullptr);
@@ -127,7 +127,7 @@ TEST_F(CMapDifficultyAxiomFile, FailedPublicationRemovesTheCandidateAndCanRetry)
 	ASSERT_TRUE(m_pStorage->RemoveFolder(CACHE_PATH, IStorage::TYPE_SAVE));
 	ASSERT_TRUE(m_Catalog.SaveAxiomCache(m_pStorage.get()));
 	EXPECT_FALSE(m_Catalog.AxiomCacheDirty());
-	CQmMapDifficultyCatalog Restored;
+	CExMapDifficultyCatalog Restored;
 	ASSERT_TRUE(Restored.Load(m_pStorage.get(), nullptr));
 	ASSERT_NE(Restored.FindForServer(Server()), nullptr);
 	EXPECT_EQ(Restored.FindForServer(Server())->m_Stars, 1);
@@ -139,7 +139,7 @@ TEST_F(CMapDifficultyAxiomFile, MergesLegacyRootCacheIntoTheNewLocation)
 	ASSERT_NO_FATAL_FAILURE(Write(CACHE_PATH, aNewCache));
 	ASSERT_NO_FATAL_FAILURE(Write("exclient/axiom_map_difficulty.json", OLD_CACHE));
 
-	CQmMapDifficultyCatalog Catalog;
+	CExMapDifficultyCatalog Catalog;
 	ASSERT_TRUE(Catalog.Load(m_pStorage.get(), nullptr));
 	ASSERT_NE(Catalog.FindForServer(Server("New")), nullptr);
 	ASSERT_NE(Catalog.FindForServer(Server("Old")), nullptr);
@@ -150,7 +150,7 @@ TEST_F(CMapDifficultyAxiomFile, MergesLegacyRootCacheIntoTheNewLocation)
 
 	ASSERT_TRUE(Catalog.SaveAxiomCache(m_pStorage.get()));
 	EXPECT_FALSE(Catalog.AxiomCacheDirty());
-	CQmMapDifficultyCatalog Restored;
+	CExMapDifficultyCatalog Restored;
 	ASSERT_TRUE(Restored.Load(m_pStorage.get(), nullptr));
 	ASSERT_NE(Restored.FindForServer(Server("New")), nullptr);
 	ASSERT_NE(Restored.FindForServer(Server("Old")), nullptr);

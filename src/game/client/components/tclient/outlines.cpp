@@ -6,12 +6,12 @@
 #include <engine/shared/config.h>
 
 #include <game/client/animstate.h>
-#include <game/client/components/tclient/qm_outline_viewport.h>
+#include <game/client/components/tclient/ex_outline_viewport.h>
 #include <game/client/gameclient.h>
 #include <game/client/render.h>
-#include <game/map/qm_entity_neighbors.h>
-#include <game/map/qm_outline_gradient_render.h>
-#include <game/map/qm_outline_palette.h>
+#include <game/map/ex_entity_neighbors.h>
+#include <game/map/ex_outline_gradient_render.h>
+#include <game/map/ex_outline_palette.h>
 #include <game/map/render_screen.h>
 #include <game/mapitems.h>
 
@@ -151,16 +151,16 @@ void COutlines::ClearGeometry()
 
 void COutlines::OnInit()
 {
-	if(g_Config.m_QmOutlineAlphaMigrated)
+	if(g_Config.m_ExOutlineAlphaMigrated)
 		return;
-	for(int i = 0; i < (int)qm_outline::EType::COUNT; ++i)
+	for(int i = 0; i < (int)ex_outline::EType::COUNT; ++i)
 	{
-		const auto Palette = qm_outline::PaletteConfig(static_cast<qm_outline::EType>(i));
+		const auto Palette = ex_outline::PaletteConfig(static_cast<ex_outline::EType>(i));
 		for(auto *pColor : Palette.m_apColors)
 			if((*pColor & 0xff000000u) == 0)
 				*pColor |= 0xff000000u;
 	}
-	g_Config.m_QmOutlineAlphaMigrated = 1;
+	g_Config.m_ExOutlineAlphaMigrated = 1;
 }
 
 void COutlines::OnMapLoad()
@@ -179,7 +179,7 @@ CMapLoadTask COutlines::PrepareMap()
 	std::array<const COutLineLayer *, std::size(OUTLINE_LAYERS)> apValidLayers{};
 	size_t NumValidLayers = 0;
 	size_t NumTiles = 0;
-	if(!QmPrepareOutlineMapCache(m_MapDataSize, m_vMapData, [&] {
+	if(!ExPrepareOutlineMapCache(m_MapDataSize, m_vMapData, [&] {
 		   for(const auto &Layer : OUTLINE_LAYERS)
 		   {
 			   ivec2 LayerSize;
@@ -226,13 +226,13 @@ CMapLoadTask COutlines::PrepareMap()
 
 void COutlines::OnRender()
 {
-	if(!g_Config.m_QmOutline || (Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK))
+	if(!g_Config.m_ExOutline || (Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK))
 	{
 		if(m_MapPreparation.HasWork() || m_aViews.front().m_Container != -1)
 			OnMapLoad();
 		return;
 	}
-	if(!g_Config.m_ClOverlayEntities && g_Config.m_QmOutlineEntities)
+	if(!g_Config.m_ClOverlayEntities && g_Config.m_ExOutlineEntities)
 		return;
 	if(!Layers()->Map() || !m_MapPreparation.Advance(Graphics()->ScreenRefreshRate(), [this] { return PrepareMap(); }) || m_vMapData.empty())
 		return;
@@ -241,8 +241,8 @@ void COutlines::OnRender()
 
 	float ScreenX0, ScreenY0, ScreenX1, ScreenY1;
 	Graphics()->GetScreen(&ScreenX0, &ScreenY0, &ScreenX1, &ScreenY1);
-	auto Range = QmCalcOutlineTileRange(vec2(ScreenX0, ScreenY0), vec2(ScreenX1, ScreenY1), ivec2(Graphics()->ScreenWidth(), Graphics()->ScreenHeight()));
-	if(g_Config.m_BcEntitiesRounding > 0)
+	auto Range = ExCalcOutlineTileRange(vec2(ScreenX0, ScreenY0), vec2(ScreenX1, ScreenY1), ivec2(Graphics()->ScreenWidth(), Graphics()->ScreenHeight()));
+	if(g_Config.m_ExEntitiesRounding > 0)
 	{
 		if(m_Regions.m_vTypes.empty())
 		{
@@ -252,7 +252,7 @@ void COutlines::OnRender()
 		// Indexed contours visit only boundaries, so distant zoom can use the full viewport.
 		const auto Full = MapRenderScreen::TileRange(ScreenX0, ScreenY0, ScreenX1, ScreenY1, Scale, MapRenderScreen::ETileRangeMode::IMMEDIATE);
 		if(Full && !m_Regions.m_vTypes.empty())
-			Range = SQmOutlineTileRange{{Full->m_X0, Full->m_Y0}, {Full->m_X1, Full->m_Y1}};
+			Range = SExOutlineTileRange{{Full->m_X0, Full->m_Y0}, {Full->m_X1, Full->m_Y1}};
 	}
 	if(!Range)
 		return;
@@ -266,16 +266,16 @@ void COutlines::OnRender()
 	};
 	const COutlineConfig aConfigs[] = {
 		{0, 0, 0},
-		{g_Config.m_QmOutlineUnfreeze, g_Config.m_QmOutlineWidthUnfreeze, g_Config.m_QmOutlineColorUnfreeze},
-		{g_Config.m_QmOutlineDeepUnfreeze, g_Config.m_QmOutlineWidthDeepUnfreeze, g_Config.m_QmOutlineColorDeepUnfreeze},
-		{g_Config.m_QmOutlineFreeze, g_Config.m_QmOutlineWidthFreeze, g_Config.m_QmOutlineColorFreeze},
-		{g_Config.m_QmOutlineDeepFreeze, g_Config.m_QmOutlineWidthDeepFreeze, g_Config.m_QmOutlineColorDeepFreeze},
-		{g_Config.m_QmOutlineTele, g_Config.m_QmOutlineWidthTele, g_Config.m_QmOutlineColorTele},
-		{g_Config.m_QmOutlineKill, g_Config.m_QmOutlineWidthKill, g_Config.m_QmOutlineColorKill},
-		{g_Config.m_QmOutlineNoHook, g_Config.m_QmOutlineWidthNoHook, g_Config.m_QmOutlineColorNoHook},
-		{g_Config.m_QmOutlineSolid, g_Config.m_QmOutlineWidthSolid, g_Config.m_QmOutlineColorSolid},
+		{g_Config.m_ExOutlineUnfreeze, g_Config.m_ExOutlineWidthUnfreeze, g_Config.m_ExOutlineColorUnfreeze},
+		{g_Config.m_ExOutlineDeepUnfreeze, g_Config.m_ExOutlineWidthDeepUnfreeze, g_Config.m_ExOutlineColorDeepUnfreeze},
+		{g_Config.m_ExOutlineFreeze, g_Config.m_ExOutlineWidthFreeze, g_Config.m_ExOutlineColorFreeze},
+		{g_Config.m_ExOutlineDeepFreeze, g_Config.m_ExOutlineWidthDeepFreeze, g_Config.m_ExOutlineColorDeepFreeze},
+		{g_Config.m_ExOutlineTele, g_Config.m_ExOutlineWidthTele, g_Config.m_ExOutlineColorTele},
+		{g_Config.m_ExOutlineKill, g_Config.m_ExOutlineWidthKill, g_Config.m_ExOutlineColorKill},
+		{g_Config.m_ExOutlineNoHook, g_Config.m_ExOutlineWidthNoHook, g_Config.m_ExOutlineColorNoHook},
+		{g_Config.m_ExOutlineSolid, g_Config.m_ExOutlineWidthSolid, g_Config.m_ExOutlineColorSolid},
 	};
-	using qm_outline::EType;
+	using ex_outline::EType;
 	const EType aTypes[] = {EType::COUNT, EType::UNFREEZE, EType::DEEP_UNFREEZE, EType::FREEZE, EType::DEEP_FREEZE, EType::TELE, EType::KILL, EType::NOHOOK, EType::SOLID};
 
 	ColorRGBA aColors[OUTLINE_SOLID + 1];
@@ -299,12 +299,12 @@ void COutlines::OnRender()
 		return false;
 	};
 
-	SQmOutlineDrawKey Key;
+	SExOutlineDrawKey Key;
 	static_assert(OUTLINE_SOLID == std::tuple_size_v<decltype(Key.m_aStyles)>);
-	Key.m_Rounding = g_Config.m_BcEntitiesRounding;
+	Key.m_Rounding = g_Config.m_ExEntitiesRounding;
 	if(Key.m_Rounding > 0)
 	{
-		Key.m_RoundingMode = g_Config.m_BcEntitiesRoundingMode;
+		Key.m_RoundingMode = g_Config.m_ExEntitiesRoundingMode;
 		const float PixelsPerUnit = Graphics()->ScreenWidth() / std::max(1.0f, ScreenX1 - ScreenX0);
 		// Detail normally starts at 2. Level 1 keeps the same arcs with coarser interior sampling.
 		Key.m_RoundingSteps = Scale * PixelsPerUnit < 12.0f ? 1 : RoundedTiles::Detail(Key.m_Rounding * 0.16f, PixelsPerUnit);
@@ -317,7 +317,7 @@ void COutlines::OnRender()
 			continue;
 		auto &Style = Key.m_aStyles[Type - 1];
 		Style.m_Width = aConfigs[Type].m_Width;
-		const auto Palette = qm_outline::PaletteConfig(aTypes[Type]);
+		const auto Palette = ex_outline::PaletteConfig(aTypes[Type]);
 		Style.m_Count = 1;
 		for(int i = 0; i < Style.m_Count; ++i)
 			Style.m_aColors[i] = *Palette.m_apColors[i];
@@ -450,7 +450,7 @@ void COutlines::OnRender()
 		}
 		for(int y = Range->m_Begin.y; y < Range->m_End.y; y++)
 		{
-			QmVisitOutlineRow(m_vMapData, m_MapDataSize.x, m_MapDataSize.y, y, Range->m_Begin.x, Range->m_End.x, Enabled, [&](int x, int Type, int Neighbors) {
+			ExVisitOutlineRow(m_vMapData, m_MapDataSize.x, m_MapDataSize.y, y, Range->m_Begin.x, Range->m_End.x, Enabled, [&](int x, int Type, int Neighbors) {
 				const COutlineConfig &Config = aConfigs[Type];
 				const ColorRGBA &OutlineColor = aColors[Type];
 				bool aNeighbors[8];

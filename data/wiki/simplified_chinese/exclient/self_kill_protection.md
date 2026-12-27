@@ -28,5 +28,5 @@
 
 ## 相关
 
-- [按键绑定](qm:key_binds)
-- [HUD 通知](qm:hud_notifications)
+- [按键绑定](ex:key_binds)
+- [HUD 通知](ex:hud_notifications)

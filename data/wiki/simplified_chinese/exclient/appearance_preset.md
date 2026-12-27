@@ -20,5 +20,5 @@
 
 ## 相关
 
-- [Tee 外观](qm:skin_appearance)
-- [皮肤切换动画](qm:skin_transition)
+- [Tee 外观](ex:skin_appearance)
+- [皮肤切换动画](ex:skin_transition)

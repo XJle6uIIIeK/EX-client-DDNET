@@ -25,5 +25,5 @@ You can also add and remove directly from the console with `add_favorite_map` an
 
 ## Related
 
-- [Map upload](qm:map_upload)
-- [Console](qm:console)
+- [Map upload](ex:map_upload)
+- [Console](ex:console)

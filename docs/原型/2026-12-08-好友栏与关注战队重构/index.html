@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>QmClient · 好友栏与多战队单向关注重构原型</title>
+<title>ExClient · 好友栏与多战队单向关注重构原型</title>
 <style>
   /* ==========================================================================
-     Design Tokens — 对齐 src/game/client/QmUi/UiTokens.h 与 config_variables.h
+     Design Tokens — 对齐 src/game/client/ExUi/UiTokens.h 与 config_variables.h
      ========================================================================== */
   :root {
     --r-card: 14px;        /* ui_token::radius::CARD */
@@ -214,7 +214,7 @@
   }
 
   /* ==========================================================================
-     Main Stage (QmClient Authentic Server Browser Backdrop)
+     Main Stage (ExClient Authentic Server Browser Backdrop)
      ========================================================================== */
   .stage-wrap {
     position: relative;
@@ -247,8 +247,8 @@
     z-index: 1;
   }
 
-  /* QmClient Window Shell */
-  .qm-window {
+  /* ExClient Window Shell */
+  .ex-window {
     position: relative;
     z-index: 2;
     width: 100%;
@@ -260,7 +260,7 @@
   }
 
   /* Top Menu Bar */
-  .qm-topbar {
+  .ex-topbar {
     height: 30px;
     display: flex;
     align-items: center;
@@ -269,7 +269,7 @@
     flex: none;
   }
 
-  .qm-nav-pill {
+  .ex-nav-pill {
     height: 26px;
     padding: 0 11px;
     border-radius: var(--r-pill);
@@ -283,16 +283,16 @@
     backdrop-filter: blur(12px);
   }
 
-  .qm-nav-pill.active {
+  .ex-nav-pill.active {
     background: rgba(255, 255, 255, 0.19);
     color: #fff;
     font-weight: 600;
     border-color: rgba(255, 255, 255, 0.22);
   }
 
-  .qm-topbar-spacer { flex: 1; }
+  .ex-topbar-spacer { flex: 1; }
 
-  .qm-identity-chip {
+  .ex-identity-chip {
     height: 26px;
     padding: 0 10px;
     border-radius: var(--r-pill);
@@ -305,8 +305,8 @@
     color: var(--text-secondary);
   }
 
-  .qm-identity-chip b { color: #fff; font-weight: 600; }
-  .qm-identity-chip .clan-tag-mini {
+  .ex-identity-chip b { color: #fff; font-weight: 600; }
+  .ex-identity-chip .clan-tag-mini {
     padding: 1px 6px;
     border-radius: var(--r-pill);
     background: rgba(var(--clan-rgb), 0.22);
@@ -497,7 +497,7 @@
     flex: none;
   }
 
-  .qm-input {
+  .ex-input {
     width: 100%;
     height: 26px;
     padding: 0 10px;
@@ -510,12 +510,12 @@
     transition: border-color 0.15s ease, background 0.15s ease;
   }
 
-  .qm-input:focus {
+  .ex-input:focus {
     border-color: var(--border-focus);
     background: rgba(8, 10, 14, 0.72);
   }
 
-  .qm-input::placeholder {
+  .ex-input::placeholder {
     color: var(--text-muted);
   }
 
@@ -541,7 +541,7 @@
     gap: 8px;
   }
 
-  .qm-btn {
+  .ex-btn {
     height: 28px;
     border-radius: var(--r-base);
     border: 1px solid rgba(255, 255, 255, 0.12);
@@ -556,26 +556,26 @@
     gap: 5px;
     transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
   }
-  .qm-btn:hover { background: rgba(255, 255, 255, 0.16); }
-  .qm-btn:active { transform: scale(0.98); }
-  .qm-btn.primary {
+  .ex-btn:hover { background: rgba(255, 255, 255, 0.16); }
+  .ex-btn:active { transform: scale(0.98); }
+  .ex-btn.primary {
     background: rgba(var(--accent-rgb), 0.26);
     border-color: rgba(var(--accent-rgb), 0.58);
   }
-  .qm-btn.primary:hover {
+  .ex-btn.primary:hover {
     background: rgba(var(--accent-rgb), 0.36);
   }
-  .qm-btn.danger {
+  .ex-btn.danger {
     background: rgba(var(--danger-rgb), 0.25);
     border-color: rgba(var(--danger-rgb), 0.62);
     color: #ffe3e1;
   }
-  .qm-btn.danger:hover {
+  .ex-btn.danger:hover {
     background: rgba(var(--danger-rgb), 0.38);
   }
 
   /* ==========================================================================
-     Right Sidebar: QmClient Toolbox (Width ~318px or Compact 258px)
+     Right Sidebar: ExClient Toolbox (Width ~318px or Compact 258px)
      ========================================================================== */
   .toolbox-panel {
     width: var(--sidebar-width);
@@ -829,7 +829,7 @@
     color: #88ffe0;
   }
 
-  /* Smooth 0.15s Collapsible Wrapper (Grid row animation matching QmClient 0.15s smoothstep) */
+  /* Smooth 0.15s Collapsible Wrapper (Grid row animation matching ExClient 0.15s smoothstep) */
   .collapse-wrap {
     display: grid;
     grid-template-rows: 1fr;
@@ -1543,7 +1543,7 @@
   }
 
   /* ==========================================================================
-     Popups, Context Menus, Modals & Toasts (QmClient SecondaryPanel Style)
+     Popups, Context Menus, Modals & Toasts (ExClient SecondaryPanel Style)
      ========================================================================== */
   .popup-backdrop {
     position: fixed;
@@ -1787,7 +1787,7 @@
   }
 
   /* Custom Left-Placement Tooltip (matching DoToolTipFromSide LEFT) */
-  .qm-tooltip {
+  .ex-tooltip {
     position: fixed;
     z-index: 115;
     max-width: 240px;
@@ -1813,7 +1813,7 @@
   <header class="studio-bar">
     <div class="studio-brand">
       <span class="studio-dot"></span>
-      <div class="studio-title">QmClient <span>好友栏 · 单向关注与多战队重构</span></div>
+      <div class="studio-title">ExClient <span>好友栏 · 单向关注与多战队重构</span></div>
     </div>
     <div class="studio-sep"></div>
 
@@ -1842,7 +1842,7 @@
       <div class="clan-select-wrap" title="修改本地 player_clan，验证「关注战队」不再与你的本地战队混淆">
         <span>我的战队:</span>
         <select id="myClanSelect">
-          <option value="Qm">Qm (已关注)</option>
+          <option value="Ex">Ex (已关注)</option>
           <option value="Solo">Solo (未关注)</option>
           <option value="">(无战队)</option>
         </select>
@@ -1853,23 +1853,23 @@
   </header>
 
   <!-- ========================================================================
-       主舞台：还原 QmClient 服务器浏览器与右侧好友/关注工具箱
+       主舞台：还原 ExClient 服务器浏览器与右侧好友/关注工具箱
        ======================================================================== -->
   <main class="stage-wrap">
     <div class="game-backdrop"></div>
     <div class="game-veil"></div>
 
-    <div class="qm-window">
+    <div class="ex-window">
       <!-- 顶部菜单栏 -->
-      <div class="qm-topbar">
-        <div class="qm-nav-pill active">服务器浏览器</div>
-        <div class="qm-nav-pill">回放</div>
-        <div class="qm-nav-pill">地图</div>
-        <div class="qm-nav-pill">设置</div>
-        <div class="qm-topbar-spacer"></div>
-        <div class="qm-identity-chip" id="topIdentityChip">
+      <div class="ex-topbar">
+        <div class="ex-nav-pill active">服务器浏览器</div>
+        <div class="ex-nav-pill">回放</div>
+        <div class="ex-nav-pill">地图</div>
+        <div class="ex-nav-pill">设置</div>
+        <div class="ex-topbar-spacer"></div>
+        <div class="ex-identity-chip" id="topIdentityChip">
           当前身份: <b>QimenG</b>
-          <span class="clan-tag-mini" id="topClanBadge">[Qm]</span>
+          <span class="clan-tag-mini" id="topClanBadge">[Ex]</span>
         </div>
       </div>
 
@@ -1894,18 +1894,18 @@
             <div class="status-fields">
               <div class="status-row">
                 <label>搜索服务器</label>
-                <input class="qm-input" id="serverSearchInput" placeholder="按服务器名 / 地图 / 玩家筛选..." />
+                <input class="ex-input" id="serverSearchInput" placeholder="按服务器名 / 地图 / 玩家筛选..." />
               </div>
               <div class="status-row">
                 <label>服务器地址</label>
-                <input class="qm-input" id="serverAddrInput" value="chn1.ddnet.org:8303" />
+                <input class="ex-input" id="serverAddrInput" value="chn1.ddnet.org:8303" />
               </div>
             </div>
             <div class="status-actions">
               <div class="status-stats" id="browserStats"></div>
               <div class="status-btns">
-                <button class="qm-btn" id="btnRefresh">刷新</button>
-                <button class="qm-btn primary" id="btnConnect">连接</button>
+                <button class="ex-btn" id="btnRefresh">刷新</button>
+                <button class="ex-btn primary" id="btnConnect">连接</button>
               </div>
             </div>
           </div>
@@ -1997,7 +1997,7 @@
     <div class="g-title" id="dragGhostTitle"></div>
     <div class="g-sub" id="dragGhostSub"></div>
   </div>
-  <div class="qm-tooltip" id="qmTooltip"></div>
+  <div class="ex-tooltip" id="exTooltip"></div>
   <div class="toast-stack" id="toastStack"></div>
 
   <!-- 旧版痛点 vs 新版重构对照弹窗 -->
@@ -2008,7 +2008,7 @@
           <h2>好友栏重构方案：消除战队歧义 · 恢复多战队关注 · 支持 0 分玩家直接关注</h2>
           <p>完全复用 DDNet 既有 <code>IFriends / CFriends</code> 本地存储结构（<code>add_friend "" "Clan"</code> 原生支持多战队），零配置迁移破坏。</p>
         </div>
-        <button class="qm-btn" id="btnCloseCompare" style="padding:0 12px">关闭</button>
+        <button class="ex-btn" id="btnCloseCompare" style="padding:0 12px">关闭</button>
       </div>
 
       <table class="compare-table">
@@ -2046,7 +2046,7 @@
       <div class="spec-grid">
         <div class="spec-card">
           <h4>数据层零破坏兼容</h4>
-          <p><code>CFriends</code> 已原生支持多条 <code>m_aName == ""</code> 的战队记录（<code>settings_ddnet.cfg</code> 中的 <code>add_friend "" "Clan" "Clan Members"</code>）。<code>CQmBrowserFriendList</code> 新增 <code>FollowedClans()</code> 视图即可按战队分组并保留 0 在线战队。</p>
+          <p><code>CFriends</code> 已原生支持多条 <code>m_aName == ""</code> 的战队记录（<code>settings_ddnet.cfg</code> 中的 <code>add_friend "" "Clan" "Clan Members"</code>）。<code>CExBrowserFriendList</code> 新增 <code>FollowedClans()</code> 视图即可按战队分组并保留 0 在线战队。</p>
         </div>
         <div class="spec-card">
           <h4>交互契约完整保留</h4>
@@ -2118,7 +2118,7 @@
 
   function createInitialState() {
     return {
-      myClan: 'Qm',
+      myClan: 'Ex',
       simulateOfflineNet: false,
       activeTab: 2, // 0=Filter, 1=Info, 2=Friends/Watchlist
       filterWatchOnly: false,
@@ -2139,9 +2139,9 @@
           maxPlayers: 64,
           favorite: true,
           clients: [
-            { name: 'Mochi', clan: 'Qm', skin: 'pinky', score: '12:41', afk: false },
-            { name: 'Kaze', clan: 'Qm', skin: 'bluekitty', score: '18:04', afk: false },
-            { name: 'QimenG', clan: 'Qm', skin: 'default', score: '09:15', afk: false },
+            { name: 'Mochi', clan: 'Ex', skin: 'pinky', score: '12:41', afk: false },
+            { name: 'Kaze', clan: 'Ex', skin: 'bluekitty', score: '18:04', afk: false },
+            { name: 'QimenG', clan: 'Ex', skin: 'default', score: '09:15', afk: false },
             { name: 'Rin', clan: '', skin: 'warpaint', score: 'SPEC', afk: false },
           ],
         },
@@ -2234,16 +2234,16 @@
 
       // 单向关注的玩家列表（IFriends: m_aName != ""）
       followedPlayers: [
-        { name: 'Mochi', clan: 'Qm', categoryId: '__default__', pinned: true, note: '老搭档，擅长双人飞' },
+        { name: 'Mochi', clan: 'Ex', categoryId: '__default__', pinned: true, note: '老搭档，擅长双人飞' },
         { name: 'Yuki',  clan: 'DDNet', categoryId: 'cat_duo', pinned: false, note: '周末固定刷 Moderate 图' },
         { name: 'Vex',   clan: 'KoG', categoryId: 'cat_kog', pinned: false, note: '' },
-        { name: 'Sora',  clan: 'Qm', categoryId: '__default__', pinned: false, note: '高分带飞大佬' },
+        { name: 'Sora',  clan: 'Ex', categoryId: '__default__', pinned: false, note: '高分带飞大佬' },
         { name: 'Lumi',  clan: '',   categoryId: 'cat_duo', pinned: false, note: '刚入坑的 0 分新人朋友' },
       ],
 
       // 同时关注的多个战队列表（IFriends: m_aName == "", m_aClan != ""）
       followedClans: [
-        { tag: 'Qm',  expanded: true },
+        { tag: 'Ex',  expanded: true },
         { tag: 'KoG', expanded: true },
         { tag: 'Tea', expanded: false }, // 0 人在线，依然清晰可见可管理！
       ],
@@ -2646,7 +2646,7 @@
         let clansInnerHtml = '';
         if (clanGroups.length === 0) {
           const quickSelf = state.myClan
-            ? `<button class="qm-btn" style="height:24px;font-size:11px" data-act="quick-follow-clan" data-clan="${escapeHtml(state.myClan)}">+ 快捷关注我的当前战队 [${escapeHtml(state.myClan)}]</button>`
+            ? `<button class="ex-btn" style="height:24px;font-size:11px" data-act="quick-follow-clan" data-clan="${escapeHtml(state.myClan)}">+ 快捷关注我的当前战队 [${escapeHtml(state.myClan)}]</button>`
             : '';
           clansInnerHtml = `
             <div class="section-empty-box">
@@ -2792,7 +2792,7 @@
     clearBtn.classList.toggle('show', state.dockQuery.length > 0);
 
     if (isClan) {
-      inputEl.placeholder = '输入战队标签（如 Qm / KoG，最多 11 字符）';
+      inputEl.placeholder = '输入战队标签（如 Ex / KoG，最多 11 字符）';
       inputEl.maxLength = 11;
       hintEl.textContent = `已关注 ${state.followedClans.length} 个战队 · 支持多战队`;
       submitBtn.title = '立即关注该战队';
@@ -3142,8 +3142,8 @@
       <div class="popup-form">
         <div class="popup-form-msg">${escapeHtml(message)}</div>
         <div class="popup-form-btns">
-          <button class="qm-btn" data-pop="cancel">取消</button>
-          <button class="qm-btn danger" data-pop="ok">${escapeHtml(confirmLabel)}</button>
+          <button class="ex-btn" data-pop="cancel">取消</button>
+          <button class="ex-btn danger" data-pop="ok">${escapeHtml(confirmLabel)}</button>
         </div>
       </div>
     `, (el) => {
@@ -3184,10 +3184,10 @@
     openPopupAt(x, y, `
       <div class="popup-title">${opts.renameCat ? `重命名分组「${escapeHtml(opts.renameCat.name)}」` : '新建玩家分组'}</div>
       <div class="popup-form">
-        <input class="qm-input" id="popCatName" placeholder="输入分组名称..." value="${opts.renameCat ? escapeHtml(opts.renameCat.name) : ''}" maxlength="24" />
+        <input class="ex-input" id="popCatName" placeholder="输入分组名称..." value="${opts.renameCat ? escapeHtml(opts.renameCat.name) : ''}" maxlength="24" />
         <div class="popup-form-btns">
-          <button class="qm-btn" data-pop="cancel">取消</button>
-          <button class="qm-btn primary" data-pop="ok">${opts.renameCat ? '保存' : '创建'}</button>
+          <button class="ex-btn" data-pop="cancel">取消</button>
+          <button class="ex-btn primary" data-pop="ok">${opts.renameCat ? '保存' : '创建'}</button>
         </div>
       </div>
     `, (el) => {
@@ -3279,10 +3279,10 @@
     openPopupAt(x, y, `
       <div class="popup-title">备注 · ${escapeHtml(player.name)}</div>
       <div class="popup-form">
-        <input class="qm-input" id="popNoteInput" placeholder="输入备注..." value="${escapeHtml(player.note || '')}" maxlength="60" />
+        <input class="ex-input" id="popNoteInput" placeholder="输入备注..." value="${escapeHtml(player.note || '')}" maxlength="60" />
         <div class="popup-form-btns">
-          <button class="qm-btn" data-pop="cancel">取消</button>
-          <button class="qm-btn primary" data-pop="save">保存</button>
+          <button class="ex-btn" data-pop="cancel">取消</button>
+          <button class="ex-btn primary" data-pop="save">保存</button>
         </div>
       </div>
     `, (el) => {
@@ -3476,7 +3476,7 @@
   /* ==========================================================================
      13. 左侧悬浮 Tooltip（贴好友卡左缘，不盖右侧动作按钮）
      ========================================================================== */
-  const tooltipEl = document.getElementById('qmTooltip');
+  const tooltipEl = document.getElementById('exTooltip');
   function hideTooltip() {
     tooltipEl.style.display = 'none';
   }

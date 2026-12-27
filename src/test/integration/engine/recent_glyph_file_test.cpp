@@ -1,4 +1,4 @@
-#include <engine/client/qm_recent_glyphs.h>
+#include <engine/client/ex_recent_glyphs.h>
 
 #include <gtest/gtest.h>
 #include <test/test.h>
@@ -48,46 +48,46 @@ namespace
 
 TEST_F(RecentGlyphFile, SavesAndReloadsTheOriginalPlainTextFormat)
 {
-	QmRecentGlyphs::CCollection Original;
+	ExRecentGlyphs::CCollection Original;
 	Original.Record(65, 16);
 	Original.Record(20013, 20);
-	ASSERT_TRUE(QmRecentGlyphs::SaveFile(m_pStorage.get(), CACHE_PATH, Original));
+	ASSERT_TRUE(ExRecentGlyphs::SaveFile(m_pStorage.get(), CACHE_PATH, Original));
 	EXPECT_EQ(Read(), "65 16\n20013 20\n");
-	QmRecentGlyphs::CCollection Reloaded;
-	ASSERT_TRUE(QmRecentGlyphs::LoadFile(m_pStorage.get(), CACHE_PATH, Reloaded));
+	ExRecentGlyphs::CCollection Reloaded;
+	ASSERT_TRUE(ExRecentGlyphs::LoadFile(m_pStorage.get(), CACHE_PATH, Reloaded));
 	EXPECT_EQ(Reloaded.Items(), Original.Items());
 }
 
 TEST_F(RecentGlyphFile, CorruptNumericLinesDoNotPreventValidRecordsFromLoading)
 {
 	Write("2147483648 16\n65 16\r\n66 999999999999999999999\n67 20");
-	QmRecentGlyphs::CCollection Collection;
-	ASSERT_TRUE(QmRecentGlyphs::LoadFile(m_pStorage.get(), CACHE_PATH, Collection));
+	ExRecentGlyphs::CCollection Collection;
+	ASSERT_TRUE(ExRecentGlyphs::LoadFile(m_pStorage.get(), CACHE_PATH, Collection));
 	EXPECT_EQ(Collection.Items(), (std::vector<std::pair<int, int>>{{65, 16}, {67, 20}}));
 }
 
 TEST_F(RecentGlyphFile, SavingEmptyCollectionRetainsExistingCacheBytes)
 {
 	Write("65 16\n");
-	QmRecentGlyphs::CCollection Empty;
-	ASSERT_TRUE(QmRecentGlyphs::SaveFile(m_pStorage.get(), CACHE_PATH, Empty));
+	ExRecentGlyphs::CCollection Empty;
+	ASSERT_TRUE(ExRecentGlyphs::SaveFile(m_pStorage.get(), CACHE_PATH, Empty));
 	EXPECT_EQ(Read(), "65 16\n");
 }
 
 TEST_F(RecentGlyphFile, OverBudgetFileRetainsTheExistingLiveCollection)
 {
-	Write(std::string(QmRecentGlyphs::MAX_FILE_BYTES + 1, ' '));
-	QmRecentGlyphs::CCollection Collection;
+	Write(std::string(ExRecentGlyphs::MAX_FILE_BYTES + 1, ' '));
+	ExRecentGlyphs::CCollection Collection;
 	Collection.Record(65, 16);
-	EXPECT_FALSE(QmRecentGlyphs::LoadFile(m_pStorage.get(), CACHE_PATH, Collection));
+	EXPECT_FALSE(ExRecentGlyphs::LoadFile(m_pStorage.get(), CACHE_PATH, Collection));
 	EXPECT_EQ(Collection.Items(), (std::vector<std::pair<int, int>>{{65, 16}}));
 }
 
 TEST_F(RecentGlyphFile, MissingOptionalCacheLeavesTheLiveCollectionUnchanged)
 {
 	ASSERT_FALSE(m_pStorage->FileExists(CACHE_PATH, IStorage::TYPE_SAVE));
-	QmRecentGlyphs::CCollection Collection;
+	ExRecentGlyphs::CCollection Collection;
 	Collection.Record(65, 16);
-	EXPECT_FALSE(QmRecentGlyphs::LoadFile(m_pStorage.get(), CACHE_PATH, Collection));
+	EXPECT_FALSE(ExRecentGlyphs::LoadFile(m_pStorage.get(), CACHE_PATH, Collection));
 	EXPECT_EQ(Collection.Items(), (std::vector<std::pair<int, int>>{{65, 16}}));
 }

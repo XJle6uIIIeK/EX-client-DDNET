@@ -2,7 +2,7 @@
 
 #include <gtest/gtest.h>
 
-TEST(QmMonitoringNetworkContract, GamePingProbeOnlyAcceptsCurrentUuid)
+TEST(ExMonitoringNetworkContract, GamePingProbeOnlyAcceptsCurrentUuid)
 {
 	const int64_t Frequency = 1000;
 	const CUuid ProbeUuid = CalculateUuid("game-ping-current@test");
@@ -22,7 +22,7 @@ TEST(QmMonitoringNetworkContract, GamePingProbeOnlyAcceptsCurrentUuid)
 	EXPECT_EQ(Probe.m_Uuid, UUID_ZEROED);
 }
 
-TEST(QmMonitoringNetworkContract, GamePingProbeRejectsLatePongAfterTimeoutAndReplacement)
+TEST(ExMonitoringNetworkContract, GamePingProbeRejectsLatePongAfterTimeoutAndReplacement)
 {
 	const int64_t Frequency = 1000;
 	const CUuid ProbeA = CalculateUuid("game-ping-a@test");
@@ -49,7 +49,7 @@ TEST(QmMonitoringNetworkContract, GamePingProbeRejectsLatePongAfterTimeoutAndRep
 	EXPECT_EQ(Probe.m_Uuid, UUID_ZEROED);
 }
 
-TEST(QmMonitoringNetworkContract, ManualPingProbeRejectsOverlappingRequests)
+TEST(ExMonitoringNetworkContract, ManualPingProbeRejectsOverlappingRequests)
 {
 	SManualPingProbe Probe;
 	EXPECT_TRUE(Probe.Begin(10000));
@@ -63,7 +63,7 @@ TEST(QmMonitoringNetworkContract, ManualPingProbeRejectsOverlappingRequests)
 	EXPECT_FALSE(Probe.HandlePong(10030, 1000, RttMs));
 }
 
-TEST(QmMonitoringNetworkContract, ManualPingProbeRecoversAfterTimeout)
+TEST(ExMonitoringNetworkContract, ManualPingProbeRecoversAfterTimeout)
 {
 	SManualPingProbe Probe;
 	EXPECT_TRUE(Probe.Begin(10000));
@@ -73,7 +73,7 @@ TEST(QmMonitoringNetworkContract, ManualPingProbeRecoversAfterTimeout)
 	EXPECT_TRUE(Probe.Begin(13000));
 }
 
-TEST(QmMonitoringNetworkContract, LegacyGamePingProbeAcceptsLegacyReply)
+TEST(ExMonitoringNetworkContract, LegacyGamePingProbeAcceptsLegacyReply)
 {
 	SGamePingProbe Probe;
 	Probe.BeginLegacy(10000, 1000);
@@ -83,7 +83,7 @@ TEST(QmMonitoringNetworkContract, LegacyGamePingProbeAcceptsLegacyReply)
 	EXPECT_FALSE(Probe.m_Legacy);
 }
 
-TEST(QmMonitoringNetworkContract, LegacyManualPingSharesAutomaticProbeAndReply)
+TEST(ExMonitoringNetworkContract, LegacyManualPingSharesAutomaticProbeAndReply)
 {
 	constexpr int64_t Start = 10000;
 	constexpr int64_t Frequency = 1000;

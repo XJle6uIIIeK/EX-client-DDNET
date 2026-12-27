@@ -9,24 +9,24 @@
 
 #include <generated/protocol.h>
 
-#include <game/client/QmUi/QmBadgeGeometry.h>
-#include <game/client/QmUi/QmFinishSummary.h>
-#include <game/client/QmUi/QmFinishSummaryMotion.h>
-#include <game/client/QmUi/QmFinishSummarySurface.h>
-#include <game/client/QmUi/QmIslandIdleEasterEgg.h>
-#include <game/client/QmUi/QmIslandMessage.h>
-#include <game/client/QmUi/QmIslandSwapSlice.h>
-#include <game/client/QmUi/QmIslandVotePanel.h>
-#include <game/client/QmUi/QmLayout.h>
-#include <game/client/QmUi/QmLyricsHud.h>
+#include <game/client/ExUi/ExBadgeGeometry.h>
+#include <game/client/ExUi/ExFinishSummary.h>
+#include <game/client/ExUi/ExFinishSummaryMotion.h>
+#include <game/client/ExUi/ExFinishSummarySurface.h>
+#include <game/client/ExUi/ExIslandIdleEasterEgg.h>
+#include <game/client/ExUi/ExIslandMessage.h>
+#include <game/client/ExUi/ExIslandSwapSlice.h>
+#include <game/client/ExUi/ExIslandVotePanel.h>
+#include <game/client/ExUi/ExLayout.h>
+#include <game/client/ExUi/ExLyricsHud.h>
 #include <game/client/component.h>
 #include <game/client/components/hud_frozen_tee_state.h>
 #include <game/client/components/hud_media_island_logic.h>
-#include <game/client/components/qmclient/hook_countdown.h>
-#include <game/client/components/qmclient/hud_island_soft_body.h>
-#include <game/client/components/qmclient/hud_map_progress.h>
-#include <game/client/components/qmclient/hud_weapon_bar_anim.h>
-#include <game/client/components/qmclient/media_cover_spin.h>
+#include <game/client/components/exclient/hook_countdown.h>
+#include <game/client/components/exclient/hud_island_soft_body.h>
+#include <game/client/components/exclient/hud_map_progress.h>
+#include <game/client/components/exclient/hud_weapon_bar_anim.h>
+#include <game/client/components/exclient/media_cover_spin.h>
 #include <game/client/components/system_media_controls.h>
 #include <game/client/ui_rect.h>
 #include <game/teamscore.h>
@@ -38,24 +38,24 @@
 #include <optional>
 #include <vector>
 
-constexpr bool QmHudHasClientTarget(int ClientId)
+constexpr bool ExHudHasClientTarget(int ClientId)
 {
 	return ClientId >= 0 && ClientId < MAX_CLIENTS;
 }
 
 // 自由视角用 SPEC_FREEVIEW，没有有效目标时不显示小调试信息。
-constexpr std::optional<int> QmHudMiniDebugTarget(bool Spectating, int LocalClientId, int SpectatorId)
+constexpr std::optional<int> ExHudMiniDebugTarget(bool Spectating, int LocalClientId, int SpectatorId)
 {
 	if(Spectating && SpectatorId == SPEC_FREEVIEW)
 		return SPEC_FREEVIEW;
 
 	const int ClientId = Spectating ? SpectatorId : LocalClientId;
-	if(!QmHudHasClientTarget(ClientId))
+	if(!ExHudHasClientTarget(ClientId))
 		return std::nullopt;
 	return ClientId;
 }
 
-constexpr float QmHudNinjaProgress(int64_t EndTick, int CurrentTick, int DurationTicks)
+constexpr float ExHudNinjaProgress(int64_t EndTick, int CurrentTick, int DurationTicks)
 {
 	if(DurationTicks <= 0)
 		return 0.0f;
@@ -64,7 +64,7 @@ constexpr float QmHudNinjaProgress(int64_t EndTick, int CurrentTick, int Duratio
 	return static_cast<float>(RemainingTicks) / DurationTicks;
 }
 
-constexpr float QmHudRaceEffectAlpha(int CurrentTick, int ReceivedTick, int TickSpeed)
+constexpr float ExHudRaceEffectAlpha(int CurrentTick, int ReceivedTick, int TickSpeed)
 {
 	if(TickSpeed <= 0)
 		return 0.0f;
@@ -73,7 +73,7 @@ constexpr float QmHudRaceEffectAlpha(int CurrentTick, int ReceivedTick, int Tick
 	return static_cast<float>(RemainingTicks) / (2LL * TickSpeed);
 }
 
-constexpr uint32_t QmHudSnapshotSpeed(int PreviousVelocity, int CurrentVelocity, float IntraTick)
+constexpr uint32_t ExHudSnapshotSpeed(int PreviousVelocity, int CurrentVelocity, float IntraTick)
 {
 	// 沿用整数采样：两个快照之间用上一份速度，到达下一快照再切换。
 	const int64_t Velocity = IntraTick >= 1.0f ? CurrentVelocity : PreviousVelocity;
@@ -184,7 +184,7 @@ class CHud : public CComponent
 			bool m_Active = false;
 			int64_t m_CloseStart = 0;
 			float m_Elapsed = 0.0f;
-			qm_island_swap::SSwapWallClock m_WallClock;
+			ex_island_swap::SSwapWallClock m_WallClock;
 			char m_aFromName[MAX_NAME_LENGTH]{}, m_aToName[MAX_NAME_LENGTH]{};
 			int m_FromClientId = -1, m_ToClientId = -1;
 		} m_SwapSlice;
@@ -196,13 +196,13 @@ class CHud : public CComponent
 		char m_aVoteDescription[VOTE_DESC_LENGTH]{}, m_aVoteReason[VOTE_REASON_LENGTH]{};
 		char m_aVoteYesKey[64]{}, m_aVoteNoKey[64]{};
 		std::optional<uint64_t> m_VoteBindRevision;
-		qm_island_vote::SVoteRenderInput m_Vote;
+		ex_island_vote::SVoteRenderInput m_Vote;
 		uint64_t m_FinishSummaryId = 0;
 		float m_FinishSummaryProgress = 0.0f;
 		float m_FinishSummaryCloseStart = 0.0f;
-		qm_finish_summary::CContentCache m_FinishSummaryContent;
-		qm_finish_summary::CCardMotion m_FinishSummaryMotion;
-		qm_finish_summary::CIslandMorph m_FinishSummaryMorph;
+		ex_finish_summary::CContentCache m_FinishSummaryContent;
+		ex_finish_summary::CCardMotion m_FinishSummaryMotion;
+		ex_finish_summary::CIslandMorph m_FinishSummaryMorph;
 		float m_TargetTitleAlpha = 0.0f;
 		float m_TargetTitleOffset = 0.0f;
 		float m_TargetSpectatorAlpha = 0.0f;
@@ -221,8 +221,8 @@ class CHud : public CComponent
 		float m_TargetTrackMetaOutOffset = 0.0f;
 		SHudMediaIslandWaveformClock m_WaveformClock;
 		// 圆形封面的自转（播放才转、暂停定格），与计分板媒体条共用同一份状态实现。
-		SQmMediaCoverSpin m_CoverSpin;
-		CQmIslandIdleEasterEgg m_IdleEgg;
+		SExMediaCoverSpin m_CoverSpin;
+		CExIslandIdleEasterEgg m_IdleEgg;
 		std::array<int, 14> m_aLastActivity{};
 		vec2 m_LastMouse{};
 		CHudIslandSoftBody m_SoftBody;
@@ -492,7 +492,7 @@ class CHud : public CComponent
 	};
 	std::array<SHudSwitchCountdownRingState, SWITCH_COUNTDOWN_MAX_LINES> m_aSwitchCountdownRings{};
 	SHudSwitchCountdownTracker m_SwitchCountdownTracker;
-	CQmHookCountdown m_HookCountdownRing;
+	CExHookCountdown m_HookCountdownRing;
 	struct SHudMediaIslandMuteState
 	{
 		bool m_Confirmed = false;
@@ -542,11 +542,11 @@ class CHud : public CComponent
 	IGraphics::CRenderTargetHandle MediaIslandBlurBackdrop();
 	void RenderMediaIsland(bool ShowMessage);
 	void UpdateIslandIdle(bool Unobstructed, bool MediaChanged);
-	qm_finish_summary::CSurface m_FinishSummarySurface;
-	void RenderAttachedIslands(const QmIslandMessages::SMessage &Message);
+	ex_finish_summary::CSurface m_FinishSummarySurface;
+	void RenderAttachedIslands(const ExIslandMessages::SMessage &Message);
 	void RenderPracticeIsland(const SHudPracticeIslandText &Text, const CUIRect &Anchor, bool FollowWidth);
-	CQmBadgeGeometry m_QqIcon{EQmBadgeGeometry::QQ};
-	SQmIslandMessageMotion m_MessageMotion;
+	CExBadgeGeometry m_QqIcon{EExBadgeGeometry::QQ};
+	SExIslandMessageMotion m_MessageMotion;
 	bool m_MessageSurfaceDrawn = false;
 	CUIRect m_MainIslandAnchor{};
 	bool m_MainIslandAnchorValid = false;
@@ -558,7 +558,7 @@ class CHud : public CComponent
 	void RenderDummyActions();
 	void RenderMovementInformation();
 	void RenderMapProgressBar();
-	QmHudMapProgress::ESurface MapProgressSurface() const;
+	ExHudMapProgress::ESurface MapProgressSurface() const;
 
 	void UpdateMovementInformationTextContainer(STextContainerIndex &TextContainer, float FontSize, float Value, float &PrevValue);
 	void RenderMovementInformationTextContainer(STextContainerIndex &TextContainer, const ColorRGBA &Color, float X, float Y);
@@ -635,7 +635,7 @@ private:
 	int m_AirjumpEmptyOffset;
 	int m_aWeaponOffset[NUM_WEAPONS];
 	vec2 m_aWeaponHudSize[NUM_WEAPONS];
-	qm_hud_weapon_bar::CAnimation m_WeaponBarAnim;
+	ex_hud_weapon_bar::CAnimation m_WeaponBarAnim;
 	int m_EndlessJumpOffset;
 	int m_EndlessHookOffset;
 	int m_JetpackOffset;
@@ -660,8 +660,8 @@ private:
 
 	CUIRect m_MediaIslandLastVisibleRect{};
 	bool m_MediaIslandLastVisibleRectValid = false;
-	std::array<QmHudMapProgress::CProgressState, NUM_DUMMIES> m_aIslandMapProgress;
-	std::array<QmHudMapProgress::CProgressState, NUM_DUMMIES> m_aMapProgress;
+	std::array<ExHudMapProgress::CProgressState, NUM_DUMMIES> m_aIslandMapProgress;
+	std::array<ExHudMapProgress::CProgressState, NUM_DUMMIES> m_aMapProgress;
 };
 
 #endif

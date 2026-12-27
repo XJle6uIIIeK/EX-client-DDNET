@@ -4,7 +4,7 @@
 
 #include <generated/client_data.h>
 
-#include <game/client/components/qmclient/skin_load_budget.h>
+#include <game/client/components/exclient/skin_load_budget.h>
 #include <game/client/components/skins.h>
 #include <game/client/render.h>
 
@@ -212,10 +212,10 @@ TEST(SkinSources, DownloadGateFollowsSourceToggles)
 {
 	const int Official = g_Config.m_ClDownloadSkins;
 	const int Community = g_Config.m_ClDownloadCommunitySkins;
-	const int DdStats = g_Config.m_QmDownloadDdStatsSkins;
+	const int DdStats = g_Config.m_ExDownloadDdStatsSkins;
 	g_Config.m_ClDownloadSkins = 0;
 	g_Config.m_ClDownloadCommunitySkins = 1;
-	g_Config.m_QmDownloadDdStatsSkins = 0;
+	g_Config.m_ExDownloadDdStatsSkins = 0;
 
 	EXPECT_FALSE(CSkins::CSkinContainer::SourceDownloadAllowed(ESkinSource::OFFICIAL));
 	EXPECT_FALSE(CSkins::CSkinContainer::SourceDownloadAllowed(ESkinSource::CUSTOM_OFFICIAL));
@@ -227,13 +227,13 @@ TEST(SkinSources, DownloadGateFollowsSourceToggles)
 
 	g_Config.m_ClDownloadSkins = 0;
 	g_Config.m_ClDownloadCommunitySkins = 0;
-	g_Config.m_QmDownloadDdStatsSkins = 1;
+	g_Config.m_ExDownloadDdStatsSkins = 1;
 	EXPECT_TRUE(CSkins::CSkinContainer::SourceDownloadAllowed(ESkinSource::DDSTATS));
 	EXPECT_TRUE(CSkins::CSkinContainer::SourceDownloadAllowed(ESkinSource::UNKNOWN));
 
 	g_Config.m_ClDownloadSkins = Official;
 	g_Config.m_ClDownloadCommunitySkins = Community;
-	g_Config.m_QmDownloadDdStatsSkins = DdStats;
+	g_Config.m_ExDownloadDdStatsSkins = DdStats;
 }
 
 TEST(SkinSources, RequestSourceMaskRestrictsDownloadSlots)
@@ -412,7 +412,7 @@ TEST(SkinCatalog, OfficialJsonKeepsNormalAndCommunityMembershipIndependent)
 		R"({"name":"NormalSkin","type":"normal","date":"2025-01-02","creator":"Alice"},)"
 		R"({"name":"CommunitySkin","type":"community","date":"2026-03-04","creator":"Bob"},)"
 		R"({"name":"Unmanaged","type":"unknown","date":"2026-03-04","creator":"Nobody"}]})";
-	const auto vEntries = qm_skin_catalog::ParseDdnetJson(aJson, sizeof(aJson) - 1);
+	const auto vEntries = ex_skin_catalog::ParseDdnetJson(aJson, sizeof(aJson) - 1);
 	ASSERT_EQ(vEntries.size(), 2u);
 
 	EXPECT_EQ(vEntries[0].m_Name, "NormalSkin");
@@ -434,7 +434,7 @@ TEST(SkinCatalog, DdStatsHtmlDecodesEntityAndQuotedNames)
 		R"(<div skin_name="Gold&#43;Muster"></div>)"
 		R"(<div skin_name="GunFun&#39;s Skin"></div>)"
 		R"(<div skin_name="m&amp;mred"></div>)";
-	const auto vNames = qm_skin_catalog::ParseDdStatsCatalogNames(aHtml);
+	const auto vNames = ex_skin_catalog::ParseDdStatsCatalogNames(aHtml);
 	ASSERT_EQ(vNames.size(), 3u);
 	EXPECT_EQ(vNames[0], "Gold+Muster");
 	EXPECT_EQ(vNames[1], "GunFun's Skin");
@@ -447,7 +447,7 @@ TEST(SkinCatalog, DirectoryHtmlDecodesUrlNamesAndRejectsNonPngLinks)
 		R"(<a href="Gold%2BMuster.png">x</a>)"
 		R"(<a href='GunFun%27s%20Skin.png?cache=1'>x</a>)"
 		R"(<a href="notes.png.txt">x</a>)";
-	const auto vNames = qm_skin_catalog::ParseDirectoryCatalogNames(aHtml);
+	const auto vNames = ex_skin_catalog::ParseDirectoryCatalogNames(aHtml);
 	ASSERT_EQ(vNames.size(), 2u);
 	EXPECT_EQ(vNames[0], "Gold+Muster");
 	EXPECT_EQ(vNames[1], "GunFun's Skin");
@@ -455,10 +455,10 @@ TEST(SkinCatalog, DirectoryHtmlDecodesUrlNamesAndRejectsNonPngLinks)
 
 TEST(SkinCatalog, SameNameKeepsEveryCatalogMembership)
 {
-	qm_skin_catalog::TEntryMap Entries;
-	qm_skin_catalog::MergeEntry(Entries, {"SharedSkin", ESkinSourceMask::OFFICIAL, ESkinSourceMask::OFFICIAL, 20250101, "Alice"});
-	qm_skin_catalog::MergeEntry(Entries, {"sharedskin", ESkinSourceMask::COMMUNITY, ESkinSourceMask::COMMUNITY, 20260202, "Bob"});
-	qm_skin_catalog::MergeEntry(Entries, {"SharedSkin", ESkinSourceMask::DDSTATS | ESkinSourceMask::CUSTOM,
+	ex_skin_catalog::TEntryMap Entries;
+	ex_skin_catalog::MergeEntry(Entries, {"SharedSkin", ESkinSourceMask::OFFICIAL, ESkinSourceMask::OFFICIAL, 20250101, "Alice"});
+	ex_skin_catalog::MergeEntry(Entries, {"sharedskin", ESkinSourceMask::COMMUNITY, ESkinSourceMask::COMMUNITY, 20260202, "Bob"});
+	ex_skin_catalog::MergeEntry(Entries, {"SharedSkin", ESkinSourceMask::DDSTATS | ESkinSourceMask::CUSTOM,
 						     ESkinSourceMask::DDSTATS, 0, ""});
 
 	ASSERT_EQ(Entries.size(), 1u);
@@ -585,11 +585,11 @@ TEST(Skins, SkinDataPreparationUsesOutlineMetricsWhenFillIsEmpty)
 	Image.Free();
 }
 
-TEST(QmSkinQueue, RosterChangesDoNotRestartOrStarveRotation)
+TEST(ExSkinQueue, RosterChangesDoNotRestartOrStarveRotation)
 {
 	using namespace std::chrono_literals;
-	using EAction = CQmSkinQueueRotation::EAction;
-	CQmSkinQueueRotation Rotation;
+	using EAction = CExSkinQueueRotation::EAction;
+	CExSkinQueueRotation Rotation;
 	int Index = 1;
 	EXPECT_EQ(Rotation.Advance(0ms, true, 600, 3, Index, true), EAction::RANDOM_START);
 	EXPECT_EQ(Rotation.Advance(200ms, true, 600, 4, Index, true), EAction::NONE);
@@ -600,11 +600,11 @@ TEST(QmSkinQueue, RosterChangesDoNotRestartOrStarveRotation)
 	EXPECT_EQ(Index, 2);
 }
 
-TEST(QmSkinQueue, ZeroIntervalDoesNotAccumulateOrAdvanceAfterResuming)
+TEST(ExSkinQueue, ZeroIntervalDoesNotAccumulateOrAdvanceAfterResuming)
 {
 	using namespace std::chrono_literals;
-	using EAction = CQmSkinQueueRotation::EAction;
-	CQmSkinQueueRotation Rotation;
+	using EAction = CExSkinQueueRotation::EAction;
+	CExSkinQueueRotation Rotation;
 	int Index = 0;
 	Rotation.Advance(0ms, true, 600, 5, Index, false);
 	Rotation.Advance(500ms, true, 600, 5, Index, false);
@@ -617,11 +617,11 @@ TEST(QmSkinQueue, ZeroIntervalDoesNotAccumulateOrAdvanceAfterResuming)
 	EXPECT_EQ(Index, 1);
 }
 
-TEST(QmSkinQueue, ManualSelectionGetsAFullIntervalAndLateFramesApplyOnlyTheFinalStep)
+TEST(ExSkinQueue, ManualSelectionGetsAFullIntervalAndLateFramesApplyOnlyTheFinalStep)
 {
 	using namespace std::chrono_literals;
-	using EAction = CQmSkinQueueRotation::EAction;
-	CQmSkinQueueRotation Rotation;
+	using EAction = CExSkinQueueRotation::EAction;
+	CExSkinQueueRotation Rotation;
 	int Index = 1;
 	Rotation.Advance(0ms, true, 600, 4, Index, true);
 	Rotation.Selected(590ms, 600);
@@ -633,11 +633,11 @@ TEST(QmSkinQueue, ManualSelectionGetsAFullIntervalAndLateFramesApplyOnlyTheFinal
 	EXPECT_EQ(Index, 3);
 }
 
-TEST(QmSkinQueue, EachConnectionRestartsOnlyAfterItsOwnStopOrEmptyQueue)
+TEST(ExSkinQueue, EachConnectionRestartsOnlyAfterItsOwnStopOrEmptyQueue)
 {
 	using namespace std::chrono_literals;
-	using EAction = CQmSkinQueueRotation::EAction;
-	CQmSkinQueueRotation Player, Dummy;
+	using EAction = CExSkinQueueRotation::EAction;
+	CExSkinQueueRotation Player, Dummy;
 	int PlayerIndex = 2, DummyIndex = 0;
 	EXPECT_EQ(Player.Advance(0ms, true, 600, 3, PlayerIndex, false), EAction::APPLY);
 	EXPECT_EQ(Dummy.Advance(0ms, true, 600, 3, DummyIndex, true), EAction::RANDOM_START);
@@ -651,7 +651,7 @@ TEST(QmSkinQueue, EachConnectionRestartsOnlyAfterItsOwnStopOrEmptyQueue)
 	EXPECT_EQ(DummyIndex, 0);
 }
 
-TEST(QmSkinQueue, RestoringASharedPresetDoesNotTruncateItToTheManualAdditionLimit)
+TEST(ExSkinQueue, RestoringASharedPresetDoesNotTruncateItToTheManualAdditionLimit)
 {
 	EXPECT_EQ(CSkins::SkinQueueCapacity(20, true), 1024);
 	EXPECT_EQ(CSkins::SkinQueueCapacity(20, false), 20);
@@ -848,11 +848,11 @@ TEST(Skins, FinalizeBudgetAlwaysLetsFirstSkinProgress)
 {
 	using namespace std::chrono_literals;
 	// 即使预算已被超支，首个就绪皮肤仍必须完成，否则低帧率下加载会完全停滞。
-	EXPECT_TRUE(QmSkinCanFinalize(0, 50ms, 1ms));
+	EXPECT_TRUE(ExSkinCanFinalize(0, 50ms, 1ms));
 	// 已有进展后按时间预算让出主线程。
-	EXPECT_TRUE(QmSkinCanFinalize(1, 999us, 1ms));
-	EXPECT_FALSE(QmSkinCanFinalize(1, 1ms, 1ms));
-	EXPECT_FALSE(QmSkinCanFinalize(2, 5ms, 1ms));
+	EXPECT_TRUE(ExSkinCanFinalize(1, 999us, 1ms));
+	EXPECT_FALSE(ExSkinCanFinalize(1, 1ms, 1ms));
+	EXPECT_FALSE(ExSkinCanFinalize(2, 5ms, 1ms));
 }
 
 TEST(Skins, PartialUploadIsDiscardedOnCancellationOrFailure)
@@ -867,7 +867,7 @@ TEST(Skins, PartialUploadIsDiscardedOnCancellationOrFailure)
 TEST(SkinUploadBudget, AllowsMultipleSpritesUntilTimeIsExhausted)
 {
 	using namespace std::chrono_literals;
-	CQmSkinUploadFrameBudget Budget;
+	CExSkinUploadFrameBudget Budget;
 	ASSERT_TRUE(Budget.CanUpload());
 	Budget.RecordUpload(200us);
 	EXPECT_TRUE(Budget.CanUpload());
@@ -880,7 +880,7 @@ TEST(SkinUploadBudget, AllowsMultipleSpritesUntilTimeIsExhausted)
 TEST(SkinUploadBudget, SharesTimeAcrossUpdatesAndResetsForNextFrame)
 {
 	using namespace std::chrono_literals;
-	CQmSkinUploadFrameBudget Budget;
+	CExSkinUploadFrameBudget Budget;
 	Budget.RecordUpload(1200us, true, 4096);
 	Budget.RecordUpload(800us, false, 0);
 	EXPECT_FALSE(Budget.CanUpload());
@@ -899,7 +899,7 @@ TEST(SkinUploadBudget, SharesTimeAcrossUpdatesAndResetsForNextFrame)
 TEST(SkinUploadBudget, HonorsConfiguredLimit)
 {
 	using namespace std::chrono_literals;
-	CQmSkinUploadFrameBudget Budget;
+	CExSkinUploadFrameBudget Budget;
 	Budget.Reset(2ms);
 	Budget.RecordUpload(1500us);
 	EXPECT_TRUE(Budget.CanUpload());
@@ -913,16 +913,16 @@ TEST(SkinUploadBudget, HonorsConfiguredLimit)
 TEST(SkinUploadBudget, ActiveTeeRequestsUseShortPollingInterval)
 {
 	using namespace std::chrono_literals;
-	EXPECT_EQ(QmSkinContainerUpdateInterval(300ms, true), 25ms);
-	EXPECT_EQ(QmSkinContainerUpdateInterval(300ms, false), 300ms);
+	EXPECT_EQ(ExSkinContainerUpdateInterval(300ms, true), 25ms);
+	EXPECT_EQ(ExSkinContainerUpdateInterval(300ms, false), 300ms);
 }
 
 TEST(SkinUploadBudget, OnlineFrameDefersCheapUploadsAfterAttemptLimit)
 {
 	using namespace std::chrono_literals;
-	CQmSkinUploadFrameBudget Budget;
+	CExSkinUploadFrameBudget Budget;
 	Budget.Reset(1ms, true);
-	for(int Attempt = 0; Attempt < CQmSkinUploadFrameBudget::ONLINE_MAX_ATTEMPTS; ++Attempt)
+	for(int Attempt = 0; Attempt < CExSkinUploadFrameBudget::ONLINE_MAX_ATTEMPTS; ++Attempt)
 	{
 		ASSERT_TRUE(Budget.CanUpload());
 		Budget.RecordUpload(0ns, true, 4096);
@@ -935,13 +935,13 @@ TEST(SkinUploadBudget, OnlineFrameDefersCheapUploadsAfterAttemptLimit)
 TEST(SkinUploadBudget, OnlineFrameMakesProgressWithOversizedSprite)
 {
 	using namespace std::chrono_literals;
-	CQmSkinUploadFrameBudget Budget;
+	CExSkinUploadFrameBudget Budget;
 	Budget.Reset(1ms, true);
 	ASSERT_TRUE(Budget.CanUpload());
-	Budget.RecordUpload(0ns, true, CQmSkinUploadFrameBudget::ONLINE_MAX_PREPARED_BYTES + 1);
+	Budget.RecordUpload(0ns, true, CExSkinUploadFrameBudget::ONLINE_MAX_PREPARED_BYTES + 1);
 	EXPECT_FALSE(Budget.CanUpload());
 	Budget.Reset();
-	Budget.RecordUpload(0ns, true, CQmSkinUploadFrameBudget::ONLINE_MAX_PREPARED_BYTES + 1);
+	Budget.RecordUpload(0ns, true, CExSkinUploadFrameBudget::ONLINE_MAX_PREPARED_BYTES + 1);
 	EXPECT_TRUE(Budget.CanUpload());
 }
 
@@ -964,8 +964,8 @@ TEST(Skins, TimeSortKeepsCatalogOrderStableAfterDownload)
 TEST(Skins, ModifiedLoadedLocalSourceReturnsToPending)
 {
 	using EState = CSkins::CSkinContainer::EState;
-	const SQmSkinSourceIdentity Before{false, 0, 100};
-	const SQmSkinSourceIdentity After{false, 0, 101};
+	const SExSkinSourceIdentity Before{false, 0, 100};
+	const SExSkinSourceIdentity After{false, 0, 101};
 	EXPECT_EQ(CSkins::CSkinContainer::SourceRefreshState(Before, After, EState::LOADED, false, true, true), EState::PENDING);
 	EXPECT_FALSE(CSkins::CSkinContainer::SourceRefreshState(After, After, EState::LOADED, false, true, true).has_value());
 }
@@ -973,9 +973,9 @@ TEST(Skins, ModifiedLoadedLocalSourceReturnsToPending)
 TEST(Skins, UserStorageOverrideAndLocalReplacementRequestReload)
 {
 	using EState = CSkins::CSkinContainer::EState;
-	const SQmSkinSourceIdentity Bundled{false, 1, 100};
-	const SQmSkinSourceIdentity User{false, 0, 100};
-	const SQmSkinSourceIdentity Downloaded{true, 0, 100};
+	const SExSkinSourceIdentity Bundled{false, 1, 100};
+	const SExSkinSourceIdentity User{false, 0, 100};
+	const SExSkinSourceIdentity Downloaded{true, 0, 100};
 	EXPECT_EQ(CSkins::CSkinContainer::SourceRefreshState(Bundled, User, EState::LOADED, false, true, true), EState::PENDING);
 	EXPECT_EQ(CSkins::CSkinContainer::SourceRefreshState(Downloaded, User, EState::LOADED, false, true, true), EState::PENDING);
 }
@@ -983,8 +983,8 @@ TEST(Skins, UserStorageOverrideAndLocalReplacementRequestReload)
 TEST(Skins, SourceChangeRestartsLoadingAndPreservesPendingRequests)
 {
 	using EState = CSkins::CSkinContainer::EState;
-	const SQmSkinSourceIdentity Before{false, 0, 100};
-	const SQmSkinSourceIdentity After{false, 0, 101};
+	const SExSkinSourceIdentity Before{false, 0, 100};
+	const SExSkinSourceIdentity After{false, 0, 101};
 	EXPECT_EQ(CSkins::CSkinContainer::SourceRefreshState(Before, After, EState::LOADING, false, true, true), EState::PENDING);
 	EXPECT_EQ(CSkins::CSkinContainer::SourceRefreshState(Before, After, EState::PENDING, false, true, true), EState::PENDING);
 }
@@ -992,16 +992,16 @@ TEST(Skins, SourceChangeRestartsLoadingAndPreservesPendingRequests)
 TEST(Skins, LocalReplacementKeepsSkinRequestWaitingForAdmission)
 {
 	using EState = CSkins::CSkinContainer::EState;
-	const SQmSkinSourceIdentity Downloaded{true, IStorage::TYPE_SAVE, 100};
-	const SQmSkinSourceIdentity Local{false, IStorage::TYPE_SAVE, 101};
+	const SExSkinSourceIdentity Downloaded{true, IStorage::TYPE_SAVE, 100};
+	const SExSkinSourceIdentity Local{false, IStorage::TYPE_SAVE, 101};
 	EXPECT_EQ(CSkins::CSkinContainer::SourceRefreshState(Downloaded, Local, EState::BACKGROUND_REQUESTED, false, true, true), EState::BACKGROUND_REQUESTED);
 }
 
 TEST(Skins, SourceChangeLeavesUnrequestedSkinsUnloadedAndRespectsDisabledDownloads)
 {
 	using EState = CSkins::CSkinContainer::EState;
-	const SQmSkinSourceIdentity Before{true, 0, 100};
-	const SQmSkinSourceIdentity After{true, 0, 101};
+	const SExSkinSourceIdentity Before{true, 0, 100};
+	const SExSkinSourceIdentity After{true, 0, 101};
 	EXPECT_EQ(CSkins::CSkinContainer::SourceRefreshState(Before, After, EState::UNLOADED, false, true, true), EState::UNLOADED);
 	EXPECT_EQ(CSkins::CSkinContainer::SourceRefreshState(Before, After, EState::NOT_FOUND, false, true, false), EState::NOT_FOUND);
 }
@@ -1039,7 +1039,7 @@ TEST(Skins, PreparedTexturesKeepValidSpritesWhenOneSpriteIsOutOfBounds)
 	}
 	aSprites[SPRITE_TEE_EYE_SURPRISE].m_X = 2;
 
-	auto pPrepared = QmPrepareSkinTextures(Source, Source, aSprites.data());
+	auto pPrepared = ExPrepareSkinTextures(Source, Source, aSprites.data());
 	ASSERT_NE(pPrepared, nullptr);
 	EXPECT_TRUE(pPrepared->Available(0, 0));
 	EXPECT_TRUE(pPrepared->Available(1, 0));
@@ -1067,8 +1067,8 @@ TEST(Skins, LoadedRefreshCanFinalizeWithoutInitialLoads)
 TEST(Skins, DisabledDownloadCanBeReplacedByLocalSourceInOneRefresh)
 {
 	using EState = CSkins::CSkinContainer::EState;
-	const SQmSkinSourceIdentity Downloaded{true, IStorage::TYPE_SAVE, 100};
-	const SQmSkinSourceIdentity Local{false, IStorage::TYPE_SAVE, 100};
+	const SExSkinSourceIdentity Downloaded{true, IStorage::TYPE_SAVE, 100};
+	const SExSkinSourceIdentity Local{false, IStorage::TYPE_SAVE, 100};
 	EXPECT_EQ(CSkins::CSkinContainer::InitialStateForSource(CSkins::CSkinContainer::EType::DOWNLOAD, false, true, false), EState::NOT_FOUND);
 	const auto State = CSkins::CSkinContainer::SourceRefreshState(Downloaded, Local, EState::NOT_FOUND, false, true, false);
 	ASSERT_TRUE(State.has_value());
@@ -1079,8 +1079,8 @@ TEST(Skins, DisabledDownloadCanBeReplacedByLocalSourceInOneRefresh)
 TEST(Skins, ChangedDownloadSourceStillRespectsDisabledDownloads)
 {
 	using EState = CSkins::CSkinContainer::EState;
-	const SQmSkinSourceIdentity Before{true, IStorage::TYPE_SAVE, 100};
-	const SQmSkinSourceIdentity After{true, IStorage::TYPE_SAVE, 101};
+	const SExSkinSourceIdentity Before{true, IStorage::TYPE_SAVE, 100};
+	const SExSkinSourceIdentity After{true, IStorage::TYPE_SAVE, 101};
 	EXPECT_EQ(CSkins::CSkinContainer::SourceRefreshState(Before, After, EState::LOADED, false, true, false), EState::NOT_FOUND);
 	EXPECT_EQ(CSkins::CSkinContainer::SourceRefreshState(Before, After, EState::BACKGROUND_REQUESTED, false, true, false), EState::NOT_FOUND);
 }
@@ -1088,8 +1088,8 @@ TEST(Skins, ChangedDownloadSourceStillRespectsDisabledDownloads)
 TEST(Skins, LocalSourceReplacementStillRespectsVanillaRestriction)
 {
 	using EState = CSkins::CSkinContainer::EState;
-	const SQmSkinSourceIdentity Downloaded{true, IStorage::TYPE_SAVE, 100};
-	const SQmSkinSourceIdentity Local{false, IStorage::TYPE_SAVE, 101};
+	const SExSkinSourceIdentity Downloaded{true, IStorage::TYPE_SAVE, 100};
+	const SExSkinSourceIdentity Local{false, IStorage::TYPE_SAVE, 101};
 	EXPECT_EQ(CSkins::CSkinContainer::SourceRefreshState(Downloaded, Local, EState::NOT_FOUND, false, false, false), EState::NOT_FOUND);
 	EXPECT_EQ(CSkins::CSkinContainer::InitialStateForSource(CSkins::CSkinContainer::EType::LOCAL, true, false, false), EState::PENDING);
 }

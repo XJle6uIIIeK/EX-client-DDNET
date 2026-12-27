@@ -8,17 +8,17 @@ namespace
 {
 	struct SGlyph
 	{
-		EQmGlyphState m_State = EQmGlyphState::UNINITIALIZED;
+		EExGlyphState m_State = EExGlyphState::UNINITIALIZED;
 		int m_Character = 'A';
 	};
 
 	class GlyphRenderRetry : public ::testing::Test
 	{
 	protected:
-		CQmGlyphRenderRetry m_Retry;
+		CExGlyphRenderRetry m_Retry;
 		SGlyph m_Glyph;
-		SGlyph m_Replacement{EQmGlyphState::RENDERED, 0x25a1};
-		EQmGlyphRenderResult m_Result = EQmGlyphRenderResult::RETRY;
+		SGlyph m_Replacement{EExGlyphState::RENDERED, 0x25a1};
+		EExGlyphRenderResult m_Result = EExGlyphRenderResult::RETRY;
 		int m_RenderCalls = 0;
 
 		const SGlyph *Resolve(std::chrono::nanoseconds Now = 0ns)
@@ -32,11 +32,11 @@ namespace
 
 TEST_F(GlyphRenderRetry, SuccessfulGlyphIsNotRasterizedAgain)
 {
-	m_Result = EQmGlyphRenderResult::SUCCESS;
+	m_Result = EExGlyphRenderResult::SUCCESS;
 	EXPECT_EQ(Resolve(), &m_Glyph);
 	EXPECT_EQ(Resolve(), &m_Glyph);
 	EXPECT_EQ(m_RenderCalls, 1);
-	EXPECT_EQ(m_Glyph.m_State, EQmGlyphState::RENDERED);
+	EXPECT_EQ(m_Glyph.m_State, EExGlyphState::RENDERED);
 	EXPECT_FALSE(m_Retry.Blocked());
 }
 
@@ -44,8 +44,8 @@ TEST_F(GlyphRenderRetry, TransientFailureBorrowsReplacementWithoutOverwritingIde
 {
 	EXPECT_EQ(Resolve(), &m_Replacement);
 	EXPECT_EQ(m_Glyph.m_Character, 'A');
-	EXPECT_EQ(m_Glyph.m_State, EQmGlyphState::RETRY);
-	EXPECT_EQ(m_Replacement.m_State, EQmGlyphState::RENDERED);
+	EXPECT_EQ(m_Glyph.m_State, EExGlyphState::RETRY);
+	EXPECT_EQ(m_Replacement.m_State, EExGlyphState::RENDERED);
 	EXPECT_TRUE(m_Retry.Blocked());
 }
 
@@ -64,7 +64,7 @@ TEST_F(GlyphRenderRetry, RecoveryReturnsOriginalGlyphAndCachesSuccess)
 {
 	Resolve();
 	ASSERT_TRUE(m_Retry.BeginRetry(1s));
-	m_Result = EQmGlyphRenderResult::SUCCESS;
+	m_Result = EExGlyphRenderResult::SUCCESS;
 	EXPECT_EQ(Resolve(1s), &m_Glyph);
 	EXPECT_EQ(Resolve(2s), &m_Glyph);
 	EXPECT_EQ(m_RenderCalls, 2);
@@ -84,10 +84,10 @@ TEST_F(GlyphRenderRetry, PersistentFailureStartsAnotherBoundedCooldown)
 
 TEST_F(GlyphRenderRetry, UnsupportedGlyphKeepsFallbackWithoutRepeatedRasterization)
 {
-	m_Result = EQmGlyphRenderResult::UNSUPPORTED;
+	m_Result = EExGlyphRenderResult::UNSUPPORTED;
 	EXPECT_EQ(Resolve(), &m_Replacement);
 	EXPECT_EQ(Resolve(2s), &m_Replacement);
-	EXPECT_EQ(m_Glyph.m_State, EQmGlyphState::ERROR);
+	EXPECT_EQ(m_Glyph.m_State, EExGlyphState::ERROR);
 	EXPECT_EQ(m_RenderCalls, 1);
 	EXPECT_FALSE(m_Retry.Blocked());
 	EXPECT_FALSE(m_Retry.BeginRetry(3s));
@@ -96,9 +96,9 @@ TEST_F(GlyphRenderRetry, UnsupportedGlyphKeepsFallbackWithoutRepeatedRasterizati
 TEST_F(GlyphRenderRetry, NewGlyphSharesCooldownAndCanRecoverLater)
 {
 	Resolve();
-	SGlyph Other{EQmGlyphState::UNINITIALIZED, 'B'};
+	SGlyph Other{EExGlyphState::UNINITIALIZED, 'B'};
 	int Calls = 0;
-	const auto Render = [&]() { ++Calls; return EQmGlyphRenderResult::SUCCESS; };
+	const auto Render = [&]() { ++Calls; return EExGlyphRenderResult::SUCCESS; };
 	const auto Fallback = [&]() { return &m_Replacement; };
 	EXPECT_EQ(m_Retry.Resolve(Other, 500ms, Render, Fallback), &m_Replacement);
 	EXPECT_EQ(Calls, 0);
@@ -111,27 +111,27 @@ TEST_F(GlyphRenderRetry, RenderedGlyphRemainsUsableDuringCooldown)
 {
 	Resolve();
 	int Calls = 0;
-	EXPECT_EQ(m_Retry.Resolve(m_Replacement, 500ms, [&]() { ++Calls; return EQmGlyphRenderResult::RETRY; }, []() -> const SGlyph * { return nullptr; }), &m_Replacement);
+	EXPECT_EQ(m_Retry.Resolve(m_Replacement, 500ms, [&]() { ++Calls; return EExGlyphRenderResult::RETRY; }, []() -> const SGlyph * { return nullptr; }), &m_Replacement);
 	EXPECT_EQ(Calls, 0);
 }
 
 TEST_F(GlyphRenderRetry, AllocationExceptionRetainsRetryableIdentity)
 {
 	const SGlyph *pResult = nullptr;
-	EXPECT_NO_THROW(pResult = m_Retry.Resolve(m_Glyph, 0ns, []() -> EQmGlyphRenderResult { throw std::bad_alloc(); }, [&]() { return &m_Replacement; }));
+	EXPECT_NO_THROW(pResult = m_Retry.Resolve(m_Glyph, 0ns, []() -> EExGlyphRenderResult { throw std::bad_alloc(); }, [&]() { return &m_Replacement; }));
 	EXPECT_EQ(pResult, &m_Replacement);
-	EXPECT_EQ(m_Glyph.m_State, EQmGlyphState::RETRY);
+	EXPECT_EQ(m_Glyph.m_State, EExGlyphState::RETRY);
 	EXPECT_EQ(m_Glyph.m_Character, 'A');
 	ASSERT_TRUE(m_Retry.BeginRetry(1s));
-	m_Result = EQmGlyphRenderResult::SUCCESS;
+	m_Result = EExGlyphRenderResult::SUCCESS;
 	EXPECT_EQ(Resolve(1s), &m_Glyph);
 }
 
 TEST_F(GlyphRenderRetry, MissingReplacementDoesNotMakeTransientFailurePermanent)
 {
-	EXPECT_EQ(m_Retry.Resolve(m_Glyph, 0ns, []() { return EQmGlyphRenderResult::RETRY; }, []() -> const SGlyph * { return nullptr; }), nullptr);
+	EXPECT_EQ(m_Retry.Resolve(m_Glyph, 0ns, []() { return EExGlyphRenderResult::RETRY; }, []() -> const SGlyph * { return nullptr; }), nullptr);
 	ASSERT_TRUE(m_Retry.BeginRetry(1s));
-	m_Result = EQmGlyphRenderResult::SUCCESS;
+	m_Result = EExGlyphRenderResult::SUCCESS;
 	EXPECT_EQ(Resolve(1s), &m_Glyph);
 }
 
@@ -142,7 +142,7 @@ TEST_F(GlyphRenderRetry, ResetCancelsPendingRetryForDiscardedAtlas)
 	EXPECT_FALSE(m_Retry.Blocked());
 	EXPECT_FALSE(m_Retry.BeginRetry(2s));
 	m_Glyph = SGlyph();
-	m_Result = EQmGlyphRenderResult::SUCCESS;
+	m_Result = EExGlyphRenderResult::SUCCESS;
 	EXPECT_EQ(Resolve(), &m_Glyph);
 }
 
@@ -156,28 +156,28 @@ TEST_F(GlyphRenderRetry, RepeatedFailureNotificationDoesNotDelayRetry)
 TEST(GlyphMeasurementState, RenderedGlyphKeepsAtlasEntryAfterMeasurement)
 {
 	// 预建/worker 已把字形写入图集；纯测量必须复用该度量，不能再光栅化。
-	EXPECT_FALSE(QmMeasurementNeedsGlyphMetrics(EQmGlyphState::RENDERED));
-	EXPECT_EQ(QmGlyphStateAfterMeasurement(EQmGlyphState::RENDERED), EQmGlyphState::RENDERED);
+	EXPECT_FALSE(ExMeasurementNeedsGlyphMetrics(EExGlyphState::RENDERED));
+	EXPECT_EQ(ExGlyphStateAfterMeasurement(EExGlyphState::RENDERED), EExGlyphState::RENDERED);
 }
 
 TEST(GlyphMeasurementState, MeasurementFillsUnrenderedGlyphs)
 {
-	EXPECT_TRUE(QmMeasurementNeedsGlyphMetrics(EQmGlyphState::UNINITIALIZED));
-	EXPECT_TRUE(QmMeasurementNeedsGlyphMetrics(EQmGlyphState::RETRY));
-	EXPECT_EQ(QmGlyphStateAfterMeasurement(EQmGlyphState::UNINITIALIZED), EQmGlyphState::MEASURED);
-	EXPECT_EQ(QmGlyphStateAfterMeasurement(EQmGlyphState::RETRY), EQmGlyphState::MEASURED);
+	EXPECT_TRUE(ExMeasurementNeedsGlyphMetrics(EExGlyphState::UNINITIALIZED));
+	EXPECT_TRUE(ExMeasurementNeedsGlyphMetrics(EExGlyphState::RETRY));
+	EXPECT_EQ(ExGlyphStateAfterMeasurement(EExGlyphState::UNINITIALIZED), EExGlyphState::MEASURED);
+	EXPECT_EQ(ExGlyphStateAfterMeasurement(EExGlyphState::RETRY), EExGlyphState::MEASURED);
 }
 
 TEST(GlyphMeasurementState, QueuedGlyphStaysQueuedForWorkerResult)
 {
 	// 后台任务在飞时测量可以补度量，但不能把状态改成 MEASURED，
 	// 否则结果发布与去重都不再认得这个字形。
-	EXPECT_TRUE(QmMeasurementNeedsGlyphMetrics(EQmGlyphState::QUEUED));
-	EXPECT_EQ(QmGlyphStateAfterMeasurement(EQmGlyphState::QUEUED), EQmGlyphState::QUEUED);
+	EXPECT_TRUE(ExMeasurementNeedsGlyphMetrics(EExGlyphState::QUEUED));
+	EXPECT_EQ(ExGlyphStateAfterMeasurement(EExGlyphState::QUEUED), EExGlyphState::QUEUED);
 }
 
 TEST(GlyphMeasurementState, MeasuredAndErrorDoNotReload)
 {
-	EXPECT_FALSE(QmMeasurementNeedsGlyphMetrics(EQmGlyphState::MEASURED));
-	EXPECT_FALSE(QmMeasurementNeedsGlyphMetrics(EQmGlyphState::ERROR));
+	EXPECT_FALSE(ExMeasurementNeedsGlyphMetrics(EExGlyphState::MEASURED));
+	EXPECT_FALSE(ExMeasurementNeedsGlyphMetrics(EExGlyphState::ERROR));
 }

@@ -172,14 +172,14 @@ public:
 
 	// TClient
 	CNetObj_PlayerInput *LatestInput() { return &m_LatestInput; }
-	[[nodiscard]] bool ShiftTickBase(int64_t TickDelta, QmTickShift::EMode Mode = QmTickShift::EMode::COMMIT);
+	[[nodiscard]] bool ShiftTickBase(int64_t TickDelta, ExTickShift::EMode Mode = ExTickShift::EMode::COMMIT);
 
 private:
-	void UpdateQmAxiomHook();
-	void HandleQmAxiomQuads();
-	int m_QmAxiomHookQuad = -1;
-	vec2 m_QmAxiomHookLocalPos = vec2(0, 0);
-	bool m_LastQmAxiomRefillJumps = false;
+	void UpdateExAxiomHook();
+	void HandleExAxiomQuads();
+	int m_ExAxiomHookQuad = -1;
+	vec2 m_ExAxiomHookLocalPos = vec2(0, 0);
+	bool m_LastExAxiomRefillJumps = false;
 
 	void BindAntiPingInterferenceCallback();
 

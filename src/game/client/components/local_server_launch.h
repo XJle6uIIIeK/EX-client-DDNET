@@ -4,7 +4,7 @@
 #include <base/borrowed_allocator.h>
 #include <base/types.h>
 
-#include <game/client/components/qmclient/bounded_file_reader.h>
+#include <game/client/components/exclient/bounded_file_reader.h>
 
 #include <algorithm>
 #include <cerrno>
@@ -16,7 +16,7 @@
 inline int ReadLocalServerReportedPort(IStorage &Storage, const char *pFilename)
 {
 	// 服务端原子发布实际端口，只写十进制数字。
-	CQmCheckedFileData Data;
+	CExCheckedFileData Data;
 	if(!Data.Read(Storage, pFilename, IStorage::TYPE_SAVE, sizeof("65535") - 1))
 		return 0;
 

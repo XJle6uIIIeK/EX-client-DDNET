@@ -12,7 +12,7 @@ Eight common actions as one-click binds: every row has a key capture on the righ
 | Gap aim rescue | `+toggle_restore inp_mousesens 1` | Sensitivity set to 1, restored on release |
 | Left / Right jump | `+jump; +left` / `+jump; +right` | Jump plus direction in the same frame |
 | Weapon Trajectory | `+showweapontrajectory` | Show trajectory while held |
-| Active disconnect | `qm_timeout_disconnect` | Silent disconnect on press |
+| Active disconnect | `ex_timeout_disconnect` | Silent disconnect on press |
 
 ## Why HDF uses +toggle, not toggle
 
@@ -41,6 +41,6 @@ To use your own numbers, type `cl_mouse_max_distance` and `inp_mousesens` in the
 
 ## Related
 
-- [Bind](qm:bind_editor)
-- [Bind overview](qm:bind_overview)
-- [Weapon Trajectory](qm:weapon_trajectory)
+- [Bind](ex:bind_editor)
+- [Bind overview](ex:bind_overview)
+- [Weapon Trajectory](ex:weapon_trajectory)

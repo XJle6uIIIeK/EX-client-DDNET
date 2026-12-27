@@ -33,5 +33,5 @@
 
 ## 相关
 
-- [栖梦社区](deck:qmclient-contributors-community)
-- [DDNet](deck:qmclient-contributors-ddnet)
+- [栖梦社区](deck:exclient-contributors-community)
+- [DDNet](deck:exclient-contributors-ddnet)

@@ -10,7 +10,7 @@
 #include <generated/protocol.h>
 
 #include <game/client/component.h>
-#include <game/client/components/qmclient/emoticon_projectile.h>
+#include <game/client/components/exclient/emoticon_projectile.h>
 #include <game/client/components/tclient/bindwheel.h>
 #include <game/client/ui.h>
 
@@ -18,7 +18,7 @@
 #include <array>
 #include <cstdint>
 
-namespace QmEmoticon
+namespace ExEmoticon
 {
 	inline int64_t SuperHeadExpireTick(int CurrentTick, int TickSpeed)
 	{
@@ -97,7 +97,7 @@ namespace QmEmoticon
 	}
 }
 
-struct SQmLocalBlinkState
+struct SExLocalBlinkState
 {
 	static constexpr int DURATION_TICKS = 4;
 
@@ -128,14 +128,14 @@ class CEmoticon : public CComponent
 	vec2 m_SelectorMouse;
 	int m_SelectedEmote;
 	int m_SelectedEyeEmote;
-	SQmLocalBlinkState m_aLocalBlinkStates[NUM_DUMMIES];
+	SExLocalBlinkState m_aLocalBlinkStates[NUM_DUMMIES];
 
 	CUi::CTouchState m_TouchState;
 	bool m_TouchPressedOutside;
 	std::array<CEmoticonProjectile, 64> m_aProjectiles;
-	std::array<QmEmoticon::CAlphaMask, NUM_EMOTICONS> m_aCollisionMasks;
+	std::array<ExEmoticon::CAlphaMask, NUM_EMOTICONS> m_aCollisionMasks;
 	bool m_LaunchModeActive = false;
-	QmEmoticon::SSelectorCharge m_SuperCharge;
+	ExEmoticon::SSelectorCharge m_SuperCharge;
 	float m_SuperChargeProgress = 0.0f;
 	float m_LocalHeadScale = 1.0f;
 	bool m_SuperLaunchPending = false;

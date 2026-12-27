@@ -2,12 +2,12 @@
 
 #include <gtest/gtest.h>
 
-// 链接以 QM_MACOS_SERVER_LAUNCHER_NO_MAIN 编译的 src/macos/server.mm。
+// 链接以 EX_MACOS_SERVER_LAUNCHER_NO_MAIN 编译的 src/macos/server.mm。
 @interface ServerView : NSTextView <NSApplicationDelegate>
 - (void)listenToTask:(NSTask *)pServerTask output:(NSFileHandle *)pOutput;
 @end
 
-@interface QmServerReadProbe : NSObject
+@interface ExServerReadProbe : NSObject
 {
 @public
 	int m_ReadRequests;
@@ -17,7 +17,7 @@
 - (BOOL)closeAndReturnError:(NSError **)ppError;
 @end
 
-@implementation QmServerReadProbe
+@implementation ExServerReadProbe
 - (void)readInBackgroundAndNotify
 {
 	++m_ReadRequests;
@@ -30,7 +30,7 @@
 }
 @end
 
-@interface QmServerTaskProbe : NSObject
+@interface ExServerTaskProbe : NSObject
 {
 @public
 	BOOL m_Running;
@@ -38,7 +38,7 @@
 }
 @end
 
-@implementation QmServerTaskProbe
+@implementation ExServerTaskProbe
 - (BOOL)isRunning
 {
 	return m_Running;
@@ -52,7 +52,7 @@
 
 namespace
 {
-	ServerView *CreateListeningView(QmServerReadProbe *pOutput, NSTask *pTask = nil)
+	ServerView *CreateListeningView(ExServerReadProbe *pOutput, NSTask *pTask = nil)
 	{
 		[NSApplication sharedApplication];
 		ServerView *pView = [[[ServerView alloc] initWithFrame:NSMakeRect(0, 0, 320, 200)] autorelease];
@@ -60,7 +60,7 @@ namespace
 		return pView;
 	}
 
-	void PostOutput(QmServerReadProbe *pOutput, NSData *pData)
+	void PostOutput(ExServerReadProbe *pOutput, NSData *pData)
 	{
 		[[NSNotificationCenter defaultCenter] postNotificationName:NSFileHandleReadCompletionNotification
 			object:pOutput userInfo:@{NSFileHandleNotificationDataItem: pData}];
@@ -71,7 +71,7 @@ TEST(MacOsServerOutput, EofClosesPipeAndStopsReading)
 {
 	@autoreleasepool
 	{
-		QmServerReadProbe *pOutput = [[[QmServerReadProbe alloc] init] autorelease];
+		ExServerReadProbe *pOutput = [[[ExServerReadProbe alloc] init] autorelease];
 		ServerView *pView = CreateListeningView(pOutput);
 		ASSERT_EQ(pOutput->m_ReadRequests, 1);
 
@@ -88,7 +88,7 @@ TEST(MacOsServerOutput, Utf8OutputIsDisplayedAndReadingContinues)
 {
 	@autoreleasepool
 	{
-		QmServerReadProbe *pOutput = [[[QmServerReadProbe alloc] init] autorelease];
+		ExServerReadProbe *pOutput = [[[ExServerReadProbe alloc] init] autorelease];
 		ServerView *pView = CreateListeningView(pOutput);
 		NSString *pLine = @"玩家已连接\n";
 
@@ -104,8 +104,8 @@ TEST(MacOsServerOutput, AppQuitStopsServerAndDetachesOutput)
 {
 	@autoreleasepool
 	{
-		QmServerReadProbe *pOutput = [[[QmServerReadProbe alloc] init] autorelease];
-		QmServerTaskProbe *pTask = [[[QmServerTaskProbe alloc] init] autorelease];
+		ExServerReadProbe *pOutput = [[[ExServerReadProbe alloc] init] autorelease];
+		ExServerTaskProbe *pTask = [[[ExServerTaskProbe alloc] init] autorelease];
 		pTask->m_Running = YES;
 		ServerView *pView = CreateListeningView(pOutput, (NSTask *)pTask);
 		NSNotification *pEvent = [NSNotification notificationWithName:NSApplicationWillTerminateNotification object:NSApp];

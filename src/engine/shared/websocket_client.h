@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-// 通用 WebSocket 客户端通道（QmClient 实时通道底座）。
+// 通用 WebSocket 客户端通道（ExClient 实时通道底座）。
 //
 // 设计约定：
 // - TLS 和 WebSocket 帧由 Rust 后端处理。
@@ -17,7 +17,7 @@
 // - 事件回调在 worker 线程触发，回调里不要碰 UI/引擎状态。
 // - 客户端始终支持 WS/WSS，与服务端 WEBSOCKETS 构建选项无关。
 
-enum class EQmWebSocketState
+enum class EExWebSocketState
 {
 	IDLE = 0,
 	CONNECTING,
@@ -25,19 +25,19 @@ enum class EQmWebSocketState
 	RECONNECTING,
 };
 
-enum class EQmWebSocketMessageType
+enum class EExWebSocketMessageType
 {
 	TEXT = 0,
 	BINARY,
 };
 
-struct SQmWebSocketMessage
+struct SExWebSocketMessage
 {
-	EQmWebSocketMessageType m_Type = EQmWebSocketMessageType::TEXT;
+	EExWebSocketMessageType m_Type = EExWebSocketMessageType::TEXT;
 	std::string m_Data;
 };
 
-struct SQmWebSocketConnectConfig
+struct SExWebSocketConnectConfig
 {
 	bool m_UseTls = false;
 	// 主机名（不带方括号），同时用于 Host 头与 TLS SNI/证书校验。
@@ -58,14 +58,14 @@ struct SQmWebSocketConnectConfig
 	size_t m_MaxMessageSize = 1024 * 1024;
 };
 
-class IQmWebSocketClient
+class IExWebSocketClient
 {
 public:
 	// 返回 false 表示该地址不可用（实现会在状态里给出具体原因）。
-	using FConnect = std::function<bool(const SQmWebSocketConnectConfig &Config, std::string &Error)>;
+	using FConnect = std::function<bool(const SExWebSocketConnectConfig &Config, std::string &Error)>;
 	using FDisconnected = std::function<void(const std::string &Reason, bool Clean)>;
 	using FError = std::function<void(const std::string &Message)>;
-	using FMessage = std::function<void(EQmWebSocketMessageType Type, const char *pData, size_t Size)>;
+	using FMessage = std::function<void(EExWebSocketMessageType Type, const char *pData, size_t Size)>;
 
 	// 事件回调（worker 线程触发）。
 	// - Open：握手完成（已收到服务端 101）。
@@ -80,7 +80,7 @@ public:
 		FMessage m_Message;
 	};
 
-	virtual ~IQmWebSocketClient() = default;
+	virtual ~IExWebSocketClient() = default;
 
 	// 该构建是否真的编译了 WebSocket 支持。
 	virtual bool Available() const = 0;
@@ -101,12 +101,12 @@ public:
 
 	// 启动/停止连接意图。Connect 只置位，实际连接在 worker 线程进行。
 	// 配置或线程创建失败返回 false；Error 尽力填充，LastError 始终保留原因。
-	virtual bool Connect(const SQmWebSocketConnectConfig &Config, std::string &Error) = 0;
+	virtual bool Connect(const SExWebSocketConnectConfig &Config, std::string &Error) = 0;
 	// 主动断开并停止重连。
 	virtual void Disconnect() = 0;
 	// 是否处于“应当连接”的意图状态（含正在重连）。
 	virtual bool Desired() const = 0;
-	virtual EQmWebSocketState State() const = 0;
+	virtual EExWebSocketState State() const = 0;
 	virtual const char *StateName() const = 0;
 
 	// 主线程 -> worker：入队一条待发送消息，未连接时丢弃并返回 false。
@@ -114,7 +114,7 @@ public:
 	virtual bool SendBinary(const char *pData, size_t Size) = 0;
 
 	// 取出最早收到的消息；无消息返回 false。
-	virtual bool PollMessage(SQmWebSocketMessage &Out) = 0;
+	virtual bool PollMessage(SExWebSocketMessage &Out) = 0;
 	virtual size_t PendingMessages() const = 0;
 
 	// 统计信息，供日志与设置界面展示。
@@ -132,12 +132,12 @@ public:
 };
 
 // 创建客户端实例。多次调用相互独立，各自持有 worker 线程。
-std::unique_ptr<IQmWebSocketClient> CreateQmWebSocketClient(IQmWebSocketClient::SCallbacks Callbacks);
+std::unique_ptr<IExWebSocketClient> CreateExWebSocketClient(IExWebSocketClient::SCallbacks Callbacks);
 
 // 解析 ws:// 或 wss:// URL 为连接配置。成功返回空串，失败返回中文/英文原因。
-std::string ParseQmWebSocketUrl(const char *pUrl, SQmWebSocketConnectConfig &Out);
+std::string ParseExWebSocketUrl(const char *pUrl, SExWebSocketConnectConfig &Out);
 
 // 断线重连退避：指数增长、带抖动、上限封顶。返回下一次等待毫秒数。
-int QmWebSocketBackoffDelayMs(int Attempt, int BaseMs, int MaxMs);
+int ExWebSocketBackoffDelayMs(int Attempt, int BaseMs, int MaxMs);
 
 #endif // ENGINE_SHARED_WEBSOCKET_CLIENT_H

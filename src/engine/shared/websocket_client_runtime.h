@@ -8,7 +8,7 @@
 // 通道状态与队列由客户端管理；网络和线程创建通过这组外部边界提供。
 // 所有入口必须有效，pUser 由调用方保有，存活到客户端析构完成。
 // Connect 返回的句柄只由 worker 使用，Close 必须释放它且不得抛出异常。
-struct SQmWebSocketRuntime
+struct SExWebSocketRuntime
 {
 	void *m_pUser;
 	void *(*m_pConnect)(void *pUser, const char *pUrl, const char *pProtocol, const char *pHeaders, uint32_t TimeoutMs, size_t Limit, char *pError, size_t ErrorSize, bool (*pCanceled)(void *), void *pCancelUser);
@@ -18,6 +18,6 @@ struct SQmWebSocketRuntime
 	std::thread (*m_pStartThread)(void *pUser, std::function<void()> Run);
 };
 
-std::unique_ptr<IQmWebSocketClient> CreateQmWebSocketClient(IQmWebSocketClient::SCallbacks Callbacks, const SQmWebSocketRuntime &Runtime);
+std::unique_ptr<IExWebSocketClient> CreateExWebSocketClient(IExWebSocketClient::SCallbacks Callbacks, const SExWebSocketRuntime &Runtime);
 
 #endif // ENGINE_SHARED_WEBSOCKET_CLIENT_RUNTIME_H

@@ -22,4 +22,4 @@
 ## 相关
 
 - [通用客户端设置](deck:general-client)
-- [梦の百宝箱](qm:mini_features)
+- [梦の百宝箱](ex:mini_features)

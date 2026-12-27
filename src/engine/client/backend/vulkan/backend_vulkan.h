@@ -7,7 +7,7 @@
 
 class CCommandProcessorFragment_GLBase;
 
-class CQmVulkanRenderScheduler
+class CExVulkanRenderScheduler
 {
 	// 少量绘制不启动工作线程；粒度需要实机帧时间比较。
 	static constexpr size_t MIN_DRAWS_PER_WORKER = 64;

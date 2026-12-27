@@ -18,5 +18,5 @@
 
 ## 相关
 
-- [按键绑定](qm:key_binds)
-- [栖梦推荐外观](qm:appearance_preset)
+- [按键绑定](ex:key_binds)
+- [栖梦推荐外观](ex:appearance_preset)

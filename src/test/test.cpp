@@ -9,10 +9,10 @@
 
 #include <gtest/gtest.h>
 #include <test/support/prediction_allocation_failure.h>
-#include <test/support/qm_crashdump_process_probe.h>
-#include <test/support/qm_exit_process_probe.h>
-#include <test/support/qm_open_link_probe.h>
-#include <test/support/qm_test_terminate_diagnostics.h>
+#include <test/support/ex_crashdump_process_probe.h>
+#include <test/support/ex_exit_process_probe.h>
+#include <test/support/ex_open_link_probe.h>
+#include <test/support/ex_test_terminate_diagnostics.h>
 
 #include <algorithm>
 #include <csignal>
@@ -93,7 +93,7 @@ class CTestLogLogger : public ILogger
 {
 	std::mutex m_Mutex;
 	std::vector<std::string> m_vLines;
-	const bool m_Verbose = std::getenv("QM_TEST_VERBOSE") != nullptr;
+	const bool m_Verbose = std::getenv("EX_TEST_VERBOSE") != nullptr;
 
 public:
 	void Log(const CLogMessage *pMessage) override
@@ -146,7 +146,7 @@ class CTestLogListener : public ::testing::EmptyTestEventListener
 };
 
 #if defined(CONF_TEST_SMTC)
-int QmSmtcProcessProbe(int argc, const char **argv);
+int ExSmtcProcessProbe(int argc, const char **argv);
 #endif
 
 int main(int argc, const char **argv)
@@ -157,16 +157,16 @@ int main(int argc, const char **argv)
 	std::setvbuf(stderr, nullptr, _IONBF, 0);
 	CCmdlineFix CmdlineFix(&argc, &argv);
 #if defined(CONF_TEST_SMTC)
-	if(argc >= 2 && str_comp(argv[1], "--qm-smtc-worker") == 0)
-		return QmSmtcProcessProbe(argc, argv);
+	if(argc >= 2 && str_comp(argv[1], "--ex-smtc-worker") == 0)
+		return ExSmtcProcessProbe(argc, argv);
 #endif
-	if(const auto Result = QmCrashdumpProcessProbe(argc, argv))
+	if(const auto Result = ExCrashdumpProcessProbe(argc, argv))
 		return *Result;
 	gs_pTestLogLogger = new CTestLogLogger();
 	log_set_global_logger(gs_pTestLogLogger);
-	if(const auto Result = QmExitProcessProbe(argc, argv))
+	if(const auto Result = ExExitProcessProbe(argc, argv))
 		return *Result;
-	if(const auto Result = QmOpenLinkProbe(argc, argv))
+	if(const auto Result = ExOpenLinkProbe(argc, argv))
 		return *Result;
 	::testing::InitGoogleTest(&argc, const_cast<char **>(argv));
 	::testing::UnitTest::GetInstance()->listeners().Append(new CTestLogListener());
@@ -218,8 +218,8 @@ int main(int argc, const char **argv)
 	});
 	// macOS 的终止诊断要装在上面这个兜底之后：它会把「安装时刻的处理器」记下来，
 	// 打印完栈与展开信息再链式转交。反过来装就被 set_terminate 顶掉，
-	// 死亡测试再也看不到「QmClient test terminate stack:」这段标记。
-	QmInstallMacTestTerminateDiagnostics();
+	// 死亡测试再也看不到「ExClient test terminate stack:」这段标记。
+	ExInstallMacTestTerminateDiagnostics();
 #if defined(__APPLE__) || defined(__linux__)
 	// 信号型崩溃（如 dbg_break 的 SIGTRAP）在 CI 上只留下退出码；打印出错 PC 与栈帧后
 	// 恢复默认处理并重新抛出同一信号，death test 仍然能看到原来的信号。

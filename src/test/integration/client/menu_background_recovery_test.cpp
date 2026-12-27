@@ -1,7 +1,7 @@
 #include <engine/shared/datafile.h>
 #include <engine/shared/map.h>
 
-#include <game/client/components/qmclient/menu_background_prepare.h>
+#include <game/client/components/exclient/menu_background_prepare.h>
 #include <game/layers.h>
 #include <game/map/map_renderer.h>
 

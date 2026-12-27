@@ -24,7 +24,7 @@
 #include <utility>
 
 class CMapImageDecodeJob;
-class CQmEntityPrewarmBuildJob;
+class CExEntityPrewarmBuildJob;
 class IJob;
 class CLayers;
 class IMap;
@@ -190,7 +190,7 @@ private:
 	int m_TextureScale;
 	int m_MaxTextureDimension = 0;
 
-	enum class EQmEntityPrewarmState
+	enum class EExEntityPrewarmState
 	{
 		NONE,
 		DECODING,
@@ -198,24 +198,24 @@ private:
 		COMPLETE,
 		FAILED,
 	};
-	EQmEntityPrewarmState m_QmEntityPrewarmState = EQmEntityPrewarmState::NONE;
-	std::shared_ptr<CMapImageDecodeJob> m_pQmEntityPrewarmDecode;
-	std::shared_ptr<CImageInfo> m_pQmEntityPrewarmSource;
-	std::shared_ptr<CQmEntityPrewarmBuildJob> m_pQmEntityPrewarmBuildJob;
+	EExEntityPrewarmState m_ExEntityPrewarmState = EExEntityPrewarmState::NONE;
+	std::shared_ptr<CMapImageDecodeJob> m_pExEntityPrewarmDecode;
+	std::shared_ptr<CImageInfo> m_pExEntityPrewarmSource;
+	std::shared_ptr<CExEntityPrewarmBuildJob> m_pExEntityPrewarmBuildJob;
 	IGraphics::CTextureHandle m_aEntitiesPrewarmTextures[MAP_IMAGE_ENTITY_LAYER_TYPE_COUNT];
 	IGraphics::CTextureHandle m_EntitiesPrewarmTuneTexture;
 	bool m_EntitiesPrewarmReplaceLoaded = false;
-	char m_aQmEntityPrewarmPath[IO_MAX_PATH_LENGTH] = "";
-	int m_QmEntityPrewarmModType = -1;
-	bool m_QmEntityPrewarmMasked = false;
-	int m_QmEntityPrewarmNextStep = 0;
-	int m_QmEntityPrewarmTextureLoadFlag = 0;
-	ColorRGBA m_QmEntityPrewarmFreezeTint = ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f);
-	size_t m_QmEntityPrewarmCopyWidth = 0;
-	size_t m_QmEntityPrewarmCopyHeight = 0;
-	int64_t m_QmEntityPrewarmStartNs = 0;
-	int64_t m_QmEntityPrewarmDecodeDoneNs = 0;
-	int64_t m_QmEntityPrewarmNextStepNs = 0;
+	char m_aExEntityPrewarmPath[IO_MAX_PATH_LENGTH] = "";
+	int m_ExEntityPrewarmModType = -1;
+	bool m_ExEntityPrewarmMasked = false;
+	int m_ExEntityPrewarmNextStep = 0;
+	int m_ExEntityPrewarmTextureLoadFlag = 0;
+	ColorRGBA m_ExEntityPrewarmFreezeTint = ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f);
+	size_t m_ExEntityPrewarmCopyWidth = 0;
+	size_t m_ExEntityPrewarmCopyHeight = 0;
+	int64_t m_ExEntityPrewarmStartNs = 0;
+	int64_t m_ExEntityPrewarmDecodeDoneNs = 0;
+	int64_t m_ExEntityPrewarmNextStepNs = 0;
 
 	// 钩子碰撞预览小图（owner：CMapImages；解码在 worker，纹理上传/卸载仅在主线程）。
 	// 缓存 key = (m_aEntitiesPath, mod type, masked)；key 变化即失效并后台重解码。

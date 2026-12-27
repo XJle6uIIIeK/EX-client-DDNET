@@ -21,4 +21,4 @@ The grenade helper's landing marker also scales with this value, by a separately
 ## Related
 
 - [Mouse settings](deck:controls-mouse)
-- [Weapon trajectory](qm:weapon_trajectory)
+- [Weapon trajectory](ex:weapon_trajectory)

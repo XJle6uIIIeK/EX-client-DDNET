@@ -25,5 +25,5 @@ A radial menu that opens at screen center while the bind key is held; the item u
 
 ## Related
 
-- [Bind](qm:bind_editor)
+- [Bind](ex:bind_editor)
 - [Bind wheel editor](deck:tclient-bind-wheel-editor)

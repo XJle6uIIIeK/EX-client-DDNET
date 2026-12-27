@@ -22,4 +22,4 @@ A small decorative Tee trailing and circling behind your own Tee, rendered with 
 ## Related
 
 - [Skin search](deck:tee-skin-list)
-- [Tee appearance](qm:skin_appearance)
+- [Tee appearance](ex:skin_appearance)
