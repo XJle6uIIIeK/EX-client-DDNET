@@ -1198,6 +1198,7 @@ public:
 	}
 	bool AntiPingGrenade() const { return m_FastPractice.ForcePredictPractice() || (g_Config.m_ClAntiPing && g_Config.m_ClAntiPingGrenade && !m_Snap.m_SpecInfo.m_Active && Client()->State() != IClient::STATE_DEMOPLAYBACK); }
 	bool AntiPingWeapons() const { return m_FastPractice.ForcePredictPractice() || (g_Config.m_ClAntiPing && g_Config.m_ClAntiPingWeapons && !m_Snap.m_SpecInfo.m_Active && Client()->State() != IClient::STATE_DEMOPLAYBACK); }
+	bool PredictExtendedHammer() const { return BcInputMode() == BC_INPUTS_EXTENDED && g_Config.m_ClAntiPingWeapons && g_Config.m_ClAntiPingGunfire && Predict() && !m_FastPractice.Enabled() && !m_Snap.m_SpecInfo.m_Active && Client()->State() == IClient::STATE_ONLINE; }
 	bool AntiPingGunfire() const { return m_FastPractice.ForcePredictPractice() || (AntiPingGrenade() && AntiPingWeapons() && g_Config.m_ClAntiPingGunfire); }
 	bool Predict() const;
 	bool PredictDummy() const

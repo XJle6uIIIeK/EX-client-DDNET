@@ -1,3 +1,5 @@
+#include <game/client/components/ex_run_alerts.h>
+#include <game/client/components/qmclient/bind_index.h>
 #include <game/client/components/ex_display.h>
 #include "QmCardCatalogInternal.h"
 
@@ -100,6 +102,40 @@ void CMenus::RenderQmHudDynamicIslandContent(CUIRect &Content, float LineHeight,
 	DeclaredCheckbox(Content, LineHeight, LineSpacing, &ExDisplay::ClassicVote, "Use classic vote HUD on the left", Localize("Use classic vote HUD on the left"), &ExDisplay::ClassicVote);
 	DeclaredCheckbox(Content, LineHeight, ui_token::settings::SectionGap(LineSpacing), &g_Config.m_QmHudIslandSaveMessages, "Save and restore notifications", Localize("Save and restore notifications"), &g_Config.m_QmHudIslandSaveMessages);
 	DeclaredCheckbox(Content, LineHeight, LineSpacing, &g_Config.m_QmHudIslandHighlights, "Highlight save notifications", Localize("Highlight save notifications"), &g_Config.m_QmHudIslandHighlights);
+	DeclaredCheckbox(Content, LineHeight, LineSpacing, &ExRunAlerts::FreezeNotify, "Freeze Notify", Localize("Freeze Notify"), &ExRunAlerts::FreezeNotify);
+	if(const auto Scope = SettingsDependentRows::Reveal("freeze-notify", this, Flow, ExRunAlerts::FreezeNotify))
+	{
+		CUIRect Row, Label, Slider;
+		if(Flow.Control("freeze-minimum", LineHeight, Row, ui_token::settings::SubRowGap(LineSpacing)))
+		{
+			SplitSettingsControlRow(Row, CurrentSettingsContentMetrics(), &Label, &Slider);
+			RenderQmHudLabel("freeze-minimum", &Label, Localize("Minimum freeze time"), CurrentSettingsContentMetrics().m_BodySize);
+			RenderQmSettingsSliderWithValueInput(&ExRunAlerts::FreezeSeconds, Slider, &ExRunAlerts::FreezeSeconds, 0, 120, "s", Ui()->RenderOnly());
+		}
+	}
+	DeclaredCheckbox(Content, LineHeight, LineSpacing, &ExRunAlerts::SmartSave, "Smart Save", Localize("Smart Save"), &ExRunAlerts::SmartSave);
+	if(const auto Scope = SettingsDependentRows::Reveal("smart-save", this, Flow, ExRunAlerts::SmartSave))
+	{
+		CUIRect Row, Label, Key;
+		if(Flow.Control("Quick save key", LineHeight, Row, ui_token::settings::SubRowGap(LineSpacing)))
+		{
+			SplitSettingsControlRow(Row, CurrentSettingsContentMetrics(), &Label, &Key);
+			RenderQmHudLabel("Quick save key", &Label, Localize("Quick save key"), CurrentSettingsContentMetrics().m_BodySize);
+			static CButtonContainer s_Record, s_Clear;
+			auto &Binds = GameClient()->m_Binds;
+			bool Exact = false;
+			const CBindSlot Bound = QmLookupCommandBind(Binds, "ex_save_team", &Exact);
+			const bool Default = !Bound.m_Key && ExRunAlerts::UseDefaultKey && !Binds.Get(KEY_F6, KeyModifier::NONE)[0];
+			const CBindSlot Shown = Default ? CBindSlot(KEY_F6, KeyModifier::NONE) : Bound;
+			const auto Result = GameClient()->m_KeyBinder.DoKeyReader(&s_Record, &s_Clear, &Key, Shown, false);
+			if(Flow.Input() && !Ui()->RenderOnly() && Result.m_Bind != Shown)
+			{
+				ExRunAlerts::UseDefaultKey = false;
+				Binds.Rebind(Exact ? Bound : EMPTY_BIND_SLOT, Result.m_Bind, "ex_save_team");
+			}
+		}
+		DeclaredCheckbox(Content, LineHeight, LineSpacing, &ExRunAlerts::AutoSave, "Save automatically on map vote majority", Localize("Save automatically on map vote majority"), &ExRunAlerts::AutoSave);
+	}
 	char aLastLabel[256];
 	str_format(aLastLabel, sizeof(aLastLabel), "%s · %s", Localize("Gores"), Localize("Notify me when I'm the last unfrozen player"));
 	DeclaredCheckbox(Content, LineHeight, LineSpacing, &g_Config.m_QmNotifyWhenLast, "Notify me when I'm the last unfrozen player", aLastLabel, &g_Config.m_QmNotifyWhenLast);

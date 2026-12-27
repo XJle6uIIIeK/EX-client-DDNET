@@ -1,3 +1,4 @@
+#include <engine/shared/ex_peers.h>
 #include "ex_display.h"
 #include "particles.h"
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
@@ -903,7 +904,8 @@ void CPlayers::RenderPlayer(
 	bool PredictLocalWeapons = false;
 	float AttackTime = (Client()->PrevGameTick(g_Config.m_ClDummy) - Player.m_AttackTick) / (float)Client()->GameTickSpeed() + Client()->GameTickTime(g_Config.m_ClDummy);
 	float LastAttackTime = (Client()->PrevGameTick(g_Config.m_ClDummy) - Player.m_AttackTick) / (float)Client()->GameTickSpeed() + s_LastGameTickTime;
-	if(ClientId >= 0 && GameClient()->m_aClients[ClientId].m_IsPredictedLocal && GameClient()->AntiPingGunfire())
+	if(ClientId >= 0 && GameClient()->m_aClients[ClientId].m_IsPredictedLocal &&
+		(GameClient()->AntiPingGunfire() || (Player.m_Weapon == WEAPON_HAMMER && ClientId == GameClient()->m_Snap.m_LocalClientId && GameClient()->PredictExtendedHammer())))
 	{
 		PredictLocalWeapons = true;
 		AttackTime = (Client()->PredIntraGameTick(g_Config.m_ClDummy) + (Client()->PredGameTick(g_Config.m_ClDummy) - 1 - Player.m_AttackTick)) / (float)Client()->GameTickSpeed();
@@ -1331,6 +1333,27 @@ void CPlayers::RenderPlayer(
 		if(AllowEffects)
 			GameClient()->m_Effects.FreezingFlakes(BodyPos, vec2(32, 32), Alpha);
 	}
+	if(AllowEffects && ExPeers::VoiceEnabled && ClientId >= 0 && Alpha > 0.0f)
+	{
+		const auto It = ExPeers::SpeakingUntil.find(ClientId);
+		const auto Now = time_get();
+		const bool Transmitting = It != ExPeers::SpeakingUntil.end() && It->second > Now;
+		const bool Holding = ClientId == GameClient()->m_Snap.m_LocalClientId && ExPeers::PushToTalkActive;
+		if(Transmitting || Holding)
+		{
+			const float Phase = static_cast<float>(Now % time_freq()) / time_freq() * 6.0f * pi;
+			const float Fade = Holding ? Alpha : Alpha * std::min(1.0f, (It->second - Now) * 12.0f / time_freq());
+			const ColorRGBA Tint = Transmitting ? ColorRGBA(0.36f, 1.0f, 0.76f, Fade) :
+				(ExPeers::MicSignalUntil > Now || ExPeers::MicRetry || !ExPeers::VoiceReady || !g_Config.m_SndEnable ? ColorRGBA(1.0f, 0.35f, 0.35f, Fade) : ColorRGBA(1.0f, 0.8f, 0.28f, Fade));
+			const vec2 Center = BodyPos - vec2(0, 82);
+			Graphics()->DrawRect(Center.x - 15, Center.y - 10, 30, 20, ColorRGBA(0.04f, 0.08f, 0.12f, 0.85f * Fade), IGraphics::CORNER_ALL, 10);
+			for(int Bar = -2; Bar <= 2; ++Bar)
+			{
+				const float Height = !Transmitting ? 3.0f : 5.0f + (4 - std::abs(Bar)) * (1.3f + std::sin(Phase + Bar * 1.7f));
+				Graphics()->DrawRect(Center.x + Bar * 4.5f - 1.3f, Center.y - Height / 2, 2.6f, Height, Tint, IGraphics::CORNER_ALL, 1.3f);
+			}
+		}
+	}
 	const bool CustomEffect = AllowEffects && ClientId >= 0 && ClientId < MAX_CLIENTS && ExDisplay::Effect &&
 		(Local || ExDisplay::EffectOthers) && Alpha > 0.0f;
 	if(AllowEffects && (RenderInfo.m_TeeRenderFlags & TEE_EFFECT_SPARKLE) && !(CustomEffect && ExDisplay::Effect == 1))
@@ -1345,7 +1368,8 @@ void CPlayers::RenderPlayer(
 		{
 			s_aNext[ClientId] = Now + time_freq() / ExDisplay::EffectRate;
 			const float Time = static_cast<float>(Now % (time_freq() * 1000)) / time_freq();
-			const ColorRGBA Tint = color_cast<ColorRGBA>(ColorHSLA(ExDisplay::EffectColor));
+			static unsigned s_aColorIndex[MAX_CLIENTS]{};
+			const ColorRGBA Tint = color_cast<ColorRGBA>(ColorHSLA(ExDisplay::aEffectColors[s_aColorIndex[ClientId]++ % 3]));
 			CParticle Part;
 			Part.SetDefault();
 			Part.m_Pos = BodyPos;
@@ -1376,18 +1400,18 @@ void CPlayers::RenderPlayer(
 			}
 			else
 			{
-				const vec2 Offset(32.0f * std::cos(Time * 5.0f), 15.0f * std::sin(Time * 5.0f));
 				Part.m_Spr = SPRITE_PART_SPLAT02;
 				Part.m_StartSize = 27.5f;
 				Part.m_EndSize = 17.5f;
 				Part.m_Rotspeed = 25.0f;
 				Part.m_StartAlpha *= 0.48f;
-				Part.m_Pos = BodyPos + Offset;
-				Part.m_Color = ColorRGBA(0.7f, 0.7f, 0.3f, 1.0f);
-				GameClient()->m_Particles.Add(CParticles::GROUP_PROJECTILE_TRAIL, &Part);
-				Part.m_Pos = BodyPos - Offset;
-				Part.m_Color = ColorRGBA(0.3f, 0.4f, 0.7f, 1.0f);
-				GameClient()->m_Particles.Add(CParticles::GROUP_PROJECTILE_TRAIL, &Part);
+				for(int k = 0; k < 3; ++k)
+				{
+					const float Angle = Time * 5.0f + k * 2.0f * pi / 3.0f;
+					Part.m_Pos = BodyPos + vec2(32.0f * std::cos(Angle), 15.0f * std::sin(Angle));
+					Part.m_Color = color_cast<ColorRGBA>(ColorHSLA(ExDisplay::aEffectColors[k]));
+					GameClient()->m_Particles.Add(CParticles::GROUP_PROJECTILE_TRAIL, &Part);
+				}
 			}
 		}
 	}
@@ -1537,7 +1561,8 @@ void CPlayers::RenderPlayerGhost(
 	bool PredictLocalWeapons = false;
 	float AttackTime = (Client()->PrevGameTick(g_Config.m_ClDummy) - Player.m_AttackTick) / (float)SERVER_TICK_SPEED + Client()->GameTickTime(g_Config.m_ClDummy);
 	float LastAttackTime = (Client()->PrevGameTick(g_Config.m_ClDummy) - Player.m_AttackTick) / (float)SERVER_TICK_SPEED + s_LastGameTickTime;
-	if(ClientId >= 0 && GameClient()->m_aClients[ClientId].m_IsPredictedLocal && GameClient()->AntiPingGunfire())
+	if(ClientId >= 0 && GameClient()->m_aClients[ClientId].m_IsPredictedLocal &&
+		(GameClient()->AntiPingGunfire() || (Player.m_Weapon == WEAPON_HAMMER && ClientId == GameClient()->m_Snap.m_LocalClientId && GameClient()->PredictExtendedHammer())))
 	{
 		PredictLocalWeapons = true;
 		AttackTime = (Client()->PredIntraGameTick(g_Config.m_ClDummy) + (Client()->PredGameTick(g_Config.m_ClDummy) - 1 - Player.m_AttackTick)) / (float)SERVER_TICK_SPEED;

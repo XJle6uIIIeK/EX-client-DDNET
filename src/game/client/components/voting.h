@@ -116,6 +116,7 @@ public:
 
 	void Vote(int v); // -1 = no, 1 = yes
 
+	int64_t OpenTime() const { return m_Opentime; }
 	int SecondsLeft() const;
 	float RemainingFraction() const;
 	bool IsVoting() const { return m_Closetime != 0; }

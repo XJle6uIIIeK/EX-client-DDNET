@@ -22115,8 +22115,8 @@ Wi-Fi signal icon
 Unspec command
 == После спека
 
-Friend join and greeting notifications
-== Уведомления о входе и приветствиях друзей
+Friend join notifications
+== Уведомления о входе друзей
 
 Join notification text
 == Текст при входе друга
@@ -22820,3 +22820,69 @@ Undo
 
 Redo
 == Повторить
+
+Extra prediction ticks
+== Доп. тики предикта
+
+Player extrapolation
+== Экстраполяция игроков
+
+Correction interpolation
+== Сглаживание рывков
+
+Adapt to ping
+== Подстройка под пинг
+
+Enable game sound
+== Включи звук игры
+
+Steam unavailable
+== Steam недоступен
+
+Voice room disconnected
+== Нет подключения к голосовой комнате
+
+Microphone unavailable, retrying
+== Микрофон недоступен, повторяем попытку
+
+Bind a push-to-talk key
+== Назначь кнопку для разговора
+
+No voice peers in range
+== Нет доступных собеседников
+
+Voice connected
+== Голосовой чат подключён
+
+Freeze Notify
+== Разморозка · уведомление вне игры
+
+Minimum freeze time
+== Минимум во фризе
+
+Quick save key
+== Клавиша сейва
+
+Smart Save
+== Smart Save · сейв при голосовании
+
+Save automatically on map vote majority
+== Автосейв, если больше половины за
+
+You are unfrozen
+== Ты разморожен
+
+Save team
+== Сохранить команду
+
+Voice playback unavailable
+== Ошибка вывода голоса
+
+Device unavailable
+== Устройство недоступно
+
+Voice received
+== Голос получен
+
+Voice sent
+== Голос отправлен

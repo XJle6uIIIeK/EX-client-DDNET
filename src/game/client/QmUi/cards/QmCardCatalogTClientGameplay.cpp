@@ -1,3 +1,4 @@
+#include <game/client/components/bestclient/extended_input.h>
 #include <base/log.h>
 #include <base/math.h>
 #include <base/perf_timer.h>
@@ -129,38 +130,48 @@ float CMenus::LayoutTClientInputCard(const qm_card_catalog::SQmCardBuildContext 
 	};
 	if(const auto InputRows = SettingsDependentRows::Reveal("fast-input-settings", this, Flow, g_Config.m_QmFastInput))
 	{
-		const char *apModes[] = {"Fast", "Best", "Saiko", "Delta", "F", "Cloud", "Meow", "Snow", "Next"};
+		const char *apModes[] = {"Fast", "Best", "Saiko", "Delta", "F", "Cloud", "Meow", "Snow", "Next", "Extended"};
 		Select("input-mode", Localize("Prediction mode"), g_Config.m_BcInputs, apModes, 0);
-		struct SMode { int &m_Amount; int &m_Others; int m_Max; int m_PerHundredth; };
-		SMode aModes[] = {
-			{g_Config.m_QmFastInputAmount, g_Config.m_QmFastInputOthers, 100, 1},
-			{g_Config.m_BcBestInputAmount, g_Config.m_BcBestInputOthers, 1000, 1},
-			{g_Config.m_BcSaikoInputAmount, g_Config.m_BcSaikoInputOthers, 500, 1},
-			{g_Config.m_BcDeltaInputAmount, g_Config.m_BcDeltaInputOthers, 500, 1},
-			{g_Config.m_BcFInputAmount, g_Config.m_BcFInputOthers, 5000, 10},
-			{g_Config.m_BcCloudInputAmount, g_Config.m_BcCloudInputOthers, 500, 1},
-			{g_Config.m_BcMeowInputAmount, g_Config.m_BcMeowInputOthers, 5000000, 10000},
-			{g_Config.m_BcSnowInputAmount, g_Config.m_BcSnowInputOthers, 500, 1},
-			{g_Config.m_BcNextInputAmount, g_Config.m_BcNextInputOthers, 500, 1},
-		};
-		auto &Mode = aModes[std::clamp(g_Config.m_BcInputs, 1, int(std::size(aModes))) - 1];
-		if(g_Config.m_BcInputs == BC_INPUTS_FAST)
-			Number("input-amount", Localize("Amount"), Mode.m_Amount, 1, Mode.m_Max, "ms");
-		else if(Flow.Control("input-amount", LineSize, Button, RowSpacing))
+		if(g_Config.m_BcInputs == BC_INPUTS_EXTENDED)
 		{
-			const float Size = CurrentSettingsContentMetrics().m_BodySize;
-			const IUiContext InputCtx = SettingsUiContext("tclient_slider_input", Size / ui_token::font::BODY);
-			ui_widget::SNumericFieldOptions Options{.m_pLabel = Localize("Prediction (ticks)"), .m_Flags = ui_widget::NUMERIC_FIELD_HUNDREDTHS, .m_FontSize = Size};
-			if(!PrepareSettingsNumericFieldLabel(SETTINGS_TCLIENT, m_TClientSettingsTab, m_TClientSettingsTab, nullptr, Button, Options.m_pLabel, Options.m_Flags, Options))
-			{
-				const int Rounded = (Mode.m_Amount + Mode.m_PerHundredth / 2) / Mode.m_PerHundredth;
-				int Hundredths = Rounded;
-				ui_widget::NumericField(InputCtx, GetSettingsNumericFieldState(&Mode.m_Amount), &Mode.m_Amount, &Hundredths, 0, Mode.m_Max / Mode.m_PerHundredth, Button, Options);
-				if(Flow.Input() && !Ui()->RenderOnly() && Hundredths != Rounded)
-					Mode.m_Amount = Hundredths * Mode.m_PerHundredth;
-			}
+			Number("extended-ticks", Localize("Extra prediction ticks"), ExtendedInput::Ticks, 0, 5, "");
+			Number("extended-extra", Localize("Player extrapolation"), ExtendedInput::Extrapolation, 0, 120, "ms");
+			Number("extended-inter", Localize("Correction interpolation"), ExtendedInput::Interpolation, 0, 200, "ms");
+			Toggle("extended-adaptive", Localize("Adapt to ping"), ExtendedInput::Adaptive);
 		}
-		Toggle("fast-input-others", Localize("Fast input others"), Mode.m_Others);
+		else
+		{
+			struct SMode { int &m_Amount; int &m_Others; int m_Max; int m_PerHundredth; };
+			SMode aModes[] = {
+				{g_Config.m_QmFastInputAmount, g_Config.m_QmFastInputOthers, 100, 1},
+				{g_Config.m_BcBestInputAmount, g_Config.m_BcBestInputOthers, 1000, 1},
+				{g_Config.m_BcSaikoInputAmount, g_Config.m_BcSaikoInputOthers, 500, 1},
+				{g_Config.m_BcDeltaInputAmount, g_Config.m_BcDeltaInputOthers, 500, 1},
+				{g_Config.m_BcFInputAmount, g_Config.m_BcFInputOthers, 5000, 10},
+				{g_Config.m_BcCloudInputAmount, g_Config.m_BcCloudInputOthers, 500, 1},
+				{g_Config.m_BcMeowInputAmount, g_Config.m_BcMeowInputOthers, 5000000, 10000},
+				{g_Config.m_BcSnowInputAmount, g_Config.m_BcSnowInputOthers, 500, 1},
+				{g_Config.m_BcNextInputAmount, g_Config.m_BcNextInputOthers, 500, 1},
+			};
+			auto &Mode = aModes[std::clamp(g_Config.m_BcInputs, 1, int(std::size(aModes))) - 1];
+			if(g_Config.m_BcInputs == BC_INPUTS_FAST)
+				Number("input-amount", Localize("Amount"), Mode.m_Amount, 1, Mode.m_Max, "ms");
+			else if(Flow.Control("input-amount", LineSize, Button, RowSpacing))
+			{
+				const float Size = CurrentSettingsContentMetrics().m_BodySize;
+				const IUiContext InputCtx = SettingsUiContext("tclient_slider_input", Size / ui_token::font::BODY);
+				ui_widget::SNumericFieldOptions Options{.m_pLabel = Localize("Prediction (ticks)"), .m_Flags = ui_widget::NUMERIC_FIELD_HUNDREDTHS, .m_FontSize = Size};
+				if(!PrepareSettingsNumericFieldLabel(SETTINGS_TCLIENT, m_TClientSettingsTab, m_TClientSettingsTab, nullptr, Button, Options.m_pLabel, Options.m_Flags, Options))
+				{
+					const int Rounded = (Mode.m_Amount + Mode.m_PerHundredth / 2) / Mode.m_PerHundredth;
+					int Hundredths = Rounded;
+					ui_widget::NumericField(InputCtx, GetSettingsNumericFieldState(&Mode.m_Amount), &Mode.m_Amount, &Hundredths, 0, Mode.m_Max / Mode.m_PerHundredth, Button, Options);
+					if(Flow.Input() && !Ui()->RenderOnly() && Hundredths != Rounded)
+						Mode.m_Amount = Hundredths * Mode.m_PerHundredth;
+				}
+			}
+			Toggle("fast-input-others", Localize("Fast input others"), Mode.m_Others);
+		}
 		if(g_Config.m_BcInputs == BC_INPUTS_BEST)
 		{
 			Number("input-smoothing", Localize("Smoothing"), g_Config.m_BcBestInputSmoothing, 0, 100, "%");

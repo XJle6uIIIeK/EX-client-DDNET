@@ -58,7 +58,7 @@ MACRO_CONFIG_INT(QmShowCenterWidth, ex_show_center_width, 0, 0, 20, CFGFLAG_CLIE
 MACRO_CONFIG_COL(QmShowCenterColor, ex_show_center_color, 1694498688, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Center line color (requires ex_show_center)") // transparent red
 
 MACRO_CONFIG_INT(BcInputDebounce, ex_input_debounce, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Preserve button presses shorter than one simulation tick")
-MACRO_CONFIG_INT(BcInputs, ex_inputs, 1, 1, 9, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Input prediction mode (1 = fast, 2 = best, 3 = saiko, 4 = delta, 5 = f, 6 = cloud, 7 = meow, 8 = snow, 9 = next)")
+MACRO_CONFIG_INT(BcInputs, ex_inputs, 1, 1, 10, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Input prediction mode (1 = fast, 2 = best, 3 = saiko, 4 = delta, 5 = f, 6 = cloud, 7 = meow, 8 = snow, 9 = next, 10 = extended)")
 MACRO_CONFIG_INT(BcBestInputAmount, ex_best_input_amount, 0, 0, 1000, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Best input prediction amount in 0.01 ticks")
 MACRO_CONFIG_INT(BcBestInputSmoothing, ex_best_input_smoothing, 0, 0, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Best input smoothing amount (0-100%)")
 MACRO_CONFIG_INT(BcBestInputLatencyComp, ex_best_input_latency_comp, 0, 0, 50, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Best input latency compensation (0-50%)")

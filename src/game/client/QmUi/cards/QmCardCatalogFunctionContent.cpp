@@ -229,7 +229,7 @@ void CMenus::RenderQmFunctionFriendNotifyContent(CUIRect &Content, float LineHei
 		static CLineInput s_FriendEnterGreetText(g_Config.m_QmFriendEnterGreetText, sizeof(g_Config.m_QmFriendEnterGreetText));
 		RenderText("qmclient-friend-notifications-greeting-text", "Greeting text", &s_FriendEnterGreetText, "Leave empty to disable");
 	}
-	RenderCheckbox(&g_Config.m_QmFriendEnterBroadcast, "Friend join and greeting notifications", Localizable("Friend join and greeting notifications"), &g_Config.m_QmFriendEnterBroadcast);
+	RenderCheckbox(&g_Config.m_QmFriendEnterBroadcast, "Friend join notifications", Localizable("Friend join notifications"), &g_Config.m_QmFriendEnterBroadcast);
 	if(const auto FriendAnnouncementRows = SettingsDependentRows::Reveal("friend-announcement", this, Flow, g_Config.m_QmFriendEnterBroadcast))
 	{
 		static CLineInput s_FriendEnterBroadcastText(g_Config.m_QmFriendEnterBroadcastText, sizeof(g_Config.m_QmFriendEnterBroadcastText));

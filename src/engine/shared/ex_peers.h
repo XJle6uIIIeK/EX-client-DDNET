@@ -17,6 +17,15 @@ using Id = uint64_t;
 inline int Enabled = 1;
 inline int VoiceEnabled = 0;
 inline bool Talking = false;
+inline bool PushToTalkActive = false;
+inline bool VoiceReady = false;
+inline char aVoiceDevice[256]{};
+inline int64_t MicSignalUntil = 0;
+inline int64_t LastVoiceReceived = 0;
+inline int64_t LastVoiceSent = 0;
+inline int64_t VoiceOutputError = 0;
+inline int64_t MicRetry = 0;
+inline std::unordered_map<int, int64_t> SpeakingUntil;
 inline bool NetworkEnabled() { return Enabled || VoiceEnabled; }
 
 inline std::function<void()> BackgroundEditor;

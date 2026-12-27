@@ -2506,7 +2506,7 @@ void CChat::OnMessage(int MsgType, void *pRawMsg, int SourceConnection)
 
 bool CChat::LineShouldHighlight(const char *pLine, const char *pName)
 {
-	return QmChatMessageFilter::MentionsName(pLine, pName, g_Config.m_QmChatRelatedOnly != 0);
+	return QmChatMessageFilter::MentionsName(pLine, pName, true);
 }
 
 static constexpr const char *SAVES_HEADER[] = {

@@ -1,3 +1,5 @@
+#include <game/client/components/ex_run_alerts.h>
+#include <game/client/components/bestclient/extended_input.h>
 #include <game/client/ex_presence.h>
 #include <game/client/animstate.h>
 #include <game/client/components/qmclient/friend_toast.h>
@@ -651,6 +653,11 @@ void CGameClient::OnConsoleInit()
 				pThis->m_HudEditor.SearchElements(pResult->GetString(0));
 		}
 	}, this, "Toggle the HUD editor or search its elements");
+	m_pConsole->Register("ex_voice_device", "s[name]", CFGFLAG_CLIENT, [](IConsole::IResult *p, void *) {
+		str_copy(ExPeers::aVoiceDevice, p->GetString(0));
+		str_sanitize_cc(ExPeers::aVoiceDevice);
+		ExPeers::Talking = false;
+	}, this, "Recording device name, empty for system default");
 	m_pConsole->Register("+ex_talk", "", CFGFLAG_CLIENT, [](IConsole::IResult *p, void *) {
 		ExPeers::Talking = ExPeers::VoiceEnabled && p->GetInteger(0) != 0;
 	}, this, "Hold to talk to EX players on this server");
@@ -664,11 +671,32 @@ void CGameClient::OnConsoleInit()
 		str_copy(ExUnspec::g_aCommand, p->GetString(0));
 		str_sanitize_cc(ExUnspec::g_aCommand);
 	}, this, "Local console command to run on automatic unspec");
-	m_pConsole->Register("ex_tee_effect", "i[effect] i[others] i[rate] s[color]", CFGFLAG_CLIENT, [](IConsole::IResult *p, void *) {
+	m_pConsole->Register("ex_freeze_notify", "i[enabled] i[seconds]", CFGFLAG_CLIENT, [](IConsole::IResult *p, void *) {
+		ExRunAlerts::FreezeNotify = p->GetInteger(0) != 0;
+		ExRunAlerts::FreezeSeconds = std::clamp(p->GetInteger(1), 0, 120);
+	}, this, "Notify when thawed while unfocused");
+	m_pConsole->Register("ex_smart_save", "i[enabled] i[automatic] ?i[default_key]", CFGFLAG_CLIENT, [](IConsole::IResult *p, void *) {
+		ExRunAlerts::SmartSave = p->GetInteger(0) != 0;
+		ExRunAlerts::AutoSave = p->GetInteger(1) != 0;
+		if(p->NumArguments() > 2)
+			ExRunAlerts::UseDefaultKey = p->GetInteger(2) != 0;
+	}, this, "Offer a team save during a map vote");
+	m_pConsole->Register("ex_save_team", "", CFGFLAG_CLIENT, [](IConsole::IResult *, void *) {
+		if(ExRunAlerts::Offer.m_Visible)
+			ExRunAlerts::Offer.m_Requested = true;
+	}, this, "Accept the current Smart Save offer");
+	m_pConsole->Register("ex_extended_input", "i[ticks] i[extrapolation_ms] i[interpolation_ms] i[adaptive]", CFGFLAG_CLIENT, [](IConsole::IResult *p, void *) {
+		ExtendedInput::Ticks = std::clamp(p->GetInteger(0), 0, 5);
+		ExtendedInput::Extrapolation = std::clamp(p->GetInteger(1), 0, 120);
+		ExtendedInput::Interpolation = std::clamp(p->GetInteger(2), 0, 200);
+		ExtendedInput::Adaptive = p->GetInteger(3) != 0;
+	}, this, "Extended input settings");
+	m_pConsole->Register("ex_tee_effect", "i[effect] i[others] i[rate] s[color] ?s[color2] ?s[color3]", CFGFLAG_CLIENT, [](IConsole::IResult *p, void *) {
 		ExDisplay::Effect = std::clamp(p->GetInteger(0), 0, 3);
 		ExDisplay::EffectOthers = p->GetInteger(1) != 0;
 		ExDisplay::EffectRate = std::clamp(p->GetInteger(2), 1, 150);
-		ExDisplay::EffectColor = str_toulong_base(p->GetString(3), 10);
+		for(int i = 0; i < 3 && i + 3 < p->NumArguments(); ++i)
+			ExDisplay::aEffectColors[i] = str_toulong_base(p->GetString(i + 3), 10) & 0xffffffu;
 	}, this, "Character particles, visibility, rate and color");
 	m_pConsole->Register("ex_statusbar", "i[enabled] i[height] i[labels] i[seconds] i[clock12] s[background] s[text] s[fields]", CFGFLAG_CLIENT, [](IConsole::IResult *p, void *) {
 		ExDisplay::StatusBar = p->GetInteger(0) != 0;
@@ -694,6 +722,15 @@ void CGameClient::OnConsoleInit()
 	}, this, "Floating nameplates and custom UI text gradient");
 	if(auto *pManager = Kernel()->RequestInterface<IConfigManager>())
 		pManager->RegisterCallback([](IConfigManager *pConfig, void *) {
+			if(ExPeers::aVoiceDevice[0])
+			{
+				char aCommandLine[2 * sizeof(ExPeers::aVoiceDevice) + 32] = "ex_voice_device \"";
+				char *pEnd = aCommandLine + str_length(aCommandLine);
+				str_escape(&pEnd, ExPeers::aVoiceDevice, aCommandLine + sizeof(aCommandLine) - 1);
+				*pEnd++ = '"';
+				*pEnd = '\0';
+				pConfig->WriteLine(aCommandLine, ConfigDomain::QMCLIENT);
+			}
 			if(ExUnspec::g_aCommand[0])
 			{
 				char aCommandLine[2 * sizeof(ExUnspec::g_aCommand) + 32] = "ex_unspec_command \"";
@@ -709,7 +746,13 @@ void CGameClient::OnConsoleInit()
 			pConfig->WriteLine(aLine, ConfigDomain::QMCLIENT);
 			str_format(aLine, sizeof(aLine), "ex_player_below %d", ExDisplay::PlayerBelow);
 			pConfig->WriteLine(aLine, ConfigDomain::QMCLIENT);
-			str_format(aLine, sizeof(aLine), "ex_tee_effect %d %d %d %u", ExDisplay::Effect, ExDisplay::EffectOthers, ExDisplay::EffectRate, ExDisplay::EffectColor);
+			str_format(aLine, sizeof(aLine), "ex_freeze_notify %d %d", ExRunAlerts::FreezeNotify, ExRunAlerts::FreezeSeconds);
+			pConfig->WriteLine(aLine, ConfigDomain::QMCLIENT);
+			str_format(aLine, sizeof(aLine), "ex_smart_save %d %d %d", ExRunAlerts::SmartSave, ExRunAlerts::AutoSave, int(ExRunAlerts::UseDefaultKey));
+			pConfig->WriteLine(aLine, ConfigDomain::QMCLIENT);
+			str_format(aLine, sizeof(aLine), "ex_extended_input %d %d %d %d", ExtendedInput::Ticks, ExtendedInput::Extrapolation, ExtendedInput::Interpolation, ExtendedInput::Adaptive);
+			pConfig->WriteLine(aLine, ConfigDomain::QMCLIENT);
+			str_format(aLine, sizeof(aLine), "ex_tee_effect %d %d %d %u %u %u", ExDisplay::Effect, ExDisplay::EffectOthers, ExDisplay::EffectRate, ExDisplay::aEffectColors[0], ExDisplay::aEffectColors[1], ExDisplay::aEffectColors[2]);
 			pConfig->WriteLine(aLine, ConfigDomain::QMCLIENT);
 			const auto &Fields = ExDisplay::Scheme;
 			str_format(aLine, sizeof(aLine), "ex_statusbar %d %d %d %d %d %u %u %s", ExDisplay::StatusBar, ExDisplay::Height, ExDisplay::Labels, ExDisplay::Seconds, ExDisplay::Clock12, ExDisplay::Background, ExDisplay::Foreground, Fields.empty() ? "-" : Fields.c_str());
@@ -2344,6 +2387,8 @@ static void ResetPredictionSamples(CGameClient::CClientData &Client, vec2 Snapsh
 
 void CGameClient::OnReset()
 {
+	ExRunAlerts::Offer = {};
+	ExRunAlerts::Freeze = {};
 	m_pPreparedMapCollision.reset();
 	// 离开对局：自杀保护回到配置默认值，本局自动开启的拦截不会漏到下一局。
 	ResetQmSelfKillProtectionRound(false);
@@ -2543,6 +2588,10 @@ void CGameClient::UpdatePositions()
 			vec2(m_Snap.m_pLocalPrevCharacter->m_X, m_Snap.m_pLocalPrevCharacter->m_Y),
 			vec2(m_Snap.m_pLocalCharacter->m_X, m_Snap.m_pLocalCharacter->m_Y), Client()->IntraGameTick(g_Config.m_ClDummy));
 	}
+
+	if(BcInputMode() == BC_INPUTS_EXTENDED && !m_FastPractice.Enabled() && Predict() &&
+		m_Snap.m_LocalClientId >= 0 && m_Snap.m_pLocalCharacter && !m_Snap.m_SpecInfo.m_Active)
+		m_LocalCharacterPos = m_aClients[m_Snap.m_LocalClientId].m_RenderPos;
 
 	// spectator position
 	if(m_Snap.m_SpecInfo.m_Active)
@@ -8186,13 +8235,53 @@ float CGameClient::CharacterIntraTick(int ClientId) const
 void CGameClient::UpdateRenderedCharacters()
 {
 	m_SnowInput.UpdateRenderHookLogic(*this);
+	static ExtendedInput::CTrack s_aTracks[MAX_CLIENTS]{};
+	static int s_LastLocal = -1;
+	const int Local = m_Snap.m_LocalClientId;
+	const int Conn = g_Config.m_ClDummy;
+	const double Now = time_get() / static_cast<double>(time_freq());
+	const bool Extended = BcInputMode() == BC_INPUTS_EXTENDED && Client()->State() == IClient::STATE_ONLINE &&
+		Local >= 0 && m_Snap.m_pLocalCharacter && !m_Snap.m_SpecInfo.m_Active && !m_FastPractice.Enabled();
+	if(!Extended || Local != s_LastLocal)
+	{
+		if(s_LastLocal >= 0)
+			std::fill_n(s_aTracks, MAX_CLIENTS, ExtendedInput::CTrack{});
+		s_LastLocal = Extended ? Local : -1;
+	}
+	if(Extended && Predict())
+	{
+		bool Incoming = false;
+		for(int Other = 0; Other < MAX_CLIENTS; ++Other)
+		{
+			if(Other == Local || !m_Snap.m_aCharacters[Other].m_Active || IsOtherTeam(Other))
+				continue;
+			const auto Linked = [&](int From, int To) {
+				const auto &Char = m_Snap.m_aCharacters[From];
+				return Char.m_Cur.m_HookedPlayer == To || Char.m_Prev.m_HookedPlayer == To ||
+					m_aClients[From].m_Predicted.HookedPlayer() == To || m_aClients[From].m_PrevPredicted.HookedPlayer() == To;
+			};
+			Incoming |= m_aClients[Other].m_Predicted.HookedPlayer() == Local;
+			if(Linked(Local, Other) || Linked(Other, Local))
+			{
+				// Keep processing late corrections for a full round trip after release.
+				const double Hold = std::clamp(Client()->GetPredictionTime() * 0.001 + 0.16, 0.20, 0.60);
+				s_aTracks[Other].m_HookUntil = s_aTracks[Local].m_HookUntil = Now + Hold;
+			}
+		}
+		s_aTracks[Local].UpdateIncoming(Incoming, Now);
+	}
+	const float HighPing = Extended && ExtendedInput::Adaptive && m_Snap.m_pLocalInfo ?
+		std::clamp((m_Snap.m_pLocalInfo->m_Latency - 60) / 100.0f, 0.0f, 1.0f) : 0.0f;
 	for(int i = 0; i < MAX_CLIENTS; i++)
 	{
 		// 练习参与者不随服务器世界失活：快照里的死亡、暂停或短暂离线只描述主世界，
 		// 分支世界仍在模拟这名 tee。照常发布渲染数据，否则画面上人会消失、碰撞体还在。
 		CCharacter *pPracticeChar = m_FastPractice.ResolvePracticeCharacter(i);
 		if(!m_Snap.m_aCharacters[i].m_Active && pPracticeChar == nullptr)
+		{
+			s_aTracks[i] = {};
 			continue;
+		}
 		if(m_Snap.m_aCharacters[i].m_Active)
 		{
 			m_aClients[i].m_RenderCur = m_Snap.m_aCharacters[i].m_Cur;
@@ -8214,7 +8303,12 @@ void CGameClient::UpdateRenderedCharacters()
 
 		const bool IsPracticeParticipant = m_FastPractice.Enabled() && m_FastPractice.IsPracticeParticipant(i);
 		const bool IsDummy = PredictDummy() && i == m_aLocalIds[!g_Config.m_ClDummy];
-		bool AntiPingPlayer = AntiPingPlayers() == 1 || (AntiPingPlayers() >= 2 && (IsDummy || (pChar && pChar->IsInterfering())));
+		// The normal remote render clock can be a full round trip behind a local hammer hit.
+		if(Extended && pChar && i != Local && !IsOtherTeam(i) && pChar->GetLastDamageWeapon() == WEAPON_HAMMER &&
+			pChar->GetLastDamageFrom() == Local && pChar->GetLastDamageTick() >= Client()->GameTick(Conn))
+			s_aTracks[i].m_HookUntil = std::max(s_aTracks[i].m_HookUntil, Now + 0.32);
+		const bool HookLinked = Extended && Now < s_aTracks[i].m_HookUntil;
+		bool AntiPingPlayer = HookLinked || AntiPingPlayers() == 1 || (AntiPingPlayers() >= 2 && (IsDummy || (pChar && pChar->IsInterfering())));
 		if(Predict() && (i == m_Snap.m_LocalClientId || IsPracticeParticipant || (AntiPingPlayer && !IsOtherTeam(i))) && pChar)
 		{
 			m_aClients[i].m_PredictedDead = !IsPracticeParticipant && pChar->m_PredictedDead && m_PredictedTick == Client()->PredGameTick(g_Config.m_ClDummy);
@@ -8258,7 +8352,7 @@ void CGameClient::UpdateRenderedCharacters()
 			if(i == m_Snap.m_LocalClientId || IsPracticeParticipant || (PredictDummy() && i == m_aLocalIds[!g_Config.m_ClDummy]))
 			{
 				m_aClients[i].m_IsPredictedLocal = true;
-				if(AntiPingGunfire() && ((pChar->m_NinjaJetpack && pChar->m_FreezeTime == 0) || m_Snap.m_aCharacters[i].m_Cur.m_Weapon != WEAPON_NINJA || m_Snap.m_aCharacters[i].m_Cur.m_Weapon == m_aClients[i].m_Predicted.m_ActiveWeapon))
+				if((AntiPingGunfire() || (PredictExtendedHammer() && i == Local && pChar->GetActiveWeapon() == WEAPON_HAMMER)) && ((pChar->m_NinjaJetpack && pChar->m_FreezeTime == 0) || m_Snap.m_aCharacters[i].m_Cur.m_Weapon != WEAPON_NINJA || m_Snap.m_aCharacters[i].m_Cur.m_Weapon == m_aClients[i].m_Predicted.m_ActiveWeapon))
 				{
 					m_aClients[i].m_RenderCur.m_AttackTick = pChar->GetAttackTick();
 					if(m_Snap.m_aCharacters[i].m_Cur.m_Weapon != WEAPON_NINJA && !(pChar->m_NinjaJetpack && pChar->Core()->m_ActiveWeapon == WEAPON_GUN))
@@ -8334,6 +8428,66 @@ void CGameClient::UpdateRenderedCharacters()
 			{
 				QmApplyPracticeRenderFreeze(m_aClients[i], QmResolvePracticeRenderFreeze(*pPracticeChar->Core()));
 			}
+		}
+		if(Extended && !IsDummy)
+		{
+			const auto &Data = m_aClients[i];
+			const auto &Snap = m_Snap.m_aCharacters[i];
+			const float Rate = Client()->GameTickSpeed();
+			vec2 Velocity = vec2(Snap.m_Cur.m_VelX, Snap.m_Cur.m_VelY) / 256.0f;
+			if(HookLinked && Data.m_IsPredicted && !(i == Local && g_Config.m_QmRemoveAnti))
+			{
+				// Both tees use the tick where the hook force was simulated.
+				const int B = Client()->PredGameTick(Conn) + ExtendedInput::Ticks;
+				const int A = B - 1;
+				if(A >= 0 && Data.m_aPredTick[A % 200] == A && Data.m_aPredTick[B % 200] == B)
+				{
+					const vec2 Movement = Data.m_aPredPos[B % 200] - Data.m_aPredPos[A % 200];
+					// A teleport across a tick is not a velocity.
+					Velocity = length(Movement) < 128.0f ? Movement : Data.m_Predicted.m_Vel;
+					Pos = Data.m_aPredPos[A % 200] + Movement * Client()->PredIntraGameTick(Conn);
+				}
+				else
+				{
+					Velocity = Data.m_Predicted.m_Vel;
+					Pos = mix(Data.m_PrevPredicted.m_Pos, Data.m_Predicted.m_Pos, Client()->PredIntraGameTick(Conn));
+				}
+			}
+			else if(i == Local)
+				Velocity = Data.m_Predicted.m_Vel;
+			else if(Data.m_IsPredicted && !(g_Config.m_QmRemoveAnti && Client()->m_IsLocalFrozen) && !(g_Config.m_QmShowOthersGhosts && g_Config.m_QmSwapGhosts) &&
+				!(g_Config.m_QmUnpredOthersInFreeze && Client()->m_IsLocalFrozen))
+			{
+				// Sample the simulation history at a bounded lead over snapshot time.
+				const int Tick = Client()->GameTick(Conn);
+				const int Span = Tick - Client()->PrevGameTick(Conn);
+				const float Lead = ExtendedInput::Extrapolation * (1.0f - 0.35f * HighPing) * Rate / 1000.0f;
+				const float Ahead = std::min(Lead - Span * (1.0f - Client()->IntraGameTick(Conn)),
+					Client()->PredGameTick(Conn) - Tick - 1 + Client()->PredIntraGameTick(Conn));
+				Pos = UnpredPos;
+				if(Ahead <= 0 && Span > 0)
+					Pos = mix(vec2(Snap.m_Prev.m_X, Snap.m_Prev.m_Y), vec2(Snap.m_Cur.m_X, Snap.m_Cur.m_Y), std::clamp(1.0f + Ahead / Span, 0.0f, 1.0f));
+				else if(Ahead > 0 && Tick >= 0)
+				{
+					const int A = Tick + static_cast<int>(Ahead);
+					const int B = A + 1;
+					if(Data.m_aPredTick[A % 200] == A && Data.m_aPredTick[B % 200] == B)
+					{
+						Velocity = Data.m_aPredPos[B % 200] - Data.m_aPredPos[A % 200];
+						Pos = Data.m_aPredPos[A % 200] + Velocity * (Ahead - static_cast<int>(Ahead));
+					}
+				}
+			}
+			auto &Track = s_aTracks[i];
+			if(HookLinked && distance(vec2(Snap.m_Cur.m_X, Snap.m_Cur.m_Y), vec2(Snap.m_Prev.m_X, Snap.m_Prev.m_Y)) > 128.0f)
+				Track = {};
+			const bool Correcting = HookLinked || (Track.m_HookUntil > 0 && (Now - Track.m_HookUntil < 0.1 || distance(Track.m_Position, Track.m_Target) > 0.1f || length(Track.m_CorrectionSpeed) > 2.0f));
+			if(!Correcting)
+				Track.m_HookUntil = 0;
+			const bool Pulling = HookLinked && i != Local && m_aClients[Local].m_Predicted.HookedPlayer() == i;
+			const float Factor = Pulling ? 1.0f - 0.35f * HighPing : 1.0f + (Correcting ? 1.3f : 0.6f) * HighPing;
+			const float Duration = i == Local && !Correcting ? 0.0f : ExtendedInput::Interpolation * Factor;
+			Pos = Track.Update(Pos, Velocity, Now, Rate, Duration, Correcting, Pulling);
 		}
 		m_aClients[i].m_RenderPos = Pos;
 		if(i == m_Snap.m_LocalClientId && (Predict() || (IsPracticeParticipant && m_FastPractice.ForcePredictPractice())))
@@ -9441,6 +9595,7 @@ void CGameClient::OnSaveCodeNetMessage(const CNetMsg_Sv_SaveCode *pMsg)
 	}
 	else if(State == SAVESTATE_ERROR)
 	{
+		ExRunAlerts::Offer.m_Sent = false;
 		m_IslandMessages.Post(QmIslandMessages::EKind::SAVE_FAILED);
 		m_Chat.AddLine(-1, TEAM_ALL, Localize("Save failed!"));
 	}

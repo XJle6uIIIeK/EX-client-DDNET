@@ -3887,6 +3887,7 @@ if(CLIENT)
     components/bestclient/client_badges.h
     components/bestclient/cloud_input.cpp
     components/bestclient/cloud_input.h
+    components/bestclient/extended_input.h
     components/bestclient/inputs.cpp
     components/bestclient/inputs.h
     components/bestclient/marker.h
@@ -3911,6 +3912,7 @@ if(CLIENT)
     components/debughud.h
     components/effects.cpp
     components/effects.h
+    components/ex_run_alerts.h
     components/emoticon.cpp
     components/emoticon.h
     components/envelope_state.cpp

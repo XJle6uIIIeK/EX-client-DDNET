@@ -9,7 +9,7 @@ namespace ExDisplay
 	inline int Wifi = 0;
 	inline int PlayerBelow = 0;
 	inline int Effect = 0, EffectOthers = 0, EffectRate = 75;
-	inline unsigned EffectColor = 255;
+	inline unsigned aEffectColors[3] = {255, 0x92ffb0, 0xcaffb0};
 	inline int StatusBar = 0, Height = 8, Labels = 1, Seconds = 0, Clock12 = 0;
 	inline unsigned Background = 3221225472u, Foreground = 4278190335u;
 	// TClient scheme letters, grouped left, middle and right as in "ac pf r".

@@ -1,4 +1,5 @@
 #include <engine/shared/ex_peers.h>
+#include <game/client/components/ex_run_alerts.h>
 #ifndef GAME_CLIENT_QMUI_CARDS_QMCARDMEASUREREVISION_H
 #define GAME_CLIENT_QMUI_CARDS_QMCARDMEASUREREVISION_H
 
@@ -87,7 +88,8 @@ namespace qm_card_catalog
 			return Revision;
 		}
 		case EQmModuleId::DynamicIsland:
-			return (g_Config.m_QmNotifyWhenLast ? 2u : 0u) | (g_Config.m_QmHudIslandQq ? 4u : 0u);
+			return (g_Config.m_QmNotifyWhenLast ? 2u : 0u) | (g_Config.m_QmHudIslandQq ? 4u : 0u) |
+			       (ExRunAlerts::SmartSave ? 8u : 0u) | (ExRunAlerts::FreezeNotify ? 16u : 0u);
 		case EQmModuleId::Timers: return (g_Config.m_QmHookCountdown ? 1u : 0u) | (g_Config.m_QmSwitchCountdown ? 2u : 0u);
 		case EQmModuleId::Lyrics:
 			// 自动切换也会改变来源附加行及 LX Music 设置按钮的高度。

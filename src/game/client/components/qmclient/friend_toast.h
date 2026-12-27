@@ -9,7 +9,7 @@
 namespace FriendToast
 {
 	using TClock = std::chrono::steady_clock;
-	enum class EKind { ONLINE, JOIN, GREETING };
+	enum class EKind { ONLINE, JOIN };
 
 	struct SToast
 	{
@@ -42,26 +42,5 @@ namespace FriendToast
 		if(Queue.size() >= 3)
 			Queue.pop_front();
 		Queue.push_back(Toast);
-	}
-
-	inline bool IsGreeting(std::string_view Text)
-	{
-		const auto First = Text.find_first_not_of(" \t");
-		if(First == Text.npos)
-			return false;
-		Text.remove_prefix(First);
-		Text = Text.substr(0, Text.find_last_not_of(" \t!.,?") + 1);
-		int Count = 0;
-		while(!Text.empty() && Count < 4)
-		{
-			if(Text[0] == 'q' || Text[0] == 'Q')
-				Text.remove_prefix(1);
-			else if(Text.substr(0, 2) == "й" || Text.substr(0, 2) == "Й")
-				Text.remove_prefix(2);
-			else
-				return false;
-			++Count;
-		}
-		return Count > 0 && Text.empty();
 	}
 }

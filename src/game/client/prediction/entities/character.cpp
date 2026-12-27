@@ -252,13 +252,17 @@ void CCharacter::FireWeapon()
 	if(m_NumInputs < 2)
 		return;
 
-	if(!GameWorld()->m_WorldConfig.m_PredictWeapons)
+	const bool LocalHammer = m_IsLocal && BcInputMode() == BC_INPUTS_EXTENDED && g_Config.m_ClPredict &&
+		g_Config.m_ClAntiPingWeapons && (m_QueuedWeapon == -1 ? m_Core.m_ActiveWeapon : m_QueuedWeapon) == WEAPON_HAMMER;
+	if(!GameWorld()->m_WorldConfig.m_PredictWeapons && !LocalHammer)
 		return;
 
 	if(m_ReloadTimer != 0)
 		return;
 
 	DoWeaponSwitch();
+	if(!GameWorld()->m_WorldConfig.m_PredictWeapons && m_Core.m_ActiveWeapon != WEAPON_HAMMER)
+		return;
 	vec2 Direction = normalize(vec2(m_LatestInput.m_TargetX, m_LatestInput.m_TargetY));
 
 	bool FullAuto = false;

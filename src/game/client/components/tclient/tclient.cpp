@@ -1,3 +1,8 @@
+#include <game/client/components/ex_run_alerts.h>
+#include <game/client/components/qmclient/bind_index.h>
+#include <engine/notifications.h>
+#include <engine/image.h>
+#include <engine/storage.h>
 #include <unordered_set>
 #include <game/client/components/qmclient/friend_toast.h>
 #include <game/client/components/qmclient/unspec_command.h>
@@ -466,10 +471,6 @@ try
 	const int Sender = pMsg->m_ClientId;
 	const bool OwnMessage = GameClient()->IsLocalClientId(Sender);
 	const auto &Player = GameClient()->m_aClients[Sender];
-	if(!OwnMessage && Connection == g_Config.m_ClDummy && Player.m_Active && Player.m_Friend && !Player.m_ChatIgnore &&
-		g_Config.m_QmFriendEnterBroadcast && !g_Config.m_ClStreamerMode && !g_Config.m_QmStreamerHideNames &&
-		(pMsg->m_Team == 0 || pMsg->m_Team == 1) && FriendToast::IsGreeting(pMsg->m_pMessage))
-		FriendToast::Push({FriendToast::EKind::GREETING, Player.m_aName, Client()->GetCurrentMap(), pMsg->m_pMessage});
 	if(!qm_auto_reply::ShouldHandle(Connection, g_Config.m_ClDummy, pMsg->m_Team, OwnMessage))
 		return;
 	if(!Player.m_Active)
@@ -1291,6 +1292,36 @@ bool CTClient::ServerCommandExists(const char *pCommand)
 
 void CTClient::OnUpdate()
 {
+	auto &Offer = ExRunAlerts::Offer;
+	const auto &Vote = GameClient()->m_Voting;
+	const int Self = GameClient()->m_Snap.m_LocalClientId;
+	if(!ExRunAlerts::SmartSave || Client()->State() != IClient::STATE_ONLINE || !Vote.IsVoting() || Vote.SecondsLeft() < 0)
+		Offer = {};
+	else
+	{
+		if(Offer.m_Vote != Vote.OpenTime())
+		{
+			Offer = {};
+			Offer.m_Vote = Vote.OpenTime();
+		}
+		const auto *pInfo = GameClient()->m_Snap.m_pGameInfoObj;
+		const int Team = Self >= 0 ? GameClient()->m_Teams.Team(Self) : TEAM_FLOCK;
+		Offer.m_Visible = Team > TEAM_FLOCK && !QmIsHammerSuperTeam(Team, GameClient()->m_Teams.m_NumDDRaceTeams) &&
+			GameClient()->m_Snap.m_pLocalCharacter && !GameClient()->m_FastPractice.Enabled() &&
+			pInfo && (pInfo->m_GameStateFlags & GAMESTATEFLAG_RACETIME) &&
+			(GameClient()->m_GameInfo.m_DDRaceTeam || ServerCommandExists("save")) &&
+			ExRunAlerts::IsMapVote(Vote.VoteDescription());
+		Offer.m_DefaultKey = Offer.Pending() && ExRunAlerts::UseDefaultKey && !GameClient()->m_Binds.Get(KEY_F6, KeyModifier::NONE)[0] &&
+			!QmLookupCommandBind(GameClient()->m_Binds, "ex_save_team").m_Key;
+		if(Offer.m_Visible && Offer.m_DefaultKey && m_pGraphics && m_pGraphics->WindowActive() && !GameClient()->m_Menus.IsActive() &&
+			!GameClient()->m_GameConsole.IsActive() && !GameClient()->m_Chat.IsActive() &&
+			Input()->KeyPress(KEY_F6) && CBinds::GetModifierMask(Input()) == KeyModifier::NONE)
+			Offer.m_Requested = true;
+		// DDNet generates the code and confirms it via SV_SAVECODE or server chat.
+		if(Offer.ShouldSend(Vote.YesCount(), Vote.TotalCount()))
+			Offer.m_Sent = GameClient()->m_Chat.SendChatOnConn(g_Config.m_ClDummy, 0, "/save");
+	}
+
 	m_AutoReplySendState.UpdateStatus(g_Config.m_QmAutoReplyMuted != 0, g_Config.m_QmAutoReplyMinimized && m_pGraphics && !m_pGraphics->WindowActive());
 	const bool PlayerIdsValid = GameClient()->m_aLocalIds[0] >= 0 && GameClient()->m_aLocalIds[1] >= 0;
 	const int SoloSplitAction = m_SoloSplit.TakeReadyAction(Client()->State() == IClient::STATE_ONLINE, Client()->DummyConnected(), PlayerIdsValid, time_get());
@@ -1515,6 +1546,56 @@ void CTClient::CheckHammerWakeupActions()
 		{
 			if(Popup.m_Active && Popup.m_TextType == (int)ETextPopupType::FREEZE_WAKEUP)
 				Popup.m_Active = false;
+		}
+	}
+
+	const int Self = GameClient()->m_Snap.m_LocalClientId;
+	if(!ExRunAlerts::FreezeNotify || Self < 0 || !GameClient()->m_Snap.m_aCharacters[Self].m_Active ||
+		!GameClient()->m_Snap.m_aCharacters[Self].m_HasExtendedData || GameClient()->m_FastPractice.Enabled())
+		ExRunAlerts::Freeze = {};
+	else
+	{
+		const auto &Character = GameClient()->m_Snap.m_aCharacters[Self];
+		const int Tick = Client()->GameTick(g_Config.m_ClDummy);
+		if(ExRunAlerts::Freeze.Update(Self, Tick, Character.m_ExtendedData.m_FreezeEnd != 0,
+			ExRunAlerts::FreezeSeconds * Client()->GameTickSpeed()) && m_pGraphics && !m_pGraphics->WindowActive() &&
+			Character.m_pPrevExtendedData && Character.m_pPrevExtendedData->m_FreezeEnd != 0)
+		{
+			SQmHammerHitRecord aHits[MAX_CLIENTS];
+			const int Count = GameClient()->HammerHitTracker().FindTargetHitsAtTick(Self, Tick, aHits, std::size(aHits), GameClient()->HammerHitConnectionFilter());
+			int Helper = -1;
+			for(int i = 0; i < Count; ++i)
+			{
+				if(aHits[i].m_TargetWoke && aHits[i].m_AttackerId >= 0 && aHits[i].m_AttackerId < MAX_CLIENTS)
+				{
+					Helper = aHits[i].m_AttackerId;
+					break;
+				}
+			}
+			char aBody[256];
+			const bool ShowHelper = Helper >= 0 && GameClient()->m_aClients[Helper].m_Active && !g_Config.m_ClStreamerMode && !g_Config.m_QmStreamerHideNames;
+			if(ShowHelper)
+				str_format(aBody, sizeof(aBody), "%s · %s", GameClient()->m_aClients[Helper].m_aName, Client()->GetCurrentMap());
+			else
+				str_copy(aBody, Client()->GetCurrentMap());
+#if defined(CONF_FAMILY_WINDOWS)
+			CImageInfo Image;
+			const char *pSkin = GameClient()->m_aClients[ShowHelper ? Helper : Self].m_aSkinName;
+			if(pSkin[0] && !str_find(pSkin, "/") && !str_find(pSkin, "\\") && !str_find(pSkin, ":"))
+			{
+				for(const char *pDir : {"skins", "downloadedskins"})
+				{
+					char aPath[128];
+					str_format(aPath, sizeof(aPath), "%s/%s.png", pDir, pSkin);
+					if(Storage()->FileExists(aPath, IStorage::TYPE_ALL) && Graphics()->LoadPng(Image, aPath, IStorage::TYPE_ALL))
+						break;
+				}
+			}
+			NotifyWithTee(Localize("You are unfrozen"), aBody, Image);
+			Image.Free();
+#else
+			Client()->Notify(Localize("You are unfrozen"), aBody);
+#endif
 		}
 	}
 

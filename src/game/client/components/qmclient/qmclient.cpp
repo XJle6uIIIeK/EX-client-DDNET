@@ -1,4 +1,5 @@
 // 请抬头享受阳光｜日子很好 我很我---------致咩子
+#include <game/client/components/qmclient/bind_index.h>
 #include "qmclient.h"
 #include <game/client/ex_presence.h>
 #include <game/client/ex_voice.h>
@@ -1157,7 +1158,7 @@ static void Clear(IGraphics *pGraphics)
 	s_NextScan = 0;
 	s_Server.clear();
 	Voice.Clear();
-	Talking = false;
+	Talking = PushToTalkActive = false;
 }
 
 static void Load(IGraphics *pGraphics, CPeer &Peer, int Kind, const uint8_t *pBytes, uint32_t Size)
@@ -1213,6 +1214,21 @@ static void Tick(CGameClient *pGame, IGraphics *pGraphics, const char *pServer, 
 	if(!s_Server.empty() && s_Server != pServer)
 		Clear(pGraphics);
 	const int Self = pGame->m_Snap.m_LocalClientId;
+	const bool CanTalk = VoiceEnabled && g_Config.m_ExVoiceMic && SDL_GetKeyboardFocus() &&
+		!g_Config.m_ClEditor && !pGame->m_Menus.IsActive() && !pGame->m_Chat.IsActive() && !pGame->m_GameConsole.IsActive();
+	PushToTalkActive = Talking;
+	if(!CanTalk)
+		Talking = PushToTalkActive = false;
+	else
+	{
+		// A modifier bound by itself (e.g. left Alt) must not require Alt+Alt.
+		const CBindSlot Key = QmLookupCommandBind(pGame->m_Binds, "+ex_talk");
+		if(Key.m_Key && CBinds::GetModifierMaskOfKey(Key.m_Key) != KeyModifier::NONE)
+		{
+			const int Mask = CBinds::GetModifierMask(pGame->Input()) & ~CBinds::GetModifierMaskOfKey(Key.m_Key);
+			PushToTalkActive |= pGame->Input()->KeyIsPressed(Key.m_Key) && Mask == Key.m_ModifierMask;
+		}
+	}
 	if(!NetworkEnabled() || !T.m_pNetwork || !T.m_Lobby || !T.m_Editor.empty() || T.m_Server.empty() || T.m_Server != pServer)
 	{
 		if(!s_Server.empty())
@@ -1220,10 +1236,12 @@ static void Tick(CGameClient *pGame, IGraphics *pGraphics, const char *pServer, 
 		return;
 	}
 	if(Self < 0 || Self >= MAX_CLIENTS || !pGame->m_aClients[Self].m_Active)
+	{
+		Voice.Stop();
+		Talking = PushToTalkActive = false;
 		return;
+	}
 	s_Server = pServer;
-	if(SDL_GetKeyboardFocus() == nullptr || !VoiceEnabled || !g_Config.m_ExVoiceMic)
-		Talking = false;
 	const auto Now = time_get();
 	const auto Second = time_freq();
 	const auto Valid = [&](int Client, const std::string &Name) {
@@ -1231,8 +1249,12 @@ static void Tick(CGameClient *pGame, IGraphics *pGraphics, const char *pServer, 
 		       Client != pGame->m_aLocalIds[1] && pGame->m_aClients[Client].m_Active &&
 		       !Name.empty() && Name == pGame->m_aClients[Client].m_aName;
 	};
-	if(Now >= s_NextScan)
+	static int s_LastVoice = -1;
+	static int s_LastSelf = -1;
+	if(Now >= s_NextScan || s_LastVoice != VoiceEnabled || s_LastSelf != Self)
 	{
+		s_LastVoice = VoiceEnabled;
+		s_LastSelf = Self;
 		s_NextScan = Now + Second * 3;
 		T.Scan();
 		std::string Hello = "H";
@@ -1292,10 +1314,18 @@ static void Tick(CGameClient *pGame, IGraphics *pGraphics, const char *pServer, 
 		Ready |= Audible;
 		++It;
 	}
-	Voice.Capture(Ready && Talking && g_Config.m_SndEnable, [&](const uint8_t *pBytes, int Size) {
+	VoiceReady = Ready;
+	std::erase_if(SpeakingUntil, [&](const auto &Entry) {
+		return Entry.second <= Now || !VoiceEnabled || !g_Config.m_SndEnable ||
+			(Entry.first != Self && (g_Config.m_ExVoiceMute || !g_Config.m_ExVoiceVolume));
+	});
+	Voice.Capture(Ready && PushToTalkActive && g_Config.m_SndEnable, [&](const uint8_t *pBytes, int Size) {
 		for(const auto &[User, Peer] : Peers)
-			if(VoiceGain(Peer) > 0.0f)
-				Send(User, AUDIO, pBytes, Size);
+			if(VoiceGain(Peer) > 0.0f && Send(User, AUDIO, pBytes, Size))
+			{
+				LastVoiceSent = Now;
+				SpeakingUntil[Self] = Now + Second / 4;
+			}
 	});
 	if(Peers.empty())
 		return;
@@ -1317,7 +1347,7 @@ static void Tick(CGameClient *pGame, IGraphics *pGraphics, const char *pServer, 
 			if(Channel == CONTROL && p[0] == 'H' && Size > 11 && Size < 11 + MAX_NAME_LENGTH)
 			{
 				std::string Name(reinterpret_cast<char *>(p + 11), Size - 11);
-				if(!Valid(p[1], Name) || (Peer.m_LastSeen && Now - Peer.m_LastSeen < Second))
+				if(!Valid(p[1], Name) || (Peer.m_LastSeen && Now - Peer.m_LastSeen < Second && Peer.m_Client == p[1] && Peer.m_Voice == (p[10] == 1)))
 					continue;
 				// Packs belong to the Steam peer. Rebind only after validating the new snapshot.
 				if(Peer.m_Client < 0)
@@ -1376,8 +1406,9 @@ static void Tick(CGameClient *pGame, IGraphics *pGraphics, const char *pServer, 
 			}
 			if(Channel == AUDIO)
 			{
-				if(!g_Config.m_ExVoiceMute && VoiceEnabled && Peer.m_Voice && g_Config.m_SndEnable && ((SDL_GetKeyboardFocus() != nullptr) || !g_Config.m_SndNonactiveMute))
-					Voice.Play(User, p, Size, VoiceGain(Peer) * g_Config.m_SndVolume * g_Config.m_ExVoiceVolume / 10000.0f);
+				if(!g_Config.m_ExVoiceMute && VoiceEnabled && Peer.m_Voice && g_Config.m_SndEnable && ((SDL_GetKeyboardFocus() != nullptr) || !g_Config.m_SndNonactiveMute) &&
+					Voice.Play(User, p, Size, VoiceGain(Peer) * g_Config.m_SndVolume * g_Config.m_ExVoiceVolume / 10000.0f))
+					SpeakingUntil[Peer.m_Client] = Now + Second / 4;
 				continue;
 			}
 			const int Kind = p[1];
@@ -2257,7 +2288,7 @@ void CQmClient::OnStateChange(int NewState, int OldState)
 			Peer.m_NextLoad = {};
 		}
 		ExPeers::Voice.Clear();
-		ExPeers::Talking = false;
+		ExPeers::Talking = ExPeers::PushToTalkActive = false;
 		ExPeers::Transport.m_Browsing = false;
 		ExPeers::s_NextScan = 0;
 	}

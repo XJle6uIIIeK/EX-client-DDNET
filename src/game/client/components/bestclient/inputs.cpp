@@ -1,4 +1,5 @@
 /* Copyright © 2026 BestProject Team */
+#include <game/client/components/bestclient/extended_input.h>
 #include "inputs.h"
 
 #include <base/math.h>
@@ -64,6 +65,7 @@ float BcInputs::EffectiveOffsetTicks()
 {
 	switch(BcInputMode())
 	{
+	case BC_INPUTS_EXTENDED: return static_cast<float>(ExtendedInput::Ticks);
 	case BC_INPUTS_FAST: return FastModeOffsetTicks();
 	case BC_INPUTS_BEST: return BestModeOffsetTicks();
 	case BC_INPUTS_SAIKO: return SaikoModeOffsetTicks();

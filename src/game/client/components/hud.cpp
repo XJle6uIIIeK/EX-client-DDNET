@@ -1,3 +1,5 @@
+#include <game/client/components/ex_run_alerts.h>
+#include <game/client/components/qmclient/bind_index.h>
 #include <game/client/QmUi/QmPieMenuRender.h>
 #include "tclient/draw_room.h"
 #include "ex_display.h"
@@ -3330,7 +3332,7 @@ bool CHud::HasVisibleMediaIsland() const
 	EnsureMediaIslandFrameCache();
 	const auto &Voting = GameClient()->m_Voting;
 	const bool VoteVisible = (Voting.IsVoting() || m_MediaIslandAnimState.m_VoteActive) &&
-		Voting.GetVoteHudSurface() == EVoteHudSurface::ISLAND && (Voting.TakenChoice() == 0 || GameClient()->m_Scoreboard.IsActive());
+		Voting.GetVoteHudSurface() == EVoteHudSurface::ISLAND && (Voting.TakenChoice() == 0 || ExRunAlerts::Offer.Pending() || GameClient()->m_Scoreboard.IsActive());
 	return m_MediaIslandFrameCache.m_HasVisible || m_MediaIslandAnimState.m_SwapSlice.m_Active || VoteVisible ||
 	       GameClient()->m_IslandMessages.Current().m_Kind != QmIslandMessages::EKind::NONE;
 }
@@ -3419,7 +3421,7 @@ float CHud::GetTopIslandAvoidanceRight() const
 	const bool ShowMapProgressRow = ShowMapProgress && !LeftPlan.m_MapProgressOnLeft;
 	const auto &Voting = GameClient()->m_Voting;
 	const bool VoteVisible = (Voting.IsVoting() || m_MediaIslandAnimState.m_VoteActive) &&
-		Voting.GetVoteHudSurface() == EVoteHudSurface::ISLAND && (Voting.TakenChoice() == 0 || GameClient()->m_Scoreboard.IsActive());
+		Voting.GetVoteHudSurface() == EVoteHudSurface::ISLAND && (Voting.TakenChoice() == 0 || ExRunAlerts::Offer.Pending() || GameClient()->m_Scoreboard.IsActive());
 	const bool SwapSliceActive = m_MediaIslandAnimState.m_SwapSlice.m_Active || HasIncomingSwapSlice();
 	const bool ShowTopRow = HasMediaState || ShowInfoStack || TimerCapsule.m_Visible || ShowRecordingStatus || ShowSpectatorSatellite || LeftPlan.HasNonMediaLeftContent();
 	if(!ShowTopRow && !ShowMapProgress && !VoteVisible && !SwapSliceActive)
@@ -3776,7 +3778,7 @@ void CHud::RenderMediaIsland(bool ShowMessage)
 		Vote.m_AnimatedNo = ResolveVote("vote_no", Vote.m_No / Total);
 	}
 
-	const bool CompactVoteOnly = ShowIslandVote && !ScoreboardExpanded && Vote.m_TakenChoice == 0;
+	const bool CompactVoteOnly = ShowIslandVote && !ScoreboardExpanded && (Vote.m_TakenChoice == 0 || ExRunAlerts::Offer.Pending());
 	const bool ExpandedVoteOnly = ScoreboardExpanded && IslandTakesVote && AnimState.m_VoteActive && !RenderFinish;
 	const bool VoteOnly = CompactVoteOnly || ExpandedVoteOnly;
 	const bool ShowRoster = ShowFrozenRoster(FrozenInfo);
@@ -4043,6 +4045,24 @@ void CHud::RenderMediaIsland(bool ShowMessage)
 		Input.m_ShowTopDivider = RowY > Bar.y;
 		Input.m_Scale = QmHudMediaIslandDesignScale;
 		qm_island_vote::Render(*Graphics(), *TextRender(), {Bar.x, RowY, Width, VoteHeight}, Input);
+		const auto &Offer = ExRunAlerts::Offer;
+		if(Offer.Pending() && Voting.IsVoting())
+		{
+			char aKey[64], aPrompt[160];
+			const CBindSlot Bound = QmLookupCommandBind(Binds, "ex_save_team");
+			if(Bound.m_Key)
+				Binds.GetKeyBindName(Bound.m_Key, Bound.m_ModifierMask, aKey, sizeof(aKey));
+			else
+				str_copy(aKey, Offer.m_DefaultKey ? "F6" : "Tab");
+			str_format(aPrompt, sizeof(aPrompt), "%s   %s", aKey, Localize("Save team"));
+			const float PromptWidth = TextRender()->TextWidth(4.5f, aPrompt) + 14.0f;
+			const float Offset = (CompactVoteOnly ? 15.0f : 2.0f) + (LastBubble ? 13.0f : 0.0f);
+			const CUIRect Prompt{Bar.x + (Width - PromptWidth) * 0.5f, Bar.y + Bar.h + Offset, PromptWidth, 11.0f};
+			Prompt.Draw(ColorRGBA(0.03f, 0.06f, 0.10f, 0.96f * Vote.m_Alpha), IGraphics::CORNER_ALL, 5.5f);
+			TextRender()->TextColor(ColorRGBA(0.45f, 1.0f, 0.8f, Vote.m_Alpha));
+			Ui()->DoLabel(&Prompt, aPrompt, 4.5f, TEXTALIGN_MC);
+			TextRender()->TextColor(TextRender()->DefaultTextColor());
+		}
 		if(CompactVoteOnly)
 		{
 			const vec2 Center(Bar.x + 8.0f, Bar.y + Bar.h * 0.5f);

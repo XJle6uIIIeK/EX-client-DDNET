@@ -1,3 +1,4 @@
+#include <game/client/components/ex_run_alerts.h>
 #include <game/client/components/ex_display.h>
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
@@ -760,6 +761,16 @@ void CVoting::ResetScoreboardVoteInteraction()
 
 void CVoting::RenderScoreboard(const CUIRect &Scoreboard, bool Interactive, float Alpha)
 {
+	auto &Offer = ExRunAlerts::Offer;
+	if(IsVoting() && Offer.Pending() && Alpha > 0.0f)
+	{
+		const CUIRect Button{Ui()->Screen()->w - 138.0f, 8.0f, 130.0f, 22.0f};
+		const bool Enabled = Interactive && !Ui()->IsPopupOpen();
+		Button.Draw(ColorRGBA(0.08f, 0.32f, 0.26f, Alpha * (Enabled && Ui()->MouseHovered(&Button) ? 1.0f : 0.78f)), IGraphics::CORNER_ALL, 11.0f);
+		Ui()->DoLabel(&Button, Localize("Save team"), 12.0f, TEXTALIGN_MC);
+		if(Enabled && Ui()->DoButtonLogic(&Offer, 0, &Button, BUTTONFLAG_LEFT))
+			Offer.m_Requested = true;
+	}
 	if(!IsVoting() || Client()->State() != IClient::STATE_ONLINE || Alpha <= 0.0f || GetVoteHudSurface() != EVoteHudSurface::SCOREBOARD)
 	{
 		ResetScoreboardVoteInteraction();

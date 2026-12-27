@@ -140,9 +140,19 @@ qm_card_catalog::STClientCardResult CMenus::RunTClientMainCard(const qm_card_cat
 				Toggle("particles-others", Localize("Apply to other players"), ExDisplay::EffectOthers);
 				if(Flow.Control("particles-rate", LineSize, Row, RowSpacing))
 					DoSettingsScrollbarOption(SETTINGS_TEE, -1, -1, "particles-rate", &ExDisplay::EffectRate, &ExDisplay::EffectRate, &Row, Localize("Particles per second"), 1, 150);
-				static CButtonContainer s_Tint;
-				if(ExDisplay::Effect != 3 && Flow.Control("particles-tint", LineSize, Row, RowSpacing))
-					DoLine_ColorPicker(&s_Tint, ContentMetrics, &Row, Localize("Particle color"), &ExDisplay::EffectColor, ColorRGBA(1, 1, 1, 1), false);
+				if(Flow.Control("particles-tint", LineSize, Row, RowSpacing))
+				{
+					CUIRect Label, Colors;
+					Row.VSplitLeft(Row.w * 0.47f, &Label, &Colors);
+					Ui()->DoLabel(&Label, Localize("Particle color"), ContentMetrics.m_BodySize, TEXTALIGN_ML);
+					for(int i = 0; i < 3; ++i)
+					{
+						CUIRect Picker;
+						Colors.VSplitLeft(Colors.w / (3 - i), &Picker, &Colors);
+						Picker.VMargin(2.0f, &Picker);
+						DoButton_ColorPicker(&Picker, &ExDisplay::aEffectColors[i], false);
+					}
+				}
 			}
 		}
 		else if(Codes)

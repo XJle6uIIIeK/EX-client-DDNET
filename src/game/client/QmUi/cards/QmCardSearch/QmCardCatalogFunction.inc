@@ -89,7 +89,7 @@ namespace
 		{Localizable("Auto refresh server list"), nullptr, "自动刷新服务器列表"},
 		{Localizable("Auto-follow delay"), nullptr, "自动跟随延迟 跨服跟随好友 自动跟好友换服"},
 		{Localizable("Greeting text"), nullptr, "打招呼文本"},
-		{Localizable("Friend join and greeting notifications"), nullptr, "大字播报进服好友"},
+		{Localizable("Friend join notifications"), nullptr, "大字播报进服好友"},
 		{Localizable("Join notification text"), nullptr, "大字文案"},
 		{Localizable("Leave empty to disable"), nullptr, "留空以禁用"},
 		{Localizable("Notify when friends come online"), nullptr, "好友上线提醒"},

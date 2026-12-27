@@ -64,6 +64,11 @@ namespace
 #if defined(CONF_FAMILY_WINDOWS) && defined(_MSC_VER)
 		{Localizable("Read QQ messages from Windows notifications"), "ex_hud_island_qq", "消息中心 QQ消息 系统通知 通知权限"},
 #endif
+		{Localizable("Freeze Notify"), "ex_freeze_notify", nullptr},
+		{Localizable("Minimum freeze time"), "ex_freeze_notify", nullptr},
+		{Localizable("Quick save key"), "ex_save_team", nullptr},
+		{Localizable("Smart Save"), "ex_smart_save", nullptr},
+		{Localizable("Save automatically on map vote majority"), "ex_smart_save", nullptr},
 		{Localizable("Show finish summary"), nullptr, "结算卡 通关结算 完成用时 个人最佳 排名 完成进度 总分"},
 		{nullptr, "ex_finish_summary", nullptr},
 		{Localizable("Background color"), nullptr, "背景颜色 灵动岛背景"},

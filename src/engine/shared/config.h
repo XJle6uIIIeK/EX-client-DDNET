@@ -137,6 +137,7 @@ enum
 	BC_INPUTS_MEOW, // bestclient
 	BC_INPUTS_SNOW,
 	BC_INPUTS_NEXT, // bestclient
+	BC_INPUTS_EXTENDED,
 };
 
 inline int BcInputMode() { return g_Config.m_QmFastInput ? g_Config.m_BcInputs : BC_INPUTS_OFF; }
