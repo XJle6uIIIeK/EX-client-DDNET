@@ -10397,22 +10397,21 @@ void CClient::ResetAutoPredictionMargin()
 
 void CClient::UpdatePredictionMargin()
 {
-	if(!m_ServerCapabilities.m_SyncWeaponInput)
-	{
-		m_PredictionMarginMs = 10;
-		return;
-	}
-
 	SExFastInputSettings Settings;
 	Settings.m_Enabled = ExInputMode() == EX_INPUTS_FAST;
 	Settings.m_FastAmountMs = g_Config.m_ExFastInputAmount;
 	Settings.m_BasePredictionMarginMs = g_Config.m_ExAutoMargin ? 10 : g_Config.m_ClPredictionMargin;
 	const int BaseMargin = ExFastInputBasePredictionMarginMs(Settings);
-	if(!g_Config.m_ExAutoMargin)
+	const bool AutoMargin = m_ServerCapabilities.m_SyncWeaponInput && g_Config.m_ExAutoMargin;
+	if(!AutoMargin)
 	{
-		m_AutoMarginLastSampleTime = 0;
-		m_PredictionMarginMs = std::clamp(BaseMargin, 1, 300);
-		return;
+		m_PredictionMarginMs = m_ServerCapabilities.m_SyncWeaponInput ? std::clamp(BaseMargin, 1, 300) : 10;
+		// Extended also needs jitter samples with a manual or server-fixed margin.
+		if(ExInputMode() != EX_INPUTS_EXTENDED)
+		{
+			m_AutoMarginLastSampleTime = 0;
+			return;
+		}
 	}
 	const int64_t Now = time_get();
 	// 自适应采样不能把已经应用的预测边距再次计入延迟。
@@ -10434,6 +10433,9 @@ void CClient::UpdatePredictionMargin()
 		m_AutoMarginLatencyJitterMs += (LatencyDelta - m_AutoMarginLatencyJitterMs) * 0.15f;
 		m_AutoMarginLastSampleTime = Now;
 	}
+
+	if(!AutoMargin)
+		return;
 
 	const int BaseMaxLatencyTicks = GameTickSpeed() + (BaseMargin * GameTickSpeed()) / 1000;
 	const bool ConnectionProblems = m_aNetClient[g_Config.m_ClDummy].GotProblems(BaseMaxLatencyTicks * time_freq() / GameTickSpeed());

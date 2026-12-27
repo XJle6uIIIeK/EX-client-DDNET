@@ -8236,18 +8236,30 @@ void CGameClient::UpdateRenderedCharacters()
 {
 	m_SnowInput.UpdateRenderHookLogic(*this);
 	static ExtendedInput::CTrack s_aTracks[MAX_CLIENTS]{};
+	static ExtendedInput::CNetwork s_Network{};
+	static int s_LastTick = -1;
 	static int s_LastLocal = -1;
 	const int Local = m_Snap.m_LocalClientId;
 	const int Conn = g_Config.m_ClDummy;
 	const double Now = time_get() / static_cast<double>(time_freq());
 	const bool Extended = ExInputMode() == EX_INPUTS_EXTENDED && Client()->State() == IClient::STATE_ONLINE &&
 		Local >= 0 && m_Snap.m_pLocalCharacter && !m_Snap.m_SpecInfo.m_Active && !m_FastPractice.Enabled();
-	if(!Extended || Local != s_LastLocal)
+	const int GameTick = Client()->GameTick(Conn);
+	if(!Extended || Local != s_LastLocal || GameTick < s_LastTick)
 	{
 		if(s_LastLocal >= 0)
 			std::fill_n(s_aTracks, MAX_CLIENTS, ExtendedInput::CTrack{});
 		s_LastLocal = Extended ? Local : -1;
+		s_Network = {};
 	}
+	s_LastTick = GameTick;
+	if(Extended && ExtendedInput::Adaptive && m_Snap.m_pLocalInfo)
+		s_Network.Update(Now, m_Snap.m_pLocalInfo->m_Latency, Client()->PredictionJitterMs(), Client()->PacketLoss());
+	else
+		s_Network = {};
+	const float HighPing = s_Network.m_Ping;
+	const float Instability = s_Network.m_Instability;
+	const double Hold = Extended ? std::clamp(Client()->GetPredictionTime() * 0.001 + 0.16 + 0.08 * Instability, 0.20, 0.60) : 0.0;
 	if(Extended && Predict())
 	{
 		bool Incoming = false;
@@ -8261,17 +8273,15 @@ void CGameClient::UpdateRenderedCharacters()
 					m_aClients[From].m_Predicted.HookedPlayer() == To || m_aClients[From].m_PrevPredicted.HookedPlayer() == To;
 			};
 			Incoming |= m_aClients[Other].m_Predicted.HookedPlayer() == Local;
+			s_aTracks[Other].UpdateIncoming(m_aClients[Local].m_Predicted.HookedPlayer() == Other, Now);
 			if(Linked(Local, Other) || Linked(Other, Local))
 			{
 				// Keep processing late corrections for a full round trip after release.
-				const double Hold = std::clamp(Client()->GetPredictionTime() * 0.001 + 0.16, 0.20, 0.60);
 				s_aTracks[Other].m_HookUntil = s_aTracks[Local].m_HookUntil = Now + Hold;
 			}
 		}
 		s_aTracks[Local].UpdateIncoming(Incoming, Now);
 	}
-	const float HighPing = Extended && ExtendedInput::Adaptive && m_Snap.m_pLocalInfo ?
-		std::clamp((m_Snap.m_pLocalInfo->m_Latency - 60) / 100.0f, 0.0f, 1.0f) : 0.0f;
 	for(int i = 0; i < MAX_CLIENTS; i++)
 	{
 		// 练习参与者不随服务器世界失活：快照里的死亡、暂停或短暂离线只描述主世界，
@@ -8306,9 +8316,10 @@ void CGameClient::UpdateRenderedCharacters()
 		// The normal remote render clock can be a full round trip behind a local hammer hit.
 		if(Extended && pChar && i != Local && !IsOtherTeam(i) && pChar->GetLastDamageWeapon() == WEAPON_HAMMER &&
 			pChar->GetLastDamageFrom() == Local && pChar->GetLastDamageTick() >= Client()->GameTick(Conn))
-			s_aTracks[i].m_HookUntil = std::max(s_aTracks[i].m_HookUntil, Now + 0.32);
+			s_aTracks[i].Hammer(pChar->GetLastDamageTick(), Now, std::max(0.32, Hold));
 		const bool HookLinked = Extended && Now < s_aTracks[i].m_HookUntil;
-		bool AntiPingPlayer = HookLinked || AntiPingPlayers() == 1 || (AntiPingPlayers() >= 2 && (IsDummy || (pChar && pChar->IsInterfering())));
+		const bool Hit = Extended && Now < s_aTracks[i].m_HammerUntil;
+		bool AntiPingPlayer = HookLinked || Hit || AntiPingPlayers() == 1 || (AntiPingPlayers() >= 2 && (IsDummy || (pChar && pChar->IsInterfering())));
 		if(Predict() && (i == m_Snap.m_LocalClientId || IsPracticeParticipant || (AntiPingPlayer && !IsOtherTeam(i))) && pChar)
 		{
 			m_aClients[i].m_PredictedDead = !IsPracticeParticipant && pChar->m_PredictedDead && m_PredictedTick == Client()->PredGameTick(g_Config.m_ClDummy);
@@ -8461,7 +8472,7 @@ void CGameClient::UpdateRenderedCharacters()
 				Velocity = To - From;
 				return From + Velocity * std::clamp(Intra, 0.0f, 1.0f);
 			};
-			if((HookLinked || i == Local) && Data.m_IsPredicted && !(i == Local && g_Config.m_ExRemoveAnti))
+			if((HookLinked || Hit || i == Local) && Data.m_IsPredicted && !(i == Local && g_Config.m_ExRemoveAnti))
 			{
 				const int B = Client()->PredGameTick(Conn) + ExtendedInput::Ticks;
 				const int A = B - 1;
@@ -8477,7 +8488,7 @@ void CGameClient::UpdateRenderedCharacters()
 			{
 				// Sample the simulation history at a bounded lead over snapshot time.
 				const int Tick = Client()->GameTick(Conn);
-				const float Lead = ExtendedInput::Extrapolation * (1.0f - 0.35f * HighPing) * Rate / 1000.0f;
+				const float Lead = ExtendedInput::Extrapolation * s_Network.LeadScale() * Rate / 1000.0f;
 				const float Ahead = std::min(Lead - Span * (1.0f - Client()->IntraGameTick(Conn)),
 					Client()->PredGameTick(Conn) - Tick - 1 + Client()->PredIntraGameTick(Conn));
 				Pos = SnapshotPos;
@@ -8514,9 +8525,10 @@ void CGameClient::UpdateRenderedCharacters()
 			if(!Correcting)
 				Track.m_HookUntil = 0;
 			const bool Pulling = HookLinked && i != Local && m_aClients[Local].m_Predicted.HookedPlayer() == i;
-			const float Factor = Pulling ? 1.0f - 0.35f * HighPing : 1.0f + (Correcting ? 1.3f : 0.6f) * HighPing;
+			const float Factor = Pulling ? 1.0f - 0.35f * HighPing + 0.2f * Instability :
+				1.0f + (Correcting ? 1.3f : 0.6f) * HighPing + 0.65f * Instability;
 			const float Duration = i == Local && !Correcting ? 0.0f : ExtendedInput::Interpolation * Factor;
-			Track.Update(Pos, Velocity, Now, Rate, Duration, Correcting, Pulling);
+			Track.Update(Pos, Velocity, Now, Rate, Duration, Correcting, Pulling, Instability);
 			Pos = Track.Constrain(Blocked);
 		}
 		m_aClients[i].m_RenderPos = Pos;

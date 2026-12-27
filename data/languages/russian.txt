@@ -22830,8 +22830,8 @@ Player extrapolation
 Correction interpolation
 == Сглаживание рывков
 
-Adapt to ping
-== Подстройка под пинг
+Adapt to ping, jitter and loss
+== Пинг, джиттер и потери пакетов
 
 Enable game sound
 == Включи звук игры

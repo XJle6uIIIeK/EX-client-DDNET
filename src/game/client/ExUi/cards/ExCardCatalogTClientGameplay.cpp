@@ -137,7 +137,7 @@ float CMenus::LayoutTClientInputCard(const ex_card_catalog::SExCardBuildContext 
 			Number("extended-ticks", Localize("Extra prediction ticks"), ExtendedInput::Ticks, 0, 5, "");
 			Number("extended-extra", Localize("Player extrapolation"), ExtendedInput::Extrapolation, 0, 120, "ms");
 			Number("extended-inter", Localize("Correction interpolation"), ExtendedInput::Interpolation, 0, 200, "ms");
-			Toggle("extended-adaptive", Localize("Adapt to ping"), ExtendedInput::Adaptive);
+			Toggle("extended-adaptive", Localize("Adapt to ping, jitter and loss"), ExtendedInput::Adaptive);
 		}
 		else
 		{
