@@ -1,108 +1,107 @@
 <p align="center">
-  <img src="data/qmclient/gui_logo.png" alt="Q1menG Client Logo" width="720" />
-</p>
-
-<h1 align="center">Q1menG Client</h1>
-
-<p align="center">
-  <strong>A project to rebuild a customised client based on DDNet / TaterClient</strong>
+  <img src="data/exclient/gui_logo.png" width="480" alt="EXclient" />
 </p>
 
 <p align="center">
-  <a href="https://qmclient.icu/"><img src="https://img.shields.io/badge/Website-qmclient.icu-brightgreen?style=flat-square" alt="Website" /></a>
-  <a href="https://github.com/wxj881027/QmClient/releases"><img src="https://img.shields.io/github/v/release/wxj881027/QmClient?include_prereleases&amp;style=flat-square" alt="Latest release" /></a>
-  <a href="https://github.com/wxj881027/QmClient/releases"><img src="https://img.shields.io/github/downloads/wxj881027/QmClient/total?style=flat-square" alt="Downloads" /></a>
-  <a href="https://github.com/wxj881027/QmClient/actions/workflows/build.yml"><img src="https://github.com/wxj881027/QmClient/actions/workflows/build.yml/badge.svg" alt="Build status" /></a>
+  <a href="README.md">Русский</a> · English · <a href="https://github.com/XJle6uIIIeK/EX-client-DDNET/releases">Download</a> · <a href="https://github.com/XJle6uIIIeK/EX-client-DDNET/issues">Report a bug</a>
 </p>
 
-<p align="center">
-  <a href="https://qmclient.icu/">Website</a> · <a href="#downloads">Download</a> · <a href="#features">Features</a> · <a href="#build">Build Guide</a>
-</p>
+# EXclient
 
-<p align="center">
-  <a href="README.md">简体中文</a> | English
-</p>
+EXclient is a DDNet and Gores client based on QmClient. Compare your pace against a previous run, arrange your HUD and build maps with friends over Steam.
 
-<p align="center">
-  <img src=".github/assets/header-divider.svg" width="900" alt="" />
-</p>
+## Getting started on Windows
 
-<details>
-<summary>Table of Contents (click to expand)</summary>
+1. Look for a Windows x64 archive under [Releases](https://github.com/XJle6uIIIeK/EX-client-DDNET/releases). If there is no packaged build, [build from source](#build).
+2. Extract the whole archive. Keep the `data` folder and DLLs next to `DDNet.exe`.
+3. Run `exclient/DDNet.exe`. Open **EXclient** in Settings or use **Search** to find an option.
 
-- [Features](#features)
-- [Download](#downloads)
-- [Build](#build)
-- [Test](#test)
-- [Contributors](#contributors)
-- [Special Thanks](#thanks)
-- [License](#license)
-
-</details>
-
-## Project Overview
-
-Q1menG Client (QmClient) is a customised client built upon DDNet and TaterClient.
-The aim is to provide a more modern UI experience, a wider range of configurable visual effects, and more user-friendly day-to-day features, whilst maintaining compatibility with the core gameplay.
-<a id="features"></a>
+Settings live in `exclient/settings.cfg` under the save directory defined by the first active `add_path` entry in `storage.cfg`. Close the client and back up the file before moving a profile.
 
 ## Features
 
-| Feature | Description |
+| Task | Tools |
 | --- | --- |
-| **Modern UI & Custom Animations** | A self-developed QmUi component system built on DDNet's native UI: unified cards, tabs, popups and other components, interface transitions and HUD motion driven by global animation tokens, and Dynamic Island-style floating notifications. |
-| **Gameplay Visuals & Custom Effects** | For DDNet and Gores gameplay: visualisation of tile collision volumes (solid, freeze, death, etc.), hook collisions and weapon trajectories, multiple switchable Tee trail styles, and extensive fine-grained configuration options. |
-| **Enhanced Input & Everyday Interaction** | SDL3 text-input positioning of the system IME candidate window improves in-game Chinese input; the bind workshop offers visual keyboard layout editing and preview. |
-| **In-Game Music & Lyrics** | Integrates players such as NetEase Cloud Music and lyrics sources such as LX Music, showing track information and line-by-line / word-by-word lyrics in-game, with cover art and world-chat lyrics. |
-| **Core Ecosystem Compatibility** | Built on DDNet / TaterClient and compatible with DDNet servers, maps and core gameplay. |
-<a id="downloads"></a>
+| Track a run | Dynamic Island shows map progress, time differences against your ghost, votes and finish results. |
+| Arrange the HUD | Drag elements in the HUD editor and customize the status bar and player nameplates. |
+| Tune prediction | Fast Input Extended lets you adjust interpolation, extrapolation and the number of predicted ticks. |
+| Pick a map | The server browser shows finish flags and map difficulty when data is available. |
+| Build an asset pack | Combine parts from different packs, adjust color and opacity, then export a PNG. |
+| Draw a route | Choose a pencil, line, arrow, shape or eraser from the radial menu. Drawing lobby hosts can grant drawing access to viewers. |
 
-## Download
+## Collaborative map editing
 
-<!-- qm-downloads:begin -->
+Both players need Steam and EXclient running. Create a room in the map editor and share its code with a friend. Your friend enters the code in the editor’s collaboration panel and waits for the map to load. Named cursors show where everyone is working.
 
-The direct links below point to the current latest preview, `v4.0-preview.193`. Previews are for testing and are not recommended as a daily client; see [Releases](https://github.com/wxj881027/QmClient/releases) for stable and older versions.
+Room codes currently connect map editors only. Joining a game server by code is not implemented.
 
-| Platform | Download | Requirements |
-| --- | --- | --- |
-| Windows | [Installer](https://github.com/wxj881027/QmClient/releases/download/v4.0-preview.193/QmClient-Setup.exe) [![Downloads](https://img.shields.io/github/downloads/wxj881027/QmClient/QmClient-Setup.exe?style=flat-square)](https://github.com/wxj881027/QmClient/releases/download/v4.0-preview.193/QmClient-Setup.exe) · [Portable](https://github.com/wxj881027/QmClient/releases/download/v4.0-preview.193/QmClient-windows-portable.7z) · [ARM64 installer](https://github.com/wxj881027/QmClient/releases/download/v4.0-preview.193/QmClient-Setup-arm64.exe) | Windows x64; ARM64 devices use the ARM64 installer |
-| macOS | [DMG](https://github.com/wxj881027/QmClient/releases/download/v4.0-preview.193/QmClient-macOS.dmg) [![Downloads](https://img.shields.io/github/downloads/wxj881027/QmClient/QmClient-macOS.dmg?style=flat-square)](https://github.com/wxj881027/QmClient/releases/download/v4.0-preview.193/QmClient-macOS.dmg) | macOS |
-| Linux | [tar.xz](https://github.com/wxj881027/QmClient/releases/download/v4.0-preview.193/QmClient-ubuntu-24.04.tar.xz) [![Downloads](https://img.shields.io/github/downloads/wxj881027/QmClient/QmClient-ubuntu-24.04.tar.xz?style=flat-square)](https://github.com/wxj881027/QmClient/releases/download/v4.0-preview.193/QmClient-ubuntu-24.04.tar.xz) | Ubuntu 24.04 x86_64 |
-| Android | [Universal APK](https://github.com/wxj881027/QmClient/releases/download/v4.0-preview.193/QmClient-android.apk) [![Downloads](https://img.shields.io/github/downloads/wxj881027/QmClient/QmClient-android.apk?style=flat-square)](https://github.com/wxj881027/QmClient/releases/download/v4.0-preview.193/QmClient-android.apk) · [arm64-v8a](https://github.com/wxj881027/QmClient/releases/download/v4.0-preview.193/QmClient-android-arm64-v8a.apk) · [armeabi-v7a](https://github.com/wxj881027/QmClient/releases/download/v4.0-preview.193/QmClient-android-armeabi-v7a.apk) | Android; pick by device architecture or use the universal APK |
-| iOS | [IPA (unsigned)](https://github.com/wxj881027/QmClient/releases/download/v4.0-preview.193/QmClient-iOS.ipa) [![Downloads](https://img.shields.io/github/downloads/wxj881027/QmClient/QmClient-iOS.ipa?style=flat-square)](https://github.com/wxj881027/QmClient/releases/download/v4.0-preview.193/QmClient-iOS.ipa) | Self-signing required; mobile is for spectating |
-| HarmonyOS | [HAP (unsigned)](https://github.com/wxj881027/QmClient/releases/download/v4.0-preview.193/QmClient-harmonyos-unsigned.hap) | Self-signing required |
+<a id="build"></a>
 
-<!-- qm-downloads:end -->
+## Building for Windows x64
 
-After downloading, launch per platform: extract and run `DDNet.exe` on Windows (choose the x64 / ARM64 installer above if provided); open the `.dmg` and drag the app to Applications on macOS; extract and run `DDNet` on Linux; install the universal APK on Android (mobile is for spectating).
+Install Git, CMake, Ninja, Rust with Cargo, Python 3 and Visual Studio with **Desktop development with C++**. Run these commands in the **x64 Native Tools Command Prompt**.
 
-## Set up your HUD
+```cmd
+git clone --recurse-submodules https://github.com/XJle6uIIIeK/EX-client-DDNET.git
+cd EX-client-DDNET
+python -m pip install fonttools Pillow
+cmake -S . -B build-ex -G Ninja -DCMAKE_BUILD_TYPE=Release -DIPO=OFF -DDOWNLOAD_GTEST=OFF
+cmake --build build-ex --target game-client --parallel
+```
 
-These examples follow the `master` branch. Some features may not be in the stable release yet.
+Run `build-ex/DDNet.exe`. To package the client, run the following command from the repository root with a new archive name. The script refuses to overwrite an existing file.
 
-Open **Settings → Search** and type `switch countdown`. Tick **Enable switch countdown** on the result card. Choose **Follow Tee** to see the remaining time beside your Tee, **Show in Dynamic Island** to keep it at the top of the screen, or both.
+```cmd
+python scripts/pack_exclient.py build-ex/EXclient-win64.zip
+```
 
-| Goal | Search for | What to change |
-| --- | --- | --- |
-| See where your hook will land | `Hook collision line` | Set different colours for hookable tiles, unhookable tiles and Tees. Preview the colours and line width. |
-| Track progress on Gores maps | `Map progress bar` | Show progress based on map checkpoints. Place the bar on its own, in the player stats HUD or in the Dynamic Island. |
-| Get a warning when all your teammates are frozen | `Dynamic Island` | Enable **Notify me when I'm the last unfrozen player** and customise the message. |
-| Compare a finish with your personal best | `Show finish summary` | Turn on the summary to see your time in the Dynamic Island. If you have a previous best, you can see the difference. |
-| Follow a song while playing | `Lyrics` | Enable lyrics and select your music source. Show the current line in the Dynamic Island or display floating lyrics on the map. |
+<a id="other-builds"></a>
 
-If you can't find the freeze warning or finish summary, turn off **Use original style** on the Dynamic Island card.
+## Other platforms and tests
 
-## Screenshots and map editing
+<details>
+<summary><strong>Linux · Ubuntu</strong></summary>
 
-- **Screenshots** · Open the watermark editor from the screenshot list. Add the map name, a timestamp or your logo, then save a PNG copy to keep the original intact.
-- **Map studio** · Select a section of terrain and press <kbd>Enter</kbd> to copy it to your brush. You can also set a shape's size once and click to stamp copies across the map.
+Install a C/C++ compiler, the packages in the [Ubuntu dependency list](.github/actions/linux-deps/action.yml) and `libdbus-1-dev`.
+
+```sh
+cmake -G Ninja -S . -B cmake-build-fast -DCMAKE_BUILD_TYPE=Release -DIPO=OFF -DDOWNLOAD_GTEST=ON
+cmake --build cmake-build-fast --target game-client -j 8
+```
+
+</details>
+
+<details>
+<summary><strong>macOS · Metal</strong></summary>
+
+Install Xcode and the Homebrew packages listed under `Install macOS dependencies` in the [build workflow](.github/workflows/build.yml).
+
+```sh
+cmake -G Ninja -S . -B cmake-build-fast -DCMAKE_BUILD_TYPE=Release -DIPO=OFF -DDOWNLOAD_GTEST=ON \
+  -DPREFER_BUNDLED_LIBS=OFF -DVULKAN=OFF -DMETAL=ON -DCMAKE_OSX_SYSROOT="$(xcrun --sdk macosx --show-sdk-path)"
+cmake --build cmake-build-fast --target game-client -j 8
+```
+
+</details>
+
+### Tests
+
+Configure a separate build with `-DDOWNLOAD_GTEST=ON`. Use the same compiler environment as for the client.
+
+```sh
+cmake -S . -B build-tests -G Ninja -DCMAKE_BUILD_TYPE=Release -DIPO=OFF -DDOWNLOAD_GTEST=ON
+cmake --build build-tests --target run_tests --parallel
+```
 
 ## Feedback
 
-Search [existing issues](https://github.com/wxj881027/QmClient/issues) first.
+Include your client version, OS and steps to reproduce in a [bug report](https://github.com/XJle6uIIIeK/EX-client-DDNET/issues). For prediction issues, include your ping, map and Fast Input settings.
 
-- [Report a bug](https://github.com/wxj881027/QmClient/issues/new?template=01-bug-report.yml) with your platform, client version, steps to reproduce, expected result and actual result. Include the map or server name if it only happens there.
-- [Suggest a feature](https://github.com/wxj881027/QmClient/issues/new?template=02-feature-request.yml) by describing what you were doing, where you got stuck and how you'd like it to work.
+<a id="upstream"></a>
+
+## Upstream notices
+
+EXclient is a fork of [QmClient](https://github.com/wxj881027/QmClient). The following notices and contributor list are from QmClient. References to “we” and “our” in these notices refer to the upstream authors.
 
 ## Copyright and forks
 
@@ -148,74 +147,6 @@ We would like to thank everyone who has contributed code, reported issues, teste
 wxj881027 · wuqie-xuanzhao · ZerolAcqua · NemuNeko
 
 This list is derived from commits touching QmClient-specific paths (`src/game/client/components/qmclient/`, `src/game/client/QmUi/`, `src/qm/`, `data/qmclient/`, etc.), with multiple names/emails of the same contributor merged; upstream contributors from DDNet, TaterClient, etc. are credited in the Credits section below.
-## Build from source
-
-Install Git, CMake, Ninja, Rust with Cargo and Python 3. Install `fonttools` and `Pillow` in the Python environment used for the build.
-
-```sh
-git clone --recurse-submodules https://github.com/wxj881027/QmClient.git
-cd QmClient
-```
-
-For an existing checkout, run `git submodule update --init --recursive` from the repository root to fetch `ddnet-libs` and `vendor/minhook`.
-
-<details>
-<summary><strong>Windows x64 · PowerShell</strong></summary>
-
-Install the **Desktop development with C++** workload in Visual Studio 2022 or Build Tools. The wrapper loads the MSVC environment for each command.
-
-```powershell
-.\qmclient_scripts\cmake-windows.cmd -G Ninja -S . -B cmake-build-fast -DCMAKE_BUILD_TYPE=Release -DIPO=OFF -DDOWNLOAD_GTEST=ON
-.\qmclient_scripts\cmake-windows.cmd --build cmake-build-fast --target game-client -j 8
-```
-
-Run `cmake-build-fast/DDNet.exe` after the build finishes.
-
-</details>
-
-<details>
-<summary><strong>Linux · Ubuntu</strong></summary>
-
-Install a C/C++ compiler, the packages in the [Ubuntu dependency list](.github/actions/linux-deps/action.yml) and `libdbus-1-dev`.
-
-```sh
-cmake -G Ninja -S . -B cmake-build-fast -DCMAKE_BUILD_TYPE=Release -DIPO=OFF -DDOWNLOAD_GTEST=ON
-cmake --build cmake-build-fast --target game-client -j 8
-```
-
-</details>
-
-<details>
-<summary><strong>macOS · Metal</strong></summary>
-
-Install Xcode and the Homebrew packages listed under `Install macOS dependencies` in the [build workflow](.github/workflows/build.yml).
-
-```sh
-cmake -G Ninja -S . -B cmake-build-fast -DCMAKE_BUILD_TYPE=Release -DIPO=OFF -DDOWNLOAD_GTEST=ON \
-  -DPREFER_BUNDLED_LIBS=OFF -DVULKAN=OFF -DMETAL=ON -DCMAKE_OSX_SYSROOT="$(xcrun --sdk macosx --show-sdk-path)"
-cmake --build cmake-build-fast --target game-client -j 8
-```
-
-</details>
-
-<details>
-<summary><strong>Run the C++ and Rust tests</strong></summary>
-
-With the configuration above, `run_tests` runs both suites. To run just one, substitute `run_cxx_tests` or `run_rust_tests`.
-
-**Windows**
-
-```powershell
-.\qmclient_scripts\cmake-windows.cmd --build cmake-build-fast --target run_tests -j 8
-```
-
-**Linux / macOS**
-
-```sh
-cmake --build cmake-build-fast --target run_tests -j 8
-```
-
-</details>
 <a id="thanks"></a>
 
 Special thanks to Magnus Auvinen (Teeworlds), Shereef Marzouk (DDRace), Dennis Felsing (DDNet) and all contributors to Teeworlds, DDRace, DDNet, TaterClient, RClient, Best Client and Cactus Client.
