@@ -5,6 +5,7 @@
 /* (c) Magnus Auvinen. See licence.txt in the root of the distribution for more information. */
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 #include "menus.h"
+#include "steam_game.h"
 
 #include <base/dbg.h>
 #include <base/log.h>
@@ -6294,6 +6295,91 @@ void CMenus::RenderServerbrowserToolBox(CUIRect ToolBox)
 
 void CMenus::RenderServerbrowser(CUIRect MainView, bool DrawBackground)
 {
+	if(g_Config.m_UiPage == PAGE_LAN)
+	{
+		static CButtonContainer s_Host, s_Join, s_Copy, s_Close;
+		static SPopupMenuId s_Popup;
+		static CLineInputBuffered<48> s_Code;
+		static int64_t s_CopiedUntil = 0;
+		CUIRect Row, Left, Right, Status;
+		MainView.HSplitTop(26.0f, &Row, &MainView);
+		MainView.HSplitTop(4.0f, nullptr, &MainView);
+		const float Width = std::min(145.0f, Row.w * 0.28f);
+		Row.VSplitRight(Width, &Row, &Right);
+		Row.VSplitRight(4.0f, &Row, nullptr);
+		Row.VSplitRight(Width, &Status, &Left);
+		Status.VMargin(6.0f, &Status);
+		auto &Game = g_SteamGame;
+		auto &Server = GameClient()->m_LocalServer;
+		const auto Context = SettingsUiContext("steam_lan");
+		if(!Game.Active())
+		{
+			Ui()->DoLabel(&Status, Game.m_pError ? Localize(Game.m_pError) : Localize("Steam multiplayer"), 13.0f, TEXTALIGN_ML);
+			if(ui_widget::SecondaryButton(Context, &s_Host, Localize("Host via Steam"), Left))
+			{
+				if(Server.IsServerRunning())
+					Game.m_pError = "Stop the local server first";
+				else if(Game.Begin(nullptr) && !Server.RunServer({"sv_register 0", "bindaddr 127.0.0.1", "sv_port 0"}, false))
+					Game.Stop("Server could not be started");
+			}
+			if(ui_widget::PrimaryButton(Context, &s_Join, Localize("Join by code"), Right))
+			{
+				s_Code.Set("");
+				Game.m_pError = nullptr;
+				const CUIRect *pScreen = Ui()->Screen();
+				Ui()->DoPopupMenu(&s_Popup, (pScreen->w - 284.0f) * 0.5f, (pScreen->h - 124.0f) * 0.5f, 284.0f, 124.0f, this,
+					[](void *pContext, CUIRect View, bool Active) {
+						auto *pMenus = static_cast<CMenus *>(pContext);
+						static CButtonContainer s_Cancel, s_Confirm;
+						const auto Ctx = pMenus->SettingsUiContext("steam_join");
+						CUIRect Title, Field, Error, Buttons, Cancel, Confirm;
+						View.Margin(6.0f, &View);
+						View.HSplitTop(21.0f, &Title, &View);
+						View.HSplitTop(24.0f, &Field, &View);
+						View.HSplitTop(22.0f, &Error, &View);
+						View.HSplitTop(23.0f, &Buttons, nullptr);
+						Buttons.VSplitMid(&Cancel, &Confirm, 4.0f);
+						pMenus->Ui()->DoLabel(&Title, Localize("Steam server code"), 14.0f, TEXTALIGN_ML);
+						ui_widget::SInputFieldOptions Opt;
+						Opt.m_FontSize = 14.0f;
+						Opt.m_Clearable = true;
+						ui_widget::InputField(Ctx, &s_Code, Field, Opt);
+						if(g_SteamGame.m_pError)
+							pMenus->Ui()->DoLabel(&Error, Localize(g_SteamGame.m_pError), 11.0f, TEXTALIGN_ML);
+						if(ui_widget::SecondaryButton(Ctx, &s_Cancel, Localize("Cancel"), Cancel) || (Active && pMenus->Ui()->ConsumeHotkey(CUi::HOTKEY_ESCAPE)))
+							return CUi::POPUP_CLOSE_CURRENT;
+						if((ui_widget::PrimaryButton(Ctx, &s_Confirm, Localize("Connect"), Confirm) || (Active && pMenus->Ui()->ConsumeHotkey(CUi::HOTKEY_ENTER))) && g_SteamGame.Begin(s_Code.GetString()))
+							return CUi::POPUP_CLOSE_CURRENT;
+						return CUi::POPUP_KEEP_OPEN;
+					}, FriendsPopupProperties());
+			}
+		}
+		else
+		{
+			const char *pStatus = Game.m_Host ? Localize("Starting Steam server…") : Localize("Connecting via Steam…");
+			if(Game.m_Host && Game.Ready())
+			{
+				pStatus = Game.Code();
+				static CButtonContainer s_Play;
+				CUIRect Play;
+				Status.VSplitRight(std::min(100.0f, Status.w * 0.4f), &Status, &Play);
+				if(ui_widget::SecondaryButton(Context, &s_Play, Localize("Play"), Play))
+					Server.Connect();
+				if(ui_widget::PrimaryButton(Context, &s_Copy, time_get() < s_CopiedUntil ? Localize("Copied") : Localize("Copy code"), Left))
+				{
+					Input()->SetClipboardText(Game.Code());
+					s_CopiedUntil = time_get() + 2 * time_freq();
+				}
+			}
+			Ui()->DoLabel(&Status, pStatus, 14.0f, TEXTALIGN_ML);
+			if(ui_widget::SecondaryButton(Context, &s_Close, Game.m_Host ? Localize("Stop server") : Localize("Leave room"), Right))
+			{
+				if(Game.m_Host)
+					Server.KillServer();
+				Game.Stop();
+			}
+		}
+	}
 	m_SelectedServerIndex = -1;
 	// 关注区先处理提交并消费 Enter。输入框失焦后仍用本帧开始时的焦点阻止连接。
 	const bool TextInputWasActive = CLineInput::GetActiveInput() != nullptr;

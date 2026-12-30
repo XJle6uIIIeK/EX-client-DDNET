@@ -22895,3 +22895,48 @@ Restore part from saved pack
 
 Part restored from the saved pack.
 == Деталь восстановлена из сохранённого пака.
+
+Steam multiplayer
+== Игра через Steam
+
+Host via Steam
+== Создать в Steam
+
+Join by code
+== Войти по коду
+
+Steam server code
+== Код сервера Steam
+
+Starting Steam server…
+== Запуск сервера Steam…
+
+Connecting via Steam…
+== Подключение через Steam…
+
+Copy code
+== Скопировать код
+
+Leave room
+== Выйти из комнаты
+
+Steam P2P is unavailable
+== Steam P2P недоступен. Проверьте Steam.
+
+Stop the local server first
+== Сначала остановите локальный сервер
+
+Invalid server code
+== Неверный код сервера
+
+Steam server unavailable or code expired
+== Сервер недоступен или код устарел
+
+Steam room closed
+== Комната Steam закрыта
+
+Could not open the local Steam relay
+== Не удалось открыть локальный порт
+
+Steam server did not report its port
+== Сервер не сообщил порт. Обновите сервер.

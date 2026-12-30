@@ -32,6 +32,9 @@ inline std::function<void()> BackgroundEditor;
 struct CTransport
 {
 	CTransport *m_pOther = nullptr;
+	CTransport *m_pThird = nullptr;
+	bool m_Relay = false;
+	bool Active() const { return m_Relay ? !m_Editor.empty() : NetworkEnabled(); }
 	void *m_pFriends = nullptr;
 	void *m_pNetwork = nullptr;
 	void *m_pMatch = nullptr;
@@ -78,13 +81,13 @@ struct CTransport
 
 	bool Allowed(Id User) const
 	{
-		return NetworkEnabled() && m_Lobby && std::find(m_vUsers.begin(), m_vUsers.end(), User) != m_vUsers.end();
+		return Active() && m_Lobby && std::find(m_vUsers.begin(), m_vUsers.end(), User) != m_vUsers.end();
 	}
 
 	void Scan()
 	{
 		std::vector<Id> vFound;
-		if(NetworkEnabled() && m_Lobby)
+		if(Active() && m_Lobby)
 		{
 			const int Num = std::min(Count(m_pMatch, m_Lobby), 64);
 			for(int i = 0; i < Num; ++i)
@@ -99,7 +102,7 @@ struct CTransport
 		}
 		for(Id User : m_vUsers)
 			if(std::find(vFound.begin(), vFound.end(), User) == vFound.end())
-				if(!m_pOther || !m_pOther->Allowed(User))
+				if((!m_pOther || !m_pOther->Allowed(User)) && (!m_pThird || !m_pThird->Allowed(User)))
 					Close(m_pNetwork, User);
 		m_vUsers.swap(vFound);
 	}
@@ -157,12 +160,12 @@ struct CTransport
 			return;
 		int Value;
 		std::memcpy(&Value, aData, 4);
-		const bool Current = NetworkEnabled() && !m_Key.empty() && m_Key == m_RequestKey;
+		const bool Current = Active() && !m_Key.empty() && m_Key == m_RequestKey;
 		if(Type == LIST)
 		{
 			if(m_DirectoryRequest)
 			{
-				if(!NetworkEnabled() || !m_Editor.empty())
+				if(!Active() || !m_Editor.empty())
 					return;
 				m_Directory.clear();
 				for(int i = 0; i < std::min(Value, 50); ++i)
@@ -230,7 +233,7 @@ struct CTransport
 	{
 		if(!m_pNetwork)
 			return;
-		const std::string Context = !NetworkEnabled() ? "" : !m_Editor.empty() ? "map:" + m_Editor : m_Server.empty() ? "" : PrivateRoom.empty() ? "game:" + m_Server : PrivateRoom;
+		const std::string Context = !Active() ? "" : !m_Editor.empty() ? (m_Relay ? "relay:" : "map:") + m_Editor : m_Server.empty() ? "" : PrivateRoom.empty() ? "game:" + m_Server : PrivateRoom;
 		if(Context != m_Context || (m_Key.empty() && !Context.empty()))
 		{
 			Drop();
@@ -240,11 +243,12 @@ struct CTransport
 		const auto Now = time_get();
 		if(m_Call && Now >= m_Deadline)
 			m_Call = 0;
-		if(!NetworkEnabled() || Now >= m_DirectoryExpires)
+		if(!Active() || Now >= m_DirectoryExpires)
 			m_Directory.clear();
 		// Steam allows one lobby list request at a time. Joining takes priority.
-		const bool OtherSearching = m_pOther && m_pOther->m_Call && m_pOther->m_Callback == LIST;
-		if(!OtherSearching && !m_Call && NetworkEnabled() && m_Browsing && m_Editor.empty() && Now >= m_NextDirectory &&
+		const bool OtherSearching = (m_pOther && m_pOther->m_Call && m_pOther->m_Callback == LIST) ||
+			(m_pThird && m_pThird->m_Call && m_pThird->m_Callback == LIST);
+		if(!OtherSearching && !m_Call && Active() && m_Browsing && m_Editor.empty() && Now >= m_NextDirectory &&
 			(m_Key.empty() || (m_Lobby && Now < m_NextSearch)))
 		{
 			Filter(m_pMatch, "ex_game_v1", "1", 0);
@@ -292,7 +296,7 @@ struct CTransport
 		if(OtherSearching || m_Call || Now < m_NextSearch || (m_Lobby && !m_Editor.empty()))
 			return;
 		if(!m_Editor.empty() && m_Host)
-			Start(Create(m_pMatch, 3, 4), CREATED);
+			Start(Create(m_pMatch, 3, m_Relay ? 16 : 4), CREATED);
 		else
 		{
 			Filter(m_pMatch, TAG, m_Key.c_str(), 0);
@@ -301,5 +305,5 @@ struct CTransport
 		}
 	}
 };
-inline CTransport Transport, EditorTransport;
+inline CTransport Transport, EditorTransport, RelayTransport;
 }

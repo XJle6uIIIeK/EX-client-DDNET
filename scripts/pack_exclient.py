@@ -10,7 +10,7 @@ release_dir = Path(__file__).with_name("release_files")
 excluded.update({"ex-nmt-hook64.dll", "ex-nmt-bootstrap.dll"})
 root_files = {name: (release_dir / name).read_bytes()
               for name in ("storage.cfg", "license.txt", "steam_appid.txt")}
-files = {p.relative_to(build): p for p in (build / "DDNet.exe", *build.glob("*.dll"))
+files = {p.relative_to(build): p for p in (build / "DDNet.exe", build / "DDNet-Server.exe", *build.glob("*.dll"))
          if p.name not in excluded}
 for path in (build / "data").rglob("*"):
     relative = path.relative_to(build)
@@ -42,4 +42,5 @@ with zipfile.ZipFile(archive) as release:
     assert "exclient/data/exclient/gui_logo.png" in release.namelist()
     assert all("/qmclient/" not in n and "/qm/" not in n and not n.endswith("/notices.txt") for n in release.namelist())
     assert release.read("exclient/DDNet.exe") == (build / "DDNet.exe").read_bytes()
+    assert release.read("exclient/DDNet-Server.exe") == (build / "DDNet-Server.exe").read_bytes()
     print(archive, len(release.namelist()), archive.stat().st_size)

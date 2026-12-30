@@ -271,6 +271,14 @@ namespace
 				}
 				ExPeers::EditorTransport = T;
 				ExPeers::EditorTransport.m_Server.clear();
+				auto &Relay = ExPeers::RelayTransport;
+				Relay = T;
+				Relay.m_Server.clear();
+				Relay.m_Browsing = false;
+				Relay.m_Relay = true;
+				Relay.m_pOther = &T;
+				Relay.m_pThird = &ExPeers::EditorTransport;
+				T.m_pThird = ExPeers::EditorTransport.m_pThird = &Relay;
 				T.m_pOther = &ExPeers::EditorTransport;
 				ExPeers::EditorTransport.m_pOther = &T;
 			}
@@ -293,6 +301,8 @@ namespace
 		}
 		~CSteam() override
 		{
+			ExPeers::RelayTransport.Drop();
+			ExPeers::RelayTransport = {};
 			ExPeers::EditorTransport.Drop();
 			ExPeers::EditorTransport = {};
 			ExPeers::Transport.Drop();
@@ -360,6 +370,7 @@ namespace
 		{
 			if(!ExPeers::Transport.m_pNetwork && time_get() >= m_NextBind && ExPeers::NetworkEnabled())
 				BindPeers();
+			ExPeers::RelayTransport.Update();
 			ExPeers::EditorTransport.Update();
 			ExPeers::Transport.Update(m_PrivateRoom);
 			const auto PreviousLobby = ExPeers::Transport.m_Lobby;
@@ -370,6 +381,7 @@ namespace
 				switch(Callback.m_iCallback)
 				{
 				case 703: // SteamAPICallCompleted_t
+					ExPeers::RelayTransport.Complete(m_SteamPipe, Callback.m_pubParam, Callback.m_cubParam);
 					ExPeers::EditorTransport.Complete(m_SteamPipe, Callback.m_pubParam, Callback.m_cubParam);
 					ExPeers::Transport.Complete(m_SteamPipe, Callback.m_pubParam, Callback.m_cubParam);
 					break;
@@ -384,7 +396,10 @@ namespace
 					auto &Editor = ExPeers::EditorTransport;
 					if(User && Editor.m_Lobby && !Editor.Allowed(User))
 						Editor.Scan();
-					if(User && (T.Allowed(User) || Editor.Allowed(User)))
+					auto &Relay = ExPeers::RelayTransport;
+					if(User && Relay.m_Lobby && !Relay.Allowed(User))
+						Relay.Scan();
+					if(User && (T.Allowed(User) || Editor.Allowed(User) || Relay.Allowed(User)))
 						T.Accept(T.m_pNetwork, User);
 					break;
 				}

@@ -3362,6 +3362,8 @@ void CServer::UpdateDebugDummies(bool ForceDisconnect)
 	m_PreviousDebugDummies = ForceDisconnect ? 0 : g_Config.m_DbgDummies;
 }
 
+static bool s_SteamLocal = false;
+
 int CServer::Run()
 {
 	if(m_RunServer == UNINITIALIZED)
@@ -3437,7 +3439,14 @@ int CServer::Run()
 
 	// start server
 	NETADDR BindAddr;
-	if(g_Config.m_Bindaddr[0] == '\0')
+	if(s_SteamLocal)
+	{
+		mem_zero(&BindAddr, sizeof(BindAddr));
+		BindAddr.ip[0] = 127;
+		BindAddr.ip[3] = 1;
+		str_copy(g_Config.m_SvRegister, "0");
+	}
+	else if(g_Config.m_Bindaddr[0] == '\0')
 	{
 		mem_zero(&BindAddr, sizeof(BindAddr));
 	}
@@ -3446,7 +3455,7 @@ int CServer::Run()
 		log_error("server", "The configured bindaddr '%s' cannot be resolved", g_Config.m_Bindaddr);
 		return -1;
 	}
-	BindAddr.type = Config()->m_SvIpv4Only ? (NETTYPE_IPV4 | NETTYPE_WEBSOCKET_IPV4) : NETTYPE_ALL;
+	BindAddr.type = s_SteamLocal ? NETTYPE_IPV4 : Config()->m_SvIpv4Only ? (NETTYPE_IPV4 | NETTYPE_WEBSOCKET_IPV4) : NETTYPE_ALL;
 
 	int Port = Config()->m_SvPort;
 	for(BindAddr.port = Port != 0 ? Port : 8303; !m_NetServer.Open(BindAddr, &m_ServerBan, Config()->m_SvMaxClients, Config()->m_SvMaxClientsPerIp); BindAddr.port++)
@@ -3464,7 +3473,8 @@ int CServer::Run()
 	WritePortFile();
 
 #if defined(CONF_UPNP)
-	m_UPnP.Open(BindAddr);
+	if(!s_SteamLocal)
+		m_UPnP.Open(BindAddr);
 #endif
 
 	if(!m_pHttp->Init(std::chrono::seconds{2}))
@@ -4801,6 +4811,11 @@ void CServer::RegisterCommands()
 	m_pHttp = Kernel()->RequestInterface<IEngineHttp>();
 
 	// register console commands
+	// Only this launch mode acknowledges the port file requested by the Steam relay.
+	Console()->Register("ex_steam_host", "i[pid]", CFGFLAG_SERVER, [](IConsole::IResult *pResult, void *) {
+		s_SteamLocal = true;
+		str_format(g_Config.m_SvPortFile, sizeof(g_Config.m_SvPortFile), "local_server_port.%d.txt", pResult->GetInteger(0));
+	}, this, "Bind a private Steam game to IPv4 loopback");
 	Console()->Register("kick", "v[id] ?r[reason]", CFGFLAG_SERVER, ConKick, this, "Kick player with specified id for any reason");
 	Console()->Register("status", "?r[name]", CFGFLAG_SERVER, ConStatus, this, "List players containing name or all players");
 	Console()->Register("shutdown", "?r[reason]", CFGFLAG_SERVER, ConShutdown, this, "Shut down");

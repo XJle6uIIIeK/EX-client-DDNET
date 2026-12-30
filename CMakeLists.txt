@@ -4488,6 +4488,7 @@ if(CLIENT)
     components/spectator.h
     components/statboard.cpp
     components/statboard.h
+    components/steam_game.h
     components/system_media_controls.cpp
     components/system_media_controls.h
     components/system_media_controls_timeline.h

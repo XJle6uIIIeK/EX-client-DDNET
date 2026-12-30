@@ -1,4 +1,5 @@
 #include "local_server.h"
+#include "steam_game.h"
 
 #include <base/fs.h>
 #include <base/log.h>
@@ -88,7 +89,10 @@ bool CLocalServer::RunServer(const std::vector<const char *> &vpArguments, bool 
 
 	char aPortFile[IO_MAX_PATH_LENGTH];
 	char aPortFileCommand[IO_MAX_PATH_LENGTH + 16];
-	str_format(aPortFileCommand, sizeof(aPortFileCommand), "sv_port_file %s", PortFile(aPortFile, sizeof(aPortFile)));
+	if(g_SteamGame.m_Host)
+		str_format(aPortFileCommand, sizeof(aPortFileCommand), "ex_steam_host %d", pid());
+	else
+		str_format(aPortFileCommand, sizeof(aPortFileCommand), "sv_port_file %s", PortFile(aPortFile, sizeof(aPortFile)));
 
 #if defined(CONF_PLATFORM_ANDROID)
 	if(!m_Launch.TryPrepare(vpArguments.data(), vpArguments.size(), aAuthCommand, ConnectWhenReady, aPortFileCommand))
@@ -140,6 +144,8 @@ bool CLocalServer::RunServer(const std::vector<const char *> &vpArguments, bool 
 			GameClient()->m_Menus.ForceRefreshLanPage();
 			if(ConnectWhenReady)
 				Connect();
+			else if(g_SteamGame.m_Host)
+				WaitForPort();
 			return true;
 		}
 		else
@@ -238,11 +244,27 @@ void CLocalServer::Update()
 			else if(Waiting > std::chrono::seconds(5))
 			{
 				// 服务端在跑却没写端口文件，多半是没有写权限；退回默认 LAN 端口。
+				if(g_SteamGame.m_Host)
+				{
+					g_SteamGame.Stop("Steam server did not report its port");
+					KillServer();
+					return;
+				}
 				m_Port = IServerBrowser::LAN_PORT_BEGIN;
 				m_WaitingForPort = false;
 				mem_zero(m_aRconPassword, sizeof(m_aRconPassword));
 			}
 		}
+	}
+
+	if(g_SteamGame.m_Host && (!IsServerRunning() || IsServerStopping()))
+		g_SteamGame.Stop("Steam room closed");
+	const bool WasHosting = g_SteamGame.m_Host;
+	g_SteamGame.Update(Client(), m_Port);
+	if(WasHosting && !g_SteamGame.m_Host)
+	{
+		KillServer();
+		return;
 	}
 
 	if(m_ConnectRequested)
@@ -257,7 +279,7 @@ void CLocalServer::Update()
 		{
 			m_ConnectRequested = false;
 			char aAddress[32];
-			str_format(aAddress, sizeof(aAddress), "localhost:%d", m_Port);
+			str_format(aAddress, sizeof(aAddress), "%s:%d", g_SteamGame.m_Host ? "127.0.0.1" : "localhost", m_Port);
 			Client()->Connect(aAddress);
 		}
 	}
@@ -300,6 +322,8 @@ void CLocalServer::Update()
 
 void CLocalServer::KillServer()
 {
+	if(g_SteamGame.m_Host)
+		g_SteamGame.Stop();
 #if defined(CONF_PLATFORM_ANDROID)
 	m_Launch.Reset();
 	StopAndroidServer();
@@ -387,6 +411,8 @@ void CLocalServer::RconAuthIfPossible()
 		IsServerStopping() ||
 		m_aRconPassword[0] == '\0' ||
 		Client()->ServerAddress() == nullptr ||
+		Client()->ServerAddress()->port != m_Port ||
+		(g_SteamGame.Active() && !g_SteamGame.m_Host) ||
 		!net_addr_is_local(Client()->ServerAddress()))
 	{
 		return;
