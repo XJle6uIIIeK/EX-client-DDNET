@@ -6,6 +6,7 @@
 #include "auto_map.h"
 #include "collab_camera.h"
 #include "steam_collab.h"
+#include "studio.h"
 #include "collab_merge.h"
 #include "editor_actions.h"
 #include "entity_bg_export.h"
@@ -3803,6 +3804,7 @@ bool CEditor::IsCollabMapActive() const
 
 void CEditor::ResetCollabSession()
 {
+	EditorStudio::ResetRoom(m_pCollabMap);
 	ExPeers::BackgroundEditor = {};
 	if(m_pSteamCollab)
 	{
@@ -4127,6 +4129,8 @@ bool CEditor::LoadCollabSnapshot(const char *pFilename, int StorageType, bool Fo
 
 void CEditor::UpdateCollab()
 {
+	if(auto *pGame = static_cast<CGameClient *>(Kernel()->RequestInterface<IGameClient>()))
+		EditorStudio::Update(*this, pGame->m_LocalServer);
 	if(!m_pSteamCollab)
 		return;
 	if(!IsCollabMapActive())
@@ -4530,6 +4534,7 @@ void CEditor::RenderMenubar(CUIRect MenuBar)
 	MenuBar.VSplitRight(UtilityGap, &MenuBar, nullptr);
 	MenuBar.VSplitRight(UtilityButtonWidth, &MenuBar, &Help);
 	MenuBar.VSplitRight(UtilityGap, &MenuBar, nullptr);
+	EditorStudio::Toolbar(*this, MenuBar);
 	MenuBar.VSplitLeft(MenuBar.w * 0.35f, &MenuBar, &Info);
 	MenuBar.VSplitRight(std::clamp(MenuBar.w, 0.0f, UtilityGap), &MenuBar, nullptr);
 
@@ -4558,7 +4563,7 @@ void CEditor::RenderMenubar(CUIRect MenuBar)
 	if(Info.w > 0.0f)
 	{
 		Props.m_MaxWidth = Info.w;
-		Props.m_EnableWidthCheck = false;
+		Props.m_EnableWidthCheck = true;
 		Ui()->DoLabel(&Info, aBuf, ui_token::font::SMALL, TEXTALIGN_MR, Props);
 	}
 
@@ -4606,7 +4611,7 @@ void CEditor::Render()
 	// render checker
 	RenderBackground(View, m_CheckerTexture, 32.0f, 1.0f);
 
-	CUIRect MenuBar, ModeBar, ToolBar, StatusBar, ExtraEditor, ToolBox;
+	CUIRect MenuBar, ModeBar, ToolBar, StatusBar, ExtraEditor, ToolBox, StudioPanel{};
 	m_ShowPicker = m_Mode == MODE_LAYERS &&
 		       m_Dialog == DIALOG_NONE &&
 		       CLineInput::GetActiveInput() == nullptr &&
@@ -4622,6 +4627,8 @@ void CEditor::Render()
 		View.VSplitLeft(m_ToolBoxWidth, &ToolBox, &View);
 
 		View.HSplitBottom(16.0f, &View, &StatusBar);
+		if(!m_ShowPicker && m_Mode == MODE_LAYERS)
+			StudioPanel = EditorStudio::Layout(*this, View);
 		if(!m_ShowPicker && m_ActiveExtraEditor != EXTRAEDITOR_NONE)
 			View.HSplitBottom(m_aExtraEditorSplits[(int)m_ActiveExtraEditor], &View, &ExtraEditor);
 	}
@@ -4798,6 +4805,8 @@ void CEditor::Render()
 	if(m_GuiActive)
 	{
 		RenderMenubar(MenuBar);
+		if(StudioPanel.w > 0)
+			EditorStudio::Panel(*this, StudioPanel);
 		RenderModebar(ModeBar);
 		if(!m_ShowPicker)
 		{
@@ -5561,6 +5570,7 @@ void CEditor::HandleWriterFinishJobs()
 	const bool CollabSnapshotJob = m_CollabSnapshotSavePending && m_pCollabSnapshotJob == pJob && pJob->Map() == m_pCollabMap && IsCollabMapValid();
 
 	const char *pErrorMessage = pJob->ErrorMessage();
+	EditorStudio::Saved(*this, pJob->RealFilename(), !pErrorMessage[0] && pJob->Map() == Map());
 	auto MapIt = std::find_if(m_vpMaps.begin(), m_vpMaps.end(), [&](const std::unique_ptr<CEditorMap> &pMap) {
 		return pMap.get() == pJob->Map();
 	});
@@ -6051,6 +6061,7 @@ void CEditor::CloseMap(size_t Index, bool Confirm)
 	if(m_vpMaps[Index].get() == m_pCloseMapAfterSave)
 		m_pCloseMapAfterSave = nullptr;
 	Ui()->ClosePopupMenu(&m_PopupMapTab);
+	EditorStudio::Forget(m_vpMaps[Index].get());
 	m_vpMaps.erase(m_vpMaps.begin() + Index);
 	if(m_vpMaps.empty())
 	{

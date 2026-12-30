@@ -39,6 +39,26 @@ class CEditorBrushDrawAction : public IEditorAction
 public:
 	CEditorBrushDrawAction(CEditorMap *pMap, int Group);
 	bool CaptureCollabTiles(std::string &State) const;
+	struct CFootprint
+	{
+		int m_Group = -1, m_X = 0, m_Y = 0, m_W = 0, m_H = 0;
+		bool m_aPixels[10][16]{};
+	};
+	const CFootprint &Footprint() const { return m_Footprint; }
+	std::shared_ptr<CEditorBrushDrawAction> Inverse() const;
+private:
+	CFootprint m_Footprint;
+	template<typename F> void VisitChanges(F Visit)
+	{
+		for(auto &Layer : m_vTileChanges)
+			Visit(Layer.second);
+		Visit(m_TeleTileChanges);
+		Visit(m_SpeedupTileChanges);
+		Visit(m_SwitchTileChanges);
+		Visit(m_TuneTileChanges);
+	}
+
+public:
 
 	void Undo() override;
 	void Redo() override;

@@ -4637,6 +4637,8 @@ if(CLIENT)
     editor_actions.cpp
     editor_actions.h
     steam_collab.h
+    studio.cpp
+    studio.h
     editor_history.cpp
     editor_history.h
     editor_object.cpp

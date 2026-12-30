@@ -22940,3 +22940,134 @@ Could not open the local Steam relay
 
 Steam server did not report its port
 == Сервер не сообщил порт. Обновите сервер.
+
+Blueprint name
+== Название чертежа
+
+Blueprint saved
+== Чертёж сохранён
+
+Blueprint sent
+== Чертёж отправлен
+
+Blueprints
+== Чертежи
+
+Check Steam
+== Проверь Steam
+
+Comments
+== Заметки
+
+Could not send blueprint
+== Не удалось отправить чертёж
+
+Delete a finished note first
+== Сначала удали готовую заметку
+
+Drag to select tiles before locking · 3 min
+== Выдели тайлы мышью. Блокировка действует 3 минуты.
+
+Follow creator
+== Следить за автором
+
+[Editor]
+History
+== История
+
+Join playtest
+== Войти в тест
+
+Leave a note at the center of the view
+== Заметка появится в центре экрана
+
+Linked edits
+== Есть правки
+
+Live playtest · Ctrl+Shift+E to return
+== Тест карты · Ctrl+Shift+E для возврата в редактор
+
+Lock selection
+== Заблокировать участок
+
+New blueprint received
+== Получен чертёж
+
+Open Collaboration to work with other players
+== Для совместной работы открой «Коллаб»
+
+Playtest cancelled
+== Тест отменён
+
+Reload and play
+== Обновить и играть
+
+Reopen
+== Вернуть
+
+Revert independent strokes without losing later edits
+== Отмени мазок, не затрагивая более поздние правки
+
+Save brush
+== Сохранить кисть
+
+Save to empty slot
+== В пустой слот
+
+Select tiles and save your brush
+== Выдели тайлы и сохрани кисть
+
+Share
+== Поделиться
+
+Start playtest
+== Начать тест
+
+Stop playtest
+== Завершить тест
+
+Stop the local server or check Steam
+== Останови локальный сервер и проверь Steam
+
+Unlock
+== Снять блокировку
+
+Use a smaller tile brush
+== Выбери кисть поменьше с тайлами
+
+Use brush
+== Взять кисть
+
+Use received brush
+== Взять присланную кисть
+
+Waiting for the host
+== Ждём запуска теста
+
+[Editor]
+Studio
+== Студия
+
+[Editor]
+Revert brush stroke
+== Отменить мазок
+
+[Editor]
+Team
+== Команда
+
+Pin panel
+== Закрепить панель
+
+No edits yet
+== Пока нет изменений
+
+No comments yet
+== Пока нет заметок
+
+[Editor]
+Collaboration
+== Коллаб
+
+Comment
+== Комментарий

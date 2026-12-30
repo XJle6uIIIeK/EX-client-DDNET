@@ -2,8 +2,11 @@
 
 #include "editor.h"
 #include "editor_actions.h"
+#include "studio.h"
 
 #include <engine/shared/config.h>
+#include <base/time.h>
+#include <base/str.h>
 
 void CEditorHistory::RecordAction(const std::shared_ptr<IEditorAction> &pAction)
 {
@@ -35,6 +38,21 @@ void CEditorHistory::RecordAction(const std::shared_ptr<IEditorAction> &pAction,
 		m_vpUndoActions.emplace_back(pAction);
 	else
 		m_vpUndoActions.emplace_back(std::make_shared<CEditorActionBulk>(Map(), std::vector<std::shared_ptr<IEditorAction>>{pAction}, pDisplay));
+	auto &Record = *m_vpUndoActions.back();
+	str_timestamp_format(Record.m_aTime, sizeof(Record.m_aTime), "%H:%M:%S");
+	str_copy(Record.m_aAuthor, g_Config.m_PlayerName[0] ? g_Config.m_PlayerName : "Player");
+}
+
+bool CEditorHistory::Redo()
+{
+	if(m_vpRedoActions.empty())
+		return false;
+	const auto pLastAction = m_vpRedoActions.back();
+	if(!EditorStudio::CanApply(*Editor(), pLastAction.get()) || !pLastAction->TryRedo())
+		return false;
+	m_vpUndoActions.emplace_back(pLastAction);
+	m_vpRedoActions.pop_back();
+	return true;
 }
 
 bool CEditorHistory::Undo()
@@ -43,6 +61,8 @@ bool CEditorHistory::Undo()
 		return false;
 
 	auto pLastAction = m_vpUndoActions.back();
+	if(!EditorStudio::CanApply(*Editor(), pLastAction.get()))
+		return false;
 	m_vpUndoActions.pop_back();
 
 	pLastAction->Undo();

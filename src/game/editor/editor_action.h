@@ -21,6 +21,9 @@ public:
 
 	const char *DisplayText() const { return m_aDisplayText; }
 
+char m_aAuthor[32]{};
+	char m_aTime[9]{};
+
 protected:
 	char m_aDisplayText[256];
 };

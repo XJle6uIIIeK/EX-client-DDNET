@@ -2,6 +2,7 @@
 
 #include "editor.h"
 #include "steam_collab.h"
+#include "studio.h"
 
 #include <engine/keys.h>
 #include <engine/shared/config.h>
@@ -183,7 +184,7 @@ void CEditor::DoMapEditor(CUIRect View)
 		View.w = View.h = Max;
 	}
 
-	const bool Inside = Ui()->MouseInside(&View);
+	const bool Inside = Ui()->MouseInside(&View) && (m_ShowPicker || !EditorStudio::HitNote(*this, View));
 
 	// fetch mouse position
 	float wx = MapView()->MouseWorldPos().x;
@@ -446,7 +447,11 @@ void CEditor::DoMapEditor(CUIRect View)
 								std::shared_ptr<CLayerTiles> pBrushTiles = std::static_pointer_cast<CLayerTiles>(pBrushLayer);
 
 								if((!pLayer->m_HasTele || pBrushTiles->m_HasTele) && (!pLayer->m_HasSpeedup || pBrushTiles->m_HasSpeedup) && (!pLayer->m_HasFront || pBrushTiles->m_HasFront) && (!pLayer->m_HasGame || pBrushTiles->m_HasGame) && (!pLayer->m_HasSwitch || pBrushTiles->m_HasSwitch) && (!pLayer->m_HasTune || pBrushTiles->m_HasTune))
-									pLayer->BrushDraw(pBrushTiles.get(), vec2(wx, wy));
+									{
+										const CUIRect Stroke{std::floor(wx / 32) * 32, std::floor(wy / 32) * 32, pBrushTiles->m_Width * 32.0f, pBrushTiles->m_Height * 32.0f};
+										if(!EditorStudio::Locked(*this, Stroke))
+											pLayer->BrushDraw(pBrushTiles.get(), vec2(wx, wy));
+									}
 							}
 							else
 							{
@@ -474,6 +479,8 @@ void CEditor::DoMapEditor(CUIRect View)
 						else
 						{
 							// TODO: do all layers
+							if(!m_ShowPicker)
+								EditorStudio::Select(*this, r);
 							int Grabs = 0;
 							for(size_t k = 0; k < NumEditLayers; k++)
 								Grabs += apEditLayers[k].second->BrushGrab(m_pBrush.get(), r);
@@ -526,7 +533,8 @@ void CEditor::DoMapEditor(CUIRect View)
 						for(size_t k = 0; k < NumEditLayers; k++)
 						{
 							std::shared_ptr<CLayer> pBrushLayer = BrushEmpty ? nullptr : FindBrushLayer(m_pBrush, apEditLayers[k].second, m_pBrush->m_vpLayers.size() != NumEditLayers ? 0 : k);
-							apEditLayers[k].second->FillWithBrush(BrushEmpty, pBrushLayer.get(), r);
+							if(!EditorStudio::Locked(*this, r))
+								apEditLayers[k].second->FillWithBrush(BrushEmpty, pBrushLayer.get(), r);
 						}
 						auto pAction = std::make_shared<CEditorBrushDrawAction>(Map(), Map()->m_SelectedGroup);
 						if(!pAction->IsEmpty())
@@ -564,7 +572,10 @@ void CEditor::DoMapEditor(CUIRect View)
 						{
 							const auto &[LayerIndex, pTargetLayer] = apEditLayers[k];
 							std::shared_ptr<CLayer> pBrushLayer = FindBrushLayer(m_pBrush, pTargetLayer, m_pBrush->m_vpLayers.size() != NumEditLayers ? 0 : k);
-							pTargetLayer->PlaceBrush(pBrushLayer.get(), vec2(wx, wy), LayerIndex);
+							float W = 0, H = 0;
+							m_pBrush->GetSize(&W, &H);
+							if(!EditorStudio::Locked(*this, {std::floor(wx / 32) * 32, std::floor(wy / 32) * 32, W, H}))
+								pTargetLayer->PlaceBrush(pBrushLayer.get(), vec2(wx, wy), LayerIndex);
 						}
 					}
 
@@ -848,6 +859,8 @@ void CEditor::DoMapEditor(CUIRect View)
 	}
 
 	Ui()->MapScreen();
+	if(!m_ShowPicker)
+		EditorStudio::Render(*this, View);
 	if(m_pSteamCollab && m_CollabState == ECollabState::CONNECTED && IsCollabMapActive() && !m_ShowPicker)
 	{
 		const auto Op = Map()->m_MapViewState.m_ActiveOp;

@@ -98,6 +98,27 @@ CEditorBrushDrawAction::CEditorBrushDrawAction(CEditorMap *pMap, int Group) :
 		}
 	}
 
+	auto &F = m_Footprint;
+	F.m_Group = m_Group;
+	VisitChanges([&](const auto &Changes) {
+		for(const auto &[Y, Row] : Changes)
+		{
+			if(Row.empty())
+				continue;
+			const int X = Row.begin()->first;
+			const int Right = std::max(Row.rbegin()->first + 1, F.m_X + F.m_W);
+			const int Bottom = std::max(Y + 1, F.m_Y + F.m_H);
+			F.m_X = F.m_W ? std::min(F.m_X, X) : X;
+			F.m_Y = F.m_H ? std::min(F.m_Y, Y) : Y;
+			F.m_W = Right - F.m_X;
+			F.m_H = Bottom - F.m_Y;
+		}
+	});
+	VisitChanges([&](const auto &Changes) {
+		for(const auto &[Y, Row] : Changes)
+			for(const auto &Tile : Row)
+				F.m_aPixels[(Y - F.m_Y) * 10 / F.m_H][(Tile.first - F.m_X) * 16 / F.m_W] = true;
+	});
 	SetInfos();
 	str_format(m_aDisplayText, sizeof(m_aDisplayText), Localize("Brush draw (x%d) on %d layers", "Editor"), m_TotalTilesDrawn, m_TotalLayers);
 }
@@ -208,6 +229,18 @@ void CEditorBrushDrawAction::SetInfos()
 	m_TotalLayers += !m_SwitchTileChanges.empty();
 	m_TotalLayers += !m_TeleTileChanges.empty();
 	m_TotalLayers += !m_TuneTileChanges.empty();
+}
+
+std::shared_ptr<CEditorBrushDrawAction> CEditorBrushDrawAction::Inverse() const
+{
+	auto pInverse = std::make_shared<CEditorBrushDrawAction>(*this);
+	pInverse->VisitChanges([](auto &Changes) {
+		for(auto &Row : Changes)
+			for(auto &Tile : Row.second)
+				std::swap(Tile.second.m_Previous, Tile.second.m_Current);
+	});
+	str_copy(pInverse->m_aDisplayText, Localize("Revert brush stroke", "Editor"));
+	return pInverse;
 }
 
 bool CEditorBrushDrawAction::IsEmpty()
