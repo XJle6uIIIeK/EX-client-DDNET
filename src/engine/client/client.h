@@ -219,6 +219,8 @@ class CClient : public IClient, public CDemoPlayer::IListener
 	IEngineHttp *m_pHttp = nullptr;
 
 	CNetClient m_aNetClient[NUM_CONNS];
+	bool m_aLoopbackSocket[NUM_CONNS]{};
+	bool RestoreGameSockets();
 	CDemoPlayer m_DemoPlayer;
 	CDemoRecorder m_aDemoRecorders[RECORDER_MAX];
 	CDemoRecorder m_aDemoRecordersSixup[RECORDER_MAX];

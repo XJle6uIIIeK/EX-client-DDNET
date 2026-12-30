@@ -1653,6 +1653,8 @@ void CClient::ConnectInternal(const char *pAddress, const char *pPassword, bool 
 	m_LastSilentDisconnectHadDummy = false;
 	mem_zero(m_aLastSilentDisconnectPassword, sizeof(m_aLastSilentDisconnectPassword));
 	DisconnectInternal();
+	if(!RestoreGameSockets())
+		return;
 	dbg_assert(m_State == IClient::STATE_OFFLINE, "Disconnect must ensure that client is offline");
 
 	if(pAddress != m_aConnectAddressStr)
@@ -1664,7 +1666,10 @@ void CClient::ConnectInternal(const char *pAddress, const char *pPassword, bool 
 
 	try
 	{
-		m_pConnectionLookup = std::make_shared<CConnectionLookupJob>(m_aConnectAddressStr, m_aNetClient[CONN_MAIN].NetType(), m_ConnectionGeneration, LastAddr, pPassword, UseSilentPassword || IsJoinWatchdogRetry);
+		// A configured external interface may only offer one address family.
+		const bool LocalAddress = str_startswith(m_aConnectAddressStr, "127.0.0.1:") || str_startswith(m_aConnectAddressStr, "[::1]:");
+		const int LookupType = LocalAddress ? NETTYPE_ALL : m_aNetClient[CONN_MAIN].NetType();
+		m_pConnectionLookup = std::make_shared<CConnectionLookupJob>(m_aConnectAddressStr, LookupType, m_ConnectionGeneration, LastAddr, pPassword, UseSilentPassword || IsJoinWatchdogRetry);
 	}
 	catch(const std::bad_alloc &)
 	{
@@ -1701,6 +1706,32 @@ void CClient::PollConnectionLookup()
 		Warning.m_AutoHide = false;
 		AddWarning(Warning);
 		return;
+	}
+
+	// Steam's private server and guest relay both listen on loopback. Windows
+	// cannot route a datagram from a LAN-bound socket to that interface.
+	if(NumConnectAddrs == 1)
+	{
+		NETADDR Bind = aConnectAddrs[0];
+		Bind.type &= NETTYPE_IPV4 | NETTYPE_IPV6;
+		Bind.port = 0;
+		const NETADDR Loopback4{NETTYPE_IPV4, {127, 0, 0, 1}, 0};
+		NETADDR Loopback6{};
+		Loopback6.type = NETTYPE_IPV6;
+		Loopback6.ip[15] = 1;
+		if(Bind == Loopback4 || Bind == Loopback6)
+		{
+			for(int Conn : {CONN_MAIN, CONN_DUMMY})
+			{
+				if(!m_aNetClient[Conn].Open(Bind, false))
+				{
+					DisconnectWithReason("Could not open a local game socket");
+					return;
+				}
+				m_aLoopbackSocket[Conn] = true;
+			}
+			log_info("client", "Using local IPv%d game sockets", Bind.type == NETTYPE_IPV4 ? 4 : 6);
+		}
 	}
 
 	for(int Index = 0; Index < NumConnectAddrs; ++Index)
@@ -1810,6 +1841,8 @@ void CClient::DisconnectWithReason(const char *pReason)
 	{
 	}
 	m_aNetClient[CONN_MAIN].Disconnect(pReason);
+	if(m_State != IClient::STATE_QUITTING && m_State != IClient::STATE_RESTARTING)
+		RestoreGameSockets();
 	SetState(IClient::STATE_OFFLINE);
 	if(m_pMapLoadJob)
 		m_pMapLoadJob->Abort();
@@ -1875,6 +1908,33 @@ void CClient::DisconnectInternal()
 void CClient::DropCurrentServerConnection()
 {
 	HandleTimeoutDisconnect(ex_timeout_disconnect::EAction::ALL);
+}
+
+bool CClient::RestoreGameSockets()
+{
+	if(!m_aLoopbackSocket[CONN_MAIN] && !m_aLoopbackSocket[CONN_DUMMY])
+		return true;
+
+	NETADDR Bind{};
+	if(g_Config.m_Bindaddr[0] && net_host_lookup(g_Config.m_Bindaddr, &Bind, NETTYPE_ALL) != 0)
+	{
+		log_error("client", "Could not resolve bindaddr while restoring game sockets");
+		return false;
+	}
+	Bind.type = NETTYPE_ALL;
+	for(int Conn : {CONN_MAIN, CONN_DUMMY})
+	{
+		if(!m_aLoopbackSocket[Conn])
+			continue;
+		char aError[256];
+		if(!InitNetworkClientImpl(Bind, Conn, aError, sizeof(aError)))
+		{
+			log_error("client", "%s", aError);
+			return false;
+		}
+		m_aLoopbackSocket[Conn] = false;
+	}
+	return true;
 }
 
 bool CClient::ReopenSocketOnFreshPort(int Conn)
