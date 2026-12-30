@@ -110,7 +110,7 @@ void CTeamrank::FormatNames(char *pBuf, int BufSize) const
 		return;
 
 	char aMore[32];
-	str_format(aMore, sizeof(aMore), "，还有 %d 人", (int)m_TotalNames);
+	str_format(aMore, sizeof(aMore), ", and %d more", (int)m_TotalNames);
 	const int NamesSize = BufSize - str_length(aMore);
 
 	pBuf[0] = '\0';
@@ -135,17 +135,17 @@ void CTeamrank::FormatNames(char *pBuf, int BufSize) const
 	}
 	if(Name < m_TotalNames)
 	{
-		str_format(aMore, sizeof(aMore), "，还有 %d 人", (int)(m_TotalNames - Name));
+		str_format(aMore, sizeof(aMore), ", and %d more", (int)(m_TotalNames - Name));
 		str_append(pBuf, aMore, BufSize);
 	}
 }
 
 void CTeamrank::FormatTeamTopLine(char *pMessage, int MessageSize, int Rank, const char *pTime) const
 {
-	const int EmptyLength = str_format(pMessage, MessageSize, "%d. %s 队伍时间：%s", Rank, "", pTime);
+	const int EmptyLength = str_format(pMessage, MessageSize, "%d. %s Team Time: %s", Rank, "", pTime);
 	char aFormattedNames[MAX_TEAM_NAMES_LENGTH];
 	FormatNames(aFormattedNames, MAX_CHAT_LENGTH - EmptyLength);
-	str_format(pMessage, MessageSize, "%d. %s 队伍时间：%s", Rank, aFormattedNames, pTime);
+	str_format(pMessage, MessageSize, "%d. %s Team Time: %s", Rank, aFormattedNames, pTime);
 }
 
 bool CTeamrank::GetSqlTop5Team(IDbConnection *pSqlServer, bool *pEnd, char *pError, int ErrorSize, char (*paMessages)[512], int *Line, int Count)
@@ -344,7 +344,7 @@ bool CScoreWorker::LoadPlayerTimeCp(IDbConnection *pSqlServer, const ISqlData *p
 	else
 	{
 		pResult->SetVariant(CScorePlayerResult::DIRECT);
-		str_format(paMessages[0], sizeof(paMessages[0]), "'%s' 没有可用的检查点时间", pPlayer);
+		str_format(paMessages[0], sizeof(paMessages[0]), "'%s' has no checkpoint times available", pPlayer);
 	}
 	return true;
 }
@@ -402,9 +402,9 @@ bool CScoreWorker::MapVote(IDbConnection *pSqlServer, const ISqlData *pGameData,
 	{
 		pResult->SetVariant(CScorePlayerResult::DIRECT);
 		str_format(paMessages[0], sizeof(paMessages[0]),
-			"没有找到类似于 \"%s\" 的地图。"
-			"如果不知道首字母，可以在开头加 '%%'。"
-			"例如：/map %%castle 可以找到 \"Out of Castle\"",
+			"No map like \"%s\" found. "
+			"Try adding a '%%' at the start if you don't know the first character. "
+			"Example: /map %%castle for \"Out of Castle\"",
 			pData->m_aName);
 	}
 	return true;
@@ -510,14 +510,14 @@ bool CScoreWorker::MapInfo(IDbConnection *pSqlServer, const ISqlData *pGameData,
 		if(Stamp != 0)
 		{
 			sqlstr::AgoTimeToString(Ago, aAgoString, sizeof(aAgoString));
-			str_format(aReleasedString, sizeof(aReleasedString), "，发布于 %s 前", aAgoString);
+			str_format(aReleasedString, sizeof(aReleasedString), ", released %s ago", aAgoString);
 		}
 
 		char aMedianString[60] = "\0";
 		if(Median > 0)
 		{
 			str_time((int64_t)Median * 100, TIME_HOURS, aBuf, sizeof(aBuf));
-			str_format(aMedianString, sizeof(aMedianString), "，中位时间 %s", aBuf);
+			str_format(aMedianString, sizeof(aMedianString), " in %s median", aBuf);
 		}
 
 		char aStars[20];
@@ -537,21 +537,22 @@ bool CScoreWorker::MapInfo(IDbConnection *pSqlServer, const ISqlData *pGameData,
 		{
 			str_time_float(OwnTime, TIME_HOURS_CENTISECS, aBuf, sizeof(aBuf));
 			str_format(aOwnFinishesString, sizeof(aOwnFinishesString),
-				"，你的成绩：%s", aBuf);
+				", your time: %s", aBuf);
 		}
 
 		str_format(pResult->m_Data.m_aaMessages[0], sizeof(pResult->m_Data.m_aaMessages[0]),
-			"\"%s\"，作者 %s，服务器 %s，%s，%d 积分%s，%d 次通关，%d 名玩家通关%s%s",
+			"\"%s\" by %s on %s, %s, %d %s%s, %d %s by %d %s%s%s",
 			aMap, aMapper, aServer, aStars,
-			Points,
+			Points, Points == 1 ? "point" : "points",
 			aReleasedString,
-			Finishes, Finishers,
+			Finishes, Finishes == 1 ? "finish" : "finishes",
+			Finishers, Finishers == 1 ? "tee" : "tees",
 			aMedianString, aOwnFinishesString);
 	}
 	else
 	{
 		str_format(pResult->m_Data.m_aaMessages[0], sizeof(pResult->m_Data.m_aaMessages[0]),
-			"没有找到类似于 \"%s\" 的地图。", pData->m_aName);
+			"No map like \"%s\" found.", pData->m_aName);
 	}
 	return true;
 }
@@ -671,8 +672,8 @@ bool CScoreWorker::SaveScore(IDbConnection *pSqlServer, const ISqlData *pGameDat
 					return false;
 				}
 				str_format(paMessages[0], sizeof(paMessages[0]),
-					"你完成这张地图后获得了 %d 积分！",
-					Points);
+					"You earned %d point%s for finishing this map!",
+					Points, Points == 1 ? "" : "s");
 			}
 		}
 	}
@@ -929,11 +930,11 @@ bool CScoreWorker::ShowRank(IDbConnection *pSqlServer, const ISqlData *pGameData
 	char aRegionalRank[16];
 	if(End)
 	{
-		str_copy(aRegionalRank, "未上榜");
+		str_copy(aRegionalRank, "unranked");
 	}
 	else
 	{
-		str_format(aRegionalRank, sizeof(aRegionalRank), "排名 %d", pSqlServer->GetInt(1));
+		str_format(aRegionalRank, sizeof(aRegionalRank), "rank %d", pSqlServer->GetInt(1));
 	}
 
 	const char *pAny = "%";
@@ -962,7 +963,7 @@ bool CScoreWorker::ShowRank(IDbConnection *pSqlServer, const ISqlData *pGameData
 		if(g_Config.m_SvHideScore)
 		{
 			str_format(pResult->m_Data.m_aaMessages[0], sizeof(pResult->m_Data.m_aaMessages[0]),
-				"你的时间：%s", aBuf);
+				"Your time: %s", aBuf);
 		}
 		else
 		{
@@ -973,33 +974,33 @@ bool CScoreWorker::ShowRank(IDbConnection *pSqlServer, const ISqlData *pGameData
 			if(str_comp_nocase(pData->m_aRequestingPlayer, pData->m_aName) == 0)
 			{
 				str_format(pResult->m_Data.m_aaMessages[0], sizeof(pResult->m_Data.m_aaMessages[0]),
-					"%s - %s - 超过 %d%% 的玩家",
+					"%s - %s - better than %d%%",
 					pData->m_aName, aBuf, BetterThanPercent);
 			}
 			else
 			{
 				str_format(pResult->m_Data.m_aaMessages[0], sizeof(pResult->m_Data.m_aaMessages[0]),
-					"%s - %s - 超过 %d%% 的玩家 - 由 %s 查询",
+					"%s - %s - better than %d%% - requested by %s",
 					pData->m_aName, aBuf, BetterThanPercent, pData->m_aRequestingPlayer);
 			}
 
 			if(g_Config.m_SvRegionalRankings)
 			{
 				str_format(pResult->m_Data.m_aaMessages[1], sizeof(pResult->m_Data.m_aaMessages[1]),
-					"全局排名 %d - %s %s",
+					"Global rank %d - %s %s",
 					Rank, pData->m_aServer, aRegionalRank);
 			}
 			else
 			{
 				str_format(pResult->m_Data.m_aaMessages[1], sizeof(pResult->m_Data.m_aaMessages[1]),
-					"全局排名 %d", Rank);
+					"Global rank %d", Rank);
 			}
 		}
 	}
 	else
 	{
 		str_format(pResult->m_Data.m_aaMessages[0], sizeof(pResult->m_Data.m_aaMessages[0]),
-			"%s 尚未上榜", pData->m_aName);
+			"%s is not ranked", pData->m_aName);
 	}
 	return true;
 }
@@ -1058,25 +1059,25 @@ bool CScoreWorker::ShowTeamRank(IDbConnection *pSqlServer, const ISqlData *pGame
 		if(g_Config.m_SvHideScore)
 		{
 			str_format(pResult->m_Data.m_aaMessages[0], sizeof(pResult->m_Data.m_aaMessages[0]),
-				"你的队伍时间：%s，超过 %d%% 的队伍", aBuf, BetterThanPercent);
+				"Your team time: %s, better than %d%%", aBuf, BetterThanPercent);
 		}
 		else
 		{
 			pResult->m_MessageKind = CScorePlayerResult::ALL;
 			const int EmptyLength = str_format(pResult->m_Data.m_aaMessages[0], sizeof(pResult->m_Data.m_aaMessages[0]),
-				"%d. %s 队伍时间：%s，超过 %d%% 的队伍，由 %s 查询",
+				"%d. %s Team time: %s, better than %d%%, requested by %s",
 				Rank, "", aBuf, BetterThanPercent, pData->m_aRequestingPlayer);
 			char aFormattedNames[MAX_TEAM_NAMES_LENGTH];
 			Teamrank.FormatNames(aFormattedNames, MAX_CHAT_LENGTH - EmptyLength);
 			str_format(pResult->m_Data.m_aaMessages[0], sizeof(pResult->m_Data.m_aaMessages[0]),
-				"%d. %s 队伍时间：%s，超过 %d%% 的队伍，由 %s 查询",
+				"%d. %s Team time: %s, better than %d%%, requested by %s",
 				Rank, aFormattedNames, aBuf, BetterThanPercent, pData->m_aRequestingPlayer);
 		}
 	}
 	else
 	{
 		str_format(pResult->m_Data.m_aaMessages[0], sizeof(pResult->m_Data.m_aaMessages[0]),
-			"%s 没有队伍排名", pData->m_aName);
+			"%s has no team ranks", pData->m_aName);
 	}
 	return true;
 }
@@ -1147,7 +1148,7 @@ bool CScoreWorker::ShowTop(IDbConnection *pSqlServer, const ISqlData *pGameData,
 
 	// show top
 	int Line = 0;
-	str_copy(pResult->m_Data.m_aaMessages[Line], "------------ 全局排行 ------------");
+	str_copy(pResult->m_Data.m_aaMessages[Line], "------------ Global Top ------------");
 	Line++;
 
 	char aTime[32];
@@ -1161,7 +1162,7 @@ bool CScoreWorker::ShowTop(IDbConnection *pSqlServer, const ISqlData *pGameData,
 		str_time_float(Time, TIME_HOURS_CENTISECS, aTime, sizeof(aTime));
 		int Rank = pSqlServer->GetInt(3);
 		str_format(pResult->m_Data.m_aaMessages[Line], sizeof(pResult->m_Data.m_aaMessages[Line]),
-			"%d. %s 时间：%s", Rank, aName, aTime);
+			"%d. %s Time: %s", Rank, aName, aTime);
 
 		Line++;
 	}
@@ -1194,7 +1195,7 @@ bool CScoreWorker::ShowTop(IDbConnection *pSqlServer, const ISqlData *pGameData,
 	}
 
 	str_format(pResult->m_Data.m_aaMessages[Line], sizeof(pResult->m_Data.m_aaMessages[Line]),
-		"------------ %s 排行 ------------", pData->m_aServer);
+		"------------ %s Top ------------", pData->m_aServer);
 	Line++;
 
 	// show top
@@ -1206,7 +1207,7 @@ bool CScoreWorker::ShowTop(IDbConnection *pSqlServer, const ISqlData *pGameData,
 		str_time_float(Time, TIME_HOURS_CENTISECS, aTime, sizeof(aTime));
 		int Rank = pSqlServer->GetInt(3);
 		str_format(pResult->m_Data.m_aaMessages[Line], sizeof(pResult->m_Data.m_aaMessages[Line]),
-			"%d. %s 时间：%s", Rank, aName, aTime);
+			"%d. %s Time: %s", Rank, aName, aTime);
 		Line++;
 	}
 
@@ -1260,7 +1261,7 @@ bool CScoreWorker::ShowTeamTop5(IDbConnection *pSqlServer, const ISqlData *pGame
 	pSqlServer->BindInt(3, 5);
 
 	int Line = 0;
-	str_copy(paMessages[Line++], "------- 队伍前 5 名 -------", sizeof(paMessages[Line]));
+	str_copy(paMessages[Line++], "------- Team Top 5 -------", sizeof(paMessages[Line]));
 
 	bool End;
 	if(!pSqlServer->Step(&End, pError, ErrorSize))
@@ -1293,7 +1294,7 @@ bool CScoreWorker::ShowTeamTop5(IDbConnection *pSqlServer, const ISqlData *pGame
 	pSqlServer->BindInt(3, 3);
 
 	str_format(pResult->m_Data.m_aaMessages[Line], sizeof(pResult->m_Data.m_aaMessages[Line]),
-		"----- %s 队伍排行 -----", pData->m_aServer);
+		"----- %s Team Top -----", pData->m_aServer);
 	Line++;
 
 	if(!pSqlServer->Step(&End, pError, ErrorSize))
@@ -1357,7 +1358,7 @@ bool CScoreWorker::ShowPlayerTeamTop5(IDbConnection *pSqlServer, const ISqlData 
 	{
 		// show teamtop5
 		int Line = 0;
-		str_copy(paMessages[Line++], "------- 队伍前 5 名 -------", sizeof(paMessages[Line]));
+		str_copy(paMessages[Line++], "------- Team Top 5 -------", sizeof(paMessages[Line]));
 
 		for(Line = 1; Line < 6; Line++) // print
 		{
@@ -1383,9 +1384,9 @@ bool CScoreWorker::ShowPlayerTeamTop5(IDbConnection *pSqlServer, const ISqlData 
 	else
 	{
 		if(pData->m_Offset == 0)
-			str_format(paMessages[0], sizeof(paMessages[0]), "%s 没有队伍排名", pData->m_aName);
+			str_format(paMessages[0], sizeof(paMessages[0]), "%s has no team ranks", pData->m_aName);
 		else
-			str_format(paMessages[0], sizeof(paMessages[0]), "%s 在指定范围内没有队伍排名", pData->m_aName);
+			str_format(paMessages[0], sizeof(paMessages[0]), "%s has no team ranks in the specified range", pData->m_aName);
 	}
 	return true;
 }
@@ -1448,11 +1449,11 @@ bool CScoreWorker::ShowTimes(IDbConnection *pSqlServer, const ISqlData *pGameDat
 	}
 	if(End)
 	{
-		str_copy(paMessages[0], "指定范围内没有成绩记录");
+		str_copy(paMessages[0], "There are no times in the specified range");
 		return true;
 	}
 
-	str_copy(paMessages[0], "------------- 最近成绩 -------------");
+	str_copy(paMessages[0], "------------- Last Times -------------");
 	int Line = 1;
 
 	do
@@ -1474,10 +1475,10 @@ bool CScoreWorker::ShowTimes(IDbConnection *pSqlServer, const ISqlData *pGameDat
 		{
 			if(Stamp == 0) // stamp is 00:00:00 cause it's an old entry from old times where there where no stamps yet
 				str_format(paMessages[Line], sizeof(paMessages[Line]),
-					"%s%s，时间未知", aServerFormatted, aBuf);
+					"%s%s, don't know how long ago", aServerFormatted, aBuf);
 			else
 				str_format(paMessages[Line], sizeof(paMessages[Line]),
-					"%s%s 前，%s", aServerFormatted, aAgoString, aBuf);
+					"%s%s ago, %s", aServerFormatted, aAgoString, aBuf);
 		}
 		else // last 5 times of the server
 		{
@@ -1486,12 +1487,12 @@ bool CScoreWorker::ShowTimes(IDbConnection *pSqlServer, const ISqlData *pGameDat
 			if(Stamp == 0) // stamp is 00:00:00 cause it's an old entry from old times where there where no stamps yet
 			{
 				str_format(paMessages[Line], sizeof(paMessages[Line]),
-					"%s%s，%s，时间未知", aServerFormatted, aName, aBuf);
+					"%s%s, %s, don't know when", aServerFormatted, aName, aBuf);
 			}
 			else
 			{
 				str_format(paMessages[Line], sizeof(paMessages[Line]),
-					"%s%s，%s 前，%s", aServerFormatted, aName, aAgoString, aBuf);
+					"%s%s, %s ago, %s", aServerFormatted, aName, aAgoString, aBuf);
 			}
 		}
 		Line++;
@@ -1539,13 +1540,13 @@ bool CScoreWorker::ShowPoints(IDbConnection *pSqlServer, const ISqlData *pGameDa
 		pSqlServer->GetString(3, aName, sizeof(aName));
 		pResult->m_MessageKind = CScorePlayerResult::ALL;
 		str_format(paMessages[0], sizeof(paMessages[0]),
-			"%d. %s 积分：%d，由 %s 查询",
+			"%d. %s Points: %d, requested by %s",
 			Rank, aName, Count, pData->m_aRequestingPlayer);
 	}
 	else
 	{
 		str_format(paMessages[0], sizeof(paMessages[0]),
-			"%s 目前还没有获得任何积分", pData->m_aName);
+			"%s has not collected any points so far", pData->m_aName);
 	}
 	return true;
 }
@@ -1576,7 +1577,7 @@ bool CScoreWorker::ShowTopPoints(IDbConnection *pSqlServer, const ISqlData *pGam
 	pSqlServer->BindInt(2, LimitStart);
 
 	// show top points
-	str_copy(paMessages[0], "-------- 积分排行 --------");
+	str_copy(paMessages[0], "-------- Top Points --------");
 
 	bool End = false;
 	int Line = 1;
@@ -1587,7 +1588,7 @@ bool CScoreWorker::ShowTopPoints(IDbConnection *pSqlServer, const ISqlData *pGam
 		char aName[MAX_NAME_LENGTH];
 		pSqlServer->GetString(3, aName, sizeof(aName));
 		str_format(paMessages[Line], sizeof(paMessages[Line]),
-			"%d. %s 积分：%d", Rank, aName, Points);
+			"%d. %s Points: %d", Rank, aName, Points);
 		Line++;
 	}
 	if(!End)
@@ -1645,7 +1646,7 @@ bool CScoreWorker::RandomMap(IDbConnection *pSqlServer, const ISqlData *pGameDat
 	}
 	else
 	{
-		str_copy(pResult->m_aMessage, "这个服务器上没有找到符合条件的地图！");
+		str_copy(pResult->m_aMessage, "No maps found on this server!");
 	}
 	return true;
 }
@@ -1710,7 +1711,7 @@ bool CScoreWorker::RandomUnfinishedMap(IDbConnection *pSqlServer, const ISqlData
 	}
 	else
 	{
-		str_format(aBuf, sizeof(aBuf), "%s 在这个服务器上已经没有未完成的地图了！", pData->m_aRequestingPlayer);
+		str_format(aBuf, sizeof(aBuf), "%s has no more unfinished maps on this server!", pData->m_aRequestingPlayer);
 		str_copy(pResult->m_aMessage, aBuf);
 	}
 	return true;
@@ -1774,7 +1775,7 @@ bool CScoreWorker::SaveTeam(IDbConnection *pSqlServer, const ISqlData *pGameData
 	if(!pSaveState)
 	{
 		pResult->m_Status = CScoreSaveResult::SAVE_FAILED;
-		str_copy(pResult->m_aMessage, "你的队伍太大，无法保存");
+		str_copy(pResult->m_aMessage, "Your team is too large to save");
 		return true;
 	}
 	char aBuf[MAX_SAVE_STRING_LENGTH];
@@ -1846,7 +1847,7 @@ bool CScoreWorker::SaveTeam(IDbConnection *pSqlServer, const ISqlData *pGameData
 	{
 		dbg_msg("sql", "ERROR: This save-code already exists");
 		pResult->m_Status = CScoreSaveResult::SAVE_FAILED;
-		str_copy(pResult->m_aMessage, "这个存档码已存在");
+		str_copy(pResult->m_aMessage, "This save-code already exists");
 	}
 	return true;
 }
@@ -1885,7 +1886,7 @@ bool CScoreWorker::LoadTeam(IDbConnection *pSqlServer, const ISqlData *pGameData
 	}
 	if(End)
 	{
-		str_copy(pResult->m_aMessage, "这张地图没有对应的存档");
+		str_copy(pResult->m_aMessage, "No such savegame for this map");
 		return true;
 	}
 
@@ -1896,7 +1897,7 @@ bool CScoreWorker::LoadTeam(IDbConnection *pSqlServer, const ISqlData *pGameData
 		pSqlServer->GetString(3, aSaveId, sizeof(aSaveId));
 		if(ParseUuid(&pResult->m_SaveId, aSaveId) || pResult->m_SaveId == UUID_NO_SAVE_ID)
 		{
-			str_copy(pResult->m_aMessage, "无法载入存档：存档编号已损坏");
+			str_copy(pResult->m_aMessage, "Unable to load savegame: SaveId corrupted");
 			return true;
 		}
 	}
@@ -1907,7 +1908,7 @@ bool CScoreWorker::LoadTeam(IDbConnection *pSqlServer, const ISqlData *pGameData
 
 	if(Num != 0)
 	{
-		str_copy(pResult->m_aMessage, "无法载入存档：数据已损坏");
+		str_copy(pResult->m_aMessage, "Unable to load savegame: data corrupted");
 		return true;
 	}
 
@@ -1922,10 +1923,10 @@ bool CScoreWorker::LoadTeam(IDbConnection *pSqlServer, const ISqlData *pGameData
 	}
 	if(!Found)
 	{
-		str_copy(pResult->m_aMessage, "这个存档存在，但你不在其中。"
-					      "请确认你现在使用的名字与存档时相同。"
-					      "如果你保存时使用了已被占用的存档码，系统会分配一个新的随机存档码，"
-					      "请查看 config_directory 下的 ddnet-saves.txt。");
+		str_copy(pResult->m_aMessage, "This save exists, but you are not part of it. "
+					      "Make sure you use the same name as you had when saving. "
+					      "If you saved with an already used code, you get a new random save code, "
+					      "check ddnet-saves.txt in your config directory.");
 		return true;
 	}
 
@@ -1933,7 +1934,7 @@ bool CScoreWorker::LoadTeam(IDbConnection *pSqlServer, const ISqlData *pGameData
 	if(Since < g_Config.m_SvSaveSwapGamesDelay)
 	{
 		str_format(pResult->m_aMessage, sizeof(pResult->m_aMessage),
-			"你还需要等待 %d 秒才能载入这个存档",
+			"You have to wait %d seconds until you can load this savegame",
 			g_Config.m_SvSaveSwapGamesDelay - Since);
 		return true;
 	}
@@ -1971,12 +1972,12 @@ bool CScoreWorker::LoadTeam(IDbConnection *pSqlServer, const ISqlData *pGameData
 
 	if(NumDeleted != 1)
 	{
-		str_copy(pResult->m_aMessage, "无法载入存档：该存档已在其他服务器载入");
+		str_copy(pResult->m_aMessage, "Unable to load savegame: loaded on a different server");
 		return true;
 	}
 
 	pResult->m_Status = CScoreSaveResult::LOAD_SUCCESS;
-	str_copy(pResult->m_aMessage, "存档载入成功");
+	str_copy(pResult->m_aMessage, "Loading successfully done");
 	return true;
 }
 
@@ -2026,14 +2027,14 @@ bool CScoreWorker::GetSaves(IDbConnection *pSqlServer, const ISqlData *pGameData
 			int Ago = pSqlServer->GetInt(2);
 			char aAgoString[40] = "\0";
 			sqlstr::AgoTimeToString(Ago, aAgoString, sizeof(aAgoString));
-			str_format(aLastSavedString, sizeof(aLastSavedString), "，上次保存于 %s 前", aAgoString);
+			str_format(aLastSavedString, sizeof(aLastSavedString), ", last saved %s ago", aAgoString);
 		}
 
 		str_format(paMessages[0], sizeof(paMessages[0]),
-			"%s 在 %s 上有 %d 个存档%s",
+			"%s has %d save%s on %s%s",
 			pData->m_aRequestingPlayer,
-			pData->m_aMap,
-			NumSaves, aLastSavedString);
+			NumSaves, NumSaves == 1 ? "" : "s",
+			pData->m_aMap, aLastSavedString);
 	}
 	return true;
 }
@@ -2065,7 +2066,7 @@ bool CScoreWorker::ListSaves(IDbConnection *pSqlServer, const ISqlData *pGameDat
 	pSqlServer->BindString(1, pData->m_aMap);
 
 	int Line = 0;
-	str_format(paMessages[Line++], sizeof(paMessages[Line]), "------- %s 的存档 -------", pData->m_aMap);
+	str_format(paMessages[Line++], sizeof(paMessages[Line]), "------- Saves on %s -------", pData->m_aMap);
 
 	bool End = false;
 	while(!End && Line < CScorePlayerResult::MAX_MESSAGES - 1)
@@ -2084,7 +2085,7 @@ bool CScoreWorker::ListSaves(IDbConnection *pSqlServer, const ISqlData *pGameDat
 
 			// Extract player name from savegame string
 			// Format: "TeamState\tMembersCount\t...\nPlayerName\t..."
-			char aPlayerName[MAX_NAME_LENGTH] = "未知玩家";
+			char aPlayerName[MAX_NAME_LENGTH] = "Unknown player";
 			const char *pNameStart = str_find(aSaveString, "\n");
 			if(pNameStart)
 			{
@@ -2100,14 +2101,14 @@ bool CScoreWorker::ListSaves(IDbConnection *pSqlServer, const ISqlData *pGameDat
 			char aAgoString[40];
 			sqlstr::AgoTimeToString(Ago, aAgoString, sizeof(aAgoString));
 			str_format(paMessages[Line++], sizeof(paMessages[Line]),
-				"[%s] %s（%s 前）",
+				"[%s] %s (%s ago)",
 				aPlayerName, aCode, aAgoString);
 		}
 	}
 
 	if(Line == 1)
 	{
-		str_copy(paMessages[0], "这张地图上没有找到存档");
+		str_copy(paMessages[0], "No saves found on this map");
 	}
 	else
 	{
